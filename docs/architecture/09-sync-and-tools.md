@@ -308,20 +308,22 @@ The service's single SQLite file: connection string (pooling), per-connection `b
 
 | File | Lines |
 |---|---|
-| [AccessLogMiddleware.cs](#accesslogmiddlewarecs) | 43 |
+| [AccessLogMiddleware.cs](#accesslogmiddlewarecs) | 163 |
 | [RequestContext.cs](#requestcontextcs) | 13 |
 | [SyncEndpoints.cs](#syncendpointscs) | 181 |
 
 ### AccessLogMiddleware.cs
 
-`Olympus.SyncService/Endpoints/AccessLogMiddleware.cs` · 43 lines
+`Olympus.SyncService/Endpoints/AccessLogMiddleware.cs` · 163 lines
 
-ASP.NET middleware that, for every request except `/health`, reads the bearer token, stores the authenticated context in `HttpContext.Items`, runs the pipeline and writes one `AccessLog` row (method, path without query string, final status, account and device; no bodies).
+ASP.NET middleware that, for every request except `/health`, reads the bearer token, stores the authenticated context in `HttpContext.Items`, runs the pipeline and writes one `AccessLog` row (method, path without query string, status, account and device; no bodies). Fails closed (A09-07, WP-71): the row is written before the first byte of the answer leaves; when it can't be written the answer is the standard error 500 `{"error":"access_log_unavailable"}` instead, nothing of the endpoint's answer or of the exception reaches the client, and the reason is logged (error level).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `AccessLogMiddleware` (ctor) | `next` | - | Stores the next delegate. |
-| `AccessLogMiddleware.InvokeAsync` | `context`, `tokens`, `log`, `time` | Task | Skips `/health`; authenticates the `Bearer` token (invalid tokens are ignored); calls the pipeline; in `finally` logs the request (status 500 when an exception escaped). |
+| `AccessLogMiddleware.LogUnavailable` | - | `const string` | `access_log_unavailable`, the error code of the refused answer. |
+| `AccessLogMiddleware.InvokeAsync` | `context`, `tokens`, `log`, `time`, `logger` | Task | Skips `/health`; authenticates the `Bearer` token (invalid tokens are ignored); puts an `AccessLogGate` over the response body, calls the pipeline, then completes the body (an answer with no body writes its row there); an endpoint exception writes the row as 500 (a failed write only logged) and is rethrown; the original body is put back. |
+| `AccessLogGate` (private, Stream) | `inner`, `context`, `log`, `time`, `logger` | - | The body while the endpoint runs: the first write or flush writes the row with the status then set (`WriteRow`, once); when that fails it clears the endpoint's headers, sends the standard error to the real body and drops every later write. |
 
 ### RequestContext.cs
 

@@ -352,4 +352,23 @@ public class WorkStateAndChartsTests
         var verifications = DashboardCharts.VerificationResults(new[] { new ChartValue("Fail", 1), new ChartValue("Pass", 4), new ChartValue("", 2) });
         Assert.Equal(new[] { "Pass", "Fail", "Not recorded" }, verifications.Values.Select(v => v.Name));
     }
+
+    [Fact]
+    public void The_failed_results_charts_leave_out_rows_kept_for_tests_the_rules_leave_out()
+    {
+        // D139: a row kept for a left-out test stays in the record but is not a failed result.
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var session = TestManager.GetSession(TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1)).Id!.Value)!;
+        session.Results[0].Status = TestStatus.Fail;
+        session.Results[0].LeftOutByRules = true;
+        session.Results[1].Status = TestStatus.Fail;
+        TestManager.SaveSession(session);
+
+        var charts = DashboardCharts.Load(new[] { unit }, new[] { site }, new DateTime(2026, 3, 15));
+
+        Assert.Equal(1, charts.Single(c => c.Title == DashboardCharts.FailedResultsPerMonth).Values.Sum(v => v.Count));
+        Assert.Equal(new[] { new ChartValue(session.Results[1].TestName, 1) },
+            charts.Single(c => c.Title == DashboardCharts.MostFailedTests).Values);
+    }
 }

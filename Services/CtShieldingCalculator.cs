@@ -76,7 +76,7 @@ public static class CtShieldingCalculator
             return Fail("Enter the occupancy factor T");
         if (i.DesignGoal is not > 0)
             return Fail("Enter the design goal P");
-        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material))
+        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material, ShieldingMaterials.Comparer))
             return Fail($"No transmission data for material '{i.Material}'");
 
         var shares = i.Sources is { Count: > 0 } s ? s : null;
@@ -140,9 +140,9 @@ public static class CtShieldingCalculator
         if (b >= 1) steps.Add("B ≥ 1: no shielding required");
 
         double? leadEq = null;
-        if (i.Material == "Lead")
+        if (ShieldingMaterials.IsLead(i.Material))
             leadEq = x0;
-        else if (FitFor(kvp, "Lead") is { } lf)
+        else if (FitFor(kvp, ShieldingMaterials.Lead) is { } lf)
         {
             leadEq = ArcherCalculator.Thickness(b, lf.Alpha, lf.Beta, lf.Gamma);
             steps.Add($"Lead equivalent: {leadEq:0.##} mm Pb");

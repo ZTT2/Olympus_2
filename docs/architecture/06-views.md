@@ -535,6 +535,7 @@ Read-only rendering of one dose report (x:DataType `DoseReportDisplay`), used by
 | Header | `Title`, `PatientText`, `Report.PatientDob` | Exam title, patient, date of birth |
 | Facts grid | `UnitsText`, `MethodText`, `PhysicistText` | Units, method, physicist |
 | RESULTS / VALUES USED / CALCULATION | `Results`, `Inputs`, `Steps` | String lists |
+| Recalculation note | `HasRecalculationNote`, `RecalculationNote` | Under CALCULATION, warning colour: the recalculated steps give another result than the stored one (A14-09) |
 | NOTES | `HasNotes`, `Report.Notes` | Free-text notes |
 
 ### DoseReportPanel.axaml.cs
@@ -552,7 +553,7 @@ Code-behind for DoseReportPanel; only `InitializeComponent`.
 
 `Views/DosimetryView.axaml` · 226 lines
 
-The Dosimetry page (x:DataType `DosimetryViewModel`; Ctrl+N runs `NewCommand`). List page: a LoadErrorBanner above a two-column body (2* list, * detail, min width `DetailPaneMinWidth`). Left panel (with `ListShortcuts` for add, edit, delete, reload, open and filter box): header with title and help tip, shown-count text, site combo, filter box, Add Report, Delete and Reload buttons; a `TreeDataGrid` of reports; and empty states (no site chosen, no reports yet with an Add button when `CanEdit`, filter matches nothing with Clear Filter). Right panel: heading, an empty state, or a scrolling detail (patient, MRN, DOB, exam date, result, exam type, method, site, units, physicist, then RESULTS, VALUES USED, CALCULATION, NOTES) with a footer of Edit and "Export PDF...".
+The Dosimetry page (x:DataType `DosimetryViewModel`; Ctrl+N runs `NewCommand`). List page: a LoadErrorBanner above a two-column body (2* list, * detail, min width `DetailPaneMinWidth`). Left panel (with `ListShortcuts` for add, edit, delete, reload, open and filter box): header with title and help tip, shown-count text, site combo, filter box, Add Report, Delete and Reload buttons; a `TreeDataGrid` of reports; and empty states (no site chosen, no reports yet with an Add button when `CanEdit`, filter matches nothing with Clear Filter). Right panel: heading, an empty state, or a scrolling detail (patient, MRN, DOB, exam date, result, exam type, method, site, units, physicist, then RESULTS, VALUES USED, CALCULATION with the recalculation note when `Selected.HasRecalculationNote` (A14-09), NOTES) with a footer of Edit and "Export PDF...".
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -1470,7 +1471,7 @@ The shielding verification editor dialog (DataContext `ShieldingVerificationEdit
 | `LoadErrorBanner` | `Loading` | Load failure |
 | Header | `Title`, `Description`, `UnitDisplay`, `DesignDisplay`, `InfoMessage` (`InfoMessageText`), `OverallBrush`, `OverallForegroundBrush`, `OverallResult`, `StatusText`, `CloseCommand` | Context and overall result |
 | Photo template | `PhotoListViewModel` (`Items`, `HasPhotos`, `CanAdd`, `AddPhotosCommand`, `OpenCommand`, `RemoveCommand`, `CountText`, `Message`), `PhotoItemViewModel` (`Thumbnail`, `IsMissing`, `Caption`, `IsReadOnly`, `ToolTipText`) | Reusable photo strip |
-| Setup tab survey/readings | `Date`, `Surveyor`, `Method`/`MethodOptions`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `IsEditable`, `IsReadOnly` | Survey set-up |
+| Setup tab survey/readings | `Date`, `Surveyor`, `Method`/`MethodOptions`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `IsEditable`, `IsReadOnly`, `ReadingUnitNote` (hint under the readings grid while the unit is µSv, A04-22) | Survey set-up |
 | Check source / X-ray beam / meter | `IsCheckSourceMethod`, `CheckSources`, `SelectedCheckSource`, `AddCheckSourceCommand`, `EditCheckSourceCommand`, `CanEditCheckSource`, `CheckSourceText`, `IsXRayMethod`, `XrayKvpText`, `XrayMasText`, `XrayFiltration`, `TubeOutputDisplay`, `Meters`, `SelectedMeter`, `MeterText`, `HasInstrumentWarning`, `InstrumentWarning` | Source and instrument choice |
 | Survey planner | `ShowPlanner`, `Planner*Text`, `HasPlannerMessage`, `PlannerMessage`, `PlannerRows` (`PlannerRow`) | Guidance table, not stored |
 | Notes / Photos | `Notes`, `VerificationPhotos` | Survey notes and photos |
@@ -2350,7 +2351,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [InputPagesScreen.axaml.cs](#inputpagesscreenaxamlcs) | 41 |
 | [LeaveScreenView.axaml](#leavescreenviewaxaml) | 36 |
 | [LeaveScreenView.axaml.cs](#leavescreenviewaxamlcs) | 13 |
-| [LibraryPane.axaml](#librarypaneaxaml) | 98 |
+| [LibraryPane.axaml](#librarypaneaxaml) | 105 |
 | [LibraryPane.axaml.cs](#librarypaneaxamlcs) | 13 |
 | [LivePreviewPane.axaml](#livepreviewpaneaxaml) | 160 |
 | [LivePreviewPane.axaml.cs](#livepreviewpaneaxamlcs) | 28 |
@@ -2566,7 +2567,7 @@ Code-behind; only initialises the component.
 
 ### LibraryPane.axaml
 
-`Views/Designer/LibraryPane.axaml` · 98 lines
+`Views/Designer/LibraryPane.axaml` · 105 lines
 
 The Test Library tab, bound to `LibraryViewModel` (namespace `Olympus_2.Views.Designer`). A header with title, lead and a Refresh button; a panel below holds a Tests heading, a filter box (`FilterBox`, `FilterText`) and a modality `ComboBox` (`ModalityBox`, `ModalityOptions`/`ModalityFilter`), then the selected-entry block (visible while `HasSelection`: rename box with Rename, Edit Test which runs `EditLibraryTestCommand` of the `TestSuitesView` ancestor with `Selected`, Add To Suite, a Delete button, a delete confirmation panel with Delete Test and Cancel, the `Notice` and a hint that Add To Suite needs an open draft), and finally the list (`EntryList` of `LibraryEntry`: name, id, modality) with empty states for an empty library and for no filter matches (Clear Filter).
 
@@ -2574,11 +2575,12 @@ The Test Library tab, bound to `LibraryViewModel` (namespace `Olympus_2.Views.De
 |---|---|---|
 | Refresh | `RefreshCommand` | reload the library |
 | `FilterBox`, `ModalityBox` | `FilterText`, `ModalityOptions`, `ModalityFilter` | narrow the list |
-| `RenameBox`, Rename | `RenameText`, `RenameSelectedCommand` | rename the entry in the library |
-| Edit Test | ancestor `EditLibraryTestCommand`, `Selected` | open the library test in the Edit Test screen |
+| `RenameBox`, Rename | `RenameText`, `RenameSelectedCommand`, `CanEditSelected` | rename the entry in the library |
+| Edit Test | ancestor `EditLibraryTestCommand`, `Selected`, `CanEditSelected` | open the library test in the Edit Test screen |
+| `UnreadableNote` | `Selected.UnreadableMessage`, `IsSelectedUnreadable` | under an unreadable entry: it can only be deleted (A08-17) |
 | Add To Suite | `AddToSuiteCommand`, `HasDraft` | copy the entry into the open draft |
 | Delete / confirmation | `DeleteSelectedCommand`, `HasConfirmation`, `ConfirmationText`, `ConfirmCommand`, `CancelConfirmationCommand` | delete with a confirm step |
-| `EntryList` | `Entries`, `Selected` | the saved tests |
+| `EntryList` | `Entries`, `Selected` | the saved tests; an unreadable entry (`IsUnreadable`) is greyed (name in `MutedColor`) with "Can't be read" in place of its test id |
 | `EmptyState`, `NoMatchState`, `ClearFilterButton` | `IsLibraryEmpty`, `HasNoMatches`, `ClearFilterCommand` | empty messages |
 | `SelectionEmptyState` | `HasSelection` | "Select a test" hint |
 

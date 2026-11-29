@@ -14,13 +14,27 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 | File | Lines |
 |---|---|
+| [AccessLogFailureTests.cs](#accesslogfailuretestscs) | 126 |
 | [AuthTests.cs](#authtestscs) | 429 |
 | [FileTests.cs](#filetestscs) | 181 |
 | [HashTests.cs](#hashtestscs) | 28 |
 | [MinimumAppVersionTests.cs](#minimumappversiontestscs) | 47 |
 | [OperationsTests.cs](#operationstestscs) | 170 |
-| [ServiceFixture.cs](#servicefixturecs) | 151 |
+| [ServiceFixture.cs](#servicefixturecs) | 154 |
 | [ThrottleTests.cs](#throttletestscs) | 344 |
+
+### AccessLogFailureTests.cs
+
+`Tests/Olympus.SyncService.Tests/AccessLogFailureTests.cs` · 126 lines
+
+The access log fails closed (A09-07, WP-71): the AccessLog table is dropped after sign-in so every later insert fails. A capturing `ILoggerProvider` (warnings and above) is added through the fixture's `services` hook.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_request_whose_access_log_row_cannot_be_written_gets_the_standard_500_and_none_of_its_answer` | Signed-in GET `/sync/hello` with the log broken | 500 `access_log_unavailable`; body has no account uid, `serverTime` or exception text; the reason is logged with the path |
+| `A_file_download_is_refused_too_when_its_access_log_row_cannot_be_written` | Upload, break the log, GET `/files/{hash}` | 500 `access_log_unavailable`; none of the file's bytes |
+| `An_answer_without_a_body_and_an_error_answer_are_refused_too` | Second PUT of a stored file (200, no body) and an anonymous hello (401) with the log broken | Both 500 `access_log_unavailable` |
+| `With_the_access_log_working_the_answer_is_unchanged_and_logged` | Signed-in hello | 200 with the account; one row, `/sync/hello` 200 |
 
 ### AuthTests.cs
 
@@ -129,7 +143,7 @@ Sign-in back-off (A09-02) through the endpoints, with the manual clock: 429 and 
 
 ### ServiceFixture.cs
 
-`Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 151 lines
+`Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 154 lines
 
 Shared infrastructure for the sync service tests; no test methods.
 
@@ -137,7 +151,7 @@ Shared infrastructure for the sync service tests; no test methods.
 |---|---|---|
 | `ManualTime : TimeProvider` | Starts 2026-11-08 12:00 UTC; `Advance(span)` | Controllable clock |
 | `Session` record | Device uid, access token, refresh token | Data holder |
-| `ServiceFixture(configure)` (IDisposable) | Temp folder `olympus-sync-tests-<guid>`; settings `Sync:DataFolder`, `PasswordIterations` 1000, `BackupIntervalHours` 0, `SetupSecret` (a 39-character value), plus caller overrides; `WebApplicationFactory<Program>` with the manual clock as `TimeProvider`; creates the client | Exposes `Folder`, `Time`, `Client`; a startup filter gives every request the connection address 10.0.0.1 (`ConnectionAddress`) |
+| `ServiceFixture(configure, services)` (IDisposable) | `services` (optional) adds test services after the fixture's own;  Temp folder `olympus-sync-tests-<guid>`; settings `Sync:DataFolder`, `PasswordIterations` 1000, `BackupIntervalHours` 0, `SetupSecret` (a 39-character value), plus caller overrides; `WebApplicationFactory<Program>` with the manual clock as `TimeProvider`; creates the client | Exposes `Folder`, `Time`, `Client`; a startup filter gives every request the connection address 10.0.0.1 (`ConnectionAddress`) |
 | `Get<T>()` | Resolves a service | The service |
 | `AddAccount(username, level, passwordChangeRequired)` | Creates an account via `AccountStore` with `PasswordHasher.Hash("correct horse", 1000)` | The created `Account` |
 | `BootstrapAsync`, `LoginFromAsync` | POST `/admin/bootstrap` with the set-up secret header; login with an `X-Forwarded-For` address | Response |

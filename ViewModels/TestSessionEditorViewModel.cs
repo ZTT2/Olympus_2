@@ -758,10 +758,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             }
             if ((IsSigned ? BuildAmendment() : BuildSession(status)) is not { } session) return false;   // reopened on the revised test list
             PreparePageSave(session);
-            TestManager.StoreSession(session);
+            TestManager.SaveSession(session);   // the save and its follow-ups commit together (WP-68)
             committed = true;
             Stored(session);
-            if (session.IsComplete) TestIssues.OpenForFailures(session, session.ModifiedDate ?? DateTime.UtcNow);
             if (session.RetestOfSessionId is { } original && session.IsComplete)
                 TestIssues.LinkRetest(original, session.Id!.Value);
         }

@@ -131,6 +131,7 @@ public static class ShieldingVerificationReportService
                 else
                     Line(col, "X-ray beam", $"{Text(v.XrayKvp)} kVp · {Text(v.XrayMas)} mAs · Filtration {Text(v.XrayFiltration)}");
                 Line(col, "Measurement settings", $"{v.DetectionMode} · {v.ReadingUnit} · Background {Text(v.Background)} · Reference tolerance {v.ReferenceTolerancePercent}% · Pass fraction {Text(v.PassFraction)}");
+                if (ReadingUnitNote(v) is { } unitNote) col.Item().Text(unitNote).Italic();
                 Line(col, "Signature", v.IsSigned ? $"{Text(v.SignedBy)}, {Text(v.SignedCredentials)} · {Text(v.SignedDate)} · Version {v.Version}" : "Unsigned");
                 Line(col, "Notes", Text(v.Notes));
                 col.Item().Text("Results below are the saved verification results; export does not recalculate them.").Italic();
@@ -174,6 +175,9 @@ public static class ShieldingVerificationReportService
             });
         })).WithMetadata(new DocumentMetadata { Title = "Shielding verification report", Author = v.Surveyor ?? "Olympus", Creator = data.Letterhead.CreatorName }).GeneratePdf(output);
     }
+
+    /// <summary>The µSv note printed under the measurement settings, signed or not (A04-22); null for other units.</summary>
+    internal static string? ReadingUnitNote(ShieldingVerification v) => ReadingUnits.ComparisonNote(v.ReadingUnit);
 
     internal static string Status(ShieldingVerification v) => v.IsSigned ? "Signed" : v.IsComplete ? "Complete — unsigned" : "Draft";
     private static IContainer Cell(IContainer c) => c.BorderBottom(0.5f).BorderColor("#D4D4D8").Padding(4);

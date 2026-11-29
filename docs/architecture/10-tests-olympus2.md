@@ -38,6 +38,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QcDayGridTests.cs](#qcdaygridtestscs) | 175 |
 | [QcTrendTests.cs](#qctrendtestscs) | 77 |
 | [RadionuclideDataTests.cs](#radionuclidedatatestscs) | 389 |
+| [ShieldingMaterialNameTests.cs](#shieldingmaterialnametestscs) | 168 |
 | [SurveyPlannerTests.cs](#surveyplannertestscs) | 230 |
 | [VerificationCalculatorBranchTests.cs](#verificationcalculatorbranchtestscs) | 129 |
 | [VerificationCalculatorTests.cs](#verificationcalculatortestscs) | 403 |
@@ -246,6 +247,19 @@ Three classes: `RadionuclideTableTests` (built-in table and transmission/decay m
 | `Calculation_method_round_trips_through_the_database` | TestDatabase; design with and without method | stored method read back; legacy null stays null with effective radiographic |
 | `Editor_sets_and_saves_the_method` | TestDatabase, shielding editor view-model (headless) | default method for modality, option list, ShowCalculationMethod when >1 option; saves chosen method |
 
+### ShieldingMaterialNameTests.cs
+
+`Tests/Olympus_2.Tests/Calculation/ShieldingMaterialNameTests.cs` · 168 lines
+
+Shielding material names match exactly (A15-05, A01-04, D130; WP-71). Pure; the fingerprint runs under the invariant culture.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Results(m)`, `Fingerprint(materials)` | Every lookup and calculator that takes a material (Table A.1 at every kVp, CT fits, every built-in nuclide's curves and verification energy, the kVp verification energies, `LeadSpecification`, `OutsideDesign`, `ThicknessParser.AdditionalNeeded`, `ArcherCalculator` primary/secondary with and without kVp and Custom preshielding, `CtShieldingCalculator` at 120/140/100 kVp, `NmShieldingCalculator` for F-18, Tc-99m, I-131) | One "R"-formatted line per result; the line count and SHA-256 of them all |
+| `Every_listed_material_gives_the_same_results_as_before_the_exact_match_rule` | The seven listed materials | The list itself; the fingerprint pinned on the code before the change (1,174 results): bit-identical |
+| `An_odd_cased_material_is_matched_by_no_lookup` (theory) | "lead", "LEAD", "concrete", …, "Lead ", " Lead" | Not listed, not lead; no Table A.1, CT or nuclide data, no verification-energy data or lead equivalent; a lead specification on it is non-lead; an outside designer's mm Pb kept only as lead equivalent; not in lead for the additional thickness; all three calculators refuse it |
+| `The_helper_matches_each_listed_name_exactly` | `ShieldingMaterials` | `All` equals `ShieldingOptions.Materials`; each listed name `IsListed`, `Is` itself, `IsLead` only for Lead; ordinal `Comparer`; a new floor plan wall's material is listed |
+
 ### SurveyPlannerTests.cs
 
 `Tests/Olympus_2.Tests/Calculation/SurveyPlannerTests.cs` · 230 lines
@@ -354,6 +368,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [LeaveCheckTests.cs](#leavechecktestscs) | 303 |
 | [LibraryPagesTests.cs](#librarypagestestscs) | 109 |
 | [LibraryTabTests.cs](#librarytabtestscs) | 399 |
+| [LibraryUnreadableRowTests.cs](#libraryunreadablerowtestscs) | 122 |
 | [LivePreviewTests.cs](#livepreviewtestscs) | 304 |
 | [MakeModelChoicesTests.cs](#makemodelchoicestestscs) | 38 |
 | [ManufacturerNoteChoicesTests.cs](#manufacturernotechoicestestscs) | 70 |
@@ -643,6 +658,19 @@ Test-library entries that own input pages (`TestLibrary`, `LibraryViewModel`, `S
 | `The_pane_draws_both_rows_and_offers_Edit_Test_when_a_row_is_selected` | two rows in pane | bounds > 0; 2 ListBoxItems; row text "Alpha uniformity"; Edit Test offered |
 | `Edit_Test_on_a_library_entry_opens_the_Edit_Test_screen_with_a_usable_editor_height` | `TestSuitesViewModel` with library entry | IsEditTestScreen, IsLibraryEdit true; ShowSuiteLinks false; editor height usable |
 | `The_empty_library_shows_the_empty_state_text` | empty library pane | empty-state visible with bounds; contains text block |
+
+### LibraryUnreadableRowTests.cs
+
+`Tests/Olympus_2.Tests/Designer/LibraryUnreadableRowTests.cs` · 122 lines
+
+One unreadable test library row no longer breaks the Test Library tab (A08-17; WP-71). `AdminDatabaseTests`; a saved row's `Definition` is overwritten with unreadable JSON.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `List_gives_the_readable_entries_and_a_placeholder_for_the_unreadable_row` | One readable and one unreadable row | Both listed in name order (also for CT); the readable one intact; the other `IsUnreadable` with `UnreadableMessage`, empty test and pages; `Get` of it still throws |
+| `The_tab_lists_both_rows_instead_of_failing` | Same, a new `LibraryViewModel` | Both entries, not empty, no notice |
+| `An_unreadable_entry_can_only_be_deleted` | Same, with an open draft | Readable: editable and addable. Unreadable: no editor, Add To Suite and Rename disabled, `AddToSuite` refused with a notice and the draft unchanged, Delete enabled; Delete and Yes remove only it |
+| `The_pane_shows_the_unreadable_row_greyed_with_cant_be_read_and_no_Edit_Test` | `LibraryPane` in a window | "Can't be read" in the list; selecting it shows `UnreadableNote`; Edit Test, Rename and Add To Suite… disabled, Delete enabled |
 
 ### LivePreviewTests.cs
 
@@ -2924,11 +2952,13 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
+| [SignedSaveAtomicityTests.cs](#signedsaveatomicitytestscs) | 272 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
 | [TestingTests.cs](#testingtestscs) | 691 |
+| [TestManagerAuditDateTests.cs](#testmanagerauditdatetestscs) | 62 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
 | [VerificationFollowUpTests.cs](#verificationfollowuptestscs) | 192 |
-| [WorkStateAndChartsTests.cs](#workstateandchartstestscs) | 361 |
+| [WorkStateAndChartsTests.cs](#workstateandchartstestscs) | 374 |
 
 ### BoardRulesTests.cs
 
@@ -3064,7 +3094,7 @@ WP-62 characterisation tests, one per manager moved to the `Db` helpers: each wr
 |---|---|
 | `UnitReportStoredBytesTests` | `UnitReportManager.AddReport`, `ClientAccess.SetSites`; reads `GetReports`, `GetSiteIds`, `CountSitesByUser` |
 | `UserManagerStoredBytesTests` | `AddUser`, `UpdateUser`, `SetPassword`, `ChangePassword`, `Authenticate` (sign-in stamp), `UpgradeStoredPasswords`, `SaveAccount` new and existing (blank text NULL, the rest trimmed) |
-| `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
+| `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model and, since WP-70, its Make/Model audit row), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
 | `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
 | `CalendarTaskStoredBytesTests` | `SaveTask` new and edited with attachments (BLOB), `MarkComplete`, `Approve`, `DeleteTask`; reads by day and counts by day |
 | `TextHelperStoredBytesTests` | WP-63: `ServiceCalls.Add` / `Update`, `SiteContacts.Save`, `InstrumentManager.Save`, `QualityControl.AddCheck` / `Record` with padded, whitespace-only and inner-spaced text: trimmed, blank NULL, inner spacing kept (`TextTools.NullIfBlank`); recorded on the code before the helpers |
@@ -3111,6 +3141,29 @@ Covers `DemoDataService.Add`/`Remove` for the later-added features (instruments,
 | `Demo_add_creates_calculated_shielding_designs_and_verifications` | shared demo DB | 3 designs, 2 verifications; each room (rad, CT, NM) has one design with non-empty floorplan, barriers all with RequiredThickness and WallId; rad-room verification signed, Fail overall, failing wall Fail and others Pass, inspection items present, follow-up for the failing wall; CT-room verification is a Draft |
 | `Demo_remove_deletes_every_record_of_the_newer_features` | own DB, add then remove | message mentions "test instruments"; no instruments; 13 tables empty; adding again yields >= 15 units |
 | `Demo_remove_is_refused_while_a_demo_unit_has_a_test_signed_by_someone_else` | own DB; another physicist signs a demo session | InvalidOperationException containing "not created as demonstration data"; still installed; signer unchanged; all demo units remain |
+
+### ReferenceDataRenameUnitAuditTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ReferenceDataRenameUnitAuditTests.cs`
+
+WP-70 (A05-03): a reference model rename audits each linked unit it rewrites.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Renaming_a_model_writes_one_audit_row_per_linked_unit` | Two linked units and one unlinked; model renamed Ysio to Ysio Max | Each linked unit gets one Changed "Make/Model" row ("Siemens / Ysio" to "Siemens / Ysio Max"), its earlier rows unchanged; the unlinked unit gets none |
+| `Changing_a_model_without_renaming_it_writes_no_unit_audit_row` | Linked unit; only the model's notes change | The unit's history count is unchanged |
+
+### UserDeletionKeepsTaskAuthorsTests.cs
+
+`Tests/Olympus_2.Tests/Integration/UserDeletionKeepsTaskAuthorsTests.cs`
+
+WP-70 (A05-07): deleting an account leaves who created and approved its archived tasks as stored.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `ArchivedTaskByAuthor` (helper) | An administrator creates and approves a task assigned to a physicist; archive period 0 days | - |
+| `Deleting_the_author_keeps_the_created_by_and_approved_by_ids_of_its_archived_tasks` | Another administrator deletes the author | `CreatedByUserID` and `ApprovedByUserID` still hold the deleted account's ID |
+| `The_archived_task_of_a_deleted_author_still_loads_and_shows_its_assignee` | Same | The task is in `GetArchivedTasks`; its card shows the assignee and "Approved" |
 
 ### OrphansAndAuditTests.cs
 
@@ -3506,6 +3559,27 @@ Signing a test session: audit rows, double-sign, client refusal and blank-argume
 | `A_blank_name_or_blank_credentials_is_refused_and_the_test_stays_unsigned` (Theory) | Varies name and credentials: ("", DABR), ("   ", DABR), (Dr Test, ""), (Dr Test, "   ") | ArgumentException with ParamName signedBy or credentials; unsigned, no audit rows |
 | `Signing_a_test_that_does_not_exist_is_refused` | Session id 12345 | InvalidOperationException; no audit rows |
 
+### SignedSaveAtomicityTests.cs
+
+`Tests/Olympus_2.Tests/Integration/SignedSaveAtomicityTests.cs` · 272 lines
+
+WP-68 (review A04-18, A04-19): signing refuses a row signed after it was read, test-session and verification saves and signs read the stored row inside their write transaction, and follow-ups commit with the save. Uses the `AfterStoredRead` seams of `TestManager` and `ShieldingVerificationManager`; each test makes its own `TestDatabase`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+| --- | --- | --- |
+| `CompleteSession`, `CompleteVerification`, `SignedRows` (helpers) | Completed session dated 2026-03-01; completed verification whose North wall fails (`VerificationFollowUpTests.AddDesign`); Signed audit rows of an entity | Fixtures |
+| `SignElsewhere` (helper) | Second connection with busy_timeout 0 and a 1 s command timeout signs the row as "Dr Elsewhere" | True when the write went in, false on SQLITE_BUSY/LOCKED |
+| `FailFollowUpInserts` (helper) | Trigger that aborts every insert into TestIssues | Fixture |
+| `Signing_a_test_that_was_signed_after_it_was_read_is_refused_and_writes_nothing` | Seam signs the session as "Dr First" in the sign's own transaction after the check | InvalidOperationException mentioning "elsewhere"; no Signed audit row; signer not "Dr Second" |
+| `Signing_a_verification_that_was_signed_after_it_was_read_is_refused_and_writes_nothing` | Same for a verification | Same; status stays Complete |
+| `Signing_a_test_reads_it_under_the_write_lock_so_no_other_signature_comes_between` | Seam runs `SignElsewhere` between the sign's read and write | Other writer blocked; signer "Dr Second"; one Signed row |
+| `Saving_a_test_reads_the_stored_row_under_the_write_lock_so_a_signature_is_never_cleared` | Notes edited on the unsigned session; seam runs `SignElsewhere` during the save | Other writer blocked; notes saved; session unsigned |
+| `Signing_a_verification_reads_it_under_the_write_lock_so_no_other_signature_comes_between` | As for the test, on a verification | Other writer blocked; signer "Dr Second"; one Signed row |
+| `Saving_a_verification_reads_the_stored_row_under_the_write_lock_so_a_signature_is_never_cleared` | As for the test, on a verification | Other writer blocked; notes saved; unsigned |
+| `A_failure_opening_a_tests_follow_ups_rolls_the_whole_save_back` | Draft session completed with its first result Fail; follow-up inserts fail | SqliteException; session still Draft with its old result; no new audit rows; no follow-ups |
+| `A_failure_opening_a_verifications_follow_ups_rolls_the_whole_save_back` | New completed failing verification; follow-up inserts fail | SqliteException; no verification stored for the unit; no follow-ups |
+| `An_amendment_that_leaves_out_a_failed_test_commits_with_its_follow_ups_or_not_at_all` | Signed session amended: first result Fail and `LeftOutByRules`, second Fail; follow-up inserts fail, then succeed | First save: SqliteException, version 1, no Fail or left-out rows, no new audit rows, no follow-ups. Retry: version 2, the left-out row kept, OverallResult Fail, one follow-up, for the counted failure only (WP-68 + WP-69, D139) |
+
 ### TaskBoardTests.cs
 
 `Tests/Olympus_2.Tests/Integration/TaskBoardTests.cs` · 491 lines
@@ -3571,6 +3645,17 @@ Shared test data (`TestingTestData`) plus six test classes on the testing featur
 | `The_general_resources_tab_has_its_own_kinds_and_no_reference_models` (AvaloniaFact) | A General resource | Only the resources view, one resource, "Company Document" and "Dosimetry" kinds; models view ignored; adding a General reference model throws ArgumentException |
 | `The_testing_views_render` (AvaloniaFact) | Session editor tabs, site summary, equipment manager tabs and unit editor in windows | `CaptureRenderedFrame()` is non-null for each; manager `HasPerformance` is true |
 
+### TestManagerAuditDateTests.cs
+
+`Tests/Olympus_2.Tests/Integration/TestManagerAuditDateTests.cs` · 62 lines
+
+Test session audit rows give the test date as yyyy-MM-dd in the invariant culture (A09-09, D131; WP-71); `InCulture` runs a step under another culture and restores it.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Created_changed_and_deleted_rows_give_the_test_date_in_the_invariant_iso_format` | Under th-TH (Buddhist calendar): a draft session dated 2026-03-01, its date changed to 2026-03-02, then deleted | Created ends ", 2026-03-01"; `TestDate` 2026-03-01 → 2026-03-02; Deleted ends ", 2026-03-02" |
+| `The_screen_text_keeps_the_users_culture` | `TestDateDisplay` under th-TH and en-GB | "2569-03-01" and "2026-03-01" |
+
 ### TestSessionsMigrationTests.cs
 
 `Tests/Olympus_2.Tests/Integration/TestSessionsMigrationTests.cs` · 113 lines
@@ -3604,7 +3689,7 @@ Follow-up issues opened by failed shielding verifications, the legacy TestIssues
 
 ### WorkStateAndChartsTests.cs
 
-`Tests/Olympus_2.Tests/Integration/WorkStateAndChartsTests.cs` · 361 lines
+`Tests/Olympus_2.Tests/Integration/WorkStateAndChartsTests.cs` · 374 lines
 
 Unit work-state rules, the dashboard chart builders and the dashboard chart-stepping view model.
 
@@ -3621,6 +3706,7 @@ Unit work-state rules, the dashboard chart builders and the dashboard chart-step
 | `The_go_to_chart_dropdown_opens_the_chart_picked_and_goes_back_to_its_placeholder` (AvaloniaFact) | Dashboard in a window, Charts flyout | Combo box lists every chart with no selection; choosing index 4 changes the chart and the combo returns to the placeholder; window closed in `finally` |
 | `Chart` and `Show` (helpers) | Finds a chart by title; navigates to it | `Show` asserts the title is current |
 | `The_new_dashboard_charts_group_and_order_their_values` | Builders for sites, makes, due states, due months, since-last-test groups, overall results, failures per month, follow-up ages, QC weeks, calibration, verification results | Rows capped with "Other"; makes group without case and blank as "Make not recorded"; ordered due states, results, calibration and verification names; 12 due months; age group boundaries 0, 1, 4, 5; failed-per-month line; weekly counts and week start 2026-11-09 |
+| `The_failed_results_charts_leave_out_rows_kept_for_tests_the_rules_leave_out` | Complete session with a failed row kept for a left-out test (`LeftOutByRules`) and a counted failure; `DashboardCharts.Load` | Failed results per month total 1; Most failed tests holds only the counted test (D139) |
 
 ## Tests/Olympus_2.Tests/Perf
 
@@ -4906,6 +4992,20 @@ Covers `DoseReportDisplay.Title` (A14-10): it prints the same invariant exam dat
 |---|---|---|
 | `Title_uses_the_gregorian_year_under_a_buddhist_calendar_culture` | Current culture th-TH, exam date 2026-03-02 | `ExamDateText` is "2026-03-02" and `Title` ends with it |
 
+### DoseWorksheetSsdeEntryTests.cs
+
+`Tests/Olympus_2.Tests/Services/DoseWorksheetSsdeEntryTests.cs`
+
+WP-70 (A04-09): the CT worksheet's SSDE entry while typing, and stored reports rebuilt as before.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Typing_only_one_of_AP_and_lateral_asks_for_both` (Theory) | Typed CT inputs with only AP or only lateral | Problem "Enter both AP and lateral to calculate SSDE."; no SSDE |
+| `Typing_a_phantom_other_than_16_or_32_is_refused` (Theory) | Typed phantom 16.4, 20 (with AP and lateral), 24 (without) | Problem "CTDI phantom: enter 16 or 32 cm."; no SSDE |
+| `Typing_a_16_or_32_cm_phantom_with_both_dimensions_gives_the_SSDE` (Theory) | Typed phantom 16 or 32 | No problem; SSDE present |
+| `A_stored_report_with_a_16_4_cm_phantom_is_rebuilt_as_before` | Stored inputs, phantom 16.4 | SSDE 7.263…; exact steps and result lines of `DoseReportDisplay` (16 cm phantom) |
+| `A_stored_report_with_only_the_AP_dimension_is_rebuilt_as_before` | Stored inputs, only AP | Complete, no problem; the DLP step only |
+
 ### LogTimingTests.cs
 
 `Tests/Olympus_2.Tests/Services/LogTimingTests.cs` · 19 lines
@@ -5820,6 +5920,19 @@ Covers the guard that keeps simulated series out of real series import/save (`Im
 | `The_picker_guard_keeps_only_the_real_series` | Real + simulated | 1 refused, only the real one allowed |
 | `The_viewer_page_import_skips_simulated_series_and_says_why` | Viewer VM import of mixed | One real item, status contains refusal and "Imported 1 series" |
 | `The_viewer_page_import_of_only_simulated_images_adds_nothing` | Only simulated | No series, status equals refusal |
+
+### SimulatedUnitPhysicsTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SimulatedUnitPhysicsTests.cs`
+
+Reading a simulated unit's physics defaults from stored JSON (A06-11, WP-70).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_complete_json_round_trips` | Kernel, false, true, false | `FromJson(ToJson())` equals it |
+| `A_member_missing_from_the_json_takes_the_default` (Theory) | JSON lacking one to three members | Each missing member has `Default`'s value |
+| `A_complete_row_with_everything_off_reads_as_stored` | All off / false | `ToJson` text pinned; reads back as stored; `Default` round-trips |
+| `Empty_or_unreadable_json_gives_the_defaults` | null, "{}", "not json" | `Default` |
 
 ### SimulatedUnitsTabTests.cs
 
@@ -6832,7 +6945,7 @@ Original parser/lexer tests (tokens, precedence, variables, F101-F104 errors, de
 
 `Tests/Olympus_2.Tests/SuiteFormulas/FormulaRulesTests.cs` · 195 lines
 
-Covers the two formula rule sets (WP-69, architecture.md D13x): every case gives today's answer under `FormulaRuleSet.Original` and the fixed one under `Revised`. Pure logic.
+Covers the two formula rule sets (WP-69, architecture.md D139): every case gives today's answer under `FormulaRuleSet.Original` and the fixed one under `Revised`. Pure logic.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -8910,7 +9023,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [SuiteViewerTests.cs](#suiteviewertestscs) | 272 |
 | [TestEquipmentListTests.cs](#testequipmentlisttestscs) | 256 |
 | [TestSessionEditorCloseTests.cs](#testsessioneditorclosetestscs) | 304 |
-| [TestSessionEditorFormulaRulesTests.cs](#testsessioneditorformularulestestscs) | 391 |
+| [TestSessionEditorFormulaRulesTests.cs](#testsessioneditorformularulestestscs) | 598 |
 | [TestSessionEditorPagesTests.cs](#testsessioneditorpagestestscs) | 223 |
 | [TestSessionEditorSuiteTests.cs](#testsessioneditorsuitetestscs) | 409 |
 | [TrialRunTests.cs](#trialruntestscs) | 200 |
@@ -10382,7 +10495,7 @@ Covers the close and unsaved-changes question of `TestSessionEditorViewModel` fo
 
 ### TestSessionEditorFormulaRulesTests.cs
 
-`Tests/Olympus_2.Tests/ViewModels/TestSessionEditorFormulaRulesTests.cs` · 391 lines
+`Tests/Olympus_2.Tests/ViewModels/TestSessionEditorFormulaRulesTests.cs` · 598 lines
 
 Covers the formula rules of a stored test session (WP-69): a suite with one test per edge case of A07-05, A07-06 and A07-09 (`Definition`; `added` adds a test only the revised rules keep, `conditions` false drops the two conditions), stored as a draft version; `OldSignedSession` saves, signs (unless `sign` false) and clears `FormulaRules`; `Text` is the PDF text with whitespace collapsed. Avalonia headless, `TestUsers.Setup`.
 
@@ -10399,7 +10512,8 @@ Covers the formula rules of a stored test session (WP-69): a suite with one test
 | `A_new_test_session_uses_the_revised_rules_and_saves_them` | `TestSessionFactory.NewFromSuite`, readings, Save Draft | the factory's session has 2; four tests; revised statuses; no notice; column 2 |
 | `An_amendment_keeps_the_stored_rows_of_tests_the_revised_rules_leave_out_without_counting_them` | `RowsWithFailedLeftOut` (Tiny when stored Fail), its follow-up removed, Tiny when edited in the first dialog, amended | replacement and saved overall Pass, 0 failed; the Tiny when row equals the stored one (value 30, Fail, inputs); no follow-up; audit FormulaRules NULL → 2; the report context, `{session.failCount}` and the PDF leave out Tiny when and And when; a second amendment keeps it uncounted; no retest |
 | `A_test_session_saved_with_newer_rules_cannot_be_signed_deleted_or_retested` | unsigned Complete, column 3 | `CanSign` false; `Sign`, `DeleteSession` and both `CreateRetest` throw `NewerRulesText`; Retest toasts it; still unsigned, column 3 |
-| `A_failure_after_the_amendment_is_saved_keeps_the_dialog_on_the_saved_rules` | same test list, `TestIssues` dropped so the follow-ups fail after the commit | "The test was saved"; column 2, version 2; `Rules` Revised, lt Fail, `BuildSession` 2, nothing unsaved; Complete again makes no version 3 |
+| `A_failure_opening_the_follow_ups_of_an_amendment_saves_nothing_and_goes_back_to_the_stored_rules` | same test list, `TestIssues` dropped so the follow-ups, opened in the save's transaction (WP-68), fail | "Could not save the test"; column NULL, version 1; `Rules` Original, lt Pass, `BuildSession` NULL |
+| `A_failure_linking_the_retest_after_the_amendment_is_saved_keeps_the_dialog_on_the_saved_rules` | same test list, the session a retest of a failed one; a trigger makes the retest link (the only step after the commit) fail | "The test was saved"; column 2, version 2; `Rules` Revised, lt Fail, `BuildSession` 2, nothing unsaved; Complete again makes no version 3 |
 | `A_test_session_has_no_rules_until_a_factory_gives_it_the_newest` | `new TestSession()`, legacy `CreateRetest` | null; the retest has 2 |
 | `After_an_amendment_the_csv_export_start_from_last_and_counts_leave_out_the_kept_rows_and_its_follow_up_stays_open` | `RowsWithFailedLeftOut` with its follow-up open, amended | both notices name "Tiny when's open follow-up stays open"; `CsvWriter.Results` has Less than, not Tiny when; `CountStoredResults` wn (0, 0), lt (1, 1); `LatestResults.Find` lt found, wn null; the follow-up still open |
 | `A_unit_with_a_test_session_saved_with_newer_rules_cannot_be_deleted` | unsigned session, column 3 | `DeleteUnit` throws naming the serial number and "newer formula rules"; session and unit kept |

@@ -400,7 +400,7 @@ public static class ArcherCalculator
             return Fail("Enter the occupancy factor T");
         if (i.DesignGoal is not > 0)
             return Fail("Enter the design goal P");
-        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material))
+        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material, ShieldingMaterials.Comparer))
             return Fail($"No transmission data for material '{i.Material}'");
 
         var u = i.IsPrimary ? i.UseFactor ?? 1 : 1;
@@ -565,11 +565,11 @@ public static class ArcherCalculator
 
         // Lead equivalent from the same data source.
         double? leadEq = null;
-        if (i.Material == "Lead")
+        if (ShieldingMaterials.IsLead(i.Material))
         {
             leadEq = required;
         }
-        else if (GetFit(i, "Lead", out _) is { } lf)
+        else if (GetFit(i, ShieldingMaterials.Lead, out _) is { } lf)
         {
             var xl = Thickness(b, lf.Alpha, lf.Beta, lf.Gamma);
             double prePb = 0;
@@ -581,7 +581,7 @@ public static class ArcherCalculator
                     steps.Add($"x_pre = {c:0.##} mm {i.Material} (custom) → {prePb:0.##} mm Pb ({fit.Value.Source}, equal transmission)");
                 }
             }
-            else if (i.IsPrimary) PreshieldingAmount(i.Preshielding, i.CustomPreshielding, "Lead", out prePb);
+            else if (i.IsPrimary) PreshieldingAmount(i.Preshielding, i.CustomPreshielding, ShieldingMaterials.Lead, out prePb);
             leadEq = Math.Max(0, xl - prePb);
             steps.Add($"Lead equivalent: {leadEq:0.##} mm Pb");
         }

@@ -27,7 +27,7 @@ public partial class TestSessionEditorViewModel
     public ObservableCollection<InputPageViewModel> InputPages { get; } = new();
     public ObservableCollection<PageConflictViewModel> PageConflicts { get; } = new();
     public bool HasPageConflicts => PageConflicts.Count > 0;
-    public IEnumerable<RecordedPageData> ArchivedPageData => _archived.Where(r => r.Inputs.Keys.Any(k => k.StartsWith('@')))
+    public IEnumerable<RecordedPageData> ArchivedPageData => _archived.Where(r => !r.LeftOutByRules && r.Inputs.Keys.Any(k => k.StartsWith('@')))
         .Select(r => new RecordedPageData(r.TestName, string.Join("\n", r.Inputs.Where(p => p.Key.StartsWith('@')).Select(p => p.Key + ": " + p.Value))));
     private bool CanCompletePages() => !HasPageConflicts;
 

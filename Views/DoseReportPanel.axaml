@@ -54,6 +54,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Classes="Body" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
+                           IsVisible="{Binding HasRecalculationNote}" Text="{Binding RecalculationNote}" />
             </StackPanel>
             <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNotes}">
                 <TextBlock Classes="GroupLabel" Text="NOTES" />

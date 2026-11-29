@@ -190,6 +190,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <TextBlock Classes="Body" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Selected.HasRecalculationNote, FallbackValue=False}" Text="{Binding Selected.RecalculationNote}" />
                             </StackPanel>
                             <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasNotes, FallbackValue=False}">
                                 <TextBlock Classes="GroupLabel" Text="NOTES" />

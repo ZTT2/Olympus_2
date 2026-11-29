@@ -30,7 +30,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 532 |
 | [ClientAccess.cs](#clientaccesscs) | 336 |
 | [CtProtocols.cs](#ctprotocolscs) | 118 |
-| [DashboardCharts.cs](#dashboardchartscs) | 506 |
+| [DashboardCharts.cs](#dashboardchartscs) | 504 |
 | [EquipmentManager.cs](#equipmentmanagercs) | 326 |
 | [Floorplan.cs](#floorplancs) | 650 |
 | [FloorplanItems.cs](#floorplanitemscs) | 242 |
@@ -116,7 +116,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 | `HasBoardColumns` | `connection` (SqliteConnection) | bool | True when `CalendarTasks` has a `ColumnID` column and `TaskBoards` exists. |
 | `ClearDanglingLinks` | `transaction` (SqliteTransaction) | void | No-op without board columns; else nulls UnitID/SiteID/FollowUpID on tasks pointing at rows that no longer exist in `Units`, `Sites`, `TestIssues`. |
 | `CountTasksBlockingUserDeletion` | `transaction`, `userId` (int) | long | Count of tasks assigned to, created by or approved by the user that are not archived (all tasks when the board columns are missing). |
-| `ForgetUser` | `transaction`, `userId` (int), `heirUserId` (int?) - the deleting admin | void | Chooses the heir (given id if different, else the lowest-id other administrator; returns if none). Writes an audit row per assigned task, keeps the leaving user's display name in `AssignedUserName` (when not already set), and reassigns AssignedUserID, CreatedByUserID and ApprovedByUserID to the heir. |
+| `ForgetUser` | `transaction`, `userId` (int), `heirUserId` (int?) - the deleting admin | void | Chooses the heir (given id if different, else the lowest-id other administrator; returns if none). Writes an audit row per assigned task, keeps the leaving user's display name in `AssignedUserName` (when not already set), and reassigns AssignedUserID to the heir. CreatedByUserID and ApprovedByUserID stay as stored (WP-70, A05-07): user IDs are never reused, and no screen shows a name for them. |
 
 ### CalendarTaskRepository.cs
 
@@ -214,7 +214,7 @@ ACR CT Accreditation reference data: the four clinical protocols with their CTDI
 
 ### DashboardCharts.cs
 
-`Models/DashboardCharts.cs` · 506 lines
+`Models/DashboardCharts.cs` · 504 lines
 
 Builds the data for the Dashboard's carousel of 27 charts. Each chart has a pure builder taking plain sequences (unit-testable) returning a `DashboardChart` (title, kind Pie/Columns/Rows/Line, `ChartValue` list, empty text, note); `Load` reads units, schedule, completed sessions, follow-ups, QC records, instruments, shielding and dose reports from the database and assembles them in display order. Missing tables (area never opened) yield empty charts via `Read`. Called by `DashboardViewModel` through `Loading.Run`.
 
@@ -266,7 +266,7 @@ Builds the data for the Dashboard's carousel of 27 charts. Each chart has a pure
 | `ParseDate` | `text` (string?) | DateTime? | Invariant `TryParse`, date part only. |
 | `From` | `from` (DateTime) | string | "yyyy-MM-dd" text bound as a lower date bound. |
 | `CompletedSessions` | `from` | `List<SessionRow>` | `TestSessions` with Status Complete and TestDate >= from. |
-| `FailedResultsSql` (const) | - | string | Shared FROM/WHERE for failed `TestResults` joined to complete sessions. |
+| `FailedResultsSql` (const) | - | string | Shared FROM/WHERE for failed `TestResults` joined to complete sessions; appends `TestManager.NotLeftOutByRules`, so a row kept for a test the session's rules leave out is not counted (D139). |
 | `FailedResultMonths` | `from` | `Dictionary<string,int>` | Failed results grouped by `substr(TestDate,1,7)`. |
 | `FailedTests` | `from` | `List<ChartValue>` | Failed results per `TestName` ("Unnamed test" for blank). |
 | `QcFrom` | `today` | DateTime | Earlier of the 12-week start and the 30-day start. |
@@ -558,7 +558,7 @@ SQLite storage for the Resources page: reference unit models (table `ReferenceUn
 | `GetReferenceModel` | `id` (int?) | `ReferenceModel?` | Loads all models and picks one id. |
 | `GetReferenceModelByUid` | `uid` (string?) | `ReferenceModel?` | Same, by trimmed Uid. |
 | `AddReferenceModel` | `model` | int - new id | Edit check, `Validate`, `EnsureUniqueModel`; inserts with UTC "O" dates; audits "Created". |
-| `UpdateReferenceModel` | `model` | void | Needs a saved id; validates, checks uniqueness, reads the old row, updates the model, sets `Units.Make/Model` of every unit linked to it, audits changed modality, make, model, unit type, notes and each changed value key. |
+| `UpdateReferenceModel` | `model` | void | Needs a saved id; validates, checks uniqueness, reads the old row, updates the model, sets `Units.Make/Model` of every unit linked to it, audits changed modality, make, model, unit type, notes and each changed value key, then writes one `Unit` audit row (Changed, field `UnitMakeModelField` "Make/Model", "make / model" before and after) for each linked unit whose make or model changed, in the same transaction (WP-70, A05-03). |
 | `CountLinkedUnits` | `id` (int?) | int | Units whose `ReferenceModelID` is the id. |
 | `DeleteReferenceModel` | `id` (int?) | void | Refused (InvalidOperationException) while units are linked; deletes and audits. |
 | `Validate(ReferenceModel)` | `model` | void | ArgumentException for blank make/model or an unknown modality group. |
@@ -1021,7 +1021,8 @@ Pure static formulas for patient-dose estimates (ESD, DLP, effective dose, skin 
 | `CtEffectiveDoseMsv` | `doseLengthProductMgyCm` (double), `region` (string) | double? - mSv | Returns null when the region has no factor (checked before the DLP is validated); otherwise k x DLP. |
 | `SkinDoseFromReferenceAirKermaMgy` | `referenceAirKermaMgy`, `focusToReferencePointCm`, `focusToSkinCm` (> 0), `backscatterFactor` (>= 1), `tableTransmission` (0 < x <= 1) | double - mGy | Ka,r x (FRP / FSD)^2 x backscatter x table transmission. |
 | `EffectiveDiameterCm` | `apCm`, `lateralCm` (> 0) | double - cm | sqrt(AP x LAT). |
-| `SizeSpecificDoseEstimateMgy` | `ctdiVolMgy`, `effectiveDiameterCm` (> 0), `phantomCm` (int 16 or 32) | double - SSDE mGy | a x exp(-b x Deff) x CTDIvol with AAPM 204 coefficients per phantom (32: 3.704369/0.03671937; 16: 1.874799/0.03871313); other phantom throws `ArgumentOutOfRangeException`. |
+| `SizeSpecificDoseEstimateMgy` | `ctdiVolMgy`, `effectiveDiameterCm` (> 0), `phantomCm` (int 16 or 32) | double - SSDE mGy | a x exp(-b x Deff) x CTDIvol with AAPM 204 coefficients per phantom (32: 3.704369/0.03671937; 16: 1.874799/0.03871313); other phantom throws `ArgumentOutOfRangeException`. Calculated at any diameter; the worksheet flags one outside `SsdeFitRangeCm` (A04-06). |
+| `SsdeFitRangeCm` | `phantomCm` (int) | (Min, Max)? - cm | The effective diameters AAPM Report 204 tabulates its factors over: 32 cm phantom 8-45 cm (Table 1D), 16 cm phantom 6-55 cm (Table 2D), ends inside; null for another phantom. |
 | `FetalDoseFromCtMgy` | `ctdiVolMgy` (> 0) | double - mGy | Conservative estimate equal to CTDIvol (range covering the uterus). |
 | `FetalDoseFromEntranceMgy` | `entranceDoseMgy` (> 0), `depthDoseFraction` (0 < x <= 1) | double - mGy | ESD x fraction. |
 | `RequireFraction`, `RequirePositive`, `RequireAtLeastOne` (private) | `value`, `name` | void | Argument guards; throw `ArgumentOutOfRangeException` with a user-facing message. |
@@ -1054,10 +1055,12 @@ The per-exam-type worksheets: which inputs each method needs and how they become
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `DoseField` (record) | `Key`, `Label`, `Unit`, `Hint?`, `Optional` | - | One input the physicist enters. |
-| `DoseCalculation` (record) | `Results` (name to double?), `Steps` (text lines), `Problem` (string?) | - | Outcome. `IsComplete` = no problem and at least one result. |
+| `DoseCalculation` (record) | `Results` (name to double?), `Steps` (text lines), `Problem` (string?) | - | Outcome. `IsComplete` = no problem and at least one result. `ResultFlags` (init; result name to text): a flag shown beside a result, today only the SSDE's `SsdeRangeFlag` (A04-06). |
 | `MethodsFor` | `examType` (string) | IReadOnlyList of string | Methods offered for the exam type (Radiography 1, Fluoroscopy 2, CT 1, Fetal 3, otherwise none). |
 | `FieldsFor` | `examType`, `method` (string?, null = first method) | IReadOnlyList of DoseField | Input fields for the method (keys such as output, refDistance, mas, fsd, bsf, exposures, rate, minutes, kar, kap, firp, table, ctdi, length, region, phantom, ap, lat, ga, esd, fraction, fetal); empty for an unknown method. |
-| `Calculate` | `examType`, `method`, `inputs` (key to text), optional `typed` (bool) | DoseCalculation | Stored inputs (a saved report, the demo data) are read with `NumberText.TryParseStored`; the worksheet being typed passes `typed: true` and reads with `TryNumber` (WP-07). Parses every non-optional field (skipping `region`): returns a Problem for a missing or non-numeric value. Then runs the method's `DoseCalculator` formula and appends the working lines. Radiography supports an exposure count (whole number >= 1) giving per-exposure and total ESD; fluoroscopy adds an "upper estimate" note; CT gives DLP, optional effective dose (region must be a known factor) and optional SSDE (needs ap, lat and phantom); fetal methods give a fetal dose (entered value must be non-negative). `ArgumentOutOfRangeException` from the calculator becomes a Problem (labelled with the field when the parameter name contains the field key) and discards results. Fetal results get a `FetalContext` line. |
+| `Calculate` | `examType`, `method`, `inputs` (key to text), optional `typed` (bool) | DoseCalculation | Stored inputs (a saved report, the demo data) are read with `NumberText.TryParseStored`; the worksheet being typed passes `typed: true` and reads with `TryNumber` (WP-07). Parses every non-optional field (skipping `region`): returns a Problem for a missing or non-numeric value. Then runs the method's `DoseCalculator` formula and appends the working lines. Radiography supports an exposure count (whole number >= 1) giving per-exposure and total ESD; fluoroscopy adds an "upper estimate" note; CT gives DLP, optional effective dose (region must be a known factor) and optional SSDE (needs ap, lat and phantom; while typing, a phantom other than exactly 16 or 32 is refused with "CTDI phantom: enter 16 or 32 cm." and only one of AP and lateral with "Enter both AP and lateral to calculate SSDE.", both keeping the DLP results; stored inputs are unchanged, so a stored 16.4 still rounds to 16, WP-70 A04-09); fetal methods give a fetal dose (entered value must be non-negative). `ArgumentOutOfRangeException` from the calculator becomes a Problem (labelled with the field when the parameter name contains the field key) and discards results. Fetal results get a `FetalContext` line. |
+| `SsdeRangeFlag` | `effectiveDiameterCm`, `phantomCm` | string? | "outside the fit range (8–45 cm)" (or 6–55 cm) when the diameter is outside `DoseCalculator.SsdeFitRangeCm`; null inside it or for an unknown phantom. Set on the SSDE by `Calculate` (CT); the number is unchanged. |
+| `ResultLines` | `results` (name to double?), `calculation` | List of string | "name: F(value)" per non-null result, with " — flag" when `calculation.ResultFlags` has one; the editor passes the calculation's results, the report the stored ones. |
 | `FetalContext` | `fetalDoseMgy` | string | Guidance sentence for below / at-or-above 50 mGy. |
 | `FirstLine` (private) | `message` | string | First line of an exception message with the "(Parameter ...)" suffix removed. |
 | `TryNumber` | `text`, `out value` | bool | The typed-number reader (worksheet typing, QC values): current culture, then the invariant culture (NumberStyles.Float, no thousands separators). |
@@ -1911,6 +1914,7 @@ Data model and unit/constant helpers for a shielding verification (a survey of a
 | `ReadingUnits.ModeFor` | `unit` | string | Count, Integrate or Rate detection mode implied by the unit. |
 | `ReadingUnits.FromMicroGray` | `microGray` (double), `unit` | double? | Air kerma in µGy (or µGy/h) to the unit; Sv and Gy units are treated as equal, mR = µGy / 8.76, µR via 1e6 factor; null for counts or unknown. |
 | `ReadingUnits.ToMicroGray` | `reading`, `unit` | double? | Inverse conversion; null for counts or unknown. |
+| `ReadingUnits.IsSievert` / `ComparisonNote` / `SievertComparedAsGrayNote` | `unit` (string?) | bool / string? / const | µSv or µSv/h; the note "µSv readings are compared as µGy (no H*(10)/Ka conversion applied)." for those units, else null. Shown by the verification editor and printed on its report, signed ones too (A04-22); the conversion is unchanged. |
 | `ActivityUnits` | - | - | Constants µCi, mCi, MBq, GBq, `All`, `MegaBecquerelPerMilliCurie` (37). |
 | `ActivityUnits.ToMegaBecquerel` | `activity` (double?), `unit` | double? | Converts to MBq; null for a null activity or unknown unit. |
 | `ShieldingVerification` (class) | - | - | State properties: Id, DesignId, UnitId, Date, Surveyor, SurveyTime, Method, Status, Result, ResultReason, Notes; check-source snapshot (SourceInstrumentId/Name/Nuclide/Activity/ActivityUnit/ReferenceDate/ReferenceTime/CalibrationDue); meter snapshot (MeterInstrumentId/Name/SerialNumber/CalibrationDue/MaxReading); ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent (20), PassFraction (0.9); X-ray beam (XrayKvp, XrayMas, XrayFiltration); Version, SignedBy, SignedCredentials, SignedDate, AmendmentReason (audit only), CreatedDate, ModifiedDate, FloorplanSnapshot (JSON, see `VerificationFloorplanSnapshot`; null before D127); child lists Barriers, Points, InspectionItems, Voids, Photos. |
@@ -1948,13 +1952,14 @@ The audit rows for `Save` of an existing verification beyond the core field list
 
 ### ShieldingVerificationManager.cs
 
-`Models/Shielding/ShieldingVerificationManager.cs` · 768 lines
+`Models/Shielding/ShieldingVerificationManager.cs` · 796 lines
 
 Static storage for shielding verifications. Owns tables `ShieldingVerifications` (header, check-source and meter snapshot, signing columns), `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`, with VerificationID indexes (column migrations by `Db.EnsureColumns`). Every write requires edit rights and audits under entity "ShieldingVerification". Save replaces all child rows each time; a signed verification can only be saved with an amendment reason (version bump, signature kept). Photo files live under the verification photo store; staged files are cleaned after a week.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Entity` | - | const string | Audit entity name. |
+| `AfterStoredRead` (internal, test seam) | - | `AsyncLocal<Action<SqliteTransaction>?>` | Test suite only: run inside `Save`'s and `Sign`'s write transaction straight after the stored row is read and checked (WP-68). Always null in the app. |
 | `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, FloorplanSnapshot (D127), barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
 | `BarrierSectionColumns` (internal) | - | array of (Column, Type) | The Phase 8 nullable barrier columns. |
 | `Columns`, `BarrierColumns`, `InspectionColumns`, `VoidColumns`, `PhotoColumns`, `PointColumns` (private consts) | - | string | Column lists matching the readers below. |
@@ -1962,9 +1967,10 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `GetForDesign` | `designId` | List of ShieldingVerification | Header rows of a design, newest survey first (no children). |
 | `GetForUnit` | `unitId` | List of ShieldingVerification | Same, by unit. |
 | `GetForDesigns` | `designIds` (IEnumerable of int?) | Dictionary of design id to verifications | Calls `GetForDesign` per non-null id; a `SqliteException` for one design is logged and that design is left out. |
-| `Get` | `id` | ShieldingVerification? | Header plus barriers, points, inspection items, voids and photos (five child queries), or null. |
+| `Get` | `id` | ShieldingVerification? | Header plus barriers, points, inspection items, voids and photos (five child queries), or null. Opens a connection and calls the private overload. |
+| `Get` (private) | `connection`, `transaction` (SqliteTransaction?), `id` | ShieldingVerification? | The same six queries on the connection, inside `transaction` when given (`Save` and `Sign` read the stored row under their write lock, WP-68). |
 | `BarriersFromDesign` | `design` (ShieldingDesign), `nuclearMedicine` (bool?) | List of ShieldingVerificationBarrier | One seeded barrier per distinct non-empty key, with default inspection height (full for NM, else 2.1 m); `nuclearMedicine` overrides `design.IsNm`. |
-| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction stores the floorplan snapshot (unsigned: `VerificationFloorplanSnapshot.Take` once the row has its ID, then `VerificationFloorplanFiles.RemoveOthers` after the commit; an amendment keeps the stored one), inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed; FloorplanSnapshot "added"/"changed" when it differs). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
+| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Opens the connection and its write transaction (BEGIN IMMEDIATE) first and reads the stored row inside it (WP-68, A04-19): if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction stores the floorplan snapshot (unsigned: `VerificationFloorplanSnapshot.Take` once the row has its ID, then `VerificationFloorplanFiles.RemoveOthers` after the commit; an amendment keeps the stored one), inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed; FloorplanSnapshot "added"/"changed" when it differs), and for a completed verification opens its follow-ups with `TestIssues.OpenForVerification(transaction, …)` before the commit, so they commit with the save or not at all (WP-68, A04-18). After commit clears the reason and calls `PlacePhotos`. |
 | `RequireKnown` / `RequireKnownIfSet` (private) | `all`, `value`, `what` | void | `Validate`'s check of a text value against its list of allowed values: ArgumentException "Unknown {what} '{value}'."; the second skips a value that is not set (WP-60, S03-1). |
 | `StagedPhotoFiles` | - | IReadOnlySet of string | Full paths of stored photo files that still sit in the staging folder (so clean-up keeps them). |
 | `InsertPhoto` (private) | `transaction`, `photo` | void | Inserts one photo row and sets its Id. |
@@ -1973,7 +1979,8 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `BarrierSummary` (private) | `v` | string? | "label=result; ..." for audit, or null. |
 | `Validate` (private) | `v` | void | Throws `ArgumentException` for missing design/unit, unknown method/status/unit/mode/stage/void value/photo owner, invalid times, pass fraction outside (0,1], negative tolerance, points/items/voids without barrier key, unknown inspection code or answer, non-positive inspection height, void threshold factor <= 1, photos without file. |
 | `Num` (private, two overloads) | `d` (double?) / `i` (int?) | string? | Invariant text for audit ("0.####" for doubles). |
-| `Sign` | `id`, `signedBy`, `credentials`, `signedDate` | void | Edit check; requires a name, an existing, unsigned, completed verification; sets status Signed, signer, credentials, date, ModifiedDate and, when it has none, the floorplan snapshot of the design now (audited FloorplanSnapshot "added"), and audits Signed/SignedBy, in one transaction. |
+| `Sign` | `id`, `signedBy`, `credentials`, `signedDate` | void | Edit check; requires a name; reads the verification inside its write transaction and requires it to exist, be unsigned and completed; sets status Signed, signer, credentials, date, ModifiedDate and, when it has none, the floorplan snapshot of the design now (audited FloorplanSnapshot "added"), and audits Signed/SignedBy, in one transaction. The UPDATE has `AND SignedDate IS NULL`: 0 rows (signed elsewhere) throws InvalidOperationException `SignedElsewhere` and nothing is written (WP-68). |
+| `SignedElsewhere` (internal const) | - | string | "This verification was signed or changed elsewhere. Close it, open it again and check it before signing." |
 | `Delete` | `id` | void | Edit check; no-op if missing; refuses signed ones. Deletes children, the verification's `TestIssues`, the row, clears dangling task links (`CalendarTaskRepository.ClearDanglingLinks`), audits Deleted, then deletes the photo folder. The deletion is the internal `Delete(transaction, id)`, which also writes a Deleted row per follow-up (`TestIssues.RecordDeleted`). |
 | `DeleteForDesign`, `DeleteForUnit` | `transaction`, `designId` / `unitId` | List of int | Delete every verification of the design/unit (including signed ones; callers gate with the count methods) inside the caller's transaction, each through the internal `Delete` (one audit row each), returning their ids for photo-folder deletion after commit. |
 | `CountSignedForUnit`, `CountSignedForDesign` | `transaction`, `unitId` / `designId` | int | Number of signed verifications. |
@@ -2136,7 +2143,7 @@ Owner of the `SimulatedUnits` table (user-saved simulated units, optionally base
 | `SimulatedUnitPhysics` (record) | `Scatter`, `ScatterCorrection`, `BoneCorrection`, `Noise` | - | The four defaults. |
 | `SimulatedUnitPhysics.Default` | - | SimulatedUnitPhysics | Monte Carlo scatter with correction, bone correction and noise on. |
 | `SimulatedUnitPhysics.ToJson` | - | string | Serialises with camelCase names. |
-| `SimulatedUnitPhysics.FromJson` | `json` (string?) | SimulatedUnitPhysics | `Default` for blank, `{}` or unreadable JSON; otherwise deserialises (absent members become false/Off). |
+| `SimulatedUnitPhysics.FromJson` | `json` (string?) | SimulatedUnitPhysics | `Default` for blank, `{}` or unreadable JSON; otherwise reads a private nullable `Stored` record and takes `Default`'s value for each absent member (WP-70, A06-11); a complete row reads exactly as stored. |
 
 ### SimulationLayout.cs
 
@@ -2323,19 +2330,19 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [SessionMode.cs](#sessionmodecs) | 14 |
 | [TestEvaluator.cs](#testevaluatorcs) | 148 |
 | [TestInstrument.cs](#testinstrumentcs) | 229 |
-| [TestIssues.cs](#testissuescs) | 227 |
-| [TestManager.cs](#testmanagercs) | 567 |
+| [TestIssues.cs](#testissuescs) | 296 |
+| [TestManager.cs](#testmanagercs) | 634 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
 | [TestSchedule.cs](#testschedulecs) | 252 |
 | [TestSession.cs](#testsessioncs) | 207 |
-| [TestSessionFactory.cs](#testsessionfactorycs) | 393 |
+| [TestSessionFactory.cs](#testsessionfactorycs) | 398 |
 | [TestStatistics.cs](#teststatisticscs) | 159 |
 | [UnitWork.cs](#unitworkcs) | 160 |
 
 ### InstrumentManager.cs
 
-`Models/Testing/InstrumentManager.cs` · 265 lines
+`Models/Testing/InstrumentManager.cs` · 270 lines
 
 Static SQLite manager for test equipment and for the instruments each test session used. Owns tables `TestInstruments` (one row per instrument, with calibration, retirement and, from shielding verification phase 6, check-source and meter-range columns added by `Db.EnsureColumns`) and `TestSessionInstruments` (per-session copy of name, make/model, serial and calibration due date, primary key SessionID+InstrumentID). Writes call `ClientAccess.EnsureCanEdit()` and record in the audit trail (entity `TestInstrument`); session instruments are written inside the session's own save transaction.
 
@@ -2357,6 +2364,7 @@ Static SQLite manager for test equipment and for the instruments each test sessi
 | `InstrumentManager.Delete` | `instrumentId` (int) | void | Requires edit access; throws `InvalidOperationException` when the instrument was used ("Retire it instead"); otherwise deletes the row and records an audit Deleted entry in one transaction. |
 | `InstrumentManager.GetCalibrationsDue` | `today` (DateTime) | `List<CalibrationDueItem>` | Active instruments whose `StateOn(today)` is not Current, ordered Expired, DueSoon, other, then by due date (null last). |
 | `InstrumentManager.GetSessionInstruments` | `connection`, `sessionId` (int) | `List<SessionInstrument>` | Reads the session's instrument copies ordered by name. |
+| `InstrumentManager.GetSessionInstruments` (internal) | `transaction`, `sessionId` (int) | `List<SessionInstrument>` | The same query inside a session's save or sign transaction (WP-68). |
 | `InstrumentManager.SaveSessionInstruments` | `transaction`, `sessionId`, `instruments` (IEnumerable<SessionInstrument>) | void | Deletes the session's rows and inserts one row per distinct InstrumentId (first wins), storing name, make/model, serial, due date. Called inside the session save. |
 | `InstrumentManager.CalibrationProblem` | `instruments`, `testDate` (DateTime), `record` (string) - noun in the message | string? | Message listing instruments whose calibration was expired on `testDate` (name, serial, due date in the current culture) or null when none. |
 
@@ -2435,7 +2443,7 @@ A piece of test equipment with calibration (and check-source or meter data), the
 
 ### TestIssues.cs
 
-`Models/Testing/TestIssues.cs` · 227 lines
+`Models/Testing/TestIssues.cs` · 296 lines
 
 Follow-ups of failed results. Declares the `TestIssue` record and the static `TestIssues` manager that owns the `TestIssues` table (`ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID`, unique on `(SessionID, TestID)`, plus `VerificationID` added by `Db.EnsureColumns`). A session failure issue uses the session id; a shielding-verification follow-up uses SessionID 0 and a `verification:{id}:...` TestID. Issues are opened automatically when a completed test (or verification) is saved, edited or resolved later, and every change is written to the audit trail with a deterministic sync Uid from `SyncStore`.
 
@@ -2447,9 +2455,11 @@ Follow-ups of failed results. Declares the `TestIssue` record and the static `Te
 | `TestIssues.VerificationTestId` | `verificationId` (int), `barrierKey` (string) | string | Builds `verification:{id}:{barrierKey}` with invariant formatting. |
 | `TestIssues.Columns` / `Read` | `r` (SqliteDataReader) | TestIssue | Column list of 11 fields; `Read` maps a row, taking UnitId from column 11 only when the reader has 12 fields (else 0), defaults severity to Major and dates to MinValue. |
 | `TestIssues.Get` | `unitId` (int?) - restrict to one unit; `includeResolved` (bool) | List<TestIssue> | Joins TestIssues to TestSessions (when VerificationID is null) and ShieldingVerifications; unit comes from whichever matched (COALESCE); only rows with an owner are returned; open-only by default; ordered by OpenedDate, ID. |
-| `TestIssues.OpenForFailures` | `session` (TestSession), `now` (DateTime) | int - number opened | In one transaction, for each result with status Fail and no existing (SessionID, TestID) issue, inserts a Major issue with a Uid from `SyncStore.TestIssueUid` and audits `Created`; reads `CountedResults`, so a row kept for a left-out test (`LeftOutByRules`) opens none. Returns 0 for an unsaved session. No access check (called from `SaveSession` and the testing dialog). |
+| `TestIssues.OpenForFailures` | `session` (TestSession), `now` (DateTime) | int - number opened | Opens its own transaction and calls the transaction overload. |
+| `TestIssues.OpenForFailures` (internal) | `transaction`, `session`, `now` | int - number opened | Inside the caller's transaction (`TestManager.SaveSession`, WP-68), for each counted result (`CountedResults`, so a row kept for a left-out test, `LeftOutByRules`, opens none; WP-69, D139) with status Fail and no existing (SessionID, TestID) issue, inserts a Major issue with a Uid from `SyncStore.TestIssueUid` and audits `Created`. Returns 0 for an unsaved session. No access check (called from `SaveSession`); the caller commits. |
 | `TestIssues.OpenTestIds` | `sessionId` (int?) | IReadOnlySet<string> | Test ids of the session's open follow-ups; empty for null. |
-| `TestIssues.OpenForVerification` | `verification` (ShieldingVerification), `now` (DateTime) | int - number opened | Returns 0 unless the verification is saved and complete. For every barrier opens a follow-up per void (`VerificationVoidTestId`), then one for the barrier when its result is Fail unless it fails only because of voids (thickness and inspection not Fail and voids exist). Uses local function `Open`. |
+| `TestIssues.OpenForVerification` | `verification` (ShieldingVerification), `now` (DateTime) | int - number opened | Opens its own transaction and calls the transaction overload. |
+| `TestIssues.OpenForVerification` (internal) | `transaction`, `verification`, `now` | int - number opened | Inside the caller's transaction (`ShieldingVerificationManager.Save`, WP-68; the caller commits). Returns 0 unless the verification is saved and complete. For every barrier opens a follow-up per void (`VerificationVoidTestId`), then one for the barrier when its result is Fail unless it fails only because of voids (thickness and inspection not Fail and voids exist). Uses local function `Open`. |
 | `TestIssues.OpenForVerification.Open` (local) | `testId`, `name` (string) | bool | Skips when a SessionID 0 issue with that TestID exists; otherwise inserts (with VerificationID and Uid) and audits `Created`. |
 | `TestIssues.VerificationVoidTestId` | `verificationId` (int), `voidKey` (string) | string | Builds `verification:{id}:void:{voidKey}`. |
 | `TestIssues.Update` | `issueId` (int), `severity` (string), `responsible` (string?), `notifiedDate` (DateTime?) | void | Requires edit rights; rejects unknown severity (ArgumentException) and missing issue (InvalidOperationException); blank responsible becomes null; updates the row and audits changed Severity/Responsible/NotifiedDate (dates as invariant yyyy-MM-dd). |
@@ -2460,9 +2470,9 @@ Follow-ups of failed results. Declares the `TestIssue` record and the static `Te
 
 ### TestManager.cs
 
-`Models/Testing/TestManager.cs` · 567 lines
+`Models/Testing/TestManager.cs` · 634 lines
 
-Static SQLite storage for test sessions and results. Owns tables `TestSessions` (with Version, SignedBy/Credentials/Date, RetestOfSessionID and later-added suite stamp columns `SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate`, `UnitAttributes`, `TemplateVersionID`) and `TestResults` (value, unit, limits, `InputData` JSON, `SortOrder`), plus indexes. Optional columns are detected at run time because the suite seeder adds them after the backup. A signed session is locked: changes need `AmendmentReason` and bump `Version`. Saves run in one transaction, replace all result rows, update the unit's `LastTested`/`CurrentStatus`, and write audit entries; failed results of a completed session then open issues.
+Static SQLite storage for test sessions and results. Owns tables `TestSessions` (with Version, SignedBy/Credentials/Date, RetestOfSessionID and later-added suite stamp columns `SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate`, `UnitAttributes`, `TemplateVersionID`) and `TestResults` (value, unit, limits, `InputData` JSON, `SortOrder`), plus indexes. Optional columns are detected at run time because the suite seeder adds them after the backup. A signed session is locked: changes need `AmendmentReason` and bump `Version`. Saves run in one transaction, replace all result rows, update the unit's `LastTested`/`CurrentStatus`, and write audit entries; failed counted results of a completed session open issues in the same transaction (WP-68).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2480,16 +2490,20 @@ Static SQLite storage for test sessions and results. Owns tables `TestSessions` 
 | `TestManager.GetPreviousCompleted` | `unitId`, `excludeSessionId` (int?), `onOrBefore` (DateTime) | TestSession? | Newest Complete session of the unit, other than the excluded one, with TestDate up to the end of the given day; loads results. |
 | `TestManager.GetSession(int)` | `sessionId` | TestSession? | Opens a connection and loads one session. |
 | `TestManager.GetSession(connection, int)` | `connection`, `sessionId` | TestSession? | Loads the session row, its results (SortOrder, ID) and its instruments via `InstrumentManager.GetSessionInstruments`; null if the row is missing. |
-| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | `StoreSession`, then (Complete) `TestIssues.OpenForFailures` at `ModifiedDate`. |
-| `TestManager.StoreSession` | `session` (TestSession) | void; sets `session.Id` for a new one | The save without follow-ups: when it returns, it has committed. Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult` over `CountedResults` (not rows kept for left-out tests), stamps Created/Modified (UTC). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row; `FormulaRules` is 2 on every save except a stored Complete or signed session saved without an amendment, which keeps its value; a stored session with newer rules, `HasNewerRules`, throws InvalidOperationException with `FormulaRuleSets.NewerRulesText`; WP-69), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits. |
+| `TestManager.GetSession(transaction, columns, int)` (private) | `transaction`, `columns` (SessionColumns, read before the transaction), `sessionId` | TestSession? | The same reads inside a save's or sign's write transaction (WP-68). |
+| `TestManager.AfterStoredRead` (internal, test seam) | - | `AsyncLocal<Action<SqliteTransaction>?>` | Test suite only: run inside `SaveSession`'s and `Sign`'s write transaction straight after the stored row is read and checked (WP-68). Always null in the app. |
+| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult` over `CountedResults` (not rows kept for left-out tests), stamps Created/Modified (UTC). Opens its write transaction (BEGIN IMMEDIATE) first and reads the stored row inside it (WP-68). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."); a stored session with newer rules (`HasNewerRules`) throws InvalidOperationException with `FormulaRuleSets.NewerRulesText` (WP-69, D139). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row; `FormulaRules` is 2 on every save except a stored Complete or signed session saved without an amendment, which keeps its value; D139), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, opens issues for failures when complete (`TestIssues.OpenForFailures(transaction, …)`, counted results only), then commits: the follow-ups commit with the save or not at all (WP-68). |
 | `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date. Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments, FormulaRules), result diffs, and for a locked session `Amended` entries for Version and Reason. |
+| `TestManager.AuditDate` (private) | `date` | string | yyyy-MM-dd in the invariant culture: the test date in audit text (A09-09, D131); screens keep `TestSession.TestDateDisplay`. |
 | `TestManager.InstrumentNames` | `session` | string | Sorted, comma-joined instrument names with serial numbers, used for the audit diff. |
 | `TestManager.RecordResultChanges` | `transaction`, `sessionId`, `before`, `after`, `at` | void | Per TestId (case-insensitive): `Created` for new, field diffs (ResultValue "R" format, Status, limits, Notes, Inputs JSON) for kept, `Deleted` for removed results. Local `Text` formats doubles invariantly. |
-| `TestManager.Sign` | `sessionId`, `signedBy`, `credentials` (string), `at` (DateTime?) | void | Requires edit rights and non-blank name/credentials; the session must exist, be Complete and unsigned, and not have newer formula rules (`HasNewerRules`: InvalidOperationException with `FormulaRuleSets.NewerRulesText`); sets signature columns (UTC now by default) and audits `Signed`. |
+| `TestManager.Sign` | `sessionId`, `signedBy`, `credentials` (string), `at` (DateTime?) | void | Requires edit rights and non-blank name/credentials; reads the session inside its write transaction, which must exist, be Complete and unsigned, and not have newer formula rules (`HasNewerRules`: InvalidOperationException with `FormulaRuleSets.NewerRulesText`; D139); sets signature columns (UTC now by default) with `AND SignedDate IS NULL` and audits `Signed`. 0 rows (signed elsewhere) throws InvalidOperationException `SignedElsewhere` and nothing is written (WP-68). |
+| `TestManager.SignedElsewhere` (internal const) | - | string | "This test was signed or changed elsewhere. Close it, open it again and check it before signing." |
 | `TestManager.DeleteSession` | `sessionId` | void | Requires edit rights; refuses a signed session and one with newer formula rules (`FormulaRuleSets.NewerRulesText`). In one transaction runs the internal overload and refreshes the unit status. |
-| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException). Writes its rows first: the session's Deleted row, one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. Also refuses a session with newer formula rules (`FormulaRuleSets.NewerRulesText`). |
+| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException) and a session with newer formula rules (`FormulaRuleSets.NewerRulesText`). Writes its rows first: the session's Deleted row (unit label, type and `AuditDate` of the stored date), one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. |
 | `TestManager.CountNewerRules` (internal) | `transaction`, `unitId` | long | The unit's test sessions with `FormulaRules` above `NewestStored` (0 without the column); `EquipmentManager.DeleteUnit` refuses the unit when any. |
 | `TestManager.UpdateUnitStatus` | `transaction`, `unitId` | void | Sets `Units.LastTested` to the newest Complete TestDate and `CurrentStatus` to that session's OverallResult (NULL when none). |
+| `TestManager.NotLeftOutByRules` (internal const) | - | string | SQL condition on a result row `r`: not a row kept for a left-out test (`InputData` holding `":leftOutByRules":"true"`); used by `GetResults`, `CountStoredResults` and `DashboardCharts.FailedResultsSql` (D139). |
 | `TestManager.GetResults` | `unitIds` (IReadOnlyCollection<int>?) | List<ResultPoint> | Flat results of Complete sessions, oldest first; empty list for an empty collection, all units for null; ids are inlined as integers. Leaves out rows kept for left-out tests (`InputData` holding `":leftOutByRules":"true"`). |
 | `TestManager.CountStoredResults` | `testIds` (IReadOnlyCollection<string>), `modality` (string?) | (int Results, int Units) | Counts Complete-session results whose TestID (NOCASE) is in the set and the distinct units; optional modality filter in memory via `Modalities.Is`; (0,0) for an empty set. Rows kept for left-out tests (`LeftOutByRules`, SQL `NotLeftOutByRules`, also used by `GetResults`) do not count. |
 | `TestManager.IdParameters` | `ids`, `parameters` (List) | string | Adds one `$tidN` parameter per distinct id (case-insensitive) and returns the comma-joined names. |
@@ -2611,7 +2625,7 @@ Where Start from last and Copy previous readings take each test's readings from 
 
 ### TestSessionFactory.cs
 
-`Models/Testing/TestSessionFactory.cs` · 393 lines
+`Models/Testing/TestSessionFactory.cs` · 398 lines
 
 Builds unsaved draft sessions: new from a resolved suite, "Start from last" (suite-based only since WP-09a) and "Retest failed" (a suite-based version used by the app and a legacy protocol-based version). Also stamps a session with its suite assignment, follows the chain of retests to carry unchanged results, copies input pages, and builds the "Started from..." notice. Nothing here writes to the database; it reads via `TestManager`, `SuiteManager` and `ReleaseManager`.
 
@@ -2621,9 +2635,9 @@ Builds unsaved draft sessions: new from a resolved suite, "Start from last" (sui
 | `TestSessionFactory.CreateRetest(original, testDate, physicist)` | original session, date, physicist | TestSession? | Legacy: draft holding only Fail results (of `CountedResults`), empty, linked to the original, `FormulaRules` 2; null when nothing failed; throws InvalidOperationException (`NewerRulesText`) for `HasNewerRules`. |
 | `TestSessionFactory.NewFromSuite` | `unitId`, `unitType`, `testType`, `testDate`, `physicist`, `assignment` | TestSession | Empty draft stamped with the assignment, with one empty result per test of the resolved suite. |
 | `TestSessionFactory.StartFromLast(..., assignment)` | `unitId`, `testDate`, `physicist`, `assignment` | TestSession? | New draft on the freshly resolved suite; for each test copies readings, targets and checklist answers by (test id, input id) from its newest stored result in `LatestResults` (the last full test session and the Complete sessions after it, matched through previous ids); sets `PreviousValue` from that result when kinds and units match; test type and `StartNotice` from the root (full) session; copies each page from `LatestResults.PageSources`. Null without a completed test. |
-| `TestSessionFactory.CreateRetest(..., originalAssignment)` | `original`, `testDate`, `physicist`, `originalAssignment` | TestSession? | Throws InvalidOperationException (`NewerRulesText`) for `HasNewerRules`; reads failures from `CountedResults`. Draft on the original's stamped suite with source `retest`: failed tests plus their dependants (via `SuiteDependencyGraph`), failed ones empty, dependants pre-filled; keeps original limits, template version and release; failed tests missing from the suite version are named in `StartNotice`; tests they read go to `CarriedResults`. Null when nothing can be retested. |
+| `TestSessionFactory.CreateRetest(..., originalAssignment)` | `original`, `testDate`, `physicist`, `originalAssignment` | TestSession? | Throws InvalidOperationException (`NewerRulesText`) for `HasNewerRules`; reads failures and the dependants' pre-fill from `CountedResults`. Draft on the original's stamped suite with source `retest`: failed tests plus their dependants (via `SuiteDependencyGraph`), failed ones empty, dependants pre-filled; keeps original limits, template version and release; failed tests missing from the suite version are named in `StartNotice`; tests they read go to `CarriedResults`. Null when nothing can be retested. |
 | `TestSessionFactory.CarriedForStoredRetest` | `retest`, `resolved` | List<TestResult> | Recomputes carried results for a stored draft retest from its original. |
-| `TestSessionFactory.NewestStored` | `from`, `testIds`, `resolved` | List<TestResult> | Walks back along `RetestOfSessionId` (stopping on a repeat) taking the newest stored result per id; returns them in suite order. |
+| `TestSessionFactory.NewestStored` | `from`, `testIds`, `resolved` | List<TestResult> | Walks back along `RetestOfSessionId` (stopping on a repeat) taking the newest stored counted result (`CountedResults`) per id; returns them in suite order. |
 | `TestSessionFactory.Stamp` | `session`, `assignment` | void | Copies suite version, release, override keys, unit attributes, source, report template, template version, suite name and version number onto the session. |
 | `TestSessionFactory.IsSharpChange` | `previous`, `current` (double?), `threshold` | bool | True when the relative change exceeds the threshold; false for nulls or a zero previous value. |
 | `TestSessionFactory.NewDraft` | `unitId`, `unitType`, `testType`, `testDate`, `physicist` | TestSession | Plain draft with no results and `FormulaRules` 2 (new, start-from-last, retest and trial sessions). |
@@ -2722,7 +2736,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteResolver.cs](#suiteresolvercs) | 477 |
 | [SuiteSeeder.cs](#suiteseedercs) | 477 |
 | [SuiteValidator.cs](#suitevalidatorcs) | 621 |
-| [TestLibrary.cs](#testlibrarycs) | 237 |
+| [TestLibrary.cs](#testlibrarycs) | 273 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
 | [TestPatterns.cs](#testpatternscs) | 237 |
 | [UnitAttributeReader.cs](#unitattributereadercs) | 295 |
@@ -3407,16 +3421,17 @@ The publish-time checks of a suite definition: the base and every make and make 
 
 ### TestLibrary.cs
 
-`Models/Testing/Suites/TestLibrary.cs` · 237 lines
+`Models/Testing/Suites/TestLibrary.cs` · 273 lines
 
 Storage of the test library (`TestLibrary` table): suite tests, with the input pages they own, saved by an administrator for reuse. Copies into a suite are independent. Writes require an administrator and are not audited. Stored `Definition` is a bare test JSON, or a wrapper `{schemaVersion, test, pages}` when pages exist.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `LibraryEntry` (class) | - | - | `Id`, `Name`, `Modality?`, `Test`, `Pages`, `ModifiedDate`, `ModifiedBy`. |
+| `LibraryEntry` (class) | - | - | `Id`, `Name`, `Modality?`, `Test`, `Pages`, `ModifiedDate`, `ModifiedBy`, `IsUnreadable` (init; the placeholder of a row whose stored test can't be read, A08-17), `UnreadableMessage` (the tab's line for it, null when readable). |
+| `TestLibrary.UnreadableMessage` | - | `const string` | "This test can't be read. Delete it, or restore it from a backup." |
 | `TestLibrary.CreateTable` (internal) | `connection` | void | Creates the table. |
-| `TestLibrary.List` | `modality` (string?) | `List<LibraryEntry>` | Entries of a modality plus those with none, or all when null, by name; each row is parsed (an unreadable row throws). |
-| `TestLibrary.Get` | `id` | `LibraryEntry?` | One entry. |
+| `TestLibrary.List` | `modality` (string?) | `List<LibraryEntry>` | Entries of a modality plus those with none, or all when null, by name; a row whose stored test can't be read gives a placeholder (`IsUnreadable`, empty test, name and modality kept, logged as a warning) instead of failing the list (A08-17). |
+| `TestLibrary.Get` | `id` | `LibraryEntry?` | One entry; strict, throws when the stored test can't be read (copying into a suite uses it). |
 | `TestLibrary.Save(name, modality, test)` | name, modality, test | int | Saves a bare test (see next). |
 | `TestLibrary.Save(name, modality, test, pages)` | + `pages` | int - new row id | Admin only; name required; writes the wrapper when pages are given. |
 | `TestLibrary.Update` | `id`, `name`, `modality`, `test`, `pages` (null keeps the stored pages) | void | Admin only; replaces name, modality, definition; throws `InvalidOperationException` for an unknown id. |
@@ -3425,6 +3440,7 @@ Storage of the test library (`TestLibrary` table): suite tests, with the input p
 | `TestLibrary.CopyInto` | `id`, `draft` | `SuiteTest` | The copy from `CopyIntoWithPages`, test only. |
 | `TestLibrary.CopyIntoWithPages` | `id`, `draft` | `LibraryCopy` | Reads the entry (throws if missing) and returns an independent copy with ids unique in the draft and formulas rewritten, via `TestPageCopier.Copy`. |
 | `TestLibrary.ReadEntry` (private) | reader | `LibraryEntry` | Row mapper (parses the definition). |
+| `TestLibrary.ReadListedEntry` (private) | reader | `LibraryEntry` | `ReadEntry`, or the unreadable placeholder on `JsonException`, `InvalidCastException` or `NotSupportedException`. |
 | `TestLibrary.Wrapper` (private) | - | - | The stored wrapper shape. |
 | `TestLibrary.ToJson` (private) | `test`, `pages` | string | Wrapper JSON when pages exist, else the bare test. |
 | `TestLibrary.ParseDefinition` (internal) | `json` | (SuiteTest, List<SuitePage>) | Reads either shape leniently; throws `JsonException` for unreadable text. |
@@ -3574,7 +3590,7 @@ The syntax tree of a formula, produced by `FormulaParser`, read by the validator
 
 `Models/Testing/Suites/Formulas/FormulaComparison.cs` · 71 lines
 
-The six numeric comparisons under each `FormulaRuleSet` (WP-69, A07-05; architecture.md D13x). The original rules are kept exactly, because signed test sessions are shown with them. Pure.
+The six numeric comparisons under each `FormulaRuleSet` (WP-69, A07-05; architecture.md D139). The original rules are kept exactly, because signed test sessions are shown with them. Pure.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -3857,7 +3873,7 @@ Recursive-descent parser for the formula language. Total: never throws to the ca
 
 `Models/Testing/Suites/Formulas/FormulaRuleSet.cs` · 52 lines
 
-The formula rules a test session is evaluated with, stored as `TestSessions.FormulaRules` (WP-69; architecture.md D13x).
+The formula rules a test session is evaluated with, stored as `TestSessions.FormulaRules` (WP-69; architecture.md D139).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

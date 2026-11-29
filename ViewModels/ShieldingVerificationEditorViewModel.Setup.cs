@@ -56,8 +56,11 @@ public partial class ShieldingVerificationEditorViewModel
 
     public bool HasInstrumentWarning => !string.IsNullOrWhiteSpace(InstrumentWarning);
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCountMode))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCountMode), nameof(ReadingUnitNote))]
     private string _readingUnit = ReadingUnits.MicroSievertPerHour;
+
+    /// <summary>The µSv note (<see cref="ReadingUnits.ComparisonNote"/>); null for other units.</summary>
+    public string? ReadingUnitNote => ReadingUnits.ComparisonNote(ReadingUnit);
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCountMode))]
     private string _detectionMode = DetectionModes.Rate;

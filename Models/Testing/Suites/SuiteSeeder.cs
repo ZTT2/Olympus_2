@@ -265,7 +265,7 @@ public static class SuiteSeeder
             ("SuiteVersionID", "INTEGER"), ("ReleaseID", "INTEGER"), ("OverrideMake", "TEXT"),
             ("OverrideModel", "TEXT"), ("AssignmentSource", "TEXT"), ("ReportTemplate", "TEXT"),
             ("UnitAttributes", "TEXT"));
-        // WP-69 (D13x): the formula rules a test session was saved with; NULL, the original rules, for every existing row.
+        // WP-69 (D139): the formula rules a test session was saved with; NULL, the original rules, for every existing row.
         Db.EnsureColumns(connection, "TestSessions", ("FormulaRules", "INTEGER"));
 
         // The new tables get their Uid column, index and trigger before the seed writes a row.

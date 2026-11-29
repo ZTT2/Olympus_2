@@ -193,7 +193,7 @@ public static partial class DemoDataService
         string kind = WallKinds.Wall) =>
         plan.Walls.Add(new FloorplanWall
         {
-            Id = $"demo-w{plan.Walls.Count + 1}", Name = name, X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Kind = kind, Material = "Lead",
+            Id = $"demo-w{plan.Walls.Count + 1}", Name = name, X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Kind = kind, Material = ShieldingMaterials.Lead,
             BarrierType = primary ? "Primary" : "Secondary", UseFactor = primary ? 0.25 : 1, Preshielding = ShieldingConstantsService.PreshieldNone,
             SecondaryKerma = NcrpTable47.DefaultComponent
         });

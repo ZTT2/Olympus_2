@@ -121,7 +121,7 @@ public static class TestSessionFactory
         if (failed.Count == 0) return null;
 
         var graph = SuiteDependencyGraph.Build(resolved.TestList);
-        var originals = ById(original.Results);
+        var originals = ById(original.CountedResults);   // a row kept for a left-out test never pre-fills a retest
         var failedIds = new HashSet<string>(failed.Select(r => CurrentTestOf(resolved, r.TestId)!.Test.Id), StringComparer.OrdinalIgnoreCase);
         var retestIds = new HashSet<string>(failedIds, StringComparer.OrdinalIgnoreCase);
         foreach (var id in failedIds)
@@ -192,7 +192,7 @@ public static class TestSessionFactory
         while (session is not null && found.Count < testIds.Count)
         {
             if (session.Id is { } id && !visited.Add(id)) break;
-            foreach (var result in session.Results)
+            foreach (var result in session.CountedResults)   // a row kept for a left-out test is never carried
                 if (testIds.Contains(result.TestId) && !found.ContainsKey(result.TestId))
                     found[result.TestId] = Carried(result, session.TestDate);
             session = session.RetestOfSessionId is { } previous ? TestManager.GetSession(previous) : null;

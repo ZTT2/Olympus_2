@@ -1,7 +1,7 @@
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
 /// <summary>
-/// The formula rules a test session is evaluated with (WP-69, architecture.md D13x), stored as <c>TestSessions.FormulaRules</c>:
+/// The formula rules a test session is evaluated with (WP-69, architecture.md D139), stored as <c>TestSessions.FormulaRules</c>:
 /// NULL is <see cref="Original"/>, 2 is <see cref="Revised"/>. A signed or completed test session keeps the rules it was saved
 /// with, so it shows and reports exactly as it did; drafts, new test sessions, the designer and trial runs use <see cref="FormulaRuleSets.Newest"/>.
 /// </summary>

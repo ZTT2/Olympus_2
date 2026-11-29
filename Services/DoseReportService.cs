@@ -25,7 +25,28 @@ public sealed class DoseReportDisplay
             .Select(f => $"{f.Label}: {report.Inputs[f.Key]} {f.Unit}".TrimEnd()).ToList();
         var calc = DoseWorksheet.Calculate(report.ExamType, report.Method, report.Inputs);
         Steps = calc.Steps;
-        Results = report.Results.Where(r => r.Value is not null).Select(r => $"{r.Key}: {DoseWorksheet.F(r.Value!.Value)}").ToList();
+        Results = DoseWorksheet.ResultLines(report.Results, calc);
+        RecalculationNote = RecalculationNoteFor(report.Results, calc);
+    }
+
+    /// <summary>
+    /// Printed with the working when the steps, recalculated from the stored inputs with today's worksheet, give a
+    /// different result from the stored one (A14-09); null when they agree. The stored results are what the report prints.
+    /// </summary>
+    public static string? RecalculationNoteFor(IReadOnlyDictionary<string, double?> stored, DoseCalculation recalculated)
+    {
+        // Compared as printed (three significant figures): a difference the page can't show doesn't contradict it.
+        static string Shown(IReadOnlyDictionary<string, double?> results, string key) =>
+            results.TryGetValue(key, out var v) && v is { } x ? DoseWorksheet.F(x) : "no value";
+        var keys = stored.Where(r => r.Value is not null).Select(r => r.Key)
+            .Concat(recalculated.Results.Where(r => r.Value is not null).Select(r => r.Key))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(k => Shown(stored, k) != Shown(recalculated.Results, k))
+            .ToList();
+        if (keys.Count == 0) return null;
+        return "These steps were recalculated with the current worksheet and give " +
+               string.Join(" and ", keys.Select(k => $"{k} {Shown(recalculated.Results, k)}")) +
+               "; the stored result is " + string.Join(" and ", keys.Select(k => $"{k} {Shown(stored, k)}")) + ".";
     }
 
     public DoseReport Report { get; }
@@ -37,6 +58,11 @@ public sealed class DoseReportDisplay
     public IReadOnlyList<string> Inputs { get; }
     public IReadOnlyList<string> Steps { get; }
     public IReadOnlyList<string> Results { get; }
+
+    /// <summary>See <see cref="RecalculationNoteFor"/>; null when the recalculated steps agree with the stored results.</summary>
+    public string? RecalculationNote { get; }
+
+    public bool HasRecalculationNote => RecalculationNote is not null;
 
     /// <summary>Exam date for list columns. TreeDataGrid can't parse a method call on a DateTime in a column, so format it here.</summary>
     public string ExamDateText => Report.ExamDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -54,6 +80,7 @@ public static class DoseReportService
     private const string Ink = "#111113";
     private const string Muted = "#5F5F66";
     private const string Rule = "#D4D4D8";
+    private const string Warn = "#B42318";
 
     public static string DefaultFileName(DoseReportDisplay d) =>
         string.Join("_", GlobalConfig.SafeFileName(d.SiteName, "Site"), "Dosimetry", GlobalConfig.SafeFileName(d.Report.ExamType, "Exam"),
@@ -86,6 +113,7 @@ public static class DoseReportService
                     col.Item().Element(c => List(c, "Results", d.Results, bold: true));
                     col.Item().Element(c => List(c, "Values used", d.Inputs));
                     col.Item().Element(c => List(c, "Calculation", d.Steps));
+                    if (d.RecalculationNote is { } recalculated) col.Item().Text(recalculated).FontSize(8.5f).FontColor(Warn);
                     if (d.HasNotes) col.Item().Element(c => List(c, "Notes", new[] { d.Report.Notes! }));
                     col.Item().PaddingTop(16).Text($"Medical physicist: {d.PhysicistText}").FontSize(8).FontColor(Muted);
                     col.Item().Text("These are estimates from the values shown. The uncertainty of patient dose estimates is typically 20–50 %.")

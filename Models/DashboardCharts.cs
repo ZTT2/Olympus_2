@@ -458,8 +458,10 @@ public static class DashboardCharts
             .Select(r => new SessionRow(r.Date!.Value, r.UnitId, r.Physicist, r.Result)).ToList(),
             new List<SessionRow>());
 
+    /// <summary>The failed results of completed tests since $from; a row kept for a test the session's rules leave out does not count (D139).</summary>
     private const string FailedResultsSql =
-        "FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID WHERE s.Status = $s AND r.Status = $f AND s.TestDate >= $from";
+        "FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID WHERE s.Status = $s AND r.Status = $f AND s.TestDate >= $from AND " +
+        TestManager.NotLeftOutByRules;
 
     private static Dictionary<string, int> FailedResultMonths(DateTime from) =>
         Read("TestResults", c => Db.Query(c,

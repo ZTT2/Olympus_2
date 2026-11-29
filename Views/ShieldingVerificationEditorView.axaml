@@ -160,8 +160,8 @@
                                         <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Pass at (% of specified Pb-eq)" PlaceholderText="90"
                                                  IsReadOnly="{Binding IsReadOnly}" Text="{Binding PassPercentText}" />
                                     </Grid>
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="A barrier passes when its inferred lead equivalent is at least the pass percentage of the specified one, both at the check energy. Open readings outside the tolerance of the expected value are flagged (not for counts)." />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ReadingUnitNote, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding ReadingUnitNote}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A barrier passes when its inferred lead equivalent is at least the pass percentage of the specified one, both at the check energy. Open readings outside the tolerance of the expected value are flagged (not for counts)." />
                                 </StackPanel>
 
                                 <!-- Source or beam, and meter -->

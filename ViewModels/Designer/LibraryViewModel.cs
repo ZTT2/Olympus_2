@@ -106,6 +106,12 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// <summary>True when an entry is selected.</summary>
     public bool HasSelection => Selected != null;
 
+    /// <summary>True when the selected entry's test can be read, so it can be opened, renamed and added to a suite.</summary>
+    public bool CanEditSelected => Selected is { IsUnreadable: false };
+
+    /// <summary>True when the selected entry is the placeholder of a row that can't be read (A08-17): it can only be deleted.</summary>
+    public bool IsSelectedUnreadable => Selected is { IsUnreadable: true };
+
     /// <summary>True when a question is waiting.</summary>
     public bool HasConfirmation => ConfirmationText.Length > 0;
 
@@ -129,8 +135,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// <summary>True when a draft is open to add a library test to.</summary>
     public bool HasDraft => _currentDraft?.Invoke() != null;
 
-    /// <summary>True when an entry is selected and a draft is open.</summary>
-    public bool CanAddToSuite => Selected != null && HasDraft;
+    /// <summary>True when a readable entry is selected and a draft is open.</summary>
+    public bool CanAddToSuite => CanEditSelected && HasDraft;
 
     /// <summary>Add To Suite…: copies the selected entry into the open draft. Enabled only when an entry is selected and a draft is open.</summary>
     public IRelayCommand AddToSuiteCommand { get; }
@@ -152,6 +158,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     partial void OnSelectedChanged(LibraryEntry? value)
     {
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanEditSelected));
+        OnPropertyChanged(nameof(IsSelectedUnreadable));
         RenameSelectedCommand.NotifyCanExecuteChanged();
         DeleteSelectedCommand.NotifyCanExecuteChanged();
         RefreshDraftState();
@@ -231,7 +239,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         ClearConfirmation();
         _editingEntry = value;
         RenameText = value?.Name ?? string.Empty;
-        Editor = value == null
+        // An unreadable entry has no test to edit: no editor, so Edit Test refuses it.
+        Editor = value is null or { IsUnreadable: true }
             ? null
             : new TestEditorViewModel(Clone(value.Test), OnEditorChanged, null, new TestEditorContext { Modality = value.Modality }, SuiteDraftViewModel.TimerFactory?.Invoke());
         RenameSelectedCommand.NotifyCanExecuteChanged();
@@ -382,6 +391,11 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(draft);
+        if (entry.IsUnreadable)
+        {
+            Notice = $"'{entry.Name}' can't be read, so it can't be added to a suite.";
+            return null;
+        }
         // Same as SaveToLibrary: a pending edit that cannot be saved stops here, so the edit is kept and nothing older is added in its place.
         if (!Flush())
         {
@@ -419,7 +433,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         if (Selected is { } entry && _currentDraft?.Invoke() is { } draft) AddToSuite(entry, draft);
     }
 
-    private bool CanRename() => Selected != null && !string.IsNullOrWhiteSpace(RenameText);
+    private bool CanRename() => CanEditSelected && !string.IsNullOrWhiteSpace(RenameText);
 
     /// <summary>Renames the selected entry to <see cref="RenameText"/>.</summary>
     [RelayCommand(CanExecute = nameof(CanRename))]

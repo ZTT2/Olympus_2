@@ -163,7 +163,7 @@ public class ReferenceDataStoredBytesTests
         EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
-        ID=integer:11
+        ID=integer:12
         At=text:'9999-99-99T99:99:99.9999999Z'
         UserName=text:'(not signed in)'
         Entity=text:'ReferenceModel'
@@ -173,6 +173,18 @@ public class ReferenceDataStoredBytesTests
         OldValue=text:'GE Revolution, CT'
         NewValue=null:NULL
         EntityUid=null:xxxx
+        Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+        -- AuditLog
+        ID=integer:11
+        At=text:'9999-99-99T99:99:99.9999999Z'
+        UserName=text:'(not signed in)'
+        Entity=text:'Unit'
+        EntityID=text:'1'
+        Action=text:'Changed'
+        Field=text:'Make/Model'
+        OldValue=text:'Siemens / Ysio'
+        NewValue=text:'Siemens Healthineers / Ysio Max'
+        EntityUid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
         """;
@@ -202,7 +214,9 @@ public class ReferenceDataStoredBytesTests
         stored += StoredRows.Dump("ReferenceUnitModels", "1 = 1", clock: ["CreatedDate", "ModifiedDate"])
                   + StoredRows.Dump("Units", $"ID = {unit.id}", clock: ["CreatedDate", "ModifiedDate"]);
 
-        StoredRows.Same(ReferenceModelWritesStored, stored + StoredRows.Audit("ReferenceModel"));
+        // WP-70 (A05-03, owner-approved): the rename's audit row for the linked unit follows the model's own rows.
+        StoredRows.Same(ReferenceModelWritesStored, stored + StoredRows.Audit("ReferenceModel")
+                                                    + StoredRows.Dump("AuditLog", "Entity = 'Unit' AND Field = 'Make/Model'", clock: ["At"]));
     }
 
     /// <summary>Recorded on the code before WP-62 (the old write path).</summary>

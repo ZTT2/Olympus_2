@@ -818,7 +818,7 @@ The Dosimetry page (patient dose estimates for radiography, fluoroscopy, CT and 
 | `OnPatientMrnChanged` / `OnPatientDobChanged` / `OnExamDateChanged` | value | void | Clear that field's error message. |
 | `BuildFields` | - | void | Keeps typed values by field key, rebuilds `Fields` for exam type and method, recalculates. |
 | `CurrentInputs` | - | Dictionary<string,string?> | Non-blank trimmed field values. |
-| `Recalculate` | - | void | `DoseWorksheet.Calculate`, updates steps, result lines and problem. |
+| `Recalculate` | - | void | `DoseWorksheet.Calculate`, updates steps, result lines (`DoseWorksheet.ResultLines`, so an out-of-range SSDE shows its flag, A04-06) and problem. |
 | `Save` (command) | - | void | Requires an exam date and a complete calculation; builds the `DoseReport`; `DoseReports.Problem` validation maps to per-field errors; `Attempt(DoseReports.Save)`; closes with success and `SavedId`. |
 | `Cancel` (command) | - | void | Closes the dialog. |
 | State properties | - | - | `Site`, `DialogTitle`, `ExamTypes`, `Units`, `HasNoUnits`, `PatientMrn`, `PatientName`, `PatientDob`, `ExamDate`, `Physicist`, `Notes`, `ExamType`, `Methods`, `Method`, `Fields`, `Steps`, `ResultLines`, `Problem`, `HasProblem`, `ValidationMessage`, `HasValidationMessage`, `PatientMrnError`, `PatientDobError`, `ExamDateError`, `SavedId`, `Calculation`. |
@@ -2152,6 +2152,7 @@ Partial of the verification editor for the Setup tab: method, check source and m
 |---|---|---|---|
 | Option lists | get | IReadOnlyList<string> | `MethodOptions`, `DetectionModeOptions`, `ReadingUnitOptions` (integrated units for X-ray beam, rate/count units otherwise). |
 | `IsCheckSourceMethod`, `IsXRayMethod`, `IsCountMode`, `ShowPlanner`, `CanEditCheckSource`, `HasInstrumentWarning`, `HasPlannerMessage` | get | bool | Derived flags from `Method`, `DetectionMode`, selections and messages. |
+| `ReadingUnitNote` | get | string? | `ReadingUnits.ComparisonNote(ReadingUnit)`: the µSv-compared-as-µGy note, raised with `ReadingUnit` (A04-22); shown read-only for signed verifications too. |
 | State properties | - | - | `Date`, `Surveyor`, `Method`, `SelectedCheckSource`, `SelectedMeter`, `CheckSourceText`, `MeterText`, `InstrumentWarning`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `XrayKvpText`, `XrayMasText`, `XrayFiltration`, `Notes`, planner texts (`PlannerSourceDistanceText`, `PlannerDetectorDistanceText`, `PlannerCountTimeText`, `PlannerDetectionLimitText`, `PlannerCountsPerUnitText`, `PlannerMessage`), collections `CheckSources`, `Meters` (BulkObservableCollection<TestInstrument>) and `PlannerRows`. |
 | `OnDateChanged` | `value` (DateTime?) | void | `UpdateInstrumentTexts()` then `Changed(setup: true)`. |
 | `OnSurveyorChanged`, `OnTolerancePercentTextChanged`, `OnPassPercentTextChanged`, `OnXrayKvpTextChanged`, `OnXrayMasTextChanged`, `OnXrayFiltrationChanged`, `OnNotesChanged` | `value` | void | `Changed()`. |
@@ -2706,7 +2707,7 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, `FormulaRules` of the dialog's `Rules`, results of every entry plus archived ones, selected instruments, overall result over `CountedResults` (as the summary: not rows kept for left-out tests) |
 | `SaveDraft` / `Complete` ([RelayCommand]) | - | void | Save as Draft / Complete (Complete is disabled while page conflicts exist) |
 | `Save` | `status` (string) | `bool` | Persists, `FinishClosing`, closes the dialog with Success; no-op in trial |
-| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session (a signed one through `BuildAmendment`, which may reopen the dialog instead: false), `PreparePageSave`, `TestManager.StoreSession` (committed), `Stored`, then when complete `TestIssues.OpenForFailures` and the retest link; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage`: before the commit the dialog goes back to the stored rules (`RestoreStoredRules`), after it `StoredButFailed` keeps it on what was saved; the amendment rules are cleared however the save ends |
+| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session (a signed one through `BuildAmendment`, which may reopen the dialog instead: false), `PreparePageSave`, `TestManager.SaveSession` (the save and, when complete, its follow-ups commit together; WP-68), `Stored`, then the retest link (the only step after the commit); Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage`: before the commit the dialog goes back to the stored rules (`RestoreStoredRules`), after it `StoredButFailed` keeps it on what was saved; the amendment rules are cleared however the save ends |
 | `SaveDraftAfterError` | - | `string?` | Crash handler callback: saves a draft (never for completed, signed, read-only or trial sessions); returns a description or null |
 | `ExportPdf` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Builds the current session and saves a client-copy PDF via `ExportService.SaveAsync`; shows a message |
 | `CreateExportPdfAsync` | `session` | `Task<byte[]>` | Client-copy PDF on the session's stamped template |
@@ -2730,7 +2731,7 @@ Two small partials: `TestSessionEditorViewModel.ApplyForEachHeaders` and the `Fo
 
 `ViewModels/TestSessionEditorViewModel.FormulaRules.cs` · 211 lines
 
-Formula rules in the testing dialog (WP-69; architecture.md D13x): a Complete or signed test session opens with the rules it was saved with, a draft, a new session and a trial run with the newest; saving an amendment of an older-rules session re-evaluates it with the newest rules (reopening the dialog on the revised test list first when they change it; back to the stored rules when the save fails), and on opening a notice names the tests added or left out and the results and calculated page cells that would change (as D125). A session with newer rules (`TestSession.HasNewerRules`) opens read-only with a notice.
+Formula rules in the testing dialog (WP-69; architecture.md D139): a Complete or signed test session opens with the rules it was saved with, a draft, a new session and a trial run with the newest; saving an amendment of an older-rules session re-evaluates it with the newest rules (reopening the dialog on the revised test list first when they change it; back to the stored rules when the save fails), and on opening a notice names the tests added or left out and the results and calculated page cells that would change (as D125). A session with newer rules (`TestSession.HasNewerRules`) opens read-only with a notice.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2738,7 +2739,7 @@ Formula rules in the testing dialog (WP-69; architecture.md D13x): a Complete or
 | `IsReplaced` | - | bool | True once this dialog closed for the one raised by `Replaced` (its cancel callback then does not raise `EditorCancelled`). |
 | `Rules` (internal) | - | `FormulaRuleSet` | The rules the dialog evaluates with: the newest while an amendment is saved, else those of the record it last saved (`_savedRules`), else the stamped session's `TestSession.Rules`, else the newest. |
 | `Stored` | `session` | void | Once a save has committed: `RecordPageSave`, the id, `_savedRules`, `Result` and the saved-state snapshot. |
-| `StoredButFailed` | `error` | `string` | The message when a step after the commit failed ("The test was saved, but Olympus could not finish: ..."); for a signed session clears the amendment reason (and the snapshot), so saving again needs a new reason and never repeats the amendment. |
+| `StoredButFailed` | `error` | `string` | The message when the step after the commit (the retest link) failed ("The test was saved, but Olympus could not finish: ..."); for a signed session clears the amendment reason (and the snapshot), so saving again needs a new reason and never repeats the amendment. |
 | `EvaluateOnOpen` | - | void | Evaluates every suite test in graph order (the constructor's first evaluation); for a session with newer rules sets `InfoMessage` to `FormulaRuleSets.NewerRulesText`, else for an editable signed session with older rules to `FormulaRulesNotice`. |
 | `FormulaRulesNotice` | - | `string?` | Evaluates the suite with the session's rules and the revised suite (`RevisedSuite`) with the newest (`EvaluateAll`, nothing shown changes) and names the tests added or left out (`ListChangeText`), each test whose status or stored value differs ("Less than: 1.000 Pass → 1.000 Fail") and each calculated page cell that differs (`CellChanges`, "Page › C: 10.00 → 5.00"); null when nothing does. |
 | `Shown` (static) | `entry`, `result` | `string` | Formatted value and status of one result, for the notice. |
@@ -2826,7 +2827,7 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 |---|---|---|---|
 | `TestSessionEditorViewModel` (partial, page half) | - | - | Page state, conflict handling, page save bookkeeping, CSV export of pages |
 | State fields/properties | - | - | `TimerFactory` (static factory of the debounce timer, tests override it), `InputPages` (page view models), `PageConflicts` (unresolved conflicts), `HasPageConflicts`, `HasInputPages`, `FolderPicker` / `ExistingFilesChooser` (view-supplied export callbacks), `_previewPagesReadOnly`, `_staticSuiteNotices`, `_pageUndo` |
-| `ArchivedPageData` | - | `IEnumerable<RecordedPageData>` | For archived results (tests no longer in the suite) that hold `@` keys: one entry per test with the `key: value` lines |
+| `ArchivedPageData` | - | `IEnumerable<RecordedPageData>` | For archived results (tests no longer in the suite; not rows kept for tests the session's rules leave out, `LeftOutByRules`, D139) that hold `@` keys: one entry per test with the `key: value` lines |
 | `CanCompletePages` | - | `bool` | CanExecute of Complete: false while any page conflict is unresolved |
 | `InitPages` | `session` (TestSession) - the session being opened | void | Returns at once when the suite has no pages and no test has an `Applies` condition. Otherwise: remembers the static suite notices, analyses which tests read which pages (`PageReadAnalysis`), copies stored `@` keys into each entry's `StoredPageKeys`, creates an `InputPageViewModel` per page from `PageRevisions.Load` (read-only when the dialog is read-only or the page is in conflict), registers readers (owner test for an owned page, else analysed readers), wires `Changed`/`UndoRecorded`/`SessionUndo`, creates a `PageConflictViewModel` per conflicted page, refreshes homes and visibility, sets export ids, creates the debounce timer, builds the slots, and clears Not performed on tests whose `Applies` now evaluates as not applicable (unless the stored row was explicitly marked), then refreshes locks |
 | `HomeOf` | `page` (InputPageViewModel) | `TestEntryViewModel?` | The card that draws a shared page |
@@ -3571,7 +3572,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [IPageScope.cs](#ipagescopecs) | 12 |
 | [LeaveChoice.cs](#leavechoicecs) | 9 |
 | [LeaveScreenViewModel.cs](#leavescreenviewmodelcs) | 50 |
-| [LibraryViewModel.cs](#libraryviewmodelcs) | 481 |
+| [LibraryViewModel.cs](#libraryviewmodelcs) | 503 |
 | [LivePreviewViewModel.cs](#livepreviewviewmodelcs) | 540 |
 | [LivePreviewViewModel.ForEach.cs](#livepreviewviewmodelforeachcs) | 93 |
 | [MakeModelChoices.cs](#makemodelchoicescs) | 60 |
@@ -3757,7 +3758,7 @@ View model of the "Save changes?" leave prompt. Records the first choice only an
 
 ### LibraryViewModel.cs
 
-`ViewModels/Designer/LibraryViewModel.cs` · 481 lines
+`ViewModels/Designer/LibraryViewModel.cs` · 503 lines
 
 View model of the Test Library tab of the Test Suites page (spec stage B 8.4). It lists `TestLibrary` entries (table TestLibrary, via `TestLibrary.List/Save/Update/Rename/Delete/CopyIntoWithPages`, administrator-only writes) with name/test-id and modality filters, edits the selected entry's test in a `TestEditorViewModel` on a JSON-cloned copy, and saves it back after 1 second of inactivity (via an `IDraftTimer`), on selection change, on refresh and on dispose. It also copies a suite test into the library (`SaveToLibrary`) and a library test into the open draft (`AddToSuite`). Holds a leave-check baseline (JSON) for the Edit Test screen. UI-thread only; DB access is synchronous.
 
@@ -3766,7 +3767,7 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `LibraryViewModel()` | - | - | Uses `SuiteDraftViewModel.TimerFactory` to create the delayed-save timer (null in tests/headless). |
 | `LibraryViewModel(timer)` | `timer` (IDraftTimer?) | - | Subscribes `OnTimerTick`, builds `AddToSuiteCommand`, builds `ModalityOptions` ("All modalities" + `Modalities.All`) and calls `Refresh`. |
 | `AllModalities` (const) | - | string | "All modalities". |
-| State properties | - | - | `Entries` (filtered list), `ModalityOptions`, `Selected`, `Editor`, `FilterText`, `ModalityFilter`, `RenameText`, `Notice`, `ConfirmationText`; derived `IsLibraryEmpty`, `HasNoMatches`, `HasSelection`, `HasConfirmation`, `HasUnsavedChanges`, `HasDraft`, `CanAddToSuite`, `HasPendingEdits`; `AddToSuiteCommand`; `CurrentDraft` (Func providing the open draft). |
+| State properties | - | - | `Entries` (filtered list), `ModalityOptions`, `Selected`, `Editor`, `FilterText`, `ModalityFilter`, `RenameText`, `Notice`, `ConfirmationText`; derived `IsLibraryEmpty`, `HasNoMatches`, `HasSelection`, `HasConfirmation`, `HasUnsavedChanges`, `HasDraft`, `CanAddToSuite` (a readable entry and a draft), `CanEditSelected` (a readable entry is selected), `IsSelectedUnreadable` (the selection is an unreadable placeholder, A08-17: only Delete is offered), `HasPendingEdits`; `AddToSuiteCommand`; `CurrentDraft` (Func providing the open draft). |
 | `CurrentDraft` setter | `value` (Func<SuiteDraftViewModel?>?) | - | Stores the provider and calls `RefreshDraftState`. |
 | `OnEditorChanging` | `oldValue`, `newValue` (TestEditorViewModel?) | void | Disposes the editor being replaced. |
 | `ClearFilter` ([RelayCommand]) | - | void | Empties the filter text and resets modality to All. |
@@ -3778,7 +3779,7 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `Refresh` ([RelayCommand], public) | - | void | Flushes pending edit first (on failure warns and returns). Reads `TestLibrary.List()` via `Attempt` (error goes to `Notice`), replaces `_all`, clears `_editingEntry`, rebuilds the list keeping the selection by id. |
 | `ApplyFilter` (private) | - | void | Rebuilds the list unless a rebuild is in progress. |
 | `Rebuild` (private) | `keepId` (int?) - entry id to reselect | void | Filters `_all` by modality (entries with null modality always match) and by name/test id contains (ignore case); keeps an unsaved edited entry visible; refills `Entries` under the `_rebuilding` guard; reselects keepId; calls `SelectionChanged`. |
-| `SelectionChanged` (private) | `value` (LibraryEntry?) | void | No-op if already editing that entry. Flushes the old edit (on failure warns and reselects the old entry); clears confirmation; sets `_editingEntry`, `RenameText`, and creates a new `TestEditorViewModel` over a clone of the entry's test with a `TestEditorContext{Modality}` and a new timer from `SuiteDraftViewModel.TimerFactory`. |
+| `SelectionChanged` (private) | `value` (LibraryEntry?) | void | No-op if already editing that entry. Flushes the old edit (on failure warns and reselects the old entry); clears confirmation; sets `_editingEntry`, `RenameText`, and creates a new `TestEditorViewModel` over a clone of the entry's test with a `TestEditorContext{Modality}` and a new timer from `SuiteDraftViewModel.TimerFactory`; an unreadable entry gets no editor (so Edit Test refuses it). |
 | `OnEditorChanged` (private) | - | void | Editor callback: sets `_dirty`, raises HasUnsavedChanges, starts the 1 s save timer. |
 | `OnTimerTick` (private) | - | void | Stops the timer and flushes. |
 | `Flush` | - | bool - true when nothing is left unsaved | Stops the timer; if dirty, clones the editor's test and calls `TestLibrary.Update(id, name, modality, edited, entry.Pages)` through `Attempt`; on error sets `Notice` and returns false; otherwise stores the copy in the entry and clears dirty. |
@@ -3789,9 +3790,9 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `WarnUnsaved` (private) | - | void | Raises a persistent `UserNotices.Warn("Test Library", ...)`. |
 | `Dispose` | - | void | Flushes (warning if refused), unsubscribes the timer tick and disposes the open entry's `Editor` (its timers and picture reads). |
 | `SaveToLibrary` | `test` (SuiteTest), `modality` (string?), `definition` (SuiteDefinition?) - for the pages the test owns/reads | LibraryEntry? - the new selected entry or null on failure | Flushes (a failed flush stops here: warns, keeps the unsaved edit, returns null), names the entry after the test, copies owned pages plus independent copies of shared pages via `PageGuard.OwnedBy`/`TestPageCopier.Copy`, calls `TestLibrary.Save`, clears the filters, reloads the list, selects the new entry and sets a success `Notice`. |
-| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | Flushes (a failed flush warns; the edit stays); `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
+| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | An unreadable entry is refused with a notice; otherwise Flushes (a failed flush warns; the edit stays); `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
 | `AddSelectedToSuite` (private) | - | void | Command body: adds the selected entry to the current draft if both exist. |
-| `CanRename` / `HasSelected` (private) | - | bool | CanExecute guards. |
+| `CanRename` / `HasSelected` (private) | - | bool | CanExecute guards (Rename needs a readable entry; Delete any selection). |
 | `RenameSelected` ([RelayCommand]) | - | void | Flushes, calls `TestLibrary.Rename(id, trimmed name)`, notices and `Refresh`. |
 | `DeleteSelected` ([RelayCommand]) | - | void | Sets a confirmation question and a deferred action that clears dirty, calls `TestLibrary.Delete`, notices, deselects and refreshes. |
 | `Confirm` / `CancelConfirmation` ([RelayCommand]) | - | void | Yes: clears the question and runs the deferred action. No: clears it and sets "Nothing was changed." |

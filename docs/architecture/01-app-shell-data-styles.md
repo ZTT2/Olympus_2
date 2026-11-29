@@ -99,11 +99,12 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [GlobalConfig.cs](#globalconfigcs) | 215 |
 | [IsoDate.cs](#isodatecs) | 16 |
 | [Modalities.cs](#modalitiescs) | 56 |
-| [NcrpCtData.cs](#ncrpctdatacs) | 63 |
+| [NcrpCtData.cs](#ncrpctdatacs) | 64 |
 | [NcrpTable45.cs](#ncrptable45cs) | 40 |
 | [NcrpTable47.cs](#ncrptable47cs) | 89 |
-| [NcrpTableA1.cs](#ncrptablea1cs) | 186 |
+| [NcrpTableA1.cs](#ncrptablea1cs) | 187 |
 | [RadionuclideTable.cs](#radionuclidetablecs) | 138 |
+| [ShieldingMaterials.cs](#shieldingmaterialscs) | 47 |
 | [ShieldingOptions.cs](#shieldingoptionscs) | 106 |
 | [SyncStore.cs](#syncstorecs) | 240 |
 | [UsStates.cs](#usstatescs) | 19 |
@@ -259,7 +260,7 @@ Canonical modality names used by the unit editor combo boxes and counts, with re
 
 ### NcrpCtData.cs
 
-`Data/NcrpCtData.cs` · 63 lines
+`Data/NcrpCtData.cs` · 64 lines
 
 Constants and Archer-equation fits for NCRP Report 147 section 5.6 CT scanner shielding by the DLP method (kappa head 9e-5 and body 3e-4 cm^-1, body factor 1.2, typical DLPs 1200 and 550 mGy cm, contrast allowance, Simpkin fits at 120 and 140 kVp for lead and concrete). The comment states the values are to be confirmed against the published report. Used by `CtShieldingCalculator`, the shielding editor and report service.
 
@@ -269,7 +270,7 @@ Constants and Archer-equation fits for NCRP Report 147 section 5.6 CT scanner sh
 | Constants | - | `const` | `KappaHead`, `KappaBody`, `BodyFactor`, `TypicalHeadDlp`, `TypicalBodyDlp`, `TypicalContrastRepeatPercent` (40), `DefaultKvp` (120), `Citation`; `KvpValues` {120, 140} |
 | `NcrpCtData.Fit` | `Alpha`, `Beta`, `Gamma` (double) | readonly record struct | Archer parameters (mm^-1, mm^-1, dimensionless) |
 | `NcrpCtData.Fits` | - | `IReadOnlyDictionary<(int Kvp, string Material), Fit>` | Four entries: (120/140, Lead/Concrete); case-sensitive keys |
-| `NcrpCtData.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; null for other kVp or material |
+| `NcrpCtData.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D130); null for other kVp or material |
 | `NcrpCtData.HeadKermaPerProcedure` | `dlp` (double, mGy cm) | `double` mGy at 1 m | kappa_head x DLP |
 | `NcrpCtData.BodyKermaPerProcedure` | `dlp` (double) | `double` mGy at 1 m | 1.2 x kappa_body x DLP |
 | `NcrpCtData.ContrastFactor` | `percent` (double?) | `double` | 1 + percent/100 for positive percent, else 1 |
@@ -305,7 +306,7 @@ NCRP 147 Table 4.7: unshielded leakage, side-scatter, forward/backscatter and co
 
 ### NcrpTableA1.cs
 
-`Data/NcrpTableA1.cs` · 186 lines
+`Data/NcrpTableA1.cs` · 187 lines
 
 NCRP 147 Table A.1: 146 Archer-equation fits (alpha, beta in mm^-1, gamma) of broad primary-beam transmission for Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass and Wood at 25-150 kVp in 5 kVp steps (25-35 kVp molybdenum anode; no lead or other materials at 40 and 45 kVp). Wood beta is negative from 115 kVp as published.
 
@@ -315,7 +316,7 @@ NCRP 147 Table A.1: 146 Archer-equation fits (alpha, beta in mm^-1, gamma) of br
 | `NcrpTableA1.Fit` | `Alpha`, `Beta`, `Gamma` (double) | readonly record struct | Archer parameters |
 | `NcrpTableA1.Fits` | - | `IReadOnlyDictionary<(int Kvp, string Material), Fit>` | All fits, case-sensitive material keys |
 | `NcrpTableA1.KvpValues` | - | `int[]` | Distinct sorted kVp values in the table |
-| `NcrpTableA1.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; null when the pair is absent |
+| `NcrpTableA1.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D130); null when the pair is absent |
 | `NcrpTableA1.IsMolybdenumAnode` | `kvp` (int) | `bool` | True for kvp <= 35 |
 
 ### RadionuclideTable.cs
@@ -337,6 +338,23 @@ Built-in radionuclide data for check sources and nuclear medicine shielding: hal
 | `Annihilation`, `None` | - | private fit dictionaries | Shared 511 keV fits (Lead, Concrete, Steel) and an empty dictionary |
 | `RadionuclideTable.Entries` | - | `IReadOnlyList<Entry>` | F-18, Ga-68, Ge-68, C-11, N-13, Rb-82, Na-22, Tc-99m, I-131, Lu-177, I-123, I-125, In-111, Tl-201, Ga-67, Co-57, Ba-133, Cs-137 (Gamma x 0.9436), Co-60, Ir-192, Am-241 |
 
+### ShieldingMaterials.cs
+
+`Data/ShieldingMaterials.cs` · 47 lines
+
+The shielding (barrier) materials of the design editor's drop-down list and the one rule a physics lookup matches a stored material name by: ordinal, against the fixed list (D130, WP-71). Every writer stores the list's spelling, so another casing or surrounding spaces match nothing.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ShieldingMaterials` (static class) | - | - | Material names and matching |
+| Name constants | - | `const string` | `Lead`, `Concrete`, `GypsumWallboard` ("Gypsum Wallboard"), `Steel`, `PlateGlass` ("Plate Glass"), `Wood`, `Other` |
+| `ShieldingMaterials.All` | - | `string[]` | The list in drop-down order (also `ShieldingOptions.Materials`) |
+| `ShieldingMaterials.Comparer` | - | `StringComparer` | `StringComparer.Ordinal` |
+| `ShieldingMaterials.Is` | `material` (string?), `name` (string) | `bool` | Ordinal equality |
+| `ShieldingMaterials.IsLead` | `material` (string?) | `bool` | `Is(material, Lead)` |
+| `ShieldingMaterials.IsListed` | `material` (string?) | `bool` | One of `All`, spelled exactly; null false |
+| `ShieldingMaterials.TryGet<T>` | `table` (IReadOnlyDictionary<string, T>), `material` (string?) | `bool`, `out T` | Looks a listed material up in a table keyed by material, whatever the table's own comparer (the nuclide fits ignore case for the file reader) |
+
 ### ShieldingOptions.cs
 
 `Data/ShieldingOptions.cs` · 106 lines
@@ -352,6 +370,7 @@ Drop-down choices and classification helpers for the shielding design editor, pl
 | `ShieldingOptions.EffectiveCalculationMethod` | `stored` (string?) | `string` | Radiographic when blank, else the stored value |
 | `ShieldingOptions.DefaultCalculationMethodFor` | `modality` (string?) | `string` | CT gives CT method; gamma camera or PET gives nuclear medicine; anything else radiographic; falls back to radiographic if not in the available list |
 | `CalculationMaterials` | - | `string[]` | Materials minus "Other" |
+| `Materials` | - | `string[]` | `ShieldingMaterials.All` (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood, Other); matched by exact spelling (D130) |
 | `RadiographicModalities`, `ShieldedModalities` | - | `string[]` | X-ray producing modalities; those plus gamma camera and PET |
 | `ShieldingOptions.IsRadiographic` / `IsShielded` | `modality` (string?) | `bool` | Any list entry matched through `Modalities.Is` (legacy spellings count) |
 | `DesignGoalSummary` | `Title`, `Controlled`, `Uncontrolled` (string?), `Hint` | sealed record | Goals panel text |

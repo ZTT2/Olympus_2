@@ -9,7 +9,7 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Formula rules (WP-69, architecture.md D13x): a Complete or signed test session opens with the rules it was saved with, so it
+/// Formula rules (WP-69, architecture.md D139): a Complete or signed test session opens with the rules it was saved with, so it
 /// shows exactly what was signed; a draft, a new test session and a trial run use the newest rules. Saving an amendment of a test
 /// session saved with older rules re-evaluates it with the newest ones; when they also change its test list (a condition that
 /// holds differently), nothing is saved and the dialog reopens on the revised test list first, so the amendment holds exactly the
@@ -191,7 +191,7 @@ public partial class TestSessionEditorViewModel
     }
 
     /// <summary>
-    /// The message when the save committed but a later step (the follow-ups, the retest link) failed. The dialog stays on what was
+    /// The message when the save committed but a later step (the retest link) failed. The dialog stays on what was
     /// saved; the amendment reason is cleared, so saving again is a new amendment with its own reason, never the same one twice.
     /// </summary>
     private string StoredButFailed(string error)

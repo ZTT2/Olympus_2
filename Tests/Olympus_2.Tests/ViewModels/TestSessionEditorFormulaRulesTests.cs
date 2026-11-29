@@ -17,7 +17,7 @@ using static Olympus_2.Tests.TestSupport.TestUsers;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// Formula rules of a stored test session (WP-69, architecture.md D13x). A signed test session saved before the rules changed
+/// Formula rules of a stored test session (WP-69, architecture.md D139). A signed test session saved before the rules changed
 /// (<c>FormulaRules</c> NULL) shows, resolves its test list, calculates its page cells, exports its CSV and reports exactly as it did,
 /// for the edge cases of A07-05 (comparison tolerance), A07-06 (and / or) and A07-09 (repeated constants); an amendment re-evaluates it
 /// with the revised rules, naming the results that change first; a new test session uses and saves the revised rules.
@@ -530,14 +530,45 @@ public sealed class TestSessionEditorFormulaRulesTests
     }
 
     [AvaloniaFact]
-    public void A_failure_after_the_amendment_is_saved_keeps_the_dialog_on_the_saved_rules()
+    public void A_failure_opening_the_follow_ups_of_an_amendment_saves_nothing_and_goes_back_to_the_stored_rules()
     {
         var (db, site, unit) = Setup();
         using (db)
         {
             var session = OldSignedSession(unit, Definition(conditions: false));
             var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, ReleaseManager.AssignmentFor(session)!.Resolved!, session);
-            Db.Execute("DROP TABLE TestIssues");   // the follow-ups, opened once the save has committed, fail
+            Db.Execute("DROP TABLE TestIssues");   // the follow-ups are opened in the save's transaction (WP-68): the whole save fails
+
+            editor.AmendmentReason = "Re-checked the readings";
+            editor.CompleteCommand.Execute(null);
+
+            Assert.StartsWith("Could not save the test", editor.ValidationMessage);
+            Assert.Null(StoredRules(session.Id!.Value));
+            Assert.Equal(1, TestManager.GetSession(session.Id.Value)!.Version);
+            Assert.Equal(FormulaRuleSet.Original, editor.Rules);   // back on what is stored
+            Assert.Equal(TestStatus.Pass, Entry(editor, "lt").Status);
+            Assert.Null(editor.BuildSession(TestSession.Complete).FormulaRules);   // what Export PDF reports
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_failure_linking_the_retest_after_the_amendment_is_saved_keeps_the_dialog_on_the_saved_rules()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var original = new TestSession
+            {
+                UnitId = unit.id!.Value, UnitType = "CT", ProtocolName = "CT annual survey", TestDate = SignedDate.AddDays(-30),
+                TestType = "Annual survey", Status = TestSession.Complete, Results = { Row("lt", "Less than", TestStatus.Fail, 2) }
+            };
+            TestManager.SaveSession(original);   // opens a follow-up for the retest to link
+            var stored = OldSignedSession(unit, Definition(conditions: false));
+            Db.Execute("UPDATE TestSessions SET RetestOfSessionID = $o WHERE ID = $id", ("$o", original.Id), ("$id", stored.Id));
+            var session = TestManager.GetSession(stored.Id!.Value)!;
+            var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, ReleaseManager.AssignmentFor(session)!.Resolved!, session);
+            // The retest link is the only step after the save has committed; make it fail.
+            Db.Execute("CREATE TRIGGER FailLinks BEFORE UPDATE ON TestIssues BEGIN SELECT RAISE(ABORT, 'link failed'); END;");
 
             editor.AmendmentReason = "Re-checked the readings";
             editor.CompleteCommand.Execute(null);

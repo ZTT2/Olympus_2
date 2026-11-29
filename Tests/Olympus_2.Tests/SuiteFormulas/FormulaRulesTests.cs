@@ -6,7 +6,7 @@ using static Olympus_2.Tests.SuiteFormulas.FormulaTestHelpers;
 namespace Olympus_2.Tests.SuiteFormulas;
 
 /// <summary>
-/// The two formula rule sets (WP-69, architecture.md D13x): <see cref="FormulaRuleSet.Original"/> reproduces the engine as it was
+/// The two formula rule sets (WP-69, architecture.md D139): <see cref="FormulaRuleSet.Original"/> reproduces the engine as it was
 /// before (each case below is today's answer), <see cref="FormulaRuleSet.Revised"/> fixes A07-05 (one comparison tolerance),
 /// A07-06 (short-circuit and / or) and A07-09 (the first of a repeated constant id wins everywhere).
 /// </summary>
