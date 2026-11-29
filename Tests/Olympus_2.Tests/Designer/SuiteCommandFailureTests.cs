@@ -138,15 +138,15 @@ public sealed class SuiteCommandFailureTests : AdminDatabaseTests
     public void Our_own_argument_text_shows_as_written_and_framework_text_gets_the_fallback()
     {
         var own = Assert.Throws<ArgumentException>(() => ReleaseManager.CreateDraftRelease("  ", null, null));
-        Assert.Equal(own.Message, UserMessages.ForOwn(own, "Fallback."));
-        Assert.StartsWith("A release needs a name.", UserMessages.ForOwn(own, "Fallback."));
+        Assert.Equal("A release needs a name.", UserMessages.For(own, "Fallback."));   // owner decision A20-20: no "(Parameter 'name')" suffix
+        Assert.StartsWith("A release needs a name.", UserMessages.For(own, "Fallback."));
 
         var framework = Assert.Throws<InvalidOperationException>(() => new List<int>().First());
-        Assert.Equal("Fallback.", UserMessages.ForOwn(framework, "Fallback."));
+        Assert.Equal("Fallback.", UserMessages.For(framework, "Fallback."));
 
-        Assert.Equal("Refused.", UserMessages.ForOwn(new UnauthorizedAccessException("Refused."), "Fallback."));
-        Assert.Equal("Rule.", UserMessages.ForOwn(new SuiteLifecycleException("Rule."), "Fallback."));
-        Assert.Equal("Fallback.", UserMessages.ForOwn(new InvalidOperationException("Never thrown"), "Fallback."));
+        Assert.Equal("Fallback.", UserMessages.For(new UnauthorizedAccessException("Refused."), "Fallback."));   // WP-74: never thrown by Olympus code
+        Assert.Equal("Rule.", UserMessages.For(new SuiteLifecycleException("Rule."), "Fallback."));
+        Assert.Equal("Fallback.", UserMessages.For(new InvalidOperationException("Never thrown"), "Fallback."));
     }
 
     // ---------------------------------------------------------------- publish dialog

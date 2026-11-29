@@ -367,7 +367,12 @@ public partial class BoardsViewModel : PageViewModel
     {
         if (!IsAdmin || card?.Tag is not CalendarTask task) return;
         var finished = false;
-        if (!Try("Boards", () => finished = CalendarTaskRepository.Approve(task.Id, CurrentUser), failure: "Could not approve the task.")) return;
+        if (!Try("Boards", () => finished = CalendarTaskRepository.Approve(task.Id, CurrentUser), failure: "Could not approve the task."))
+        {
+            // Refused (approved or deleted elsewhere, WP-74) or failed: read the tasks again so the card shows what is stored.
+            TasksChanged();
+            return;
+        }
         if (!finished)
         {
             // Someone moved the card out of Done after this page loaded: nothing was approved.

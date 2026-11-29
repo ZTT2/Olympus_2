@@ -190,6 +190,24 @@ public static partial class ImageSeriesManager
     public static string FullPath(ImageSeriesFile f) =>
         Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
 
+    /// <summary>
+    /// The series with these Uids, read without the site filter and without the missing-files probe (start-up recovery of an
+    /// interrupted save, before anyone signs in; A15-22). Read in batches of 500 parameters.
+    /// </summary>
+    internal static List<ImageSeries> WithUids(IReadOnlyList<string> uids)
+    {
+        var found = new List<ImageSeries>();
+        if (uids.Count == 0) return found;
+        using var c = Db.Open();
+        foreach (var batch in uids.Chunk(500))
+        {
+            var parameters = batch.Select((u, i) => ($"$u{i.ToString(CultureInfo.InvariantCulture)}", (object?)u)).ToArray();
+            found.AddRange(Db.Query(c, $"SELECT {Columns} {From} WHERE s.Uid IN ({string.Join(",", parameters.Select(p => p.Item1))}) ORDER BY s.ID",
+                ReadRow, parameters).Select(r => r.Series));
+        }
+        return found;
+    }
+
     /// <summary>A series, or null when it doesn't exist or the signed-in client may not see it.</summary>
     public static ImageSeries? Get(int id) => Read("s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault();
 

@@ -174,6 +174,9 @@ Vertical slices across the layers. Each module's manager owns its tables.
    suite tables, the `TestSessions` stamp columns and the seed (`SuiteSeeder.Run`), then the built-in reference models
    (`ReferenceModelSeeder.Run`, D118). Failures are logged and the
    app still opens, so a backup can be restored; a failed seed rolls back and is retried at the next start.
+   Desktop only, synchronously: `StartupTasks.RecoverFiles` first finishes image saves interrupted between
+   registering and moving (A15-22, never deleting; it lists `Images/.staging` first and leaves folders written in the last
+   10 minutes for a save another Olympus may still be running), then sweeps the simulation cache's staging folder.
 4. Desktop only: `StartupTasks.RunOnExit` (the exit backup, then the asset backup as a system task) is hooked to the exit event.
 5. `TestProtocolService.EnsureFiles()` writes missing or outdated protocol JSON.
 6. `ThemeService.Apply`, then the `MainWindow` with `MainViewModel`.
@@ -350,7 +353,7 @@ and `AccountsAndSettingsTests.Only_administrators_manage_accounts_and_others_edi
 check every guarded manager; extend them when adding a write method. **Exception (D38):** `WindowPresetManager` does not call `EnsureCanEdit()`, so a client account saves and deletes its own custom window/level presets (`WindowLevelPresets`); every query is filtered by the signed-in account's id, so no account reaches another's rows. Test set-up that creates
 accounts runs with nobody signed in.
 
-Rules that were once checked only in the view model now sit in the data class or service, and the view model keeps its check for the message: `CalendarTaskRepository.Approve(taskId, actor)` throws for a client and for anyone who is not an administrator (like the board writes, the actor is the last argument and is stored as the approver); `BackupService.Restore`, `BackupService.RestoreAssets` and `DemoDataService.Add`/`Remove` call `EnsureAdministrator` once at the public entry (the Admin page opens only for administrators; `Restore`'s own call to its asset step skips the check). `EquipmentManager.EditUnit` and `EditSite` return `bool` like `AddUnit` and `AddSite` and refuse, in the same transaction, only a CHANGE to a serial number or site name another record uses (exact match, as the Add methods); records that already share one stay editable, and there is no unique index. `ClientWriteRefusalMoreTests` holds the client and physicist refusals of the service writes.
+Rules that were once checked only in the view model now sit in the data class or service, and the view model keeps its check for the message: `CalendarTaskRepository.Approve(taskId, actor)` throws for a client and for anyone who is not an administrator (like the board writes, the actor is the last argument and is stored as the approver), and writes only while the task is still completed and unapproved, refusing a task approved or deleted meanwhile (WP-74, the stale-write guard of signing); `BackupService.Restore`, `BackupService.RestoreAssets` and `DemoDataService.Add`/`Remove` call `EnsureAdministrator` once at the public entry (the Admin page opens only for administrators; `Restore`'s own call to its asset step skips the check). `EquipmentManager.EditUnit` and `EditSite` return `bool` like `AddUnit` and `AddSite` and refuse, in the same transaction, only a CHANGE to a serial number or site name another record uses (exact match, as the Add methods); records that already share one stay editable, and there is no unique index. `ClientWriteRefusalMoreTests` holds the client and physicist refusals of the service writes.
 
 `ShieldingManager.GetDesignsForUnit`, `GetDesignCountsByUnit` and `GetDesign` return only Approved designs to a client account (`ShowsOnlyApproved`: signed in and not an administrator or physicist; nobody signed in sees all; Archived is hidden from clients too, like a non-Complete test session), and `ShieldingReportService.CreateData` refuses a non-Approved design for a client (`NotAvailableToClientMessage`); the write paths read through the private unfiltered `LoadDesign` after `EnsureCanEdit` (WP-15, M04-2, decision N3).
 
@@ -402,9 +405,11 @@ separate saves. A replace is one call too (`SuiteManager.CreateDraft` / `ReportT
   belongs to a selection remembers the key it was loaded for, clears when the key changes and calls
   `Loading.Forget` when nothing is selected. A write goes through `Try` / `Attempt` (`TryAsync` /
   `AttemptAsync` for awaited work), which log and return the sentence to show (`Attempt`) or toast it (`Try`).
-  `UserMessages.For` turns an exception into that sentence: the message of our own exceptions (access
-  refused, an invalid value, a broken rule), "The database is busy…" when `DbErrors.IsBusy`, otherwise the
-  caller's fallback. Toasts go through `NotifyUser` (a page overrides `Toasts`; a child view model overrides
+  `UserMessages.For` turns an exception into that sentence: only text Olympus wrote (an access refusal thrown by Olympus code, a suite or
+  template lifecycle rule, an invalid value or broken rule thrown by Olympus code or of a type Olympus declares;
+  A20-20; shown without the " (Parameter 'x')" suffix, and never the framework's default argument or disposed-object text),
+  "The database is busy…" when `DbErrors.IsBusy`, otherwise the caller's fallback, with the replaced text logged.
+  A failed simulation job's text goes through the same rule (`SimulationJobs` `Outcome.Fail`). Toasts go through `NotifyUser` (a page overrides `Toasts`; a child view model overrides
   `NotifyUser` to hand its toasts to the page). A few `catch (Exception` remain where a command does its own
   recovery (§12).
 * `CrashHandler` catches anything unhandled (UI thread, tasks, process), logs it, saves the open test

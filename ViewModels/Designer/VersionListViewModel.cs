@@ -186,9 +186,6 @@ public abstract partial class VersionListViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanCompare));
     }
 
-    /// <inheritdoc />
-    protected override bool ShowOnlyOwnMessages => true;
-
     /// <summary>
     /// Also shows a failure in <see cref="Message"/>. The designer screens have no toast host, so without this a failed
     /// action would show nothing at all.

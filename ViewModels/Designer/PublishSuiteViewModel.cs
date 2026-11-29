@@ -79,9 +79,6 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private readonly string _suiteName;
     private ReleaseChoice? _createNextChoice;
 
-    /// <inheritdoc />
-    protected override bool ShowOnlyOwnMessages => true;
-
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them.</summary>
     public PublishSuiteViewModel(DialogManager dialog, int draftVersionId)
         : this(null, dialog, draftVersionId)

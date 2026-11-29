@@ -219,4 +219,19 @@ public class SimulationRequestMapperTests
         Assert.Contains(reason, e.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(stored, e.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_kernel_list_refused_by_Olympus_keeps_its_reason_without_the_parameter_name()
+    {
+        var e = Assert.Throws<InvalidOperationException>(() => SimulationRequestMapper.CatalogueOf(Unit with { Ct = null }));
+        Assert.Equal($"Simulated unit '{Unit.KeyAtVersion}' is not a CT unit.", e.Message);
+    }
+
+    [Fact]
+    public void A_kernel_list_the_framework_cannot_read_gets_a_plain_message()
+    {
+        var broken = Unit with { Ct = Unit.Ct! with { Kernels = new CtKernelFamilies(null!, ["Br"]) } };
+        var e = Assert.Throws<InvalidOperationException>(() => SimulationRequestMapper.CatalogueOf(broken));
+        Assert.Equal(SimulationRequestMapper.UnreadableKernelsMessage, e.Message);
+    }
 }

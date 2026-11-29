@@ -272,9 +272,9 @@ public class LoadStateTests
 
     public static TheoryData<Exception, string> Mappings() => new()
     {
-        { new UnauthorizedAccessException("Not allowed."), "Not allowed." },
-        { new InvalidOperationException("Broken rule."), "Broken rule." },
-        { new ArgumentException("Bad value."), "Bad value." },
+        { new UnauthorizedAccessException("Not allowed."), "Fallback." },   // WP-74: never thrown by Olympus code, so not shown
+        { new InvalidOperationException("Broken rule."), "Fallback." },   // WP-74: never thrown by Olympus code, so not shown
+        { new ArgumentException("Bad value."), "Fallback." },
         { new SqliteException("busy", 5), UserMessages.DatabaseBusy },
         { new SqliteException("locked", 6), UserMessages.DatabaseBusy },
         { new SqliteException("corrupt", 11), "Fallback." },

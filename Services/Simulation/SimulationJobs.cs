@@ -387,8 +387,8 @@ public static partial class SimulationJobs
                 break;
             case SimulationJobState.Failed:
                 // Only a preview's caller awaits the result; an acquisition's failure is told by the event and the notice.
-                if (job.Kind == SimulationJobKind.Preview) job.PreviewResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
-                if (IsBackground(job.Kind)) job.WorkResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
+                if (job.Kind == SimulationJobKind.Preview) job.PreviewResult.TrySetException(FailureOf(outcome.Error, outcome.ErrorText));
+                if (IsBackground(job.Kind)) job.WorkResult.TrySetException(FailureOf(outcome.Error, outcome.ErrorText));
                 Raise(() => Failed?.Invoke(info, outcome.ErrorText));
                 if (job.Kind == SimulationJobKind.Acquisition)
                     Notify(job, FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText));
@@ -425,6 +425,13 @@ public static partial class SimulationJobs
 
     /// <summary>Title and text of the notice when an acquisition fails ({0} the study's name, {1} the error).</summary>
     public const string FailedTitle = "Simulation failed", FailedMessage = "{0} could not be acquired: {1}";
+
+    /// <summary>A failed run's text when its error was not written by Olympus (framework text stays in the log).</summary>
+    public const string UnexpectedFailureMessage = "The run stopped because of an unexpected problem. The details are in the log.";
+
+    /// <summary>A run's text when its finished images could not be moved out of staging (the disk error and its paths are logged).</summary>
+    public const string ImagesNotMovedMessage = "The simulated images could not be moved into place. The details are in the log.",
+        ReconstructionImagesNotMovedMessage = "The reconstruction's images could not be moved into place. The details are in the log.";
 
     private static void RaiseChanged() => Raise(() => Changed?.Invoke());
 
@@ -563,6 +570,12 @@ public static partial class SimulationJobs
             new CallbackProgress<PipelineProgress>(p => ReportProgress(this, p.Stage, share * (p.StageIndex + p.Fraction) / p.StageCount, p.Loop, p.Loops));
     }
 
+    /// <summary>
+    /// What a failed job's caller receives: the exception the run threw, or, for a run that failed with only text, a
+    /// <see cref="SimulationJobFailedException"/> (an Olympus type, so <c>UserMessages.For</c> shows the text; it is never thrown).
+    /// </summary>
+    internal static Exception FailureOf(Exception? error, string text) => error ?? new SimulationJobFailedException(text);
+
     /// <summary>How a run ended.</summary>
     private sealed record Outcome(SimulationJobState State, CtAcquisitionResult? Result, Exception? Error, string ErrorText)
     {
@@ -575,7 +588,9 @@ public static partial class SimulationJobs
 
         public static Outcome DoneWith(object? value) => new(SimulationJobState.Completed, null, null, string.Empty) { Value = value };
 
-        public static Outcome Fail(Exception e) => new(SimulationJobState.Failed, null, e, e.Message);
+        /// <summary>A run that threw: its text through the screens' rule (<c>UserMessages.For</c>), so framework text stays in the log.</summary>
+        public static Outcome Fail(Exception e) =>
+            new(SimulationJobState.Failed, null, e, Olympus_2.ViewModels.UserMessages.For(e, UnexpectedFailureMessage));
 
         public static Outcome Fail(string text) => new(SimulationJobState.Failed, null, null, text);
     }

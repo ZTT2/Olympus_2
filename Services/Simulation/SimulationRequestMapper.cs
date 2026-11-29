@@ -24,6 +24,7 @@ public static class SimulationRequestMapper
 
     public const string UnreadableUnitMessage = "The study's saved copy of its simulated unit can't be read, so it can't be acquired. Make a new study.";
     public const string UnreadablePhantomMessage = "The study's saved copy of its synthetic phantom can't be read, so it can't be acquired. Make a new study.";
+    public const string UnreadableKernelsMessage = "The simulated unit's list of reconstruction kernels can't be read.";
 
     /// <summary>
     /// The study's simulated unit: its snapshot, or, when the snapshot can't be read (a study made before snapshots were complete),
@@ -193,7 +194,10 @@ public static class SimulationRequestMapper
         }
         catch (Exception e) when (e is InvalidDataException or ArgumentException)
         {
-            throw new InvalidOperationException(e.Message, e);
+            // Only Olympus's own reason is passed on; framework text ("Value cannot be null. (Parameter 'source')") stays in the log.
+            if (Olympus_2.ViewModels.UserMessages.WrittenByOlympus(e)) throw new InvalidOperationException(Olympus_2.ViewModels.UserMessages.TextOf(e), e);
+            LogService.Warn($"The kernel list of simulated unit '{unit.KeyAtVersion}' could not be read", e);
+            throw new InvalidOperationException(UnreadableKernelsMessage, e);
         }
     }
 

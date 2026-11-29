@@ -111,9 +111,6 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     private int? _fieldsReleaseId; // the release whose name and notes the boxes hold
     private bool _itemsLoaded = true; // false while the selected release's items are not on screen (a failed read): saving then would wipe them
 
-    /// <inheritdoc />
-    protected override bool ShowOnlyOwnMessages => true;
-
     /// <summary>The label of the entry that means Standard version 1 (a null template version).</summary>
     public const string StandardTemplateText = "Standard (default)";
 

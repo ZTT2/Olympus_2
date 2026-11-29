@@ -146,9 +146,6 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>Every test report template, by name (Standard included).</summary>
     public BulkObservableCollection<ReportTemplate> Templates { get; } = new();
 
-    /// <summary>Report templates keep showing the messages their own code throws (for example "The layout of Version 2 could not be read."); only the suite designer is strict.</summary>
-    protected override bool ShowOnlyOwnMessages => false;
-
     /// <summary>The selected template's template versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
     public BulkObservableCollection<TemplateVersionRow> Versions { get; } = new();
 

@@ -113,7 +113,7 @@ public static partial class SimulationJobs
                 store.DiscardStaged(job.StudyUid);
                 store.DeleteReconstructionFolder(reconstruction.Uid);
                 TryWrite(job, "undo the reconstruction", () => SimulationManager.UndoReconstruction(id, job.By));
-                return Outcome.Fail("The reconstruction's images could not be moved into place: " + e.Message);
+                return Outcome.Fail(ReconstructionImagesNotMovedMessage);
             }
             return Outcome.Done(result);
         }

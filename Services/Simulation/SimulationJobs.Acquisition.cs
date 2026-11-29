@@ -108,9 +108,10 @@ public static partial class SimulationJobs
         {
             LogService.Error($"Simulation of study {job.StudyUid} failed", e);
             store.DiscardStaged(job.StudyUid);
+            var failed = Outcome.Fail(e);
             if (job.Before is not null) EndStoringNothing(job);
-            else TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, e.Message, job.By));
-            return Outcome.Fail(e);
+            else TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, failed.ErrorText, job.By));
+            return failed;
         }
     }
 
@@ -127,7 +128,7 @@ public static partial class SimulationJobs
             LogService.Error($"The files of simulated study {job.StudyUid} could not be moved into place", e);
             job.Store.DiscardStaged(job.StudyUid);
             job.Store.DeleteReconstructionFolder(reconstructionUid);
-            var text = "The simulated images could not be moved into place: " + e.Message;
+            const string text = ImagesNotMovedMessage;
             if (job.Before is { } before)
                 TryWrite(job, "put the study back as it was", () => SimulationManager.UndoAcquireAgain(job.StudyId, before, reconstructionId, job.By));
             else TryWrite(job, "undo the completed study", () => SimulationManager.UndoCompletion(job.StudyId, reconstructionId, text, job.By));

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using FellowOakDicom;
+using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
@@ -37,11 +38,91 @@ public sealed record SaveSeriesResult(int SeriesId, int Files, long Bytes, IRead
 /// Saves an imported series to a unit (glossary: image series). Every file is blacked out (when planned) and
 /// anonymised into a staging folder off the UI thread, hashed, registered through <see cref="ImageSeriesManager"/>
 /// and only then moved into <c>Assets/Images/&lt;unit&gt;/&lt;uid&gt;</c>. A cancel or any failure deletes the staging
-/// folder and leaves no rows, so a half-saved series never exists. Original files are never copied.
+/// folder and leaves no rows, so a half-saved series never exists; a save the app stopped between registering and moving
+/// is finished at the next start (<see cref="RecoverInterruptedSaves"/>). Original files are never copied. Nothing stops a
+/// second Olympus from starting on the same computer, so the recovery leaves a staging folder written in the last
+/// <see cref="RecoveryQuietTime"/> alone, and a save whose folder was put in place by someone else's move still succeeds.
 /// </summary>
 public static class SeriesSaver
 {
     public const string BlackoutMissing = "Black out burned-in text before saving.";
+
+    /// <summary>The folder under <c>Assets/Images</c> a series is written into before it is moved into place.</summary>
+    public const string StagingFolderName = ".staging";
+
+    /// <summary>The staging folder of the series with this Uid.</summary>
+    internal static string StagingFolder(string uid) => Path.Combine(GlobalConfig.assetPath_Images, StagingFolderName, uid);
+
+    /// <summary>
+    /// How long after its last write a staging folder is left alone at start-up: a save in another Olympus on this computer may
+    /// still be between registering its rows and moving the folder.
+    /// </summary>
+    public static readonly TimeSpan RecoveryQuietTime = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Start-up, before the sign-in window (A15-22): finishes each save that stopped after its rows were registered and before
+    /// its folder left staging. Lists <c>Images/.staging</c> first (nothing to do, and no database read, when it is missing or
+    /// empty) and looks up only the series those folders name. A staging folder whose series' own folder
+    /// (<see cref="ImageSeriesManager.SeriesFolder"/>) is missing is moved into place, unless it was written in the last
+    /// <see cref="RecoveryQuietTime"/> (a save that may still be running). Nothing is ever deleted: a staging folder that
+    /// belongs to no series, or to one whose folder is in place, is kept and logged once per start. Returns how many series were moved.
+    /// </summary>
+    public static int RecoverInterruptedSaves(DateTime? utcNow = null)
+    {
+        var root = Path.Combine(GlobalConfig.assetPath_Images, StagingFolderName);
+        if (!Directory.Exists(root)) return 0;
+        var folders = Directory.GetDirectories(root);
+        if (folders.Length == 0) return 0;
+
+        var now = utcNow ?? DateTime.UtcNow;
+        var series = ImageSeriesManager.WithUids(folders.Select(f => Path.GetFileName(f)).ToList()).ToDictionary(s => s.Uid, StringComparer.Ordinal);
+        var leftOver = new List<string>();
+        var recovered = 0;
+        foreach (var staging in folders)
+        {
+            var uid = Path.GetFileName(staging);
+            if (!series.TryGetValue(uid, out var s) || Directory.Exists(ImageSeriesManager.FullFolder(s)))
+            {
+                leftOver.Add(uid);
+                continue;
+            }
+            if (ImageSeriesManager.SeriesFolder(s) is not { } final)
+            {
+                LogService.Warn($"Image series {s.Uid}: its stored folder '{s.Folder}' is not a series folder under Assets/Images, so it was not recovered.");
+                continue;
+            }
+            if (now - LastWrite(staging) < RecoveryQuietTime)
+            {
+                LogService.Info($"Image series {s.Uid}: its staging folder was written in the last {RecoveryQuietTime.TotalMinutes:0} minutes (a save may still be running), so it is left for the next start.");
+                continue;
+            }
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(final)!);
+                Directory.Move(staging, final);
+                recovered++;
+                LogService.Info($"Recovered image series {s.Uid} of unit {s.UnitId}: its save was interrupted, so its staging folder was moved into place.");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogService.Error($"Could not move the staging folder of image series {s.Uid} into place; it was left where it is", e);
+            }
+        }
+        if (leftOver.Count > 0)
+            LogService.Warn($"{leftOver.Count} folder(s) in Assets/Images/{StagingFolderName} belong to no series waiting for its files; they were kept: {string.Join(", ", leftOver)}");
+        return recovered;
+    }
+
+    /// <summary>The newest write time of a folder and the files in it (UTC).</summary>
+    private static DateTime LastWrite(string folder) =>
+        Directory.EnumerateFiles(folder).Select(File.GetLastWriteTimeUtc).Append(Directory.GetLastWriteTimeUtc(folder)).Max();
+
+    /// <summary>
+    /// True when <paramref name="final"/> holds every file of the save with its size: another Olympus's start-up recovery
+    /// moved the staging folder into place while this save was between registering and moving (no single-instance guard).
+    /// </summary>
+    private static bool AlreadyInPlace(string final, IEnumerable<WrittenFile> files) =>
+        Directory.Exists(final) && files.All(f => new FileInfo(Path.Combine(final, f.Name)) is { Exists: true } info && info.Length == f.Size);
 
     private sealed record WrittenFile(int Index, string Name, string Sha256, long Size, int FrameCount);
 
@@ -61,11 +142,12 @@ public static class SeriesSaver
             throw new InvalidOperationException($"Already saved to {UnitText(r.UnitId)} on {existing.CreatedAt.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture)}.");
 
         var uid = Guid.NewGuid().ToString("N");
-        var staging = Path.Combine(GlobalConfig.assetPath_Images, ".staging", uid);
+        var staging = StagingFolder(uid);
         var unitFolder = Path.Combine(GlobalConfig.assetPath_Images, r.UnitId.ToString(CultureInfo.InvariantCulture));
         var final = Path.Combine(unitFolder, uid);
         var folder = $"Images/{r.UnitId.ToString(CultureInfo.InvariantCulture)}/{uid}";
         var moved = false;
+        var registered = false;
         try
         {
             var staged = await Task.Run(() => Stage(r, staging, filesDone, ct), ct);
@@ -86,16 +168,31 @@ public static class SeriesSaver
                 .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size, f.FrameCount))
                 .ToList();
             var id = ImageSeriesManager.Register(series, files, r.TestSessionId is null ? Array.Empty<string>() : r.TestIds, r.AmendmentReason);
+            registered = true;
             try
             {
                 Directory.CreateDirectory(unitFolder);
                 await MoveFolderAsync(staging, final);
                 moved = true;
             }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && AlreadyInPlace(final, staged.Files))
+            {
+                moved = true;
+                LogService.Info($"Image series {uid}: its staging folder had already been moved into place (another Olympus's start-up recovery); the save is kept.");
+            }
             catch
             {
-                // The rows exist but the files couldn't be put in place: take the rows back out.
-                ImageSeriesManager.DeleteForSeries(id);
+                // The rows exist but the files couldn't be put in place: take the rows back out. When even that fails, the
+                // staging copy is kept, so the start-up recovery (RecoverInterruptedSaves) can still put it in place.
+                try
+                {
+                    ImageSeriesManager.DeleteForSeries(id);
+                    registered = false;
+                }
+                catch (Exception e) when (e is SqliteException or IOException or InvalidOperationException or UnauthorizedAccessException)
+                {
+                    LogService.Error($"Image series {uid}: its files could not be moved into place and its rows could not be removed; the staging copy is kept for start-up recovery", e);
+                }
                 throw;
             }
             // Only test series are baselines (D29); an artifact record ticked by mistake is saved without it.
@@ -105,7 +202,8 @@ public static class SeriesSaver
         }
         finally
         {
-            if (!moved) Cleanup.TryDeleteFolder(staging, "the staging folder");
+            // Never the staging copy of a series whose rows are registered: it is the only copy of its files.
+            if (!moved && !registered) Cleanup.TryDeleteFolder(staging, "the staging folder");
         }
     }
 

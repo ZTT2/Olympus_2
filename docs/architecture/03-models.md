@@ -27,7 +27,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [CalendarTask.cs](#calendartaskcs) | 205 |
 | [CalendarTaskRepository.Boards.cs](#calendartaskrepositoryboardscs) | 253 |
-| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 532 |
+| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 553 |
 | [ClientAccess.cs](#clientaccesscs) | 342 |
 | [CtProtocols.cs](#ctprotocolscs) | 118 |
 | [DashboardCharts.cs](#dashboardchartscs) | 504 |
@@ -120,7 +120,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 
 ### CalendarTaskRepository.cs
 
-`Models/CalendarTaskRepository.cs` · 532 lines
+`Models/CalendarTaskRepository.cs` · 553 lines
 
 First half of the static partial `CalendarTaskRepository`: schema creation, the shared SELECT/row mapper, calendar queries, the save/delete/complete/approve writes and the audit helpers. Dates are stored as ISO-8601 local text ("s" format) so they compare as strings. Owns tables `CalendarTasks` (with additive columns BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName) and `CalendarTaskAttachments` (image blobs); board tables belong to `TaskBoardManager`. Every change writes an `AuditTrail` row (entity "CalendarTask").
 
@@ -141,7 +141,8 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | `AuditFields` (record struct) | - | - | Text snapshot used for audit diffs: Name, Description, StartAt, EndAt, Notes, AssignedTo, Scheduled, Unit, Site, FollowUp. |
 | `ReadAuditFields` | `transaction`, `taskId` | `AuditFields` | Reads the snapshot (dates blank when unscheduled; unit as "S/N <serial>"; assignee as stored name or username); default struct when the task is missing. |
 | `MarkComplete` | `taskId` (int), `assignedUserId` (int) | bool - now finished | UPDATE that completes the task only if it is assigned to that user and not yet completed, and moves it to the top of its board's first Done column. Audits Completed and Column. Returns whether the task is now completed and approved. |
-| `Approve` | `taskId` (int), `actor` (User) | bool - now finished | Throws `UnauthorizedAccessException` unless the actor may edit (`BoardRules.ClientRefusal`) and is an administrator (`ApproveRefusal`). Sets IsApproved/ApprovedBy (the actor's id)/ApprovedAt only for completed, unapproved tasks; audits "Approved"; returns whether the task is finished. |
+| `Approve` | `taskId` (int), `actor` (User) | bool - now finished | Throws `UnauthorizedAccessException` unless the actor may edit (`BoardRules.ClientRefusal`) and is an administrator (`ApproveRefusal`). Sets IsApproved/ApprovedBy (the actor's id)/ApprovedAt only while the task is completed and not approved (`IsApproved = 0 AND ApprovedAt IS NULL` in the UPDATE: the stale-write guard, WP-74); audits "Approved"; returns whether the task is finished. When nothing was written: a deleted task throws `InvalidOperationException(TaskGone)`, one approved meanwhile `InvalidOperationException(ApprovedElsewhere)` (`RefuseStaleApproval`, private); a task that is simply not completed returns false. |
+| `ApprovedElsewhere`, `TaskGone` (constants) | - | string | "This task was approved or changed elsewhere, so nothing was saved. Refresh to see it as it is now." / "That task no longer exists." |
 | `OthersTasksRefusal` (const) | - | string | Message for non-admins touching others' tasks. |
 | `OnCalendarSql` (const) | - | string | SQL predicate: scheduled and not (completed and approved). |
 | `ArchivedSql` (const) | - | string | SQL predicate (needs alias `b` and `$now`): completed and approved and the board's archive period (default 14 days) elapsed since the later of CompletedAt/ApprovedAt. |
@@ -1078,7 +1079,7 @@ The per-exam-type worksheets: which inputs each method needs and how they become
 | [ImageFrame.cs](#imageframecs) | 90 |
 | [ImageGeometry.cs](#imagegeometrycs) | 158 |
 | [ImageSeries.cs](#imageseriescs) | 98 |
-| [ImageSeriesManager.cs](#imageseriesmanagercs) | 524 |
+| [ImageSeriesManager.cs](#imageseriesmanagercs) | 571 |
 | [ImageSeriesManager.KeyImages.cs](#imageseriesmanagercs) | 149 |
 | [ImageText.cs](#imagetextcs) | 168 |
 | [ImageTextLayout.cs](#imagetextlayoutcs) | 696 |
@@ -1212,7 +1213,7 @@ Records for saved image series. `SeriesKinds` (`Test`, `Artifact`, `IsKnown`); `
 
 ### ImageSeriesManager.cs
 
-`Models/Imaging/ImageSeriesManager.cs` · 553 lines; annotations and key images in the partial `ImageSeriesManager.KeyImages.cs` · 149 lines
+`Models/Imaging/ImageSeriesManager.cs` · 571 lines; annotations and key images in the partial `ImageSeriesManager.KeyImages.cs` · 149 lines
 
 Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`, `ImageSeriesFiles` (with FrameCount), `ImageSeriesTests` and `ImageAnnotations` (key images, window, LUT, ShowInReport). Every write requires edit rights and is audited in the same transaction; reads are filtered to the signed-in client's visible sites (and, for a test series, to completed sessions) in memory, with null current user meaning unrestricted. Files are written elsewhere (`SeriesSaver`); this class registers rows, deletes folders and enforces signed-test locks (links and key images need an amendment reason). Baseline rule: one baseline per unit and scan setting, previous ones closed not deleted.
 
@@ -1248,7 +1249,8 @@ Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`
 | `CloseOtherBaselines` (private) | `tx`, `unitId`, `scanSetting`, `exceptId`, `now` | void | Finds other baselines of the unit and setting, sets IsBaseline 0 and BaselineUntil, audits each. |
 | `Delete` | `id` | void | Edit check; refused for a series of a signed session; deletes rows and audits Deleted (unit serial, kind, setting, count), then deletes the series folder (IO errors are logged) when `DeletableFolder` allows it; otherwise the folder is left with a warning. |
 | `DeletableFolder` (internal) | `s` (ImageSeries) | `string?` | `SeriesFolder(s)`: the folder `Delete` may remove. |
-| `SeriesFolder` | `s` (ImageSeries) | `string?` | The series' own folder: no "..", ".", rooted, backslash or colon segment in the stored folder, exactly Images/<UnitId>/<Uid> of the row (what `SeriesSaver` writes) and strictly inside `assetPath_Images`; else null. Checked before deleting, writing a phantom analysis into and zipping from a series folder, and before every read of one: `DicomViewerViewModel.OpenSavedAsync`, the phantom analysis baseline scan, `ReportImages.ForSessionAsync`, `FilesMissing` (WP-66, WP-67). |
+| `SeriesFolder` | `s` (ImageSeries) | `string?` | The series' own folder: no "..", ".", rooted, backslash or colon segment in the stored folder, exactly Images/<UnitId>/<Uid> of the row (what `SeriesSaver` writes) and strictly inside `assetPath_Images`; else null. Checked by the start-up recovery of an interrupted save (A15-22), before deleting, writing a phantom analysis into and zipping from a series folder, and before every read of one: `DicomViewerViewModel.OpenSavedAsync`, the phantom analysis baseline scan, `ReportImages.ForSessionAsync`, `FilesMissing` (WP-66, WP-67). |
+| `WithUids` (internal) | `uids` (IReadOnlyList<string>) | List of ImageSeries | The series with these Uids, read without the site filter or the missing-files probe, in batches of 500 parameters (start-up recovery of the folders in Images/.staging, before sign-in) |
 | `DeleteRows` (private) | `tx`, `id` | void | Deletes files, test links, annotations and the series row. |
 | `DeleteFolder` (private) | `folder` | void | Recursive directory delete; logs IO/permission errors. |
 | `DeleteForSeries` (internal) | `id` | void | Removes a series' rows after an incomplete save and audits "Save did not complete". |
