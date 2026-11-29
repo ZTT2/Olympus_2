@@ -190,6 +190,24 @@ public static partial class ImageSeriesManager
     public static string FullPath(ImageSeriesFile f) =>
         Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
 
+    /// <summary>
+    /// The series with these Uids, read without the site filter and without the missing-files probe (start-up recovery of an
+    /// interrupted save, before anyone signs in; A15-22). Read in batches of 500 parameters.
+    /// </summary>
+    internal static List<ImageSeries> WithUids(IReadOnlyList<string> uids)
+    {
+        var found = new List<ImageSeries>();
+        if (uids.Count == 0) return found;
+        using var c = Db.Open();
+        foreach (var batch in uids.Chunk(500))
+        {
+            var parameters = batch.Select((u, i) => ($"$u{i.ToString(CultureInfo.InvariantCulture)}", (object?)u)).ToArray();
+            found.AddRange(Db.Query(c, $"SELECT {Columns} {From} WHERE s.Uid IN ({string.Join(",", parameters.Select(p => p.Item1))}) ORDER BY s.ID",
+                ReadRow, parameters).Select(r => r.Series));
+        }
+        return found;
+    }
+
     /// <summary>A series, or null when it doesn't exist or the signed-in client may not see it.</summary>
     public static ImageSeries? Get(int id) => Read("s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault();
 
@@ -475,12 +493,18 @@ public static partial class ImageSeriesManager
     }
 
     /// <summary>
-    /// The series folder that <see cref="Delete"/> may remove, or null. The stored folder is untrusted (a restored database,
-    /// sync): it must be exactly the folder the writer (<c>SeriesSaver</c>) makes, Images/&lt;UnitId&gt;/&lt;Uid&gt; of this row, with
-    /// no "..", ".", rooted, backslash or colon segment, strictly inside <see cref="GlobalConfig.assetPath_Images"/>. A blank
-    /// folder would otherwise delete all of Assets, and another unit's or series' folder another record's images.
+    /// The series folder that <see cref="Delete"/> may remove, or null (<see cref="SeriesFolder"/>). A blank folder would
+    /// otherwise delete all of Assets, and another unit's or series' folder another record's images.
     /// </summary>
-    internal static string? DeletableFolder(ImageSeries s)
+    internal static string? DeletableFolder(ImageSeries s) => SeriesFolder(s);
+
+    /// <summary>
+    /// The full path of the series' own folder, or null when the stored folder is not one. The stored folder is untrusted (a
+    /// restored database, sync): it must be exactly the folder the writer (<c>SeriesSaver</c>) makes, Images/&lt;UnitId&gt;/&lt;Uid&gt;
+    /// of this row, with no "..", ".", rooted, backslash or colon segment, strictly inside <see cref="GlobalConfig.assetPath_Images"/>.
+    /// Used before deleting a series' files and by the start-up recovery of an interrupted save (A15-22).
+    /// </summary>
+    internal static string? SeriesFolder(ImageSeries s)
     {
         var parts = (s.Folder ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Any(p => p is "." or ".." || Path.IsPathRooted(p) || p.Contains('\\') || p.Contains(':'))) return null;

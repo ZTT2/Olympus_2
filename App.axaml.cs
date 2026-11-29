@@ -138,13 +138,11 @@ public partial class App : Application
                 catch (Exception e) { Services.LogService.Error("Simulation start-up recovery did not run", e); }
             }
 
-            // Files a simulation left in the cache's staging folder (and half-written stage results) when the app stopped
-            // mid-run. Synchronous, before the sign-in window shows: it is quick, and no job can start while it runs.
+            // Image saves interrupted between registering and moving are finished first (A15-22), then the simulation
+            // cache's staging folder is swept. Synchronous, before the sign-in window shows: it is quick, and no save or
+            // job can start while it runs.
             if (desktopLifetime is not null)
-            {
-                try { Services.Simulation.SimulationStore.Default.SweepStaging(); }
-                catch (Exception e) { Services.LogService.Error("Simulation staging sweep did not run", e); }
-            }
+                Services.StartupTasks.RecoverFiles();
 
             // This computer's simulation cache quota and stage-cache cap (Settings › Simulation), read once before any job.
             Services.Simulation.SimulationStorageSettings.LoadAndApply();

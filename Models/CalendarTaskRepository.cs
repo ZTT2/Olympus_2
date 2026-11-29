@@ -402,17 +402,38 @@ public static partial class CalendarTaskRepository
         var approved = Db.Execute(transaction, """
                                                UPDATE CalendarTasks
                                                SET IsApproved = 1, ApprovedByUserID = $adminId, ApprovedAt = $now
-                                               WHERE ID = $id AND IsCompleted = 1 AND IsApproved = 0
+                                               WHERE ID = $id AND IsCompleted = 1 AND IsApproved = 0 AND ApprovedAt IS NULL
                                                """, ("$now", Iso(DateTime.Now)), ("$id", taskId), ("$adminId", actor.UserId)) > 0;
         if (approved)
             AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "No", "Yes");
+        else
+            RefuseStaleApproval(transaction, taskId);
 
         var finished = IsFinished(transaction, taskId);
         transaction.Commit();
         return finished;
     }
 
+    /// <summary>
+    /// Approve wrote nothing (WP-74, the stale-write guard of signing): a task deleted or approved since the screen read it is
+    /// refused with a sentence, and nothing is written. A task that is simply not completed (moved out of Done meanwhile) stays
+    /// a quiet "not finished" result, which the screens already explain.
+    /// </summary>
+    private static void RefuseStaleApproval(SqliteTransaction transaction, int taskId)
+    {
+        var approved = Db.Query(transaction, "SELECT IsApproved, ApprovedAt FROM CalendarTasks WHERE ID = $id",
+            r => r.GetInt32(0) == 1 || !r.IsDBNull(1), ("$id", taskId));
+        if (approved.Count == 0) throw new InvalidOperationException(TaskGone);
+        if (approved[0]) throw new InvalidOperationException(ApprovedElsewhere);
+    }
+
     public const string ApproveRefusal = "Only an administrator can approve a task.";
+
+    /// <summary>The approval was not written: the task was approved, reopened or otherwise changed after the screen read it.</summary>
+    public const string ApprovedElsewhere = "This task was approved or changed elsewhere, so nothing was saved. Refresh to see it as it is now.";
+
+    /// <summary>The task was deleted after the screen read it.</summary>
+    public const string TaskGone = "That task no longer exists.";
 
     public const string OthersTasksRefusal = "Only admins can edit other users' tasks or assign tasks to other users.";
 

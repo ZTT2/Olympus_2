@@ -39,12 +39,6 @@ public abstract class ViewModelBase : ObservableObject
         toasts.CreateToast(title).WithContent(message).DismissOnClick().WithAction(actionLabel, action).Show();
     }
 
-    /// <summary>True on the test designer screens: a failure shows only messages we wrote (<see cref="UserMessages.ForOwn"/>), never framework exception text.</summary>
-    protected virtual bool ShowOnlyOwnMessages => false;
-
-    private string MessageFor(Exception e, string fallback) =>
-        ShowOnlyOwnMessages ? UserMessages.ForOwn(e, fallback) : UserMessages.For(e, fallback);
-
     /// <summary>Runs an action: null when it worked, otherwise logs the error and returns the message to show.</summary>
     protected string? Attempt(Action action, string fallback = DefaultFailure)
     {
@@ -57,7 +51,7 @@ public abstract class ViewModelBase : ObservableObject
         catch (Exception e)
         {
             LogService.Error($"{GetType().Name}: {fallback}", e);
-            return MessageFor(e, fallback);
+            return UserMessages.For(e, fallback);
         }
     }
 
@@ -94,7 +88,7 @@ public abstract class ViewModelBase : ObservableObject
         catch (Exception e)
         {
             LogService.Error($"{GetType().Name}: {fallback}", e);
-            return MessageFor(e, fallback);
+            return UserMessages.For(e, fallback);
         }
     }
 

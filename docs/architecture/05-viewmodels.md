@@ -162,7 +162,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UnitTestingViewModel.Reports.cs](#unittestingviewmodelreportscs) | 97 |
 | [UnitTestingViewModel.Suites.cs](#unittestingviewmodelsuitescs) | 170 |
 | [UserEditorViewModel.cs](#usereditorviewmodelcs) | 240 |
-| [UserMessages.cs](#usermessagescs) | 43 |
+| [UserMessages.cs](#usermessagescs) | 69 |
 | [ViewerContextMenu.cs](#viewercontextmenucs) | 71 |
 | [ViewerPaneViewModel.Annotations.cs](#viewerpaneviewmodelannotationscs) | 302 |
 | [ViewerPaneViewModel.cs](#viewerpaneviewmodelcs) | 389 |
@@ -522,7 +522,7 @@ Core of the Dashboard page view model (partial class, PageViewModel; registered 
 | `OpenEditor` | `task` (CalendarTask?), `successMessage` (string), `draft` (CalendarTask?), `day` (DateTime?) | void | Shows `TaskEditorViewModel` in a dialog; on success selects the saved start date, reloads, reselects the saved task and toasts. |
 | `DeleteSelectedTask` (command) | - | void | Admin-only confirm dialog; `Try(CalendarTaskRepository.DeleteTask(id, user))`, then reload and toast. |
 | `MarkSelectedComplete` (command) | - | void | `Try(CalendarTaskRepository.MarkComplete(id, userId))`; toast says whether it was approved and removed or waits for approval. |
-| `ApproveSelected` (command) | - | void | `Try(CalendarTaskRepository.Approve(id, CurrentUser))` (the repository refuses a non-administrator too) then reload and toast. |
+| `ApproveSelected` (command) | - | void | `Try(CalendarTaskRepository.Approve(id, CurrentUser))` (the repository refuses a non-administrator too, and a task approved or deleted elsewhere) then reload and toast; on a refusal or failure it reloads too (WP-74). |
 | `Refresh` (command) | - | void | Reads sites and units (counts, "Last updated"), charts, due units, due calibrations and QC/follow-ups. |
 | State properties | - | - | `ChartIndex`, `SiteCount`, `UnitCount`, `LastUpdated`, `Dialog`, `Toast`, `SelectedDate`, `DisplayMonth`, `TaskSummary`, `MonthTaskCount`, `SelectedTask`, `CalendarDays`, `TasksForSelectedDate`, `SelectedTaskAttachments`, `WeekdayNames`, `OverdueCount`, `DueSoonCount`, `UpToDateCount`, `DueUnits`, `DueCalibrations`, `QcSummary`. |
 
@@ -3184,15 +3184,18 @@ Dialog view model to create or edit a user account: username, names, title, role
 
 ### UserMessages.cs
 
-`ViewModels/UserMessages.cs` · 43 lines
+`ViewModels/UserMessages.cs` · 69 lines
 
 Static helper that turns an exception into the sentence shown to the user (used by `ViewModelBase.Attempt`/`AttemptAsync`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `UserMessages` (static class) | - | - | Exception-to-message mapping; constant `DatabaseBusy` ("The database is busy. Try again in a moment.") |
-| `For` | `e` (Exception), `fallback` (string) | `string` | Returns `e.Message` for UnauthorizedAccess, InvalidOperation and Argument exceptions (the app's own user-facing errors), `DatabaseBusy` when `DbErrors.IsBusy(e)`, else `fallback` |
-| `ForOwn` | `e` (Exception), `fallback` (string) | `string` | Strict form for the test designer: `e.Message` for UnauthorizedAccess, `SuiteLifecycleException`, `TemplateLifecycleException` and any InvalidOperation/Argument exception whose throwing method (`TargetSite`) is in an `Olympus*` namespace; `DatabaseBusy` when busy; everything else (framework-thrown text such as "Sequence contains no elements", or no throw site) gets `fallback` |
+| `For` | `e` (Exception), `fallback` (string) | `string` | The one rule for every screen (A20-20, WP-74; the WP-09f strict rule, formerly `ForOwn`, now the default): `e.Message` for `SuiteLifecycleException`, `TemplateLifecycleException` and any UnauthorizedAccess (a refused action; framework file-access text such as "Access to the path … is denied" is not shown)/InvalidOperation/Argument exception whose throwing method (`TargetSite`) is in an `Olympus*` namespace or whose type Olympus declares (for example `SimulationStorageException`); an Argument exception's text is shown without the framework's " (Parameter 'x')" suffix (`TextOf`); an ArgumentNull/ArgumentOutOfRange/ObjectDisposed exception with the framework's default text gets `fallback` even when Olympus threw it; `DatabaseBusy` when busy; everything else (framework-thrown text such as "Sequence contains no elements", or an exception never thrown) gets `fallback`, and the replaced text is logged as a warning |
+| `WrittenByOlympus` (internal) | `e` | bool | Thrown by Olympus code or of an Olympus type, and not framework default text (any exception type; `SimulationRequestMapper.CatalogueOf` uses it to rewrap) |
+| `TextOf` (internal) | `e` | string | The message without the " (Parameter 'x')" suffix and what follows it |
+| `HasFrameworkDefaultText` (private) | `e` | bool | The message equals the framework's default for ArgumentNull/ArgumentOutOfRange/ObjectDisposed (compared with freshly made instances, so it holds in any UI language) |
+| `ThrownByOurCode`, `IsOurType`, `IsOlympus` (private) | `e` / `type` | bool | The namespace tests behind `For` |
 
 ### ViewerContextMenu.cs
 
@@ -3333,7 +3336,6 @@ Abstract base of every page, dialog and child view model. Gives one error path: 
 | `Toasts` (protected virtual) | - | `ToastManager?` | Where toasts show; null by default so none are shown |
 | `NotifyUser` (protected virtual) | `title`, `message`, `success` (bool, default true) | void | Shows a success toast (or plain toast when `success` is false) if `Toasts` exists; children override to hand the toast to their page |
 | `NotifyUser` (protected, overload) | `title`, `message`, `actionLabel`, `action` (Action) | void | A failure toast with one button (for example "Show in folder") that runs `action`; nothing without `Toasts` |
-| `ShowOnlyOwnMessages` (protected virtual) | - | bool | False by default; true on the test designer view models so `Attempt`/`AttemptAsync` use `UserMessages.ForOwn` instead of `For` |
 | `Attempt` | `action` (Action), `fallback` (string) | `string?` | Runs the action; null on success, else logs and returns the user message |
 | `Try` | `title`, `action`, `success` (string?), `failure` (string?) | `bool` | `Attempt` plus a failure toast always and a success toast when `success` is given; true when it worked |
 | `AttemptAsync` | `action` (Func<Task>), `fallback` | `Task<string?>` | Awaitable `Attempt`; cancellation is caught as an error unless the action handles it |
@@ -3445,7 +3447,7 @@ The Boards page (physicist applications). Tabs: one per open `TaskBoard`, My tas
 | `LoadFilters` | - | void | Loading.Run `CalendarTaskRepository.GetUsers`; rebuilds the assignee list with Everyone first, keeping the selected user id. |
 | `Matches` | `task` | `bool` | Assignee filter (ignored on My tasks) and case-insensitive (current culture) contains on name, description, link text, assignee, notes. |
 | `MoveCard` | `card`, `column`, `index` | `bool` | Board.Move delegate. Resolves the target column id (`TaskCards.TargetColumnId`), refuses with a toast when none, ignores same-type drops on My tasks, converts the visible drop index to an index among all unfiltered cards of the column, calls `CalendarTaskRepository.MoveTask` via `Try`, toasts refusals and a "completed" note, then `TasksChanged`. |
-| `ApproveCard` ([RelayCommand]) | `card` | void | Admin-only (VM check); `CalendarTaskRepository.Approve(task.Id, CurrentUser)` (also refused there for a non-administrator), toast, `TasksChanged`. |
+| `ApproveCard` ([RelayCommand]) | `card` | void | Admin-only (VM check); `CalendarTaskRepository.Approve(task.Id, CurrentUser)` (also refused there for a non-administrator, and for a task approved or deleted elsewhere), toast, `TasksChanged`; a refusal or failure also calls `TasksChanged` so the stale card updates (WP-74). |
 | `ArchiveDaysText` | `days` (int) | `string` | "1 day" / "N days" (CurrentCulture). |
 | `TasksChanged` | - | void | Reloads the selected tab and the week strip. |
 | `AddTask` ([RelayCommand]) | `column` | void | Opens the editor for a new undated task in the column whose Add button was used, else the board's first To do column (0 if none). |
@@ -4157,7 +4159,7 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 | `Refresh` | - | void | Reads default release id and all releases (DB), rebuilds the list (keeping selection or the first), `LoadItems`, raises flags and refreshes an open bundle. |
 | `LoadItems` (private) | - | void | Fills `Name`, `Notes` and one `ReleaseItemRow` per modality in `Modalities.All`: suite options "None" plus published versions (and the stored one) of the modality's suite, template options (Standard plus published template versions whose scope is Any or the modality, plus the stored one via `KeptTemplateOption`). Rows are added for drafts, or for modalities that have a chosen suite version. |
 | `KeptTemplateOption` (private) | `versionId` (int) | ReleaseTemplateOption | Keeps a stored template version visible, labelled "(retired)", "(not available for this modality)" or "(missing)". |
-| `Run` (private) | `action` (Action), `failed` (string) | bool | Runs an action through `Attempt` (the class derives `ViewModelBase`); `ShowOnlyOwnMessages` is true, so only our own messages are shown (`UserMessages.ForOwn`); any failure is logged and its plain message goes to `StatusMessage` (our own messages as written, a busy database as "try again", anything else `failed` plus what to do); returns false. |
+| `Run` (private) | `action` (Action), `failed` (string) | bool | Runs an action through `Attempt` (the class derives `ViewModelBase`), so only our own messages are shown (`UserMessages.For`); any failure is logged and its plain message goes to `StatusMessage` (our own messages as written, a busy database as "try again", anything else `failed` plus what to do); returns false. |
 | `ClearConfirmation` / `Reselect` (private) | - / `id` (int) | void | Clears the pending question; refreshes and reselects the release by id. |
 | `NewDraft` ([RelayCommand]) | - | void | Creates "New release"/"New release n" as a copy of the selected release (`ReleaseManager.CreateDraftRelease`), selects it. |
 | `SaveDraftCore` (private) | - | bool | The save below; true when it was saved. |
@@ -4707,7 +4709,6 @@ Abstract base of the version pane shared by the Test Suites page and the Report 
 | `DeleteDraftAsync` | - | Task ([RelayCommand]) | After confirmation deletes the selected draft, sets the message and reloads |
 | `RetireAsync` | - | Task ([RelayCommand]) | After confirmation retires the selected published version, sets the message and reloads |
 | `ExportAsync` | - | Task ([RelayCommand]) | Builds the export on the thread pool (`AttemptAsync`), asks for a path, writes the bytes, sets "Exported to <file>" plus the notice; failures (build or write) go to `Message` |
-| `ShowOnlyOwnMessages` (override) | - | bool | True: `Attempt`/`Try` failures show only our own messages (`UserMessages.ForOwn`: access refusals, suite/template lifecycle rules, busy database) and otherwise the fallback sentence; also true on `PublishSuiteViewModel` and `ReleasesViewModel` |
 | `NotifyUser` (override) | `title`, `message`, `success` | void | Failures are also written to `Message` (the designer screens have no toast host), then the base toast; so every `Try`/`AttemptAsync` failure of the pane and its derived lists is visible |
 | `Compare` | - | void ([RelayCommand]) | When two different versions are picked builds the diff (`BuildDiff(compareWith, selected)`) inside `Try` and shows it |
 | `CloseDiff` | - | void ([RelayCommand]) | Clears the diff |

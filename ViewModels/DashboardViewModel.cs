@@ -638,7 +638,12 @@ public partial class DashboardViewModel : PageViewModel
         var taskId = SelectedTask.Id;
         var removed = false;
         if (!Try("Calendar", () => removed = CalendarTaskRepository.Approve(taskId, CurrentUser),
-                failure: "Could not approve the task.")) return;
+                failure: "Could not approve the task."))
+        {
+            // Refused (approved or deleted elsewhere, WP-74) or failed: read the tasks again so the day shows what is stored.
+            TasksChanged();
+            return;
+        }
         TasksChanged();
         NotifyUser("Calendar", removed
             ? "Approved and removed from the calendar"

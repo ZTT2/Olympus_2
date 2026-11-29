@@ -8,7 +8,8 @@ namespace Olympus_2.Services;
 /// Start-up work whose cost grows with the database, run on the thread pool after the first frame so the window
 /// appears first: the integrity check and the scheduled backup (then the asset backup when ticked). Only the
 /// desktop app starts it (<see cref="App"/>); headless tests call <see cref="RunDeferred"/> directly. Also the
-/// backups made when Olympus closes (<see cref="RunOnExit"/>).
+/// backups made when Olympus closes (<see cref="RunOnExit"/>), and the file recovery that runs before the sign-in
+/// window (<see cref="RecoverFiles"/>).
 /// </summary>
 public static class StartupTasks
 {
@@ -42,6 +43,22 @@ public static class StartupTasks
             LogService.Error("Asset backup on exit failed", e);
             return null;
         }
+    }
+
+    /// <summary>
+    /// The file recovery and sweeps that run synchronously before the sign-in window (desktop app only), in this order: first
+    /// the image saves interrupted between registering and moving are finished (<see cref="Imaging.SeriesSaver.RecoverInterruptedSaves"/>,
+    /// A15-22), and only then any staging sweep runs (<see cref="Simulation.SimulationStore.SweepStaging"/>, which keeps to the
+    /// simulation cache), so no sweep can remove the only copy of a registered series. Never throws.
+    /// </summary>
+    public static void RecoverFiles()
+    {
+        try { Imaging.SeriesSaver.RecoverInterruptedSaves(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { LogService.Error("Image series start-up recovery did not run", e); }
+
+        // Files a simulation left in the cache's staging folder (and half-written stage results) when the app stopped mid-run.
+        try { Simulation.SimulationStore.Default.SweepStaging(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { LogService.Error("Simulation staging sweep did not run", e); }
     }
 
     /// <summary>

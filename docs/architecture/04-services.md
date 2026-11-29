@@ -67,7 +67,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 409 |
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 173 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 220 |
-| [StartupTasks.cs](#startuptaskscs) | 73 |
+| [StartupTasks.cs](#startuptaskscs) | 90 |
 | [SurveyPlanner.cs](#surveyplannercs) | 283 |
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
 | [TempReportFile.cs](#tempreportfilecs) | 19 |
@@ -1021,7 +1021,7 @@ Pure calculations for the per-barrier sections of a verification: the inspection
 
 ### StartupTasks.cs
 
-`Services/StartupTasks.cs` · 73 lines
+`Services/StartupTasks.cs` · 90 lines
 
 Start-up and exit housekeeping that scales with database size: SQLite integrity check, scheduled backup and the asset backup. Started by `App` after the first frame; tests call `RunDeferred`. Holds the last integrity finding in a volatile static.
 
@@ -1030,6 +1030,7 @@ Start-up and exit housekeeping that scales with database size: SQLite integrity 
 | `StartupTasks` (static class) | - | - | Start-up/exit task runner |
 | `StartupTasks.IntegrityProblem` | - | string? | First integrity-check finding (volatile read/write), null when sound or unchecked |
 | `StartupTasks.RunOnExit` | `now` (DateTime) | AssetBackupResult? | Runs the exit backup; if one was made, runs the asset backup on the pool within `AssetBackupService.ExitBudget` (+5 s wait); returns its result or null (also null on failure, which is logged) |
+| `StartupTasks.RecoverFiles` | - | void | Desktop start-up, synchronous before the sign-in window: first `SeriesSaver.RecoverInterruptedSaves` (A15-22), then `SimulationStore.Default.SweepStaging`, in that order so no sweep can remove the only copy of a registered series. Each step's failure is logged; never throws (except OutOfMemory) |
 | `StartupTasks.RunDeferred` | `now` (DateTime) | void | Integrity check (serialised with backups, timed in the log), then the scheduled backup if due; if one ran, starts the asset backup without awaiting it. Never throws (logs everything except OutOfMemory) |
 
 ### SurveyPlanner.cs
@@ -1660,7 +1661,7 @@ Pure formatting of the technique values (kVp, mA, TR and so on) shown over an im
 | [OverlayColors.cs](#overlaycolorscs) | 11 |
 | [ReportImages.cs](#reportimagescs) | 163 |
 | [SavedSliceMap.cs](#savedslicemapcs) | 76 |
-| [SeriesSaver.cs](#seriessavercs) | 172 |
+| [SeriesSaver.cs](#seriessavercs) | 262 |
 | [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
 | [SyntheticDicom.cs](#syntheticdicomcs) | 246 |
 
@@ -1739,16 +1740,21 @@ Maps a saved slice index (position in the series as saved) to the index of the i
 
 ### SeriesSaver.cs
 
-`Services/Imaging/SeriesSaver.cs` · 172 lines
+`Services/Imaging/SeriesSaver.cs` · 262 lines
 
-Saves an imported series to a unit as a set of anonymised files. Each file is blacked out (when planned), anonymised by one `DicomAnonymiser`, written and hashed in a staging folder (`Assets/Images/.staging/<uid>`) off the UI thread; the series and file rows are registered through `ImageSeriesManager`; then the staging folder is moved to `Assets/Images/<unit>/<uid>`. Any failure or cancel removes staging (and the rows if the move fails). Refuses simulated series, unknown kinds, missing scan setting, a series needing black-out without a plan, and a series already saved to the unit. Declares `SaveSeriesRequest` and `SaveSeriesResult`.
+Saves an imported series to a unit as a set of anonymised files. Each file is blacked out (when planned), anonymised by one `DicomAnonymiser`, written and hashed in a staging folder (`Assets/Images/.staging/<uid>`) off the UI thread; the series and file rows are registered through `ImageSeriesManager`; then the staging folder is moved to `Assets/Images/<unit>/<uid>`. Any failure or cancel removes staging (and the rows if the move fails). There is no single-instance guard, so start-up recovery leaves recently written staging folders alone and a save whose folder another Olympus already moved into place still succeeds. Refuses simulated series, unknown kinds, missing scan setting, a series needing black-out without a plan, and a series already saved to the unit. Declares `SaveSeriesRequest` and `SaveSeriesResult`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SaveSeriesRequest` (record) | `Series`, `UnitId`, `Kind`, `ScanSetting`, `MarkBaseline`, `TestSessionId`, `TestIds`, `TestIssueId`, `QcRecordId`, `Description`, `Notes`, `Blackout`, `AmendmentReason` | - | What to save and what it links to |
 | `SaveSeriesResult` (record) | `SeriesId`, `Files`, `Bytes`, `LeftoverHits` | - | Result including fields the leftover check removed |
 | `SeriesSaver.BlackoutMissing` | - | string | Message constant |
-| `SeriesSaver.SaveAsync` | `r`, `filesDone` (IProgress<int>?), `ct`, `now` (DateTime?) | Task<SaveSeriesResult> | Checks edit access and the preconditions, stages on the pool, registers rows (`ImageSeriesManager.Register`), moves the folder (rolling the rows back with `DeleteForSeries` if the move fails), sets the baseline for test series when asked, logs, and always deletes staging if not moved |
+| `SeriesSaver.StagingFolderName` / `StagingFolder` (internal) | `uid` | string | `.staging`; the staging folder `Assets/Images/.staging/<uid>` of a series |
+| `SeriesSaver.RecoveryQuietTime` | - | TimeSpan | 10 minutes: a staging folder written more recently is left alone at start-up (a save in another Olympus may still be running) |
+| `SeriesSaver.RecoverInterruptedSaves` | `utcNow` (DateTime?, now) | int | Start-up (A15-22, through `StartupTasks.RecoverFiles`): lists `Images/.staging` first (missing or empty: returns 0 with no database read), looks up only the series those folder names give (`ImageSeriesManager.WithUids`); a staging folder whose series' own folder (`ImageSeriesManager.SeriesFolder`, exactly Images/<UnitId>/<Uid>) is missing is moved into place and logged, unless written within `RecoveryQuietTime` (newest write of the folder and its files; logged, left for the next start). Never deletes: staging folders with no matching row, or whose series is already in place, are kept and logged in one warning per start; a stored folder that is not a series folder is skipped (warning); a failed move is logged and left. A series with neither folder is not logged (the UI shows files missing). Returns how many were moved |
+| `SeriesSaver.LastWrite` (private) | `folder` | DateTime | Newest UTC write time of the folder and its files |
+| `SeriesSaver.AlreadyInPlace` (private) | `final`, written files | bool | The final folder holds every written file with its size (another Olympus's recovery moved it) |
+| `SeriesSaver.SaveAsync` | `r`, `filesDone` (IProgress<int>?), `ct`, `now` (DateTime?) | Task<SaveSeriesResult> | Checks edit access and the preconditions, stages on the pool, registers rows (`ImageSeriesManager.Register`), moves the folder (if the move fails with an IO/access error but `AlreadyInPlace`, the save is kept and logged; otherwise the rows are rolled back with `DeleteForSeries`), sets the baseline for test series when asked, logs, and deletes staging if not moved, except when the rows are still registered (the roll-back failed too: the staging copy is kept, logged, for `RecoverInterruptedSaves`) |
 | `SeriesSaver.MoveFolderAsync` | `from`, `to` (string), `attempts` (int, 10), `firstDelayMs` (int, 20) | Task | `Directory.Move` retried with growing delays (max 250 ms) on IO/access errors while the source exists |
 | `SeriesSaver.UnitText` | `unitId` | string | Unit label and serial for the "already saved" message |
 | `SeriesSaver.Stage` | `r`, `staging`, `filesDone`, `ct` | Staged | For each slice: reads the whole file, applies black-out at the series frame index, anonymises, saves as `NNNN.dcm`, hashes (SHA-256) and measures it, reports progress; returns the files, the first series description and the leftover hits |
@@ -2150,12 +2156,12 @@ The summary table (one row per result, configurable columns) and the readings bl
 | [SimulationJobRecords.cs](#simulationjobrecordscs) | 109 |
 | [SimulationJobs.Acquisition.cs](#simulationjobsacquisitioncs) | 201 |
 | [SimulationJobs.Background.cs](#simulationjobsbackgroundcs) | 102 |
-| [SimulationJobs.cs](#simulationjobscs) | 582 |
+| [SimulationJobs.cs](#simulationjobscs) | 597 |
 | [SimulationJobs.Lifecycle.cs](#simulationjobslifecyclecs) | 98 |
 | [SimulationJobs.Reconstruction.cs](#simulationjobsreconstructioncs) | 132 |
 | [SimulationNavigator.cs](#simulationnavigatorcs) | 27 |
 | [SimulationPhysicsVersion.cs](#simulationphysicsversioncs) | 55 |
-| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 240 |
+| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 244 |
 | [SimulationStorageSettings.cs](#simulationstoragesettingscs) | 88 |
 | [SimulationStore.cs](#simulationstorecs) | 408 |
 | [SimulationThumbnails.cs](#simulationthumbnailscs) | 318 |
@@ -2383,8 +2389,8 @@ Partial of `SimulationJobs`: one acquisition job. It runs the pipeline, computes
 | `SimulationJobs.RawDataFileName`, `DoseStage`, `RawDataStage`, `ImagesStage` | - | const strings | File and stage names; progress split constants PipelineShare 0.88, DoseProgressEnd 0.9, RawDataProgressEnd 0.92. |
 | `SimulationJobs.EstimatedBytes` | `request` | long (internal) | 5 sinogram copies (`SimulationEstimates.RawBytes`: views x slices x sub-slices x channels x 4) plus the volume (matrix^2 x slices x 6 bytes), for the free-space check. |
 | `SimulationJobs.WritePreviews` (private) | job, result | void | Writes Primary/Scatter/Noise stage previews; IO/access/argument errors logged. |
-| `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, `Publish`, then the stage previews (only after the files are in place). Cancel -> discard staging + `EndStoringNothing` + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed (an Acquire Again: `EndStoringNothing`), Fail outcome. |
-| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on any error but a cancel discards staging, deletes the reconstruction folder, tries `UndoCompletion` (an Acquire Again: `UndoAcquireAgain` with the new row), returns a Fail outcome; null when fine. |
+| `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, `Publish`, then the stage previews (only after the files are in place). Cancel -> discard staging + `EndStoringNothing` + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed with the outcome's text (`Outcome.Fail`) (an Acquire Again: `EndStoringNothing`), Fail outcome. |
+| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on any error but a cancel discards staging, deletes the reconstruction folder, tries `UndoCompletion` (an Acquire Again: `UndoAcquireAgain` with the new row), returns a Fail outcome with `ImagesNotMovedMessage` (the error is logged); null when fine. |
 | `SimulationJobs.EndStoringNothing` (private) | job | void | Via `TryWrite`: an Acquire Again's study back to Complete as it was (`SimulationManager.UndoAcquireAgain` with the job's `Before`), any other acquisition's to Draft (`SimulationManager.ReturnToDraft`). |
 | `SimulationJobs.TryWrite` (private) | job, what, write | void | Runs a DB write; invalid-operation/unauthorised/Sqlite errors logged. |
 | `SimulationJobs.DefaultReconstruction` (private) | request, volume, iterative fingerprint | SimulationReconstruction | New default reconstruction row: new Uid, name from the iterative series description or "method kernel", `IsDefault`, parameters JSON (method, kernel, matrix, FOV, plus profile/strength when iterative). |
@@ -2410,7 +2416,7 @@ Partial of `SimulationJobs`: background work as jobs (Ground truth reference ima
 
 ### SimulationJobs.cs
 
-`Services/Simulation/SimulationJobs.cs` · 575 lines
+`Services/Simulation/SimulationJobs.cs` · 597 lines
 
 Core of the app-scoped simulation job system (static partial class). One lock `Gate` guards the `Active` list (queued, running, paused jobs). Heavy jobs (acquisition, reconstruction) run one at a time FIFO; Previews run one at a time alongside and pause (cancel and later resume) while a heavy job uses the CPU; background work has its own lane. Jobs run on the thread pool; events (`Changed`, `Completed`, `Failed`) are raised outside the lock on worker threads; progress is coalesced to 10 Hz per job. Each job remembers the signed-in user and the store at creation.
 
@@ -2449,7 +2455,9 @@ Core of the app-scoped simulation job system (static partial class). One lock `G
 | `Job.ReleaseRunner` | - | void | Disposes a disposable runner. |
 | `Job.PipelineProgress` | `share` (double) | IProgress<PipelineProgress> | Maps pipeline stage progress onto the first `share` of the job's progress via `ReportProgress`. |
 | `Outcome` (private record) | State, Result, Error, ErrorText (+ `Value`) | - | How a run ended. |
-| `Outcome.Cancel` / `Done` / `DoneWith` / `Fail` (string / Exception) | - | Outcome | Factories. |
+| `Outcome.Cancel` / `Done` / `DoneWith` / `Fail` (string / Exception) | - | Outcome | Factories; `Fail(Exception)` sets the text through `UserMessages.For(e, UnexpectedFailureMessage)` (framework text is logged, not shown; WP-74). |
+| `SimulationJobs.UnexpectedFailureMessage` / `ImagesNotMovedMessage` / `ReconstructionImagesNotMovedMessage` | - | string | A failed run's text when its error is not Olympus's own; the text when an acquisition's or a reconstruction's images could not leave staging (the disk error and its paths are logged). |
+| `SimulationJobs.FailureOf` (internal) | `error` (Exception?), `text` | Exception | What a failed preview's or background job's caller receives: the run's exception, else a `SimulationJobFailedException(text)` (WP-74). |
 
 ### SimulationJobs.Lifecycle.cs
 
@@ -2480,7 +2488,7 @@ Partial of `SimulationJobs`: the Reconstruct... job. A new immutable, never-defa
 | `ReconstructionJobSpec` (record) | `Name` (string), `Settings` (ReconstructionSettings); `PhysicsNotice` (string?, init) | - | What the job makes; `PhysicsNotice` (set by `EnqueueReconstruction` from the study's fingerprint, `SimulationPhysicsVersion.Notice`) goes into the series' Image Comments. |
 | `SimulationJobs.EnqueueReconstruction` | `study`, `request`, `spec`, `open` (Action?) | long - job id | Requires an editing account (`ClientAccess.EnsureCanEdit`), a Complete study with raw data on this computer, enough free space; queues the job with the acquisition runner. Throws `InvalidOperationException` / `SimulationStorageException` / `UnauthorizedAccessException`. |
 | `SimulationJobs.IsHeavy` (private) | kind | bool | Acquisition or Reconstruction (the one-at-a-time queue). |
-| `SimulationJobs.RunReconstructionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, DICOM write with progress, parameters JSON, last cancel check, `AddReconstruction`, `PublishStaged` (failure: discard staging, delete folder, `UndoReconstruction`, Fail). Cancel -> discard staging; other errors -> log, discard, Fail. |
+| `SimulationJobs.RunReconstructionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, DICOM write with progress, parameters JSON, last cancel check, `AddReconstruction`, `PublishStaged` (failure: log, discard staging, delete folder, `UndoReconstruction`, Fail with `ReconstructionImagesNotMovedMessage`). Cancel -> discard staging; other errors -> log, discard, Fail. |
 
 ### SimulationNavigator.cs
 
@@ -2509,7 +2517,7 @@ The physics version a study was acquired with (its fingerprint's `physicsVersion
 
 ### SimulationRequestMapper.cs
 
-`Services/Simulation/SimulationRequestMapper.cs` · 240 lines
+`Services/Simulation/SimulationRequestMapper.cs` · 244 lines
 
 The one translation between a simulated study's stored set-up (snapshots, ParametersJson, PhysicsJson, PlacementJson, Quality) and the library's `CtAcquisitionRequest`. Pure apart from the built-in registry.
 
@@ -2525,7 +2533,7 @@ The one translation between a simulated study's stored set-up (snapshots, Parame
 | `SimulationRequestMapper.WithSetup` | unit, settings | SimulatedUnitDefinition | Applies rotation time, rows, row width and anti-scatter grid and validates; invalid data becomes `InvalidOperationException`. |
 | `SimulationRequestMapper.RecipeFor` | quality, physics, preview | SimulationRecipe | Preview recipe (noise + bone correction only) or Realistic with scatter model, scatter correction, bone correction, noise. |
 | `SimulationRequestMapper.KernelOf` | `name`, `unit` | IReconKernel | Resolves a generic or Siemens-style kernel via the unit's catalogue; unusable name -> `InvalidOperationException` with the reason. |
-| `SimulationRequestMapper.CatalogueOf` | unit | KernelCatalogue | Catalogue for the unit; unreadable list -> `InvalidOperationException`. |
+| `SimulationRequestMapper.CatalogueOf` | unit | KernelCatalogue | Catalogue for the unit; unreadable list -> `InvalidOperationException` carrying Olympus's own reason (`UserMessages.WrittenByOlympus`, without the parameter suffix), else `UnreadableKernelsMessage` with the framework error logged. |
 | `SimulationRequestMapper.StoredName` | kernel | string | Siemens-style kernel text without "-style", else the kernel name. |
 | `SimulationRequestMapper.ToLibrary` | scatter model | LibraryScatterModel | Enum mapping (unknown -> MonteCarlo). |
 | `SimulationRequestMapper.ReadOrBuiltIn<T>` (private) | json, read func, builtInKey, builtIn func | T? | Tries the snapshot, then the built-in; null if neither. |
@@ -2558,6 +2566,7 @@ Where simulation files live and how they move. Raw data and stage results: `<app
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SimulationStorageException` (class) | `message` | - | `InvalidOperationException` with a user sentence. |
+| `SimulationJobFailedException` (class) | `message` | - | `InvalidOperationException` carrying a job's failure text when the run had no exception of its own (`SimulationJobs.FailureOf`); an Olympus type, so `UserMessages.For` shows it (WP-74). |
 | `SimulationStore` (class) | `appFolder`, `assetsRoot`, `freeBytes` (Func<string,long?>?) | - | Roots at the full paths; free-space reader defaults to `DriveInfo`. |
 | `SimulationStore.Default` | - | SimulationStore | A new store for the current data folder and assets root (honours the test override `CacheParentOverride`). |
 | `SimulationStore` path properties | - | string | `CacheRoot`, `StagingRoot`, `StudiesRoot`, `StagesRoot`, `ThumbnailsRoot`, `ScatterKernelsRoot`, `CtdiRoot`. |

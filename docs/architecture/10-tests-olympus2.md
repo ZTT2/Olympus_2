@@ -1721,6 +1721,7 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | [ImageLinksTests.cs](#imagelinkstestscs) | 334 |
 | [ImageRendererLutTests.cs](#imagerendererluttestscs) | 109 |
 | [ImageSeriesManagerTests.cs](#imageseriesmanagertestscs) | 316 |
+| [ImageSeriesStartupRecoveryTests.cs](#imageseriesstartuprecoverytestscs) | 255 |
 | [ImageTextLayoutTests.cs](#imagetextlayouttestscs) | 381 |
 | [LatestOnlyTests.cs](#latestonlytestscs) | 23 |
 | [LutFilesTests.cs](#lutfilestestscs) | 67 |
@@ -2179,6 +2180,26 @@ Covers `ImageSeriesManager` persistence (series rows, files, linked tests, annot
 | `Duplicate_source_hash_is_found_per_unit` | hash "abc" on unit 1 | found for unit 1 only; "def" not found |
 | `Annotations_round_trip_per_slice` | save two rows on slice 3, one on slice 5, then re-save slice 3 | 2 rows total; slice 3 geometry replaced, WindowCentre 40, Uid non-empty; slice 5 kept; 2 KeyImage audit rows |
 | `Missing_folder_is_flagged_not_thrown` | register without creating files | FilesMissing true (Get and ForUnit) |
+
+### ImageSeriesStartupRecoveryTests.cs
+
+`Tests/Olympus_2.Tests/Imaging/ImageSeriesStartupRecoveryTests.cs` · 255 lines
+
+A15-22 (WP-74): an image save interrupted between registering its rows and moving its folder out of `Images/.staging` is finished at start-up (`StartupTasks.RecoverFiles` → `SeriesSaver.RecoverInterruptedSaves`); nothing is ever deleted. Reuses the `SeriesSaverTests` helpers.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Save`, `InterruptedSave(db, justWritten)`, `DateBack`, `ReadLog`, `AssertOpens` (helpers) | Saves a 3-slice series; moves its folder back to staging (the crash state), dated an hour back unless `justWritten` | The series shows files missing; then not missing, 3 files whose SHA-256 matches and that open as DICOM |
+| `An_interrupted_save_is_moved_into_place_at_start_up_and_the_series_opens` | Crash state; `RecoverFiles` | Series opens; staging copy gone (moved) |
+| `The_staging_sweep_leaves_the_staging_copy_of_a_registered_series` | Crash state; `SimulationStore.Default.SweepStaging` first | All 3 staging files still there; recovery then opens the series |
+| `A_save_whose_rows_cannot_be_taken_back_keeps_its_staging_copy_for_recovery` | A file where the unit folder goes (move fails) and a trigger that aborts DELETE on ImageSeries (roll-back fails) | Save throws the IOException; the row and its staging copy remain; after recovery the series opens |
+| `A_series_with_neither_folder_is_left_as_it_is` | Crash state, staging copy moved away | Row and its 3 file rows kept, still files missing |
+| `A_staging_folder_written_in_the_last_ten_minutes_is_left_for_the_save_that_may_still_be_running` | Crash state just written; `RecoverFiles` | Still files missing, 3 staging files; dated back, the next recovery opens it |
+| `MovedByAnotherOlympus` (nested `IProgress<int>`) | On the last file, moves the new staging folder into the unit folder | n/a |
+| `A_save_whose_folder_another_Olympus_already_moved_into_place_is_kept` | Save with `MovedByAnotherOlympus` (the move fails, the final folder holds the files) | Save returns 3 files; the series opens |
+| `A_series_with_neither_folder_is_not_reported_at_every_start` | Crash state, staging copy moved away | The log written by `RecoverFiles` does not name the series |
+| `A_staging_folder_that_belongs_to_no_series_is_logged_and_kept` | A dated-back staging folder with a new Uid | Its file kept; the log names it |
+| `A_series_already_in_place_is_not_touched_and_a_stray_staging_folder_is_kept` | Saved series plus a staging folder with the same Uid | Series unchanged and opens; the stray staging file is not deleted |
 
 ### ImageTextLayoutTests.cs
 
@@ -2924,6 +2945,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
+| [TaskApproveStaleWriteTests.cs](#taskapprovestalewritetestscs) | 74 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
 | [TestingTests.cs](#testingtestscs) | 691 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
@@ -3505,6 +3527,19 @@ Signing a test session: audit rows, double-sign, client refusal and blank-argume
 | `A_client_cannot_sign_and_nothing_is_recorded` | Client-level user | `UnauthorizedAccessException`; session unsigned; no Signed rows |
 | `A_blank_name_or_blank_credentials_is_refused_and_the_test_stays_unsigned` (Theory) | Varies name and credentials: ("", DABR), ("   ", DABR), (Dr Test, ""), (Dr Test, "   ") | ArgumentException with ParamName signedBy or credentials; unsigned, no audit rows |
 | `Signing_a_test_that_does_not_exist_is_refused` | Session id 12345 | InvalidOperationException; no audit rows |
+
+### TaskApproveStaleWriteTests.cs
+
+`Tests/Olympus_2.Tests/Integration/TaskApproveStaleWriteTests.cs` · 74 lines
+
+WP-74: `CalendarTaskRepository.Approve` writes only while the task is completed and not approved (the stale-write guard of signing); otherwise a clear refusal and nothing written.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `NewTask`, `ApprovedAuditRows` (helpers) | A task for an assignee; counts "Approved: Yes" audit rows | n/a |
+| `A_task_approved_elsewhere_is_refused_and_the_first_approval_is_kept` | Two administrators; the first approves | Second throws `InvalidOperationException(ApprovedElsewhere)`; ApprovedBy and ApprovedAt unchanged; one audit row |
+| `A_task_deleted_elsewhere_is_refused` | Completed task deleted | Throws `InvalidOperationException(TaskGone)` |
+| `The_refusal_reaches_the_screen_as_written` | Approved task approved again | `UserMessages.For` returns `ApprovedElsewhere` |
 
 ### TaskBoardTests.cs
 
@@ -5273,6 +5308,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [SimulationDoseTests.cs](#simulationdosetestscs) | 178 |
 | [SimulationJobsAcquireAgainTests.cs](#simulationjobsacquireagaintestscs) | 209 |
 | [SimulationJobsEndToEndTests.cs](#simulationjobsendtoendtestscs) | 101 |
+| [SimulationJobsFailureTextTests.cs](#simulationjobsfailuretexttestscs) | 125 |
 | [SimulationJobsFakes.cs](#simulationjobsfakescs) | 97 |
 | [SimulationJobsIndicatorTests.cs](#simulationjobsindicatortestscs) | 220 |
 | [SimulationJobsLifecycleTests.cs](#simulationjobslifecycletestscs) | 303 |
@@ -5281,7 +5317,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [SimulationManagerTests.cs](#simulationmanagertestscs) | 206 |
 | [SimulationMigrationTests.cs](#simulationmigrationtestscs) | 74 |
 | [SimulationPageTests.cs](#simulationpagetestscs) | 259 |
-| [SimulationRequestMapperTests.cs](#simulationrequestmappertestscs) | 222 |
+| [SimulationRequestMapperTests.cs](#simulationrequestmappertestscs) | 237 |
 | [SimulationShortcutTests.cs](#simulationshortcuttestscs) | 146 |
 | [SimulationSourceRuleTests.cs](#simulationsourceruletestscs) | 71 |
 | [SimulationStorageTests.cs](#simulationstoragetestscs) | 187 |
@@ -5929,6 +5965,19 @@ Real (unfaked) acquisition through `SimulationJobs` with a small Realistic recip
 | `A_real_acquisition_ends_Complete_with_raw_data_a_reconstruction_and_marked_DICOM_files` | Study acquired, waits up to 5 min | State Complete, duration > 0, recipe "Realistic" in fingerprint, raw file size = RawBytes with matching views/seed, one default reconstruction with path/folder/file count/size, DICOM columns, CTDIvol range, phantom code, tube current, collimation, staging folder removed, cache has .osim/.ostage/.ctdi.json |
 | `A_real_Preview_Image_keeps_its_stages_in_memory_and_writes_nothing_to_the_disk_cache` | Preview image job | Result non-null; disk file listing unchanged |
 
+### SimulationJobsFailureTextTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SimulationJobsFailureTextTests.cs` · 125 lines
+
+WP-74: a failed job's text (the `Failed` event, the notice, the study's error) follows the screens' rule (`UserMessages.For`); framework text and file paths stay in the log. Uses `GatedRunner`, `JobsScope` and `SimulationStore.BeforeMoveForTests`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Run`, `RefuseStagedMovesWithAPath` (helpers) | Collects `Failed` texts until idle; staged moves throw an IOException naming a path | n/a |
+| `A_framework_failure_of_a_run_shows_the_standard_message` | Runner throws `IndexOutOfRangeException` | Failed text and study error = `UnexpectedFailureMessage` |
+| `A_disk_error_moving_an_acquisitions_images_shows_a_plain_sentence_without_the_path` | Acquisition, staged move fails | Failed text = `ImagesNotMovedMessage`; the study error has no path |
+| `A_disk_error_moving_a_reconstructions_images_shows_a_plain_sentence_without_the_path` | Complete study, reconstruction whose staged move fails | Failed text = `ReconstructionImagesNotMovedMessage` |
+
 ### SimulationJobsFakes.cs
 
 `Tests/Olympus_2.Tests/Simulation/SimulationJobsFakes.cs` · 97 lines
@@ -6056,7 +6105,7 @@ Headless Avalonia tests of `SimulationViewModel`/page view and study header; als
 
 ### SimulationRequestMapperTests.cs
 
-`Tests/Olympus_2.Tests/Simulation/SimulationRequestMapperTests.cs` · 222 lines
+`Tests/Olympus_2.Tests/Simulation/SimulationRequestMapperTests.cs` · 237 lines
 
 Pure-logic tests of `SimulationRequestMapper`, `StudySettings` and `ScanPreset` (study JSON columns to `CtAcquisitionRequest` and back).
 
@@ -6075,6 +6124,8 @@ Pure-logic tests of `SimulationRequestMapper`, `StudySettings` and `ScanPreset` 
 | `Presets_carry_the_go_Top_kernels_methods_and_strengths_and_reconstruct_SAFIRE_style_at_the_tagged_strength` | All presets | Table of expected kernels, "SAFIRE-style N" text, tips end with assumed-method note, applied method/strength, no problem, Siemens-style kernel, default matches "Adult Abdomen 120 kV" |
 | `A_stored_kernel_name_maps_to_the_library_kernel_and_back` (Theory) | Standard, Bone, Br40f, Hr56f, br40, Bl60f-style, B30f -> requested/round-trip names | Request kernel name and FromRequest round trip |
 | `A_kernel_the_unit_cannot_use_is_refused_with_the_reason` (Theory) | Br4 (position 4), Xr40 (position 1), Hp38 (not modelled yet), Tr20f (topogram) | `InvalidOperationException` contains reason and stored name |
+| `A_kernel_list_refused_by_Olympus_keeps_its_reason_without_the_parameter_name` | Unit with no CT parameters | `InvalidOperationException` "Simulated unit '…' is not a CT unit." (no parameter suffix) |
+| `A_kernel_list_the_framework_cannot_read_gets_a_plain_message` | Kernel families with a null generic list (LINQ throws) | `InvalidOperationException` with `UnreadableKernelsMessage` |
 
 ### SimulationShortcutTests.cs
 
@@ -8781,6 +8832,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [AccountsAndSettingsTests.cs](#accountsandsettingstestscs) | 1029 |
 | [AdminAssetBackupAndBrandFailureTests.cs](#adminassetbackupandbrandfailuretestscs) | 159 |
 | [AdminLoadFailureTests.cs](#adminloadfailuretestscs) | 173 |
+| [ApproveRefusalReloadTests.cs](#approverefusalreloadtestscs) | 67 |
 | [BoardsPageTests.cs](#boardspagetestscs) | 655 |
 | [CalendarTests.cs](#calendartestscs) | 359 |
 | [ChartThemeTests.cs](#chartthemetestscs) | 44 |
@@ -8855,6 +8907,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [UnitTabBaseTests.cs](#unittabbasetestscs) | 164 |
 | [UnitTabsLoadFailureTests.cs](#unittabsloadfailuretestscs) | 349 |
 | [UnitTestingSuiteTests.cs](#unittestingsuitetestscs) | 272 |
+| [UserMessagesTests.cs](#usermessagestestscs) | 115 |
 | [ViewerLutTests.cs](#viewerluttestscs) | 141 |
 | [ViewerRibbonTests.cs](#viewerribbontestscs) | 260 |
 | [ViewerThumbnailLutTests.cs](#viewerthumbnailluttestscs) | 95 |
@@ -8972,6 +9025,18 @@ Covers `AdminViewModel` and `UserEditorViewModel` when a database read or save f
 | `Admin_system_counts_call_the_models_table_Reference_models` | page | a count labelled "Reference models"; none labelled "Reference unit models" |
 | `The_account_editor_shows_the_message_of_a_refused_save` | new user named "Admin" | message `The username "Admin" is already taken.`; Result null |
 | `The_account_editor_does_not_save_a_client_account_whose_sites_did_not_load` | client account; site table broken | loading error; validation message contains "not saved"; Result null; stored site ids unchanged |
+
+### ApproveRefusalReloadTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/ApproveRefusalReloadTests.cs` · 67 lines
+
+WP-74: after `CalendarTaskRepository.Approve` refuses a task approved or deleted elsewhere, the Boards page and the Dashboard read their tasks again.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `CompletedTask`, `Card` (helpers) | A completed task on the default board; a card by title | n/a |
+| `The_boards_page_shows_a_card_approved_elsewhere_as_approved` | Page loaded; another administrator approves; Approve on the stale card | The card now shows "Approved"; the other administrator stays the approver |
+| `The_dashboard_drops_a_task_deleted_elsewhere_from_the_day` | Dashboard with the task selected; task deleted; Approve | The day's task list is empty |
 
 ### BoardsPageTests.cs
 
@@ -9487,7 +9552,7 @@ Covers the background-loading plumbing: `Loader` (inline vs pool), `LoadState` (
 | `Retry_skips_a_failure_that_an_earlier_rerun_already_reloaded` | List and details loads both failing | Retry reloads once; details "from the list" only; no error |
 | `Forget_supersedes_a_running_load` | Gated pool load, forget, release | Nothing applied, no error, not loading |
 | `LoadState_ignores_a_superseded_load` | Two runs of "units", first gated | Only {2} applied, on the UI thread; first finishing later does not apply; not loading |
-| `Mappings()` data and `UserMessages_For_maps_exceptions` (Theory: Unauthorized, InvalidOperation, Argument, Sqlite 5 and 6, Sqlite 11, generic) | Exception plus fallback "Fallback." | Own message for access/rule/argument errors; busy text for Sqlite 5/6; "Fallback." otherwise |
+| `Mappings()` data and `UserMessages_For_maps_exceptions` (Theory: Unauthorized, InvalidOperation, Argument, Sqlite 5 and 6, Sqlite 11, generic) | Exception plus fallback "Fallback." (the exceptions are constructed, never thrown) | Busy text for Sqlite 5/6; "Fallback." otherwise, including the never-thrown UnauthorizedAccess, InvalidOperation and Argument exceptions (WP-74: only text thrown by Olympus code is shown) |
 | `The_database_busy_message_is_plain` | - | "The database is busy. Try again in a moment." |
 | `Probe` (nested class) | `ViewModelBase` exposing run helpers | Test double |
 | `AttemptAsync_returns_null_on_success_and_the_message_on_failure` | Success, IO failure, rule failure; `RunWithToastAsync` | Null or message ("Could not export.", "refused"); toast variants true/false |
@@ -10446,6 +10511,25 @@ Covers the unit's Testing tab (UnitTestingViewModel) with suite assignment: assi
 | `A_client_cannot_start_a_test` | readOnly tab | CanAddTest and CanStartFromLast false |
 | `A_test_session_with_no_stamped_suite_version_reopens_without_crashing` | Completed session with null SuiteVersionId | `OpenEditor` raises no exception |
 | `A_stamped_test_session_reopens_on_its_suite_version` | Session from `NewFromSuite`, saved | Stored SuiteVersionId equals the assignment; OpenEditor raises no exception |
+
+### UserMessagesTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/UserMessagesTests.cs` · 115 lines
+
+A20-20 (WP-74): every screen shows only the messages Olympus wrote (`UserMessages.For`, the former `ForOwn` rule).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `ThrowOwn` (helper), `Probe` (nested `ViewModelBase`) | A throw site in an Olympus namespace; `Attempt` with "Fallback." | n/a |
+| `Text_thrown_by_Olympus_code_is_shown_as_written` | InvalidOperation and Argument exceptions thrown by `ThrowOwn` | Their messages |
+| `An_argument_message_written_by_Olympus_is_shown_without_its_parameter_name` | `ArgumentException(text, "r")`, `ArgumentOutOfRangeException("slice", 9, text)` thrown by `ThrowOwn` | The texts without " (Parameter …)" or the actual value |
+| `The_framework_default_text_of_an_error_thrown_by_Olympus_gets_the_standard_message` | ArgumentNull / ArgumentOutOfRange / ObjectDisposed with no text, thrown by `ThrowOwn` | "Fallback." each |
+| `Framework_text_gets_the_standard_message` | LINQ `First()` on an empty list, `Enum.Parse`, `JsonSerializer` | "Fallback." each |
+| `Lifecycle_rules_and_our_exception_types_are_shown_wherever_they_come_from` | Unthrown Suite/Template lifecycle and `SimulationStorageException` | Their messages |
+| `Every_screen_uses_the_rule` | `Attempt` with a framework throw and an own throw | "Fallback."; "That task no longer exists." |
+| `A_refusal_thrown_by_Olympus_is_shown_and_a_framework_access_error_is_not` | `Approve(1, null)` refusal; an unthrown access error | `ApproveRefusal`; "Fallback." |
+| `A_framework_file_access_error_gets_the_standard_message` (Windows only) | `File.WriteAllText` on a folder | "Fallback." |
+| `A_simulation_job_that_failed_with_text_only_keeps_its_text` | `SimulationJobs.FailureOf(null, text)` | The text |
 
 ### ViewerLutTests.cs
 

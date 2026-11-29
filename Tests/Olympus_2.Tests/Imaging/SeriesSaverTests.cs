@@ -14,13 +14,13 @@ namespace Olympus_2.Tests.Imaging;
 /// <summary>Saving image series: staging, anonymisation, black-out, registration, rollback (plan B, Task B4).</summary>
 public class SeriesSaverTests
 {
-    private static async Task<ImportedSeries> Scan(string folder)
+    internal static async Task<ImportedSeries> Scan(string folder)
     {
         var result = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, TestContext.Current.CancellationToken);
         return Assert.Single(result.Series);
     }
 
-    private static SaveSeriesRequest Request(ImportedSeries series, int unitId, BlackoutPlan? blackout = null, string kind = SeriesKinds.Test,
+    internal static SaveSeriesRequest Request(ImportedSeries series, int unitId, BlackoutPlan? blackout = null, string kind = SeriesKinds.Test,
         bool baseline = false, int? session = null, IReadOnlyList<string>? tests = null, int? issue = null, int? qc = null, string? description = null) =>
         new(series, unitId, kind, ImageSeriesManagerTests.Acr, baseline, session, tests ?? Array.Empty<string>(), issue, qc, description, null, blackout, null);
 
@@ -30,7 +30,7 @@ public class SeriesSaverTests
         Assert.True(!Directory.Exists(StagingRoot) || Directory.GetFileSystemEntries(StagingRoot).Length == 0, "a staging folder was left behind");
 
     /// <summary>Unit ids restart at 1 in every test database, but the asset folder is shared: start each rollback test clean.</summary>
-    private static string FreshUnitFolder(int unitId)
+    internal static string FreshUnitFolder(int unitId)
     {
         var folder = Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString());
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
@@ -45,7 +45,7 @@ public class SeriesSaverTests
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
-    private static void WriteSeries(string folder, int slices, Func<DicomDataset, DicomDataset>? change = null)
+    internal static void WriteSeries(string folder, int slices, Func<DicomDataset, DicomDataset>? change = null)
     {
         Directory.CreateDirectory(folder);
         var series = DicomUIDGenerator.GenerateDerivedFromUUID().UID;

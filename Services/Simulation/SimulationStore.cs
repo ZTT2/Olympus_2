@@ -10,6 +10,9 @@ namespace Olympus_2.Services.Simulation;
 /// <summary>A simulation file operation that can't go ahead, with a sentence for the user (shown by <c>UserMessages</c>).</summary>
 public sealed class SimulationStorageException(string message) : InvalidOperationException(message);
 
+/// <summary>A simulation job that failed with a message written for the user and no exception of its own (<c>SimulationJobs.FailureOf</c>).</summary>
+public sealed class SimulationJobFailedException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// Where simulation files live (glossary: Simulation cache).
 /// <list type="bullet">
