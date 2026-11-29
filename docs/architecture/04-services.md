@@ -63,6 +63,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReportLetterhead.cs](#reportletterheadcs) | 91 |
 | [ShieldingConstants.cs](#shieldingconstantscs) | 561 |
 | [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
+| [ShieldingReportService.Approved.cs](#shieldingreportserviceapprovedcs) | 70 |
 | [ShieldingReportService.LeadEquivalent.cs](#shieldingreportserviceleadequivalentcs) | 31 |
 | [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 409 |
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 173 |
@@ -468,11 +469,12 @@ Patient dosimetry report view-model and PDF builder. `DoseReportDisplay` lays a 
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `DoseReportDisplay` (class) | `report` (DoseReport), `siteName` (string?), `units` (IReadOnlyList<Units>) | - | Constructor builds `UnitsText` ("label (modality, S/N x)" joined by "; " or an em dash), `Inputs` (non-blank inputs of the worksheet's fields as "Label: value unit"), `Steps` (recalculated through `DoseWorksheet.Calculate` from the stored inputs) and `Results` (stored non-null results as "name: value"). |
-| State properties | - | - | `Report`, `Letterhead` (settable, default none), `SiteName`, `UnitsText`, `Inputs`, `Steps`, `Results`. |
+| `DoseReportDisplay` (class) | `report` (DoseReport), `siteName` (string?), `units` (IReadOnlyList<Units>) | - | Constructor builds `UnitsText` ("label (modality, S/N x)" joined by "; " or an em dash), `Inputs` (non-blank inputs of the worksheet's fields as "Label: value unit"), `Steps` (recalculated through `DoseWorksheet.Calculate` from the stored inputs), `Results` (stored non-null results as "name: value", through `DoseWorksheet.ResultLines`, so an out-of-range SSDE carries its flag, A04-06) and `RecalculationNote`. |
+| State properties | - | - | `Report`, `Letterhead` (settable, default none), `SiteName`, `UnitsText`, `Inputs`, `Steps`, `Results`, `RecalculationNote` (string?) and `HasRecalculationNote`. |
+| `DoseReportDisplay.RecalculationNoteFor` | `stored` (name to double?), `recalculated` (DoseCalculation) | string? | A14-09: compares every result as printed (`DoseWorksheet.F`, three significant figures; a missing one is "no value"); null when all agree, else "These steps were recalculated with the current worksheet and give <name value …>; the stored result is <name value …>." for the results that differ. The report keeps printing the stored results; the PDF prints the note under the calculation (red) and `DoseReportPanel` shows it. |
 | Display properties | - | string/bool | `ExamDateText` (invariant yyyy-MM-dd), `Title` ("ExamType . yyyy-MM-dd", current culture), `PatientText`, `MethodText`, `PhysicistText`, `HasNotes`, `ResultSummary` (first result or "No result"). |
 | `DoseReportService.DefaultFileName` | `d` (DoseReportDisplay) | string | "Site_Dosimetry_Exam_MRN_date.pdf" with each part made file-safe. |
-| `GeneratePdf` | `d` (DoseReportDisplay) | byte[] | Configures QuestPDF (`TestReportService.Configure`) and builds one Letter document: letterhead (first page only) and a title block with "PATIENT DOSIMETRY REPORT . CONFIDENTIAL", then facts, results, values used, calculation steps, notes, physicist line and an uncertainty disclaimer; footer with generation time and page x / y; sets PDF metadata. |
+| `GeneratePdf` | `d` (DoseReportDisplay) | byte[] | Configures QuestPDF (`TestReportService.Configure`) and builds one Letter document: letterhead (first page only) and a title block with "PATIENT DOSIMETRY REPORT . CONFIDENTIAL", then facts, results, values used, calculation steps, the recalculation note when there is one, notes, physicist line and an uncertainty disclaimer; footer with generation time and page x / y; sets PDF metadata. |
 | `Facts` | `c` (IContainer), `d` | void | Two-column table: Patient, Exam, Exam date (long format), Units, Method. |
 | `List` | `c`, `title` (string), `lines` (IEnumerable<string>), `bold` (bool) | void | Upper-case section heading with one text line per item (results semibold 10 pt). |
 
@@ -905,16 +907,16 @@ Constants and the core NCRP 147 barrier calculation for radiographic shielding. 
 
 `Services/ShieldingReportService.cs` · 700 lines
 
-Builds the shielding design summary PDF (US Letter landscape, QuestPDF, Lato font) for one design. `ShieldingReportData` carries site, unit, design, optional floorplan model, the rendered floorplan PNG and the practice letterhead; `CreateData` (UI thread) assembles it and `GeneratePdf`/`Generate` (any thread) lay it out. Barrier results are not read from the stored values: every barrier is recalculated from the design inputs with the method's calculator (radiographic Archer, CT DLP, nuclear medicine TG-108, or the outside designer's text) and the working text is printed per barrier. Sections: header with letterhead, title block, info panels (facility, design, method-specific workload), barrier requirements table (14 columns), NM source locations, floorplan image, occupied areas, per-barrier calculation details, notes, and method/assumptions bullet lists. Static state: culture `C` captured from the current culture at type load and a `_configured` flag.
+Builds the shielding design summary PDF (US Letter landscape, QuestPDF, Lato font) for one design. `ShieldingReportData` carries site, unit, design, optional floorplan model, the rendered floorplan PNG and the practice letterhead; `CreateData` (UI thread) assembles it and `GeneratePdf`/`Generate` (any thread) lay it out. Every barrier is recalculated from the design inputs with the method's calculator (radiographic Archer, CT DLP, nuclear medicine TG-108, or the outside designer's text) and the working text is printed per barrier; an Approved or Archived design prints the values stored with its barriers instead, with a note when today's calculation differs (`ShieldingReportService.Approved.cs`, A14-29). Sections: header with letterhead, title block, info panels (facility, design, method-specific workload), barrier requirements table (14 columns), NM source locations, floorplan image, occupied areas, per-barrier calculation details, notes, and method/assumptions bullet lists. Static state: culture `C` captured from the current culture at type load and a `_configured` flag.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingReportData` (record) | Site (Sites), Unit (Units), Design (ShieldingDesign), Floorplan (FloorplanModel?), FloorplanImage (byte[]?) | - | Report inputs plus an init-only `Letterhead` (default none). |
 | `CreateData` | `site`, `unit`, `design` | ShieldingReportData | Parses the floorplan JSON, loads its underlay bitmap, renders the floorplan PNG (no grid) or falls back to the design's stored floorplan image, passes null for an empty floorplan, and loads the practice letterhead (`PracticeBrandManager.LoadLetterhead`). UI thread. |
 | `Configure` | - | void | Once: sets the QuestPDF Community licence and `ThrowOnMissingTextGlyphs = false`. |
-| `BarrierLine` (private record) | Barrier, Result (BarrierResult), Additional (ThicknessParser.Additional?) | - | One barrier with its calculation and additional-shielding result. |
+| `BarrierLine` (internal record) | Barrier, Result (BarrierResult), Additional (ThicknessParser.Additional?) | - | One barrier as printed: its result, the additional-shielding result and the init-only `ApprovalNote` (A14-29), printed in red under the barrier table and in the barrier's calculation details. |
 | `GeneratePdf` | `data` (ShieldingReportData) | byte[] | Generates into a memory stream. |
-| `Generate` | `data`, `output` (Stream) | void | Configures QuestPDF, calculates every barrier, composes the document (header with once-only letterhead, content sections, footer) and writes the PDF with metadata (title, author, subject, creator). |
+| `Generate` | `data`, `output` (Stream) | void | Configures QuestPDF, takes the barriers from `ReportLines`, composes the document (header with once-only letterhead, content sections, footer) and writes the PDF with metadata (title, author, subject, creator). |
 | `CalculateBarrier` | `d` (ShieldingDesign), `b` (ShieldingBarrier), `plan` (FloorplanModel?) | BarrierResult | Internal test hook: the result the report would use. |
 | `Calculate` | `d`, `b`, `plan` | BarrierLine | Chooses the method: outside design (`OutsideDesign.RequirementFrom`), NM (`NmShieldingCalculator` with the wall's or distance-matched sources and the hourly-check flag), CT (`CtShieldingCalculator` with shares from the plan), else `ArcherCalculator` with combined sources, preshielding, kVp/tube output; for a successful result adds `ThicknessParser.AdditionalNeeded` against the existing thickness. |
 | `Header` / `Footer` | `c` (IContainer), `data` | void | Page header (title, design name, site and unit, revision and status) and footer ("Generated <date> by Olympus . Method: ..." and "Page n of m"). |
@@ -932,6 +934,20 @@ Builds the shielding design summary PDF (US Letter landscape, QuestPDF, Lato fon
 | `PreshieldLabel` | `b` (ShieldingBarrier) | string | "Custom x mm", the option name, or "None". |
 | `Num` | `v` (double?), `format` (string), `suffix` (string) | string | Culture-formatted number with suffix or an em dash. |
 | Constants/statics | - | - | Palette (`Ink`, `Muted`, `Rule`, `Fill`, `HeaderFill`, `Warn`), `CtMethodLines`, `NmMethodLines`, `OutsideMethodLines`. |
+
+### ShieldingReportService.Approved.cs
+
+`Services/ShieldingReportService.Approved.cs` · 70 lines
+
+A14-29 (WP-72): the report of an approved design prints the values stored at approval. The working printed is today's.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PrintsStoredValues` | `d` (ShieldingDesign) | bool | True for an Approved or Archived design (`ShieldingManager.IsLockedStatus`) that is not an outside design. |
+| `ReportLines` | `d`, `plan` (FloorplanModel?) | List of BarrierLine | Today's `Calculate` per barrier; for `PrintsStoredValues`, each barrier's stored `RequiredThickness` and `RequiredLeadEquivalent` replace today's (Ok, with today's detail and warning) and the additional shielding is worked out from them; a lead equivalent the D124 correction changes keeps today's corrected value (its own note stays). A barrier with nothing stored prints today's result with `NoStoredResultNote` (when today's is Ok). |
+| `AsStored` / `SamePrinted` (private) | line, corrected flag / two results | BarrierLine / bool | Builds the printed line; compares the required thickness and lead equivalent as printed ("0.##"), a failed calculation never the same. |
+| `ConstantsChangedNote` | `today` (BarrierResult), `material` | string | "The calculation has changed since approval: today's calculation gives X mm (Y mm Pb). The values printed are those stored at approval." (no Pb part for a lead barrier; "no shielding required"; "no result (problem)"). |
+| `NoStoredResultNote` (const) | - | string | "No result was stored with this barrier at approval: the values printed are today's calculation." |
 
 ### ShieldingReportService.LeadEquivalent.cs
 
@@ -992,6 +1008,7 @@ Builds the shielding verification report PDF (QuestPDF, Letter landscape) from s
 | `ShieldingVerificationReportService.Text` (private) | `value` (object?) | string | Em dash for null/blank; doubles as "0.#####"; DateTime as "g"; otherwise ToString |
 | `ShieldingVerificationReportService.GeneratePdf` | `data` | byte[] | Generates into a memory stream |
 | `ShieldingVerificationReportService.Generate` | `data`, `output` (Stream) | void | Sets the QuestPDF community licence and glyph tolerance, then lays out: header (letterhead once, title, site/unit/date), footer (id, version, status, page n / total), summary lines (record, design reference, unit, surveyor, meter snapshot, check-source or x-ray, settings, signature, notes), then per barrier: specification snapshot, result reason, thickness result, a 5-column point table, inspection items, void test and voids; then the floorplan image and photos. Writes PDF metadata |
+| `ShieldingVerificationReportService.ReadingUnitNote` | `v` | string? | `ReadingUnits.ComparisonNote` of the verification's reading unit (A04-22); printed in italics under the measurement settings line, on signed verifications too; null for other units. |
 | `ShieldingVerificationReportService.TodaysDesignNote` (const) | - | string | "Plan as of today's design: …", printed under the drawing when `FloorplanIsSnapshot` is false; the heading is then "Current design floorplan", else "Floorplan as surveyed" |
 | `ShieldingVerificationReportService.Status` | `v` | string | "Signed", "Complete - unsigned" or "Draft" |
 | `ShieldingVerificationReportService.Cell` | `c` (IContainer) | IContainer | Table cell style (bottom border, padding 4) |

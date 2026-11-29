@@ -817,7 +817,7 @@ The Dosimetry page (patient dose estimates for radiography, fluoroscopy, CT and 
 | `OnPatientMrnChanged` / `OnPatientDobChanged` / `OnExamDateChanged` | value | void | Clear that field's error message. |
 | `BuildFields` | - | void | Keeps typed values by field key, rebuilds `Fields` for exam type and method, recalculates. |
 | `CurrentInputs` | - | Dictionary<string,string?> | Non-blank trimmed field values. |
-| `Recalculate` | - | void | `DoseWorksheet.Calculate`, updates steps, result lines and problem. |
+| `Recalculate` | - | void | `DoseWorksheet.Calculate`, updates steps, result lines (`DoseWorksheet.ResultLines`, so an out-of-range SSDE shows its flag, A04-06) and problem. |
 | `Save` (command) | - | void | Requires an exam date and a complete calculation; builds the `DoseReport`; `DoseReports.Problem` validation maps to per-field errors; `Attempt(DoseReports.Save)`; closes with success and `SavedId`. |
 | `Cancel` (command) | - | void | Closes the dialog. |
 | State properties | - | - | `Site`, `DialogTitle`, `ExamTypes`, `Units`, `HasNoUnits`, `PatientMrn`, `PatientName`, `PatientDob`, `ExamDate`, `Physicist`, `Notes`, `ExamType`, `Methods`, `Method`, `Fields`, `Steps`, `ResultLines`, `Problem`, `HasProblem`, `ValidationMessage`, `HasValidationMessage`, `PatientMrnError`, `PatientDobError`, `ExamDateError`, `SavedId`, `Calculation`. |
@@ -2151,6 +2151,7 @@ Partial of the verification editor for the Setup tab: method, check source and m
 |---|---|---|---|
 | Option lists | get | IReadOnlyList<string> | `MethodOptions`, `DetectionModeOptions`, `ReadingUnitOptions` (integrated units for X-ray beam, rate/count units otherwise). |
 | `IsCheckSourceMethod`, `IsXRayMethod`, `IsCountMode`, `ShowPlanner`, `CanEditCheckSource`, `HasInstrumentWarning`, `HasPlannerMessage` | get | bool | Derived flags from `Method`, `DetectionMode`, selections and messages. |
+| `ReadingUnitNote` | get | string? | `ReadingUnits.ComparisonNote(ReadingUnit)`: the µSv-compared-as-µGy note, raised with `ReadingUnit` (A04-22); shown read-only for signed verifications too. |
 | State properties | - | - | `Date`, `Surveyor`, `Method`, `SelectedCheckSource`, `SelectedMeter`, `CheckSourceText`, `MeterText`, `InstrumentWarning`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `XrayKvpText`, `XrayMasText`, `XrayFiltration`, `Notes`, planner texts (`PlannerSourceDistanceText`, `PlannerDetectorDistanceText`, `PlannerCountTimeText`, `PlannerDetectionLimitText`, `PlannerCountsPerUnitText`, `PlannerMessage`), collections `CheckSources`, `Meters` (BulkObservableCollection<TestInstrument>) and `PlannerRows`. |
 | `OnDateChanged` | `value` (DateTime?) | void | `UpdateInstrumentTexts()` then `Changed(setup: true)`. |
 | `OnSurveyorChanged`, `OnTolerancePercentTextChanged`, `OnPassPercentTextChanged`, `OnXrayKvpTextChanged`, `OnXrayMasTextChanged`, `OnXrayFiltrationChanged`, `OnNotesChanged` | `value` | void | `Changed()`. |

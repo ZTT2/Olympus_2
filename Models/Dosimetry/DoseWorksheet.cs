@@ -12,6 +12,9 @@ public sealed record DoseField(string Key, string Label, string Unit, string? Hi
 public sealed record DoseCalculation(IReadOnlyDictionary<string, double?> Results, IReadOnlyList<string> Steps, string? Problem)
 {
     public bool IsComplete => Problem is null && Results.Count > 0;
+
+    /// <summary>A flag shown beside a result, by result name (an SSDE outside its fit range, A04-06); the numbers are unchanged.</summary>
+    public IReadOnlyDictionary<string, string> ResultFlags { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>
@@ -121,6 +124,7 @@ public static class DoseWorksheet
     {
         method ??= MethodsFor(examType).FirstOrDefault();
         var results = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
+        var flags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var steps = new List<string>();
         var fields = FieldsFor(examType, method);
         var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
@@ -195,6 +199,7 @@ public static class DoseWorksheet
                         var ssde = DoseCalculator.SizeSpecificDoseEstimateMgy(values["ctdi"], deff, (int)Math.Round(ph));
                         steps.Add($"D_eff = √({F(ap)} × {F(lat)}) = {F(deff)} cm; SSDE = f(D_eff, {ph:0} cm phantom) × CTDIvol = {F(ssde)} mGy (AAPM Report 204)");
                         results[Ssde] = ssde;
+                        if (SsdeRangeFlag(deff, (int)Math.Round(ph)) is { } flag) flags[Ssde] = flag;
                     }
                     break;
                 }
@@ -231,8 +236,17 @@ public static class DoseWorksheet
 
         if (examType == DoseReport.Fetal && results.TryGetValue(FetalDose, out var fetal) && fetal is { } fd)
             steps.Add(FetalContext(fd));
-        return new DoseCalculation(results, steps, null);
+        return new DoseCalculation(results, steps, null) { ResultFlags = flags };
     }
+
+    /// <summary>
+    /// "outside the fit range (8–45 cm)" when the effective diameter is outside the diameters the AAPM Report 204 fit was
+    /// derived over (<see cref="DoseCalculator.SsdeFitRangeCm"/>, ends inside); null inside it (A04-06). The SSDE is unchanged.
+    /// </summary>
+    public static string? SsdeRangeFlag(double effectiveDiameterCm, int phantomCm) =>
+        DoseCalculator.SsdeFitRangeCm(phantomCm) is { } range && (effectiveDiameterCm < range.Min || effectiveDiameterCm > range.Max)
+            ? $"outside the fit range ({range.Min.ToString("0", CultureInfo.CurrentCulture)}–{range.Max.ToString("0", CultureInfo.CurrentCulture)} cm)"
+            : null;
 
     /// <summary>Context for a fetal dose, from published guidance. It is information for the physicist's report, not advice.</summary>
     public static string FetalContext(double fetalDoseMgy) => fetalDoseMgy < 50
@@ -252,6 +266,16 @@ public static class DoseWorksheet
     public static bool TryNumber(string text, out double value) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>
+    /// The result lines as the editor and the report show them: "name: value", with the calculation's flag beside a
+    /// result that has one (<see cref="DoseCalculation.ResultFlags"/>). <paramref name="results"/> are the calculation's
+    /// own in the editor and the stored ones in a report.
+    /// </summary>
+    public static List<string> ResultLines(IEnumerable<KeyValuePair<string, double?>> results, DoseCalculation calculation) =>
+        results.Where(r => r.Value is not null)
+            .Select(r => $"{r.Key}: {F(r.Value!.Value)}" + (calculation.ResultFlags.TryGetValue(r.Key, out var flag) ? $" — {flag}" : ""))
+            .ToList();
 
     /// <summary>Three significant figures, which is as many as these estimates support.</summary>
     public static string F(double v) => v == 0 ? "0" : Math.Abs(v) >= 1 ? v.ToString(Math.Abs(v) >= 100 ? "0" : Math.Abs(v) >= 10 ? "0.0" : "0.00", CultureInfo.CurrentCulture) : v.ToString("G3", CultureInfo.CurrentCulture);

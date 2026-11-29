@@ -415,7 +415,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     {
         Calculation = DoseWorksheet.Calculate(ExamType, Method, CurrentInputs(), typed: true);
         Steps = Calculation.Steps;
-        ResultLines = Calculation.Results.Where(r => r.Value is not null).Select(r => $"{r.Key}: {DoseWorksheet.F(r.Value!.Value)}").ToList();
+        ResultLines = DoseWorksheet.ResultLines(Calculation.Results, Calculation);
         Problem = Calculation.Problem;
     }
 
