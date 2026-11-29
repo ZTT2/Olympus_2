@@ -111,7 +111,7 @@ public sealed class PreviewTests : IDisposable
         var vm = new BlockPaletteViewModel(HostWith());
 
         var catalogue = BlockCatalogue.All;
-        Assert.Equal(19, catalogue.Count);
+        Assert.Equal(22, catalogue.Count);
         Assert.Equal(catalogue.Select(d => d.Type), vm.Entries.Take(catalogue.Count).Select(e => e.Id));
         Assert.All(vm.Entries.Take(catalogue.Count), e => Assert.False(e.IsPreset));
         Assert.Equal(catalogue.Select(d => d.Label), vm.Entries.Take(catalogue.Count).Select(e => e.Label));
@@ -126,6 +126,10 @@ public sealed class PreviewTests : IDisposable
         Assert.Equal(presets.Count, vm.Groups[1].Entries.Count);
         Assert.All(vm.Entries, e => Assert.False(string.IsNullOrWhiteSpace(e.Hint)));
         Assert.Equal("Body only", vm.Entries.Single(e => e.Id == "pageBreak").Hint);
+        Assert.Equal("Body only", vm.Entries.Single(e => e.Id == "coverPage").Hint);
+        Assert.Equal(new[] { "Page Data Table", "Data Chart", "Cover Page" },
+            vm.Entries.Where(e => e.Id is "pageData" or "dataChart" or "coverPage").Select(e => e.Label));
+        Assert.All(vm.Entries.Where(e => e.Id is "pageData" or "dataChart" or "coverPage"), e => Assert.NotEqual(Lucide.Avalonia.LucideIconKind.Square, e.Icon));
         Assert.Equal("Body, columns", vm.Entries.Single(e => e.Id == "infoPanel").Hint);
     }
 

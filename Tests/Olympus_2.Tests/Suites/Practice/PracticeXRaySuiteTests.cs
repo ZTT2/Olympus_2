@@ -73,8 +73,8 @@ public class PracticeXRaySuiteTests
     public static TheoryData<string> CaseIds() => new(Cases().Select(c => c.GetProperty("case").GetString()!));
 
     [Theory]
-    [InlineData("xray-room.olympus-suite.json", "X-Ray (Room)", 17)]
-    [InlineData("xray-portable.olympus-suite.json", "X-Ray (Portable)", 13)]
+    [InlineData("xray-room.olympus-suite.json", "X-Ray (Room)", 20)]
+    [InlineData("xray-portable.olympus-suite.json", "X-Ray (Portable)", 16)]
     public void The_suite_reads_and_has_no_validation_error(string file, string modality, int tests)
     {
         var definition = ReadSuite(file);
@@ -118,6 +118,9 @@ public class PracticeXRaySuiteTests
         if (Numbers(x, "fit").Length == 2) Near("kvpVsOutput", Numbers(x, "fit")[0]);
         if (Number(x, "luxAvg") is { } lux) Near("lightBrightness", Math.Round(lux));
         Near("fieldAlignment", Number(x, "axisOffset"));
+        var esd = Numbers(x, "esdMgy");
+        if (esd.Length == 3 && !results["ese"].MarkedNotPerformed)
+            for (var i = 0; i < 3; i++) Near(new[] { "eseLumbar", "eseChest", "eseAbdomen" }[i], esd[i]);
 
         // The Excel's pass/fail, except where the template itself is at fault.
         foreach (var row in x.GetProperty("summary").EnumerateObject())
@@ -131,7 +134,11 @@ public class PracticeXRaySuiteTests
         Assert.True(problems.Count == 0, $"{caseId} {c.GetProperty("make")} {c.GetProperty("model")}:\n" + string.Join("\n", problems));
     }
 
-    internal static Dictionary<string, SuiteTestResult> Evaluate(JsonElement c, out ResolvedSuite resolved)
+    internal static Dictionary<string, SuiteTestResult> Evaluate(JsonElement c, out ResolvedSuite resolved) =>
+        Evaluate(c, out resolved, out _, out _, out _);
+
+    internal static Dictionary<string, SuiteTestResult> Evaluate(JsonElement c, out ResolvedSuite resolved,
+        out Dictionary<string, PageEntries> entries, out Dictionary<string, UnitAttributeValue> unitValues, out ISet<string> markedNotPerformed)
     {
         var flags = c.GetProperty("flags");
         var room = string.Equals(flags.GetProperty("wallAec").GetString(), "Yes", StringComparison.OrdinalIgnoreCase)
@@ -152,14 +159,17 @@ public class PracticeXRaySuiteTests
             unit["aecTable"] = new("AEC on table", FormulaValue.Of(Yes(flags, "tableAec")));
         }
         resolved = SuiteResolver.Resolve(definition, make, model, unit);
-        var entries = Entries(c);
-        var pages = resolved.Pages.ToDictionary(p => p.Id, p => PageSlots.From(p, entries.TryGetValue(p.Id, out var e) ? e : new PageEntries()), StringComparer.Ordinal);
+        unitValues = unit;
+        entries = Entries(c);
+        var pageEntries = entries;
+        var pages = resolved.Pages.ToDictionary(p => p.Id, p => PageSlots.From(p, pageEntries.TryGetValue(p.Id, out var e) ? e : new PageEntries()), StringComparer.Ordinal);
         // An Excel "N/A" that no unit capability explains is the physicist's own Not performed mark.
         var marked = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in c.GetProperty("excel").GetProperty("summary").EnumerateObject())
             if (row.Value.ValueKind == JsonValueKind.String && row.Value.GetString() == "N/A" && SummaryRow.TryGetValue(row.Name, out var id)
                 && resolved.Find(id)?.Test.Applies is null)
                 marked.Add(id);
+        markedNotPerformed = marked;
         return SuiteTestEvaluator.EvaluateSuite(resolved.TestList, definition.Constants,
             new Dictionary<string, IReadOnlyDictionary<string, string?>>(), notPerformed: marked, unit: unit, pages: pages).ToDictionary(r => r.TestId);
     }

@@ -173,6 +173,25 @@ public sealed class BlockPropertiesTests : IDisposable
         }
     }
 
+    [Fact]
+    public void The_page_table_data_chart_and_cover_page_forms_build_with_list_choice_and_picture_fields()
+    {
+        var vm = Open(HostWith(Block("dataChart", "b1")), "b1");
+        Assert.Equal("Data Chart", vm.Title);
+        Assert.True(Field(vm, "series").IsList);
+        Assert.True(Field(vm, "lines").IsList);
+        Assert.Equal(new[] { "scatter", "line", "bar", "numberLine" }, Field(vm, "kind").Choices);
+
+        var table = Open(HostWith(Block("pageData", "b1")), "b1");
+        Assert.True(Field(table, "columns").IsList);
+        Assert.True(Field(table, "skipUnusedRows").Flag);
+
+        var cover = Open(HostWith(Block("coverPage", "b1")), "b1");
+        Assert.True(Field(cover, "image").IsImage);
+        Assert.True(Field(cover, "performedBy").IsList);
+        Assert.True(Field(cover, "bandColor").IsText);
+    }
+
     // ------------------------------------------------------------------ editing
 
     [Fact]

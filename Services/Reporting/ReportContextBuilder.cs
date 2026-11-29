@@ -88,9 +88,10 @@ public static class ReportContextBuilder
         if (suite is not null && blocks.Any(b => b.Type == "readings" && b.Flag("showPages", true)))
             pages = Optional("the input pages", () => PagesOf(blocks, session, suite)) ?? pages;
 
-        foreach (var block in blocks.Where(b => b.Type == "image"))
-            if (block.Str("image") is { Length: > 0 } stored)
-                AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
+        foreach (var block in blocks.Where(b => b.Type is "image" or "coverPage"))
+            foreach (var name in new[] { "image", "logo" })
+                if (block.Str(name) is { Length: > 0 } stored)
+                    AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
 
         var user = GlobalConfig.currentUser;
         return new ReportContext
@@ -106,6 +107,7 @@ public static class ReportContextBuilder
             History = history,
             Pages = pages,
             KeyImages = keyImages,
+            UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(unit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
             UserName = user?.DisplayName,
             UserCredentials = user?.Title,
@@ -117,7 +119,7 @@ public static class ReportContextBuilder
     // ------------------------------------------------------------------ blocks
 
     /// <summary>Every block of the header, body and footer, including the blocks inside columns.</summary>
-    private static List<ReportBlock> AllBlocks(ReportLayout layout)
+    internal static List<ReportBlock> AllBlocks(ReportLayout layout)
     {
         var all = new List<ReportBlock>();
         void Walk(IEnumerable<ReportBlock> blocks)
@@ -151,6 +153,19 @@ public static class ReportContextBuilder
             LogService.Warn($"The test report could not read {what}; leaving it out.", ex);
             return default;
         }
+    }
+
+    /// <summary>
+    /// The unit's attribute values for <c>{unit.key}</c>: read from the unit and its reference model now, with the values stored
+    /// with the session (those the suite read when it was tested) taking their place.
+    /// </summary>
+    private static IReadOnlyDictionary<string, UnitAttributeValue> UnitAttributesOf(Units unit, TestSession session)
+    {
+        var values = new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal);
+        foreach (var (key, value) in UnitAttributeReader.ValuesFor(unit)) values[key] = value;
+        foreach (var (key, value) in UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType))
+            if (value.Value is not null || !values.ContainsKey(key)) values[key] = value;
+        return values;
     }
 
     // ------------------------------------------------------------------ follow-ups
@@ -320,29 +335,7 @@ public static class ReportContextBuilder
 
         var tests = suite.TestList;
         var analysis = PageReadAnalysis.Analyze(suite.Pages, tests);
-        var slots = new Dictionary<string, PageSlots>(StringComparer.Ordinal);
-        foreach (var page in suite.Pages)
-        {
-            var entries = new PageEntries();
-            foreach (var (key, value) in PageRevisions.Load(session.Results, page.Id).Keys)
-            {
-                if (string.IsNullOrEmpty(value) || !PageKeys.TryParse(key, out var k) || k.IsRevision) continue;
-                if (k.Table is null) { if (k.Cell is not null) entries.Cell(k.Cell, value); }
-                else if (k.Column is not null && k.Row is { } row) entries.TableCell(k.Table, k.Column, row, value);
-            }
-            slots[page.Id] = PageSlots.From(page, entries);
-        }
-        // The evaluator only calculates items that a test reads; one probe test per calculated item makes every one print.
-        var withProbes = tests.ToList();
-        foreach (var page in suite.Pages)
-        {
-            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Calculated))
-                withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + cell.Id + "}" });
-            foreach (var table in page.Tables)
-                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated))
-                    withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + table.Id + "." + column.Id + "}" });
-        }
-        PageEvaluator.Evaluate(slots, withProbes, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType), session.Rules);
+        var slots = ReportPageData.SlotsOf(session, suite);
 
         foreach (var block in readings)
         {
@@ -382,7 +375,7 @@ public static class ReportContextBuilder
                 var label = table.Rows.Mode == PageRows.Fixed
                     ? table.Rows.Labels is { } labels && row <= labels.Count ? labels[row - 1] : string.Empty
                     : row.ToString(CultureInfo.InvariantCulture);
-                var cells = table.Columns.Select(c => CellText(tableSlots.Cell(c.Id, row), c.Kind, c.Decimals,
+                var cells = table.Columns.Select(c => ReportPageData.CellText(tableSlots.Cell(c.Id, row), c.Kind, c.Decimals,
                     table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(c.Defaults, row) : null)).ToList();
                 rows.Add(new ReportPageRow(label, cells));
             }
@@ -390,23 +383,11 @@ public static class ReportContextBuilder
         }
 
         var values = page.Cells.Select(c => new ReportPageValue(WithUnit(c.Label ?? c.Id, c.Unit),
-            CellText(slots.Cells[c.Id], c.Kind, c.Decimals, null))).ToList();
+            ReportPageData.CellText(slots.Cells[c.Id], c.Kind, c.Decimals, null))).ToList();
         return new ReportPageTable(page.Id, page.Name, grids, values);
     }
 
-    private static string WithUnit(string label, string? unit) => string.IsNullOrWhiteSpace(unit) ? label : $"{label} ({unit})";
-
-    /// <summary>The printed text of a cell: calculated cells at their decimals (yes/no as Yes / No, an error as its code), others as stored.</summary>
-    private static string CellText(CellSlot slot, string kind, int? decimals, string? fallback)
-    {
-        if (kind == PageColumn.Calculated)
-        {
-            if (slot.Error is { } error) return error.Code;
-            if (slot.Value is not { } v) return string.Empty;
-            return v.IsBoolean ? (v.Boolean ? "Yes" : "No") : TestFormat.Number(v.Number, decimals ?? 2);
-        }
-        return string.IsNullOrEmpty(slot.Text) ? fallback ?? string.Empty : slot.Text;
-    }
+    internal static string WithUnit(string label, string? unit) => string.IsNullOrWhiteSpace(unit) ? label : $"{label} ({unit})";
 
     // ------------------------------------------------------------------ formula and step pictures
 

@@ -69,15 +69,16 @@ pages.push({ id: "collimator", name: "Collimator",
 
 pages.push({ id: "ese", name: "Entrance Skin Exposure", tables: [{ id: "exams", label: "Site protocols", rowLabel: "Exam",
   rows: fixed(["Lumbar Spine (A/P)", "Chest (P/A)", "Abdomen (A/P)"]),
-  columns: [reading("kvp", "kVp", "kV", [90, 109, 85]), reading("mas", "mAs", "mAs", [20, 2.5, 16]), reading("sid", "SID", "in", [40, 72, 40]),
+  columns: [{ ...reading("kvp", "kVp", "kV"), demo: [90, 109, 85] }, { ...reading("mas", "mAs", "mAs"), demo: [20, 2.5, 16] },
+    { ...reading("sid", "SID", "in"), demo: [40, 72, 40] },
     calc("sdd", "SDD", "{sid} - {const.patientThickness}", "in", 0),
-    reading("ad", "AD", "mGy", [2.8, 0.11, 2.4]), reading("drl", "DRL", "mGy", [4.2, 0.15, 3.4])] }] });
+    calc("ad", "AD", 'cases({const.adLumbar} "if" {row.n} = 1, {const.adChest} "if" {row.n} = 2, {const.adAbdomen} "otherwise")', "mGy", 2),
+    calc("drl", "DRL", 'cases({const.drlLumbar} "if" {row.n} = 1, {const.drlChest} "if" {row.n} = 2, {const.drlAbdomen} "otherwise")', "mGy", 2)] }] });
 
 const worstAbs = (list) => `max(max(${list}), -min(${list}))`;
 const at = (base, row) => [1, 2, 3, 4].map((j) => `${base}.m${j}.${row}}`);
 const fit = `linfit(${O}.kvp}, ${O}.mrPerMas})`;
 const eseMr = (i) => `(${fit}_1 times {data.ese.exams.kvp.${i}} + ${fit}_2) times {data.ese.exams.mas.${i}} / ({data.ese.exams.sdd.${i}} / {const.eseDistance})^2`;
-const esdRatio = (i) => `${eseMr(i)} times {const.mrToMgy} / {data.ese.exams.drl.${i}}`;
 const lin = (a) => `max(max(${a}) / mean(${a}) - 1, 1 - min(${a}) / mean(${a})) times 100`;
 const chamberMeans = (p) => ["L", "C", "R"].map((s) => `mean({data.${p}.exposures.mr${s}})`).join(", ");
 const aecBalance = (p) => `(max(${chamberMeans(p)}) - min(${chamberMeans(p)})) / mean(${chamberMeans(p)}) times 100`;
@@ -121,7 +122,12 @@ const tests = [
     "sqrt(({data.collimator.edges.offset.2} + {data.collimator.edges.offset.4})^2 + ({data.collimator.edges.offset.1} + {data.collimator.edges.offset.3})^2)",
     { unit: "in", max: "{const.collimationLimit}", criteria: "Horizontal, vertical and axis offset errors ≤ 0.8 inches", reference: "21 CFR 1020.31(d)" }),
   test("lightBrightness", "Light Field Indicator Brightness", "Collimator", "mean({data.collimator.lux.lux})", { unit: "lux", decimals: 0, min: 160, criteria: "Average brightness ≥ 160 lux", reference: "21 CFR 1020.31(d)(2)" }),
-  test("ese", "Entrance Skin Exposure", "Patient dose", `max(${esdRatio(1)}, ${esdRatio(2)}, ${esdRatio(3)}) times 100`, { unit: "% of DRL", decimals: 0, max: 100, criteria: "Site ESD ≤ DRL for each exam", reference: "NCRP 172; ICRP 135" }),
+  ...[["eseLumbar", "Lumbar Spine (A/P)", 1], ["eseChest", "Chest (P/A)", 2], ["eseAbdomen", "Abdomen (A/P)", 3]].map(([id, exam, i]) =>
+    test(id, `Site ESD: ${exam}`, "Patient dose", `${eseMr(i)} times {const.mrToMgy}`,
+      { unit: "mGy", max: `{data.ese.exams.drl.${i}}`, criteria: "Site ESD ≤ DRL (ICRP 135); AD from NCRP 172 for comparison", reference: "NCRP 172; ICRP 135" })),
+  test("ese", "Entrance Skin Exposure", "Patient dose",
+    "max({test.eseLumbar.result} / {data.ese.exams.drl.1}, {test.eseChest.result} / {data.ese.exams.drl.2}, {test.eseAbdomen.result} / {data.ese.exams.drl.3}) times 100",
+    { unit: "% of DRL", decimals: 0, max: 100, criteria: "Site ESD ≤ DRL for each exam", reference: "NCRP 172; ICRP 135" }),
 ];
 
 
@@ -144,7 +150,10 @@ const walkthroughs = {
   fieldIndicator: ["Compare the light field size with the collimator's numerical indicator.", ["At 40 in SID set a field on the indicator and measure the light field left-right and top-bottom.", "Enter indicated and measured; choose cm if you measured in centimetres."]],
   fieldAlignment: ["Check the light field matches the x-ray field.", ["Expose the collimator test tool on the detector at 40 in SID.", "Count the ticks the x-ray field edge sits outside (+) or inside (−) the light edge on each side."]],
   lightBrightness: ["Check the light field brightness.", ["Darken the room and measure the illuminance in each quadrant of the light field at 40 in SID."]],
-  ese: ["Estimate the entrance skin exposure for the site's lumbar spine, chest and abdomen protocols.", ["Enter the site's kVp, mAs and SID for each exam (defaults are typical).", "The ESE uses the measured mR/mAs fit and inverse square to the skin; it is compared with NCRP 172 AD and ICRP 135 DRL."]],
+  eseLumbar: ["Site ESD for the lumbar spine protocol.", ["Enter the site's lumbar spine kVp, mAs and SID on the Entrance Skin Exposure page."]],
+  eseChest: ["Site ESD for the chest protocol.", ["Enter the site's chest kVp, mAs and SID on the Entrance Skin Exposure page."]],
+  eseAbdomen: ["Site ESD for the abdomen protocol.", ["Enter the site's abdomen kVp, mAs and SID on the Entrance Skin Exposure page."]],
+  ese: ["Estimate the entrance skin exposure for the site's lumbar spine, chest and abdomen protocols.", ["Enter the site's kVp, mAs and SID for each exam from its protocol book.", "The ESE uses the measured mR/mAs fit and inverse square to the skin; it is compared with NCRP 172 AD and ICRP 135 DRL."]],
 };
 for (const t of tests) { const [purpose, steps] = walkthroughs[t.id]; t.walkthrough = { purpose, steps }; }
 
@@ -154,6 +163,8 @@ const constants = [
   ["tickInches", 0.125, "in", "Collimator test tool tick spacing"], ["collimationLimit", 0.8, "in", "2 % of 40 in SID"],
   ["patientThickness", 12, "in", "Patient thickness for SDD"], ["eseDistance", 28, "in", "Output measurement distance"],
   ["mrToMgy", 0.0087, "mGy/mR", "Exposure to air kerma"],
+  ["adLumbar", 2.8, "mGy", "NCRP 172 AD, lumbar spine A/P"], ["adChest", 0.11, "mGy", "NCRP 172 AD, chest P/A"], ["adAbdomen", 2.4, "mGy", "NCRP 172 AD, abdomen A/P"],
+  ["drlLumbar", 4.2, "mGy", "ICRP 135 DRL, lumbar spine A/P"], ["drlChest", 0.15, "mGy", "ICRP 135 DRL, chest P/A"], ["drlAbdomen", 3.4, "mGy", "ICRP 135 DRL, abdomen A/P"],
 ].map(([id, value, unit, label]) => ({ id, value, unit, label }));
 
 // Siemens specify AEC balance against the centre chamber (the template prints "≤ 0.2 × Center").

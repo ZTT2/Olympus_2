@@ -499,6 +499,14 @@ public static partial class FormulaValidator
             return Kind.Unknown;
         }
 
+        if (ctx.Part == FormulaPart.BlockWhen)
+        {
+            // A report block's when may read the unit's attributes (any key: the template does not know the unit) and
+            // whether a test was performed; {test.id.result} and the other families stay out.
+            if (v.Kind == VariableKind.Unit) return Kind.Unknown;
+            if (v.Kind == VariableKind.Test && v.Property == "performed") return Kind.Boolean;
+        }
+
         if (ctx.Part == FormulaPart.BlockWhen
             && (v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Unit or VariableKind.Fleet
                     or VariableKind.Component or VariableKind.Hybrid

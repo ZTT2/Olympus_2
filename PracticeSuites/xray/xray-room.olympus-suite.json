@@ -73,6 +73,42 @@
         "value": 0.0087,
         "unit": "mGy/mR",
         "label": "Exposure to air kerma"
+      },
+      {
+        "id": "adLumbar",
+        "value": 2.8,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, lumbar spine A/P"
+      },
+      {
+        "id": "adChest",
+        "value": 0.11,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, chest P/A"
+      },
+      {
+        "id": "adAbdomen",
+        "value": 2.4,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, abdomen A/P"
+      },
+      {
+        "id": "drlLumbar",
+        "value": 4.2,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, lumbar spine A/P"
+      },
+      {
+        "id": "drlChest",
+        "value": 0.15,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, chest P/A"
+      },
+      {
+        "id": "drlAbdomen",
+        "value": 3.4,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, abdomen A/P"
       }
     ],
     "pages": [
@@ -714,7 +750,7 @@
                 "label": "kVp",
                 "kind": "reading",
                 "unit": "kV",
-                "defaults": [
+                "demo": [
                   90,
                   109,
                   85
@@ -725,7 +761,7 @@
                 "label": "mAs",
                 "kind": "reading",
                 "unit": "mAs",
-                "defaults": [
+                "demo": [
                   20,
                   2.5,
                   16
@@ -736,7 +772,7 @@
                 "label": "SID",
                 "kind": "reading",
                 "unit": "in",
-                "defaults": [
+                "demo": [
                   40,
                   72,
                   40
@@ -753,24 +789,18 @@
               {
                 "id": "ad",
                 "label": "AD",
-                "kind": "reading",
-                "unit": "mGy",
-                "defaults": [
-                  2.8,
-                  0.11,
-                  2.4
-                ]
+                "kind": "calculated",
+                "formula": "cases({const.adLumbar} \"if\" {row.n} = 1, {const.adChest} \"if\" {row.n} = 2, {const.adAbdomen} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
               },
               {
                 "id": "drl",
                 "label": "DRL",
-                "kind": "reading",
-                "unit": "mGy",
-                "defaults": [
-                  4.2,
-                  0.15,
-                  3.4
-                ]
+                "kind": "calculated",
+                "formula": "cases({const.drlLumbar} \"if\" {row.n} = 1, {const.drlChest} \"if\" {row.n} = 2, {const.drlAbdomen} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
               }
             ]
           }
@@ -1110,11 +1140,71 @@
         }
       },
       {
+        "id": "eseLumbar",
+        "name": "Site ESD: Lumbar Spine (A/P)",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "(linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.1} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.1} / ({data.ese.exams.sdd.1} / {const.eseDistance})^2 times {const.mrToMgy}",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "{data.ese.exams.drl.1}"
+        },
+        "criteria": "Site ESD ≤ DRL (ICRP 135); AD from NCRP 172 for comparison",
+        "reference": "NCRP 172; ICRP 135",
+        "walkthrough": {
+          "purpose": "Site ESD for the lumbar spine protocol.",
+          "steps": [
+            "Enter the site's lumbar spine kVp, mAs and SID on the Entrance Skin Exposure page."
+          ]
+        }
+      },
+      {
+        "id": "eseChest",
+        "name": "Site ESD: Chest (P/A)",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "(linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.2} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.2} / ({data.ese.exams.sdd.2} / {const.eseDistance})^2 times {const.mrToMgy}",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "{data.ese.exams.drl.2}"
+        },
+        "criteria": "Site ESD ≤ DRL (ICRP 135); AD from NCRP 172 for comparison",
+        "reference": "NCRP 172; ICRP 135",
+        "walkthrough": {
+          "purpose": "Site ESD for the chest protocol.",
+          "steps": [
+            "Enter the site's chest kVp, mAs and SID on the Entrance Skin Exposure page."
+          ]
+        }
+      },
+      {
+        "id": "eseAbdomen",
+        "name": "Site ESD: Abdomen (A/P)",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "(linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.3} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.3} / ({data.ese.exams.sdd.3} / {const.eseDistance})^2 times {const.mrToMgy}",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "{data.ese.exams.drl.3}"
+        },
+        "criteria": "Site ESD ≤ DRL (ICRP 135); AD from NCRP 172 for comparison",
+        "reference": "NCRP 172; ICRP 135",
+        "walkthrough": {
+          "purpose": "Site ESD for the abdomen protocol.",
+          "steps": [
+            "Enter the site's abdomen kVp, mAs and SID on the Entrance Skin Exposure page."
+          ]
+        }
+      },
+      {
         "id": "ese",
         "name": "Entrance Skin Exposure",
         "section": "Patient dose",
         "inputs": [],
-        "formula": "max((linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.1} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.1} / ({data.ese.exams.sdd.1} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.1}, (linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.2} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.2} / ({data.ese.exams.sdd.2} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.2}, (linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.3} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.3} / ({data.ese.exams.sdd.3} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.3}) times 100",
+        "formula": "max({test.eseLumbar.result} / {data.ese.exams.drl.1}, {test.eseChest.result} / {data.ese.exams.drl.2}, {test.eseAbdomen.result} / {data.ese.exams.drl.3}) times 100",
         "resultUnit": "% of DRL",
         "decimals": 0,
         "limits": {
@@ -1125,7 +1215,7 @@
         "walkthrough": {
           "purpose": "Estimate the entrance skin exposure for the site's lumbar spine, chest and abdomen protocols.",
           "steps": [
-            "Enter the site's kVp, mAs and SID for each exam (defaults are typical).",
+            "Enter the site's kVp, mAs and SID for each exam from its protocol book.",
             "The ESE uses the measured mR/mAs fit and inverse square to the skin; it is compared with NCRP 172 AD and ICRP 135 DRL."
           ]
         }

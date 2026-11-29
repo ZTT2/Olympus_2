@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security;
+using System.Text;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
+
+namespace Olympus_2.Services.Reporting.Blocks;
+
+/// <summary>One drawn series of a data chart: its label, style, colour, points and (for points+fit) the least-squares line.</summary>
+internal sealed record ChartSeries(string Label, string Style, string Color, IReadOnlyList<(double X, double Y)> Points, (double Slope, double Intercept)? Fit);
+
+/// <summary>One reference line of a data chart (a tick marker below the axis of a number line).</summary>
+internal sealed record ChartReference(string Label, double Value, string Style);
+
+/// <summary>What a data chart block draws, worked out from the session: the series and the reference lines that evaluated.</summary>
+internal sealed record ChartPlot(string Kind, IReadOnlyList<ChartSeries> Series, IReadOnlyList<ChartReference> Lines)
+{
+    /// <summary>The fit labels, <c>y = mx + b</c> with four decimals, of the series drawn with a least-squares line.</summary>
+    public IEnumerable<string> FitLabels => Series.Where(s => s.Fit is not null).Select(s => DataChartBlock.FitLabel(s.Fit!.Value));
+}
+
+/// <summary>
+/// A chart of values from the test session (scatter, line, bar or number line), drawn as SVG in the layout's accent colour. Each
+/// series and reference line is a suite formula over the session's page values; one that fails to evaluate is left out.
+/// </summary>
+internal sealed class DataChartBlock : IBlockRenderer
+{
+    private const string Ink = "#111113";
+    private const string Grid = "#DDDDDD";
+    private const double FontSize = 7;
+
+    /// <summary>The block type "dataChart".</summary>
+    public string Type => "dataChart";
+
+    /// <summary>Draws the title, the chart, the fit labels and a legend.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var plot = Plot(block, context);
+        var height = (float)Math.Clamp(block.Num("height") ?? 160, 40, 600);
+        var title = ReportTokens.Expand(block.Str("title") ?? string.Empty, context).Trim();
+        void Body(IContainer body) => body.Column(col =>
+        {
+            col.Item().Height(height).Layers(layers =>
+            {
+                layers.PrimaryLayer().Svg(size => Svg(plot, block, size.Width, size.Height));
+                var fits = plot.FitLabels.ToList();
+                if (fits.Count > 0)
+                    layers.Layer().AlignRight().PaddingTop(4).PaddingRight(10).Column(c =>
+                    {
+                        foreach (var fit in fits) c.Item().AlignRight().Text(fit).FontSize(7.5f).FontColor(Ink);
+                    });
+            });
+            var legend = plot.Series.Where(s => s.Label.Length > 0).ToList();
+            if (legend.Count > 1 || (legend.Count == 1 && plot.Kind != "numberLine" && plot.Kind != "bar"))
+                col.Item().PaddingTop(3).AlignCenter().Row(row =>
+                {
+                    row.Spacing(10);
+                    foreach (var s in legend)
+                        row.AutoItem().Row(entry =>
+                        {
+                            entry.AutoItem().PaddingTop(2).Width(7).Height(7).Background(s.Color);
+                            entry.AutoItem().PaddingLeft(3).Text(s.Label).FontSize(7.5f).FontColor(ReportStyle.Muted);
+                        });
+                });
+        });
+
+        // The title, plot and legend never split across pages.
+        var whole = container.EnsureSpace(height + (title.Length > 0 ? 18 : 0) + 18);
+        if (title.Length == 0) Body(whole);
+        else ReportStyle.Section(whole, title, Body);
+    }
+
+    /// <summary>The chart's series and lines, evaluated in the session's formula scope; failing ones are left out.</summary>
+    internal static ChartPlot Plot(ReportBlock block, ReportContext context)
+    {
+        var kind = block.Str("kind") is "line" or "bar" or "numberLine" ? block.Str("kind")! : "scatter";
+        FormulaScope scope;
+        try { scope = ReportPageData.ChartScope(context); }
+        catch (Exception ex)
+        {
+            LogService.Warn($"The data chart {block.Id} could not read the session values.", ex);
+            return new ChartPlot(kind, Array.Empty<ChartSeries>(), Array.Empty<ChartReference>());
+        }
+
+        IReadOnlyList<double> Eval(string? formula)
+        {
+            if (string.IsNullOrWhiteSpace(formula)) return Array.Empty<double>();
+            try { return ReportPageData.Numbers(FormulaEvaluator.Evaluate(formula, scope)); }
+            catch (Exception ex)
+            {
+                LogService.Warn($"A formula of the data chart {block.Id} could not be evaluated; leaving it out.", ex);
+                return Array.Empty<double>();
+            }
+        }
+
+        var accent = context.Layout.Styles.Accent;
+        var series = new List<ChartSeries>();
+        foreach (var line in block.Strings("series"))
+        {
+            if (ReportDataLines.Series(line, kind) is not { } s) continue;
+            var ys = Eval(s.Y);
+            if (ys.Count == 0) continue;
+            List<(double, double)> points;
+            if (kind is "bar" or "numberLine") points = ys.Select((y, i) => ((double)i, y)).ToList();
+            else
+            {
+                var xs = Eval(s.X);
+                if (xs.Count == 0) continue;
+                var n = xs.Count == 1 ? ys.Count : ys.Count == 1 ? xs.Count : Math.Min(xs.Count, ys.Count);
+                points = Enumerable.Range(0, n).Select(i => (xs[xs.Count == 1 ? 0 : i], ys[ys.Count == 1 ? 0 : i])).ToList();
+                if (kind == "line" || s.Style is "line" or "dashed") points = points.OrderBy(p => p.Item1).ToList();
+            }
+
+            var fit = s.Style == "points+fit" && kind != "bar" && kind != "numberLine" ? LeastSquares(points) : null;
+            series.Add(new ChartSeries(s.Label, s.Style, Tint(accent, series.Count), points, fit));
+        }
+
+        var lines = new List<ChartReference>();
+        foreach (var line in block.Strings("lines"))
+        {
+            if (ReportDataLines.Reference(line) is not { } r) continue;
+            var values = Eval(r.Y);
+            if (values.Count == 0) continue;
+            lines.Add(new ChartReference(r.Label, values[0], r.Style));
+        }
+        return new ChartPlot(kind, series, lines);
+    }
+
+    /// <summary>The least-squares line through the points; null for fewer than two points or no spread in x.</summary>
+    internal static (double Slope, double Intercept)? LeastSquares(IReadOnlyList<(double X, double Y)> points)
+    {
+        if (points.Count < 2) return null;
+        var mx = points.Average(p => p.X);
+        var my = points.Average(p => p.Y);
+        var sxx = points.Sum(p => (p.X - mx) * (p.X - mx));
+        if (sxx <= 0) return null;
+        var slope = points.Sum(p => (p.X - mx) * (p.Y - my)) / sxx;
+        return (slope, my - slope * mx);
+    }
+
+    /// <summary>The fit label as Excel's trendline prints it: <c>y = 0.3315x - 14.4230</c>.</summary>
+    internal static string FitLabel((double Slope, double Intercept) fit)
+    {
+        var sign = fit.Intercept < 0 ? "-" : "+";
+        return string.Create(CultureInfo.InvariantCulture, $"y = {fit.Slope:0.0000}x {sign} {Math.Abs(fit.Intercept):0.0000}");
+    }
+
+    /// <summary>The accent for the first series, lighter tints of it for the next ones.</summary>
+    internal static string Tint(string accentHex, int index)
+    {
+        var hex = accentHex is { Length: 7 } && accentHex[0] == '#' ? accentHex : "#1F4E79";
+        if (index == 0) return hex;
+        var share = Math.Min(0.25 + 0.2 * (index - 1), 0.75);
+        int Mix(int at) => (int)Math.Round(int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber) * (1 - share) + 255 * share);
+        return $"#{Mix(1):X2}{Mix(3):X2}{Mix(5):X2}";
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Esc(string text) => SecurityElement.Escape(text) ?? string.Empty;
+
+    private static void Text(StringBuilder svg, double x, double y, string text, string anchor = "middle", string color = Ink, string? transform = null) =>
+        svg.Append($"<text x=\"{N(x)}\" y=\"{N(y)}\" font-family=\"Lato, Arial, sans-serif\" font-size=\"{N(FontSize)}\" fill=\"{color}\" text-anchor=\"{anchor}\"")
+            .Append(transform is null ? string.Empty : $" transform=\"{transform}\"").Append('>').Append(Esc(text)).Append("</text>");
+
+    private static void Line(StringBuilder svg, double x1, double y1, double x2, double y2, string color, double width, bool dashed = false) =>
+        // fill="none": Skia's SVG renderer otherwise draws the default black fill of a line as a hairline under the stroke.
+        svg.Append($"<line x1=\"{N(x1)}\" y1=\"{N(y1)}\" x2=\"{N(x2)}\" y2=\"{N(y2)}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{N(width)}\"")
+            .Append(dashed ? " stroke-dasharray=\"4 3\"" : string.Empty).Append("/>");
+
+    /// <summary>Round tick values covering [min, max]: about five steps of 1, 2 or 5 times a power of ten.</summary>
+    internal static (double Min, double Max, double Step) NiceRange(double min, double max)
+    {
+        if (!double.IsFinite(min) || !double.IsFinite(max)) return (0, 1, 0.2);
+        if (max - min < 1e-12)
+        {
+            var pad = Math.Abs(min) > 1e-12 ? Math.Abs(min) * 0.1 : 1;
+            min -= pad;
+            max += pad;
+        }
+        var raw = (max - min) / 5;
+        var power = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var step = new[] { 1, 2, 5, 10 }.Select(m => m * power).First(s => s >= raw - 1e-12);
+        return (Math.Floor(min / step + 1e-9) * step, Math.Ceiling(max / step - 1e-9) * step, step);
+    }
+
+    /// <summary>The decimals that tell ticks <paramref name="step"/> apart: 0 for 1, 2, 5, 10; 1 for 0.5 and 0.2; 2 for 0.05...</summary>
+    internal static int TickDecimals(double step) => Math.Clamp((int)Math.Ceiling(-Math.Log10(step) - 1e-9), 0, 6);
+
+    private static string TickText(double value, double step)
+    {
+        if (Math.Abs(value) < step / 1e6) value = 0;
+        return value.ToString("F" + TickDecimals(step), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The tick values inside [lo, hi]: the multiples of a nice step, so every tick is distinct and round.</summary>
+    internal static IReadOnlyList<double> Ticks(double lo, double hi)
+    {
+        var step = NiceRange(lo, hi).Step;
+        var ticks = new List<double>();
+        for (var k = Math.Ceiling(lo / step - 1e-9); k * step <= hi + step * 1e-9 && ticks.Count < 50; k++)
+            ticks.Add(Math.Round(k * step, TickDecimals(step) + 2));
+        return ticks;
+    }
+
+    private static string Svg(ChartPlot plot, ReportBlock block, double width, double height)
+    {
+        var svg = new StringBuilder();
+        svg.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{N(width)}\" height=\"{N(height)}\" viewBox=\"0 0 {N(width)} {N(height)}\">");
+        if (plot.Kind == "numberLine") NumberLine(svg, plot, width, height);
+        else Cartesian(svg, plot, block, width, height);
+        svg.Append("</svg>");
+        return svg.ToString();
+    }
+
+    private static void Cartesian(StringBuilder svg, ChartPlot plot, ReportBlock block, double width, double height)
+    {
+        var xLabel = block.Str("xLabel") ?? string.Empty;
+        var yLabel = block.Str("yLabel") ?? string.Empty;
+        var left = 34 + (yLabel.Length > 0 ? 12 : 0);
+        var bottom = height - 16 - (xLabel.Length > 0 ? 12 : 0);
+        const double top = 8;
+        var right = width - 10;
+        if (right - left < 20 || bottom - top < 20) return;
+
+        var bar = plot.Kind == "bar";
+        var points = plot.Series.SelectMany(s => s.Points).ToList();
+        var yValues = points.Select(p => p.Y).Concat(plot.Lines.Select(l => l.Value)).ToList();
+        if (bar) yValues.Add(0);
+        var (yLo, yHi, yStep) = NiceRange(yValues.Count > 0 ? yValues.Min() : 0, yValues.Count > 0 ? yValues.Max() : 1);
+        if (block.Num("yMin") is { } yMin) yLo = yMin;
+        if (block.Num("yMax") is { } yMax) yHi = yMax;
+        if (yHi - yLo < 1e-12) yHi = yLo + 1;
+        var yTicks = Ticks(yLo, yHi);
+        yStep = NiceRange(yLo, yHi).Step;
+        double Y(double v) => bottom - (v - yLo) / (yHi - yLo) * (bottom - top);
+
+        var bars = bar ? plot.Series.SelectMany(s => s.Points.Select((p, i) => (s, p.Y, Label: s.Points.Count == 1 ? s.Label : $"{s.Label} {i + 1}"))).ToList() : null;
+        double xLo = 0, xHi = 1, xStep = 0.2;
+        if (!bar)
+        {
+            (xLo, xHi, _) = NiceRange(points.Count > 0 ? points.Min(p => p.X) : 0, points.Count > 0 ? points.Max(p => p.X) : 1);
+            xStep = NiceRange(xLo, xHi).Step;
+        }
+        double X(double v) => left + (v - xLo) / (xHi - xLo) * (right - left);
+
+        // Grid, ticks and axes.
+        foreach (var t in yTicks)
+        {
+            Line(svg, left, Y(t), right, Y(t), Grid, 0.5);
+            Text(svg, left - 3, Y(t) + 2.5, TickText(t, yStep), "end");
+        }
+        if (!bar)
+            foreach (var t in Ticks(xLo, xHi))
+            {
+                Line(svg, X(t), top, X(t), bottom, Grid, 0.5);
+                Text(svg, X(t), bottom + 9, TickText(t, xStep));
+            }
+        Line(svg, left, bottom, right, bottom, Ink, 0.75);
+        Line(svg, left, top, left, bottom, Ink, 0.75);
+        if (xLabel.Length > 0) Text(svg, (left + right) / 2, height - 3, xLabel);
+        if (yLabel.Length > 0) Text(svg, 8, (top + bottom) / 2, yLabel, transform: $"rotate(-90 8 {N((top + bottom) / 2)})");
+
+        var clip = "plot-" + (string.IsNullOrEmpty(block.Id) ? "chart" : block.Id);
+        svg.Append($"<defs><clipPath id=\"{clip}\"><rect x=\"{N(left)}\" y=\"{N(top)}\" width=\"{N(right - left)}\" height=\"{N(bottom - top)}\"/></clipPath></defs><g clip-path=\"url(#{clip})\">");
+        if (bars is { Count: > 0 })
+        {
+            var slot = (right - left) / bars.Count;
+            var zero = Y(Math.Clamp(0, yLo, yHi));
+            for (var i = 0; i < bars.Count; i++)
+            {
+                var (s, value, _) = bars[i];
+                var x = left + slot * i + slot * 0.15;
+                var y = Math.Min(Y(value), zero);
+                svg.Append($"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(slot * 0.7)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{s.Color}\"/>");
+            }
+        }
+
+        foreach (var s in plot.Series.Where(_ => !bar))
+        {
+            if (s.Style is "line" or "dashed" && s.Points.Count > 1)
+            {
+                var path = string.Join(" ", s.Points.Select((p, i) => (i == 0 ? "M" : "L") + N(X(p.X)) + " " + N(Y(p.Y))));
+                svg.Append($"<path d=\"{path}\" fill=\"none\" stroke=\"{s.Color}\" stroke-width=\"1.5\"")
+                    .Append(s.Style == "dashed" ? " stroke-dasharray=\"4 3\"" : string.Empty).Append("/>");
+            }
+            if (s.Style is "points" or "points+fit" || s.Points.Count == 1)
+                foreach (var p in s.Points)
+                    svg.Append($"<circle cx=\"{N(X(p.X))}\" cy=\"{N(Y(p.Y))}\" r=\"2.6\" fill=\"{s.Color}\"/>");
+            if (s.Fit is { } fit)
+            {
+                var x1 = s.Points.Min(p => p.X);
+                var x2 = s.Points.Max(p => p.X);
+                Line(svg, X(x1), Y(fit.Slope * x1 + fit.Intercept), X(x2), Y(fit.Slope * x2 + fit.Intercept), s.Color, 1, dashed: true);
+            }
+        }
+
+        foreach (var l in plot.Lines)
+        {
+            var color = l.Style == "dashed" ? ReportStyle.FailColor : ReportStyle.Muted;
+            Line(svg, left, Y(l.Value), right, Y(l.Value), color, 1, l.Style == "dashed");
+            if (l.Label.Length > 0) Text(svg, right - 2, Y(l.Value) - 2, l.Label, "end", color);
+        }
+        svg.Append("</g>");
+
+        if (bars is { Count: > 0 })
+        {
+            var slot = (right - left) / bars.Count;
+            for (var i = 0; i < bars.Count; i++)
+                Text(svg, left + slot * (i + 0.5), bottom + 9, bars[i].Label);
+        }
+    }
+
+    /// <summary>A number line value: at most two decimals.</summary>
+    internal static string Short(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static void NumberLine(StringBuilder svg, ChartPlot plot, double width, double height)
+    {
+        const double left = 16;
+        var right = width - 16;
+        var axis = Math.Round(height * 0.55);
+        var values = plot.Series.SelectMany(s => s.Points.Select(p => p.Y)).Concat(plot.Lines.Select(l => l.Value)).ToList();
+        if (values.Count == 0 || right - left < 20) return;
+        var lo = values.Min();
+        var hi = values.Max();
+        var pad = hi - lo > 1e-12 ? (hi - lo) * 0.12 : Math.Max(Math.Abs(lo) * 0.1, 1);
+        lo -= pad;
+        hi += pad;
+        double X(double v) => left + (v - lo) / (hi - lo) * (right - left);
+
+        Line(svg, left, axis, right, axis, Ink, 1);
+        var row = 0;
+        foreach (var s in plot.Series)
+            foreach (var p in s.Points)
+            {
+                var x = X(p.Y);
+                var labelY = axis - 12 - (row++ % 2) * 11;
+                Line(svg, x, axis, x, labelY + 2, s.Color, 0.75);
+                svg.Append($"<circle cx=\"{N(x)}\" cy=\"{N(axis)}\" r=\"3.2\" fill=\"{s.Color}\"/>");
+                Text(svg, x, labelY, s.Label.Length > 0 ? $"{s.Label} {Short(p.Y)}" : Short(p.Y));
+            }
+
+        var tick = 0;
+        foreach (var l in plot.Lines)
+        {
+            var x = X(l.Value);
+            var color = l.Style == "dashed" ? ReportStyle.FailColor : ReportStyle.Muted;
+            Line(svg, x, axis - 4, x, axis + 8, color, 1, l.Style == "dashed");
+            var y = axis + 17 + (tick++ % 2) * 10;
+            Text(svg, x, y, l.Label.Length > 0 ? $"{l.Label} {Short(l.Value)}" : Short(l.Value), color: color);
+        }
+    }
+}

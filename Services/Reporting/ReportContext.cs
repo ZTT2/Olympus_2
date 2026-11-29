@@ -4,6 +4,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services.Imaging;
 
 namespace Olympus_2.Services.Reporting;
@@ -70,6 +71,25 @@ public sealed record ReportContext
     /// <summary>The pages the readings block prints under the test; empty when there are none.</summary>
     public IReadOnlyList<ReportPageTable> PagesFor(string blockId, string testId) =>
         Pages.TryGetValue(blockId, out var byTest) && byTest.TryGetValue(testId, out var list) ? list : Array.Empty<ReportPageTable>();
+
+    /// <summary>
+    /// The unit's attribute values as suite formulas read them through <c>{unit.key}</c> (yes/no fields are true/false), for a
+    /// block's <c>when</c> and the data chart. Built once by the report context builder; empty when unknown.
+    /// </summary>
+    public IReadOnlyDictionary<string, UnitAttributeValue> UnitAttributes { get; init; } =
+        new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The session's input page values (stored entries plus calculated cells) by page id, for the page table and data chart
+    /// blocks; null until the renderer prepares them (<see cref="ReportPageData.Prepare"/>), and for a session without a suite.
+    /// </summary>
+    public IReadOnlyDictionary<string, PageSlots>? Slots { get; init; }
+
+    /// <summary>
+    /// The QuestPDF section the page number tokens count within, when a cover page makes the body's numbering start at 1;
+    /// null to count every page of the document. Set only by the renderer.
+    /// </summary>
+    public string? PageSection { get; init; }
 
     /// <summary>The key images to show.</summary>
     public IReadOnlyList<ReportImage> KeyImages { get; init; } = Array.Empty<ReportImage>();

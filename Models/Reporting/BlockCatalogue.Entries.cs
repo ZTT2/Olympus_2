@@ -156,5 +156,42 @@ public static partial class BlockCatalogue
         ]));
 
         entries.Add(new BlockDescription("pageBreak", "Page Break", "scissors", BlockPlacement.Body, []));
+
+        entries.Add(new BlockDescription("pageData", "Page Data Table", "table-2", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.TokenText, Str("")),
+            Prop("page", "Input page", PropertyKind.Text, Str("")),
+            Prop("table", "Table", PropertyKind.Text, Str("")),
+            Prop("columns", "Columns", PropertyKind.TextList, Empty()),
+            Prop("group", "Column groups", PropertyKind.TextList, Empty()),
+            Prop("skipUnusedRows", "Skip unused rows", PropertyKind.Boolean, Bool(true)),
+            Prop("decimals", "Decimals", PropertyKind.Integer, null, min: 0, max: 6),
+        ]));
+
+        entries.Add(new BlockDescription("dataChart", "Data Chart", "chart-scatter", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.TokenText, Str("")),
+            Prop("kind", "Kind", PropertyKind.Choice, Str("scatter"), choices: ["scatter", "line", "bar", "numberLine"]),
+            Prop("height", "Height", PropertyKind.Number, Num(160), min: 40, max: 600),
+            Prop("xLabel", "X axis label", PropertyKind.Text, Str("")),
+            Prop("yLabel", "Y axis label", PropertyKind.Text, Str("")),
+            Prop("yMin", "Y minimum", PropertyKind.Number, null),
+            Prop("yMax", "Y maximum", PropertyKind.Number, null),
+            Prop("series", "Series", PropertyKind.TextList, Empty()),
+            Prop("lines", "Reference lines", PropertyKind.TextList, Empty()),
+        ]));
+
+        entries.Add(new BlockDescription("coverPage", "Cover Page", "book-open", BlockPlacement.Body,
+        [
+            Prop("title", "Title", PropertyKind.TokenText, Str("")),
+            Prop("subtitle", "Subtitle", PropertyKind.TokenText, Str("")),
+            Prop("lines", "Lines above the title", PropertyKind.TokenTextList, Empty()),
+            Prop("performedBy", "Performed by", PropertyKind.TokenTextList, Empty()),
+            Prop("date", "Date", PropertyKind.TokenText, Str("")),
+            Prop("bandColor", "Band colour", PropertyKind.Text, Str("")),
+            Prop("image", "Band picture", PropertyKind.ImagePath, null),
+            Prop("logo", "Logo", PropertyKind.ImagePath, null),
+            Prop("footer", "Footer", PropertyKind.TokenText, Str("")),
+        ]));
     }
 }

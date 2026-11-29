@@ -32,7 +32,12 @@ public static class ReportRenderer
     // Which part of the page the blocks being composed belong to (a probe of a body block adds the real header and footer).
     [ThreadStatic] private static PageRegion _region;
 
-    private enum PageRegion { Body, Header, Footer }
+    private enum PageRegion { Body, Header, Footer, Cover }
+
+    // How many cover pages the document being built has so far: each gives its body a numbering section of its own.
+    [ThreadStatic] private static int _covers;
+
+    private const string CoverType = "coverPage";
 
     // Header and footer blocks that failed their own probe: the real page boxes them, so a body probe leaves them out.
     [ThreadStatic] private static HashSet<ReportBlock>? _failedChrome;
@@ -57,14 +62,14 @@ public static class ReportRenderer
             Creator = first.Letterhead.CreatorName,
             Producer = "Olympus (QuestPDF)"
         };
-        return RenderDocument(reports.Select(r => (r.Layout, r.Context with { Layout = r.Layout, Options = options })).ToList(),
+        return RenderDocument(reports.Select(r => (r.Layout, ReportPageData.Prepare(r.Context with { Layout = r.Layout, Options = options }, r.Layout))).ToList(),
             metadata, Registry);
     }
 
     internal static byte[] Render(ReportLayout layout, ReportContext context, RenderOptions options,
         IReadOnlyDictionary<string, IBlockRenderer> renderers)
     {
-        var ctx = context with { Layout = layout, Options = options };
+        var ctx = ReportPageData.Prepare(context with { Layout = layout, Options = options }, layout);
         var metadata = new DocumentMetadata
         {
             Title = $"{ctx.Session.TestType} – {ExportService.UnitLabel(ctx.Unit)}",
@@ -166,6 +171,7 @@ public static class ReportRenderer
     private static byte[] Build(IReadOnlyList<(ReportLayout Layout, ReportContext Context)> pages, DocumentMetadata metadata)
     {
         using var ms = new MemoryStream();
+        _covers = 0;
         Document.Create(doc =>
             {
                 foreach (var (layout, context) in pages) ComposePage(doc, layout, context);
@@ -177,6 +183,15 @@ public static class ReportRenderer
 
     private static void ComposePage(IDocumentContainer doc, ReportLayout layout, ReportContext context)
     {
+        // A cover page block first in the body gets a page of its own, without header and footer; the body's page
+        // numbers then count from the page after it.
+        if (CoverOf(layout, context) is { } cover)
+        {
+            ComposeCover(doc, layout, cover, context);
+            context = context with { PageSection = "olympus-body-" + (++_covers).ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        }
+
+        var section = context.PageSection;
         doc.Page(page =>
         {
             ConfigurePage(page, layout.Page, _fallback);
@@ -187,7 +202,8 @@ public static class ReportRenderer
                 page.Footer().Column(col => InRegion(PageRegion.Footer, () => DrawBlocks(col, layout.Footer, context)));
             }
 
-            page.Content().PaddingVertical(10).Column(col =>
+            var content = section is null ? page.Content() : page.Content().Section(section);
+            content.PaddingVertical(10).Column(col =>
             {
                 col.Spacing(14);
                 if (_fallback && _notice is { } notice)
@@ -196,6 +212,33 @@ public static class ReportRenderer
                     col.Item().Border(0.75f).BorderColor(Colors.Grey.Medium).Padding(6).Text(FormulaRuleSets.NewerReportText);
                 InRegion(PageRegion.Body, () => DrawBlocks(col, layout.Body, context));
             });
+        });
+    }
+
+    /// <summary>The cover page block of the layout: the first body block when it is one and applies to this report; otherwise null.</summary>
+    private static ReportBlock? CoverOf(ReportLayout layout, ReportContext context) =>
+        layout.Body.Count > 0 && string.Equals(layout.Body[0].Type, CoverType, StringComparison.Ordinal) && !LeftOut(layout.Body[0], context)
+            ? layout.Body[0]
+            : null;
+
+    /// <summary>Draws the cover page block on a page of its own: no margins, no header, no footer.</summary>
+    private static void ComposeCover(IDocumentContainer doc, ReportLayout layout, ReportBlock cover, ReportContext context)
+    {
+        doc.Page(page =>
+        {
+            ConfigurePage(page, layout.Page, _fallback);
+            page.Margin(0);
+            page.Content().Element(c => InRegion(PageRegion.Cover, () =>
+            {
+                if (context.Options.Anchors && AnchorFor(cover) is { } marker)
+                    c.Layers(layers =>
+                    {
+                        layers.PrimaryLayer().Element(inner => DrawBlock(inner, cover, context));
+                        layers.Layer().Text(marker).FontSize(1).FontColor(Colors.White);
+                    });
+                else
+                    DrawBlock(c, cover, context);
+            }));
         });
     }
 
@@ -237,24 +280,52 @@ public static class ReportRenderer
     /// <summary>Walks a list of blocks into a column: leaves out the blocks that don't apply, draws the rest.</summary>
     private static void DrawBlocks(ColumnDescriptor col, IReadOnlyList<ReportBlock> blocks, ReportContext context)
     {
-        foreach (var block in blocks)
+        // A cover page is drawn on its own page before the body (ComposeCover), never in the flow.
+        var kept = blocks.Where(b => !string.Equals(b.Type, CoverType, StringComparison.Ordinal) && !LeftOut(b, context)
+                                     && !(_inProbeChrome && _failedChrome?.Contains(b) == true)).ToList();
+        for (var i = 0; i < kept.Count; i++)
         {
-            if (LeftOut(block, context)) continue;
-            if (_inProbeChrome && _failedChrome?.Contains(block) == true) continue;
-            var current = block;
-            if (context.Options.Anchors && _region == PageRegion.Body && AnchorFor(current) is { } marker)
+            var current = kept[i];
+            if (_region == PageRegion.Body && current.Type == "heading" && i + 1 < kept.Count)
             {
-                // The block's normal drawing is the primary layer (it alone decides the size); the marker is one extra 1 pt white layer.
-                col.Item().Layers(layers =>
+                // A heading keeps with the block after it: the pair moves to the next page unless the heading and the start
+                // of that block (a whole data chart) fit here.
+                var next = kept[++i];
+                col.Item().EnsureSpace((float)KeepTogetherHeight(next, context)).Column(pair =>
                 {
-                    layers.PrimaryLayer().Element(c => DrawBlock(c, current, context));
-                    layers.Layer().Text(marker).FontSize(1).FontColor(Colors.White);
+                    pair.Spacing(14);
+                    pair.Item().Element(c => DrawMarked(c, current, context));
+                    pair.Item().Element(c => DrawMarked(c, next, context));
                 });
                 continue;
             }
 
-            col.Item().Element(c => DrawBlock(c, current, context));
+            col.Item().Element(c => DrawMarked(c, current, context));
         }
+    }
+
+    /// <summary>The room a heading and the start of the block after it need on a page: about one row, or a whole data chart.</summary>
+    private static double KeepTogetherHeight(ReportBlock next, ReportContext context)
+    {
+        var wanted = 30 + (next.Type == "dataChart" ? Math.Clamp(next.Num("height") ?? 160, 40, 600) + 50 : 70);
+        return Math.Min(wanted, ReportStyle.ContentSize(context.Layout.Page).Height * 0.6);
+    }
+
+    /// <summary>Draws one block, with its page-break marker layer when the render asks for anchors.</summary>
+    private static void DrawMarked(IContainer container, ReportBlock block, ReportContext context)
+    {
+        if (context.Options.Anchors && _region == PageRegion.Body && AnchorFor(block) is { } marker)
+        {
+            // The block's normal drawing is the primary layer (it alone decides the size); the marker is one extra 1 pt white layer.
+            container.Layers(layers =>
+            {
+                layers.PrimaryLayer().Element(c => DrawBlock(c, block, context));
+                layers.Layer().Text(marker).FontSize(1).FontColor(Colors.White);
+            });
+            return;
+        }
+
+        DrawBlock(container, block, context);
     }
 
     /// <summary>
@@ -318,6 +389,8 @@ public static class ReportRenderer
         scope.Session["isRetest"] = FormulaValue.Of(session.RetestOfSessionId is not null);
         scope.Session["isSigned"] = FormulaValue.Of(session.IsSigned);
         scope.Session["hasNotes"] = FormulaValue.Of(!string.IsNullOrWhiteSpace(session.Notes));
+        scope.AddUnitValues(ReportPageData.UnitValues(context));
+        scope.TestPerformed = ReportPageData.Performed(session);
         return scope;
     }
 
@@ -354,6 +427,8 @@ public static class ReportRenderer
     private static Exception? Probe(IBlockRenderer? renderer, ReportBlock block, ReportContext context)
     {
         if (renderer is null) return new InvalidOperationException($"Unknown block type \"{block.Type}\".");
+        // The throwaway document has no numbering section: its page tokens count every page.
+        context = context with { PageSection = null };
         var region = _region;
         var fallback = _fallback;
         var layout = context.Layout;
@@ -363,6 +438,7 @@ public static class ReportRenderer
             Document.Create(doc => doc.Page(page =>
                 {
                     ConfigurePage(page, layout.Page, fallback);
+                    if (region == PageRegion.Cover) page.Margin(0);
                     if (region != PageRegion.Body)
                     {
                         page.Content().Element(c => renderer.Compose(c, block, context));

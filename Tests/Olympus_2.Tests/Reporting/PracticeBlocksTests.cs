@@ -1,0 +1,320 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services;
+using Olympus_2.Services.Reporting;
+using Olympus_2.Services.Reporting.Blocks;
+using Xunit;
+using TestResult = Olympus_2.Models.Testing.TestResult;
+
+namespace Olympus_2.Tests.Reporting;
+
+/// <summary>
+/// The blocks that reproduce a practice's printed reports: a <c>when</c> over unit attributes and test applicability, the page table,
+/// the data chart and the cover page. DB-free.
+/// </summary>
+public sealed class PracticeBlocksTests
+{
+    // ------------------------------------------------------------------ fixture
+
+    private static SuitePage LightPage() => new()
+    {
+        Id = "light", Name = "Light field",
+        Tables =
+        {
+            new PageTable
+            {
+                Id = "t", Label = "Brightness", RowLabel = "Row",
+                Rows = new PageRows { Mode = PageRows.Fixed, Labels = new() { "A", "B", "C", "D" } },
+                Columns =
+                {
+                    new PageColumn { Id = "lux", Label = "Lux", Unit = "lx", Kind = PageColumn.Reading },
+                    new PageColumn { Id = "calc", Label = "Calc", Kind = PageColumn.Calculated, Formula = "{lux} * 0.3315 - 14.423", Decimals = 1 },
+                    new PageColumn { Id = "note", Label = "Note", Kind = PageColumn.Text }
+                }
+            }
+        }
+    };
+
+    private static string Key(int row, string column) => PageKeys.TableCell("light", "t", column, row);
+
+    /// <summary>The sample context with a suite that has the light page, rows A, C and D used (B empty), and hvl Not performed.</summary>
+    private static ReportContext Context()
+    {
+        var sample = ReportTestContext.Sample();
+        var hvl = sample.Session.Results.Single(r => r.TestId == "hvl");
+        hvl.Status = TestStatus.NotPerformed;
+        var page = new TestResult { TestId = "light", TestName = "Light", Status = TestStatus.Recorded };
+        page.Inputs[Key(1, "lux")] = "100";
+        page.Inputs[Key(3, "lux")] = "250";
+        page.Inputs[Key(4, "lux")] = "400";
+        page.Inputs[Key(4, "note")] = "bright";
+        sample.Session.Results.Add(page);
+        var suite = new ResolvedSuite
+        {
+            Tests = new List<ResolvedTest> { new(new SuiteTest { Id = "light", Name = "Light", Section = "Light", Formula = "mean({data.light.t.lux})" }, "base") },
+            Pages = new[] { LightPage() }
+        };
+        return sample with { Suite = suite };
+    }
+
+    private static List<string> Pages(ReportContext context, params ReportBlock[] body) => Pages(context, new ReportLayout { Body = body.ToList() });
+
+    private static List<string> Pages(ReportContext context, ReportLayout layout) =>
+        PdfText.PageTexts(ReportRenderer.Render(layout, context, new RenderOptions())).ToList();
+
+    private static string Flat(IEnumerable<string> pages) => Regex.Replace(string.Join(" ", pages), @"\s+", "");
+
+    private static ReportBlock Text(string text, string? when = null, string id = "b1")
+    {
+        var block = ReportTestContext.Block("text", "{\"text\":\"" + text + "\"}", id);
+        block.When = when;
+        return block;
+    }
+
+    // ------------------------------------------------------------------ when
+
+    [Fact]
+    public void A_false_unit_attribute_hides_the_block_and_a_true_one_shows_it()
+    {
+        var context = Context() with
+        {
+            UnitAttributes = new Dictionary<string, UnitAttributeValue> { ["aecWall"] = new("AEC wall", FormulaValue.Of(false)), ["aecTable"] = new("AEC table", FormulaValue.Of(true)) }
+        };
+        var flat = Flat(Pages(context, Text("WALLSECTION", "{unit.aecWall}"), Text("TABLESECTION", "{unit.aecTable}", "b2")));
+        Assert.DoesNotContain("WALLSECTION", flat);
+        Assert.Contains("TABLESECTION", flat);
+    }
+
+    [Fact]
+    public void Test_performed_is_false_for_a_not_performed_test_and_an_unknown_one_and_a_broken_when_keeps_the_block()
+    {
+        var flat = Flat(Pages(Context(),
+            Text("HVLSECTION", "{test.hvl.performed}"),
+            Text("KVPSECTION", "{test.kvp.performed}", "b2"),
+            Text("NOSUCHSECTION", "{test.nosuch.performed}", "b3"),
+            Text("BROKENSECTION", "{test.kvp.performed} and", "b4"),
+            Text("NOTSECTION", "not {test.hvl.performed}", "b5")));
+        Assert.DoesNotContain("HVLSECTION", flat);
+        Assert.Contains("KVPSECTION", flat);
+        Assert.DoesNotContain("NOSUCHSECTION", flat);
+        Assert.Contains("BROKENSECTION", flat);
+        Assert.Contains("NOTSECTION", flat);
+    }
+
+    [Fact]
+    public void The_validator_accepts_unit_and_performed_in_a_block_when_and_still_reports_other_families()
+    {
+        Assert.True(FormulaValidator.ValidateBlockWhen("{unit.aecWall}").Ok);
+        Assert.True(FormulaValidator.ValidateBlockWhen("{test.wallAecBalance.performed} and {session.failCount} = 0").Ok);
+        Assert.False(FormulaValidator.ValidateBlockWhen("{test.kvp.result} > 0").Ok);
+        Assert.False(FormulaValidator.ValidateBlockWhen("{foo.bar} > 0").Ok);
+        Assert.False(FormulaValidator.ValidateBlockWhen("{test.kvp.performed} + 1").Ok);
+
+        var block = Text("x", "{unit.aecWall} or {test.x.performed}");
+        Assert.DoesNotContain(TemplateValidator.Validate(new ReportLayout { Body = { block } }, "X-Ray (Fixed)", null), p => p.Code == "R605");
+        block.When = "{nonsense.x} > 1";
+        Assert.Contains(TemplateValidator.Validate(new ReportLayout { Body = { block } }, "X-Ray (Fixed)", null), p => p.Code == "R605");
+    }
+
+    [Fact]
+    public void Performed_outside_a_report_stays_an_error()
+    {
+        var scope = new FormulaScope();
+        Assert.False(FormulaEvaluator.EvaluateBlockWhen("{test.kvp.performed}", scope).Ok);
+    }
+
+    // ------------------------------------------------------------------ page table
+
+    private static ReportBlock PageDataBlockOf(string extra = "") => ReportTestContext.Block("pageData",
+        "{\"title\":\"Light check\",\"page\":\"light\",\"table\":\"t\",\"columns\":[\"#row | Position\",\"lux | Brightness | Lux\",\"calc\",\"note\"]" + extra + "}");
+
+    [Fact]
+    public void A_page_table_prints_its_headers_suffixes_row_labels_and_calculated_cells_and_skips_unused_rows()
+    {
+        var flat = Flat(Pages(Context(), PageDataBlockOf(",\"group\":[\"Readings | 2\"]")));
+        Assert.Contains("LIGHTCHECK", flat);
+        Assert.Contains("Readings", flat);
+        Assert.Contains("Position", flat);
+        Assert.Contains("Brightness", flat);
+        Assert.Contains("100Lux", flat);
+        Assert.Contains("400Lux", flat);
+        Assert.Contains("118.2", flat);   // 400 * 0.3315 - 14.423 at one decimal
+        Assert.Contains("bright", flat);
+
+        var table = PageDataBlock.Build(PageDataBlockOf(), ReportPageData.Prepare(Context(), new ReportLayout { Body = { PageDataBlockOf() } }))!;
+        Assert.Equal(new[] { "Position", "Brightness", "Calc", "Note" }, table.Headers);
+        Assert.Equal(new[] { "A", "C", "D" }, table.Rows.Select(r => r[0]));
+    }
+
+    [Fact]
+    public void Unused_rows_print_when_asked_and_decimals_round_every_number()
+    {
+        var block = PageDataBlockOf(",\"skipUnusedRows\":false,\"decimals\":2");
+        var table = PageDataBlock.Build(block, ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } }))!;
+        Assert.Equal(new[] { "A", "B", "C", "D" }, table.Rows.Select(r => r[0]));
+        Assert.Equal("100.00 Lux", table.Rows[0][1]);
+        Assert.Equal("", table.Rows[1][1]);
+        Assert.Equal("118.18", table.Rows[3][2]);
+    }
+
+    [Fact]
+    public void A_missing_page_or_table_prints_nothing()
+    {
+        var missing = ReportTestContext.Block("pageData", "{\"title\":\"Ghost table\",\"page\":\"light\",\"table\":\"nope\",\"columns\":[\"lux\"]}");
+        var flat = Flat(Pages(Context(), missing, Text("AFTER", id: "b2")));
+        Assert.DoesNotContain("GHOSTTABLE", flat);
+        Assert.Contains("AFTER", flat);
+        Assert.DoesNotContain("GHOST", Flat(Pages(ReportTestContext.Sample(), missing, Text("AFTER", id: "b2"))));
+    }
+
+    // ------------------------------------------------------------------ data chart
+
+    private static ReportBlock Chart(string kind, params string[] series) => ReportTestContext.Block("dataChart",
+        "{\"title\":\"Linearity\",\"kind\":\"" + kind + "\",\"xLabel\":\"Lux\",\"yLabel\":\"Calc\",\"series\":["
+        + string.Join(",", series.Select(s => "\"" + s + "\"")) + "],\"lines\":[\"Limit | 100 | dashed\",\"Broken | {data.light.nope}\"]}");
+
+    [Theory]
+    [InlineData("scatter", "Readings | {data.light.t.lux} | {data.light.t.calc} | points")]
+    [InlineData("line", "Readings | {data.light.t.lux} | {data.light.t.calc} | line")]
+    [InlineData("bar", "Readings | | {data.light.t.lux}")]
+    [InlineData("numberLine", "Mean | mean({data.light.t.calc})")]
+    public void Each_chart_kind_renders(string kind, string series)
+    {
+        var flat = Flat(Pages(Context(), Chart(kind, series, "Other | 1 | {test.kvp.result}")));
+        Assert.Contains("LINEARITY", flat);
+    }
+
+    [Fact]
+    public void A_failing_series_or_line_is_left_out_and_the_rest_is_drawn()
+    {
+        var block = Chart("scatter", "Good | {data.light.t.lux} | {data.light.t.calc}", "Bad | {data.light.t.nope} | 1", "Worse | 1 | {test.hvl.result}", "Ugly | 1 | 1 +");
+        var context = ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } });
+        var plot = DataChartBlock.Plot(block, context);
+        Assert.Equal(new[] { "Good" }, plot.Series.Select(s => s.Label));
+        Assert.Equal(3, plot.Series[0].Points.Count);
+        Assert.Equal(new[] { "Limit" }, plot.Lines.Select(l => l.Label));
+        Assert.Contains("LINEARITY", Flat(Pages(Context(), block)));
+    }
+
+    [Fact]
+    public void A_points_and_fit_series_prints_the_trendline_label()
+    {
+        var block = Chart("scatter", "Readings | {data.light.t.lux} | {data.light.t.calc} | points+fit");
+        var flat = Flat(Pages(Context(), block));
+        Assert.Contains("y=0.3315x-14.4230", flat);
+        Assert.Equal("y = 2.0000x + 0.5000", DataChartBlock.FitLabel(DataChartBlock.LeastSquares(new[] { (0.0, 0.5), (1.0, 2.5), (2.0, 4.5) })!.Value));
+        Assert.Null(DataChartBlock.LeastSquares(new[] { (1.0, 1.0), (1.0, 2.0) }));
+    }
+
+    [Fact]
+    public void Chart_ticks_are_distinct_round_values_and_number_line_labels_have_at_most_two_decimals()
+    {
+        var ticks = DataChartBlock.Ticks(10.5, 13.5);
+        Assert.Equal(new[] { 11.0, 12.0, 13.0 }, ticks);
+        var fine = DataChartBlock.Ticks(10.7, 11.3);
+        Assert.Equal(fine.Count, fine.Distinct().Count());
+        Assert.Equal(fine.Count, fine.Select(t => t.ToString("F" + DataChartBlock.TickDecimals(DataChartBlock.NiceRange(10.7, 11.3).Step))).Distinct().Count());
+        Assert.Equal("24.49", DataChartBlock.Short(24.4867));
+        Assert.Equal("25", DataChartBlock.Short(25.0));
+    }
+
+    [Fact]
+    public void The_validator_checks_series_and_line_formats_and_formulas()
+    {
+        var block = ReportTestContext.Block("dataChart",
+            "{\"kind\":\"scatter\",\"series\":[\"ok | 1 | 2 | points+fit\",\"too few | 1\",\"bad style | 1 | 2 | wiggly\",\"bad formula | 1 | (2\"],\"lines\":[\"Min | 0.9 * 3\",\"no formula\"]}");
+        var problems = TemplateValidator.Validate(new ReportLayout { Body = { block } }, "X-Ray (Fixed)", null).Where(p => p.Code == "R607").ToList();
+        Assert.Equal(4, problems.Count);
+        Assert.Contains(problems, p => p.Message.Contains("too few"));
+        Assert.Contains(problems, p => p.Message.Contains("wiggly"));
+        Assert.Contains(problems, p => p.Message.Contains("(2"));
+        Assert.Contains(problems, p => p.Message.Contains("no formula"));
+
+        var numberLine = ReportTestContext.Block("dataChart", "{\"kind\":\"numberLine\",\"series\":[\"Mean | 3\"],\"lines\":[\"Min | 0.9 * 3\"]}");
+        Assert.DoesNotContain(TemplateValidator.Validate(new ReportLayout { Body = { numberLine } }, "X-Ray (Fixed)", null), p => p.Code == "R607");
+    }
+
+    // ------------------------------------------------------------------ cover page
+
+    private static ReportLayout CoverLayout()
+    {
+        var layout = new ReportLayout();
+        layout.Header.Add(ReportTestContext.Block("text", "{\"text\":\"HEADERTEXT\"}", "b1"));
+        layout.Footer.Add(ReportTestContext.Block("text", "{\"text\":\"Page {page.number} of {page.count}\"}", "b2"));
+        layout.Body.Add(ReportTestContext.Block("coverPage",
+            "{\"title\":\"X-Ray Physics\\nEvaluation\",\"subtitle\":\"Annual\",\"lines\":[\"{site.name}\"],\"performedBy\":[\"Performed by {session.physicist}\"],\"date\":\"COVERDATE\",\"footer\":\"COVERFOOTER\"}", "b3"));
+        layout.Body.Add(ReportTestContext.Block("text", "{\"text\":\"BODYTEXT\"}", "b4"));
+        return layout;
+    }
+
+    [Fact]
+    public void A_cover_page_is_page_one_without_header_or_footer_and_the_body_counts_from_one_after_it()
+    {
+        var pages = Pages(ReportTestContext.Sample(), CoverLayout());
+        Assert.Equal(2, pages.Count);
+        var cover = Flat(new[] { pages[0] });
+        Assert.Contains("X-RayPhysics", cover);
+        Assert.Contains("RiversideImaging", cover);
+        Assert.Contains("PerformedbyPatPhysicist", cover);
+        Assert.Contains("COVERFOOTER", cover);
+        Assert.DoesNotContain("HEADERTEXT", cover);
+        Assert.DoesNotContain("Page1", cover);
+        Assert.DoesNotContain("BODYTEXT", cover);
+
+        var body = Flat(new[] { pages[1] });
+        Assert.Contains("HEADERTEXT", body);
+        Assert.Contains("BODYTEXT", body);
+        Assert.Contains("Page1of1", body);
+    }
+
+    [Fact]
+    public void A_cover_page_whose_when_is_false_is_left_out()
+    {
+        var layout = CoverLayout();
+        layout.Body[0].When = "{session.failCount} > 99";
+        var pages = Pages(ReportTestContext.Sample(), layout);
+        Assert.Single(pages);
+        Assert.Contains("Page1of1", Flat(pages));
+    }
+
+    [Fact]
+    public void The_validator_reports_a_cover_page_that_is_not_first_and_a_bad_band_colour()
+    {
+        Assert.DoesNotContain(TemplateValidator.Validate(CoverLayout(), "X-Ray (Fixed)", null), p => p.Code == "R604");
+
+        var layout = CoverLayout();
+        (layout.Body[0], layout.Body[1]) = (layout.Body[1], layout.Body[0]);
+        layout.Body[1].Props["bandColor"] = "blue";
+        var problems = TemplateValidator.Validate(layout, "X-Ray (Fixed)", null);
+        Assert.Contains(problems, p => p.Code == "R604" && p.BlockId == "b3" && p.Severity == ProblemSeverity.Error);
+        Assert.Contains(problems, p => p.Code == "R607" && p.Message.Contains("bandColor"));
+    }
+
+    // ------------------------------------------------------------------ catalogue and summaries
+
+    [Fact]
+    public void The_new_blocks_are_in_the_catalogue_with_summaries()
+    {
+        Assert.Equal(BlockPlacement.Body, BlockCatalogue.Find("coverPage")!.Placement);
+        Assert.Equal("Page Data Table · light.t, 4 columns", BlockSummaries.Summarize(PageDataBlockOf(), null));
+        Assert.Equal("Data Chart · scatter chart, 1 series", BlockSummaries.Summarize(Chart("scatter", "a | 1 | 2"), null));
+        Assert.Equal("Cover Page · X-Ray Physics Evaluation", BlockSummaries.Summarize(CoverLayout().Body[0], null));
+        Assert.Equal("Page Data Table · no table chosen", BlockSummaries.Summarize(ReportTestContext.Block("pageData"), null));
+    }
+
+    [Fact]
+    public void The_page_table_validator_warns_about_ids_the_suite_lacks()
+    {
+        var suite = Context().Suite;
+        var block = ReportTestContext.Block("pageData", "{\"page\":\"light\",\"table\":\"t\",\"columns\":[\"#row\",\"lux\",\"ghost\"],\"group\":[\"bad\"]}");
+        var problems = TemplateValidator.Validate(new ReportLayout { Body = { block } }, "X-Ray (Fixed)", suite);
+        Assert.Contains(problems, p => p.Code == "R603" && p.Message.Contains("ghost") && p.Severity == ProblemSeverity.Warning);
+        Assert.DoesNotContain(problems, p => p.Code == "R603" && p.Message.Contains("'light.t.lux'"));
+        Assert.Contains(problems, p => p.Code == "R607" && p.Message.Contains("group"));
+    }
+}

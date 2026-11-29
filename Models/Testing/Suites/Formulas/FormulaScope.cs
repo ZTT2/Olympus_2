@@ -164,6 +164,12 @@ public sealed class FormulaScope
     /// <summary>The test session values a report block's <c>when</c> reads (<c>{session.overall}</c>…), by the name after <c>session.</c>.</summary>
     public Dictionary<string, FormulaValue> Session { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// <c>{test.id.performed}</c> in a report block's <c>when</c>: whether each test of the session was performed, by test id.
+    /// Null outside a report, where <c>.performed</c> stays an error; a test id it lacks reads as false.
+    /// </summary>
+    public IReadOnlyDictionary<string, bool>? TestPerformed { get; set; }
+
     /// <summary><c>{result}</c>: this test's result as compared (rounded to its decimals); null outside limits.</summary>
     public double? Result { get; set; }
 

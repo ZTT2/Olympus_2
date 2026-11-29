@@ -30,14 +30,21 @@ public static class SimpleBlocks
 
     /// <summary>
     /// Writes expanded token text into a text descriptor: each plain run through <paramref name="span"/>,
-    /// each page token as the live page number or page count.
+    /// each page token as the live page number or page count. With a <paramref name="section"/> (a report with a cover page)
+    /// the number and count are those within the section, so the page after the cover is page 1.
     /// </summary>
-    internal static void Write(TextDescriptor text, string expanded, Action<TextDescriptor, string> span)
+    internal static void Write(TextDescriptor text, string expanded, Action<TextDescriptor, string> span, string? section = null)
     {
         foreach (var segment in ReportTokens.Segments(expanded))
         {
             switch (segment.Kind)
             {
+                case TextSegmentKind.PageNumber when section is not null:
+                    text.PageNumberWithinSection(section);
+                    break;
+                case TextSegmentKind.PageCount when section is not null:
+                    text.TotalPagesWithinSection(section);
+                    break;
                 case TextSegmentKind.PageNumber:
                     text.CurrentPageNumber();
                     break;
@@ -66,7 +73,7 @@ internal sealed class TextBlock : IBlockRenderer
         SimpleBlocks.Aligned(container, block.Str("align")).Text(t =>
         {
             t.DefaultTextStyle(s => StyleOf(s, block, style));
-            SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value));
+            SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value), context.PageSection);
         });
     }
 
@@ -113,7 +120,7 @@ internal sealed class HeadingBlock : IBlockRenderer
             {
                 t.DefaultTextStyle(s => s.FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
                 SimpleBlocks.Write(t, expanded, (target, value) =>
-                    target.Span(value).FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
+                    target.Span(value).FontSize(size).SemiBold().FontColor(ReportStyle.Ink), context.PageSection);
             });
 
             if (level is 1 or 2)

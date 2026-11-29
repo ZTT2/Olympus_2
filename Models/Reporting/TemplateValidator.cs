@@ -92,7 +92,57 @@ public static class TemplateValidator
 
         public void Walk(IEnumerable<ReportBlock> blocks, Region region, int columnDepth)
         {
-            foreach (var block in blocks) CheckBlock(block, region, columnDepth);
+            var index = 0;
+            foreach (var block in blocks)
+            {
+                if (region == Region.Body && columnDepth == 0 && index > 0 && block.Type == "coverPage")
+                    Error("R604", block.Id, $"Block {block.Id}: a cover page must be the first block of the body");
+                CheckBlock(block, region, columnDepth);
+                index++;
+            }
+        }
+
+        private void Warning(string code, string? blockId, string message) =>
+            Problems.Add(new TemplateProblem(code, ProblemSeverity.Warning, blockId, message));
+
+        /// <summary>The line formats of the page table and data chart blocks, the page table's ids against the suite, the cover's colour.</summary>
+        private void CheckDataBlock(ReportBlock block)
+        {
+            var id = block.Id;
+            switch (block.Type)
+            {
+                case "pageData":
+                    var pageId = block.Str("page") ?? string.Empty;
+                    var tableId = block.Str("table") ?? string.Empty;
+                    foreach (var line in block.Strings("group"))
+                        if (!string.IsNullOrWhiteSpace(line) && ReportDataLines.Group(line) is null)
+                            Error("R607", id, $"pageData.group: '{line.Trim()}' must be written Header | number of columns");
+                    if (pageId.Length == 0 || tableId.Length == 0)
+                    {
+                        Warning("R603", id, $"Block {id} names no input page table; it prints nothing");
+                        break;
+                    }
+                    if (_suite is null) break;
+                    var page = _suite.Pages.FirstOrDefault(p => p.Id == pageId);
+                    var table = page?.Tables.FirstOrDefault(t => t.Id == tableId);
+                    if (page is null) { SuiteReference(id, $"input page '{pageId}'"); break; }
+                    if (table is null) { SuiteReference(id, $"table '{pageId}.{tableId}'"); break; }
+                    foreach (var column in block.Strings("columns").Select(ReportDataLines.Column).OfType<PageDataColumnLine>())
+                        if (!column.IsRowLabel && table.Columns.All(c => c.Id != column.Id))
+                            SuiteReference(id, $"column '{pageId}.{tableId}.{column.Id}'");
+                    break;
+                case "dataChart":
+                    var kind = block.Str("kind") ?? "scatter";
+                    foreach (var line in block.Strings("series"))
+                        if (ReportDataLines.SeriesProblem(line, kind) is { } seriesProblem) Error("R607", id, $"dataChart.series: {seriesProblem}");
+                    foreach (var line in block.Strings("lines"))
+                        if (ReportDataLines.ReferenceProblem(line) is { } lineProblem) Error("R607", id, $"dataChart.lines: {lineProblem}");
+                    break;
+                case "coverPage":
+                    if (block.Str("bandColor") is { Length: > 0 } band && !AccentPattern.IsMatch(band))
+                        Error("R607", id, $"coverPage.bandColor: '{band}' is not a colour");
+                    break;
+            }
         }
 
         private void CheckBlock(ReportBlock block, Region region, int columnDepth)
@@ -127,6 +177,7 @@ public static class TemplateValidator
             }
 
             CheckProps(block, description);
+            CheckDataBlock(block);
 
             if (block.Children is not null && description.Type == "columns")
                 foreach (var column in block.Children) Walk(column, region, columnDepth + 1);

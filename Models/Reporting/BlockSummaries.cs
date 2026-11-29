@@ -96,6 +96,9 @@ public static class BlockSummaries
         "spacer" => $"{Points(block.Num("height") ?? 12)} pt",
         "rule" => $"{Points(block.Num("thickness") ?? 0.75)} pt, {Collapse(block.Str("color"))}",
         "pageBreak" => "Starts a new page",
+        "pageData" => PageData(block),
+        "dataChart" => DataChart(block),
+        "coverPage" => CoverPage(block),
         _ => string.Empty,
     };
 
@@ -155,6 +158,32 @@ public static class BlockSummaries
         if (block.Str("kind") == "passRate") return $"pass rate, {sessions}";
         var test = Collapse(block.Str("testId"));
         return (test.Length == 0 ? "history" : $"{test} history") + $", {sessions}";
+    }
+
+    private static string PageData(ReportBlock block)
+    {
+        var page = Collapse(block.Str("page"));
+        var table = Collapse(block.Str("table"));
+        if (page.Length == 0 || table.Length == 0) return "no table chosen";
+        return $"{page}.{table}, {block.Strings("columns").Count.Plural("column")}";
+    }
+
+    private static string DataChart(ReportBlock block)
+    {
+        var kind = block.Str("kind") switch
+        {
+            "line" => "line chart",
+            "bar" => "bar chart",
+            "numberLine" => "number line",
+            _ => "scatter chart"
+        };
+        return $"{kind}, {block.Strings("series").Count.Plural("series", "series")}";
+    }
+
+    private static string CoverPage(ReportBlock block)
+    {
+        var title = Snippet(block.Str("title"));
+        return title == "no text yet" ? "own page before the report" : title;
     }
 
     private static string KeyImages(ReportBlock block, SampleFacts? sample)

@@ -163,6 +163,8 @@ public static class FormulaEvaluator
                     return FormulaValue.Of(Constant(v));
                 case VariableKind.Result:
                     return FormulaValue.Of(_scope.Result ?? throw Fail("E300", "{result} is only available in limits", v));
+                case VariableKind.Test when v.Property == "performed" && _scope.TestPerformed is { } performed:
+                    return FormulaValue.Of(performed.TryGetValue(v.Name, out var done) && done);
                 case VariableKind.Test:
                     return FormulaValue.Of(TestResult(v));
                 case VariableKind.Unit:

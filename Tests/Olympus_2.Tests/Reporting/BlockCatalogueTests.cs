@@ -11,7 +11,7 @@ public class BlockCatalogueTests
     [
         "text", "heading", "image", "columns", "letterhead", "infoPanel", "instruments", "resultBadge",
         "summaryTable", "readings", "formula", "chart", "keyImages", "followUps", "notes", "signature",
-        "spacer", "rule", "pageBreak",
+        "spacer", "rule", "pageBreak", "pageData", "dataChart", "coverPage",
     ];
 
     private static BlockDescription Block(string type)
@@ -28,9 +28,9 @@ public class BlockCatalogueTests
         property.Default!.AsArray().Select(n => n!.GetValue<string>()).ToArray();
 
     [Fact]
-    public void Catalogue_HasExactly19TypesInTableOrder()
+    public void Catalogue_HasExactly22TypesInTableOrder()
     {
-        Assert.Equal(19, BlockCatalogue.All.Count);
+        Assert.Equal(22, BlockCatalogue.All.Count);
         Assert.Equal(ExpectedTypes, BlockCatalogue.All.Select(d => d.Type).ToArray());
     }
 

@@ -98,7 +98,6 @@ public class SessionVariableTests
     [InlineData("{x.average} > 0")]
     [InlineData("{result} > 0")]
     [InlineData("{test.other.result} > 0")]
-    [InlineData("{unit.make} = \"a\"")]
     [InlineData("{const.limit} > 0")]
     public void Other_variables_are_not_allowed_in_a_block_when(string formula)
     {

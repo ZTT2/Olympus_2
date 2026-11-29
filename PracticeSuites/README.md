@@ -1,0 +1,55 @@
+# Practice suites
+
+Test suites and test report templates built from the practice's own Excel report templates
+(`Olympus2_DataResources/ReportTemplates/Report Templates`). One folder per modality group; each holds
+the scripts that write the files, the files themselves and the pictures the templates embed.
+
+| Folder | Excel template | Suites | Report templates |
+|---|---|---|---|
+| `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
+
+## Use them
+
+1. Test Suites page › Suites › **Import** each `*.olympus-suite.json` (it arrives as a draft).
+2. Report Templates page › **Import** each `*.olympus-template.json`.
+3. Review, publish both, then add them to a release on the Releases tab (nothing changes for anyone
+   until that release is published and made the practice default).
+4. Fill in the **capability fields** on each X-ray reference model (below). Blank counts as "not set":
+   the test shows a notice instead of N/A.
+
+To change a suite or template, edit the script and run it with Node from its folder
+(`node build-suites.mjs`, `node build-report.mjs`), then import again.
+
+## Capability fields (replace the Excel's Yes/No macro cells)
+
+| Excel Data Entry cell | Reference field | Tests that become N/A when No | Report sections hidden |
+|---|---|---|---|
+| N9 Wall AEC? | AEC on wall stand (`aecWall`, rooms only) | Wall AEC balance, reproducibility | Wall AEC |
+| N10 Table AEC? | AEC on table (`aecTable`, rooms only) | Table AEC balance, reproducibility | Table AEC (whole AEC page when both are No) |
+| N11 Small focal spot? | — (leave the small focal spot rows empty) | — | — |
+| N12 Linearity (mAs) control? | Selectable mAs (`selectableMas`) | Exposure linearity | Exposure Linearity |
+| N13 Timer control? | Selectable exposure time (`selectableTimer`) | Timer accuracy | Timer accuracy chart |
+
+A test the physicist marks Not performed hides its report section the same way (e.g. a handheld with no
+collimator light).
+
+## Where the suite deliberately differs from the Excel
+
+The golden tests (`Tests/Olympus_2.Tests/Suites/Practice/`) replay 14 completed 2026 reports and must
+reproduce the Excel's numbers and pass/fail, except for these template faults, which the suite fixes:
+
+| Test | Excel behaviour | Suite |
+|---|---|---|
+| kVp and timer accuracy | Fails only a positive error (`AE5>=0.05`): −6 % passes | \|error\| ≤ 5 % |
+| Timer accuracy N/A | Gated on the mAs flag (Summary U20) | Gated on Selectable exposure time |
+| Table AEC reproducibility | Gated on the **wall** flag | Gated on AEC on table |
+| AEC reproducibility | COV compared with an empty criteria cell: always Pass | COV ≤ 5 % per chamber (the printed criterion) |
+| Siemens AEC balance | Prints "≤ 0.2 × Center" but computes (Max−Min) < 0.1 × Mean | Ysio Max / Multix Fusion Max / Multix M model layers use the printed criterion |
+| Numerical indicator | Fails only when **both** errors are ≥ +0.8 in | Either \|error\| > 0.8 in |
+| Light vs x-ray field | Signed comparison: negative errors never fail | Axis offset ≤ 0.8 in (covers horizontal and vertical) |
+| kVp vs mR/mAs, Exposure Variability, ESE | Hard-coded "Pass" | Slope (informational), a checklist answer, and site ESD ≤ DRL per exam |
+| HVL heading | "Half Value Later" | "Half-Value Layer" |
+
+Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
+(1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
+fit with inverse square from 28 in and 0.0087 mGy/mR.
