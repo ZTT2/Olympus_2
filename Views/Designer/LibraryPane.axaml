@@ -39,13 +39,16 @@
                 <TextBlock Classes="FieldLabel" Text="Name in library" IsVisible="{Binding HasSelection}" />
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                       IsVisible="{Binding HasSelection}">
-                    <TextBox x:Name="RenameBox" Grid.Column="0" Text="{Binding RenameText}" IsEnabled="{Binding HasSelection}" />
+                    <TextBox x:Name="RenameBox" Grid.Column="0" Text="{Binding RenameText}" IsEnabled="{Binding CanEditSelected}" />
                     <Button Grid.Column="1" Classes="Outline" Content="Rename" Command="{Binding RenameSelectedCommand}" />
                     <Button Grid.Column="2" Classes="Primary" Content="Edit Test"
                             Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).EditLibraryTestCommand}"
-                            CommandParameter="{Binding Selected}" IsEnabled="{Binding HasSelection}" />
+                            CommandParameter="{Binding Selected}" IsEnabled="{Binding CanEditSelected}" />
                     <Button Grid.Column="3" Classes="Outline" Content="Add To Suite…" Command="{Binding AddToSuiteCommand}" />
                 </Grid>
+                <!-- An entry whose stored test can't be read (A08-17): only Delete is offered. -->
+                <TextBlock x:Name="UnreadableNote" Classes="Hint" Text="{Binding Selected.UnreadableMessage}" TextWrapping="Wrap"
+                           IsVisible="{Binding IsSelectedUnreadable}" />
                 <Button HorizontalAlignment="Left" Classes="Destructive" Content="Delete" Command="{Binding DeleteSelectedCommand}"
                         IsVisible="{Binding HasSelection}" />
                 <TextBlock Classes="Hint" Text="Open a suite draft in the Suites tab to enable Add To Suite…"
@@ -73,9 +76,13 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="suites:LibraryEntry">
                             <StackPanel Classes="StackXxs">
-                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" IsVisible="{Binding !IsUnreadable}" />
+                                <!-- An unreadable row is greyed: its name in the muted colour and "Can't be read" in place of its id. -->
+                                <TextBlock Classes="ItemTitle" Foreground="{DynamicResource MutedColor}" Text="{Binding Name}"
+                                           IsVisible="{Binding IsUnreadable}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="Hint" Text="{Binding Test.Id}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Test.Id}" IsVisible="{Binding !IsUnreadable}" />
+                                    <TextBlock Classes="Hint" Text="Can't be read" IsVisible="{Binding IsUnreadable}" />
                                     <TextBlock Classes="Hint" Text="{Binding Modality, TargetNullValue='Any modality'}" />
                                 </StackPanel>
                             </StackPanel>

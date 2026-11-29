@@ -2324,7 +2324,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [TestEvaluator.cs](#testevaluatorcs) | 148 |
 | [TestInstrument.cs](#testinstrumentcs) | 229 |
 | [TestIssues.cs](#testissuescs) | 227 |
-| [TestManager.cs](#testmanagercs) | 524 |
+| [TestManager.cs](#testmanagercs) | 548 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
 | [TestSchedule.cs](#testschedulecs) | 252 |
@@ -2459,7 +2459,7 @@ Follow-ups of failed results. Declares the `TestIssue` record and the static `Te
 
 ### TestManager.cs
 
-`Models/Testing/TestManager.cs` · 524 lines
+`Models/Testing/TestManager.cs` · 548 lines
 
 Static SQLite storage for test sessions and results. Owns tables `TestSessions` (with Version, SignedBy/Credentials/Date, RetestOfSessionID and later-added suite stamp columns `SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate`, `UnitAttributes`, `TemplateVersionID`) and `TestResults` (value, unit, limits, `InputData` JSON, `SortOrder`), plus indexes. Optional columns are detected at run time because the suite seeder adds them after the backup. A signed session is locked: changes need `AmendmentReason` and bump `Version`. Saves run in one transaction, replace all result rows, update the unit's `LastTested`/`CurrentStatus`, and write audit entries; failed results of a completed session then open issues.
 
@@ -2479,12 +2479,13 @@ Static SQLite storage for test sessions and results. Owns tables `TestSessions` 
 | `TestManager.GetSession(int)` | `sessionId` | TestSession? | Opens a connection and loads one session. |
 | `TestManager.GetSession(connection, int)` | `connection`, `sessionId` | TestSession? | Loads the session row, its results (SortOrder, ID) and its instruments via `InstrumentManager.GetSessionInstruments`; null if the row is missing. |
 | `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult`, stamps Created/Modified (UTC). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits; then opens issues for failures when complete. |
-| `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date. Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments), result diffs, and for a locked session `Amended` entries for Version and Reason. |
+| `TestManager.AuditDate` (private) | `date` | string | yyyy-MM-dd in the invariant culture: the test date in audit text (A09-09, D13x); screens keep `TestSession.TestDateDisplay`. |
+| `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date (`AuditDate`; the `TestDate` change too). Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments), result diffs, and for a locked session `Amended` entries for Version and Reason. |
 | `TestManager.InstrumentNames` | `session` | string | Sorted, comma-joined instrument names with serial numbers, used for the audit diff. |
 | `TestManager.RecordResultChanges` | `transaction`, `sessionId`, `before`, `after`, `at` | void | Per TestId (case-insensitive): `Created` for new, field diffs (ResultValue "R" format, Status, limits, Notes, Inputs JSON) for kept, `Deleted` for removed results. Local `Text` formats doubles invariantly. |
 | `TestManager.Sign` | `sessionId`, `signedBy`, `credentials` (string), `at` (DateTime?) | void | Requires edit rights and non-blank name/credentials; the session must exist, be Complete and unsigned; sets signature columns (UTC now by default) and audits `Signed`. |
 | `TestManager.DeleteSession` | `sessionId` | void | Requires edit rights; refuses a signed session. In one transaction runs the internal overload and refreshes the unit status. |
-| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException). Writes its rows first: the session's Deleted row, one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. |
+| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException). Writes its rows first: the session's Deleted row (unit label, type and `AuditDate` of the stored date), one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. |
 | `TestManager.UpdateUnitStatus` | `transaction`, `unitId` | void | Sets `Units.LastTested` to the newest Complete TestDate and `CurrentStatus` to that session's OverallResult (NULL when none). |
 | `TestManager.GetResults` | `unitIds` (IReadOnlyCollection<int>?) | List<ResultPoint> | Flat results of Complete sessions, oldest first; empty list for an empty collection, all units for null; ids are inlined as integers. |
 | `TestManager.CountStoredResults` | `testIds` (IReadOnlyCollection<string>), `modality` (string?) | (int Results, int Units) | Counts Complete-session results whose TestID (NOCASE) is in the set and the distinct units; optional modality filter in memory via `Modalities.Is`; (0,0) for an empty set. |
@@ -2716,7 +2717,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteResolver.cs](#suiteresolvercs) | 478 |
 | [SuiteSeeder.cs](#suiteseedercs) | 484 |
 | [SuiteValidator.cs](#suitevalidatorcs) | 616 |
-| [TestLibrary.cs](#testlibrarycs) | 237 |
+| [TestLibrary.cs](#testlibrarycs) | 273 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
 | [TestPatterns.cs](#testpatternscs) | 237 |
 | [UnitAttributeReader.cs](#unitattributereadercs) | 295 |
@@ -3401,16 +3402,17 @@ The publish-time checks of a suite definition: the base and every make and make 
 
 ### TestLibrary.cs
 
-`Models/Testing/Suites/TestLibrary.cs` · 237 lines
+`Models/Testing/Suites/TestLibrary.cs` · 273 lines
 
 Storage of the test library (`TestLibrary` table): suite tests, with the input pages they own, saved by an administrator for reuse. Copies into a suite are independent. Writes require an administrator and are not audited. Stored `Definition` is a bare test JSON, or a wrapper `{schemaVersion, test, pages}` when pages exist.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `LibraryEntry` (class) | - | - | `Id`, `Name`, `Modality?`, `Test`, `Pages`, `ModifiedDate`, `ModifiedBy`. |
+| `LibraryEntry` (class) | - | - | `Id`, `Name`, `Modality?`, `Test`, `Pages`, `ModifiedDate`, `ModifiedBy`, `IsUnreadable` (init; the placeholder of a row whose stored test can't be read, A08-17), `UnreadableMessage` (the tab's line for it, null when readable). |
+| `TestLibrary.UnreadableMessage` | - | `const string` | "This test can't be read. Delete it, or restore it from a backup." |
 | `TestLibrary.CreateTable` (internal) | `connection` | void | Creates the table. |
-| `TestLibrary.List` | `modality` (string?) | `List<LibraryEntry>` | Entries of a modality plus those with none, or all when null, by name; each row is parsed (an unreadable row throws). |
-| `TestLibrary.Get` | `id` | `LibraryEntry?` | One entry. |
+| `TestLibrary.List` | `modality` (string?) | `List<LibraryEntry>` | Entries of a modality plus those with none, or all when null, by name; a row whose stored test can't be read gives a placeholder (`IsUnreadable`, empty test, name and modality kept, logged as a warning) instead of failing the list (A08-17). |
+| `TestLibrary.Get` | `id` | `LibraryEntry?` | One entry; strict, throws when the stored test can't be read (copying into a suite uses it). |
 | `TestLibrary.Save(name, modality, test)` | name, modality, test | int | Saves a bare test (see next). |
 | `TestLibrary.Save(name, modality, test, pages)` | + `pages` | int - new row id | Admin only; name required; writes the wrapper when pages are given. |
 | `TestLibrary.Update` | `id`, `name`, `modality`, `test`, `pages` (null keeps the stored pages) | void | Admin only; replaces name, modality, definition; throws `InvalidOperationException` for an unknown id. |
@@ -3419,6 +3421,7 @@ Storage of the test library (`TestLibrary` table): suite tests, with the input p
 | `TestLibrary.CopyInto` | `id`, `draft` | `SuiteTest` | The copy from `CopyIntoWithPages`, test only. |
 | `TestLibrary.CopyIntoWithPages` | `id`, `draft` | `LibraryCopy` | Reads the entry (throws if missing) and returns an independent copy with ids unique in the draft and formulas rewritten, via `TestPageCopier.Copy`. |
 | `TestLibrary.ReadEntry` (private) | reader | `LibraryEntry` | Row mapper (parses the definition). |
+| `TestLibrary.ReadListedEntry` (private) | reader | `LibraryEntry` | `ReadEntry`, or the unreadable placeholder on `JsonException`, `InvalidCastException` or `NotSupportedException`. |
 | `TestLibrary.Wrapper` (private) | - | - | The stored wrapper shape. |
 | `TestLibrary.ToJson` (private) | `test`, `pages` | string | Wrapper JSON when pages exist, else the bare test. |
 | `TestLibrary.ParseDefinition` (internal) | `json` | (SuiteTest, List<SuitePage>) | Reads either shape leniently; throws `JsonException` for unreadable text. |

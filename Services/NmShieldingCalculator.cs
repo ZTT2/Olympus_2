@@ -54,7 +54,7 @@ public static class NmShieldingCalculator
             return Fail("Enter the occupancy factor T");
         if (i.DesignGoal is not > 0)
             return Fail("Enter the design goal P");
-        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material))
+        if (string.IsNullOrWhiteSpace(i.Material) || !ShieldingOptions.CalculationMaterials.Contains(i.Material, ShieldingMaterials.Comparer))
             return Fail($"No transmission data for material '{i.Material}'");
 
         var steps = new List<string>();
@@ -129,12 +129,12 @@ public static class NmShieldingCalculator
         steps.Add($"Transmission: {sources}");
 
         double? leadEq = null;
-        if (i.Material == "Lead")
+        if (ShieldingMaterials.IsLead(i.Material))
             leadEq = required;
-        else if (terms.All(z => z.Nuclide.HasData("Lead")))
+        else if (terms.All(z => z.Nuclide.HasData(ShieldingMaterials.Lead)))
         {
-            var pbWeek = Solve(x => Weekly("Lead", x), p) ?? 0;
-            var pbHour = hourlyApplies ? Solve(x => Hourly("Lead", x), HourlyLimitMicroSv) ?? 0 : 0;
+            var pbWeek = Solve(x => Weekly(ShieldingMaterials.Lead, x), p) ?? 0;
+            var pbHour = hourlyApplies ? Solve(x => Hourly(ShieldingMaterials.Lead, x), HourlyLimitMicroSv) ?? 0 : 0;
             leadEq = Math.Max(pbWeek, pbHour);
             steps.Add($"Lead equivalent: {leadEq:0.##} mm Pb");
         }

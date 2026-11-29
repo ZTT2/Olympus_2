@@ -447,7 +447,7 @@ public static partial class ShieldingReportService
                             ? string.IsNullOrWhiteSpace(b.RequiredByDesigner) ? "—" : b.RequiredByDesigner!
                             : r.RequiredThickness is > 0 ? Num(r.RequiredThickness, "0.##", " mm") : "None";
                         Cell(t, shade).Text(req).SemiBold();
-                        Cell(t, shade).Text(b.Material == "Lead" ? "—" : Num(r.RequiredLeadEquivalent, "0.##", " mm"));
+                        Cell(t, shade).Text(ShieldingMaterials.IsLead(b.Material) ? "—" : Num(r.RequiredLeadEquivalent, "0.##", " mm"));
                         var add = line.Additional;
                         var addText = add is null
                             ? "—"

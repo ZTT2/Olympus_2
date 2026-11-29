@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Olympus_2.Data;
 using Olympus_2.Models.Shielding;
 
 namespace Olympus_2.Services;
@@ -30,7 +31,7 @@ public static class LeadSpecification
 
     /// <summary>True for a material other than lead (a blank material counts as unknown, not as another material).</summary>
     public static bool IsNonLead(string? material) =>
-        !string.IsNullOrWhiteSpace(material) && !string.Equals(material, "Lead", StringComparison.Ordinal);
+        !string.IsNullOrWhiteSpace(material) && !ShieldingMaterials.IsLead(material);
 
     /// <summary>True when the rule applies: a non-lead material and a specification that reads as mm Pb.</summary>
     public static bool Applies(string? material, string? specification) =>
@@ -53,7 +54,7 @@ public static class LeadSpecification
     {
         problem = null;
         if (!isLead) return new SpecifiedShielding(material, mm, null);
-        if (!IsNonLead(material)) return new SpecifiedShielding("Lead", mm, null);
+        if (!IsNonLead(material)) return new SpecifiedShielding(ShieldingMaterials.Lead, mm, null);
 
         if (ToWallMaterial(material!, mm, designEnergies, $"{Fmt(mm)} mm Pb specification", out problem) is not { } wall) return null;
         var governs = designEnergies!.Count > 1 ? $"; {wall.Governing.Label} governs" : "";
@@ -79,7 +80,7 @@ public static class LeadSpecification
         WallEquivalent? most = null;
         foreach (var energy in designEnergies)
         {
-            if (energy.Transmission("Lead", leadMm) is not { } b)
+            if (energy.Transmission(ShieldingMaterials.Lead, leadMm) is not { } b)
             {
                 problem = $"There is no Lead transmission data at {energy.Label} (design energy) to convert the {what}.";
                 return null;

@@ -70,7 +70,7 @@ public static class LeadEquivalentReview
     /// <summary>A barrier the correction can concern: non-lead, primary, Custom preshielding with an amount, in a radiographic design.</summary>
     public static bool IsCandidate(ShieldingDesign design, ShieldingBarrier barrier) =>
         !design.IsNm && !design.IsCt && !design.IsOutside &&
-        !string.Equals(barrier.Material, "Lead", StringComparison.Ordinal) &&
+        !ShieldingMaterials.IsLead(barrier.Material) &&
         barrier.BarrierType == "Primary" &&
         barrier.Preshielding == ShieldingConstantsService.PreshieldCustom &&
         barrier.PreshieldingCustom is > 0;

@@ -178,8 +178,9 @@ public static class NcrpTableA1
     /// <summary>kVp values available in the table (25–150 in 5 kVp steps).</summary>
     public static readonly int[] KvpValues = Fits.Keys.Select(k => k.Kvp).Distinct().OrderBy(k => k).ToArray();
 
+    /// <summary>The fit for a kVp and material, matching the material by its exact spelling (<see cref="ShieldingMaterials"/>).</summary>
     public static Fit? Get(int kvp, string? material) =>
-        material is not null && Fits.TryGetValue((kvp, material), out var fit) ? fit : null;
+        ShieldingMaterials.IsListed(material) && Fits.TryGetValue((kvp, material!), out var fit) ? fit : null;
 
     /// <summary>True for the molybdenum-anode (mammography) part of the table.</summary>
     public static bool IsMolybdenumAnode(int kvp) => kvp <= 35;

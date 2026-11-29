@@ -49,8 +49,9 @@ public static class NcrpCtData
         [(140, "Concrete")] = new(0.0336, 0.0122, 0.519),
     };
 
+    /// <summary>The fit for a kVp and material, matching the material by its exact spelling (<see cref="ShieldingMaterials"/>).</summary>
     public static Fit? Get(int kvp, string? material) =>
-        material is not null && Fits.TryGetValue((kvp, material), out var f) ? f : null;
+        ShieldingMaterials.IsListed(material) && Fits.TryGetValue((kvp, material!), out var f) ? f : null;
 
     /// <summary>K¹sec per head procedure at 1 m (mGy), before the contrast allowance.</summary>
     public static double HeadKermaPerProcedure(double dlp) => KappaHead * dlp;

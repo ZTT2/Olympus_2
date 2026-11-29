@@ -216,7 +216,7 @@ public partial class BarrierRowViewModel : ObservableObject
             : ThicknessParser.TryParse(Thickness, out var have, out var isLead)
                 ? have.ToString("0.##", c) + (isLead ? " mm Pb" : " mm")
                 : Thickness;
-        var required = add.InLead && Material != "Lead"
+        var required = add.InLead && !ShieldingMaterials.IsLead(Material)
             ? (r.RequiredLeadEquivalent ?? 0).ToString("0.##", c) + " mm Pb"
             : req.ToString("0.##", c) + " mm";
         AdditionalDetail = $"Additional = max(0, required − existing) = max(0, {required} − {existing})";
@@ -244,10 +244,10 @@ public partial class BarrierRowViewModel : ObservableObject
 
         RequiredDisplay = x.ToString("0.##", c) + " mm";
         RequiredLongDisplay = x.ToString("0.##", c) + " mm " + Material +
-                              (Material != "Lead" && result.RequiredLeadEquivalent is { } pb
+                              (!ShieldingMaterials.IsLead(Material) && result.RequiredLeadEquivalent is { } pb
                                   ? "  (" + pb.ToString("0.##", c) + " mm Pb)"
                                   : "");
-        if (Material != "Lead" && result.RequiredLeadEquivalent is { } pb2)
+        if (!ShieldingMaterials.IsLead(Material) && result.RequiredLeadEquivalent is { } pb2)
             RequiredDisplay += " (" + pb2.ToString("0.##", c) + " Pb)";
     }
 

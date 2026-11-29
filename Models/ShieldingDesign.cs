@@ -211,7 +211,7 @@ public class ShieldingBarrier
             return req <= 0
                 ? "No shielding required"
                 : "Required " + req.ToString("0.##", c) + " mm " + Material +
-                  (Material != "Lead" && RequiredLeadEquivalent is { } pb ? " (" + pb.ToString("0.##", c) + " mm Pb)" : "");
+                  (!ShieldingMaterials.IsLead(Material) && RequiredLeadEquivalent is { } pb ? " (" + pb.ToString("0.##", c) + " mm Pb)" : "");
         }
     }
 

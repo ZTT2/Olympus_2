@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 
@@ -417,7 +418,7 @@ public sealed class ShieldingVerificationBarrier
         Material = barrier.Material,
         SpecifiedThickness = string.IsNullOrWhiteSpace(barrier.SpecifiedThickness) ? barrier.Thickness : barrier.SpecifiedThickness,
         RequiredLeadEquivalent = barrier.RequiredLeadEquivalent ??
-                                 (barrier.Material == "Lead" ? barrier.RequiredThickness : null)
+                                 (ShieldingMaterials.IsLead(barrier.Material) ? barrier.RequiredThickness : null)
     };
 
     public string Label => string.IsNullOrWhiteSpace(BarrierName) ? BarrierKey : BarrierName!;

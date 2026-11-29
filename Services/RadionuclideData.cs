@@ -103,16 +103,19 @@ public sealed class Radionuclide
     public double? AirKermaRate(double activityMBq, double distanceMetres) =>
         AirKermaRateConstant is { } k && distanceMetres > 0 ? k * activityMBq / (distanceMetres * distanceMetres) : null;
 
-    /// <summary>True when a transmission curve exists for the material (an Archer fit, or lead layers for lead).</summary>
+    /// <summary>
+    /// True when a transmission curve exists for the material (an Archer fit, or lead layers for lead). Materials match by
+    /// exact spelling (<see cref="ShieldingMaterials"/>), although <see cref="Fits"/> itself ignores case for the file reader.
+    /// </summary>
     public bool HasData(string? material) =>
-        material is not null && (Fits.ContainsKey(material) || (IsLead(material) && Lead is not null));
+        ShieldingMaterials.TryGet(Fits, material, out _) || (ShieldingMaterials.IsLead(material) && Lead is not null);
 
     /// <summary>Where the material's transmission curve comes from, or null when there is none.</summary>
     public string? DataSource(string? material)
     {
         if (material is null) return null;
-        if (Fits.TryGetValue(material, out var f)) return f.UserEntered ? $"{f.Source} (user-entered)" : f.Source;
-        return IsLead(material) && Lead is not null ? RadionuclideTable.SmithStabin2012 + " (lead layers)" : null;
+        if (ShieldingMaterials.TryGet(Fits, material, out var f)) return f.UserEntered ? $"{f.Source} (user-entered)" : f.Source;
+        return ShieldingMaterials.IsLead(material) && Lead is not null ? RadionuclideTable.SmithStabin2012 + " (lead layers)" : null;
     }
 
     /// <summary>Broad-beam transmission through <paramref name="thicknessMm"/> of the material, or null when there is no data.</summary>
@@ -120,9 +123,9 @@ public sealed class Radionuclide
     {
         if (material is null || thicknessMm < 0) return null;
         if (thicknessMm == 0) return 1;
-        if (Fits.TryGetValue(material, out var f))
+        if (ShieldingMaterials.TryGet(Fits, material, out var f))
             return ArcherCalculator.Transmission(thicknessMm, f.Alpha, f.Beta, f.Gamma);
-        return IsLead(material) && Lead is { } l ? LayerTransmission(l, thicknessMm) : null;
+        return ShieldingMaterials.IsLead(material) && Lead is { } l ? LayerTransmission(l, thicknessMm) : null;
     }
 
     /// <summary>Thickness (mm) of the material giving transmission <paramref name="b"/>, or null when there is no data.</summary>
@@ -130,19 +133,17 @@ public sealed class Radionuclide
     {
         if (material is null || b <= 0) return null;
         if (b >= 1) return 0;
-        if (Fits.TryGetValue(material, out var f))
+        if (ShieldingMaterials.TryGet(Fits, material, out var f))
             return ArcherCalculator.Thickness(b, f.Alpha, f.Beta, f.Gamma);
-        return IsLead(material) && Lead is { } l ? LayerThickness(l, b) : null;
+        return ShieldingMaterials.IsLead(material) && Lead is { } l ? LayerThickness(l, b) : null;
     }
 
     /// <summary>Lead thickness (mm) giving transmission <paramref name="b"/> for this nuclide.</summary>
-    public double? LeadEquivalent(double b) => Thickness("Lead", b);
+    public double? LeadEquivalent(double b) => Thickness(ShieldingMaterials.Lead, b);
 
     /// <summary>Lead equivalent (mm) of <paramref name="thicknessMm"/> of the material, at this nuclide's energy.</summary>
     public double? LeadEquivalentOf(string? material, double thicknessMm) =>
         Transmission(material, thicknessMm) is { } b ? LeadEquivalent(b) : null;
-
-    private static bool IsLead(string material) => string.Equals(material, "Lead", StringComparison.OrdinalIgnoreCase);
 
     // Lead layers: ln(B) is interpolated linearly between (0, 1), (HVL, 1/2), (QVL, 1/4),
     // (TVL, 1/10), (CVL, 1/100) and (MVL, 1/1000); past the MVL the last slope continues.

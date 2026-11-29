@@ -38,6 +38,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QcDayGridTests.cs](#qcdaygridtestscs) | 175 |
 | [QcTrendTests.cs](#qctrendtestscs) | 77 |
 | [RadionuclideDataTests.cs](#radionuclidedatatestscs) | 389 |
+| [ShieldingMaterialNameTests.cs](#shieldingmaterialnametestscs) | 168 |
 | [SurveyPlannerTests.cs](#surveyplannertestscs) | 230 |
 | [VerificationCalculatorBranchTests.cs](#verificationcalculatorbranchtestscs) | 129 |
 | [VerificationCalculatorTests.cs](#verificationcalculatortestscs) | 403 |
@@ -246,6 +247,19 @@ Three classes: `RadionuclideTableTests` (built-in table and transmission/decay m
 | `Calculation_method_round_trips_through_the_database` | TestDatabase; design with and without method | stored method read back; legacy null stays null with effective radiographic |
 | `Editor_sets_and_saves_the_method` | TestDatabase, shielding editor view-model (headless) | default method for modality, option list, ShowCalculationMethod when >1 option; saves chosen method |
 
+### ShieldingMaterialNameTests.cs
+
+`Tests/Olympus_2.Tests/Calculation/ShieldingMaterialNameTests.cs` · 168 lines
+
+Shielding material names match exactly (A15-05, A01-04, D13x; WP-71). Pure; the fingerprint runs under the invariant culture.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Results(m)`, `Fingerprint(materials)` | Every lookup and calculator that takes a material (Table A.1 at every kVp, CT fits, every built-in nuclide's curves and verification energy, the kVp verification energies, `LeadSpecification`, `OutsideDesign`, `ThicknessParser.AdditionalNeeded`, `ArcherCalculator` primary/secondary with and without kVp and Custom preshielding, `CtShieldingCalculator` at 120/140/100 kVp, `NmShieldingCalculator` for F-18, Tc-99m, I-131) | One "R"-formatted line per result; the line count and SHA-256 of them all |
+| `Every_listed_material_gives_the_same_results_as_before_the_exact_match_rule` | The seven listed materials | The list itself; the fingerprint pinned on the code before the change (1,174 results): bit-identical |
+| `An_odd_cased_material_is_matched_by_no_lookup` (theory) | "lead", "LEAD", "concrete", …, "Lead ", " Lead" | Not listed, not lead; no Table A.1, CT or nuclide data, no verification-energy data or lead equivalent; a lead specification on it is non-lead; an outside designer's mm Pb kept only as lead equivalent; not in lead for the additional thickness; all three calculators refuse it |
+| `The_helper_matches_each_listed_name_exactly` | `ShieldingMaterials` | `All` equals `ShieldingOptions.Materials`; each listed name `IsListed`, `Is` itself, `IsLead` only for Lead; ordinal `Comparer`; a new floor plan wall's material is listed |
+
 ### SurveyPlannerTests.cs
 
 `Tests/Olympus_2.Tests/Calculation/SurveyPlannerTests.cs` · 230 lines
@@ -354,6 +368,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [LeaveCheckTests.cs](#leavechecktestscs) | 303 |
 | [LibraryPagesTests.cs](#librarypagestestscs) | 109 |
 | [LibraryTabTests.cs](#librarytabtestscs) | 399 |
+| [LibraryUnreadableRowTests.cs](#libraryunreadablerowtestscs) | 122 |
 | [LivePreviewTests.cs](#livepreviewtestscs) | 304 |
 | [MakeModelChoicesTests.cs](#makemodelchoicestestscs) | 38 |
 | [ManufacturerNoteChoicesTests.cs](#manufacturernotechoicestestscs) | 70 |
@@ -643,6 +658,19 @@ Test-library entries that own input pages (`TestLibrary`, `LibraryViewModel`, `S
 | `The_pane_draws_both_rows_and_offers_Edit_Test_when_a_row_is_selected` | two rows in pane | bounds > 0; 2 ListBoxItems; row text "Alpha uniformity"; Edit Test offered |
 | `Edit_Test_on_a_library_entry_opens_the_Edit_Test_screen_with_a_usable_editor_height` | `TestSuitesViewModel` with library entry | IsEditTestScreen, IsLibraryEdit true; ShowSuiteLinks false; editor height usable |
 | `The_empty_library_shows_the_empty_state_text` | empty library pane | empty-state visible with bounds; contains text block |
+
+### LibraryUnreadableRowTests.cs
+
+`Tests/Olympus_2.Tests/Designer/LibraryUnreadableRowTests.cs` · 122 lines
+
+One unreadable test library row no longer breaks the Test Library tab (A08-17; WP-71). `AdminDatabaseTests`; a saved row's `Definition` is overwritten with unreadable JSON.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `List_gives_the_readable_entries_and_a_placeholder_for_the_unreadable_row` | One readable and one unreadable row | Both listed in name order (also for CT); the readable one intact; the other `IsUnreadable` with `UnreadableMessage`, empty test and pages; `Get` of it still throws |
+| `The_tab_lists_both_rows_instead_of_failing` | Same, a new `LibraryViewModel` | Both entries, not empty, no notice |
+| `An_unreadable_entry_can_only_be_deleted` | Same, with an open draft | Readable: editable and addable. Unreadable: no editor, Add To Suite and Rename disabled, `AddToSuite` refused with a notice and the draft unchanged, Delete enabled; Delete and Yes remove only it |
+| `The_pane_shows_the_unreadable_row_greyed_with_cant_be_read_and_no_Edit_Test` | `LibraryPane` in a window | "Can't be read" in the list; selecting it shows `UnreadableNote`; Edit Test, Rename and Add To Suite… disabled, Delete enabled |
 
 ### LivePreviewTests.cs
 
@@ -2926,6 +2954,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
 | [TestingTests.cs](#testingtestscs) | 691 |
+| [TestManagerAuditDateTests.cs](#testmanagerauditdatetestscs) | 62 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
 | [VerificationFollowUpTests.cs](#verificationfollowuptestscs) | 192 |
 | [WorkStateAndChartsTests.cs](#workstateandchartstestscs) | 361 |
@@ -3570,6 +3599,17 @@ Shared test data (`TestingTestData`) plus six test classes on the testing featur
 | `Demonstration_data_is_added_once_and_removed_cleanly` | Empty database, then two demo sites and a real unit | "no site" message first; at least 15 units and more than twice as many sessions; installed; real unit linked to a demo model; second add adds 0; data readable; removal returns same unit count, no reference models, real unit kept and unlinked |
 | `The_general_resources_tab_has_its_own_kinds_and_no_reference_models` (AvaloniaFact) | A General resource | Only the resources view, one resource, "Company Document" and "Dosimetry" kinds; models view ignored; adding a General reference model throws ArgumentException |
 | `The_testing_views_render` (AvaloniaFact) | Session editor tabs, site summary, equipment manager tabs and unit editor in windows | `CaptureRenderedFrame()` is non-null for each; manager `HasPerformance` is true |
+
+### TestManagerAuditDateTests.cs
+
+`Tests/Olympus_2.Tests/Integration/TestManagerAuditDateTests.cs` · 62 lines
+
+Test session audit rows give the test date as yyyy-MM-dd in the invariant culture (A09-09, D13x; WP-71); `InCulture` runs a step under another culture and restores it.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Created_changed_and_deleted_rows_give_the_test_date_in_the_invariant_iso_format` | Under th-TH (Buddhist calendar): a draft session dated 2026-03-01, its date changed to 2026-03-02, then deleted | Created ends ", 2026-03-01"; `TestDate` 2026-03-01 → 2026-03-02; Deleted ends ", 2026-03-02" |
+| `The_screen_text_keeps_the_users_culture` | `TestDateDisplay` under th-TH and en-GB | "2569-03-01" and "2026-03-01" |
 
 ### TestSessionsMigrationTests.cs
 

@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -32,6 +33,15 @@ public sealed class LibraryEntry
 
     /// <summary>Who last saved or changed the entry.</summary>
     public string? ModifiedBy { get; set; }
+
+    /// <summary>
+    /// True for the placeholder of a row whose stored test can't be read (A08-17): <see cref="Test"/> is empty and the row
+    /// can only be deleted, not opened, renamed or added to a suite.
+    /// </summary>
+    public bool IsUnreadable { get; init; }
+
+    /// <summary>What the Test Library tab says under an unreadable entry; null for a readable one.</summary>
+    public string? UnreadableMessage => IsUnreadable ? TestLibrary.UnreadableMessage : null;
 }
 
 /// <summary>
@@ -42,6 +52,9 @@ public sealed class LibraryEntry
 public static class TestLibrary
 {
     private const string Columns = "ID, Name, Modality, Definition, ModifiedDate, ModifiedBy";
+
+    /// <summary>The line the Test Library tab shows under an entry whose stored test can't be read.</summary>
+    public const string UnreadableMessage = "This test can't be read. Delete it, or restore it from a backup.";
 
     // The same JSON settings as SuiteDefinition, so a library test reads and writes in the suite file's own shape.
     private static readonly JsonSerializerOptions Json = new()
@@ -64,19 +77,23 @@ public static class TestLibrary
                                    ModifiedBy  TEXT);
                                """);
 
-    /// <summary>The entries of a modality plus those with no modality; every entry when <paramref name="modality"/> is null.</summary>
+    /// <summary>
+    /// The entries of a modality plus those with no modality; every entry when <paramref name="modality"/> is null. A row
+    /// whose stored test can't be read gives a placeholder (<see cref="LibraryEntry.IsUnreadable"/>) instead of failing the
+    /// whole list (A08-17).
+    /// </summary>
     /// <param name="modality">The modality to list for, or null for all.</param>
     public static List<LibraryEntry> List(string? modality = null)
     {
         var wanted = modality.NullIfBlank();
         using var connection = Db.Open();
         return wanted is null
-            ? Db.Query(connection, $"SELECT {Columns} FROM TestLibrary ORDER BY Name, ID", ReadEntry)
+            ? Db.Query(connection, $"SELECT {Columns} FROM TestLibrary ORDER BY Name, ID", ReadListedEntry)
             : Db.Query(connection, $"SELECT {Columns} FROM TestLibrary WHERE Modality IS NULL OR Modality = $m ORDER BY Name, ID",
-                ReadEntry, ("$m", wanted));
+                ReadListedEntry, ("$m", wanted));
     }
 
-    /// <summary>One entry, or null when there is none with that id.</summary>
+    /// <summary>One entry, or null when there is none with that id. Strict: throws when the stored test can't be read.</summary>
     /// <param name="id">The row id.</param>
     public static LibraryEntry? Get(int id)
     {
@@ -176,6 +193,29 @@ public static class TestLibrary
         ArgumentNullException.ThrowIfNull(draft);
         var entry = Get(id) ?? throw new InvalidOperationException(Missing(id));
         return TestPageCopier.Copy(entry.Test, entry.Pages, draft);
+    }
+
+    /// <summary>A row for <see cref="List"/>: the entry, or a placeholder when its stored test can't be read.</summary>
+    private static LibraryEntry ReadListedEntry(SqliteDataReader r)
+    {
+        try
+        {
+            return ReadEntry(r);
+        }
+        catch (Exception e) when (e is JsonException or InvalidCastException or NotSupportedException or InvalidOperationException or FormatException)
+        {
+            var id = r.GetInt32(0);
+            LogService.Warn($"Test library entry {id} can't be read and is listed as unreadable.", e);
+            return new LibraryEntry
+            {
+                Id = id,
+                Name = (r.IsDBNull(1) ? null : r.GetValue(1) as string).NullIfBlank() ?? $"Library test {id}",
+                Modality = r.GetValue(2) as string,
+                ModifiedDate = r.Date(4),
+                ModifiedBy = r.GetValue(5) as string,
+                IsUnreadable = true
+            };
+        }
     }
 
     private static LibraryEntry ReadEntry(SqliteDataReader r)
