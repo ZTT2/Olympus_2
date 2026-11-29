@@ -31,10 +31,10 @@ public class ClientWriteRefusalSimulationTests
         var phantomId = PhantomManager.Save(new Phantom { Name = "Mine", DefinitionJson = "{}" });
         var unitId = SimulatedUnitManager.Save(new SimulatedUnit { Name = "Our CT", Modality = "Ct" });
         var studyId = SimulationManager.CreateStudy(NewStudy("Running"));
-        SimulationManager.Acquire(studyId);
+        SimulationManager.Acquire(studyId, by: GlobalConfig.currentUser);
         var draft = NewStudy("Draft");
         var draftId = SimulationManager.CreateStudy(draft);
-        var reconId = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = draftId, Name = "Standard" });
+        var reconId = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = draftId, Name = "Standard" }, by: GlobalConfig.currentUser);
         return new Seeded(phantomId, unitId, studyId, draftId, reconId, draft);
     }
 
@@ -48,14 +48,14 @@ public class ClientWriteRefusalSimulationTests
         ["SimulationManager.CreateStudy"] = () => SimulationManager.CreateStudy(NewStudy("Client")),
         ["SimulationManager.SaveDraft"] = () => SimulationManager.SaveDraft(s.Draft),
         ["SimulationManager.Rename"] = () => SimulationManager.Rename(s.DraftId, "Renamed"),
-        ["SimulationManager.Acquire"] = () => SimulationManager.Acquire(s.DraftId),
-        ["SimulationManager.Complete"] = () => SimulationManager.Complete(s.StudyId, 1, null, 1),
-        ["SimulationManager.Fail"] = () => SimulationManager.Fail(s.StudyId, "x"),
+        ["SimulationManager.Acquire"] = () => SimulationManager.Acquire(s.DraftId, by: GlobalConfig.currentUser),
+        ["SimulationManager.Complete"] = () => SimulationManager.Complete(s.StudyId, 1, null, 1, by: GlobalConfig.currentUser),
+        ["SimulationManager.Fail"] = () => SimulationManager.Fail(s.StudyId, "x", by: GlobalConfig.currentUser),
         ["SimulationManager.Delete"] = () => SimulationManager.Delete(s.DraftId),
         ["SimulationManager.Duplicate"] = () => SimulationManager.Duplicate(s.DraftId),
         ["SimulationManager.SaveNotes"] = () => SimulationManager.SaveNotes(s.DraftId, "Client notes"),
         ["SimulationManager.DeleteRawData"] = () => SimulationManager.DeleteRawData(s.DraftId),
-        ["SimulationManager.AddReconstruction"] = () => SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = s.DraftId, Name = "Bone" }),
+        ["SimulationManager.AddReconstruction"] = () => SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = s.DraftId, Name = "Bone" }, by: GlobalConfig.currentUser),
         ["SimulationManager.SetDefaultReconstruction"] = () => SimulationManager.SetDefaultReconstruction(s.ReconstructionId),
         ["SimulationManager.RenameReconstruction"] = () => SimulationManager.RenameReconstruction(s.ReconstructionId, "Renamed"),
         ["SimulationManager.DeleteReconstruction"] = () => SimulationManager.DeleteReconstruction(s.ReconstructionId),

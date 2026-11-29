@@ -62,7 +62,7 @@ public partial class LayoutParityTests
         var id = SimulationPageTests.StudyIn(SimulatedStudyState.Complete);
         var reconstruction = new SimulationReconstruction { StudyId = id, Name = "Standard" };
         GlobalConfig.currentUser = new User { UserId = 2, Username = "pat", FirstName = "Pat", AccessLevel = AccessLevels.Physicist };
-        try { SimulationManager.AddReconstruction(reconstruction); }
+        try { SimulationManager.AddReconstruction(reconstruction, by: GlobalConfig.currentUser); }
         finally { GlobalConfig.currentUser = null; }
         await Olympus_2.Services.Dicom.DicomSimulationWriter.WriteAsync(
             SimulationDicomFixture.Request(SimulationStore.Default.ReconstructionFolder(reconstruction.Uid)), null, TestContext.Current.CancellationToken);

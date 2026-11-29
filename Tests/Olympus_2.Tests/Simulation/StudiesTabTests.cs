@@ -113,9 +113,9 @@ public class StudiesTabTests
         var none = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "No reconstruction");
         var one = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "One reconstruction");
         var (standard, bone, only) = As(() => (
-            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Standard", SizeBytes = 100 }),
-            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Bone", SizeBytes = 50, IsDefault = true }),
-            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = one, Name = "Soft", SizeBytes = 7 })));
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Standard", SizeBytes = 100 }, by: GlobalConfig.currentUser),
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Bone", SizeBytes = 50, IsDefault = true }, by: GlobalConfig.currentUser),
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = one, Name = "Soft", SizeBytes = 7 }, by: GlobalConfig.currentUser)));
         var folder = SimulationStore.Default.ReconstructionFolder(SimulationManager.GetReconstruction(only)!.Uid);
         Directory.CreateDirectory(folder);
 

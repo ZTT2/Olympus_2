@@ -147,7 +147,8 @@ links) and path columns that a name search can't find are all declared on purpos
 * **Derived columns** (not synced, recomputed, §5.3): `Units.LastTested`, `Units.CurrentStatus`.
 * **Accepted side-effect writes** (synced as ordinary edits, may cause conflicts nobody chose):
   `Units.Make`/`Model` after a reference model rename (each rewritten unit is an edit by the renaming
-  installation); `Users.PasswordHash` after a rehash at sign-in (both hashes verify the same password).
+  installation). (`Users.Password` after a rehash at sign-in is not one: password hashes never sync,
+  decision Q20 of 28 Nov 2026, §10.3.)
 
 ### 4.3 New local tables (owned by a new `SyncStore`, `Data/` or `Models/Sync/`)
 
@@ -190,8 +191,8 @@ Additive and idempotent (architecture §5.3 rules):
 **Start-up data fixes (F14) do not create pending changes.** They run inside an `SyncApplying` scope
 (the same pattern as the applier), because each installation computes them for itself:
 
-* `UpgradeStoredPasswords`: local only. A pulled hash in an older format is upgraded again at the next
-  start, which is harmless.
+* `UpgradeStoredPasswords`: local only. No hash is ever pulled (Q20, §10.3); a pulled account's local
+  password is the hash-shaped `PasswordHasher.Unusable`, which the upgrade leaves alone.
 * `LinkUnitsToReferenceModels`: Stage 1b makes the choice deterministic (the **lowest Uid**, not the
   lowest local row ID), so every installation links the same model.
 
@@ -699,8 +700,8 @@ are listed in the catalogue**, not in prose, and the server tests run every leve
 | Account | Push | Pull |
 |---|---|---|
 | Administrator | everything | everything |
-| Physicist | everything except other accounts' `Users` rows; on their own `Users` row only profile fields and password — not `AccessLevel`, `Username`, `UserReleasePins` or `ClientSites` (D18) | everything |
-| Client account | own `Users` row only, profile fields and password (not `Username`, `AccessLevel`) | site-scoped records of assigned sites; global reference tables (reference models, resources, test intervals, suites, releases); own `Users` row. **Not:** other accounts, `AuditLog`, `CalendarTasks`, `TestInstruments`. `DoseReports` per §12 (scoped by their own `SiteID`, `DoseReports.cs:56`). |
+| Physicist | everything except other accounts' `Users` rows; on their own `Users` row only profile fields — not `AccessLevel`, `Username`, `UserReleasePins` or `ClientSites` (D18); the password is changed on the server, never pushed (Q20) | everything |
+| Client account | own `Users` row only, profile fields (not `Username`, `AccessLevel`; the password as for a physicist) | site-scoped records of assigned sites; global reference tables (reference models, resources, test intervals, suites, releases); own `Users` row. **Not:** other accounts, `AuditLog`, `CalendarTasks`, `TestInstruments`. `DoseReports` per §12 (scoped by their own `SiteID`, `DoseReports.cs:56`). |
 | Nobody / expired / revoked device | nothing | nothing |
 
 Plus: draft test sessions and verifications are not sent to client devices (the Client Report Viewer
@@ -710,9 +711,18 @@ shows only complete ones; Stage 2 copies the exact filters from `ClientReportVie
 
 ### 10.3 Accounts, devices and tokens
 
-* **Accounts are the synced `Users` rows**; the server signs in with the same PBKDF2 hash (600,000
-  iterations). An account with *Password change required* can't get a token until it changes the
-  password (offline or online).
+* **Accounts are the synced `Users` rows, without their passwords** (decision Q20 (c), 28 Nov 2026,
+  replacing "the server signs in with the same hash"). `Users.Password` (the PBKDF2 hash with its salt
+  and work factor) is local only in the catalogue (`SyncSchema`): it is never pushed or
+  pulled, so a stolen laptop or backup holds only the hashes of that installation's own accounts. The
+  server keeps its own hash per account (`Accounts.PasswordHash`, same `PasswordHasher`, 600,000
+  iterations) and changes it only through its `/auth` endpoints. A `Users` row pulled to a new
+  installation gets `PasswordHasher.Unusable` as its local password (hash-shaped, 600,000 iterations,
+  never verifies) and a local `PasswordResetFlag` of 0 (the flag is local only too, so a pulled 0 cannot
+  clear a forced change an administrator set on that installation), so
+  **signing in on a new installation needs the server**; how the desktop then signs in online is a
+  Stage 2b/3 design point. An account with *Password change required* can't get a token until it
+  changes the password on the server.
 * **Connect an installation:** Admin › Multi-user sync › *Connect*: server address, sign in → the
   server registers a `Device` and returns a refresh token (random 256-bit, stored hashed on the server).
   Only the refresh token is stored on the installation, never the password: on Windows encrypted with
@@ -1250,6 +1260,7 @@ Stage 3d (D-3 answer) it is about 17–20.5 weeks with one engineer, or 12–14.
 | Q-B5 default release and pins | `DefaultReleaseID` syncs as a practice setting by release Uid; `SuiteSeed*` local; `UserReleasePins` child of `Users`. | §4.2, §7 |
 | Q-B6 annotations | Own group B rows (see §21 deviation 2). | §4.2 |
 | Q-B7 `PasswordHasher` | Move in 1b; keep `Iterations` public and the format unchanged. | §10.1 |
+| Q20 (code review 2026-11-20, M09-3) password hashes | Do not sync them at all (option c, owner, 28 Nov 2026): `Users.Password` local only, the server keeps its own hashes; signing in on a new installation needs the server. | §4.2, §10.2, §10.3 |
 | Q-B8 site status | None: `CurrentTestStatus` is user-entered and syncs normally. | F9, §5.3 |
 | Q-M1 fixtures | Frozen text SQL dumps by script, plus one hand-written fixture. | §16.6 |
 | Q-M2 scenarios | Mohammed's list added, with ★ items for 3a. | §16.4 |

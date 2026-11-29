@@ -22,19 +22,20 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 | File | Lines |
 |---|---|
-| [PasswordHasher.cs](#passwordhashercs) | 88 |
-| [SyncSchema.cs](#syncschemacs) | 397 |
+| [PasswordHasher.cs](#passwordhashercs) | 99 |
+| [SyncSchema.cs](#syncschemacs) | 402 |
 | [SyncUid.cs](#syncuidcs) | 41 |
 
 ### PasswordHasher.cs
 
-`Olympus.Sync.Contracts/PasswordHasher.cs` · 88 lines
+`Olympus.Sync.Contracts/PasswordHasher.cs` · 99 lines
 
 PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync service. Stored format `pbkdf2-sha256$<iterations>$<salt b64>$<hash b64>`; salt 16 bytes, hash 32 bytes; iteration counts accepted from 1,000 to 10,000,000; default 600,000.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `PasswordHasher.Prefix` / `DefaultIterations` | - | - | Format prefix and OWASP work factor. |
+| `PasswordHasher.Unusable` | - | const string | A hash-shaped value (600,000 iterations like real hashes, so no timing difference; zero salt, zero hash) that no password verifies and `IsHash` accepts, so `UserManager.UpgradeStoredPasswords` leaves it alone: the sync catalogue's placeholder for `Users.Password`, which never syncs (Q20). |
 | `PasswordHasher.Iterations` | - | int | Settable work factor for new hashes (tests lower it). |
 | `PasswordHasher.Hash(password)` | `password` | string | Hash with the current `Iterations`. |
 | `PasswordHasher.Hash(password, iterations)` | `password`, `iterations` | string | New random salt, derived hash, formatted string; null password throws; iterations outside 1,000 to 10,000,000 (the range `Verify` accepts) throw ArgumentOutOfRangeException. |
@@ -46,7 +47,7 @@ PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync
 
 ### SyncSchema.cs
 
-`Olympus.Sync.Contracts/SyncSchema.cs` · 397 lines
+`Olympus.Sync.Contracts/SyncSchema.cs` · 402 lines
 
 The shared sync catalogue (design OLY-19): every table and every column classified, so the app can generate Uid columns/triggers and the service can derive access, site paths, natural keys and lock rules. Declares enums `SyncGroup` (A locked, B editable, C append-only, D accounts, E local with synced keys), `ColumnKind`, `PushLevel`, records `ColumnDef` and `TableDef`, and static `SyncSchema` (catalogue version 6, built once into a frozen dictionary). Columns are written in a compact one-word-per-column syntax (`ID#` local key, `Col>Table` link, `Col>?Table` optional link, `Col*pattern` embedded link, `Col@rule` path, `Col!` local only, `Col~` derived, `Col^year` transform, `Col$admin` admin-only). Children (for example `TestResults`, `TestSessionInstruments`) have no Uid and follow their root's group. Pure data; no IO.
 
@@ -57,7 +58,7 @@ The shared sync catalogue (design OLY-19): every table and every column classifi
 | `TableDef` (record) | Name, Group, Columns, Parent, ParentColumn, SortKey, NaturalKey, SitePath, LockPredicate, VersionColumn, LocalOnlyRows, HasUid, ClientCanPush, UidBeforeSync, SyncedKeys, Note | - | One catalogue table; `IsChild`, `IsRecord` (has Uid and no parent). |
 | `TableDef.Column` | `name` | ColumnDef? | Case-insensitive column lookup. |
 | `TableDef.LocalKeyColumn` | - | string? | Name of the LocalKey column. |
-| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 6, "Sync" prefix of local bookkeeping tables, "Uid". |
+| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 7, "Sync" prefix of local bookkeeping tables, "Uid". |
 | `SyncSchema.Tables` / `Find` | `table` | list / TableDef? | All tables; case-insensitive lookup. |
 | `SyncSchema.IsLocalTable` | `table` | bool | Starts with "Sync" and is not catalogued. |
 | `SyncSchema.UidTables` | - | IEnumerable<TableDef> | Record roots that get a Uid column added at migration (those that did not have one before sync). |

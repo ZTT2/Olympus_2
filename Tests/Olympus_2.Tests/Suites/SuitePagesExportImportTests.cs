@@ -53,7 +53,7 @@ public class SuitePagesExportImportTests : IDisposable
     {
         var version = Stored(PageFixtures.Definition(),4); var r = ReleaseManager.CreateDraftRelease("Page fixture",null,null);
         ReleaseManager.SaveDraftRelease(r.Id,"Page fixture",null,Release.StandardTemplate,new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = version.Id } });
-        var bytes = ReleaseBundle.Export(r.Id,out var notices); Assert.Empty(notices); var read = ReleaseBundle.Read(bytes); Assert.True(read.Ok,string.Join("; ",read.Errors)); Assert.Equal(version.ContentHash,Assert.Single(read.Items).SuiteHash);
+        var bytes = ReleaseBundle.Export(r.Id); var read = ReleaseBundle.Read(bytes); Assert.True(read.Ok,string.Join("; ",read.Errors)); Assert.Equal(version.ContentHash,Assert.Single(read.Items).SuiteHash);
     }
     [Fact] public void A_schema_6_file_is_refused_with_the_existing_message()
     {

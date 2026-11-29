@@ -11,6 +11,7 @@ using Olympus_2.Views.Simulation;
 using Olympus_2.Views.Simulation.Panels;
 using Window = Avalonia.Controls.Window;
 using Olympus_2.Tests.TestSupport;
+using Olympus_2.Data;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -179,7 +180,7 @@ public class StudySetupTests
             draft.Setup.MAs.Text = "90";
             Assert.True(draft.FlushSetup());
         }
-        SimulationManager.Acquire(id);
+        SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
         using var study = new StudyScreenViewModel(id);
         int? opened = null;
         study.OpenStudyRequested += (_, copy) => opened = copy;

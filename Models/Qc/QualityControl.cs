@@ -78,8 +78,11 @@ public sealed record QcUnitsStanding(IReadOnlyDictionary<int, List<QcDueItem>> I
 /// <summary>
 /// Daily and weekly QC checklists for each unit. Daily checks are due on each of their working days (Monday to Friday by
 /// default, <see cref="QcCheck.WorkingDays"/>) and weekly checks each Monday-to-Sunday week. A check whose last period (the
-/// previous working day, or last week) passed with no record is shown as missed. Values outside their
-/// limits are marked Fail. Records are kept (never edited away) and every change is in the audit trail.
+/// previous working day, or last week) passed with no record is shown as missed for the whole of its current period (today,
+/// or this week), even after it is recorded again: missed wins over done (A04-16). Values outside their limits are marked
+/// Fail; a check is out of limit only while it is done and the latest record of its current period failed, active checks
+/// only (Q18, <see cref="QcStanding.IsOutOfLimit"/>). Records are kept (never edited away) and every change is in the audit
+/// trail.
 /// </summary>
 public static class QualityControl
 {
@@ -413,28 +416,28 @@ public static class QualityControl
 
     /// <summary>
     /// Counts across every active check (for the dashboard), read in two queries: checks due today or this week and not
-    /// yet done, checks missed in their last period, and results out of limit this week.
+    /// yet done, checks missed in their last period, and checks out of limit (Q18: done, and the latest record of the current
+    /// period failed; <see cref="QcStanding.IsOutOfLimit"/>, the QC page's rule).
     /// </summary>
     public static (int Due, int Missed, int OutOfLimit) Summary(DateTime today)
     {
         var day = today.Date;
-        var weekStart = StartOfWeek(day);
         var since = QcStanding.WindowStart(day);
         using var connection = Db.Open();
         var checks = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE Active = 1", ReadCheck);
-        var records = Db.Query(connection, "SELECT CheckID, PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $s",
-            r => (CheckId: r.Int(0) ?? 0, Date: r.Date(1) ?? DateTime.MinValue, Status: r.Str(2)),
+        var records = Db.Query(connection, $"SELECT {RecordColumns} FROM QcRecords WHERE PerformedDate >= $s", ReadRecord,
             ("$s", since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-        var byCheck = records.ToLookup(r => r.CheckId, r => r.Date.Date);
-        int due = 0, missed = 0;
+        var byCheck = records.ToLookup(r => r.CheckId);
+        int due = 0, missed = 0, outOfLimit = 0;
         foreach (var check in checks)
         {
-            var state = QcStanding.Evaluate(check, byCheck[check.Id ?? 0].ToHashSet(), day);
-            if (state == QcDueState.Missed) missed++;
-            else if (state == QcDueState.Due) due++;
+            var mine = byCheck[check.Id ?? 0];
+            var item = new QcDueItem(check, QcStanding.Evaluate(check, mine.Select(r => r.Performed.Date).ToHashSet(), day), null);
+            if (item.State == QcDueState.Missed) missed++;
+            else if (item.State == QcDueState.Due) due++;
+            else if (QcStanding.IsOutOfLimit(item, mine, day)) outOfLimit++;
         }
 
-        var outOfLimit = records.Count(r => r.Status == Fail && r.Date.Date >= weekStart);
         return (due, missed, outOfLimit);
     }
 

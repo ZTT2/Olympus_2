@@ -27,7 +27,7 @@ public class StudyActionsTests
     {
         var id = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, name);
         var reconstruction = new SimulationReconstruction { StudyId = id, Name = "Standard" };
-        As(() => SimulationManager.AddReconstruction(reconstruction));
+        As(() => SimulationManager.AddReconstruction(reconstruction, by: GlobalConfig.currentUser));
         var folder = Directory.CreateDirectory(SimulationStore.Default.ReconstructionFolder(reconstruction.Uid)).FullName;
         for (var i = 1; i <= files; i++) File.WriteAllBytes(Path.Combine(folder, $"{i:0000}.dcm"), [(byte)i, 1, 2, 3]);
         return (id, folder);

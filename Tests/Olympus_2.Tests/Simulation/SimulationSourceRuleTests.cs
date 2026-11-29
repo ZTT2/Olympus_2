@@ -1,6 +1,7 @@
 using Olympus_2.Models.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using static Olympus_2.Tests.Simulation.SimulationDefinitionManagerTests;
+using Olympus_2.Data;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -32,7 +33,7 @@ public class SimulationSourceRuleTests
         Assert.Equal("{\"p\":1}", stored.PhantomSnapshotJson);
         SimulationManager.SaveDraft(stored);   // no source at all is a cleared link, not an error
 
-        SimulationManager.Acquire(open.Id);
+        SimulationManager.Acquire(open.Id, by: GlobalConfig.currentUser);
         Assert.Equal(SimulatedStudyState.Running, SimulationManager.Get(open.Id)!.State);
     }
 
@@ -49,7 +50,7 @@ public class SimulationSourceRuleTests
         var empty = Study("No unit snapshot");
         empty.UnitSnapshotJson = "{}";
         SimulationManager.CreateStudy(empty);
-        Assert.Equal(SimulationManager.NoSnapshotMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.Acquire(empty.Id)).Message);
+        Assert.Equal(SimulationManager.NoSnapshotMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.Acquire(empty.Id, by: GlobalConfig.currentUser)).Message);
         Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(empty.Id)!.State);
     }
 
@@ -59,7 +60,7 @@ public class SimulationSourceRuleTests
         using var db = TestDatabase.Create();
         var study = Study("Running");
         SimulationManager.CreateStudy(study);
-        SimulationManager.Acquire(study.Id);   // queued counts as Running too: Enqueue marks the study at once
+        SimulationManager.Acquire(study.Id, by: GlobalConfig.currentUser);   // queued counts as Running too: Enqueue marks the study at once
 
         Assert.Equal(SimulationManager.DeleteRunningMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.Delete(study.Id)).Message);
         Assert.NotNull(SimulationManager.Get(study.Id));

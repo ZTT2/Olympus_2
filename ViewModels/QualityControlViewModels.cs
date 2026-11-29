@@ -225,7 +225,7 @@ public partial class QualityControlViewModel : PageViewModel
             {
                 TakeSiteRead(loaded);   // first: a selection the row reset triggers must not see the previous read
                 Units.ReplaceAll(loaded.Units.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
-                SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
+                SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit";
                 ApplyGridData(loaded);
                 SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
             }
@@ -244,7 +244,8 @@ public partial class QualityControlViewModel : PageViewModel
     private bool _applyingSiteRead;
 
     /// <summary>
-    /// The site's units with their checks' standing and how many are due, missed and out of limit this week, plus every
+    /// The site's units with their checks' standing and how many are due, missed and out of limit (Q18's rule,
+    /// <see cref="QcStanding.IsOutOfLimit"/>, as the grid shows it), plus every
     /// record of the site in the day grid's widest range (plain data: no view model state). The units, then three queries
     /// for the whole site (<see cref="QualityControl.StandingFor"/>), whatever the number of units (WP-23, A04-11).
     /// </summary>
@@ -258,16 +259,14 @@ public partial class QualityControlViewModel : PageViewModel
         var to = from.AddDays(QcDayGrid.FourWeeks);
         var standing = QualityControl.StandingFor(ids, day, from);
 
-        // Out of limit: the unit's Fail records from this week's Monday on (retired checks and later days included).
-        var weekStart = QualityControl.StartOfWeek(day);
-        var failed = standing.Records.Where(r => r.Status == QualityControl.Fail && r.Performed.Date >= weekStart)
-            .GroupBy(r => r.UnitId).ToDictionary(g => g.Key, g => g.Count());
+        // Out of limit (Q18): the unit's active checks done in their current period whose latest record of it failed.
+        var byCheck = standing.Records.ToLookup(r => r.CheckId);
         var rows = units.Select(unit =>
         {
             var id = unit.id!.Value;
             var items = standing.Items[id];
             return new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed),
-                failed.GetValueOrDefault(id));
+                items.Count(i => QcStanding.IsOutOfLimit(i, byCheck[i.Check.Id ?? 0], day)));
         }).ToList();
 
         // The grid's records: the site's units' records in its four weeks.

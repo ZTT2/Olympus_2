@@ -56,9 +56,8 @@ public static class RadionuclideTable
         string? Note = null,
         double? DoseRateConstant = null);
 
-    /// <summary>TG-108 F-18 dose rate constant, µSv·m²/(MBq·h), and its source.</summary>
+    /// <summary>F-18 dose rate constant, µSv·m²/(MBq·h), from AAPM TG-108 (Madsen et al. 2006).</summary>
     public const double F18DoseRateConstant = 0.143;
-    public const string Tg108DoseRate = "AAPM TG-108 (Madsen et al. 2006), F-18 dose rate constant";
 
     /// <summary>True for positron emitters (511 keV annihilation photons, TG-108 fits).</summary>
     public static bool IsAnnihilation(Entry e) => ReferenceEquals(e.Fits, Annihilation);

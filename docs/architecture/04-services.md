@@ -798,7 +798,7 @@ Radionuclide data for shielding and verification. `Radionuclide` is the runtime 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `NuclideFit` (record) | Alpha, Beta, Gamma (double), Source (string), UserEntered (bool) | - | Archer fit (mm) for one nuclide and material. |
-| `Radionuclide` (class) | init-only properties | - | State properties: Name, HalfLifeHours, ExposureRateConstant (R cm2/(mCi h)), Lead layers, Fits (case-insensitive by material), Note, HasUserEnteredValues, TabulatedDoseRateConstant, DoseRateConstantSource, IsPositronEmitter; constants `RoentgenToMilligray` 8.76 and `ShortLivedHours` 48. |
+| `Radionuclide` (class) | init-only properties | - | State properties: Name, HalfLifeHours, ExposureRateConstant (R cm2/(mCi h)), Lead layers, Fits (case-insensitive by material), Note, HasUserEnteredValues, TabulatedDoseRateConstant, IsPositronEmitter (`DoseRateConstantSource` was removed, A14-25: nothing printed it); constants `RoentgenToMilligray` 8.76 and `ShortLivedHours` 48. |
 | `DoseRateConstant` / `DoseRateFromAirKerma` | - | double? / bool | Tabulated effective constant (uSv m2/(MBq h)) or else the air-kerma constant taken as dose; flag for the fallback. |
 | `DefaultBodyTransmission` | - | double | 0.092/0.143 (about 0.64) for positron emitters, else 1. |
 | `AirKermaRateConstant` | - | double? | Gamma x 8.76 x 1000 x 1e-4 / 37 = uGy m2/(MBq h). |
@@ -885,8 +885,8 @@ Constants and the core NCRP 147 barrier calculation for radiographic shielding. 
 | `Parameters` | `distribution` (string?), `primary` (bool), `material` (string?) | ArcherParameters? | The primary or secondary fit for the material in that distribution, or null. |
 | `PreshieldingFor` | `option` (string?), `material` (string?) | double? | Tabulated x_pre in mm or null. |
 | `PreshieldingOptions` | - | string[] | "None", the file's options, "Custom (mm)" (distinct). |
-| `Load` | - | ShieldingConstants | Reads the JSON (unreadable gives a fresh template, file left alone); merges the built-in template: missing distributions, missing materials per distribution, missing preshielding options/materials; writes the file back when anything was added or the file did not exist (failures logged). |
-| `Template` | - | ShieldingConstants | Empty fits for every distribution/material plus NCRP 147 Table 4.6 preshielding (table/chest bucky: lead 0.85 mm, concrete 72 mm; cross-table: 0.3 mm and 30 mm). |
+| `Load` | - | ShieldingConstants | Reads the JSON (unreadable gives a fresh template, file left alone); merges the built-in template: missing distributions, missing materials per distribution, missing preshielding options/materials, and a Steel value left null by the older template (D138; logged as INFO; a number in the file wins); writes the file back (temporary file, then moved over it) when anything was added or the file did not exist (failures logged). |
+| `Template` | - | ShieldingConstants | Empty fits for every distribution/material plus NCRP 147 Table 4.6 preshielding (table/chest bucky: lead 0.85 mm, concrete 72 mm, steel 7 mm; cross-table: 0.3 mm, 30 mm and 2 mm). Source NCRP 147 Table 4.6 (Dixon 1994); the receptor must be in the beam (D138). |
 | `BarrierInputs` (record struct) | WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, IsPrimary, Material, Distance, Occupancy, UseFactor, DesignGoal, Preshielding, CustomPreshielding, Kvp, TubeOutput, SecondaryComponent, Sources | - | Inputs for one barrier. |
 | `BarrierResult` (record) | RequiredThickness, RequiredLeadEquivalent, Transmission, UnshieldedKerma (double?), PreshieldingUsed (double), Problem (string?), Detail (string), Warning (string?) | - | Outcome; `Ok` is Problem is null. Shared by the radiographic, CT, NM and outside-design paths. |
 | `ArcherCalculator.Transmission` | `x`, `alpha`, `beta`, `gamma` (double) | double | B(x) = [(1+b/a) e^(a g x) - b/a]^(-1/g). |

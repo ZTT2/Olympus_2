@@ -86,7 +86,7 @@ public sealed class ExchangeViewRenderTests : AdminDatabaseTests
             new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id)!.Id, TemplateVersionID = draft.Id }
         });
         var path = Path.Combine(Path.GetDirectoryName(_db.Path)!, Guid.NewGuid().ToString("N") + ".olympus-release.zip");
-        await File.WriteAllBytesAsync(path, ReleaseBundle.Export(release.Id, out _), TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(path, ReleaseBundle.Export(release.Id), TestContext.Current.CancellationToken);
 
         var vm = new ReleasesViewModel { PickOpenPath = () => Task.FromResult<string?>(path) };
         var pane = new ReleasesPane { DataContext = vm };

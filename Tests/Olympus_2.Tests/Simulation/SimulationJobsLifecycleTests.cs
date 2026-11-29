@@ -27,7 +27,7 @@ public class SimulationJobsLifecycleTests
         using var db = TestDatabase.Create();
         var running = NewStudy("Was running");
         var draft = NewStudy("Still a draft");
-        SimulationManager.Acquire(running.Id);
+        SimulationManager.Acquire(running.Id, by: GlobalConfig.currentUser);
 
         Assert.Equal(1, SimulationJobs.RecoverAtStartup());
 
@@ -37,7 +37,7 @@ public class SimulationJobsLifecycleTests
         Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(draft.Id)!.State);
         Assert.Equal(0, SimulationJobs.RecoverAtStartup());
 
-        SimulationManager.Acquire(running.Id);
+        SimulationManager.Acquire(running.Id, by: GlobalConfig.currentUser);
         Assert.Equal(SimulatedStudyState.Running, SimulationManager.Get(running.Id)!.State);
         Assert.Null(SimulationManager.Get(running.Id)!.Error);
     }
@@ -190,7 +190,7 @@ public class SimulationJobsLifecycleTests
         try
         {
             var study = NewStudy("Running in the backup");
-            SimulationManager.Acquire(study.Id);   // Running with no job, as a backup taken mid-run holds it
+            SimulationManager.Acquire(study.Id, by: GlobalConfig.currentUser);   // Running with no job, as a backup taken mid-run holds it
             var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
 
             BackupService.Restore(backup.Path, DateTime.Now);

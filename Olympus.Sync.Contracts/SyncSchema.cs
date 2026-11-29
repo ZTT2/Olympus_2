@@ -333,10 +333,16 @@ public static class SyncSchema
                 note: "Group B (editable records), not C like TestSuites: a library test is edited, renamed and deleted. Definition is the JSON of one suite test."),
 
             // ---- group D
+            // Q20 (c): the password hash (its salt and work factor are inside the one Password value) never syncs, so a
+            // stolen laptop or backup holds only the hashes of that installation's own accounts. A pulled account gets
+            // PasswordHasher.Unusable as its local password: signing in on a new installation needs the server. The
+            // "must choose a new password" flag stays local too: a pulled 0 must not clear a forced change an administrator
+            // set on this installation.
             Root("Users", D,
-                "ID# FirstName LastName Username$admin Password PasswordResetFlag AccessLevel$admin Title Role Photopath@Users/{file} " +
-                "AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn!",
-                natural: new[] { "Username" }, clientPush: true),
+                "ID# FirstName LastName Username$admin Password!=" + PasswordHasher.Unusable + " PasswordResetFlag!=0 AccessLevel$admin Title Role " +
+                "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn!",
+                natural: new[] { "Username" }, clientPush: true,
+                note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag."),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
             Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),

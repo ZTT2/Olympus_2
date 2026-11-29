@@ -135,6 +135,38 @@ public class SyncSchemaTests
     }
 
     [Fact]
+    public void Password_hashes_never_sync_and_a_pulled_account_gets_a_local_password_that_never_verifies()
+    {
+        // Q20 (c): the hash, its salt and its work factor are all in Users.Password, which stays on the installation.
+        var users = SyncSchema.Find("Users")!;
+        var password = users.Column("Password")!;
+        Assert.Equal(ColumnKind.LocalOnly, password.Kind);
+        Assert.Equal(PasswordHasher.Unusable, password.Placeholder);
+        // The reset flag stays local as well: a pulled 0 must not clear a forced change set on this installation.
+        Assert.Equal(ColumnKind.LocalOnly, users.Column("PasswordResetFlag")!.Kind);
+        Assert.DoesNotContain(users.Columns, c => c.Kind != ColumnKind.LocalOnly
+                                                  && Regex.IsMatch(c.Name, "password|hash|salt|iteration", RegexOptions.IgnoreCase));
+
+        // The placeholder is hash-shaped, so the start-up upgrade of plain-text passwords leaves it alone, and nothing verifies.
+        // It carries the default work factor, so a check against it takes as long as against a real hash and it needs no rehash.
+        Assert.True(PasswordHasher.IsHash(PasswordHasher.Unusable));
+        Assert.StartsWith($"{PasswordHasher.Prefix}{PasswordHasher.DefaultIterations}$", PasswordHasher.Unusable, StringComparison.Ordinal);
+        // NeedsRehash compares with the current work factor (lowered in tests); at the default it is equal, so no rehash either.
+        Assert.False(PasswordHasher.NeedsRehash(PasswordHasher.Unusable));
+        foreach (var guess in new[] { "", "Admin", "password", PasswordHasher.Unusable })
+            Assert.False(PasswordHasher.Verify(guess, PasswordHasher.Unusable));
+
+        using var db = TestDatabase.Create();
+        using (var connection = db.Open())
+            Db.Execute(connection, """
+                                   INSERT INTO Users (FirstName, Username, Password, PasswordResetFlag, AccessLevel)
+                                   VALUES ('Pulled', 'pulled.user', $p, 0, 1)
+                                   """, ("$p", PasswordHasher.Unusable));
+        Assert.Equal(0, Olympus_2.Models.UserManager.UpgradeStoredPasswords());
+        Assert.Null(Olympus_2.Models.UserManager.Authenticate("pulled.user", "Admin", recordSignIn: false));
+    }
+
+    [Fact]
     public void Simulated_studies_and_reconstructions_are_local_only_and_the_simulation_definitions_sync()
     {
         // D90: studies and their reconstructions stay on the installation in v1; phantoms, simulated units and the

@@ -36,9 +36,6 @@ public sealed class Radionuclide
     /// <summary>A tabulated effective dose rate constant, µSv·m²/(MBq·h) (TG-108 for F-18, or the data file).</summary>
     public double? TabulatedDoseRateConstant { get; init; }
 
-    /// <summary>Where <see cref="TabulatedDoseRateConstant"/> comes from.</summary>
-    public string? DoseRateConstantSource { get; init; }
-
     /// <summary>Positron emitter: 511 keV annihilation photons.</summary>
     public bool IsPositronEmitter { get; init; }
 
@@ -260,8 +257,6 @@ public static partial class RadionuclideDataService
                 Note = o?.Note ?? e.Note,
                 HasUserEnteredValues = userEntered,
                 TabulatedDoseRateConstant = o?.DoseRateConstant is > 0 ? o.DoseRateConstant : e.DoseRateConstant,
-                DoseRateConstantSource = o?.DoseRateConstant is > 0 ? $"{FileName} (user-entered)"
-                    : e.DoseRateConstant is not null ? RadionuclideTable.Tg108DoseRate : null,
                 IsPositronEmitter = RadionuclideTable.IsAnnihilation(e)
             });
         }
@@ -287,8 +282,7 @@ public static partial class RadionuclideDataService
                 Fits = fits,
                 Note = o.Note,
                 HasUserEnteredValues = true,
-                TabulatedDoseRateConstant = o.DoseRateConstant is > 0 ? o.DoseRateConstant : null,
-                DoseRateConstantSource = o.DoseRateConstant is > 0 ? $"{FileName} (user-entered)" : null
+                TabulatedDoseRateConstant = o.DoseRateConstant is > 0 ? o.DoseRateConstant : null
             });
         }
 

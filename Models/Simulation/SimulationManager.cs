@@ -164,9 +164,6 @@ public static partial class SimulationManager
         tx.Commit();
     }
 
-    /// <summary>Acquire for the signed-in account (see <see cref="Acquire(int, User?)"/>).</summary>
-    public static void Acquire(int id) => Acquire(id, GlobalConfig.currentUser);
-
     /// <summary>
     /// Acquire: a Draft, Failed or Interrupted study becomes Running, for <paramref name="by"/> (the account a simulation job
     /// captured; null for nobody). Audited under that account's name. The phantom and unit come from the study's snapshots,
@@ -189,10 +186,6 @@ public static partial class SimulationManager
         tx.Commit();
     }
 
-    /// <summary>Complete for the signed-in account (see <see cref="Complete(int, long, string?, double, User?)"/>).</summary>
-    public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds) =>
-        Complete(id, rawBytes, fingerprintJson, durationSeconds, GlobalConfig.currentUser);
-
     /// <summary>The acquisition finished: Running becomes Complete with its raw data size, fingerprint and duration (seconds). Not audited.</summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds, User? by)
@@ -203,9 +196,6 @@ public static partial class SimulationManager
         CompleteIn(tx, id, rawBytes, fingerprintJson, durationSeconds);
         tx.Commit();
     }
-
-    /// <summary>Fail for the signed-in account (see <see cref="Fail(int, string, User?)"/>).</summary>
-    public static void Fail(int id, string error) => Fail(id, error, GlobalConfig.currentUser);
 
     /// <summary>The acquisition stopped with <paramref name="error"/>: Running becomes Failed. Not audited.</summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>

@@ -494,10 +494,9 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         if (SelectedRelease is not { } row || PickSavePath is null) return;
         var id = row.Release.Id;
         byte[] bytes = Array.Empty<byte>();
-        IReadOnlyList<string> notices = Array.Empty<string>();
         try
         {
-            await Task.Run(() => bytes = ReleaseBundle.Export(id, out notices));
+            await Task.Run(() => bytes = ReleaseBundle.Export(id));
         }
         catch (SystemException e) when (e is not OutOfMemoryException)
         {
@@ -517,7 +516,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
             return;
         }
 
-        StatusMessage = "Exported to " + Path.GetFileName(path) + "." + (notices.Count > 0 ? " " + string.Join(" ", notices) : string.Empty);
+        StatusMessage = "Exported to " + Path.GetFileName(path) + ".";
     }
 
     /// <summary>Import Release: reads a bundle, imports its suite and template files as drafts and lists what must still be published.</summary>

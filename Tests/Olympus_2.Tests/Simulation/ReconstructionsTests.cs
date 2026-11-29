@@ -36,7 +36,7 @@ public class ReconstructionsTests
         if (condition == FilesMissing)
         {
             id = SimulationPageTests.StudyIn(SimulatedStudyState.Complete);
-            As(() => SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "FBP Standard" }));
+            As(() => SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "FBP Standard" }, by: GlobalConfig.currentUser));
         }
         else id = StudyActionsTests.CompleteWithFiles().StudyId;
         if (condition == FilesHere || rawData) WriteRawData(id);
@@ -186,7 +186,7 @@ public class ReconstructionsTests
         using var db = TestDatabase.Create();
         var id = CompleteStudy(FilesHere);
         var second = new SimulationReconstruction { StudyId = id, Name = "FBP Bone" };
-        As(() => SimulationManager.AddReconstruction(second));
+        As(() => SimulationManager.AddReconstruction(second, by: GlobalConfig.currentUser));
         Directory.CreateDirectory(SimulationStore.Default.ReconstructionFolder(second.Uid));
         using var study = Open(id);
         Assert.Equal(2, study.Reconstructions.Count);
@@ -227,8 +227,8 @@ public class ReconstructionsTests
         var id = As(() =>
         {
             var created = SimulationManager.CreateStudy(SimulationDefinitionManagerTests.Study("Fingerprinted"));
-            SimulationManager.Acquire(created);
-            SimulationManager.Complete(created, 10, fingerprint.ToJson(), 232);
+            SimulationManager.Acquire(created, by: GlobalConfig.currentUser);
+            SimulationManager.Complete(created, 10, fingerprint.ToJson(), 232, by: GlobalConfig.currentUser);
             return created;
         });
         using var study = Open(id);

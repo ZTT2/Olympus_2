@@ -140,7 +140,8 @@ public class ArcherCalculatorTests
     public void A_material_with_no_tabulated_preshielding_gets_no_credit_and_says_so()
     {
         ShieldingConstantsService.Reload();
-        var r = ArcherCalculator.Calculate(Inputs(material: "Steel", distribution: "Rad Room (floor or other barriers)",
+        // Wood, not Steel: steel has a Table 4.6 value since D138.
+        var r = ArcherCalculator.Calculate(Inputs(material: "Wood", distribution: "Rad Room (floor or other barriers)",
             tubeOutput: null, n: 125, w: 40, kvp: 80, preshielding: ShieldingConstantsService.PreshieldTable));
         Assert.True(r.Ok, r.Problem);
         Assert.Equal(0, r.PreshieldingUsed);

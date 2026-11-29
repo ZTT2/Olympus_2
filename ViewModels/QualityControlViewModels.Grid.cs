@@ -51,7 +51,7 @@ public partial class QualityControlViewModel
     /// <summary>Checks at the site missed in their last period (the band's Missed total).</summary>
     [ObservableProperty] private int _siteMissed;
 
-    /// <summary>Results at the site out of limit this week (the band's Out of limit this week total).</summary>
+    /// <summary>Checks at the site out of limit now (Q18; the band's Out of limit total).</summary>
     [ObservableProperty] private int _siteFailed;
 
     /// <summary>The Unit drop-down's choice. Remembered while the page is open; not saved.</summary>
@@ -204,7 +204,7 @@ public partial class QualityControlViewModel
         var rows = items.Select(item =>
         {
             var records = _siteRecords[item.Check.Id ?? 0].ToList();
-            var outOfLimit = item.State == QcDueState.Done && QcDayGrid.IsOutOfLimit(item.Check, records, today);
+            var outOfLimit = QcStanding.IsOutOfLimit(item, records, today);
             return new QcGridRow(item, outOfLimit, QcDayGrid.Cells(item.Check, item.State, records, today, days), today, SelectFromGrid);
         }).ToList();
         var canAddStandard = CanEdit && rows.Count == 0 && QualityControl.StandardChecks(unit.Unit.Modality).Count > 0;
@@ -212,8 +212,7 @@ public partial class QualityControlViewModel
     }
 
     /// <summary>Whether a checklist item's latest value of today (or this week) is out of limit, from the site last read.</summary>
-    private bool IsOutOfLimitNow(QcDueItem item) =>
-        item.State == QcDueState.Done && QcDayGrid.IsOutOfLimit(item.Check, _siteRecords[item.Check.Id ?? 0], GridToday);
+    private bool IsOutOfLimitNow(QcDueItem item) => QcStanding.IsOutOfLimit(item, _siteRecords[item.Check.Id ?? 0], GridToday);
 
     /// <summary>Rings the selected check's row and its picked mark.</summary>
     private void MarkGridSelection()

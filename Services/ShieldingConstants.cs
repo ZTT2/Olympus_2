@@ -169,29 +169,47 @@ public static class ShieldingConstantsService
             }
 
             foreach (var (material, v) in values)
-                if (!existing.ContainsKey(material)) { existing[material] = v; changed = true; }
+            {
+                if (!existing.TryGetValue(material, out var stored)) { existing[material] = v; changed = true; }
+                // D138: the older template wrote Steel: null; that blank takes the built-in value. A number in the file wins.
+                else if (stored is null && v is not null && material == SteelPreshieldingMaterial)
+                {
+                    existing[material] = v;
+                    changed = true;
+                    LogService.Info($"{FileName}: '{option}' had no steel preshielding; using NCRP 147 Table 4.6's {v:0.##} mm (D138).");
+                }
+            }
         }
 
         if (changed)
         {
+            // Written to a temporary file in the same folder and moved over the old one, so a failed write never leaves a
+            // half-written constants file.
+            var temporary = FilePath + ".tmp";
             try
             {
                 Directory.CreateDirectory(GlobalConfig.appFolder);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(constants, Json));
+                File.WriteAllText(temporary, JsonSerializer.Serialize(constants, Json));
+                File.Move(temporary, FilePath, overwrite: true);
             }
             catch (Exception e)
             {
                 LogService.Error($"Could not write {FilePath}", e);
+                try { File.Delete(temporary); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
 
         return constants;
     }
 
+    /// <summary>The material whose Table 4.6 values were added after the first template (D138).</summary>
+    private const string SteelPreshieldingMaterial = "Steel";
+
     /// <summary>
-    /// Empty template. Only values verified against published NCRP 147 material are filled in:
-    /// the Table 4.6 preshielding for lead and concrete. Everything else must be entered from
-    /// NCRP Report No. 147 by a qualified expert.
+    /// Empty template. Only the Table 4.6 preshielding is filled in (lead, concrete and steel, D138). Everything else must be
+    /// entered from NCRP Report No. 147 by a qualified expert.
     /// </summary>
     private static ShieldingConstants Template()
     {
@@ -215,17 +233,22 @@ public static class ShieldingConstantsService
                 .ToList(),
             Preshielding = new Dictionary<string, Dictionary<string, double?>>
             {
-                // NCRP 147 Table 4.6 (from Dixon 1994): image receptor + supports
+                // NCRP Report No. 147 (2004) Table 4.6, after Dixon (1994): image receptor in a radiographic table or wall
+                // cassette holder 0.85 mm Pb / 72 mm concrete / 7 mm steel; cross-table lateral 0.3 / 30 / 2 (steel added
+                // in D138). The credit applies only when the image receptor is in the primary beam: the qualified expert
+                // must confirm that for each barrier.
                 [PreshieldTable] = ShieldingOptions.CalculationMaterials.ToDictionary(m => m, m => m switch
                 {
                     "Lead" => 0.85,
                     "Concrete" => 72.0,
+                    SteelPreshieldingMaterial => 7.0,
                     _ => (double?)null
                 }),
                 [PreshieldCrossTable] = ShieldingOptions.CalculationMaterials.ToDictionary(m => m, m => m switch
                 {
                     "Lead" => 0.3,
                     "Concrete" => 30.0,
+                    SteelPreshieldingMaterial => 2.0,
                     _ => (double?)null
                 })
             }

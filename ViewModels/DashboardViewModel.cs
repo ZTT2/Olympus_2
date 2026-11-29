@@ -358,7 +358,7 @@ public partial class DashboardViewModel : PageViewModel
             return (due, missed, failed, open: issues.Count, critical, untold, rows);
         }, summary =>
         {
-            QcSummary = $"QC: {summary.due} due · {summary.missed} missed · {summary.failed} out of limit this week   |   Follow-ups: {summary.open} open" +
+            QcSummary = $"QC: {summary.due} due · {summary.missed} missed · {summary.failed} out of limit   |   Follow-ups: {summary.open} open" +
                         (summary.critical > 0 ? $" ({summary.critical} critical)" : "");
             OpenFollowUpCount = summary.open;
             UnreportedFollowUpCount = summary.untold;
