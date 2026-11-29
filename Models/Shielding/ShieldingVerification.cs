@@ -112,6 +112,15 @@ public static class ReadingUnits
     public static string ModeFor(string? unit) =>
         IsCount(unit) ? DetectionModes.Count : IsIntegrate(unit) ? DetectionModes.Integrate : DetectionModes.Rate;
 
+    /// <summary>Shown in the verification editor and printed on its report when the reading unit is µSv or µSv/h (A04-22).</summary>
+    public const string SievertComparedAsGrayNote = "µSv readings are compared as µGy (no H*(10)/Ka conversion applied).";
+
+    /// <summary>True for µSv and µSv/h.</summary>
+    public static bool IsSievert(string? unit) => unit is MicroSievertPerHour or MicroSievert;
+
+    /// <summary><see cref="SievertComparedAsGrayNote"/> for a µSv unit, else null. Information only: the comparison is unchanged.</summary>
+    public static string? ComparisonNote(string? unit) => IsSievert(unit) ? SievertComparedAsGrayNote : null;
+
     /// <summary>Converts µGy (or µGy/h) of air kerma to the reading unit; null for counts or an unknown unit.</summary>
     public static double? FromMicroGray(double microGray, string? unit) => unit switch
     {

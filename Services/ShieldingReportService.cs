@@ -27,7 +27,8 @@ public sealed record ShieldingReportData(
 /// <summary>
 /// Builds the shielding design summary report (PDF) with QuestPDF. Barrier results are recalculated
 /// from the design's inputs with the same <see cref="ArcherCalculator"/> the editor uses, so the
-/// report always shows the working behind each number.
+/// report always shows the working behind each number. An approved design prints the values stored at approval and
+/// says when today's calculation differs (<see cref="ReportLines"/>, A14-29).
 /// </summary>
 public static partial class ShieldingReportService
 {
@@ -72,7 +73,11 @@ public static partial class ShieldingReportService
         _configured = true;
     }
 
-    private sealed record BarrierLine(ShieldingBarrier Barrier, BarrierResult Result, ThicknessParser.Additional? Additional);
+    /// <summary>One barrier as the report prints it; <see cref="ApprovalNote"/> is printed with it (A14-29).</summary>
+    internal sealed record BarrierLine(ShieldingBarrier Barrier, BarrierResult Result, ThicknessParser.Additional? Additional)
+    {
+        public string? ApprovalNote { get; init; }
+    }
 
     public static byte[] GeneratePdf(ShieldingReportData data)
     {
@@ -86,7 +91,7 @@ public static partial class ShieldingReportService
         Configure();
         if (data.Design.IsNm && RadionuclideDataService.BlockedMessage is { } blocked)
             throw new InvalidOperationException(blocked);
-        var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b, data.Floorplan)).ToList();
+        var lines = ReportLines(data.Design, data.Floorplan);
         var corrections = CorrectionNotes(data.Design, DateTime.Today);
 
         Document.Create(doc =>
@@ -462,6 +467,8 @@ public static partial class ShieldingReportService
                 var problems = lines.Where(l => !l.Result.Ok).ToList();
                 foreach (var p in problems)
                     outer.Item().PaddingTop(3).Text($"{p.Barrier.Name}: {p.Result.Problem}").FontSize(7.5f).FontColor(Warn);
+                foreach (var l in lines.Where(l => l.ApprovalNote is not null))
+                    outer.Item().PaddingTop(3).Text($"{l.Barrier.Name ?? "Barrier"}: {l.ApprovalNote}").FontSize(7.5f).FontColor(Warn);
                 CorrectionLines(outer, corrections);
             });
         });
@@ -589,6 +596,8 @@ public static partial class ShieldingReportService
                                     : "Not calculated")
                                 .SemiBold().FontColor(line.Result.Ok ? Ink : Warn);
                         });
+                        if (line.ApprovalNote is { } approvalNote)
+                            inner.Item().Text(approvalNote).FontSize(8).FontColor(Warn);
                         foreach (var step in line.Result.Detail.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                             inner.Item().Text(step).FontSize(8).FontColor(step.StartsWith("Note", StringComparison.Ordinal) ? Muted : Ink);
                         if (line.Additional is { } add)

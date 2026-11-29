@@ -270,7 +270,7 @@ Constants and Archer-equation fits for NCRP Report 147 section 5.6 CT scanner sh
 | Constants | - | `const` | `KappaHead`, `KappaBody`, `BodyFactor`, `TypicalHeadDlp`, `TypicalBodyDlp`, `TypicalContrastRepeatPercent` (40), `DefaultKvp` (120), `Citation`; `KvpValues` {120, 140} |
 | `NcrpCtData.Fit` | `Alpha`, `Beta`, `Gamma` (double) | readonly record struct | Archer parameters (mm^-1, mm^-1, dimensionless) |
 | `NcrpCtData.Fits` | - | `IReadOnlyDictionary<(int Kvp, string Material), Fit>` | Four entries: (120/140, Lead/Concrete); case-sensitive keys |
-| `NcrpCtData.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D13x); null for other kVp or material |
+| `NcrpCtData.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D130); null for other kVp or material |
 | `NcrpCtData.HeadKermaPerProcedure` | `dlp` (double, mGy cm) | `double` mGy at 1 m | kappa_head x DLP |
 | `NcrpCtData.BodyKermaPerProcedure` | `dlp` (double) | `double` mGy at 1 m | 1.2 x kappa_body x DLP |
 | `NcrpCtData.ContrastFactor` | `percent` (double?) | `double` | 1 + percent/100 for positive percent, else 1 |
@@ -316,7 +316,7 @@ NCRP 147 Table A.1: 146 Archer-equation fits (alpha, beta in mm^-1, gamma) of br
 | `NcrpTableA1.Fit` | `Alpha`, `Beta`, `Gamma` (double) | readonly record struct | Archer parameters |
 | `NcrpTableA1.Fits` | - | `IReadOnlyDictionary<(int Kvp, string Material), Fit>` | All fits, case-sensitive material keys |
 | `NcrpTableA1.KvpValues` | - | `int[]` | Distinct sorted kVp values in the table |
-| `NcrpTableA1.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D13x); null when the pair is absent |
+| `NcrpTableA1.Get` | `kvp` (int), `material` (string?) | `Fit?` | Lookup; the material must be a listed name spelled exactly (`ShieldingMaterials.IsListed`, D130); null when the pair is absent |
 | `NcrpTableA1.IsMolybdenumAnode` | `kvp` (int) | `bool` | True for kvp <= 35 |
 
 ### RadionuclideTable.cs
@@ -342,7 +342,7 @@ Built-in radionuclide data for check sources and nuclear medicine shielding: hal
 
 `Data/ShieldingMaterials.cs` · 47 lines
 
-The shielding (barrier) materials of the design editor's drop-down list and the one rule a physics lookup matches a stored material name by: ordinal, against the fixed list (D13x, WP-71). Every writer stores the list's spelling, so another casing or surrounding spaces match nothing.
+The shielding (barrier) materials of the design editor's drop-down list and the one rule a physics lookup matches a stored material name by: ordinal, against the fixed list (D130, WP-71). Every writer stores the list's spelling, so another casing or surrounding spaces match nothing.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -370,7 +370,7 @@ Drop-down choices and classification helpers for the shielding design editor, pl
 | `ShieldingOptions.EffectiveCalculationMethod` | `stored` (string?) | `string` | Radiographic when blank, else the stored value |
 | `ShieldingOptions.DefaultCalculationMethodFor` | `modality` (string?) | `string` | CT gives CT method; gamma camera or PET gives nuclear medicine; anything else radiographic; falls back to radiographic if not in the available list |
 | `CalculationMaterials` | - | `string[]` | Materials minus "Other" |
-| `Materials` | - | `string[]` | `ShieldingMaterials.All` (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood, Other); matched by exact spelling (D13x) |
+| `Materials` | - | `string[]` | `ShieldingMaterials.All` (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood, Other); matched by exact spelling (D130) |
 | `RadiographicModalities`, `ShieldedModalities` | - | `string[]` | X-ray producing modalities; those plus gamma camera and PET |
 | `ShieldingOptions.IsRadiographic` / `IsShielded` | `modality` (string?) | `bool` | Any list entry matched through `Modalities.Is` (legacy spellings count) |
 | `DesignGoalSummary` | `Title`, `Controlled`, `Uncontrolled` (string?), `Hint` | sealed record | Goals panel text |

@@ -347,7 +347,7 @@ public static class TestManager
     }
 
     /// <summary>
-    /// A test date as audit text: yyyy-MM-dd in the invariant culture, like every other audit writer (A09-09, decision D13x),
+    /// A test date as audit text: yyyy-MM-dd in the invariant culture, like every other audit writer (A09-09, decision D131),
     /// so the stored text never depends on the user's culture or calendar. Screens keep <see cref="TestSession.TestDateDisplay"/>.
     /// </summary>
     private static string AuditDate(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

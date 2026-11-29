@@ -106,7 +106,8 @@ public static class DoseCalculator
     /// <summary>
     /// Size-specific dose estimate (AAPM Report 204): SSDE = f × CTDIvol with f = a·e^(−b·D_eff). The fit coefficients
     /// depend on the CTDI phantom the scanner reports against: 32 cm (body) a = 3.704369, b = 0.03671937;
-    /// 16 cm (head) a = 1.874799, b = 0.03871313.
+    /// 16 cm (head) a = 1.874799, b = 0.03871313. The fit is calculated at any diameter; outside the diameters it was
+    /// derived over (<see cref="SsdeFitRangeCm"/>) the worksheet flags the result.
     /// </summary>
     public static double SizeSpecificDoseEstimateMgy(double ctdiVolMgy, double effectiveDiameterCm, int phantomCm)
     {
@@ -120,6 +121,18 @@ public static class DoseCalculator
         };
         return a * Math.Exp(-b * effectiveDiameterCm) * ctdiVolMgy;
     }
+
+    /// <summary>
+    /// The effective diameters, in cm, over which AAPM Report 204 tabulates its conversion factors and so derived the fit:
+    /// 8 to 45 cm for the 32 cm phantom (Table 1D: f = 2.76 at 8 cm, 0.71 at 45 cm) and 6 to 55 cm for the 16 cm phantom
+    /// (Table 2D: 1.49 at 6 cm, 0.22 at 55 cm). Both ends are inside. Null for another phantom.
+    /// </summary>
+    public static (double Min, double Max)? SsdeFitRangeCm(int phantomCm) => phantomCm switch
+    {
+        32 => (8, 45),
+        16 => (6, 55),
+        _ => null
+    };
 
     /// <summary>
     /// Conservative fetal dose for a CT scan whose range covers the uterus: approximately the CTDIvol (mGy). For a

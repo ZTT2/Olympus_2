@@ -535,6 +535,7 @@ Read-only rendering of one dose report (x:DataType `DoseReportDisplay`), used by
 | Header | `Title`, `PatientText`, `Report.PatientDob` | Exam title, patient, date of birth |
 | Facts grid | `UnitsText`, `MethodText`, `PhysicistText` | Units, method, physicist |
 | RESULTS / VALUES USED / CALCULATION | `Results`, `Inputs`, `Steps` | String lists |
+| Recalculation note | `HasRecalculationNote`, `RecalculationNote` | Under CALCULATION, warning colour: the recalculated steps give another result than the stored one (A14-09) |
 | NOTES | `HasNotes`, `Report.Notes` | Free-text notes |
 
 ### DoseReportPanel.axaml.cs
@@ -552,7 +553,7 @@ Code-behind for DoseReportPanel; only `InitializeComponent`.
 
 `Views/DosimetryView.axaml` · 226 lines
 
-The Dosimetry page (x:DataType `DosimetryViewModel`; Ctrl+N runs `NewCommand`). List page: a LoadErrorBanner above a two-column body (2* list, * detail, min width `DetailPaneMinWidth`). Left panel (with `ListShortcuts` for add, edit, delete, reload, open and filter box): header with title and help tip, shown-count text, site combo, filter box, Add Report, Delete and Reload buttons; a `TreeDataGrid` of reports; and empty states (no site chosen, no reports yet with an Add button when `CanEdit`, filter matches nothing with Clear Filter). Right panel: heading, an empty state, or a scrolling detail (patient, MRN, DOB, exam date, result, exam type, method, site, units, physicist, then RESULTS, VALUES USED, CALCULATION, NOTES) with a footer of Edit and "Export PDF...".
+The Dosimetry page (x:DataType `DosimetryViewModel`; Ctrl+N runs `NewCommand`). List page: a LoadErrorBanner above a two-column body (2* list, * detail, min width `DetailPaneMinWidth`). Left panel (with `ListShortcuts` for add, edit, delete, reload, open and filter box): header with title and help tip, shown-count text, site combo, filter box, Add Report, Delete and Reload buttons; a `TreeDataGrid` of reports; and empty states (no site chosen, no reports yet with an Add button when `CanEdit`, filter matches nothing with Clear Filter). Right panel: heading, an empty state, or a scrolling detail (patient, MRN, DOB, exam date, result, exam type, method, site, units, physicist, then RESULTS, VALUES USED, CALCULATION with the recalculation note when `Selected.HasRecalculationNote` (A14-09), NOTES) with a footer of Edit and "Export PDF...".
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -1470,7 +1471,7 @@ The shielding verification editor dialog (DataContext `ShieldingVerificationEdit
 | `LoadErrorBanner` | `Loading` | Load failure |
 | Header | `Title`, `Description`, `UnitDisplay`, `DesignDisplay`, `InfoMessage` (`InfoMessageText`), `OverallBrush`, `OverallForegroundBrush`, `OverallResult`, `StatusText`, `CloseCommand` | Context and overall result |
 | Photo template | `PhotoListViewModel` (`Items`, `HasPhotos`, `CanAdd`, `AddPhotosCommand`, `OpenCommand`, `RemoveCommand`, `CountText`, `Message`), `PhotoItemViewModel` (`Thumbnail`, `IsMissing`, `Caption`, `IsReadOnly`, `ToolTipText`) | Reusable photo strip |
-| Setup tab survey/readings | `Date`, `Surveyor`, `Method`/`MethodOptions`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `IsEditable`, `IsReadOnly` | Survey set-up |
+| Setup tab survey/readings | `Date`, `Surveyor`, `Method`/`MethodOptions`, `ReadingUnit`, `DetectionMode`, `BackgroundText`, `TolerancePercentText`, `PassPercentText`, `IsEditable`, `IsReadOnly`, `ReadingUnitNote` (hint under the readings grid while the unit is µSv, A04-22) | Survey set-up |
 | Check source / X-ray beam / meter | `IsCheckSourceMethod`, `CheckSources`, `SelectedCheckSource`, `AddCheckSourceCommand`, `EditCheckSourceCommand`, `CanEditCheckSource`, `CheckSourceText`, `IsXRayMethod`, `XrayKvpText`, `XrayMasText`, `XrayFiltration`, `TubeOutputDisplay`, `Meters`, `SelectedMeter`, `MeterText`, `HasInstrumentWarning`, `InstrumentWarning` | Source and instrument choice |
 | Survey planner | `ShowPlanner`, `Planner*Text`, `HasPlannerMessage`, `PlannerMessage`, `PlannerRows` (`PlannerRow`) | Guidance table, not stored |
 | Notes / Photos | `Notes`, `VerificationPhotos` | Survey notes and photos |

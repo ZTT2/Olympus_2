@@ -6,7 +6,7 @@ namespace Olympus_2.Data;
 
 /// <summary>
 /// The shielding (barrier) materials of the design editor's drop-down list, and the one way a physics lookup matches a
-/// stored material name: ordinal, against this fixed list (decision D13x). Every writer stores the list's exact spelling,
+/// stored material name: ordinal, against this fixed list (decision D130). Every writer stores the list's exact spelling,
 /// so a name in another casing or with spaces around it is not one of these materials and matches no lookup.
 /// </summary>
 public static class ShieldingMaterials

@@ -251,7 +251,7 @@ Three classes: `RadionuclideTableTests` (built-in table and transmission/decay m
 
 `Tests/Olympus_2.Tests/Calculation/ShieldingMaterialNameTests.cs` · 168 lines
 
-Shielding material names match exactly (A15-05, A01-04, D13x; WP-71). Pure; the fingerprint runs under the invariant culture.
+Shielding material names match exactly (A15-05, A01-04, D130; WP-71). Pure; the fingerprint runs under the invariant culture.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -3648,7 +3648,7 @@ Shared test data (`TestingTestData`) plus six test classes on the testing featur
 
 `Tests/Olympus_2.Tests/Integration/TestManagerAuditDateTests.cs` · 62 lines
 
-Test session audit rows give the test date as yyyy-MM-dd in the invariant culture (A09-09, D13x; WP-71); `InCulture` runs a step under another culture and restores it.
+Test session audit rows give the test date as yyyy-MM-dd in the invariant culture (A09-09, D131; WP-71); `InCulture` runs a step under another culture and restores it.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
