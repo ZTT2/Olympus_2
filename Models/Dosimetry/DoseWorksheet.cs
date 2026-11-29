@@ -188,6 +188,13 @@ public static class DoseWorksheet
                         results[EffectiveDose] = e;
                     }
 
+                    // While typing only (A04-09): a stored report is rebuilt exactly as it was saved, so a stored 16.4 cm
+                    // phantom still rounds to 16 and a stored half pair still gives no SSDE.
+                    if (typed && values.TryGetValue("phantom", out var typedPhantom) && typedPhantom is not (16d or 32d))
+                        return new DoseCalculation(results, steps, "CTDI phantom: enter 16 or 32 cm.");
+                    if (typed && values.ContainsKey("ap") != values.ContainsKey("lat"))
+                        return new DoseCalculation(results, steps, "Enter both AP and lateral to calculate SSDE.");
+
                     if (values.TryGetValue("ap", out var ap) && values.TryGetValue("lat", out var lat))
                     {
                         if (!values.TryGetValue("phantom", out var ph)) return new DoseCalculation(results, steps, "Enter the CTDI phantom (16 or 32 cm) for the SSDE.");

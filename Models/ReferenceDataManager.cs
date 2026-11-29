@@ -127,6 +127,8 @@ public static class ReferenceDataManager
         model.ModifiedDate = now;
 
         // Units are instances of the model: keep their make and model in step with a renamed model.
+        var linkedUnits = Olympus_2.Data.Db.Query(transaction, "SELECT ID, Make, Model FROM Units WHERE ReferenceModelID = $id ORDER BY ID",
+            r => (Id: r.GetInt32(0), Make: r.Str(1), Model: r.Str(2)), ("$id", model.Id));
         Olympus_2.Data.Db.Execute(transaction, "UPDATE Units SET Make = $make, Model = $model WHERE ReferenceModelID = $id",
             ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()), ("$id", model.Id));
 
@@ -145,10 +147,21 @@ public static class ReferenceDataManager
             AuditTrail.RecordChanges(transaction, ModelEntity, model.Id.Value.ToString(CultureInfo.InvariantCulture), fields);
         }
 
+        // One entry per unit the rename changed (A05-03), after the model's own entries; the unit's earlier history stays.
+        var make = model.Make!.Trim();
+        var name = model.Model!.Trim();
+        foreach (var unit in linkedUnits.Where(u => !string.Equals(u.Make, make, StringComparison.Ordinal) || !string.Equals(u.Model, name, StringComparison.Ordinal)))
+            AuditTrail.Record(transaction, UnitEntity, unit.Id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                UnitMakeModelField, $"{unit.Make} / {unit.Model}", $"{make} / {name}");
+
         transaction.Commit();
     }
 
     private const string ModelEntity = "ReferenceModel";
+    private const string UnitEntity = "Unit";
+
+    /// <summary>The audit field of a unit whose make and model a reference model rename rewrote.</summary>
+    public const string UnitMakeModelField = "Make/Model";
     private const string ResourceEntity = "Resource";
 
     /// <summary>How many units in the Equipment Manager are instances of the model.</summary>
