@@ -216,6 +216,18 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
 
     [Theory]
     [MemberData(nameof(Schemas))]
+    public void An_old_test_session_keeps_the_original_formula_rules(string schema)
+    {
+        var db = migrated.For(schema, out _);
+        using var c = db.Open();
+
+        Assert.True(Db.HasColumn(c, "TestSessions", "FormulaRules"));   // WP-69: NULL is the original rules, no back-fill
+        Assert.True(Db.ScalarLong(c, "SELECT COUNT(*) FROM TestSessions") > 0);
+        Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM TestSessions WHERE FormulaRules IS NOT NULL"));
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemas))]
     public void A_second_start_changes_nothing(string schema)
     {
         var db = migrated.For(schema, out _);

@@ -1801,7 +1801,7 @@ Moved to test support (WP-61), unchanged: `RgbSlice`, `MultiFrame`, `UltrasoundS
 | [PageOverflow.cs](#pageoverflowcs) | 56 |
 | [ReportContext.cs](#reportcontextcs) | 100 |
 | [ReportContextBuilder.cs](#reportcontextbuildercs) | 572 |
-| [ReportRenderer.cs](#reportrenderercs) | 410 |
+| [ReportRenderer.cs](#reportrenderercs) | 403 |
 | [ReportTokens.cs](#reporttokenscs) | 173 |
 
 ### BlockRenderers.cs
@@ -1890,7 +1890,7 @@ Builds a `ReportContext` for one test session. It reads the database, typesets f
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ReportContextBuilder` (static class) | - | - | Holds two `ContentImageStore`s (TestSuites/images, ReportTemplates/images). |
-| `ReportContextBuilder.CreateAsync` | `site` (Sites), `unit` (Units), `session` (TestSession), `layout` (ReportLayout), `ct` (CancellationToken) | Task<ReportContext> | Resolves the suite via `ReleaseManager.AssignmentFor` (failure -> null suite), loads the previous completed session only if a summary table shows previous/change, key images only if needed (async `ReportImages.ForSessionAsync`), follow-ups, charts, formula pictures, input pages, template images, then assembles the context with protocol, release name, letterhead and current user. |
+| `ReportContextBuilder.CreateAsync` | `site` (Sites), `unit` (Units), `session` (TestSession), `layout` (ReportLayout), `ct` (CancellationToken) | Task<ReportContext> | Uses `session.Counted()` (and the previous session's), so every block, counter and token reads only the rows that count (WP-69). Resolves the suite via `ReleaseManager.AssignmentFor` (failure -> null suite), loads the previous completed session only if a summary table shows previous/change, key images only if needed (async `ReportImages.ForSessionAsync`), follow-ups, charts, formula pictures, input pages, template images, then assembles the context with protocol, release name, letterhead and current user. |
 | `ReportContextBuilder.AllBlocks` (private) | `layout` | List<ReportBlock> | Header, body and footer blocks including those inside columns. |
 | `ReportContextBuilder.NeedsKeyImages` (two internal overloads) | blocks or layout | bool | True when a keyImages block exists or a block's `when` mentions `session.imageCount`. |
 | `ReportContextBuilder.Optional<T>` (private) | `what` (string), `read` (Func<T?>) | T? | Runs the read; non-cancellation exceptions are logged and give default. |
@@ -1900,7 +1900,7 @@ Builds a `ReportContext` for one test session. It reads the database, typesets f
 | `ReportContextBuilder.HistoryPoints` (private) | stored, session, suite, `testId`, `count` | List<ReportHistoryPoint> | One point per recent session for the test (matching current and previous ids); for-each tests pool their instance rows into the mean, Fail if any instance failed. Blank test id -> empty. |
 | `ReportContextBuilder.PassRatePoints` (private) | stored, session, count | List<ReportHistoryPoint> | Percent of judged (Pass+Fail) results that passed, per session; sessions with none judged skipped. |
 | `ReportContextBuilder.DrawChart` (private) | `points`, `passRate` (bool), `accentHex` (string), `height` (int) | byte[]? PNG | Line chart 480 px wide via `SKCartesianChart` of the points that have values, date labels, y axis 0-100 for pass rate; null when no point has a value. |
-| `ReportContextBuilder.PagesOf` (internal) | `blocks`, `session`, `suite` | Dictionary block id -> test id -> pages | For readings blocks with showPages: reads each page's stored entries into `PageSlots`, evaluates calculated items using extra probe tests, then assigns pages to tests (owned page, or pages the test reads) once per block via `PrintedPage`. |
+| `ReportContextBuilder.PagesOf` (internal) | `blocks`, `session`, `suite` | Dictionary block id -> test id -> pages | For readings blocks with showPages: reads each page's stored entries into `PageSlots`, evaluates calculated items using extra probe tests with the session's formula rules (`TestSession.Rules`, WP-69), then assigns pages to tests (owned page, or pages the test reads) once per block via `PrintedPage`. |
 | `ReportContextBuilder.PrintedPage` (private) | `page` (SuitePage), `slots` (PageSlots) | ReportPageTable | Prints used rows of each table with labels (fixed labels or row number) and cell texts (fixed-row default as fallback), plus page cells. |
 | `ReportContextBuilder.WithUnit` (private) | label, unit | string | "label (unit)" or label. |
 | `ReportContextBuilder.CellText` (private) | `slot` (CellSlot), `kind`, `decimals` (int?), `fallback` | string | Calculated cells: error code, Yes/No for booleans, number at decimals (default 2), blank when no value; other kinds: stored text or fallback. |
@@ -1915,7 +1915,7 @@ Builds a `ReportContext` for one test session. It reads the database, typesets f
 
 ### ReportRenderer.cs
 
-`Services/Reporting/ReportRenderer.cs` · 410 lines
+`Services/Reporting/ReportRenderer.cs` · 403 lines
 
 Makes the PDF of a test report with QuestPDF. A normal pass composes straight through; if that throws, a second "probing" pass draws each block into a throwaway document first and shows a red box for a failing block; if even that fails, a last-resort pass uses no header/footer, clamped margins and a notice. Render state is held in `[ThreadStatic]` fields (renderers, probing, fallback, notice, region, failed header/footer blocks).
 
@@ -1931,15 +1931,15 @@ Makes the PDF of a test report with QuestPDF. A normal pass composes straight th
 | `ReportRenderer.RenderDocument` (private) | `pages`, `metadata`, `renderers` | byte[] | Calls `TestReportService.Configure()`, saves/restores the thread-static state, tries the normal pass, then the probing pass, then the fallback pass (only that one may throw), logging a warning at each step. |
 | `ReportRenderer.NoticeText` / `ShortMessage` (private) | `failure` (Exception) | string | Notice text for the fallback box; first line of the message, cut at 200 characters. |
 | `ReportRenderer.Build` (private) | pages, metadata | byte[] | Creates the QuestPDF document with one `ComposePage` per report and writes the PDF to memory. |
-| `ReportRenderer.ComposePage` (private) | `doc`, layout, context | void | Configures the page; unless fallback, composes header and footer (before the body so a probe knows which chrome blocks failed); body in a vertical-padded column with 14 pt spacing (and the fallback notice box). |
+| `ReportRenderer.ComposePage` (private) | `doc`, layout, context | void | Configures the page; unless fallback, composes header and footer (before the body so a probe knows which chrome blocks failed); body in a vertical-padded column with 14 pt spacing (and the fallback notice box; for a session with newer formula rules, `TestSession.HasNewerRules`, a box with `FormulaRuleSets.NewerReportText`, WP-69). |
 | `ReportRenderer.InRegion` (private) | region, compose | void | Sets the current page region around an action. |
 | `ReportRenderer.ConfigurePage` (private) | `page`, `settings` (PageSettings), `clampMargins` (bool) | void | Paper size and orientation, margin (clamped 18..72 in fallback), white page colour, default text style (resolved font, base size, ink). |
 | `ReportRenderer.ResolveFont` (private) | `family` (string?) | string | Template font if installed (cached per name in a ConcurrentDictionary, one log line when missing) else "Lato". |
 | `ReportRenderer.DrawBlocks` (private) | `col`, blocks, context | void | For each block not left out (and not a failed header/footer block in a chrome probe) adds a column item; with Anchors in the body, wraps it in Layers with a 1 pt white `@@id@@` text. |
 | `ReportRenderer.AnchorFor` (internal) | block | string? | The marker text for a block with an id and not a page break; else null. |
 | `ReportRenderer.LeftOut` (private) | block, context | bool | True when the `when` condition is false, the block is tagged "internal" in a client copy, it is a formula block with no suite, or hide-when-empty applies (IsEmpty errors keep the block). |
-| `ReportRenderer.WhenHolds` (private) | block, context | bool | Evaluates `block.When` with `FormulaEvaluator.EvaluateBlockWhen`; a non-boolean result or failure logs a warning and keeps the block. |
-| `ReportRenderer.SessionScope` (private) | context | FormulaScope | Session variables for `when`: overall, testType, status, failCount, passCount, recordedCount, imageCount, instrumentCount, isRetest, isSigned, hasNotes. |
+| `ReportRenderer.WhenHolds` (internal) | block, context | bool | Evaluates `block.When` with `FormulaEvaluator.EvaluateBlockWhen`; a non-boolean result or failure logs a warning and keeps the block. |
+| `ReportRenderer.SessionScope` (private) | context | FormulaScope | A scope with the session's formula rules (`TestSession.Rules`, WP-69) and the session variables for `when`: overall, testType, status, failCount, passCount, recordedCount, imageCount, instrumentCount, isRetest, isSigned, hasNotes. |
 | `ReportRenderer.DrawBlock` (private) | container, block, context | void | Normal pass: composes via the renderer (unknown type throws; a try/catch only rethrows). Probing pass: `Probe` first, on failure logs and draws a red box "This block could not be drawn" (remembering failed header/footer blocks). |
 | `ReportRenderer.Probe` (private) | renderer, block, context | Exception? | Generates a throwaway PDF with the block alone (body blocks with the real header, footer and padding); returns the exception or null. |
 | `ReportRenderer.Unprobed` (private) | region, compose | void | Temporarily turns probing off and marks "in probe chrome" while composing the real header/footer inside a probe. |

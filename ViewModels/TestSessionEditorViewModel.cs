@@ -65,7 +65,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         Site = site;
         Unit = unit;
         Protocol = protocol;
-        IsReadOnly = readOnly || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        IsReadOnly = readOnly || existing?.HasNewerRules == true || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
         _retestOfSessionId = existing?.RetestOfSessionId ?? retestOf?.Id;
 
         _testDateText = (existing?.TestDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -76,7 +76,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // A retest shows only the items that failed (or, reopened, the items it holds).
         HashSet<string>? only = null;
         if (retestOf is not null)
-            only = retestOf.Results.Where(r => r.Status == TestStatus.Fail).Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            only = retestOf.CountedResults.Where(r => r.Status == TestStatus.Fail).Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         else if (existing?.RetestOfSessionId is not null)
             only = existing.Results.Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -140,7 +140,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         Site = site;
         Unit = unit;
         Protocol = ProtocolOf(resolved, session);
-        IsReadOnly = readOnly || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        IsReadOnly = readOnly || session.HasNewerRules || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
         _retestOfSessionId = session.RetestOfSessionId;
 
         _testDateText = session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -202,7 +202,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             }
 
         InitPages(session);
-        foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
+        EvaluateOnOpen();
         UpdatePageDisplay();
 
         _archived.AddRange(stored.Values);
@@ -280,7 +280,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         var result = conflicted ? new SuiteTestResult(id, entry.Name,
             new TestEvaluation(null, TestStatus.Incomplete, "Resolve the page conflict"), null, null, null, null, null) :
             SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed,
-                _unitAttributes, _suite.LeftOutIds, _pageSlots, evaluatePages: false);
+                _unitAttributes, _suite.LeftOutIds, _pageSlots, evaluatePages: false, rules: Rules);
         _suiteResults[id] = result;
         entry.ApplySuiteResult(result);
     }
@@ -693,7 +693,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             OverrideModel = _stamp?.OverrideModel,
             AssignmentSource = _stamp?.AssignmentSource,
             ReportTemplate = _stamp?.ReportTemplate,
-            TemplateVersionID = _stamp?.TemplateVersionID,
+            TemplateVersionID = _stamp?.TemplateVersionID, FormulaRules = FormulaRuleSets.Stored(Rules),
             UnitAttributes = _stamp?.UnitAttributes,
             CarriedResults = _carried,
             CarriedFromDate = _carriedFrom
@@ -701,7 +701,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         session.Results.AddRange(Tests.Select(t => t.ToResult()));
         session.Results.AddRange(_archived);
         session.Instruments = Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList();
-        session.OverallResult = TestStatus.Overall(session.Results.Select(r => r.Status));
+        session.OverallResult = TestStatus.Overall(session.CountedResults.Select(r => r.Status));   // as the summary: not the rows kept for left-out tests
         return session;
     }
 
@@ -748,6 +748,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             return false;
         }
 
+        var committed = false;
         try
         {
             if (_retestOfSessionId is { } retestOf && TestIssues.RetestLinkProblem(retestOf, Unit.id.Value, _sessionId) is { } linkProblem)
@@ -755,21 +756,22 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 ValidationMessage = linkProblem;   // checked before the save, so a refused link saves nothing
                 return false;
             }
-            var session = BuildSession(IsSigned ? TestSession.Complete : status);
+            if ((IsSigned ? BuildAmendment() : BuildSession(status)) is not { } session) return false;   // reopened on the revised test list
             PreparePageSave(session);
-            TestManager.SaveSession(session);
-            RecordPageSave(session);
-            _sessionId = session.Id;
+            TestManager.StoreSession(session);
+            committed = true;
+            Stored(session);
+            if (session.IsComplete) TestIssues.OpenForFailures(session, session.ModifiedDate ?? DateTime.UtcNow);
             if (session.RetestOfSessionId is { } original && session.IsComplete)
                 TestIssues.LinkRetest(original, session.Id!.Value);
-            Result = session;
-            _savedState = CurrentState();
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
         {
-            ValidationMessage = $"Could not save the test: {e.Message}";
+            ValidationMessage = committed ? StoredButFailed(e.Message) : $"Could not save the test: {e.Message}";
+            if (!committed) RestoreStoredRules();
             return false;
         }
+        finally { _amendmentRules = null; }   // an amendment that committed is now the stored rules (_savedRules)
         return true;
     }
 

@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing;
 
@@ -87,6 +88,14 @@ public static class TestManager
     /// <summary>The index of <see cref="TemplateVersionColumn"/> in a session row, when it is selected.</summary>
     private const int TemplateVersionIndex = UnitAttributesIndex + 1;
 
+    /// <summary>
+    /// The formula rules column (WP-69), added with the suite schema after the template version column. It is always selected last
+    /// and read by name, so a database without it reads every test session as NULL (the original rules) and saves without it.
+    /// </summary>
+    private const string FormulaRulesColumn = "FormulaRules";
+
+    private static bool HasFormulaRulesColumn(SqliteConnection connection) => Db.HasColumn(connection, "TestSessions", FormulaRulesColumn);
+
     private static bool HasTemplateVersionColumn(SqliteConnection connection) =>
         HasUnitAttributesColumn(connection) && Db.HasColumn(connection, "TestSessions", TemplateVersionColumn);
 
@@ -97,10 +106,10 @@ public static class TestManager
         Db.HasColumn(connection, "TestSessions", UnitAttributesColumn);
 
     private static string SessionColumns(SqliteConnection connection) =>
-        !HasStampColumns(connection) ? BaseSessionColumns
+        (!HasStampColumns(connection) ? BaseSessionColumns
         : HasTemplateVersionColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}, {TemplateVersionColumn}"
         : HasUnitAttributesColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}"
-        : $"{BaseSessionColumns}, {StampColumns}";
+        : $"{BaseSessionColumns}, {StampColumns}") + (HasFormulaRulesColumn(connection) ? ", " + FormulaRulesColumn : string.Empty);
 
     private static TestSession ReadSession(SqliteDataReader r)
     {
@@ -122,22 +131,32 @@ public static class TestManager
             session.ReportTemplate = r.Str(23);
         }
 
-        if (r.FieldCount > UnitAttributesIndex) session.UnitAttributes = r.Str(UnitAttributesIndex);
-        if (r.FieldCount > TemplateVersionIndex) session.TemplateVersionID = r.Int(TemplateVersionIndex);
+        var rules = r.GetName(r.FieldCount - 1) == FormulaRulesColumn ? r.FieldCount - 1 : -1;
+        if (r.FieldCount > UnitAttributesIndex && UnitAttributesIndex != rules) session.UnitAttributes = r.Str(UnitAttributesIndex);
+        if (r.FieldCount > TemplateVersionIndex && TemplateVersionIndex != rules) session.TemplateVersionID = r.Int(TemplateVersionIndex);
+        session.FormulaRules = rules >= 0 ? r.Int(rules) : null;
 
         return session;
     }
 
+    /// <summary>SQL condition on a result row <c>r</c>: not a row kept for a test the session's rules leave out (<see cref="TestResult.LeftOutByRules"/>).</summary>
+    private const string NotLeftOutByRules = "instr(COALESCE(r.InputData, ''), '\"" + TestResult.LeftOutByRulesKey + "\":\"true\"') = 0";
+
     private const string ResultColumns =
         "ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData, SortOrder";
 
-    private static TestResult ReadResult(SqliteDataReader r) => new()
+    private static TestResult ReadResult(SqliteDataReader r)
     {
-        Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
-        Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
-        Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
-        Inputs = TestResult.InputsFromJson(r.Str(13)), SortOrder = r.Int(14) ?? 0
-    };
+        var inputs = TestResult.InputsFromJson(r.Str(13));
+        return new TestResult
+        {
+            Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
+            Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
+            Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
+            LeftOutByRules = inputs.Remove(TestResult.LeftOutByRulesKey, out var leftOut) && leftOut == "true",
+            Inputs = inputs, SortOrder = r.Int(14) ?? 0
+        };
+    }
 
     /// <summary>A unit's sessions, newest first (without their results).</summary>
     public static List<TestSession> GetSessions(int unitId)
@@ -192,15 +211,27 @@ public static class TestManager
     /// Saves a session and replaces its results (one transaction), then updates the unit's last-tested
     /// date and status. Sets the session's id when it is new. Changes are written to the audit trail.
     /// A signed session can only be changed with <see cref="TestSession.AmendmentReason"/>; the save then
-    /// increases its version.
+    /// increases its version. Once it has committed, a completed test opens a follow-up for each failed result.
     /// </summary>
     public static void SaveSession(TestSession session)
+    {
+        StoreSession(session);
+        // Every failed result of a completed test is followed up until it is resolved.
+        if (session.IsComplete) TestIssues.OpenForFailures(session, session.ModifiedDate ?? DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// <see cref="SaveSession"/> without its follow-ups: when this returns, the save has committed (the testing dialog opens the
+    /// follow-ups itself, so it knows a later failure happened after the commit).
+    /// </summary>
+    public static void StoreSession(TestSession session)
     {
         ClientAccess.EnsureCanEdit();
         // A completed test must not rely on equipment whose calibration had run out (drafts may, to be fixed later).
         if (session.IsComplete && InstrumentManager.CalibrationProblem(session.Instruments, session.TestDate) is { } problem)
             throw new InvalidOperationException(problem);
-        session.OverallResult = TestStatus.Overall(session.Results.Select(r => r.Status));
+        // A row kept for a test the session's rules leave out stays in the record but does not count.
+        session.OverallResult = TestStatus.Overall(session.CountedResults.Select(r => r.Status));
         var now = DateTime.UtcNow;
         session.CreatedDate ??= now;
         session.ModifiedDate = now;
@@ -209,6 +240,8 @@ public static class TestManager
         var stored = session.Id is { } existingId ? GetSession(connection, existingId) : null;
         // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
         if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");
+        // WP-69: a newer Olympus saved it with rules this build does not have; saving here would evaluate and stamp it with older ones.
+        if (stored is not null && stored.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         if (stored is not null && stored.IsLocked)
         {
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
@@ -272,6 +305,18 @@ public static class TestManager
         // didn't carry the value) never changes it.
         if (templateVersion && stored is not null) session.TemplateVersionID = stored.TemplateVersionID;
         if (templateVersion) p.Add(("$tver", session.TemplateVersionID));
+        // WP-69: every save writes the newest formula rules, except a Complete or signed test session saved again without an
+        // amendment, which keeps the rules it was saved with (it was shown and evaluated with them).
+        session.FormulaRules = stored is { IsComplete: true } or { IsSigned: true } && string.IsNullOrWhiteSpace(session.AmendmentReason)
+            ? stored.FormulaRules
+            : FormulaRuleSets.NewestStored;
+        if (HasFormulaRulesColumn(connection))
+        {
+            stampColumns += ", " + FormulaRulesColumn;
+            stampParameters += ", $frules";
+            stampAssignments += ", FormulaRules = $frules";
+            p.Add(("$frules", session.FormulaRules));
+        }
         var parameters = p.ToArray();
 
         using var transaction = connection.BeginTransaction();
@@ -316,9 +361,6 @@ public static class TestManager
         UpdateUnitStatus(transaction, session.UnitId);
         WriteAudit(transaction, session, stored, now);
         transaction.Commit();
-
-        // Every failed result of a completed test is followed up until it is resolved.
-        if (session.IsComplete) TestIssues.OpenForFailures(session, now);
     }
 
     /// <summary>Writes the audit entries for a save: a new test, or the changes to an existing one.</summary>
@@ -343,6 +385,7 @@ public static class TestManager
             ("OverallResult", before.OverallResult, session.OverallResult),
             ("Notes", before.Notes, session.Notes),
             ("Instruments", InstrumentNames(before), InstrumentNames(session)),
+            ("FormulaRules", before.FormulaRules?.ToString(CultureInfo.InvariantCulture), session.FormulaRules?.ToString(CultureInfo.InvariantCulture)),
         }, at);
 
         RecordResultChanges(transaction, session.Id!.Value, before.Results, session.Results, at);
@@ -408,6 +451,8 @@ public static class TestManager
         var session = GetSession(connection, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
         if (!session.IsComplete) throw new InvalidOperationException("Only a completed test can be signed. Complete it first.");
         if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
+        // WP-69: a newer Olympus evaluated it with rules this build does not have; a signature here would sign what this build cannot show.
+        if (session.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
 
         var when = at ?? DateTime.UtcNow;
         using var transaction = connection.BeginTransaction();
@@ -425,6 +470,7 @@ public static class TestManager
         var existing = GetSession(connection, sessionId);
         if (existing is not null && existing.IsLocked)
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
+        if (existing is not null && existing.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         using var transaction = connection.BeginTransaction();
         DeleteSession(transaction, sessionId);
@@ -446,6 +492,9 @@ public static class TestManager
             r => (UnitId: r.Int(0) ?? 0, Type: r.Str(1), Date: r.Date(2), Signed: r.Str(3), Link: r.Str(4)), ("$id", sessionId));
         if (existing is [{ Signed.Length: > 0 }, ..])
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
+        if (HasFormulaRulesColumn(transaction.Connection!) && FormulaRuleSets.IsNewer(Db.Query(transaction,
+                "SELECT FormulaRules FROM TestSessions WHERE ID = $id", r => r.Int(0), ("$id", sessionId)).FirstOrDefault()))
+            throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         var label = existing is [var s, ..]
             ? $"Unit {AuditTrail.UnitLabel(transaction, s.UnitId)}, {s.Type}, {s.Date?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"
             : null;
@@ -473,6 +522,16 @@ public static class TestManager
     }
 
     /// <summary>
+    /// How many of the unit's test sessions a newer Olympus saved with newer formula rules (<see cref="TestSession.HasNewerRules"/>):
+    /// this build can't show them as they were, so it doesn't delete them (nor the unit). 0 when the database has no rules column.
+    /// </summary>
+    internal static long CountNewerRules(SqliteTransaction transaction, int unitId) =>
+        HasFormulaRulesColumn(transaction.Connection!)
+            ? Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND FormulaRules > $newest",
+                ("$id", unitId), ("$newest", FormulaRuleSets.NewestStored))
+            : 0;
+
+    /// <summary>
     /// Keeps the unit's "Last tested" date and status (shown in the Equipment Manager) in step with its
     /// latest completed session.
     /// </summary>
@@ -489,7 +548,8 @@ public static class TestManager
 
     /// <summary>
     /// Every result from completed sessions of the given units (oldest first), for averages and charts.
-    /// Pass no units for none; a null list means every unit.
+    /// Pass no units for none; a null list means every unit. A row kept for a test the session's rules leave out
+    /// (<see cref="TestResult.LeftOutByRules"/>) is not one of them.
     /// </summary>
     public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds)
     {
@@ -499,7 +559,7 @@ public static class TestManager
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax
                          FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                         WHERE s.Status = 'Complete'{filter}
+                         WHERE s.Status = 'Complete'{filter} AND {NotLeftOutByRules}
                          ORDER BY s.TestDate, s.ID, r.SortOrder
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
@@ -509,6 +569,7 @@ public static class TestManager
     /// <summary>
     /// How many stored results (from completed test sessions) carry any id of the id set, and on how many units. Used by the
     /// test designer to say what a rename keeps linked or a removal leaves under "No longer in suite". An empty set gives (0, 0).
+    /// A row kept for a test the session's rules leave out (<see cref="TestResult.LeftOutByRules"/>) does not count.
     /// With <paramref name="modality"/>, only sessions of units of that modality count (<see cref="Modalities.Is"/>, so legacy spellings match),
     /// because test ids repeat across the suites of different modalities; null counts every modality.
     /// </summary>
@@ -520,7 +581,7 @@ public static class TestManager
         var rows = Db.Query($"""
                              SELECT s.UnitID, s.UnitType
                              FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids})
+                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
                              """, r => (Unit: r.Int(0) ?? 0, Type: r.Str(1)), parameters.ToArray());
         if (!string.IsNullOrWhiteSpace(modality)) rows = rows.Where(row => Modalities.Is(row.Type, modality)).ToList();
         return (rows.Count, rows.Select(row => row.Unit).Distinct().Count());

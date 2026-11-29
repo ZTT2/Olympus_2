@@ -41,7 +41,7 @@ public partial class TestSessionEditorViewModel
                 foreach (var (key, value) in stored.Inputs.Where(p => p.Key.StartsWith('@'))) entry.StoredPageKeys[key] = value;
         foreach (var definition in _suite.Pages)
         {
-            var loaded = PageRevisions.Load(session.Results, definition.Id);
+            var loaded = PageRevisions.Load(session.CountedResults.ToList(), definition.Id);   // not a row kept for a left-out test
             var page = new InputPageViewModel(definition, loaded.Keys, IsReadOnly || loaded.Conflict);
             _pageRevisions[definition.Id] = loaded;
             InputPages.Add(page);
@@ -69,7 +69,7 @@ public partial class TestSessionEditorViewModel
                      session.Results.FirstOrDefault(r => r.TestId == t.Definition.Id)?.Inputs.GetValueOrDefault(":markedNotPerformed") != "true"))
         {
             var computed = SuiteTestEvaluator.Evaluate(entry.SuiteTest!, entry.Values(), _suite.Constants,
-                unit: _unitAttributes, leftOut: _suite.LeftOutIds, pages: _pageSlots, evaluatePages: false);
+                unit: _unitAttributes, leftOut: _suite.LeftOutIds, pages: _pageSlots, evaluatePages: false, rules: Rules);
             if (computed.NotApplicable) entry.NotPerformed = false;
         }
         RefreshPageLocks();
@@ -182,7 +182,7 @@ public partial class TestSessionEditorViewModel
         _pageSlots.Clear();
         foreach (var page in InputPages) if (!_pageRevisions[page.Definition.Id].Conflict)
             _pageSlots[page.Definition.Id] = PageSlots.From(page.Definition, page.Entries());
-        if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes);
+        if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes, Rules);
     }
     private void UpdatePageDisplay()
     {

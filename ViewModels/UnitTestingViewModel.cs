@@ -13,6 +13,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 using Olympus_2.Services.Imaging;
 using ShadUI;
@@ -151,8 +152,8 @@ public partial class UnitTestingViewModel : ViewModelBase
             Refresh();
     }
 
-    /// <summary>A completed test that nobody has signed yet.</summary>
-    public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false };
+    /// <summary>A completed test that nobody has signed yet (and that a newer Olympus did not evaluate with newer formula rules).</summary>
+    public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false };
 
     /// <summary>A completed test with failed items can be retested (only those items).</summary>
     public bool CanRetest => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
@@ -244,10 +245,15 @@ public partial class UnitTestingViewModel : ViewModelBase
         if (!CanRetest || SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
         var original = TestManager.GetSession(id);
         if (original is null) return;
+        if (original.HasNewerRules)
+        {
+            _notify("Testing", FormulaRuleSets.NewerRulesText, false);
+            return;
+        }
 
         // A test session with a stamped suite version is retested on that version and its layers; one without keeps the protocol path.
         if (original.SuiteVersionId is not null &&
-            ReleaseManager.AssignmentFor(original, AssignmentSources.Retest) is { Resolved: not null } assignment)
+            ReleaseManager.AssignmentFor(original, AssignmentSources.Retest, FormulaRuleSets.Newest) is { Resolved: not null } assignment)
         {
             var retest = TestSessionFactory.CreateRetest(original, DateTime.Today, CurrentPhysicist, assignment);
             if (retest is null)
@@ -322,11 +328,12 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     private void ShowEditor(TestSessionEditorViewModel editor)
     {
+        editor.Replaced += ShowEditor;   // an amendment reopened on the test list of the newest formula rules (WP-69)
         _dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {
                 Refresh();
-                var failed = editor.Result?.Results.Count(r => r.Status == TestStatus.Fail) ?? 0;
+                var failed = editor.Result?.CountedResults.Count(r => r.Status == TestStatus.Fail) ?? 0;
                 _notify("Testing", editor.Result switch
                 {
                     { IsSigned: true } => "Amendment saved",
@@ -335,7 +342,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                     _ => "Test saved as a draft"
                 }, true);
             })
-            .WithCancelCallback(() => EditorCancelled?.Invoke())
+            .WithCancelCallback(() => { if (!editor.IsReplaced) EditorCancelled?.Invoke(); })
             .Show();
     }
 

@@ -6389,12 +6389,13 @@ Workspace switching, Focus Image, hints, keyboard shortcuts, study browser and s
 | [FormulaDifferentialTests.cs](#formuladifferentialtestscs) | 268 |
 | [FormulaEditorModelTests.cs](#formulaeditormodeltestscs) | 266 |
 | [FormulaEvaluatorLanguageTests.cs](#formulaevaluatorlanguagetestscs) | 879 |
-| [FormulaEvaluatorTests.cs](#formulaevaluatortestscs) | 457 |
+| [FormulaEvaluatorTests.cs](#formulaevaluatortestscs) | 460 |
 | [FormulaFuzzTests.cs](#formulafuzztestscs) | 302 |
 | [FormulaGuideTests.cs](#formulaguidetestscs) | 48 |
 | [FormulaMathTests.cs](#formulamathtestscs) | 244 |
 | [FormulaParserLanguageTests.cs](#formulaparserlanguagetestscs) | 608 |
 | [FormulaParserTests.cs](#formulaparsertestscs) | 246 |
+| [FormulaRulesTests.cs](#formularulestestscs) | 195 |
 | [FormulaTestHelpers.cs](#formulatesthelperscs) | 124 |
 | [FormulaTypesetterTests.cs](#formulatypesettertestscs) | 489 |
 | [FormulaValidatorLanguageTests.cs](#formulavalidatorlanguagetestscs) | 330 |
@@ -6615,7 +6616,7 @@ Pure-logic tests of the formula language evaluation added after Stage A/B: multi
 
 ### FormulaEvaluatorTests.cs
 
-`Tests/Olympus_2.Tests/SuiteFormulas/FormulaEvaluatorTests.cs` · 457 lines
+`Tests/Olympus_2.Tests/SuiteFormulas/FormulaEvaluatorTests.cs` · 460 lines
 
 Covers `FormulaEvaluator` (values, functions, errors E300-E307) and `SuiteTestEvaluator.Evaluate` rounding, limits and status rules through `FormulaTestHelpers` (`Num`, `Bool`, `ErrorCode`, `T`, `Run`). Pure logic.
 
@@ -6627,8 +6628,9 @@ Covers `FormulaEvaluator` (values, functions, errors E300-E307) and `SuiteTestEv
 | `Constants_and_numbers_are_read` | `{const.k} times 2`, `0.001` | 5, 0.001 |
 | `Functions_give_the_documented_values` | frac, sqrt, root, abs, exp, ln, log, min, max, mean, sd, etc. | Documented numbers (14 asserts) |
 | `Worst_keeps_the_sign_of_the_largest_magnitude_and_the_first_on_a_tie` | worst(1,-5,3), worst(1,5,-5) | -5, 5, ties first |
-| `Comparisons_are_exact_for_less_and_greater_and_tolerant_at_the_boundary` | `5 <= 5.0000000005` etc. | Tolerance only at equality boundary |
-| `Equality_is_relative_to_the_size_of_the_numbers` | `1000000.0000001 = 1000000`, `1000000.01 = 1000000` | True; False |
+| `Comparisons_are_exact_for_less_and_greater_and_tolerant_at_the_boundary` | `5 <= 5.0000000005` etc., in an Original-rules scope (WP-69) | Tolerance only at equality boundary |
+| `Equality_is_relative_to_the_size_of_the_numbers` | `1000000.0000001 = 1000000`, `1000000.01 = 1000000`, in an Original-rules scope | True; False |
+| `Original` (helper) | - | a `FormulaScope` with `FormulaRuleSet.Original` |
 | `Logic_combines_comparisons` (Theory, 12 InlineData) | and/or/not combinations | Boolean results |
 | `Every_function_accepts_exactly_its_argument_counts` (Theory) | frac 2-2, sqrt 1-1, root 2-2, abs, exp, ln, log 1-1; min, max, mean, sd, worst 1-unbounded | Name known; arity problem below min and above max, none within |
 | `E301_an_empty_reading_names_the_input` | Empty reading | E301 "Reading "Input a" is empty" |
@@ -6825,6 +6827,26 @@ Original parser/lexer tests (tokens, precedence, variables, F101-F104 errors, de
 | `Malformed_variables_are_errors` | `{}`, `{a b}` ... | Errors |
 | `Very_long_or_deeply_nested_formulas_fail_cleanly` | Very long/deep | Clean failure |
 | `Parsing_the_same_text_twice_gives_the_same_tree` | Same text | Equal trees |
+
+### FormulaRulesTests.cs
+
+`Tests/Olympus_2.Tests/SuiteFormulas/FormulaRulesTests.cs` · 195 lines
+
+Covers the two formula rule sets (WP-69, architecture.md D13x): every case gives today's answer under `FormulaRuleSet.Original` and the fixed one under `Revised`. Pure logic.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Comparisons_follow_the_rules_of_the_session` [Theory 16] | `4.9999999999 < 5`, `5.000000002 <= 5`, `0.0000000001 = 0`, `1000000.0001 <= 1000000` … | original and revised answers (A07-05) |
+| `Revised_comparisons_are_consistent_with_one_equality` | 17 values, every pair | exactly one of <, =, >; <= is < or =; >= is > or =; != is not =; a < b is b > a |
+| `And_and_or_follow_the_rules_of_the_session` [Theory 6] | `1 > 2 and 1 / 0 > 0`, `1 < 2 or 1 / 0 > 0`, `not (1 > 2 and {x} > 1)` … | original E302/E301, revised short-circuit (A07-06) |
+| `A_page_cell_reads_the_constant_the_rules_choose` [Theory 2] | constants k = 5, k = 10; page cell `{const.k}` | 10 original, 5 revised (A07-09) |
+| `An_applies_condition_reads_the_constant_the_rules_choose` [Theory 2] | applies `{const.k} = 5` | Not performed original, Pass revised |
+| `A_test_formula_and_a_condition_read_the_first_constant_under_both_rules` [Theory 2] | formula `{const.k}`; when `{const.k} = 10` | 5; b left out under both |
+| `New_evaluations_use_the_revised_rules` | default scope and `PageEvaluator` | Revised behaviour |
+| `Revised_comparisons_of_a_value_that_is_not_finite_are_exact` [Theory 6] | ∞ and ∞, ∞ and 5, 5 and ∞, NaN, −∞ and ∞ | exact IEEE answers under the revised rules (review F4) |
+| `Original_comparisons_of_a_value_that_is_not_finite_are_unchanged` | the same pairs, original rules | today's answers (∞ = ∞ false, ∞ = 5 true) |
+| `A_stored_value_newer_than_this_build_is_marked_and_read_as_the_revised_rules` | 3 | `IsNewer`, read as Revised, `TestSession.HasNewerRules` (review F5) |
+| `The_stored_value_maps_null_to_the_original_rules` | `FormulaRuleSets.Of/Stored`, `TestSession.Rules` | NULL ↔ Original, 2 ↔ Revised; a draft is always newest |
 
 ### FormulaTestHelpers.cs
 
@@ -7392,6 +7414,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [AppliesPropertyTests.cs](#appliespropertytestscs) | 32 |
 | [DemoDataGoldenTests.cs](#demodatagoldentestscs) | 110 |
 | [DerivePageTests.cs](#derivepagetestscs) | 256 |
+| [DuplicateConstantValidatorTests.cs](#duplicateconstantvalidatortestscs) | 56 |
 | [FleetAveragesTests.cs](#fleetaveragestestscs) | 89 |
 | [ForEachTests.cs](#foreachtestscs) | 243 |
 | [ImageSweepTests.cs](#imagesweeptestscs) | 265 |
@@ -7413,6 +7436,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [SchemaThreeTests.cs](#schemathreetestscs) | 259 |
 | [SchemaTwoContractsTests.cs](#schematwocontractstestscs) | 204 |
 | [SchemaTwoTests.cs](#schematwotestscs) | 458 |
+| [SessionFormulaRulesTests.cs](#sessionformularulestestscs) | 125 |
 | [SessionStampTests.cs](#sessionstamptestscs) | 91 |
 | [StartFromLastTests.cs](#startfromlasttestscs) | 345 |
 | [SuiteDiffPagesTests.cs](#suitediffpagestestscs) | 82 |
@@ -7489,6 +7513,18 @@ Covers `OverrideOpBuilder.DerivePage` and `PageRevert.Drop`: deriving add/remove
 | `Revert_To_Base_on_a_column_returns_the_base_column_and_keeps_the_other_changes` | edited with several changes; `PageRevert.Drop` for p.t.x | x column back to base, other edits kept |
 | `Revert_To_Base_restores_a_removed_column_a_table_and_the_whole_page_and_drops_an_added_column` | removed y and added w; drop paths for column, table, page | restored column order x,y,z,w etc.; added column dropped |
 | `Stored_page_op_text_for_generated_pairs_is_unchanged` | 500 generated pairs (Random(20261127)), some with a changed page test, column kind or rows mode | SHA-256 of every page op's stored `SuiteDefinition.ToJson` text, and of each refusal message, equals the pinned value (WP-64 characterisation) |
+
+### DuplicateConstantValidatorTests.cs
+
+`Tests/Olympus_2.Tests/Suites/DuplicateConstantValidatorTests.cs` · 56 lines
+
+Covers S428 (WP-69, A07-09). In memory, and one `TestDatabase`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_repeated_constant_id_is_S428` | constants k, k; k, K; k, k, k (publish) | one S428 error in base naming 'k' |
+| `Distinct_constant_ids_are_not_S428` | k, m | no S428 |
+| `A_stored_version_with_a_repeated_constant_still_loads_and_resolves` | draft saved with k, k, marked Published by SQL; NULL-rules session | `AssignmentFor` resolves with both constants; the formula reads the first |
 
 ### FleetAveragesTests.cs
 
@@ -7980,6 +8016,21 @@ Covers schema 2 reading and validation: `SuiteJson.Read/Canonical`, `SuiteValida
 | `ValidateTests_refuses_a_condition_that_reads_an_input` | when `{x} > 1` | single F216 for test a |
 | `A_condition_is_checked_on_checklist_tests_too` | checklist with `{x} > 1` | problem raised |
 | `A_condition_adds_no_cycle_and_reading_a_test_from_it_is_refused` | when `{test.b.result} > 1` | F216 |
+
+### SessionFormulaRulesTests.cs
+
+`Tests/Olympus_2.Tests/Suites/SessionFormulaRulesTests.cs` · 125 lines
+
+Covers what `TestManager.SaveSession` writes to `TestSessions.FormulaRules` (WP-69) and the schema upgrade. Per-test `TestDatabase`; `SaveAsOldBuild` clears the column as the build before WP-69 left it.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_new_test_session_is_saved_with_the_revised_rules` | new Draft and Complete | column 2 |
+| `An_old_draft_saved_again_gets_the_revised_rules` | NULL draft re-saved | `Rules` Revised; column 2 |
+| `An_old_complete_test_session_saved_again_without_an_amendment_keeps_its_rules` | NULL Complete re-saved carrying 2 | column NULL |
+| `An_amendment_of_an_old_signed_test_session_records_the_revised_rules` | NULL signed, amended | column 2, Version 2 |
+| `A_database_without_the_suite_schema_saves_and_reads_without_the_column` | `TestDatabase.Create()` | no column; reads NULL |
+| `The_suite_schema_adds_the_column_without_a_value_for_existing_sessions` | session saved, then `EnsureCreated(includeSuites: true)` | column added; NULL; Original |
 
 ### SessionStampTests.cs
 
@@ -8672,7 +8723,8 @@ Covers the shipped example `docs/examples/xray-room-suite/*.json`. Locates the r
 | File | Lines |
 |---|---|
 | [DatabaseIntegrityTests.cs](#databaseintegritytestscs) | 28 |
-| [FixtureMigrationTests.cs](#fixturemigrationtestscs) | 300 |
+| [FixtureMigrationTests.cs](#fixturemigrationtestscs) | 351 |
+| [FormulaRulesSyncSchemaTests.cs](#formularulessyncschematestscs) | 16 |
 | [SyncSchemaTests.cs](#syncschematestscs) | 220 |
 | [UidMigrationTests.cs](#uidmigrationtestscs) | 257 |
 
@@ -8689,7 +8741,7 @@ Covers `DatabaseSchema.CheckIntegrity`. Per-test `TestDatabase`.
 
 ### FixtureMigrationTests.cs
 
-`Tests/Olympus_2.Tests/Sync/FixtureMigrationTests.cs` · 300 lines
+`Tests/Olympus_2.Tests/Sync/FixtureMigrationTests.cs` · 351 lines
 
 Covers the first-start upgrade (`DatabaseSchema.EnsureCreated`) of two historical schema files (`schema-640dd9b.sql`, `schema-post-oly17.sql`) loaded with `fixture-data.sql`: Uids, link repair, backup, idempotence, schema equality with a new DB, speed. Uses an `IClassFixture` that upgrades each schema once; tests that change or time the upgrade build their own old database.
 
@@ -8709,7 +8761,16 @@ Covers the first-start upgrade (`DatabaseSchema.EnsureCreated`) of two historica
 | `A_failed_backup_does_not_stop_the_upgrade` | old DB; `SuiteTestHelpers.BlockBackups()` | upgrade completes; Uids filled |
 | `A_new_database_is_not_backed_up` | create DB from empty | pre-upgrade backup count unchanged |
 | `A_migrated_database_has_the_same_schema_as_a_new_one` [Theory: schema] | dump of migrated vs new | both set differences empty |
+| `An_old_test_session_keeps_the_original_formula_rules` [Theory: schema] | upgraded DB | `TestSessions.FormulaRules` exists and is NULL on every row (WP-69) |
 | `A_large_audit_log_migrates_in_reasonable_time` | 50,000 AuditLog rows inserted; stopwatch around `EnsureCreated` | no null Uid; unlinked entries only those of missing session 2; over 40000 linked; elapsed under 10 s |
+
+### FormulaRulesSyncSchemaTests.cs
+
+`Tests/Olympus_2.Tests/Sync/FormulaRulesSyncSchemaTests.cs` · 16 lines
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `The_catalogue_syncs_the_formula_rules_of_a_test_session` | `SyncSchema.Find("TestSessions")` | `FormulaRules` is Synced; catalogue version 8 |
 
 ### SyncSchemaTests.cs
 
@@ -8849,6 +8910,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [SuiteViewerTests.cs](#suiteviewertestscs) | 272 |
 | [TestEquipmentListTests.cs](#testequipmentlisttestscs) | 256 |
 | [TestSessionEditorCloseTests.cs](#testsessioneditorclosetestscs) | 304 |
+| [TestSessionEditorFormulaRulesTests.cs](#testsessioneditorformularulestestscs) | 391 |
 | [TestSessionEditorPagesTests.cs](#testsessioneditorpagestestscs) | 223 |
 | [TestSessionEditorSuiteTests.cs](#testsessioneditorsuitetestscs) | 409 |
 | [TrialRunTests.cs](#trialruntestscs) | 200 |
@@ -10317,6 +10379,30 @@ Covers the close and unsaved-changes question of `TestSessionEditorViewModel` fo
 | `A_read_only_test_never_asks` | Read-only editor, close | No changes; closed; no confirmation |
 | `The_window_close_button_asks_when_there_are_unsaved_changes_and_closes_after_the_answer` | Window with editor, edit, window close | Window stays visible and confirms; hidden after the answer |
 | `The_window_close_button_closes_straight_away_with_no_changes` | Window, no edits | Window hidden, no confirmation |
+
+### TestSessionEditorFormulaRulesTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/TestSessionEditorFormulaRulesTests.cs` · 391 lines
+
+Covers the formula rules of a stored test session (WP-69): a suite with one test per edge case of A07-05, A07-06 and A07-09 (`Definition`; `added` adds a test only the revised rules keep, `conditions` false drops the two conditions), stored as a draft version; `OldSignedSession` saves, signs (unless `sign` false) and clears `FormulaRules`; `Text` is the PDF text with whitespace collapsed. Avalonia headless, `TestUsers.Setup`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `An_old_signed_test_session_shows_resolves_calculates_and_reports_as_it_was_signed` | NULL signed session | `AssignmentFor` keeps all six tests with the E310 notice; the dialog shows the stored statuses (E302, Not performed, page cell 10); CSV `10.00`; report page cell 10; block `when`s as before |
+| `Opening_an_old_signed_test_session_names_the_results_an_amendment_would_change` | open it | `InfoMessage` names the four changed tests, not the condition-only one, the two tests left out and the page cell 10.00 → 5.00; nothing shown changes; column still NULL |
+| `Saving_an_amendment_re_evaluates_with_the_revised_rules_and_records_them` | reason, Complete, then Complete in the replacement | first nothing saved and `Replaced` raised with the four revised tests, the reason, a notice, unsaved, lt Fail; then column 2, Version 2; Fail, Pass, Pass, 5; reopened resolution leaves wn and wa out and holds the tests amended; report cell 5; block `when`s revised |
+| `A_test_the_revised_rules_add_is_shown_and_entered_before_the_amendment_is_saved` | `Definition(added: true)` | notice "adds Added when"; the replacement shows it; its reading saves Pass; reopens with the same tests (review F1) |
+| `A_failed_amendment_save_goes_back_to_the_stored_rules` | same test list under both rules; the row deleted | "Could not save"; `Rules` Original; lt Pass, page cell 10; `BuildSession` NULL rules (review F2) |
+| `Re_saving_an_unsigned_complete_old_test_session_keeps_the_original_rules` | unsigned NULL Complete, Complete | no notice; column NULL; statuses and values as stored |
+| `Reports_and_the_client_report_viewer_read_the_test_list_with_the_session_rules` | NULL session and a copy with 2 | `TestReportService.ProtocolFor` six tests / four; the client's `UnitTestingViewModel.CreateReportPdfAsync` prints with the session's rules |
+| `A_test_session_saved_with_newer_rules_opens_read_only_cannot_be_saved_and_reports_with_a_note` | column 3 | `HasNewerRules`, Revised; dialog read-only with `NewerRulesText`; `SaveSession` refuses, column still 3; the PDF prints the note (review F5) |
+| `A_new_test_session_uses_the_revised_rules_and_saves_them` | `TestSessionFactory.NewFromSuite`, readings, Save Draft | the factory's session has 2; four tests; revised statuses; no notice; column 2 |
+| `An_amendment_keeps_the_stored_rows_of_tests_the_revised_rules_leave_out_without_counting_them` | `RowsWithFailedLeftOut` (Tiny when stored Fail), its follow-up removed, Tiny when edited in the first dialog, amended | replacement and saved overall Pass, 0 failed; the Tiny when row equals the stored one (value 30, Fail, inputs); no follow-up; audit FormulaRules NULL → 2; the report context, `{session.failCount}` and the PDF leave out Tiny when and And when; a second amendment keeps it uncounted; no retest |
+| `A_test_session_saved_with_newer_rules_cannot_be_signed_deleted_or_retested` | unsigned Complete, column 3 | `CanSign` false; `Sign`, `DeleteSession` and both `CreateRetest` throw `NewerRulesText`; Retest toasts it; still unsigned, column 3 |
+| `A_failure_after_the_amendment_is_saved_keeps_the_dialog_on_the_saved_rules` | same test list, `TestIssues` dropped so the follow-ups fail after the commit | "The test was saved"; column 2, version 2; `Rules` Revised, lt Fail, `BuildSession` 2, nothing unsaved; Complete again makes no version 3 |
+| `A_test_session_has_no_rules_until_a_factory_gives_it_the_newest` | `new TestSession()`, legacy `CreateRetest` | null; the retest has 2 |
+| `After_an_amendment_the_csv_export_start_from_last_and_counts_leave_out_the_kept_rows_and_its_follow_up_stays_open` | `RowsWithFailedLeftOut` with its follow-up open, amended | both notices name "Tiny when's open follow-up stays open"; `CsvWriter.Results` has Less than, not Tiny when; `CountStoredResults` wn (0, 0), lt (1, 1); `LatestResults.Find` lt found, wn null; the follow-up still open |
+| `A_unit_with_a_test_session_saved_with_newer_rules_cannot_be_deleted` | unsigned session, column 3 | `DeleteUnit` throws naming the serial number and "newer formula rules"; session and unit kept |
 
 ### TestSessionEditorPagesTests.cs
 

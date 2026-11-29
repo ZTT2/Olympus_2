@@ -7,6 +7,7 @@ using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -209,16 +210,18 @@ public static class ReleaseManager
     /// <summary>
     /// The assignment of a test session that already has one: its stamped suite version and override layers
     /// (<see cref="AssignmentSources.Retest"/> when <paramref name="source"/> is null), whatever has been retired or
-    /// re-pinned since. Null when the session carries no suite version (a legacy session that could not be linked).
+    /// re-pinned since. Null when the session carries no suite version (a legacy session that could not be linked). The conditions
+    /// are evaluated with <paramref name="rules"/>, or with the session's own formula rules when null (<see cref="TestSession.Rules"/>, WP-69).
     /// </summary>
-    public static SuiteAssignment? AssignmentFor(TestSession session, string? source = null)
+    public static SuiteAssignment? AssignmentFor(TestSession session, string? source = null, FormulaRuleSet? rules = null)
     {
         if (SuiteManager.GetVersion(session.SuiteVersionId) is not { } version) return null;
         var release = GetRelease(session.ReleaseId);
         // The stored snapshot, not the unit as it is now: the same tests come back whatever happens to the unit later.
         var attributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
         var resolved = ForEachExpander.Expand(
-            SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes), session.UnitAttributes);
+            SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes, rules ?? session.Rules),
+            session.UnitAttributes);
         var suite = SuiteManager.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
         return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel,
             WithNotices(null, resolved), suite, resolved, session.UnitAttributes, session.TemplateVersionID);

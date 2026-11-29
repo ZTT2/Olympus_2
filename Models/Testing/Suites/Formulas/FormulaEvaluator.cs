@@ -35,7 +35,7 @@ public sealed class EvalResult
 /// </summary>
 public static class FormulaEvaluator
 {
-    /// <summary>Comparison tolerance, as for limits (spec §4.1, §4.4).</summary>
+    /// <summary>Comparison tolerance, as for limits (spec §4.1, §4.4); the comparisons themselves are <see cref="FormulaComparison"/>.</summary>
     public const double Tolerance = 1e-9;
 
     /// <summary>The most terms all the big operators of one evaluation may run, together.</summary>
@@ -498,20 +498,26 @@ public static class FormulaEvaluator
             return value;
         }
 
-        /// <summary>One operator of a chain, given the value of its left operand.</summary>
+        /// <summary>
+        /// One operator of a chain, given the value of its left operand. Under the revised rules <c>and</c> and <c>or</c> stop when the
+        /// left side decides (A07-06); the original rules evaluate the right side too, so its error stops the formula.
+        /// </summary>
         private FormulaValue Apply(BinaryExpr b, FormulaValue leftValue)
         {
+            var shortCircuit = _scope.Rules != FormulaRuleSet.Original;
             switch (b.Op)
             {
                 case "and":
                 {
                     var left = AsBoolean(leftValue, b.Left);
+                    if (shortCircuit && !left) return FormulaValue.Of(false);
                     var right = Boolean(b.Right);
                     return FormulaValue.Of(left && right);
                 }
                 case "or":
                 {
                     var left = AsBoolean(leftValue, b.Left);
+                    if (shortCircuit && left) return FormulaValue.Of(true);
                     var right = Boolean(b.Right);
                     return FormulaValue.Of(left || right);
                 }
@@ -530,12 +536,7 @@ public static class FormulaEvaluator
                 case "*": return FormulaValue.Of(Finite(l * r, b));
                 case "/": return FormulaValue.Of(Divide(l, r, b));
                 case "^": return FormulaValue.Of(Power(l, r, b));
-                case "<": return FormulaValue.Of(l < r);
-                case ">": return FormulaValue.Of(l > r);
-                case "<=": return FormulaValue.Of(l <= r + Tolerance);
-                case ">=": return FormulaValue.Of(l >= r - Tolerance);
-                case "=": return FormulaValue.Of(AlmostEqual(l, r));
-                case "!=": return FormulaValue.Of(!AlmostEqual(l, r));
+                case "<" or ">" or "<=" or ">=" or "=" or "!=": return FormulaValue.Of(FormulaComparison.Compare(b.Op, l, r, _scope.Rules));
                 default: throw Fail("E300", $"Unknown operator {b.Op}", b);
             }
         }
@@ -555,9 +556,6 @@ public static class FormulaEvaluator
 
         private bool IsComparableText(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session or VariableKind.Data or VariableKind.Component or VariableKind.Hybrid }
             || e is VariableExpr { Kind: VariableKind.Input } v && _scope.Row?.Table.Definition.Columns.Any(c => c.Id == v.Name && c.Kind == PageColumn.Choice) == true;
-
-        private static bool AlmostEqual(double a, double b) =>
-            Math.Abs(a - b) <= Tolerance * Math.Max(1, Math.Max(Math.Abs(a), Math.Abs(b)));
 
         private static double Divide(double a, double b, Expr at)
         {

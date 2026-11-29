@@ -295,7 +295,7 @@ Static data manager for sites (`Sites` table) and units (`Units` table). Every w
 | `UnitParameters` | `u` (Units) | tuple array | Named parameters for unit insert/update (manufacture date as "yyyy-MM-dd"). |
 | `AddUnit` | `unit` (Units?) | bool | `EnsureCanEdit`; inserts unless a unit with the same SerialNumber exists; sets `unit.id`; audits "Created" with make/model, unit label and site name. |
 | `EditUnit` | `unit` (Units?) | bool | `EnsureCanEdit`; in the same transaction returns false, changing nothing, when the serial number CHANGES to one another unit uses (exact match, as `AddUnit`; units that already share a serial stay editable); otherwise updates all editable fields (not LastTested/CurrentStatus), audits every updated field (site and reference model by name; `AuditCoverageTests` guards the list) and returns true. |
-| `DeleteUnit` | `unitId` (int?) | void | Refused when the unit has signed test sessions or signed shielding verifications. Otherwise in one transaction removes reports, service calls, reference components, shielding designs, image series, verifications, sessions (each through `TestManager.DeleteSession(transaction, id)`, with their results, instruments, follow-ups and deliveries), QC records and checks (`QualityControl.DeleteForUnit`), dose-report links (audited on each report), detaches simulated units, deletes the unit, clears dangling task links and audits "Deleted"; every removed report, service call, design, verification, session, follow-up, QC check and QC record gets its own Deleted row (WP-03d). After the commit runs queued file clean-up actions. |
+| `DeleteUnit` | `unitId` (int?) | void | Refused when the unit has signed test sessions or signed shielding verifications. Otherwise in one transaction removes reports, service calls, reference components, shielding designs, image series, verifications, sessions (each through `TestManager.DeleteSession(transaction, id)`, with their results, instruments, follow-ups and deliveries), QC records and checks (`QualityControl.DeleteForUnit`), dose-report links (audited on each report), detaches simulated units, deletes the unit, clears dangling task links and audits "Deleted"; every removed report, service call, design, verification, session, follow-up, QC check and QC record gets its own Deleted row (WP-03d). After the commit runs queued file clean-up actions. Also refused when a test session of the unit has newer formula rules (`TestManager.CountNewerRules`; message names the unit). |
 | `SiteEntity`, `UnitEntity` | - | string consts | Audit entity names. |
 | `Text` | `id` (int?) | string | Invariant id text (0 for null). |
 | `UnitName` | `unit` | string | "Make Model" with blanks skipped. |
@@ -2324,11 +2324,11 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [TestEvaluator.cs](#testevaluatorcs) | 148 |
 | [TestInstrument.cs](#testinstrumentcs) | 229 |
 | [TestIssues.cs](#testissuescs) | 227 |
-| [TestManager.cs](#testmanagercs) | 524 |
+| [TestManager.cs](#testmanagercs) | 567 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
 | [TestSchedule.cs](#testschedulecs) | 252 |
-| [TestSession.cs](#testsessioncs) | 190 |
+| [TestSession.cs](#testsessioncs) | 207 |
 | [TestSessionFactory.cs](#testsessionfactorycs) | 393 |
 | [TestStatistics.cs](#teststatisticscs) | 159 |
 | [UnitWork.cs](#unitworkcs) | 160 |
@@ -2447,7 +2447,8 @@ Follow-ups of failed results. Declares the `TestIssue` record and the static `Te
 | `TestIssues.VerificationTestId` | `verificationId` (int), `barrierKey` (string) | string | Builds `verification:{id}:{barrierKey}` with invariant formatting. |
 | `TestIssues.Columns` / `Read` | `r` (SqliteDataReader) | TestIssue | Column list of 11 fields; `Read` maps a row, taking UnitId from column 11 only when the reader has 12 fields (else 0), defaults severity to Major and dates to MinValue. |
 | `TestIssues.Get` | `unitId` (int?) - restrict to one unit; `includeResolved` (bool) | List<TestIssue> | Joins TestIssues to TestSessions (when VerificationID is null) and ShieldingVerifications; unit comes from whichever matched (COALESCE); only rows with an owner are returned; open-only by default; ordered by OpenedDate, ID. |
-| `TestIssues.OpenForFailures` | `session` (TestSession), `now` (DateTime) | int - number opened | In one transaction, for each result with status Fail and no existing (SessionID, TestID) issue, inserts a Major issue with a Uid from `SyncStore.TestIssueUid` and audits `Created`. Returns 0 for an unsaved session. No access check (called from `SaveSession`). |
+| `TestIssues.OpenForFailures` | `session` (TestSession), `now` (DateTime) | int - number opened | In one transaction, for each result with status Fail and no existing (SessionID, TestID) issue, inserts a Major issue with a Uid from `SyncStore.TestIssueUid` and audits `Created`; reads `CountedResults`, so a row kept for a left-out test (`LeftOutByRules`) opens none. Returns 0 for an unsaved session. No access check (called from `SaveSession` and the testing dialog). |
+| `TestIssues.OpenTestIds` | `sessionId` (int?) | IReadOnlySet<string> | Test ids of the session's open follow-ups; empty for null. |
 | `TestIssues.OpenForVerification` | `verification` (ShieldingVerification), `now` (DateTime) | int - number opened | Returns 0 unless the verification is saved and complete. For every barrier opens a follow-up per void (`VerificationVoidTestId`), then one for the barrier when its result is Fail unless it fails only because of voids (thickness and inspection not Fail and voids exist). Uses local function `Open`. |
 | `TestIssues.OpenForVerification.Open` (local) | `testId`, `name` (string) | bool | Skips when a SessionID 0 issue with that TestID exists; otherwise inserts (with VerificationID and Uid) and audits `Created`. |
 | `TestIssues.VerificationVoidTestId` | `verificationId` (int), `voidKey` (string) | string | Builds `verification:{id}:void:{voidKey}`. |
@@ -2459,35 +2460,38 @@ Follow-ups of failed results. Declares the `TestIssue` record and the static `Te
 
 ### TestManager.cs
 
-`Models/Testing/TestManager.cs` · 524 lines
+`Models/Testing/TestManager.cs` · 567 lines
 
 Static SQLite storage for test sessions and results. Owns tables `TestSessions` (with Version, SignedBy/Credentials/Date, RetestOfSessionID and later-added suite stamp columns `SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate`, `UnitAttributes`, `TemplateVersionID`) and `TestResults` (value, unit, limits, `InputData` JSON, `SortOrder`), plus indexes. Optional columns are detected at run time because the suite seeder adds them after the backup. A signed session is locked: changes need `AmendmentReason` and bump `Version`. Saves run in one transaction, replace all result rows, update the unit's `LastTested`/`CurrentStatus`, and write audit entries; failed results of a completed session then open issues.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestManager.CreateTables` | - | void | Creates both tables, adds Version/SignedBy/SignedCredentials/SignedDate/RetestOfSessionID when missing, creates `IX_TestSessions_Unit` and `IX_TestResults_Session`. |
-| `TestManager` constants | - | - | `BaseSessionColumns` (18 columns), `StampColumns`, `UnitAttributesColumn`, `TemplateVersionColumn` and their indexes (`BaseSessionColumnCount` 18, `UnitAttributesIndex` 24, `TemplateVersionIndex` 25), `ResultColumns`. |
+| `TestManager` constants | - | - | `BaseSessionColumns` (18 columns), `StampColumns`, `UnitAttributesColumn`, `TemplateVersionColumn` and their indexes (`BaseSessionColumnCount` 18, `UnitAttributesIndex` 24, `TemplateVersionIndex` 25), `FormulaRulesColumn` (WP-69, always selected last and read by name), `ResultColumns`. |
+| `TestManager.HasFormulaRulesColumn` | `connection` | bool | True when `FormulaRules` exists (added with the suite schema). |
 | `TestManager.HasTemplateVersionColumn` | `connection` | bool | True when UnitAttributes and TemplateVersionID columns both exist. |
 | `TestManager.HasStampColumns` | `connection` | bool | True when `SuiteVersionID` exists (PRAGMA table_info). |
 | `TestManager.HasUnitAttributesColumn` | `connection` | bool | True when `UnitAttributes` exists. |
-| `TestManager.SessionColumns` | `connection` | string | The SELECT column list for the columns that exist (base, +stamp, +UnitAttributes, +TemplateVersionID). |
-| `TestManager.ReadSession` | `r` (reader) | TestSession | Maps base columns; reads stamp columns when the field count is above 18, UnitAttributes at index 24 and TemplateVersionID at 25 when present. Defaults: TestDate today, TestType "Other", Status Draft, Version 1. |
-| `TestManager.ReadResult` | `r` (reader) | TestResult | Maps a result row, parsing `InputData` through `TestResult.InputsFromJson`. |
+| `TestManager.SessionColumns` | `connection` | string | The SELECT column list for the columns that exist (base, +stamp, +UnitAttributes, +TemplateVersionID), then `FormulaRules` last when it exists. |
+| `TestManager.ReadSession` | `r` (reader) | TestSession | Maps base columns; reads stamp columns when the field count is above 18, UnitAttributes at index 24 and TemplateVersionID at 25 when present; `FormulaRules` from the last column when it is named so, else null (the original rules). Defaults: TestDate today, TestType "Other", Status Draft, Version 1. |
+| `TestManager.ReadResult` | `r` (reader) | TestResult | Maps a result row, parsing `InputData` through `TestResult.InputsFromJson`; the `:leftOutByRules` key becomes `LeftOutByRules` and is removed from `Inputs`. |
 | `TestManager.GetSessions` | `unitId` (int) | List<TestSession> | The unit's sessions without results, newest first (TestDate DESC, ID DESC). |
 | `TestManager.GetLatestCompleted` | `unitId` (int) | TestSession? | Finds the newest Complete session id and loads it with results; null when none. Does not exclude retests. |
 | `TestManager.GetPreviousCompleted` | `unitId`, `excludeSessionId` (int?), `onOrBefore` (DateTime) | TestSession? | Newest Complete session of the unit, other than the excluded one, with TestDate up to the end of the given day; loads results. |
 | `TestManager.GetSession(int)` | `sessionId` | TestSession? | Opens a connection and loads one session. |
 | `TestManager.GetSession(connection, int)` | `connection`, `sessionId` | TestSession? | Loads the session row, its results (SortOrder, ID) and its instruments via `InstrumentManager.GetSessionInstruments`; null if the row is missing. |
-| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult`, stamps Created/Modified (UTC). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits; then opens issues for failures when complete. |
-| `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date. Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments), result diffs, and for a locked session `Amended` entries for Version and Reason. |
+| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | `StoreSession`, then (Complete) `TestIssues.OpenForFailures` at `ModifiedDate`. |
+| `TestManager.StoreSession` | `session` (TestSession) | void; sets `session.Id` for a new one | The save without follow-ups: when it returns, it has committed. Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult` over `CountedResults` (not rows kept for left-out tests), stamps Created/Modified (UTC). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row; `FormulaRules` is 2 on every save except a stored Complete or signed session saved without an amendment, which keeps its value; a stored session with newer rules, `HasNewerRules`, throws InvalidOperationException with `FormulaRuleSets.NewerRulesText`; WP-69), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits. |
+| `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date. Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments, FormulaRules), result diffs, and for a locked session `Amended` entries for Version and Reason. |
 | `TestManager.InstrumentNames` | `session` | string | Sorted, comma-joined instrument names with serial numbers, used for the audit diff. |
 | `TestManager.RecordResultChanges` | `transaction`, `sessionId`, `before`, `after`, `at` | void | Per TestId (case-insensitive): `Created` for new, field diffs (ResultValue "R" format, Status, limits, Notes, Inputs JSON) for kept, `Deleted` for removed results. Local `Text` formats doubles invariantly. |
-| `TestManager.Sign` | `sessionId`, `signedBy`, `credentials` (string), `at` (DateTime?) | void | Requires edit rights and non-blank name/credentials; the session must exist, be Complete and unsigned; sets signature columns (UTC now by default) and audits `Signed`. |
-| `TestManager.DeleteSession` | `sessionId` | void | Requires edit rights; refuses a signed session. In one transaction runs the internal overload and refreshes the unit status. |
-| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException). Writes its rows first: the session's Deleted row, one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. |
+| `TestManager.Sign` | `sessionId`, `signedBy`, `credentials` (string), `at` (DateTime?) | void | Requires edit rights and non-blank name/credentials; the session must exist, be Complete and unsigned, and not have newer formula rules (`HasNewerRules`: InvalidOperationException with `FormulaRuleSets.NewerRulesText`); sets signature columns (UTC now by default) and audits `Signed`. |
+| `TestManager.DeleteSession` | `sessionId` | void | Requires edit rights; refuses a signed session and one with newer formula rules (`FormulaRuleSets.NewerRulesText`). In one transaction runs the internal overload and refreshes the unit status. |
+| `TestManager.DeleteSession` (internal) | `transaction`, `sessionId` | void | Refuses a signed session (InvalidOperationException). Writes its rows first: the session's Deleted row, one per follow-up (`RecordDeleted`), and an unlink row (field `RetestSession` on each follow-up, `RetestOfSession` on each session, old value the session's type and date) for each link to it that is cleared. Then deletes results, instruments, follow-ups (a Deleted row each) and report deliveries of the session, clears RetestSessionID/RetestOfSessionID references, unlinks image series, and deletes the session. Also used by `EquipmentManager.DeleteUnit`; the caller clears dangling calendar links once. Also refuses a session with newer formula rules (`FormulaRuleSets.NewerRulesText`). |
+| `TestManager.CountNewerRules` (internal) | `transaction`, `unitId` | long | The unit's test sessions with `FormulaRules` above `NewestStored` (0 without the column); `EquipmentManager.DeleteUnit` refuses the unit when any. |
 | `TestManager.UpdateUnitStatus` | `transaction`, `unitId` | void | Sets `Units.LastTested` to the newest Complete TestDate and `CurrentStatus` to that session's OverallResult (NULL when none). |
-| `TestManager.GetResults` | `unitIds` (IReadOnlyCollection<int>?) | List<ResultPoint> | Flat results of Complete sessions, oldest first; empty list for an empty collection, all units for null; ids are inlined as integers. |
-| `TestManager.CountStoredResults` | `testIds` (IReadOnlyCollection<string>), `modality` (string?) | (int Results, int Units) | Counts Complete-session results whose TestID (NOCASE) is in the set and the distinct units; optional modality filter in memory via `Modalities.Is`; (0,0) for an empty set. |
+| `TestManager.GetResults` | `unitIds` (IReadOnlyCollection<int>?) | List<ResultPoint> | Flat results of Complete sessions, oldest first; empty list for an empty collection, all units for null; ids are inlined as integers. Leaves out rows kept for left-out tests (`InputData` holding `":leftOutByRules":"true"`). |
+| `TestManager.CountStoredResults` | `testIds` (IReadOnlyCollection<string>), `modality` (string?) | (int Results, int Units) | Counts Complete-session results whose TestID (NOCASE) is in the set and the distinct units; optional modality filter in memory via `Modalities.Is`; (0,0) for an empty set. Rows kept for left-out tests (`LeftOutByRules`, SQL `NotLeftOutByRules`, also used by `GetResults`) do not count. |
 | `TestManager.IdParameters` | `ids`, `parameters` (List) | string | Adds one `$tidN` parameter per distinct id (case-insensitive) and returns the comma-joined names. |
 
 ### TestProtocol.cs
@@ -2572,19 +2576,21 @@ Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` a
 
 ### TestSession.cs
 
-`Models/Testing/TestSession.cs` · 190 lines
+`Models/Testing/TestSession.cs` · 207 lines
 
 Plain data classes for a test visit: `TestSession`, `TestResult` and the `ResultPoint` record. A session carries identity, protocol/suite stamps, signature fields, `Results`, `Instruments`, and non-stored editor helpers (`StartNotice`, `CarriedResults`, `CarriedFromDate`, `AmendmentReason`, `Delivery`). Persisted by `TestManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TestSession` (class) | - | - | State properties: Id, UnitId, UnitType, ProtocolName/Version, TestDate, TestType, Physicist, Status (Draft/Complete), OverallResult, Notes, Created/ModifiedDate, Version, SignedBy/Credentials/Date, suite stamps (SuiteVersionId, ReleaseId, OverrideMake/Model, AssignmentSource, UnitAttributes, ReportTemplate, TemplateVersionID), RetestOfSessionId, Results, Instruments; constants `Draft`, `Complete`, `TestTypes`. |
+| `TestSession` (class) | - | - | State properties: Id, UnitId, UnitType, ProtocolName/Version, TestDate, TestType, Physicist, Status (Draft/Complete), OverallResult, Notes, Created/ModifiedDate, Version, SignedBy/Credentials/Date, suite stamps (SuiteVersionId, ReleaseId, OverrideMake/Model, AssignmentSource, UnitAttributes, ReportTemplate, TemplateVersionID), `FormulaRules` (int?, null by default as a stored row without it; NULL = original rules; the factories set 2; WP-69) with `Rules` and `HasNewerRules` (a value newer than this build), RetestOfSessionId, Results, `CountedResults` (all but `LeftOutByRules` rows) and `Counted()` (a copy with only those, for reports), Instruments; constants `Draft`, `Complete`, `TestTypes`. |
+| `TestSession.Rules` | - | `FormulaRuleSet` | The rules to show, resolve, report and export with: a Complete or signed session's stored `FormulaRules` (NULL → Original), the newest for a draft. |
 | `TestSession.DeliveryDisplay` | - | string | "Acknowledged date", "Sent date" or blank from `Delivery`. |
 | `TestSession.IsSigned` / `IsLocked` / `IsComplete` | - | bool | Signed when SignedDate is set; locked equals signed; complete when Status is Complete. |
 | `TestSession.TestDateDisplay` | - | string | `yyyy-MM-dd` in the current culture. |
-| `TestResult` (class) | - | - | State: Id, SessionId, TestId, TestName, Section, Method, ResultValue/Unit/Decimals, Status, LimitMin/Max, Notes, Inputs, SortOrder, CarriedFromDate, PreviousValue. |
+| `TestResult` (class) | - | - | State: Id, SessionId, TestId, TestName, Section, Method, ResultValue/Unit/Decimals, Status, LimitMin/Max, Notes, Inputs, SortOrder, `LeftOutByRules` (a stored row kept unchanged for a test the rules of an amendment leave out: recorded, never counted; stored as the `:leftOutByRules` input key, WP-69), CarriedFromDate, PreviousValue. |
 | `TestResult.ResultDisplay` / `LimitDisplay` | - | string | Formatted value and limit text via `TestFormat`. |
-| `TestResult.InputsJson` | - | string | Serialises the inputs dictionary to JSON. |
+| `TestResult.InputsJson` | - | string | Serialises the inputs dictionary to JSON (the stored `InputData`), adding `:leftOutByRules` = `true` when `LeftOutByRules`. |
+| `TestResult.Copy` | - | TestResult | A copy with its own `Inputs`. |
 | `TestResult.InputsFromJson` | `json` (string?) | Dictionary<string,string?> | Case-insensitive dictionary; blank gives empty; unreadable JSON is logged to the console and ignored. |
 | `ResultPoint` (record) | UnitId, SessionId, Date, TestId, TestName, Section, Method, Value, Unit, Decimals, Status, LimitMin, LimitMax | - | One completed result flattened for statistics and charts. |
 
@@ -2596,7 +2602,7 @@ Where Start from last and Copy previous readings take each test's readings from 
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `LatestResults.For` | `unitId`, `resolved` (ResolvedSuite?), `beforeSessionId`, `onOrBefore` | LatestResults? | Loads the unit's Complete sessions newest first (only those before `beforeSessionId` in (test date, id) order, none after the day) until the first that is not a retest; null when none. With only retests, the oldest is the root. |
+| `LatestResults.For` | `unitId`, `resolved` (ResolvedSuite?), `beforeSessionId`, `onOrBefore` | LatestResults? | Loads the unit's Complete sessions newest first (only those before `beforeSessionId` in (test date, id) order, none after the day) until the first that is not a retest; null when none. With only retests, the oldest is the root. Each session walked is `Counted()`: a row kept for a left-out test is never a source. |
 | `LatestResults.IsRetest` (private) | `session`, `resolved` | bool | Linked to an original, or stamped `retest` with fewer results than its own suite (else `resolved`): an orphaned retest whose original was deleted. |
 | `Sessions`, `Root` | - | list, TestSession | The sessions walked, newest first; the root is the last (its stamp is what the Start from last notice compares with). |
 | `IdsOf` | `testId` | IReadOnlyList<string> | The test's id and previous ids (its own id alone without a resolved suite). |
@@ -2612,15 +2618,15 @@ Builds unsaved draft sessions: new from a resolved suite, "Start from last" (sui
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestSessionFactory` constants | - | - | `DefaultDriftThreshold` 0.10; stored methods "formula" and "informational". |
-| `TestSessionFactory.CreateRetest(original, testDate, physicist)` | original session, date, physicist | TestSession? | Legacy: draft holding only Fail results, empty, linked to the original; null when nothing failed. |
+| `TestSessionFactory.CreateRetest(original, testDate, physicist)` | original session, date, physicist | TestSession? | Legacy: draft holding only Fail results (of `CountedResults`), empty, linked to the original, `FormulaRules` 2; null when nothing failed; throws InvalidOperationException (`NewerRulesText`) for `HasNewerRules`. |
 | `TestSessionFactory.NewFromSuite` | `unitId`, `unitType`, `testType`, `testDate`, `physicist`, `assignment` | TestSession | Empty draft stamped with the assignment, with one empty result per test of the resolved suite. |
 | `TestSessionFactory.StartFromLast(..., assignment)` | `unitId`, `testDate`, `physicist`, `assignment` | TestSession? | New draft on the freshly resolved suite; for each test copies readings, targets and checklist answers by (test id, input id) from its newest stored result in `LatestResults` (the last full test session and the Complete sessions after it, matched through previous ids); sets `PreviousValue` from that result when kinds and units match; test type and `StartNotice` from the root (full) session; copies each page from `LatestResults.PageSources`. Null without a completed test. |
-| `TestSessionFactory.CreateRetest(..., originalAssignment)` | `original`, `testDate`, `physicist`, `originalAssignment` | TestSession? | Draft on the original's stamped suite with source `retest`: failed tests plus their dependants (via `SuiteDependencyGraph`), failed ones empty, dependants pre-filled; keeps original limits, template version and release; failed tests missing from the suite version are named in `StartNotice`; tests they read go to `CarriedResults`. Null when nothing can be retested. |
+| `TestSessionFactory.CreateRetest(..., originalAssignment)` | `original`, `testDate`, `physicist`, `originalAssignment` | TestSession? | Throws InvalidOperationException (`NewerRulesText`) for `HasNewerRules`; reads failures from `CountedResults`. Draft on the original's stamped suite with source `retest`: failed tests plus their dependants (via `SuiteDependencyGraph`), failed ones empty, dependants pre-filled; keeps original limits, template version and release; failed tests missing from the suite version are named in `StartNotice`; tests they read go to `CarriedResults`. Null when nothing can be retested. |
 | `TestSessionFactory.CarriedForStoredRetest` | `retest`, `resolved` | List<TestResult> | Recomputes carried results for a stored draft retest from its original. |
 | `TestSessionFactory.NewestStored` | `from`, `testIds`, `resolved` | List<TestResult> | Walks back along `RetestOfSessionId` (stopping on a repeat) taking the newest stored result per id; returns them in suite order. |
 | `TestSessionFactory.Stamp` | `session`, `assignment` | void | Copies suite version, release, override keys, unit attributes, source, report template, template version, suite name and version number onto the session. |
 | `TestSessionFactory.IsSharpChange` | `previous`, `current` (double?), `threshold` | bool | True when the relative change exceeds the threshold; false for nulls or a zero previous value. |
-| `TestSessionFactory.NewDraft` | `unitId`, `unitType`, `testType`, `testDate`, `physicist` | TestSession | Plain draft with no results. |
+| `TestSessionFactory.NewDraft` | `unitId`, `unitType`, `testType`, `testDate`, `physicist` | TestSession | Plain draft with no results and `FormulaRules` 2 (new, start-from-last, retest and trial sessions). |
 | `TestSessionFactory.ResolvedOf` | `assignment`, `modality` | ResolvedSuite | The assignment's resolved suite, or resolves it from its stamped layers and unit-attribute snapshot. |
 | `TestSessionFactory.CurrentTestOf` | `resolved`, `storedId` | ResolvedTest? | The suite test with that id or previous id. |
 | `TestSessionFactory.PreviousOf` | `results`, `resolved`, `testId` | TestResult? | A stored result found under the test's id or any previous id. |
@@ -2700,7 +2706,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [ReadingKeys.cs](#readingkeyscs) | 76 |
 | [ReleaseBundle.cs](#releasebundlecs) | 628 |
 | [ReleaseDiff.cs](#releasediffcs) | 42 |
-| [ReleaseManager.cs](#releasemanagercs) | 599 |
+| [ReleaseManager.cs](#releasemanagercs) | 619 |
 | [ResolvedSuite.cs](#resolvedsuitecs) | 71 |
 | [SuiteAssignment.cs](#suiteassignmentcs) | 115 |
 | [SuiteDefinition.cs](#suitedefinitioncs) | 211 |
@@ -2713,9 +2719,9 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteManager.cs](#suitemanagercs) | 482 |
 | [SuitePages.cs](#suitepagescs) | 78 |
 | [SuiteProblem.cs](#suiteproblemcs) | 33 |
-| [SuiteResolver.cs](#suiteresolvercs) | 478 |
-| [SuiteSeeder.cs](#suiteseedercs) | 484 |
-| [SuiteValidator.cs](#suitevalidatorcs) | 616 |
+| [SuiteResolver.cs](#suiteresolvercs) | 477 |
+| [SuiteSeeder.cs](#suiteseedercs) | 477 |
+| [SuiteValidator.cs](#suitevalidatorcs) | 621 |
 | [TestLibrary.cs](#testlibrarycs) | 237 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
 | [TestPatterns.cs](#testpatternscs) | 237 |
@@ -3019,7 +3025,7 @@ Compares the items of two releases for the release-notes and "what changed" view
 
 ### ReleaseManager.cs
 
-`Models/Testing/Suites/ReleaseManager.cs` · 599 lines
+`Models/Testing/Suites/ReleaseManager.cs` · 619 lines
 
 Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleasePins`, `UserReleaseNotices`; the practice default (`AppSettings['DefaultReleaseID']`); the release lifecycle (draft, publish, retire); pins; coverage gaps; and the assignment rules that decide which suite version a unit is tested with. Static. Every write checks `ClientAccess.EnsureAdministrator` (except a user recording their own notice) and runs in one transaction; reads of a missing table answer empty. Used by the release/suite designer view models, the unit Testing tab, `TestSessionFactory`, demo data.
 
@@ -3039,7 +3045,7 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.SuiteTablesExist` (private) | - | bool | True when `Releases`, `TestSuites`, `TestSuiteVersions` all exist. |
 | `ReleaseManager.Resolve` (private) | `userId`, `unit` | `AssignmentResult` | Rules 1-3: unknown modality is not testable; the user's pin if the release is Published and has the modality (retired or lacking it sets a notice and falls back); else the practice default's item (none = not testable, with the notice); loads the suite version, parses it, reads unit attributes, resolves make/model layers (`SuiteResolver.Resolve`), builds the attribute snapshot (`UnitAttributeReader.ToSnapshot` plus component/hybrid values), expands for-each tests, and returns a `SuiteAssignment` (source Pin, Default or PinFallback). |
 | `ReleaseManager.ResolveFor(User?, Units)` | `user`, `unit` | `AssignmentResult` | Uses `user?.UserId`. |
-| `ReleaseManager.AssignmentFor` | `session` (TestSession), `source` (string?) | `SuiteAssignment?` | Rebuilds the assignment of an existing session from its stamped suite version, override make/model and stored attribute snapshot (source Retest unless given); null when the session has no suite version. |
+| `ReleaseManager.AssignmentFor` | `session` (TestSession), `source` (string?), `rules` (FormulaRuleSet?) | `SuiteAssignment?` | Rebuilds the assignment of an existing session from its stamped suite version, override make/model and stored attribute snapshot (source Retest unless given), resolving the conditions with `rules` or else the session's own `Rules` (WP-69; a retest passes the newest); null when the session has no suite version. |
 | `ReleaseManager.WithNotices` (private) | `notice`, `resolved` | string? | Joins the pin notice and the resolved suite's notices with newlines; null when none. |
 | `ReleaseManager.CreateDraftRelease` | `name`, `notes`, `copyFromReleaseId` (int?) | `Release` | Admin only. Name must be non-blank and free (case-insensitive). Optionally copies another release's report template and items. One transaction. |
 | `ReleaseManager.RequireName` / `RequireNameFree` / `RequireState` (private) | name / transaction, name, exceptId / transaction, id | string / void / string | Trim or `ArgumentException`; `SuiteLifecycleException` when taken; state text or "no such release". |
@@ -3317,20 +3323,20 @@ The validation finding type.
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ProblemSeverity` | - | - | Strings `error`, `warning`, `info`. |
-| `SuiteProblem` (record) | `Code`, `Severity`, `Scope` ("base", "Make", "Make / Model"), `TestId?`, `Message` | - | One finding; `IsError` (blocks publishing), `IsPageProblem`. |
+| `SuiteProblem` (record) | `Code` (S401 to S428, W502 to W513, I506, F2xx), `Severity`, `Scope` ("base", "Make", "Make / Model"), `TestId?`, `Message` | - | One finding; `IsError` (blocks publishing), `IsPageProblem`. |
 | `SuiteProblem.IsPageCode` | `code` (string) | bool | True for four-character codes F218-F227, S414-S424, W509-W512. |
 
 ### SuiteResolver.cs
 
-`Models/Testing/Suites/SuiteResolver.cs` · 478 lines
+`Models/Testing/Suites/SuiteResolver.cs` · 477 lines
 
 Applies override layers (base, then make, then make + model) to a suite definition to give the resolved suite for a unit, then drops tests whose `when` condition is false. Also holds the JSON merge-patch machinery for test patches (`patch` ops) and keyed page patches (`patchPage`). Static and pure; used by `ReleaseManager`, `SuiteValidator`, the override editor and tests. Problems found while applying ops are returned in `ResolvedSuite.Problems` (S401-S407, S418-S424), never thrown.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteResolver.SameId` / `SameSection` (private) | ids / sections | bool | Case-insensitive id match; section match on `TextTools.Norm`. |
-| `SuiteResolver.Resolve` | `definition`, `make`, `model` (string?), `attributes` (unit attribute values, optional) | `ResolvedSuite` | Finds the make layer (no model) and, when both make and model are given, the model layer (matching trimmed, case-insensitive), resolves them and applies conditions. |
-| `SuiteResolver.ApplyConditions` (private) | `resolved`, `attributes` | `ResolvedSuite` | Evaluates each test's `when` over the suite constants and unit values: false leaves the test out (id in `LeftOutIds`, its owned pages dropped); true keeps it; missing data (E310) or any other problem keeps it and adds a notice. Returns the input unchanged when no test has a condition. |
+| `SuiteResolver.Resolve` | `definition`, `make`, `model` (string?), `attributes` (unit attribute values, optional), `rules` (FormulaRuleSet, newest by default) | `ResolvedSuite` | Finds the make layer (no model) and, when both make and model are given, the model layer (matching trimmed, case-insensitive), resolves them and applies conditions with the test session's formula rules (WP-69). |
+| `SuiteResolver.ApplyConditions` (private) | `resolved`, `attributes`, `rules` | `ResolvedSuite` | Evaluates each test's `when` with `rules` over the suite constants (the first of a repeated id) and unit values: false leaves the test out (id in `LeftOutIds`, its owned pages dropped); true keeps it; missing data (E310) or any other problem keeps it and adds a notice. Returns the input unchanged when no test has a condition. |
 | `SuiteResolver.MissingLabel` (private) | `message` | string | The quoted field label in an E310 message, mapped through `UnitAttributeReader.LabelFor`. |
 | `SuiteResolver.ResolveLayers` | `definition`, `makeLayer`, `modelLayer` | `ResolvedSuite` | Clones every test and page (JSON round trip), applies the make then the model layer (test ops, removal of pages owned by removed tests, page ops) and sets scope, make, model, equipment, notes and constants. Used by the validator too. |
 | `SuiteResolver.ScopeOf` (private) | `layer` | string | "Make" or "Make / Model". |
@@ -3346,7 +3352,7 @@ Applies override layers (base, then make, then make + model) to a suite definiti
 
 ### SuiteSeeder.cs
 
-`Models/Testing/Suites/SuiteSeeder.cs` · 484 lines
+`Models/Testing/Suites/SuiteSeeder.cs` · 477 lines
 
 First start-up after the suite upgrade (spec 2.3). Backs the database up, creates the suite tables and columns, imports the 14 effective legacy test protocols as published version 1 of each suite, groups them in the release "Imported protocols" made the practice default, back-fills `TestSessions.SuiteVersionID`, and self-checks completed sessions against version 1. Guarded by `AppSettings['SuiteSeedCompleted']`; runs the whole seed in one transaction and rolls back on failure (the next start retries). Seeded rows carry the fixed `SeedDate` and deterministic uids so two installations produce identical rows for sync. Static; in-memory state (`State`, `LastResult`) guarded by a lock only in `Finish`/`ResetState`.
 
@@ -3366,23 +3372,23 @@ First start-up after the suite upgrade (spec 2.3). Backs the database up, create
 | `SuiteSeeder.Run` | - | `SeedResult` | Never throws. Creates the schema, returns AlreadySeeded (also seeding the Standard report template) or builds the import plan, seeds in one transaction, logs fallbacks, runs the self-check, seeds the Standard template, and records failure text in AppSettings. |
 | `SuiteSeeder.Finish` (private) | `result` | `SeedResult` | Stores `LastResult` and clears the pending state on success. |
 | `SuiteSeeder.RememberError` (private) | `message` | void | Writes `SuiteSeedLastError` outside the rolled-back transaction. |
-| `SuiteSeeder.CreateSuiteSchema` (internal) | `connection` | void | Creates `AppSettings`, suite, release, template and library tables; adds `TemplateVersionID` to `ReleaseItems`/`TestSessions` and the stamp columns to `TestSessions` (`Db.HasColumn` + `ALTER`); then `SyncStore.EnsureSchema`. |
+| `SuiteSeeder.CreateSuiteSchema` (internal) | `connection` | void | Creates `AppSettings`, suite, release, template and library tables; adds `TemplateVersionID` to `ReleaseItems`/`TestSessions`, the stamp columns and then `FormulaRules INTEGER` (WP-69, NULL for existing rows) to `TestSessions` (`Db.EnsureColumns`); then `SyncStore.EnsureSchema`. |
 | `SuiteSeeder.Seed` (private) | `t` (transaction), `plan` | `Dictionary<string,int>` | Inserts each suite and its published v1 (canonical hash, audit), the "Imported protocols" release with its items, the practice default, the back-fill, fallback list and the completion marker. |
 | `SuiteSeeder.BackFill` (private) | `t`, `versionIds`, `now` | void | Every session with no suite version: a known modality links to v1 (source `legacy`), others only get source `legacy` and are logged. Audits a summary row. |
 | `SuiteSeeder.RunSelfCheck` (private) | `plan`, `versionIds` | void | Re-evaluates every Complete linked session with `SuiteTestEvaluator`, logs differences and keeps them in `LastSelfCheck`; failures are only logged. |
-| `SuiteSeeder.CheckSession` (private) | `session`, `entry` | `IEnumerable<string>` | One line per stored result that v1 does not reproduce (value to 1e-9 or status). |
+| `SuiteSeeder.CheckSession` (private) | `session`, `entry` | `IEnumerable<string>` | One line per stored result that v1 does not reproduce (value to 1e-9 or status), evaluated with the original formula rules (a stored pre-suite session). |
 | `SuiteSeeder.SameStored` / `Show` / `Id` (private) | values / value / id | bool / string / string | Comparison within 1e-9; "0.########" text; invariant int text. |
 | `SuiteSeeder.Entry` / `ImportPlan` (private) | - | - | A planned suite (modality, file, name, description, definition, source note, fallback reason, protocol version); `ImportPlan.Build` maps each modality's effective protocol (falling back to the built-in default when the local file cannot be mapped) with `LegacyProtocolMapper`. |
 
 ### SuiteValidator.cs
 
-`Models/Testing/Suites/SuiteValidator.cs` · 616 lines
+`Models/Testing/Suites/SuiteValidator.cs` · 621 lines
 
 The publish-time checks of a suite definition: the base and every make and make + model layer, each resolved and checked as a whole suite. Produces `SuiteProblem`s: S4xx errors (ids, layers, op targets, walkthrough steps and pictures, readings rule, input pages, for-each), W5xx warnings (no limits, unused inputs, returning ids, stale overrides, unread pages), I506 info, and formula codes from `FormulaValidator` prefixed by the layer scope. A warning a parent layer already gave is not repeated in its child layer. Pure; the image check is injected. Used by `SuiteManager.Publish` and the designer.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteValidator.Validate` | `definition`, `basedOn`, `history`, `modality`, `lastPublished`, `imageExists`, `forPublish` | `IReadOnlyList<SuiteProblem>` | Runs previous-id checks, W503, the test-id rule (S408), duplicate ids (S403), the base checks, then each layer (S405 no make, S404 duplicate layer; resolve; compare against the previous published layers; checks; base-change warnings when copied from a version). `forPublish` is not used. |
+| `SuiteValidator.Validate` | `definition`, `basedOn`, `history`, `modality`, `lastPublished`, `imageExists`, `forPublish` | `IReadOnlyList<SuiteProblem>` | Runs previous-id checks, W503, the test-id rule (S408), duplicate ids (S403), duplicate constant ids ignoring case (S428, WP-69), the base checks, then each layer (S405 no make, S404 duplicate layer; resolve; compare against the previous published layers; checks; base-change warnings when copied from a version). `forPublish` is not used. |
 | `SuiteValidator.ValidateCount` (internal) | - | int | How many times `Validate` ran in this process (Interlocked); the designer tests count one validation per pause with it. |
 | `SuiteValidator.SameId` / `IsModelLayer` / `ScopeOf` / `Key` / `SeverityOf` (private) | - | - | Id match, layer helpers, dedupe key, severity from the code's first letter (names compare through `TextTools.Norm`). |
 | `SuiteValidator.AddIdProblem` (private) | `problems`, `scope`, `id` | void | S408 unless the id is non-empty, <= 40 chars and matches the id pattern. |
@@ -3487,16 +3493,18 @@ Reads the unit attributes a suite may use as `{unit.key}` (make, model, serial, 
 |---|---|
 | [ForEachKinds.cs](#foreachkindscs) | 102 |
 | [FormulaAst.cs](#formulaastcs) | 294 |
+| [FormulaComparison.cs](#formulacomparisoncs) | 71 |
 | [FormulaEditorModel.cs](#formulaeditormodelcs) | 487 |
 | [FormulaError.cs](#formulaerrorcs) | 176 |
-| [FormulaEvaluator.cs](#formulaevaluatorcs) | 791 |
+| [FormulaEvaluator.cs](#formulaevaluatorcs) | 789 |
 | [FormulaFunctions.cs](#formulafunctionscs) | 55 |
 | [FormulaGuide.cs](#formulaguidecs) | 113 |
 | [FormulaGuideSections.cs](#formulaguidesectionscs) | 121 |
 | [FormulaLexer.cs](#formulalexercs) | 280 |
 | [FormulaMath.cs](#formulamathcs) | 397 |
 | [FormulaParser.cs](#formulaparsercs) | 568 |
-| [FormulaScope.cs](#formulascopecs) | 169 |
+| [FormulaRuleSet.cs](#formularulesetcs) | 52 |
+| [FormulaScope.cs](#formulascopecs) | 184 |
 | [FormulaTypesetter.cs](#formulatypesettercs) | 635 |
 | [FormulaValidator.cs](#formulavalidatorcs) | 779 |
 | [FormulaValidator.References.cs](#formulavalidatorreferencescs) | 92 |
@@ -3505,11 +3513,11 @@ Reads the unit attributes a suite may use as `{unit.key}` (make, model, serial, 
 | [MathLayout.cs](#mathlayoutcs) | 39 |
 | [PageContext.cs](#pagecontextcs) | 29 |
 | [PageEntries.cs](#pageentriescs) | 13 |
-| [PageEvaluator.cs](#pageevaluatorcs) | 83 |
+| [PageEvaluator.cs](#pageevaluatorcs) | 86 |
 | [PageReadAnalysis.cs](#pagereadanalysiscs) | 63 |
 | [PageSlots.cs](#pageslotscs) | 60 |
 | [SuiteDependencyGraph.cs](#suitedependencygraphcs) | 292 |
-| [SuiteTestEvaluator.cs](#suitetestevaluatorcs) | 365 |
+| [SuiteTestEvaluator.cs](#suitetestevaluatorcs) | 367 |
 
 ### ForEachKinds.cs
 
@@ -3561,6 +3569,21 @@ The syntax tree of a formula, produced by `FormulaParser`, read by the validator
 | `CasesExpr` | `branches`, `start`, `length` | - | `cases(a "if" c, b "otherwise")`. |
 | `SubscriptExpr` | `baseExpr`, `subscript`, `start`, `length` | - | Value with subscript (`linfit(...)_1`, `mu_0`). |
 | `SymbolExpr` | `name`, `start`, `length` | - | Greek letter, typesetting only (a value use is error F103). |
+
+### FormulaComparison.cs
+
+`Models/Testing/Suites/Formulas/FormulaComparison.cs` · 71 lines
+
+The six numeric comparisons under each `FormulaRuleSet` (WP-69, A07-05; architecture.md D13x). The original rules are kept exactly, because signed test sessions are shown with them. Pure.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FormulaComparison.Relative` / `Absolute` (const) | - | 1e-9 / 1e-12 | The two parts of the revised tolerance. |
+| `FormulaComparison.Compare` | `op` (`<`, `<=`, `>`, `>=`, `=`, `!=`), `l`, `r`, `rules` | bool | The comparison under the given rules; another operator throws `ArgumentOutOfRangeException`. |
+| `FormulaComparison.Equal` | `a`, `b` | bool | Revised equality: \|a − b\| ≤ 1e-9 × max(\|a\|, \|b\|) + 1e-12. |
+| `FormulaComparison.Revised` (private) | `op`, `l`, `r` | bool | Every comparison from the one equality: `<` only when not equal and less, `<=` when equal or less (likewise `>`, `>=`); an operand that is not finite goes to `Exact`. |
+| `FormulaComparison.Exact` (private) | `op`, `l`, `r` | bool | IEEE 754 comparison, for an infinity or NaN under the revised rules: ∞ = ∞, NaN equal to nothing (only `!=` holds). |
+| `FormulaComparison.Original` / `OriginalEqual` (private) | `op`, `l`, `r` | bool | The rules before WP-69: `=`/`!=` within 1e-9 × max(1, \|a\|, \|b\|), `<`/`>` exact, `<=`/`>=` within an absolute 1e-9. |
 
 ### FormulaEditorModel.cs
 
@@ -3639,14 +3662,14 @@ The error record of the formula engine (codes F1xx parse, F2xx validate, E3xx ev
 
 ### FormulaEvaluator.cs
 
-`Models/Testing/Suites/Formulas/FormulaEvaluator.cs` · 791 lines
+`Models/Testing/Suites/Formulas/FormulaEvaluator.cs` · 789 lines
 
 Evaluates a parsed formula against a `FormulaScope`. Intended to be total: failures become `EvalResult.Error` (E3xx), a result is never silently 0, big operators are capped (100,000 terms per evaluation; bounds up to 1e9) and deep input is guarded by `EnsureSufficientExecutionStack`. The nested `Run` class holds the evaluation state (scope, big-operator index bindings, term count, root `worst` winner). Used by `SuiteTestEvaluator`, `PageEvaluator`, the report renderer (block `when`) and designer previews.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `EvalResult` | `value` (FormulaValue?), `error` (FormulaError?), `worstIndex` (int?) | - | Outcome; `Ok`, `Number` (value as a single number or null), `WorstIndex` (argument that won a root `worst(...)`). |
-| `FormulaEvaluator.Tolerance` (const) | - | 1e-9 | Comparison tolerance. |
+| `FormulaEvaluator.Tolerance` (const) | - | 1e-9 | Comparison tolerance of the original rules (and the whole-number check of a big operator's limits). |
 | `FormulaEvaluator.Evaluate(string?, scope)` | `formula`, `scope` | `EvalResult` | Parses (row variables allowed when `scope.Row` is set) and evaluates; the first parse error is returned as the error. |
 | `FormulaEvaluator.EvaluateBlockWhen` | `formula`, `scope` | `EvalResult` | Parses with `{session.x}` variables enabled and evaluates a report block's `when`. |
 | `FormulaEvaluator.Evaluate(Expr, scope)` | `root`, `scope` | `EvalResult` | Runs `Run.Eval`; catches `EvalAbort` and `InsufficientExecutionStackException` (E300 "too complex"). |
@@ -3681,10 +3704,9 @@ Evaluates a parsed formula against a `FormulaScope`. Intended to be total: failu
 | `Run.InputLabel` | `e` | string? | Label of an input variable expression, for E312. |
 | `Run.Unary` | `u` | `FormulaValue` | Negation, plus, not. |
 | `Run.Binary` | `top` | `FormulaValue` | Walks a left-leaning chain of binary nodes in a loop (no stack growth) and applies each operator. |
-| `Run.Apply` | `b` (BinaryExpr), `leftValue` | `FormulaValue` | and/or (both sides evaluated), text `=`/`!=`, arithmetic (E305 non-finite, E302 division by zero), `^`, comparisons with 1e-9 tolerance for `<=`, `>=`, `=`. |
+| `Run.Apply` | `b` (BinaryExpr), `leftValue` | `FormulaValue` | and/or (the original rules evaluate both sides; the revised stop when the left side decides, A07-06), text `=`/`!=`, arithmetic (E305 non-finite, E302 division by zero), `^`, numeric comparisons through `FormulaComparison.Compare` with the scope's rules. |
 | `Run.CompareText` | `b`, `left`, `right` | `FormulaValue` | `=`/`!=` of a text attribute and a literal; case-insensitive, or page-clipboard-normalised for page choices; other text comparisons are E300. |
 | `Run.IsComparableText` | `e` | bool | Unit, session, data, component, hybrid variable or a choice column input. |
-| `Run.AlmostEqual` | `a`, `b` | bool | Relative-tolerance equality. |
 | `Run.Divide` / `Power` | `a`, `b`, `at` | double | E302 for zero divisor or 0 to a negative power; E305 non-finite. |
 | `Run.BigOperator` | `big` | `FormulaValue` | Evaluates sum or product over an integer range (limits must be whole and within 1e9, total terms capped), binding the index; empty range gives 0 or 1. |
 | `Run.CheckReadingCountsAgree` | `big` | void | For a sum/product up to bare `n`, throws E312 when a body input read as `{x.i}` has a different reading count than the first multi-reading input. |
@@ -3831,9 +3853,24 @@ Recursive-descent parser for the formula language. Total: never throws to the ca
 | `Parser.ParseVariable` | `t` | `Expr` | Classifies `{...}`: `data.*` page variables (3 to 6 parts), `row.*` (when enabled), input/result, const/test/unit/session, component and hybrid, `test.id.result`, `fleet.id.stat`, reading numbers (`{x.3}`); anything else Unknown; invalid segments are F101. Local helpers `PageVariable` and `Make` build `VariableExpr`. |
 | `Parser.End` | `e` | int | End offset of a node. |
 
+### FormulaRuleSet.cs
+
+`Models/Testing/Suites/Formulas/FormulaRuleSet.cs` · 52 lines
+
+The formula rules a test session is evaluated with, stored as `TestSessions.FormulaRules` (WP-69; architecture.md D13x).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FormulaRuleSet` (enum) | - | - | `Original` (1; stored as NULL): the engine as it was before WP-69. `Revised` (2): one comparison tolerance (A07-05), short-circuit `and`/`or` (A07-06), the first of a repeated constant id everywhere (A07-09). |
+| `FormulaRuleSets.Newest` / `NewestStored` (const) | - | `Revised` / 2 | The rules of every new evaluation and the value every save writes. |
+| `FormulaRuleSets.Of` | `stored` (int?) | `FormulaRuleSet` | NULL or below 2 is Original, 2 or more Revised. |
+| `FormulaRuleSets.IsNewer` | `stored` (int?) | bool | True above `NewestStored` (a newer Olympus saved it): read as Revised, but read-only here. |
+| `FormulaRuleSets.NewerRulesText` / `NewerReportText` (const) | - | string | The dialog notice and `SaveSession` refusal, and the report note, for such a session. |
+| `FormulaRuleSets.Stored` | `rules` | int? | NULL for Original, else the number. |
+
 ### FormulaScope.cs
 
-`Models/Testing/Suites/Formulas/FormulaScope.cs` · 169 lines
+`Models/Testing/Suites/Formulas/FormulaScope.cs` · 184 lines
 
 Everything a formula can read while it is evaluated: inputs, constants, other tests' outcomes, unit attributes, component and hybrid fields, pages and the current row, session values, and `{result}`. Names are case-sensitive. Plain mutable data holders, built per evaluation.
 
@@ -3845,7 +3882,8 @@ Everything a formula can read while it is evaluated: inputs, constants, other te
 | `OutcomeState` (enum) | - | - | Value, Incomplete, NotPerformed, LeftOut. |
 | `TestOutcome` | `name`, `state`, `stored` (double?) | - | What a formula sees of another test: display name, state and stored value. |
 | `UnitAttributeValue` | `label`, `value` (FormulaValue?) | - | One unit/component/hybrid/fleet value; null value means "no value" (E310). |
-| `FormulaScope` | - | - | Dictionaries `Inputs`, `Constants`, `Tests`, `Unit`, `Component`, `Hybrid`, `Pages`, `Session`; `Row` (current table row), `Result` (compared result for limits), `HasComponent`. |
+| `FormulaScope` | - | - | Dictionaries `Inputs`, `Constants`, `Tests`, `Unit`, `Component`, `Hybrid`, `Pages`, `Session`; `Row` (current table row), `Result` (compared result for limits), `HasComponent`, `Rules` (the `FormulaRuleSet` of the evaluation, newest by default; WP-69). |
+| `FormulaScope.AddConstants` | `constants`, `lastWins` (bool) | void | Adds suite constants: the first of a repeated id wins, or the last with `lastWins` (the original rule of page cells and `applies`). |
 | `FormulaScope.AddUnitValues` | `values`, `componentKey` (string?) | void | Splits one unit dictionary: keys starting with '@' go to `Component` (only the given component's, prefix removed), `hybrid.` keys to `Hybrid`, the rest to `Unit`; a non-empty `componentKey` sets `HasComponent`. |
 
 ### FormulaTypesetter.cs
@@ -3994,14 +4032,14 @@ The entered text of one input page, without storage keys.
 
 ### PageEvaluator.cs
 
-`Models/Testing/Suites/Formulas/PageEvaluator.cs` · 83 lines
+`Models/Testing/Suites/Formulas/PageEvaluator.cs` · 86 lines
 
 Calculates the page items that tests read, plus yes/no items shown for the record. Only nodes required by the tests (and their dependencies, and yes/no items) are computed, in dependency order from `SuiteDependencyGraph`; cycles give F209 on the cells. Writes results into the `PageSlots`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `PageEvaluator.Evaluate(PageSlots, ...)` | `page`, `tests`, `constants`, `unit` | void | Single-page overload. |
-| `PageEvaluator.Evaluate(IReadOnlyDictionary<string,PageSlots>, ...)` | `pages`, `tests`, `constants`, `unit` | void | Resets all calculated cells, finds required nodes (read by tests, plus yes/no, plus transitive), evaluates them with a `FormulaScope` in graph order (per used row for table columns), and marks cyclic ones with F209. Local `Read` collects test reads; local `Cell` evaluates one slot. |
+| `PageEvaluator.Evaluate(PageSlots, ...)` | `page`, `tests`, `constants`, `unit`, `rules` | void | Single-page overload. |
+| `PageEvaluator.Evaluate(IReadOnlyDictionary<string,PageSlots>, ...)` | `pages`, `tests`, `constants`, `unit`, `rules` (FormulaRuleSet, newest by default; WP-69) | void | Resets all calculated cells, finds required nodes (read by tests, plus yes/no, plus transitive), evaluates them with a `FormulaScope` of `rules` in graph order (per used row for table columns; a repeated constant id: the last wins under the original rules, the first under the revised), and marks cyclic ones with F209. Local `Read` collects test reads; local `Cell` evaluates one slot. |
 | `PageEvaluator.IsYesNo` | `formula` (string?) | bool | True when the formula (groups stripped) is a top-level `=` or `!=`. |
 
 ### PageReadAnalysis.cs
@@ -4052,18 +4090,18 @@ Which tests (and which page items) read which other tests'/items' results. Edge 
 
 ### SuiteTestEvaluator.cs
 
-`Models/Testing/Suites/Formulas/SuiteTestEvaluator.cs` · 365 lines
+`Models/Testing/Suites/Formulas/SuiteTestEvaluator.cs` · 367 lines
 
 Works out a suite test's result from entered readings, the test's formula and limits (spec 4.4), for one test or a whole resolved suite in dependency order. Pure and total (apart from the guarded page evaluation). Handles for-each "none fitted" rows, Not performed and propagated Not performed (E307/E311), applies conditions, checklist tests, rounding to decimals (compared) and decimals + 2 (stored), informational tests, pass formulas, and min/max limits.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteTestResult` | `testId`, `testName`, `evaluation` (TestEvaluation), `storedValue`, `compareValue`, `limitMin`, `limitMax`, `error` | - | Result of one test; init `PropagatedFrom`, `NotApplicable`; settable `Notice`; computed `MarkedNotPerformed`. |
-| `SuiteTestEvaluator.Evaluate` | `test`, `values` (by input id, `id:target`, `id#n`), `constants`, `others`, `notPerformed`, `unit`, `leftOut`, `pages`, `evaluatePages` | `SuiteTestResult` | Optionally evaluates the pages for this test, then `EvaluateCore`. |
-| `SuiteTestEvaluator.EvaluateCore` | same as above (without the flag) | `SuiteTestResult` | For-each none-fitted row, marked Not performed, applies condition (false gives E320 Not applicable with the cause identified by a local `Cause` walk; errors give a notice), then checklist or numeric evaluation. |
-| `SuiteTestEvaluator.EvaluateSuite` | `tests`, `constants`, `valuesByTest`, `notPerformed`, `unit`, `leftOut`, `pages` | `IReadOnlyList<SuiteTestResult>` in suite order | Evaluates pages, builds the dependency graph, evaluates tests in order (each seeing the earlier results), and gives tests on or behind a cycle an E306 Incomplete result. |
+| `SuiteTestEvaluator.Evaluate` | `test`, `values` (by input id, `id:target`, `id#n`), `constants`, `others`, `notPerformed`, `unit`, `leftOut`, `pages`, `evaluatePages`, `rules` (FormulaRuleSet, newest by default; WP-69) | `SuiteTestResult` | Optionally evaluates the pages for this test, then `EvaluateCore`, both with `rules`. |
+| `SuiteTestEvaluator.EvaluateCore` | same as above (without the flag) | `SuiteTestResult` | For-each none-fitted row, marked Not performed, applies condition (constants: the last of a repeated id wins under the original rules, the first under the revised; false gives E320 Not applicable with the cause identified by a local `Cause` walk; errors give a notice), then checklist or numeric evaluation. |
+| `SuiteTestEvaluator.EvaluateSuite` | `tests`, `constants`, `valuesByTest`, `notPerformed`, `unit`, `leftOut`, `pages`, `rules` | `IReadOnlyList<SuiteTestResult>` in suite order | Evaluates pages, builds the dependency graph, evaluates tests in order (each seeing the earlier results), and gives tests on or behind a cycle an E306 Incomplete result. |
 | `SuiteTestEvaluator.Make` | `test`, `value`, `status`, `detail`, `error`, `stored`, `compared`, `min`, `max` | `SuiteTestResult` | Result factory. |
 | `SuiteTestEvaluator.Checklist` | `test`, `values` | `SuiteTestResult` | Fail if any item failed, Incomplete if any unanswered, else Pass. |
 | `SuiteTestEvaluator.Incomplete` / `Propagated` | `test`, `error` | `SuiteTestResult` | Incomplete with the error; Not performed propagated from a marked test (`PropagatedFrom`). |
-| `SuiteTestEvaluator.Numeric` | `test`, `values`, `constants`, `others`, `unit`, `leftOut`, `pages` | `SuiteTestResult` | Builds the scope (input slots from readings and targets, unit/constant/outcome values), propagates Not performed from tests it reads, reports missing readings (E301), evaluates the formula, rounds, then pass/min/max limits; local `Stop` maps a not-performed error to Propagated, else Incomplete. |
+| `SuiteTestEvaluator.Numeric` | `test`, `values`, `constants`, `others`, `unit`, `leftOut`, `pages`, `rules` | `SuiteTestResult` | Builds the scope with `rules` (input slots from readings and targets, unit values, constants with the first of a repeated id, outcome values), propagates Not performed from tests it reads, reports missing readings (E301), evaluates the formula, rounds, then pass/min/max limits; local `Stop` maps a not-performed error to Propagated, else Incomplete. |
 

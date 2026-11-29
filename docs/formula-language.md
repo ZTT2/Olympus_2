@@ -101,6 +101,8 @@ Fleet values and Performance Averages of a for-each test pool all components of 
 ### 2.4 Constants
 
 `{const.mmAlPerMmCu}` — a constant from the suite's Constants table (id, value, unit, symbol).
+Each id is used once, ignoring case: a repeated id is an error (S428) and the suite can't be published.
+If an older suite version already has one, formulas read the first of them.
 
 Built in: `{const.pi}`, `{const.e}`.
 
@@ -281,6 +283,28 @@ Inside `sum` and `product`, `n` is a shorthand for the count of the test's first
 
 Anything unsupported is a clear "not supported" error at the position, never a silently
 different meaning.
+
+### 3.3 Comparisons and logic
+
+* Two numbers are **equal** when they differ by at most 1e-9 of the larger one, plus 1e-12
+  (so `0.0000000001 = 0` is false, and `1000000.0001 = 1000000` is true).
+* The other comparisons follow from that: `a < b` is true only when a and b are not equal and
+  a is smaller; `a <= b` when they are equal or a is smaller; `>` and `>=` the same way. So
+  `5.000000002 <= 5` is true, because the two are equal.
+* `and` and `or` stop as soon as the left side decides: in `{x} > 0 or 1 / 0 > 0` a positive
+  reading passes without the division ever running. `not` applies to what follows it.
+* These are the formula rules a test session is saved with. A test session signed before
+  these rules came in keeps the earlier ones, so it still shows and reports exactly what was
+  signed: equality within 1e-9 (at least 1e-9 near zero), `<` and `>` exact, `<=` and `>=`
+  within 1e-9, both sides of `and` and `or` always evaluated, and in page cells and applies
+  conditions the last of a repeated constant id. Saving an amendment of such a test session
+  re-evaluates it with the current rules; the testing dialog lists the tests, results and
+  calculated page cells that change when it opens. If the current rules add or leave out a
+  test, the dialog shows the new list of tests first and you save again.
+* An infinity or a value that is not a number is compared exactly: infinity equals infinity
+  and nothing equals a value that is not a number (only `!=` is true for it).
+* A test session saved by a newer Olympus with newer formula rules opens read-only; open it in
+  that newer Olympus to change it. Its report says so.
 
 ## 4. Values and what can go wrong
 

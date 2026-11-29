@@ -7,10 +7,13 @@ namespace Olympus_2.Models.Testing.Suites.Formulas;
 public static class PageEvaluator
 {
     public static void Evaluate(PageSlots page, IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant>? constants = null,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null) => Evaluate(new Dictionary<string,PageSlots>(StringComparer.Ordinal) { [page.Definition.Id] = page },tests,constants,unit);
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, FormulaRuleSet rules = FormulaRuleSets.Newest) =>
+        Evaluate(new Dictionary<string,PageSlots>(StringComparer.Ordinal) { [page.Definition.Id] = page },tests,constants,unit,rules);
 
+    /// <summary>Calculates the page items; <paramref name="rules"/> are the test session's formula rules (WP-69).</summary>
     public static void Evaluate(IReadOnlyDictionary<string,PageSlots> pages, IReadOnlyList<SuiteTest> tests,
-        IReadOnlyList<SuiteConstant>? constants = null, IReadOnlyDictionary<string, UnitAttributeValue>? unit = null)
+        IReadOnlyList<SuiteConstant>? constants = null, IReadOnlyDictionary<string, UnitAttributeValue>? unit = null,
+        FormulaRuleSet rules = FormulaRuleSets.Newest)
     {
         var definitions = pages.Values.Select(p => p.Definition).ToList();
         var graph = SuiteDependencyGraph.Build(tests,definitions).PageGraph!;
@@ -50,9 +53,9 @@ public static class PageEvaluator
             if (node.Table is not null) deps.AddRange(FormulaWalker.InputIds(root).Select(c => node.Page.Definition.Id+"."+node.Table.Definition.Id+"."+c));
             foreach (var dep in deps) if (nodes.ContainsKey(dep) && required.Add(dep)) pending.Enqueue(dep);
         }
-        var scope = new FormulaScope();
+        var scope = new FormulaScope { Rules = rules };
         foreach (var p in pages) scope.Pages[p.Key] = p.Value;
-        foreach (var c in constants ?? Array.Empty<SuiteConstant>()) scope.Constants[c.Id] = c.Value;
+        scope.AddConstants(constants, lastWins: rules == FormulaRuleSet.Original);   // A07-09: the original rules let the last one win here
         scope.AddUnitValues(unit);
         foreach (var id in graph.Order.Where(required.Contains))
         {

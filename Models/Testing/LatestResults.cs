@@ -47,7 +47,7 @@ public sealed class LatestResults
         {
             if (!summary.IsComplete || summary.Id is not { } id || summary.TestDate > last) continue;
             if (TestManager.GetSession(id) is not { } session) continue;
-            walked.Add(session);
+            walked.Add(session.Counted());   // never a row kept for a test its rules leave out
             if (!IsRetest(session, resolved)) break;
         }
 

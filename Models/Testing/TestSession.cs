@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing;
 
@@ -71,6 +73,23 @@ public sealed class TestSession
     public int? TemplateVersionID { get; set; }
 
     /// <summary>
+    /// The formula rules this test session was saved with (<c>TestSessions.FormulaRules</c>, WP-69): NULL for the original rules
+    /// (every test session saved before the column existed), 2 for the revised ones. Null by default, as a stored row without the value
+    /// reads; the factories that make a new test session (<see cref="TestSessionFactory"/>, the testing dialog) set 2. A stored one reads
+    /// the column. <see cref="TestManager.SaveSession"/> decides what is written.
+    /// </summary>
+    public int? FormulaRules { get; set; }
+
+    /// <summary>True when a newer Olympus saved this test session with newer formula rules (<see cref="FormulaRuleSets.IsNewer"/>): it is read-only here.</summary>
+    public bool HasNewerRules => FormulaRuleSets.IsNewer(FormulaRules);
+
+    /// <summary>
+    /// The rules to show, resolve, report and export this test session with: a Complete or signed test session keeps its stored
+    /// <see cref="FormulaRules"/>, so it shows exactly what was signed; a draft is evaluated with the newest rules.
+    /// </summary>
+    public FormulaRuleSet Rules => IsComplete || IsSigned ? FormulaRuleSets.Of(FormulaRules) : FormulaRuleSets.Newest;
+
+    /// <summary>
     /// A line to show when the editor opens (Start from last: "Started from the 12 March 2027 test ... This test uses v3: ...").
     /// Not stored.
     /// </summary>
@@ -111,6 +130,21 @@ public sealed class TestSession
 
     public List<TestResult> Results { get; set; } = new();
 
+    /// <summary>
+    /// The results that count: every row but those kept for tests the session's formula rules leave out (<see cref="TestResult.LeftOutByRules"/>).
+    /// The overall result, every report block, counter and token, follow-ups and retests read these.
+    /// </summary>
+    public IEnumerable<TestResult> CountedResults => Results.Where(r => !r.LeftOutByRules);
+
+    /// <summary>This test session, or (when it keeps rows that do not count) a copy holding only <see cref="CountedResults"/>, for a report.</summary>
+    public TestSession Counted()
+    {
+        if (!Results.Any(r => r.LeftOutByRules)) return this;
+        var copy = (TestSession)MemberwiseClone();
+        copy.Results = CountedResults.ToList();
+        return copy;
+    }
+
     /// <summary>The test equipment used, as it was then (see <see cref="InstrumentManager"/>).</summary>
     public List<SessionInstrument> Instruments { get; set; } = new();
 
@@ -140,6 +174,26 @@ public sealed class TestResult
 
     public int SortOrder { get; set; }
 
+    /// <summary>
+    /// The input key that stores <see cref="LeftOutByRules"/> in <c>TestResults.InputData</c> (as <c>:markedNotPerformed</c> stores a mark):
+    /// read into the flag and never kept in <see cref="Inputs"/>.
+    /// </summary>
+    public const string LeftOutByRulesKey = ":leftOutByRules";
+
+    /// <summary>
+    /// True for a stored row kept unchanged for a test that the formula rules an amendment re-evaluated with leave out (WP-69): it stays
+    /// in the record but is not counted (<see cref="TestSession.CountedResults"/>).
+    /// </summary>
+    public bool LeftOutByRules { get; set; }
+
+    /// <summary>A copy of this row (its own inputs).</summary>
+    public TestResult Copy()
+    {
+        var copy = (TestResult)MemberwiseClone();
+        copy.Inputs = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
+        return copy;
+    }
+
     /// <summary>On a carried result of a retest: the date of the test session the result is stored on. Not stored.</summary>
     public DateTime? CarriedFromDate { get; set; }
 
@@ -152,7 +206,13 @@ public sealed class TestResult
     public string ResultDisplay => TestFormat.Number(ResultValue, Decimals);
     public string LimitDisplay => TestFormat.Limits(LimitMin, LimitMax, Decimals, ResultUnit, TestMethods.Is(Method, TestMethods.Checklist));
 
-    public string InputsJson() => JsonSerializer.Serialize(Inputs);
+    /// <summary>The stored <c>InputData</c>: <see cref="Inputs"/>, with <see cref="LeftOutByRulesKey"/> when the row is <see cref="LeftOutByRules"/>.</summary>
+    public string InputsJson()
+    {
+        if (!LeftOutByRules) return JsonSerializer.Serialize(Inputs);
+        var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase) { [LeftOutByRulesKey] = "true" };
+        return JsonSerializer.Serialize(stored);
+    }
 
     public static Dictionary<string, string?> InputsFromJson(string? json)
     {

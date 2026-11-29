@@ -238,6 +238,7 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         {
             UnitType = _modality ?? string.Empty,
             ProtocolName = "Live preview",
+            FormulaRules = FormulaRuleSets.NewestStored,
             // A retest holds only the tests it has a stored result for, and reads the others from carried results: that is how the other results get in.
             RetestOfSessionId = 1,
             UnitAttributes = snapshot,

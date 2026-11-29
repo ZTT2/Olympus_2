@@ -75,19 +75,19 @@ public static class SuiteTestEvaluator
     /// target, or a checklist answer), and <c>id#n</c> for reading n of a multi-reading input. <paramref name="others"/> holds the
     /// results of the other tests of the session. <paramref name="unit"/> holds the unit attributes of the unit under test
     /// (<c>{unit.key}</c>). <paramref name="leftOut"/> holds the ids of the tests a condition left out of this unit's resolved
-    /// suite; a test that reads one is Not performed with E311.
+    /// suite; a test that reads one is Not performed with E311. <paramref name="rules"/> are the test session's formula rules (WP-69).
     /// </summary>
     public static SuiteTestResult Evaluate(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others = null, bool notPerformed = false,
         IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null,
-        bool evaluatePages = true)
+        bool evaluatePages = true, FormulaRuleSet rules = FormulaRuleSets.Newest)
     {
-        if (pages is not null && !notPerformed && evaluatePages) PageEvaluator.Evaluate(pages,new[] { test },constants,unit);
-        return EvaluateCore(test,values,constants,others,notPerformed,unit,leftOut,pages);
+        if (pages is not null && !notPerformed && evaluatePages) PageEvaluator.Evaluate(pages,new[] { test },constants,unit,rules);
+        return EvaluateCore(test,values,constants,others,notPerformed,unit,leftOut,pages,rules);
     }
     private static SuiteTestResult EvaluateCore(SuiteTest test,IReadOnlyDictionary<string,string?> values,IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string,SuiteTestResult>? others,bool notPerformed,IReadOnlyDictionary<string,UnitAttributeValue>? unit,
-        IReadOnlyCollection<string>? leftOut,IReadOnlyDictionary<string,PageSlots>? pages)
+        IReadOnlyCollection<string>? leftOut,IReadOnlyDictionary<string,PageSlots>? pages,FormulaRuleSet rules)
     {
         // The one row of a for-each test on a unit with none of that kind fitted (ForEachExpander).
         if (test.ComponentKey == string.Empty && ForEachKinds.IsKnown(test.ForEach))
@@ -97,8 +97,8 @@ public static class SuiteTestEvaluator
         string? notice = null;
         if (!string.IsNullOrWhiteSpace(test.Applies))
         {
-            var scope = new FormulaScope();
-            foreach (var c in constants) scope.Constants[c.Id] = c.Value;
+            var scope = new FormulaScope { Rules = rules };
+            scope.AddConstants(constants, lastWins: rules == FormulaRuleSet.Original);   // A07-09: the original rules let the last one win here
             scope.AddUnitValues(unit,test.ComponentKey);
             if (pages is not null) foreach (var p in pages) scope.Pages[p.Key] = p.Value;
             var applies = FormulaEvaluator.Evaluate(test.Applies,scope);
@@ -138,7 +138,7 @@ public static class SuiteTestEvaluator
                 else notice = $"'{test.Name}' applies because its applies condition could not be evaluated: {error?.Message ?? "it is not a true or false formula"}.";
             }
         }
-        var result = test.IsChecklist ? Checklist(test,values) : Numeric(test,values,constants,others,unit,leftOut,pages);
+        var result = test.IsChecklist ? Checklist(test,values) : Numeric(test,values,constants,others,unit,leftOut,pages,rules);
         result.Notice = notice; return result;
     }
 
@@ -151,11 +151,13 @@ public static class SuiteTestEvaluator
     /// <param name="notPerformed">Ids of the tests the physicist marked as not performed.</param>
     /// <param name="unit">The unit attributes of the unit under test, by key.</param>
     /// <param name="leftOut">Ids of the tests a condition left out of this unit's resolved suite (they are not in <paramref name="tests"/>).</param>
+    /// <param name="rules">The test session's formula rules (WP-69).</param>
     public static IReadOnlyList<SuiteTestResult> EvaluateSuite(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> valuesByTest, ISet<string>? notPerformed = null,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null)
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null,
+        FormulaRuleSet rules = FormulaRuleSets.Newest)
     {
-        if (pages is not null) PageEvaluator.Evaluate(pages,tests,constants,unit);
+        if (pages is not null) PageEvaluator.Evaluate(pages,tests,constants,unit,rules);
         var graph = SuiteDependencyGraph.Build(tests);
         var byId = new Dictionary<string, SuiteTest>(StringComparer.Ordinal);
         foreach (var t in tests) byId.TryAdd(t.Id, t);
@@ -166,7 +168,7 @@ public static class SuiteTestEvaluator
         {
             var test = byId[id];
             var values = valuesByTest.TryGetValue(id, out var v) ? v : empty;
-            results[id] = EvaluateCore(test, values, constants, results, notPerformed?.Contains(id) == true, unit, leftOut, pages);
+            results[id] = EvaluateCore(test, values, constants, results, notPerformed?.Contains(id) == true, unit, leftOut, pages, rules);
         }
 
         foreach (var id in graph.Unordered)
@@ -212,9 +214,9 @@ public static class SuiteTestEvaluator
 
     private static SuiteTestResult Numeric(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others, IReadOnlyDictionary<string, UnitAttributeValue>? unit,
-        IReadOnlyCollection<string>? leftOut, IReadOnlyDictionary<string,PageSlots>? pages = null)
+        IReadOnlyCollection<string>? leftOut, IReadOnlyDictionary<string,PageSlots>? pages, FormulaRuleSet rules)
     {
-        var scope = new FormulaScope();
+        var scope = new FormulaScope { Rules = rules };
         if (pages is not null) foreach (var page in pages) scope.Pages[page.Key] = page.Value;
         var missing = 0;
         string? firstMissingText = null;
@@ -245,7 +247,7 @@ public static class SuiteTestEvaluator
 
         scope.AddUnitValues(unit, test.ComponentKey);
 
-        foreach (var c in constants) scope.Constants.TryAdd(c.Id, c.Value);
+        scope.AddConstants(constants);
         if (others is not null)
         {
             foreach (var (id, other) in others)

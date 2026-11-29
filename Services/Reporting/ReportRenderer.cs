@@ -192,6 +192,8 @@ public static class ReportRenderer
                 col.Spacing(14);
                 if (_fallback && _notice is { } notice)
                     col.Item().Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6).Text(notice);
+                if (context.Session.HasNewerRules)   // WP-69: saved by a newer Olympus with newer formula rules
+                    col.Item().Border(0.75f).BorderColor(Colors.Grey.Medium).Padding(6).Text(FormulaRuleSets.NewerReportText);
                 InRegion(PageRegion.Body, () => DrawBlocks(col, layout.Body, context));
             });
         });
@@ -286,7 +288,7 @@ public static class ReportRenderer
     }
 
     /// <summary>True when the block's <c>when</c> is true; a <c>when</c> that fails to evaluate keeps the block.</summary>
-    private static bool WhenHolds(ReportBlock block, ReportContext context)
+    internal static bool WhenHolds(ReportBlock block, ReportContext context)
     {
         try
         {
@@ -304,7 +306,7 @@ public static class ReportRenderer
     private static FormulaScope SessionScope(ReportContext context)
     {
         var session = context.Session;
-        var scope = new FormulaScope();
+        var scope = new FormulaScope { Rules = session.Rules };
         scope.Session["overall"] = FormulaValue.Of(session.OverallResult ?? "Incomplete");
         scope.Session["testType"] = FormulaValue.Of(session.TestType ?? string.Empty);
         scope.Session["status"] = FormulaValue.Of(session.Status ?? string.Empty);

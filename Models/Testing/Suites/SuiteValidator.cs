@@ -10,8 +10,8 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Checks a suite definition before publishing: S401 to S427 (errors; S413 is an invalid readings rule, S414 to S424 and S426 to S427 are
-/// input-page and for-each checks), W502 to W513 (warnings) and I506 (info).
+/// Checks a suite definition before publishing: S401 to S428 (errors; S413 is an invalid readings rule, S414 to S424 and S426 to S427 are
+/// input-page and for-each checks, S428 a constant id used twice), W502 to W513 (warnings) and I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
 /// S410 is a walkthrough step whose step image is missing (only checked when the caller passes an image check), S411 is a suite test
 /// with no walkthrough steps, and S412 is a walkthrough step with neither text nor a step image.
@@ -76,6 +76,11 @@ public static class SuiteValidator
         // Base.
         foreach (var dup in definition.Tests.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
+        // S428 (WP-69, A07-09): formulas read the first of a repeated constant id; ignoring case, as the suite file reader does. Only the
+        // validator refuses it, so a stored version that already has one still loads.
+        foreach (var dup in definition.Constants.GroupBy(c => c.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            problems.Add(new SuiteProblem("S428", ProblemSeverity.Error, "base", null,
+                $"Constant id '{dup.Key}' is used more than once; formulas read only the first. Give each constant its own id."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
         AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn, basePages: definition.Pages,

@@ -89,14 +89,20 @@ public static class TestIssues
                          """, Read, unitId is null ? Array.Empty<(string Name, object? Value)>() : new[] { ("$u", (object?)unitId) });
     }
 
-    /// <summary>Opens an issue for each failed result of the session that doesn't have one yet. Returns how many were opened.</summary>
+    /// <summary>The test ids of the session's open follow-ups (resolved ones left out); empty for an unsaved session.</summary>
+    public static IReadOnlySet<string> OpenTestIds(int? sessionId) => sessionId is not { } id
+        ? new HashSet<string>()
+        : Db.Query("SELECT TestID FROM TestIssues WHERE SessionID = $s AND ResolvedDate IS NULL", r => r.Str(0) ?? string.Empty, ("$s", id))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Opens an issue for each failed result of the session that counts (<see cref="TestSession.CountedResults"/>) and doesn't have one yet. Returns how many were opened.</summary>
     public static int OpenForFailures(TestSession session, DateTime now)
     {
         if (session.Id is not { } sessionId) return 0;
         var opened = 0;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        foreach (var result in session.Results)
+        foreach (var result in session.CountedResults)
         {
             // Only Fail opens a follow-up: a Recorded result has no judgement, so it never does.
             if (result.Status != TestStatus.Fail) continue;

@@ -277,6 +277,11 @@ public static class EquipmentManager
                 "so the unit can't be deleted.");
         }
 
+        if (Testing.TestManager.CountNewerRules(transaction, id) is > 0 and var newer)
+            throw new InvalidOperationException(
+                $"This unit ({label}) has {newer.Plural("test")} saved by a newer Olympus with newer formula rules. " +
+                "Delete the unit in a newer Olympus.");
+
         ShieldingManager.EnsureNoLockedDesigns(transaction, id, label);   // D127
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);

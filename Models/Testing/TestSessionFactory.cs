@@ -24,14 +24,16 @@ public static class TestSessionFactory
 
     /// <summary>
     /// A retest of a failed session: a new draft holding only its failed results, empty for re-measuring, linked to
-    /// the original. Null when nothing failed.
+    /// the original. Null when nothing failed. Refused for a test session saved with newer formula rules (<see cref="TestSession.HasNewerRules"/>).
     /// </summary>
     public static TestSession? CreateRetest(TestSession original, DateTime testDate, string? physicist = null)
     {
-        var failed = original.Results.Where(r => r.Status == TestStatus.Fail).ToList();
+        if (original.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
+        var failed = original.CountedResults.Where(r => r.Status == TestStatus.Fail).ToList();
         if (failed.Count == 0) return null;
         return new TestSession
         {
+            FormulaRules = FormulaRuleSets.NewestStored,
             UnitId = original.UnitId,
             UnitType = original.UnitType,
             ProtocolName = original.ProtocolName,
@@ -103,11 +105,13 @@ public static class TestSessionFactory
     /// dependants, pre-filled with the original readings. Tests they refer to that are not in the retest go to
     /// <see cref="TestSession.CarriedResults"/>, each the newest stored result along the chain of retests. A failed test
     /// the suite version doesn't have can't be entered, so it is left out and named in <see cref="TestSession.StartNotice"/>.
-    /// Null when nothing failed, or no failed test is in the suite version.
+    /// Null when nothing failed, or no failed test is in the suite version. Refused for a test session saved with newer formula rules
+    /// (<see cref="TestSession.HasNewerRules"/>); a row kept for a test its rules leave out never counts as failed.
     /// </summary>
     public static TestSession? CreateRetest(TestSession original, DateTime testDate, string? physicist, SuiteAssignment originalAssignment)
     {
-        var failed = original.Results.Where(r => r.Status == TestStatus.Fail).ToList();
+        if (original.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
+        var failed = original.CountedResults.Where(r => r.Status == TestStatus.Fail).ToList();
         if (failed.Count == 0) return null;
 
         var resolved = ResolvedOf(originalAssignment, original.UnitType);
@@ -232,6 +236,7 @@ public static class TestSessionFactory
         TestType = testType,
         Physicist = physicist,
         Status = TestSession.Draft,
+        FormulaRules = FormulaRuleSets.NewestStored,
         Instruments = new List<SessionInstrument>()
     };
 
@@ -330,7 +335,7 @@ public static class TestSessionFactory
                 // An owned source joins through the test's id history. Once joined, former reader copies also take part.
                 var sourceOwner = oldPage?.Test ?? page.Test;
                 if (sourceOwner is not null && !source.Results.Any(r => resolved.IdsOf(sourceOwner).Contains(r.TestId, StringComparer.OrdinalIgnoreCase))) continue;
-                var loaded = PageRevisions.Load(source.Results, page.Id);
+                var loaded = PageRevisions.Load(source.CountedResults.ToList(), page.Id);
                 var copy = PageCopier.Copy(loaded.Keys, page, new PageCopyTarget(oldPage, loaded.Conflict));
                 if (first) report += copy.Report;
                 first = false;

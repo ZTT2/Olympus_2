@@ -28,10 +28,11 @@ public static class SuiteResolver
     /// layers, each suite test's condition (<c>when</c>) is evaluated over the unit <paramref name="attributes"/> and the
     /// suite constants (Stage B spec §5): false leaves the test out (<see cref="ResolvedSuite.LeftOutIds"/>); true keeps it;
     /// a missing value (or null <paramref name="attributes"/>) or any other problem keeps it and adds a line to
-    /// <see cref="ResolvedSuite.Notices"/>. A condition never drops a test on missing data and never throws.
+    /// <see cref="ResolvedSuite.Notices"/>. A condition never drops a test on missing data and never throws. The conditions use
+    /// <paramref name="rules"/>, the test session's formula rules (WP-69).
     /// </summary>
     public static ResolvedSuite Resolve(SuiteDefinition definition, string? make, string? model,
-        IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null)
+        IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null, FormulaRuleSet rules = FormulaRuleSets.Newest)
     {
         OverrideLayer? makeLayer = null, modelLayer = null;
         if (!string.IsNullOrWhiteSpace(make))
@@ -44,15 +45,15 @@ public static class SuiteResolver
                 modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && l.Make.Norm() == m && l.Model.Norm() == md);
             }
         }
-        return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes);
+        return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes, rules);
     }
 
-    private static ResolvedSuite ApplyConditions(ResolvedSuite resolved, IReadOnlyDictionary<string, UnitAttributeValue>? attributes)
+    private static ResolvedSuite ApplyConditions(ResolvedSuite resolved, IReadOnlyDictionary<string, UnitAttributeValue>? attributes, FormulaRuleSet rules)
     {
         if (resolved.Tests.All(t => string.IsNullOrWhiteSpace(t.Test.When))) return resolved;
 
-        var scope = new FormulaScope();
-        foreach (var constant in resolved.Constants) scope.Constants.TryAdd(constant.Id, constant.Value);
+        var scope = new FormulaScope { Rules = rules };
+        scope.AddConstants(resolved.Constants);
         scope.AddUnitValues(attributes);
 
         var kept = new List<ResolvedTest>();

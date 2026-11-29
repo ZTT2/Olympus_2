@@ -166,4 +166,19 @@ public sealed class FormulaScope
 
     /// <summary><c>{result}</c>: this test's result as compared (rounded to its decimals); null outside limits.</summary>
     public double? Result { get; set; }
+
+    /// <summary>The formula rules of this evaluation (WP-69): comparisons, <c>and</c> / <c>or</c> and repeated constants.</summary>
+    public FormulaRuleSet Rules { get; set; } = FormulaRuleSets.Newest;
+
+    /// <summary>
+    /// Adds the suite constants. The first of a repeated id wins (A07-09); <paramref name="lastWins"/> keeps the original rule of
+    /// page cells and <c>applies</c>, where the last one won.
+    /// </summary>
+    public void AddConstants(IEnumerable<SuiteConstant>? constants, bool lastWins = false)
+    {
+        if (constants is null) return;
+        foreach (var c in constants)
+            if (lastWins) Constants[c.Id] = c.Value;
+            else Constants.TryAdd(c.Id, c.Value);
+    }
 }

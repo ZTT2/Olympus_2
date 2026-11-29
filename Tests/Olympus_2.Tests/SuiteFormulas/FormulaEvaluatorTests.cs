@@ -81,29 +81,32 @@ public class FormulaEvaluatorTests
     [Fact]
     public void Comparisons_are_exact_for_less_and_greater_and_tolerant_at_the_boundary()
     {
-        Assert.True(Bool("5 <= 5.0000000005"));
-        Assert.True(Bool("5.0000000005 <= 5"));
-        Assert.False(Bool("5.000000002 <= 5"));
-        Assert.True(Bool("5 >= 5.0000000005"));
-        Assert.False(Bool("5 >= 5.000000002"));
-        Assert.False(Bool("5 < 5"));
-        Assert.True(Bool("4.9999999999 < 5"));
-        Assert.False(Bool("5 > 5"));
-        Assert.True(Bool("5.0000000001 > 5"));
+        Assert.True(Bool("5 <= 5.0000000005", Original()));
+        Assert.True(Bool("5.0000000005 <= 5", Original()));
+        Assert.False(Bool("5.000000002 <= 5", Original()));
+        Assert.True(Bool("5 >= 5.0000000005", Original()));
+        Assert.False(Bool("5 >= 5.000000002", Original()));
+        Assert.False(Bool("5 < 5", Original()));
+        Assert.True(Bool("4.9999999999 < 5", Original()));
+        Assert.False(Bool("5 > 5", Original()));
+        Assert.True(Bool("5.0000000001 > 5", Original()));
     }
 
     [Fact]
     public void Equality_is_relative_to_the_size_of_the_numbers()
     {
-        Assert.True(Bool("1000000.0000001 = 1000000"));
-        Assert.False(Bool("1000000.01 = 1000000"));
-        Assert.True(Bool("0.0000000001 = 0"));
-        Assert.False(Bool("0.00000001 = 0"));
-        Assert.True(Bool("2 != 3"));
-        Assert.False(Bool("2 != 2.0000000001"));
-        Assert.True(Bool("2 eq 2"));
-        Assert.True(Bool("2 eq.not 3"));
+        Assert.True(Bool("1000000.0000001 = 1000000", Original()));
+        Assert.False(Bool("1000000.01 = 1000000", Original()));
+        Assert.True(Bool("0.0000000001 = 0", Original()));
+        Assert.False(Bool("0.00000001 = 0", Original()));
+        Assert.True(Bool("2 != 3", Original()));
+        Assert.False(Bool("2 != 2.0000000001", Original()));
+        Assert.True(Bool("2 eq 2", Original()));
+        Assert.True(Bool("2 eq.not 3", Original()));
     }
+
+    /// <summary>The two tests above pin the original formula rules (WP-69), which stored signed test sessions keep.</summary>
+    private static FormulaScope Original() => new() { Rules = FormulaRuleSet.Original };
 
     [Fact]
     public void Logic_combines_comparisons()

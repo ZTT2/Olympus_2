@@ -40,6 +40,8 @@ public static class ReportContextBuilder
     /// </summary>
     public static async Task<ReportContext> CreateAsync(Sites site, Units unit, TestSession session, ReportLayout layout, CancellationToken ct)
     {
+        // Every block, counter and token reads the rows that count: not those kept for tests the session's formula rules leave out (WP-69).
+        session = session.Counted();
         var blocks = AllBlocks(layout);
         ResolvedSuite? suite = null;
         if (session.SuiteVersionId is not null)
@@ -58,7 +60,7 @@ public static class ReportContextBuilder
         TestSession? previous = null;
         if (blocks.Any(b => b.Type == "summaryTable" && b.Strings("columns").Any(c => c is "previous" or "change")))
             previous = Optional("the previous test session", () => unit.id is { } unitId
-                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate) : null);
+                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate)?.Counted() : null);
 
         IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
         if (NeedsKeyImages(blocks) && session.Id is { } sessionId)
@@ -340,7 +342,7 @@ public static class ReportContextBuilder
                 foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated))
                     withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + table.Id + "." + column.Id + "}" });
         }
-        PageEvaluator.Evaluate(slots, withProbes, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType));
+        PageEvaluator.Evaluate(slots, withProbes, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType), session.Rules);
 
         foreach (var block in readings)
         {

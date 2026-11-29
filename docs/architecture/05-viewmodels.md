@@ -139,8 +139,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 469 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
-| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 934 |
+| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 919 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
+| [TestSessionEditorViewModel.FormulaRules.cs](#testsessioneditorviewmodelformularulescs) | 211 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
 | [TestSessionEditorViewModel.MeterImport.cs](#testsessioneditorviewmodelmeterimportcs) | 117 |
@@ -158,7 +159,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UnitServiceLogViewModel.cs](#unitservicelogviewmodelcs) | 189 |
 | [UnitTabViewModel.cs](#unittabviewmodelcs) | 104 |
 | [UnitTestingViewModel.Columns.cs](#unittestingviewmodelcolumnscs) | 70 |
-| [UnitTestingViewModel.cs](#unittestingviewmodelcs) | 776 |
+| [UnitTestingViewModel.cs](#unittestingviewmodelcs) | 782 |
 | [UnitTestingViewModel.Reports.cs](#unittestingviewmodelreportscs) | 97 |
 | [UnitTestingViewModel.Suites.cs](#unittestingviewmodelsuitescs) | 170 |
 | [UserEditorViewModel.cs](#usereditorviewmodelcs) | 240 |
@@ -2669,7 +2670,7 @@ One input of a test card with its readings. Moved out of `TestSessionEditorViewM
 
 ### TestSessionEditorViewModel.cs
 
-`ViewModels/TestSessionEditorViewModel.cs` · 934 lines
+`ViewModels/TestSessionEditorViewModel.cs` · 919 lines
 
 The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
 
@@ -2681,7 +2682,7 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | Mode/state properties | - | - | `Site`, `Unit`, `Protocol`, `IsReadOnly`, `CanEdit`, `IsNew`, `Mode`, `IsTrial`, `ShowSessionActions`, `ShowSaveDraft`, `ShowComplete`, `CanLinkImages`, `Title`, `IsRetest`, `RetestText`, `IsSigned`, `CanSaveDraft`, `NeedsAmendmentReason`, `CompleteText`, `SignedText`, `StartNotice`/`HasStartNotice`, `SuiteNotices`/`HasSuiteNotices`, `CarriedResults`/`HasCarriedResults`, `Result` (saved session), `HasPrevious`, `PreviousText`, `CanFillFromPrevious`, `Subtitle`, `ProtocolText`, `ProtocolProblem`/`HasProtocolProblem`, `ProtocolFile`, `TestTypes`, `Tests`, `Walkthrough`, `Instruments`, `HasInstruments`, `InstrumentsSummary`, `ProtocolDescription`, `Equipment`, `GeneralNotes`, `HasEquipment`, `HasGeneralNotes`, `OverallIsPass/Fail/Incomplete`, `ProgressText`, `DoneCount`, `TotalCount`, `IsClosed`, `IsConfirmingClose`, `CloseSaveText`, `HasUnsavedChanges`, `SuiteConstants` |
 | Observable properties | - | - | `AmendmentReason`, `InfoMessage` (notifies `HasInfoMessage`), `SelectedTabIndex`, `TestDateText`, `TestType`, `Physicist`, `SessionNotes`, `ValidationMessage` (notifies `HasValidationMessage`), `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `RecordedCount`, `OverallResult` |
 | `ReevaluateFrom` | `changed` (TestEntryViewModel) | void | Suite path only (and not while loading): re-evaluates the test and its transitive dependants in order, then updates page display and summary |
-| `EvaluateSuiteEntry` | `id` (string) | void | Evaluates one suite test: an "Resolve the page conflict" Incomplete result when a conflicted page is read by it, else `SuiteTestEvaluator.Evaluate` with the entry's values, constants, results so far, Not performed flag, unit attributes, left-out ids and page slots; stores in `_suiteResults` and applies to the entry |
+| `EvaluateSuiteEntry` | `id` (string) | void | Evaluates one suite test: an "Resolve the page conflict" Incomplete result when a conflicted page is read by it, else `SuiteTestEvaluator.Evaluate` with the dialog's `Rules` and the entry's values, constants, results so far, Not performed flag, unit attributes, left-out ids and page slots; stores in `_suiteResults` and applies to the entry |
 | `EarlierResult` | `earlier` (dictionary of TestResult), `ids` (ids to try) | `TestResult?` | First result found for the test id or its previous ids |
 | `ReadsLeftOut` | `test` (SuiteTest), `leftOutIds` | `bool` | Parses the test's formula/limits/when and reports whether any references a test left out by a condition |
 | `Comparable` | `earlier` (TestResult), `test` (SuiteTest) | `bool` | True when the earlier result is of the same kind (checklist or not) and has the same result unit |
@@ -2702,10 +2703,10 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `OpenStepImage` | `title`, `file` | void | Opens the picture in `DocumentViewerViewModel` over the dialog |
 | `ShowWalkthrough` | `index` (int) | void | Selects the Walkthrough tab and requests scroll to the entry |
 | `ShowTest` | `index` (int) | void | Selects Tests tab, selects the entry's group, requests scroll to its position among visible tests |
-| `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, results of every entry plus archived ones, selected instruments, overall result |
+| `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, `FormulaRules` of the dialog's `Rules`, results of every entry plus archived ones, selected instruments, overall result over `CountedResults` (as the summary: not rows kept for left-out tests) |
 | `SaveDraft` / `Complete` ([RelayCommand]) | - | void | Save as Draft / Complete (Complete is disabled while page conflicts exist) |
 | `Save` | `status` (string) | `bool` | Persists, `FinishClosing`, closes the dialog with Success; no-op in trial |
-| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session, `PreparePageSave`, `TestManager.SaveSession`, `RecordPageSave`, links retest to the original's issues when complete, sets `Result` and the saved-state snapshot; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage` |
+| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session (a signed one through `BuildAmendment`, which may reopen the dialog instead: false), `PreparePageSave`, `TestManager.StoreSession` (committed), `Stored`, then when complete `TestIssues.OpenForFailures` and the retest link; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage`: before the commit the dialog goes back to the stored rules (`RestoreStoredRules`), after it `StoredButFailed` keeps it on what was saved; the amendment rules are cleared however the save ends |
 | `SaveDraftAfterError` | - | `string?` | Crash handler callback: saves a draft (never for completed, signed, read-only or trial sessions); returns a description or null |
 | `ExportPdf` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Builds the current session and saves a client-copy PDF via `ExportService.SaveAsync`; shows a message |
 | `CreateExportPdfAsync` | `session` | `Task<byte[]>` | Client-copy PDF on the session's stamped template |
@@ -2724,6 +2725,31 @@ Two small partials: `TestSessionEditorViewModel.ApplyForEachHeaders` and the `Fo
 | `TestSessionEditorViewModel.ApplyForEachHeaders` | - | void | Walks `Tests`; for the first instance of each run counts the consecutive instances with the same base id and sets `ForEachHeader` to "<base name> — for each <singular kind> (<count>)" (base name = name before the last " — "; singular = plural kind with trailing 's' trimmed). |
 | `TestEntryViewModel.ForEachHeader` | get / internal set string? | - | The heading text or null. |
 | `TestEntryViewModel.HasForEachHeader` | get | bool | True when a heading is set. |
+
+### TestSessionEditorViewModel.FormulaRules.cs
+
+`ViewModels/TestSessionEditorViewModel.FormulaRules.cs` · 211 lines
+
+Formula rules in the testing dialog (WP-69; architecture.md D13x): a Complete or signed test session opens with the rules it was saved with, a draft, a new session and a trial run with the newest; saving an amendment of an older-rules session re-evaluates it with the newest rules (reopening the dialog on the revised test list first when they change it; back to the stored rules when the save fails), and on opening a notice names the tests added or left out and the results and calculated page cells that would change (as D125). A session with newer rules (`TestSession.HasNewerRules`) opens read-only with a notice.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Replaced` (event) | `TestSessionEditorViewModel` | - | Raised in place of a save when the newest rules change an amendment's test list: the dialog to show instead (this one has closed); `UnitTestingViewModel.ShowEditor` shows it. |
+| `IsReplaced` | - | bool | True once this dialog closed for the one raised by `Replaced` (its cancel callback then does not raise `EditorCancelled`). |
+| `Rules` (internal) | - | `FormulaRuleSet` | The rules the dialog evaluates with: the newest while an amendment is saved, else those of the record it last saved (`_savedRules`), else the stamped session's `TestSession.Rules`, else the newest. |
+| `Stored` | `session` | void | Once a save has committed: `RecordPageSave`, the id, `_savedRules`, `Result` and the saved-state snapshot. |
+| `StoredButFailed` | `error` | `string` | The message when a step after the commit failed ("The test was saved, but Olympus could not finish: ..."); for a signed session clears the amendment reason (and the snapshot), so saving again needs a new reason and never repeats the amendment. |
+| `EvaluateOnOpen` | - | void | Evaluates every suite test in graph order (the constructor's first evaluation); for a session with newer rules sets `InfoMessage` to `FormulaRuleSets.NewerRulesText`, else for an editable signed session with older rules to `FormulaRulesNotice`. |
+| `FormulaRulesNotice` | - | `string?` | Evaluates the suite with the session's rules and the revised suite (`RevisedSuite`) with the newest (`EvaluateAll`, nothing shown changes) and names the tests added or left out (`ListChangeText`), each test whose status or stored value differs ("Less than: 1.000 Pass → 1.000 Fail") and each calculated page cell that differs (`CellChanges`, "Page › C: 10.00 → 5.00"); null when nothing does. |
+| `Shown` (static) | `entry`, `result` | `string` | Formatted value and status of one result, for the notice. |
+| `CellChanges` / `CellText` (static) | page slots before and after / a cell and its decimals | lines / `string` | The calculated page cells and table cells whose shown value (error code, Yes / No, number to its decimals, 2 by default) differs. |
+| `EvaluateAll` | `rules`, `suite` | results and page slots | Every suite test's result on `suite`'s test list, conditions and constants, on fresh page slots (conflicted pages left out), carried results of a retest included, in dependency order. |
+| `RevisedSuite` | - | `ResolvedSuite?` | `ReleaseManager.AssignmentFor(stamp, rules: Newest)`: the tests an amendment holds; null on the protocol path. |
+| `ListChangeText` / `SameTests` | `revised` | `string?` / bool | "leaves out A, B and adds C" (a retest adds none); whether the test list and left-out ids are the same. For each test left out that has an open follow-up on the stored session (`TestIssues.OpenTestIds`) it adds "X's open follow-up stays open" (nothing is closed). |
+| `BuildAmendment` | - | `TestSession?` | For a session with older rules: when the revised suite has another test list, `ReplaceWith` and null (nothing saved); else `UseRules(Newest)`; then `BuildSession(Complete)`. |
+| `RestoreStoredRules` / `UseRules` | - / `rules` | void | After a failed save, back to the stored rules; sets the amendment rules, rebuilds page slots, re-evaluates every test, the pages and the summary. |
+| `KeepStoredRowsOfLeftOutTests` | `session`, `revised` | void | Each shown test `revised` leaves out keeps its row from the stored record (`_existing`), copied unchanged and marked `LeftOutByRules` (an entry made here for it is dropped); recomputes the overall result over `CountedResults`. |
+| `ReplaceWith` | `revised` | void | Builds the session as entered with `FormulaRules` 2 and `KeepStoredRowsOfLeftOutTests`, opens a new dialog on `revised` with the amendment reason, a notice of the change and unsaved state, closes this one and raises `Replaced`. |
 
 ### TestSessionEditorViewModel.Groups.cs
 
@@ -2840,7 +2866,7 @@ The previous test of the testing dialog (moved out of `TestSessionEditorViewMode
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `LoadPrevious` | `unit`, `existing`, `suite` (ResolvedSuite?), `latest` (out LatestResults?) | `TestSession?` | Previous completed test of the unit on or before the session's date, and the walk (`LatestResults.For`, leaving out the session itself, same day bound); errors logged (`LogService.Warn`) and both null |
+| `LoadPrevious` | `unit`, `existing`, `suite` (ResolvedSuite?), `latest` (out LatestResults?) | `TestSession?` | Previous completed test of the unit on or before the session's date, and the walk (`LatestResults.For`, leaving out the session itself, same day bound); errors logged (`LogService.Warn`) and both null The previous session is `Counted()`. |
 | `HasPrevious`, `PreviousText`, `CanFillFromPrevious` | - | various | Whether there is a previous test, its caption, and whether copying is offered (editable, unsigned, a previous test) |
 | `FillFromPrevious` ([RelayCommand]) | - | void | Copies into empty fields of comparable tests each test's newest stored result from the walk (by id history), copies page data (`FillPreviousPages`), ticks the in-calibration instruments of every session a copied value came from, and sets `InfoMessage` with the count, each date copied from and any notice |
 | `DateList` | `sessions` | string | The distinct test dates, "a", "a and b" or "a, b and c" |
@@ -3076,7 +3102,7 @@ Partial of `UnitTestingViewModel` that builds the Test Results tab's grid column
 
 ### UnitTestingViewModel.cs
 
-`ViewModels/UnitTestingViewModel.cs` · 776 lines
+`ViewModels/UnitTestingViewModel.cs` · 782 lines
 
 The selected unit's testing in the Equipment Manager and Client Report Viewer: the Test Results tab (sessions grid with open/continue, retest, sign, mark sent/acknowledged, delete), the Performance tab (per-test averages, stat tiles, history and pass-rate charts) and the Reference Comparisons tab (this unit against all units of the same reference model: rows, tiles, deviation and yearly trend charts). Other partials add columns, reports and suite assignment. Also declares `ComparisonRow` and `SignTestViewModel`. Reads `TestManager.GetSessions/GetSession/GetResults`, `ReportDeliveries`, `PerformanceAverages.FindUnits`; writes `ReportDeliveries.MarkSent/MarkAcknowledged`, `TestManager.DeleteSession/Sign`. Charts use LiveCharts series styled by `ChartStyle` (colours read from the theme at build time). The analysis tabs are built lazily when first shown for a unit; loads go through `Loading.Run`. Toasts go to the host page via the `notify` callback.
 
@@ -3093,11 +3119,11 @@ The selected unit's testing in the Equipment Manager and Client Report Viewer: t
 | `MarkSent` / `MarkAcknowledged` ([RelayCommand]) | - | void | Record today as the report sent / acknowledged date for the selected session through `Try` (toast); refresh on success |
 | `LoadSessions` | - | void | Clears rows when the unit changed; `Loading.Run` reads delivery records and sessions (clients see completed only), attaches the delivery to each, replaces the list, count, clears selection |
 | `OpenTest` ([RelayCommand]) | - | void | Re-reads the selected session (toasts and reloads if it vanished) and opens the editor |
-| `Retest` ([RelayCommand]) | - | void | For a failed completed test: on a suite-stamped session builds a retest via `TestSessionFactory.CreateRetest` on the resolved suite (toast when no failed items), else opens the legacy protocol retest |
-| `Sign` ([RelayCommand]) | - | void | Opens `SignTestViewModel` for the selected completed, unsigned test; on success refreshes and toasts |
+| `Retest` ([RelayCommand]) | - | void | For a failed completed test: on a suite-stamped session builds a retest via `TestSessionFactory.CreateRetest` on the suite resolved with the newest formula rules (a new session, WP-69) (toast when no failed items), else opens the legacy protocol retest; a session with newer formula rules toasts `FormulaRuleSets.NewerRulesText` instead |
+| `Sign` ([RelayCommand]) | - | void | Opens `SignTestViewModel` for the selected completed, unsigned test (`CanSign` is false for one with newer formula rules, `HasNewerRules`); on success refreshes and toasts |
 | `OpenEditor` | `session` (TestSession?), `retestOf` (TestSession?) | void | Chooses read-only mode, handles unlinked/old sessions and protocol absence, opens the suite editor for suite-stamped sessions or the protocol editor (with the protocol problem) otherwise |
 | `OpenSuiteEditor` | `session`, `assignment`, `readOnly` | void | Shows a `TestSessionEditorViewModel` on the resolved suite |
-| `ShowEditor` | `editor` | void | Shows the dialog; on success refreshes and toasts (amendment saved / test completed with failed-items count / draft saved) |
+| `ShowEditor` | `editor` | void | Shows the dialog; on success refreshes and toasts (amendment saved / test completed with failed-items count / draft saved); shows the dialog an amendment is reopened in (`Replaced`, WP-69), and raises `EditorCancelled` only for a dialog that was not replaced |
 | `Refresh` | - | void | `Load` again for the same unit, keeping the Internal Copy tick and re-selecting the selected test by id, then raise `Changed` |
 | `DeleteSession` ([RelayCommand]) | - | void | Confirmation dialog; Delete runs `TestManager.DeleteSession` through `Try` (toast), closes and refreshes; signed tests cannot be deleted |
 | `ClearPerformance` | - | void | Empties all performance state |
