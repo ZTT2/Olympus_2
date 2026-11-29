@@ -2924,6 +2924,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
+| [SignedSaveAtomicityTests.cs](#signedsaveatomicitytestscs) | 232 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
 | [TestingTests.cs](#testingtestscs) | 691 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
@@ -3505,6 +3506,26 @@ Signing a test session: audit rows, double-sign, client refusal and blank-argume
 | `A_client_cannot_sign_and_nothing_is_recorded` | Client-level user | `UnauthorizedAccessException`; session unsigned; no Signed rows |
 | `A_blank_name_or_blank_credentials_is_refused_and_the_test_stays_unsigned` (Theory) | Varies name and credentials: ("", DABR), ("   ", DABR), (Dr Test, ""), (Dr Test, "   ") | ArgumentException with ParamName signedBy or credentials; unsigned, no audit rows |
 | `Signing_a_test_that_does_not_exist_is_refused` | Session id 12345 | InvalidOperationException; no audit rows |
+
+### SignedSaveAtomicityTests.cs
+
+`Tests/Olympus_2.Tests/Integration/SignedSaveAtomicityTests.cs` · 232 lines
+
+WP-68 (review A04-18, A04-19): signing refuses a row signed after it was read, test-session and verification saves and signs read the stored row inside their write transaction, and follow-ups commit with the save. Uses the `AfterStoredRead` seams of `TestManager` and `ShieldingVerificationManager`; each test makes its own `TestDatabase`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+| --- | --- | --- |
+| `CompleteSession`, `CompleteVerification`, `SignedRows` (helpers) | Completed session dated 2026-03-01; completed verification whose North wall fails (`VerificationFollowUpTests.AddDesign`); Signed audit rows of an entity | Fixtures |
+| `SignElsewhere` (helper) | Second connection with busy_timeout 0 and a 1 s command timeout signs the row as "Dr Elsewhere" | True when the write went in, false on SQLITE_BUSY/LOCKED |
+| `FailFollowUpInserts` (helper) | Trigger that aborts every insert into TestIssues | Fixture |
+| `Signing_a_test_that_was_signed_after_it_was_read_is_refused_and_writes_nothing` | Seam signs the session as "Dr First" in the sign's own transaction after the check | InvalidOperationException mentioning "elsewhere"; no Signed audit row; signer not "Dr Second" |
+| `Signing_a_verification_that_was_signed_after_it_was_read_is_refused_and_writes_nothing` | Same for a verification | Same; status stays Complete |
+| `Signing_a_test_reads_it_under_the_write_lock_so_no_other_signature_comes_between` | Seam runs `SignElsewhere` between the sign's read and write | Other writer blocked; signer "Dr Second"; one Signed row |
+| `Saving_a_test_reads_the_stored_row_under_the_write_lock_so_a_signature_is_never_cleared` | Notes edited on the unsigned session; seam runs `SignElsewhere` during the save | Other writer blocked; notes saved; session unsigned |
+| `Signing_a_verification_reads_it_under_the_write_lock_so_no_other_signature_comes_between` | As for the test, on a verification | Other writer blocked; signer "Dr Second"; one Signed row |
+| `Saving_a_verification_reads_the_stored_row_under_the_write_lock_so_a_signature_is_never_cleared` | As for the test, on a verification | Other writer blocked; notes saved; unsigned |
+| `A_failure_opening_a_tests_follow_ups_rolls_the_whole_save_back` | Draft session completed with its first result Fail; follow-up inserts fail | SqliteException; session still Draft with its old result; no new audit rows; no follow-ups |
+| `A_failure_opening_a_verifications_follow_ups_rolls_the_whole_save_back` | New completed failing verification; follow-up inserts fail | SqliteException; no verification stored for the unit; no follow-ups |
 
 ### TaskBoardTests.cs
 

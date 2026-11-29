@@ -92,10 +92,21 @@ public static class TestIssues
     /// <summary>Opens an issue for each failed result of the session that doesn't have one yet. Returns how many were opened.</summary>
     public static int OpenForFailures(TestSession session, DateTime now)
     {
-        if (session.Id is not { } sessionId) return 0;
-        var opened = 0;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var opened = OpenForFailures(transaction, session, now);
+        transaction.Commit();
+        return opened;
+    }
+
+    /// <summary>
+    /// <see cref="OpenForFailures(TestSession, DateTime)"/> inside the caller's transaction: the session's save, so the
+    /// follow-ups commit with it or not at all (WP-68). The caller commits.
+    /// </summary>
+    internal static int OpenForFailures(SqliteTransaction transaction, TestSession session, DateTime now)
+    {
+        if (session.Id is not { } sessionId) return 0;
+        var opened = 0;
         foreach (var result in session.Results)
         {
             // Only Fail opens a follow-up: a Recorded result has no judgement, so it never does.
@@ -116,7 +127,6 @@ public static class TestIssues
             opened++;
         }
 
-        transaction.Commit();
         return opened;
     }
 
@@ -127,10 +137,21 @@ public static class TestIssues
     /// </summary>
     public static int OpenForVerification(Shielding.ShieldingVerification verification, DateTime now)
     {
-        if (verification.Id is not { } verificationId || !verification.IsComplete) return 0;
-        var opened = 0;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var opened = OpenForVerification(transaction, verification, now);
+        transaction.Commit();
+        return opened;
+    }
+
+    /// <summary>
+    /// <see cref="OpenForVerification(Shielding.ShieldingVerification, DateTime)"/> inside the caller's transaction: the
+    /// verification's save, so the follow-ups commit with it or not at all (WP-68). The caller commits.
+    /// </summary>
+    internal static int OpenForVerification(SqliteTransaction transaction, Shielding.ShieldingVerification verification, DateTime now)
+    {
+        if (verification.Id is not { } verificationId || !verification.IsComplete) return 0;
+        var opened = 0;
         foreach (var barrier in verification.Barriers)
         {
             var voids = verification.VoidsFor(barrier).ToList();
@@ -147,7 +168,6 @@ public static class TestIssues
             if (Open(VerificationTestId(verificationId, barrier.BarrierKey), $"Shielding verification · {barrier.Label}")) opened++;
         }
 
-        transaction.Commit();
         return opened;
 
         bool Open(string testId, string name)

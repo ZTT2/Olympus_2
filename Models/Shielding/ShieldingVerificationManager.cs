@@ -19,6 +19,12 @@ public static partial class ShieldingVerificationManager
 {
     public const string Entity = "ShieldingVerification";
 
+    /// <summary>
+    /// Test suite only: runs inside a save's or sign's write transaction straight after the stored row is read and
+    /// checked (WP-68 tests stand in for a writer elsewhere). Always null in the app.
+    /// </summary>
+    internal static readonly System.Threading.AsyncLocal<Action<SqliteTransaction>?> AfterStoredRead = new();
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
@@ -279,18 +285,26 @@ public static partial class ShieldingVerificationManager
     public static ShieldingVerification? Get(int id)
     {
         using var connection = Db.Open();
-        var v = Db.Query(connection, $"SELECT {Columns} FROM ShieldingVerifications WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
+        return Get(connection, null, id);
+    }
+
+    /// <summary>
+    /// <see cref="Get(int)"/> on an open connection, inside <paramref name="transaction"/> when given (a save or sign reads
+    /// the stored row under the lock it writes with, WP-68).
+    /// </summary>
+    private static ShieldingVerification? Get(SqliteConnection connection, SqliteTransaction? transaction, int id)
+    {
+        List<T> Query<T>(string sql, Func<SqliteDataReader, T> map) =>
+            transaction is null ? Db.Query(connection, sql, map, ("$id", id)) : Db.Query(transaction, sql, map, ("$id", id));
+
+        var v = Query($"SELECT {Columns} FROM ShieldingVerifications WHERE ID = $id", Read).FirstOrDefault();
         if (v is null) return null;
-        v.Barriers = Db.Query(connection, $"SELECT {BarrierColumns} FROM ShieldingVerificationBarriers WHERE VerificationID = $id ORDER BY ID",
-            ReadBarrier, ("$id", id));
-        v.Points = Db.Query(connection, $"SELECT {PointColumns} FROM ShieldingVerificationPoints WHERE VerificationID = $id ORDER BY SortOrder, ID",
-            ReadPoint, ("$id", id));
-        v.InspectionItems = Db.Query(connection, $"SELECT {InspectionColumns} FROM ShieldingInspectionItems WHERE VerificationID = $id ORDER BY SortOrder, ID",
-            ReadInspection, ("$id", id));
-        v.Voids = Db.Query(connection, $"SELECT {VoidColumns} FROM ShieldingVoids WHERE VerificationID = $id ORDER BY SortOrder, ID",
-            ReadVoid, ("$id", id));
-        v.Photos = Db.Query(connection, $"SELECT {PhotoColumns} FROM ShieldingVerificationPhotos WHERE VerificationID = $id ORDER BY SortOrder, ID",
-            ReadPhoto, ("$id", id));
+        v.Barriers = Query($"SELECT {BarrierColumns} FROM ShieldingVerificationBarriers WHERE VerificationID = $id ORDER BY ID", ReadBarrier);
+        v.Points = Query($"SELECT {PointColumns} FROM ShieldingVerificationPoints WHERE VerificationID = $id ORDER BY SortOrder, ID", ReadPoint);
+        v.InspectionItems = Query($"SELECT {InspectionColumns} FROM ShieldingInspectionItems WHERE VerificationID = $id ORDER BY SortOrder, ID",
+            ReadInspection);
+        v.Voids = Query($"SELECT {VoidColumns} FROM ShieldingVoids WHERE VerificationID = $id ORDER BY SortOrder, ID", ReadVoid);
+        v.Photos = Query($"SELECT {PhotoColumns} FROM ShieldingVerificationPhotos WHERE VerificationID = $id ORDER BY SortOrder, ID", ReadPhoto);
         return v;
     }
 
@@ -327,7 +341,12 @@ public static partial class ShieldingVerificationManager
             throw new InvalidOperationException(problem);
 
         var now = DateTime.UtcNow;
-        var stored = v.Id is { } existingId ? Get(existingId) : null;
+        using var connection = Db.Open();
+        // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
+        // the audit's "before" values can't be outdated by another writer before this save writes (WP-68).
+        using var transaction = connection.BeginTransaction();
+        var stored = v.Id is { } existingId ? Get(connection, transaction, existingId) : null;
+        AfterStoredRead.Value?.Invoke(transaction);
         if (stored is { IsSigned: true })
         {
             if (string.IsNullOrWhiteSpace(v.AmendmentReason))
@@ -346,9 +365,6 @@ public static partial class ShieldingVerificationManager
             v.SignedDate = null;
             if (v.Status == VerificationStatuses.Signed) v.Status = VerificationStatuses.Complete;
         }
-
-        using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
 
         // The floor plan it was surveyed on (D127): an amendment keeps the signed one; an unsigned save takes a new one once
         // the row has its ID (below), with its own copies of the images.
@@ -532,17 +548,16 @@ public static partial class ShieldingVerificationManager
             }
         }
 
+        // Every failed barrier and every void of a completed verification is followed up until it is resolved
+        // (architecture.md D26, D27): opened with the save or not at all (WP-68).
+        if (v.IsComplete) TestIssues.OpenForVerification(transaction, v, now);
+
         transaction.Commit();
         copies.Keep();
         v.AmendmentReason = null;
         if (!amending) VerificationFloorplanFiles.RemoveOthers(id, VerificationFloorplanSnapshot.FromJson(v.FloorplanSnapshot));
 
-        var notPlaced = PlacePhotos(v);
-
-        // Every failed barrier and every void of a completed verification is followed up until it is resolved
-        // (architecture.md D26, D27).
-        if (v.IsComplete) TestIssues.OpenForVerification(v, now);
-        return notPlaced;
+        return PlacePhotos(v);
     }
 
     /// <summary>
@@ -667,26 +682,32 @@ public static partial class ShieldingVerificationManager
     private static string? Num(double? d) => d?.ToString("0.####", CultureInfo.InvariantCulture);
     private static string? Num(int? i) => i?.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Signs a completed verification; it is locked from then on.</summary>
+    /// <summary>
+    /// Signs a completed verification; it is locked from then on. It is read and signed in one write transaction, and
+    /// the UPDATE only signs a row that is still unsigned (WP-68): otherwise nothing is written.
+    /// </summary>
     public static void Sign(int id, string signedBy, string? credentials, DateTime signedDate)
     {
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("A signature needs a name.");
-        var v = Get(id) ?? throw new InvalidOperationException("The verification no longer exists.");
-        if (v.IsSigned) throw new InvalidOperationException("This verification is already signed.");
-        if (!v.IsComplete) throw new InvalidOperationException("Only a completed verification can be signed.");
-
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var v = Get(connection, transaction, id) ?? throw new InvalidOperationException("The verification no longer exists.");
+        if (v.IsSigned) throw new InvalidOperationException("This verification is already signed.");
+        if (!v.IsComplete) throw new InvalidOperationException("Only a completed verification can be signed.");
+        AfterStoredRead.Value?.Invoke(transaction);
+
         // A verification saved before snapshots existed stores the design's plan now, before it is locked (D127).
         using var copies = new VerificationFloorplanFiles.PendingCopies();   // removed again unless the sign commits
         var snapshot = v.FloorplanSnapshot ?? VerificationFloorplanSnapshot.Take(transaction, v.DesignId, id, copies).ToJson();
-        Db.Execute(transaction, """
-                                UPDATE ShieldingVerifications SET Status = $status, SignedBy = $by, SignedCredentials = $cred, SignedDate = $date,
-                                    ModifiedDate = $modified, FloorplanSnapshot = COALESCE(FloorplanSnapshot, $plan) WHERE ID = $id
-                                """,
+        var signed = Db.Execute(transaction, """
+                                             UPDATE ShieldingVerifications SET Status = $status, SignedBy = $by, SignedCredentials = $cred, SignedDate = $date,
+                                                 ModifiedDate = $modified, FloorplanSnapshot = COALESCE(FloorplanSnapshot, $plan)
+                                             WHERE ID = $id AND SignedDate IS NULL
+                                             """,
             ("$status", VerificationStatuses.Signed), ("$by", signedBy.Trim()), ("$cred", credentials), ("$date", signedDate),
             ("$modified", DateTime.UtcNow), ("$id", id), ("$plan", snapshot));
+        if (signed == 0) throw new InvalidOperationException(SignedElsewhere);
         if (v.FloorplanSnapshot is null)
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "FloorplanSnapshot", null,
                 ShieldingManager.AuditAdded);
@@ -694,6 +715,10 @@ public static partial class ShieldingVerificationManager
         transaction.Commit();
         copies.Keep();
     }
+
+    /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>
+    internal const string SignedElsewhere =
+        "This verification was signed or changed elsewhere. Close it, open it again and check it before signing.";
 
     /// <summary>Deletes a verification with its barriers and points; a signed one can't be deleted.</summary>
     public static void Delete(int id)

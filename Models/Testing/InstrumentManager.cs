@@ -224,12 +224,20 @@ public static class InstrumentManager
 
     // ------------------------------------------------------------------ instruments used in sessions
 
+    private const string SessionInstrumentsSql = """
+                                                 SELECT InstrumentID, Name, MakeModel, SerialNumber, CalibrationDue
+                                                 FROM TestSessionInstruments WHERE SessionID = $id ORDER BY Name COLLATE NOCASE
+                                                 """;
+
+    private static SessionInstrument ReadSessionInstrument(SqliteDataReader r) =>
+        new(r.Int(0) ?? 0, r.Str(1) ?? string.Empty, r.Str(2), r.Str(3), r.Date(4));
+
     public static List<SessionInstrument> GetSessionInstruments(SqliteConnection connection, int sessionId) =>
-        Db.Query(connection, """
-                             SELECT InstrumentID, Name, MakeModel, SerialNumber, CalibrationDue
-                             FROM TestSessionInstruments WHERE SessionID = $id ORDER BY Name COLLATE NOCASE
-                             """, r => new SessionInstrument(r.Int(0) ?? 0, r.Str(1) ?? string.Empty, r.Str(2), r.Str(3), r.Date(4)),
-            ("$id", sessionId));
+        Db.Query(connection, SessionInstrumentsSql, ReadSessionInstrument, ("$id", sessionId));
+
+    /// <summary>The same as <see cref="GetSessionInstruments(SqliteConnection, int)"/> inside a session's save or sign transaction.</summary>
+    internal static List<SessionInstrument> GetSessionInstruments(SqliteTransaction transaction, int sessionId) =>
+        Db.Query(transaction, SessionInstrumentsSql, ReadSessionInstrument, ("$id", sessionId));
 
     /// <summary>Replaces the session's instrument list (inside the session's save transaction).</summary>
     internal static void SaveSessionInstruments(SqliteTransaction transaction, int sessionId, IEnumerable<SessionInstrument> instruments)

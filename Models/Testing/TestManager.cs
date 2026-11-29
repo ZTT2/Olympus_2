@@ -17,6 +17,12 @@ namespace Olympus_2.Models.Testing;
 /// </summary>
 public static class TestManager
 {
+    /// <summary>
+    /// Test suite only: runs inside a save's or sign's write transaction straight after the stored row is read and
+    /// checked (WP-68 tests stand in for a writer elsewhere). Always null in the app.
+    /// </summary>
+    internal static readonly System.Threading.AsyncLocal<Action<SqliteTransaction>?> AfterStoredRead = new();
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
@@ -189,10 +195,26 @@ public static class TestManager
     }
 
     /// <summary>
-    /// Saves a session and replaces its results (one transaction), then updates the unit's last-tested
-    /// date and status. Sets the session's id when it is new. Changes are written to the audit trail.
-    /// A signed session can only be changed with <see cref="TestSession.AmendmentReason"/>; the save then
-    /// increases its version.
+    /// <see cref="GetSession(SqliteConnection, int)"/> inside a write transaction (a save or sign reads the stored row
+    /// under the lock it writes with). <paramref name="columns"/> is <see cref="SessionColumns"/>, read before the
+    /// transaction opened.
+    /// </summary>
+    private static TestSession? GetSession(SqliteTransaction transaction, string columns, int sessionId)
+    {
+        var session = Db.Query(transaction, $"SELECT {columns} FROM TestSessions WHERE ID = $id", ReadSession,
+            ("$id", sessionId)).FirstOrDefault();
+        if (session is null) return null;
+        session.Results = Db.Query(transaction, $"SELECT {ResultColumns} FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID",
+            ReadResult, ("$id", sessionId));
+        session.Instruments = InstrumentManager.GetSessionInstruments(transaction, sessionId);
+        return session;
+    }
+
+    /// <summary>
+    /// Saves a session and replaces its results, updates the unit's last-tested date and status and, for a completed
+    /// test, opens its follow-ups, all in one transaction that also reads the stored row (WP-68). Sets the session's id
+    /// when it is new. Changes are written to the audit trail. A signed session can only be changed with
+    /// <see cref="TestSession.AmendmentReason"/>; the save then increases its version.
     /// </summary>
     public static void SaveSession(TestSession session)
     {
@@ -206,9 +228,18 @@ public static class TestManager
         session.ModifiedDate = now;
 
         using var connection = Db.Open();
-        var stored = session.Id is { } existingId ? GetSession(connection, existingId) : null;
+        var columns = SessionColumns(connection);
+        // Before the suite upgrade the database has no stamp columns: the session is then saved without them.
+        var stamped = HasStampColumns(connection);
+        var snapshot = stamped && HasUnitAttributesColumn(connection);
+        var templateVersion = stamped && HasTemplateVersionColumn(connection);
+        // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
+        // the audit's "before" values can't be outdated by another writer before this save writes.
+        using var transaction = connection.BeginTransaction();
+        var stored = session.Id is { } existingId ? GetSession(transaction, columns, existingId) : null;
         // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
         if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");
+        AfterStoredRead.Value?.Invoke(transaction);
         if (stored is not null && stored.IsLocked)
         {
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
@@ -226,14 +257,11 @@ public static class TestManager
             session.SignedDate = null;
         }
 
-        // Before the suite upgrade the database has no stamp columns: the session is then saved without them.
-        var stamped = HasStampColumns(connection);
         var stampColumns = stamped ? ", " + StampColumns : string.Empty;
         var stampParameters = stamped ? ", $suite, $release, $omake, $omodel, $asrc, $rtpl" : string.Empty;
         var stampAssignments = stamped
             ? ", SuiteVersionID = $suite, ReleaseID = $release, OverrideMake = $omake, OverrideModel = $omodel, AssignmentSource = $asrc, ReportTemplate = $rtpl"
             : string.Empty;
-        var snapshot = stamped && HasUnitAttributesColumn(connection);
         if (snapshot)
         {
             stampColumns += ", " + UnitAttributesColumn;
@@ -241,7 +269,6 @@ public static class TestManager
             stampAssignments += ", UnitAttributes = $uattr";
         }
 
-        var templateVersion = stamped && HasTemplateVersionColumn(connection);
         if (templateVersion)
         {
             stampColumns += ", " + TemplateVersionColumn;
@@ -274,7 +301,6 @@ public static class TestManager
         if (templateVersion) p.Add(("$tver", session.TemplateVersionID));
         var parameters = p.ToArray();
 
-        using var transaction = connection.BeginTransaction();
         if (session.Id is null)
         {
             session.Id = (int)Db.Insert(transaction,
@@ -315,10 +341,9 @@ public static class TestManager
         InstrumentManager.SaveSessionInstruments(transaction, session.Id!.Value, session.Instruments);
         UpdateUnitStatus(transaction, session.UnitId);
         WriteAudit(transaction, session, stored, now);
+        // Every failed result of a completed test is followed up until it is resolved: opened with the save or not at all.
+        if (session.IsComplete) TestIssues.OpenForFailures(transaction, session, now);
         transaction.Commit();
-
-        // Every failed result of a completed test is followed up until it is resolved.
-        if (session.IsComplete) TestIssues.OpenForFailures(session, now);
     }
 
     /// <summary>Writes the audit entries for a save: a new test, or the changes to an existing one.</summary>
@@ -396,7 +421,8 @@ public static class TestManager
 
     /// <summary>
     /// Signs off a completed test. The signature records the physicist's name, credentials and the date; from then
-    /// on the test is locked and can only be changed through an amendment.
+    /// on the test is locked and can only be changed through an amendment. The test is read and signed in one write
+    /// transaction, and the UPDATE only signs a row that is still unsigned (WP-68): otherwise nothing is written.
     /// </summary>
     public static void Sign(int sessionId, string signedBy, string credentials, DateTime? at = null)
     {
@@ -405,18 +431,25 @@ public static class TestManager
         if (string.IsNullOrWhiteSpace(credentials)) throw new ArgumentException("Enter the physicist's credentials.", nameof(credentials));
 
         using var connection = Db.Open();
-        var session = GetSession(connection, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
+        var columns = SessionColumns(connection);
+        using var transaction = connection.BeginTransaction();
+        var session = GetSession(transaction, columns, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
         if (!session.IsComplete) throw new InvalidOperationException("Only a completed test can be signed. Complete it first.");
         if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
+        AfterStoredRead.Value?.Invoke(transaction);
 
         var when = at ?? DateTime.UtcNow;
-        using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, "UPDATE TestSessions SET SignedBy = $by, SignedCredentials = $cred, SignedDate = $date WHERE ID = $id",
+        var signed = Db.Execute(transaction,
+            "UPDATE TestSessions SET SignedBy = $by, SignedCredentials = $cred, SignedDate = $date WHERE ID = $id AND SignedDate IS NULL",
             ("$by", signedBy.Trim()), ("$cred", credentials.Trim()), ("$date", when), ("$id", sessionId));
+        if (signed == 0) throw new InvalidOperationException(SignedElsewhere);
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
             null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
         transaction.Commit();
     }
+
+    /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>
+    internal const string SignedElsewhere = "This test was signed or changed elsewhere. Close it, open it again and check it before signing.";
 
     public static void DeleteSession(int sessionId)
     {
