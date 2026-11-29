@@ -3065,7 +3065,7 @@ WP-62 characterisation tests, one per manager moved to the `Db` helpers: each wr
 |---|---|
 | `UnitReportStoredBytesTests` | `UnitReportManager.AddReport`, `ClientAccess.SetSites`; reads `GetReports`, `GetSiteIds`, `CountSitesByUser` |
 | `UserManagerStoredBytesTests` | `AddUser`, `UpdateUser`, `SetPassword`, `ChangePassword`, `Authenticate` (sign-in stamp), `UpgradeStoredPasswords`, `SaveAccount` new and existing (blank text NULL, the rest trimmed) |
-| `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
+| `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model and, since WP-70, its Make/Model audit row), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
 | `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
 | `CalendarTaskStoredBytesTests` | `SaveTask` new and edited with attachments (BLOB), `MarkComplete`, `Approve`, `DeleteTask`; reads by day and counts by day |
 | `TextHelperStoredBytesTests` | WP-63: `ServiceCalls.Add` / `Update`, `SiteContacts.Save`, `InstrumentManager.Save`, `QualityControl.AddCheck` / `Record` with padded, whitespace-only and inner-spaced text: trimmed, blank NULL, inner spacing kept (`TextTools.NullIfBlank`); recorded on the code before the helpers |
@@ -3112,6 +3112,29 @@ Covers `DemoDataService.Add`/`Remove` for the later-added features (instruments,
 | `Demo_add_creates_calculated_shielding_designs_and_verifications` | shared demo DB | 3 designs, 2 verifications; each room (rad, CT, NM) has one design with non-empty floorplan, barriers all with RequiredThickness and WallId; rad-room verification signed, Fail overall, failing wall Fail and others Pass, inspection items present, follow-up for the failing wall; CT-room verification is a Draft |
 | `Demo_remove_deletes_every_record_of_the_newer_features` | own DB, add then remove | message mentions "test instruments"; no instruments; 13 tables empty; adding again yields >= 15 units |
 | `Demo_remove_is_refused_while_a_demo_unit_has_a_test_signed_by_someone_else` | own DB; another physicist signs a demo session | InvalidOperationException containing "not created as demonstration data"; still installed; signer unchanged; all demo units remain |
+
+### ReferenceDataRenameUnitAuditTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ReferenceDataRenameUnitAuditTests.cs`
+
+WP-70 (A05-03): a reference model rename audits each linked unit it rewrites.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Renaming_a_model_writes_one_audit_row_per_linked_unit` | Two linked units and one unlinked; model renamed Ysio to Ysio Max | Each linked unit gets one Changed "Make/Model" row ("Siemens / Ysio" to "Siemens / Ysio Max"), its earlier rows unchanged; the unlinked unit gets none |
+| `Changing_a_model_without_renaming_it_writes_no_unit_audit_row` | Linked unit; only the model's notes change | The unit's history count is unchanged |
+
+### UserDeletionKeepsTaskAuthorsTests.cs
+
+`Tests/Olympus_2.Tests/Integration/UserDeletionKeepsTaskAuthorsTests.cs`
+
+WP-70 (A05-07): deleting an account leaves who created and approved its archived tasks as stored.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `ArchivedTaskByAuthor` (helper) | An administrator creates and approves a task assigned to a physicist; archive period 0 days | - |
+| `Deleting_the_author_keeps_the_created_by_and_approved_by_ids_of_its_archived_tasks` | Another administrator deletes the author | `CreatedByUserID` and `ApprovedByUserID` still hold the deleted account's ID |
+| `The_archived_task_of_a_deleted_author_still_loads_and_shows_its_assignee` | Same | The task is in `GetArchivedTasks`; its card shows the assignee and "Approved" |
 
 ### OrphansAndAuditTests.cs
 
@@ -4927,6 +4950,20 @@ Covers `DoseReportDisplay.Title` (A14-10): it prints the same invariant exam dat
 |---|---|---|
 | `Title_uses_the_gregorian_year_under_a_buddhist_calendar_culture` | Current culture th-TH, exam date 2026-03-02 | `ExamDateText` is "2026-03-02" and `Title` ends with it |
 
+### DoseWorksheetSsdeEntryTests.cs
+
+`Tests/Olympus_2.Tests/Services/DoseWorksheetSsdeEntryTests.cs`
+
+WP-70 (A04-09): the CT worksheet's SSDE entry while typing, and stored reports rebuilt as before.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Typing_only_one_of_AP_and_lateral_asks_for_both` (Theory) | Typed CT inputs with only AP or only lateral | Problem "Enter both AP and lateral to calculate SSDE."; no SSDE |
+| `Typing_a_phantom_other_than_16_or_32_is_refused` (Theory) | Typed phantom 16.4, 20 (with AP and lateral), 24 (without) | Problem "CTDI phantom: enter 16 or 32 cm."; no SSDE |
+| `Typing_a_16_or_32_cm_phantom_with_both_dimensions_gives_the_SSDE` (Theory) | Typed phantom 16 or 32 | No problem; SSDE present |
+| `A_stored_report_with_a_16_4_cm_phantom_is_rebuilt_as_before` | Stored inputs, phantom 16.4 | SSDE 7.263…; exact steps and result lines of `DoseReportDisplay` (16 cm phantom) |
+| `A_stored_report_with_only_the_AP_dimension_is_rebuilt_as_before` | Stored inputs, only AP | Complete, no problem; the DLP step only |
+
 ### LogTimingTests.cs
 
 `Tests/Olympus_2.Tests/Services/LogTimingTests.cs` · 19 lines
@@ -5841,6 +5878,19 @@ Covers the guard that keeps simulated series out of real series import/save (`Im
 | `The_picker_guard_keeps_only_the_real_series` | Real + simulated | 1 refused, only the real one allowed |
 | `The_viewer_page_import_skips_simulated_series_and_says_why` | Viewer VM import of mixed | One real item, status contains refusal and "Imported 1 series" |
 | `The_viewer_page_import_of_only_simulated_images_adds_nothing` | Only simulated | No series, status equals refusal |
+
+### SimulatedUnitPhysicsTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SimulatedUnitPhysicsTests.cs`
+
+Reading a simulated unit's physics defaults from stored JSON (A06-11, WP-70).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_complete_json_round_trips` | Kernel, false, true, false | `FromJson(ToJson())` equals it |
+| `A_member_missing_from_the_json_takes_the_default` (Theory) | JSON lacking one to three members | Each missing member has `Default`'s value |
+| `A_complete_row_with_everything_off_reads_as_stored` | All off / false | `ToJson` text pinned; reads back as stored; `Default` round-trips |
+| `Empty_or_unreadable_json_gives_the_defaults` | null, "{}", "not json" | `Default` |
 
 ### SimulatedUnitsTabTests.cs
 

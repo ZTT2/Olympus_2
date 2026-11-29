@@ -223,7 +223,8 @@ public static partial class CalendarTaskRepository
     /// Detaches an account that is being deleted from the (archived) tasks that still name it. The assignee's name is
     /// kept as text in <c>AssignedUserName</c>, which then shows instead of the account's name, and the task passes to
     /// <paramref name="heirUserId"/> (the administrator who deletes the account), because <c>AssignedUserID</c> must
-    /// point at an account. Called in the transaction that deletes the account, before the delete.
+    /// point at an account. Who created and approved the tasks is not rewritten. Called in the transaction that deletes
+    /// the account, before the delete.
     /// </summary>
     public static void ForgetUser(SqliteTransaction transaction, int userId, int? heirUserId)
     {
@@ -247,7 +248,7 @@ public static partial class CalendarTaskRepository
                                     AssignedUserID = $heir
                                 WHERE AssignedUserID = $id
                                 """, ("$id", userId), ("$heir", heir));
-        Db.Execute(transaction, "UPDATE CalendarTasks SET CreatedByUserID = $heir WHERE CreatedByUserID = $id", ("$id", userId), ("$heir", heir));
-        Db.Execute(transaction, "UPDATE CalendarTasks SET ApprovedByUserID = $heir WHERE ApprovedByUserID = $id", ("$id", userId), ("$heir", heir));
+        // CreatedByUserID and ApprovedByUserID stay as stored (A05-07): who created and approved a finished task is part
+        // of its record. User IDs are never reused (AUTOINCREMENT), so they name the deleted account and nobody else.
     }
 }

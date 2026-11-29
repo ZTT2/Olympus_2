@@ -35,17 +35,27 @@ public sealed record SimulatedUnitPhysics(ScatterModel Scatter, bool ScatterCorr
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
-    /// <summary>The defaults stored in <paramref name="json"/>; <see cref="Default"/> when it is empty or can't be read.</summary>
+    /// <summary>
+    /// The defaults stored in <paramref name="json"/>; <see cref="Default"/> when it is empty or can't be read. A member the
+    /// JSON lacks takes <see cref="Default"/>'s value (A06-11); <see cref="ToJson"/> always writes all four, so a complete
+    /// row reads exactly as stored.
+    /// </summary>
     public static SimulatedUnitPhysics FromJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json) || json.Trim() == "{}") return Default;
         try
         {
-            return JsonSerializer.Deserialize<SimulatedUnitPhysics>(json, Options) ?? Default;
+            return JsonSerializer.Deserialize<Stored>(json, Options) is { } stored
+                ? new SimulatedUnitPhysics(stored.Scatter ?? Default.Scatter, stored.ScatterCorrection ?? Default.ScatterCorrection,
+                    stored.BoneCorrection ?? Default.BoneCorrection, stored.Noise ?? Default.Noise)
+                : Default;
         }
         catch (JsonException)
         {
             return Default;
         }
     }
+
+    /// <summary>The stored form as read: a missing member is null, so it can take the default.</summary>
+    private sealed record Stored(ScatterModel? Scatter, bool? ScatterCorrection, bool? BoneCorrection, bool? Noise);
 }
