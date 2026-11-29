@@ -95,7 +95,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SelectedUnitDetails.cs](#selectedunitdetailscs) | 22 |
 | [SeriesPickerRow.cs](#seriespickerrowcs) | 13 |
 | [SetPasswordViewModel.cs](#setpasswordviewmodelcs) | 81 |
-| [SettingsViewModel.Compute.cs](#settingsviewmodelcomputecs) | 119 |
+| [SettingsViewModel.Compute.cs](#settingsviewmodelcomputecs) | 128 |
 | [SettingsViewModel.cs](#settingsviewmodelcs) | 368 |
 | [SettingsViewModel.Simulation.cs](#settingsviewmodelsimulationcs) | 58 |
 | [SettingsViewModel.SimulationStorage.cs](#settingsviewmodelsimulationstoragecs) | 147 |
@@ -1740,7 +1740,7 @@ Dialog for an administrator to set a temporary password for another account (ope
 
 ### SettingsViewModel.Compute.cs
 
-`ViewModels/SettingsViewModel.Compute.cs` · 119 lines
+`ViewModels/SettingsViewModel.Compute.cs` · 128 lines
 
 Settings > Compute: choose where simulation acquisitions run (Auto = GPU when available, or CPU only) and show the GPU state with "Try the GPU again". Follows `ComputeSetup.Changed` while the page is open; `Dispose` (called by `HomeViewModel` when the page is left) unsubscribes. Declares `ComputeOption`.
 
@@ -1753,7 +1753,7 @@ Settings > Compute: choose where simulation acquisitions run (Auto = GPU when av
 | `OnComputeChoiceChanged` | `value` | void | Unless loading: `ComputeSetup.SetPolicy` (toast on save failure), refreshes, starts the probe for Auto. |
 | `TryGpuAgain` (command) | - | Task | `ComputeSetup.TryAgain()`, refresh, waits for the probe and refreshes again. |
 | `RefreshWhenDone` | `probing` (Task) | Task | Awaits the probe then refreshes. |
-| `OnComputeChanged` | - | void | Refreshes on the UI thread (posts when called from another thread). |
+| `OnComputeChanged` | - | void | Refreshes on the dispatcher captured when the page started following (`Dispatcher.UIThread` then; posts when called from another thread), so a page from an earlier headless test session never writes into a view another thread owns. |
 | `RefreshCompute` | - | void | Sets the status text ("GPU: name" when ready) and whether Try again is allowed (unavailable or turned off, policy Auto). |
 
 ### SettingsViewModel.cs

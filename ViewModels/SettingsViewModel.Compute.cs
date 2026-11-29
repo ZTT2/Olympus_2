@@ -26,6 +26,9 @@ public partial class SettingsViewModel : IDisposable
 {
     private bool _loadingCompute, _followingCompute;
 
+    /// <summary>The UI thread's dispatcher when the page started following the compute state: the page's bindings live on it.</summary>
+    private Dispatcher? _computeDispatcher;
+
     /// <summary>Auto and CPU only, in menu order.</summary>
     public IReadOnlyList<ComputeOption> ComputeChoices { get; } =
     [
@@ -63,6 +66,7 @@ public partial class SettingsViewModel : IDisposable
     {
         if (!_followingCompute)
         {
+            _computeDispatcher = Dispatcher.UIThread;
             ComputeSetup.Changed += OnComputeChanged;
             _followingCompute = true;
         }
@@ -103,11 +107,16 @@ public partial class SettingsViewModel : IDisposable
         RefreshCompute();
     }
 
-    /// <summary>The compute state changed (on any thread): refresh on the UI thread.</summary>
+    /// <summary>
+    /// The compute state changed (on any thread): refresh on the dispatcher the page was opened on, whose thread owns the bound view.
+    /// The app has one UI thread, so this is <see cref="Dispatcher.UIThread"/>; a page left open by an earlier headless test session
+    /// gets a post to its own (stopped) dispatcher instead of a cross-thread write into its view.
+    /// </summary>
     private void OnComputeChanged()
     {
-        if (Dispatcher.UIThread.CheckAccess()) RefreshCompute();
-        else Dispatcher.UIThread.Post(RefreshCompute);
+        var dispatcher = _computeDispatcher ?? Dispatcher.UIThread;
+        if (dispatcher.CheckAccess()) RefreshCompute();
+        else dispatcher.Post(RefreshCompute);
     }
 
     private void RefreshCompute()

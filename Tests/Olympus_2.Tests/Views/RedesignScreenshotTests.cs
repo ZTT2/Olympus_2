@@ -84,6 +84,7 @@ public class RedesignScreenshotTests
             Assert.NotNull(frame);
             frame.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
             window.Close();
+            (content.DataContext as IDisposable)?.Dispose(); // the page was left (Settings stops following the compute state)
         }
     }
 

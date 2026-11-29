@@ -125,12 +125,17 @@ public class SweepA02Tests
     [AvaloniaFact]
     public void A02_23_an_image_missing_once_shows_when_the_file_appears()
     {
-        using var t = new TempFolder();
-        var path = Path.Combine(t.Path, "late.png");
-        Assert.Null(FloorplanItemRenderer.LoadImage(path));
-        File.WriteAllBytes(path, Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="));
-        Assert.NotNull(FloorplanItemRenderer.LoadImage(path));
+        // Stored images load only from inside Assets (WP-67), so the fixture lives there.
+        Directory.CreateDirectory(Olympus_2.Data.GlobalConfig.assetPath_Shielding);
+        var path = Path.Combine(Olympus_2.Data.GlobalConfig.assetPath_Shielding, $"late-{Guid.NewGuid():N}.png");
+        try
+        {
+            Assert.Null(FloorplanItemRenderer.LoadImage(path));
+            File.WriteAllBytes(path, Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="));
+            Assert.NotNull(FloorplanItemRenderer.LoadImage(path));
+        }
+        finally { File.Delete(path); }
     }
 
     // ---------------------------------------------------------------- A02-06

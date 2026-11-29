@@ -723,6 +723,7 @@ public class AccountPageViewTests
                     var window = Show(view);
                     Assert.NotNull(window.CaptureRenderedFrame());
                     window.Close();
+                    (view.DataContext as IDisposable)?.Dispose(); // the page was left: Settings stops following the compute state
                 }
             }
         }

@@ -205,7 +205,7 @@ public class AdminTabsTests
         Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
-            var settings = new SettingsViewModel();
+            using var settings = new SettingsViewModel(); // disposed: a left page stops following the compute state
             var window = TestWindows.Show(new SettingsView { DataContext = settings }, 2200, 1300);
             try
             {
@@ -246,7 +246,7 @@ public class AdminTabsTests
         var saved = (UiScaleService.Settings.Theme, UiScaleService.Settings.Colours);
         try
         {
-            var settings = new SettingsViewModel();
+            using var settings = new SettingsViewModel(); // disposed: a left page stops following the compute state
             var window = TestWindows.Show(new SettingsView { DataContext = settings }, 2200, 1300);
             try
             {
