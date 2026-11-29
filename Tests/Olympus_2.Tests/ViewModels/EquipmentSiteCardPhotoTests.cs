@@ -39,7 +39,7 @@ public sealed class EquipmentSiteCardPhotoTests : IDisposable
 
     private static string WritePng()
     {
-        var path = Path.Combine(TestEnvironment.Root, $"card-{Guid.NewGuid():N}.png");
+        var path = Path.Combine(GlobalConfig.assetsRoot, $"card-{Guid.NewGuid():N}.png");
         using var bmp = new WriteableBitmap(new PixelSize(900, 4), new Vector(96, 96),
             Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
         using var file = File.Create(path);
@@ -74,7 +74,7 @@ public sealed class EquipmentSiteCardPhotoTests : IDisposable
     public async Task A_site_card_with_a_corrupt_photo_keeps_its_placeholder()
     {
         _db.AddSiteAndUnit();
-        var path = Path.Combine(TestEnvironment.Root, $"card-{Guid.NewGuid():N}.png");
+        var path = Path.Combine(GlobalConfig.assetsRoot, $"card-{Guid.NewGuid():N}.png");
         File.WriteAllText(path, "not an image");
         SetSitePhoto(path);
         try

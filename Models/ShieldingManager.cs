@@ -289,7 +289,7 @@ public static partial class ShieldingManager
         foreach (var path in paths)
             afterCommit.Add(() =>
             {
-                if (GlobalConfig.ResolveAssetPath(path) is not { } file) return;
+                if (GlobalConfig.ResolveAssetFileIn(path, GlobalConfig.assetPath_Shielding) is not { } file) return;
                 // Stored paths are untrusted: only a file directly in Assets/Shielding, where every design writer puts them (never
                 // a subfolder such as Verifications, which holds signed verifications' photos and floorplan snapshots).
                 if (!GlobalConfig.IsDirectlyIn(file, GlobalConfig.assetPath_Shielding))

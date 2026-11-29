@@ -181,13 +181,16 @@ public static class PracticeBrandManager
         }
     }
 
-    /// <summary>The logo's PNG bytes, or null when there is no logo or its file is missing or unreadable.</summary>
+    /// <summary>
+    /// The logo's PNG bytes, or null when there is no logo or its file is missing or unreadable. Only a file in
+    /// <see cref="LogoFolder"/>: the stored path is untrusted and the logo goes into every client report.
+    /// </summary>
     public static byte[]? LoadLogo(PracticeBrand brand)
     {
         if (string.IsNullOrWhiteSpace(brand.LogoPath)) return null;
         try
         {
-            var file = GlobalConfig.ResolveAssetPath(brand.LogoPath);
+            var file = GlobalConfig.ResolveAssetFileIn(brand.LogoPath, LogoFolder);
             if (file is null)
             {
                 LogService.Warn($"The practice logo file is missing: {brand.LogoPath}");
@@ -263,10 +266,8 @@ public static class PracticeBrandManager
 
     private static void DeleteLogoFile(string stored)
     {
-        var file = GlobalConfig.ResolveAssetPath(stored);
-        if (file is null) return;
-        if (GlobalConfig.IsUnder(file, LogoFolder)) Cleanup.TryDeleteFile(file, "the practice logo file");
-        else LogService.Warn($"Did not delete the practice logo {file}: it is not in the practice logo folder");   // stored paths are untrusted
+        // stored paths are untrusted: only a file in the practice logo folder is deleted (or looked for)
+        if (GlobalConfig.ResolveAssetFileIn(stored, LogoFolder) is { } file) Cleanup.TryDeleteFile(file, "the practice logo file");
     }
 
 }

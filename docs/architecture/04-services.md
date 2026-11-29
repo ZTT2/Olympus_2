@@ -39,8 +39,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DocumentReaders.cs](#documentreaderscs) | 635 |
 | [DoseReportService.cs](#dosereportservicecs) | 138 |
 | [ExportService.cs](#exportservicecs) | 127 |
-| [ImageService.cs](#imageservicecs) | 153 |
-| [LauncherService.cs](#launcherservicecs) | 104 |
+| [ImageService.cs](#imageservicecs) | 161 |
+| [LauncherService.cs](#launcherservicecs) | 124 |
 | [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
 | [LeadSpecification.cs](#leadspecificationcs) | 114 |
 | [LeadSpecificationReview.cs](#leadspecificationreviewcs) | 102 |
@@ -79,8 +79,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UiScaleService.cs](#uiscaleservicecs) | 280 |
 | [UiStyleService.cs](#uistyleservicecs) | 186 |
 | [UserNotices.cs](#usernoticescs) | 25 |
-| [VerificationFloorplanFiles.cs](#verificationfloorplanfilescs) | 99 |
-| [VerificationPhotoStore.cs](#verificationphotostorecs) | 197 |
+| [VerificationFloorplanFiles.cs](#verificationfloorplanfilescs) | 121 |
+| [VerificationPhotoStore.cs](#verificationphotostorecs) | 205 |
 
 ### AccessibleNames.cs
 
@@ -493,23 +493,23 @@ Static helpers for save-dialog exports: the PNG, PDF and CSV file-type filters, 
 
 ### ImageService.cs
 
-`Services/ImageService.cs` · 157 lines
+`Services/ImageService.cs` · 161 lines
 
 Static helpers for photos and PDFs: load a stored asset image, pick an image or PDF with the native file picker, save a bitmap as PNG into an asset folder and return its portable stored path, and delete a stored photo file inside the asset folder. Loaders and pickers log and return null/void on failure; `SavePng` throws. Relies on `GlobalConfig.ResolveAssetPath`, `ToStoredAssetPath`, `SafeFileName` and `assetsRoot`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TryLoad` | `storedPath` (string?) - portable or legacy absolute path | Bitmap? | Resolves the path and decodes a `Bitmap` from a read stream (the file is not left open); null for an unresolvable path or any exception (logged as an error). |
+| `TryLoad` | `storedPath` (string?) - portable or legacy absolute path | Bitmap? | Resolves the path, only to a file under Assets (`GlobalConfig.ResolveAssetFileIn`: a stored path naming a file elsewhere loads as missing, also in reports; WP-67 review), and decodes a `Bitmap` from a read stream (the file is not left open); null for an unresolvable path or any exception (logged as an error). |
 | `PickImageAsync` | `anchor` (Control?), `title` (string) | Task<Bitmap?> | Null when there is no anchor/top level; shows the image open-picker (single file) and decodes the chosen file's stream; null on cancel or decode failure (logged). |
 | `PickPdfAsync` | `anchor` (Control?), `title` (string) | Task<byte[]?> | Same flow with a PDF filter; returns the file's bytes copied into memory, or null. |
 | `SavePng` | `bitmap` (Bitmap), `assetFolder` (string) - full folder path, `fileNameWithoutExtension` (string) | string - stored path | Creates the folder, writes `<safe name>.png` to a temporary file in the same folder and moves it over the target (an existing file is replaced atomically; no temp file is left behind on failure), and returns the portable stored path. Throws on failure (logged); callers report it with `Attempt` and keep the path they had. |
-| `DeleteStored` | `storedPath` (string?), `ownerFolder` (string), `directlyIn` (bool, default false) | void | Deletes the file only if it resolves inside `ownerFolder` (directly in it when `directlyIn`; `GlobalConfig.IsUnder` / `IsDirectlyIn`); otherwise left with a warning. Callers: site editor (`assetPath_Sites`), unit editor (`assetPath_Units`), new-revision clean-up (`assetPath_Shielding`, directly). IO/Unauthorized failures logged as warnings. |
+| `DeleteStored` | `storedPath` (string?), `ownerFolder` (string), `directlyIn` (bool, default false) | void | Resolves the stored path only inside `ownerFolder` (`GlobalConfig.ResolveAssetFileIn`: a file elsewhere is never looked for, a legacy absolute path deletes its local copy; WP-67 second review) and, when `directlyIn`, deletes it only if directly in it (`IsDirectlyIn`; otherwise left with a warning). Callers: site editor (`assetPath_Sites`), unit editor (`assetPath_Units`), new-revision clean-up (`assetPath_Shielding`, directly). IO/Unauthorized failures logged as warnings. |
 
 ### LauncherService.cs
 
-`Services/LauncherService.cs` · 104 lines
+`Services/LauncherService.cs` · 124 lines
 
-Opens files, folders and web links with the operating system's default application, first through Avalonia's `ILauncher` of the anchor's top level and then through `Process.Start` with shell execute. Used by view models for "open file", "open log folder" and links.
+Opens files, folders and web links with the operating system's default application, first through Avalonia's `ILauncher` of the anchor's top level and then through `Process.Start` with shell execute. Used by view models for "open file", "open log folder" and links. A network or device path (`GlobalConfig.IsNetworkOrDevicePath`) is checked for existence on a pool thread (`CheckAsync`), never on the UI thread (WP-67 second review).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -519,6 +519,8 @@ Opens files, folders and web links with the operating system's default applicati
 | `OpenFolderAsync` | `anchor` (Control?), `path` (string) | Task<bool> | Uses the path if it is a directory, else its parent; false if none exists; tries `LaunchDirectoryInfoAsync`, then `ShellOpen`. |
 | `OpenUrlAsync` | `anchor` (Control?), `url` (string?) | Task<bool> | Validates with `TryMakeWebUri`, then `LaunchUriAsync` or `ShellOpen(AbsoluteUri)`. |
 | `TryMakeWebUri` | `text` (string?), `uri` (out Uri) | bool | Trims, prefixes "https://" when no "://" is present, and accepts only absolute http/https URIs whose host contains a dot. |
+| `CheckAsync` (private) | `path` (string), `check` (Func<T>) | Task<T> | Runs the existence check on a pool thread for a network or device path, otherwise at once. |
+| `ExistsForTests` (internal) | - | AsyncLocal<Func<string,bool>?> | Test seam standing in for the file and folder existence checks. |
 | `ShellOpen` | `target` (string) | bool | `Process.Start` with UseShellExecute; false (logged) on any exception. |
 
 ### LeadEquivalentReview.cs
@@ -778,7 +780,7 @@ Static cache of width-limited decoded photos, bounded by entry count (128, enoug
 | `ByteBudget` / `CachedBytes` (internal static) | - | long | The byte limit in force (starts at `MaxBytes`; tests lower it) and the pixel bytes cached now. |
 | `DecodeObserver` (internal static) | - | Action<string>? | Test seam: called on the decoding (pool) thread with the path just before a decode. |
 | `InFlight` (internal static) | - | int | Requests waiting for a slot, decoding or creating their bitmap; 0 when idle (baselines and tests). |
-| `LoadAsync` | `storedPath` (string?), `width` (int), `cancel` (CancellationToken, optional) | Task<Bitmap?> | Resolves the stored path with `GlobalConfig.ResolveAssetPath` (null if unresolved or cancelled), returns a cached bitmap at once, null at once for a key that failed to decode, otherwise `LoadUncachedAsync`. Never throws for a missing or corrupt file (null; warning logged once per file version). |
+| `LoadAsync` | `storedPath` (string?), `width` (int), `cancel` (CancellationToken, optional) | Task<Bitmap?> | Resolves the stored path with `GlobalConfig.ResolveAssetFileIn(…, assetsRoot)` (null if unresolved, outside Assets or cancelled; `TryGetCached` likewise), returns a cached bitmap at once, null at once for a key that failed to decode, otherwise `LoadUncachedAsync`. Never throws for a missing or corrupt file (null; warning logged once per file version). |
 | `TryGetCached` (public) | `storedPath` (string?), `width` (int) | Bitmap? | WP-31: the cached bitmap for the file as it is on disk now (time and size read, nothing decoded), else null; lets a site card be built with its photo at once on the UI thread. |
 | `Failed` / `HasFailed` / `MarkFailed` (private) | `key` | set / bool / void | Keys whose decode gave null (not a cancellation); cleared by `Clear` and when it reaches `MaxEntries`. |
 | `LoadUncachedAsync` | `key`, `path`, `width`, `cancel` | Task<Bitmap?> | Pool: wait for a decode slot (cancellable), `Decode` (a null result marks the key failed), release. UI thread: `CreateBitmap` and `Store`. Returns null when the request was cancelled (even though a finished decode is kept). |
@@ -1232,21 +1234,21 @@ A static event hub for notices that must outlive the page that raised them; the 
 
 ### VerificationFloorplanFiles.cs
 
-`Services/VerificationFloorplanFiles.cs` · 99 lines
+`Services/VerificationFloorplanFiles.cs` · 121 lines
 
 The image files of a verification's floorplan snapshot (D127), copied into `Assets/Shielding/Verifications/<id>/floorplan-<n>/` (inside the photo folder: backups carry them, deleting the verification removes them, photo clean-up never looks into subfolders).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `FolderPrefix` (const) | - | string | "floorplan-". |
-| `Copy` | `verificationId`, `source` (snapshot) | snapshot | Copies the floorplan image, underlay and inserted images into a new snapshot folder and returns the snapshot naming the copies (missing files become null; nothing is copied when no file is named); an I/O failure removes the folder and throws `InvalidOperationException`. |
-| `RemoveOthers` | `verificationId`, `keep` (snapshot?) | void | Deletes the verification's snapshot folders that `keep` doesn't use (after an unsigned save). |
+| `Copy` | `verificationId`, `source` (snapshot) | snapshot | Copies the floorplan image, underlay and inserted images into a new snapshot folder and returns the snapshot naming the copies (missing files, and files outside Assets, become null: resolved only under Assets, so a file elsewhere is never looked for (WP-67, second review); nothing is copied when no file is named); an I/O failure removes the folder and throws `InvalidOperationException`. |
+| `RemoveOthers` | `verificationId`, `keep` (snapshot?) | void | Deletes the verification's snapshot folders that `keep` doesn't use (after an unsigned save); `keep`'s paths are resolved only in `VerificationPhotoStore.Root` (WP-67 second review). |
 | `Paths` | `snapshot` | file paths | Every path the snapshot names. |
 | `PendingCopies` (class) | `Track(snapshot)`, `Keep()`, `Dispose()` | - | The snapshot folders made during one write; deleted on dispose unless `Keep` was called after the commit. |
 
 ### VerificationPhotoStore.cs
 
-`Services/VerificationPhotoStore.cs` · 201 lines
+`Services/VerificationPhotoStore.cs` · 205 lines
 
 The files behind shielding verification photos under `Assets/Shielding/Verifications/<id>/`, with per-editor staging folders (`_staging/<session>`) for photos added before the first save. Imports, moves staged files into place after a save, removes unreferenced files, and cleans staging. Stored paths are portable (`GlobalConfig.ToStoredAssetPath`). File errors are logged, except when importing.
 
@@ -1258,8 +1260,8 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 | `VerificationPhotoStore.IsSupported` | `path` | bool | Extension in the supported list |
 | `VerificationPhotoStore.Import` | `sourceFile`, `verificationId` (int?), `stagingSession` | string - stored path | Copies the image under a new unique name into the verification folder or staging; throws FileNotFound or InvalidOperation |
 | `VerificationPhotoStore.NewFileName` | `sourceFile` | string | `yyyyMMdd-HHmmss-<8 hex>.<ext>` |
-| `VerificationPhotoStore.Resolve` | `photo` | string? | Machine path of the photo, null if missing |
-| `VerificationPhotoStore.MoveIntoPlace` | `v`, `failed` (out int) | List<ShieldingVerificationPhoto> | For a saved verification, moves staged photos (copies other outside files) into its folder, avoiding name clashes, updates `FilePath`, returns the changed photos and counts failures (IO errors logged) |
+| `VerificationPhotoStore.Resolve` | `photo` | string? | Machine path of the photo, only inside `Root` (`GlobalConfig.ResolveAssetFileIn`; a file elsewhere is never opened, shown or put in a report through a stored path, WP-67 second review); null if missing |
+| `VerificationPhotoStore.MoveIntoPlace` | `v`, `failed` (out int) | List<ShieldingVerificationPhoto> | For a saved verification, moves staged photos (copies other files under Assets, resolved with `ResolveAssetFileIn(…, assetsRoot)`; a photo outside Assets is not looked for and keeps its path, WP-67) into its folder, avoiding name clashes, updates `FilePath`, returns the changed photos and counts failures (IO errors logged) |
 | `VerificationPhotoStore.UndoMove` | `photo`, `originalStoredPath`, `originalFile` | void | Puts a moved staged photo back and restores its stored path when the new path could not be saved |
 | `VerificationPhotoStore.RemoveUnreferenced` | `v` | int | Deletes files in the verification folder no photo refers to; returns the count |
 | `VerificationPhotoStore.DeleteFolder` / `DeleteFolders` | `verificationId` / ids | void | Deletes photo folder(s) |
@@ -1658,7 +1660,8 @@ Pure formatting of the technique values (kVp, mA, TR and so on) shown over an im
 | [ImageRenderer.cs](#imagerenderercs) | 257 |
 | [LutFiles.cs](#lutfilescs) | 78 |
 | [OverlayColors.cs](#overlaycolorscs) | 11 |
-| [ReportImages.cs](#reportimagescs) | 163 |
+| [PhantomAnalysisStore.cs](#phantomanalysisstorecs) | 82 |
+| [ReportImages.cs](#reportimagescs) | 164 |
 | [SavedSliceMap.cs](#savedslicemapcs) | 76 |
 | [SeriesSaver.cs](#seriessavercs) | 172 |
 | [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
@@ -1706,9 +1709,22 @@ Two ARGB constants for colours drawn over images, shared by the screen canvas an
 |---|---|---|---|
 | `OverlayColors.Measurement` / `Selection` | - | uint | 0xFFFFD400 (yellow) and 0xFF38BDF8 (sky blue) |
 
+### PhantomAnalysisStore.cs
+
+`Services/Imaging/PhantomAnalysisStore.cs` · 82 lines
+
+A saved series' phantom analysis (`StoredPhantomAnalysis`: analyzer, ROI preset, pins, measured and confirmed values, time) kept as `phantom-analysis.json` in the series folder, so it travels with asset backups and is deleted with the series. The stored folder is untrusted (WP-67): it is read from and written to only through `ImageSeriesManager.SeriesFolder`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FileName` / `NotASeriesFolderMessage` (const) | - | string | "phantom-analysis.json" / the refusal the phantom analysis panel shows (`ErrorText`) when the series' folder is not its own |
+| `Load` | `series` (ImageSeries) or `path` | `StoredPhantomAnalysis?` | Null when there is none, it is unreadable (warning logged) or the series' folder is not its own |
+| `CanKeepWith` | `series` | bool | `SeriesFolder(series)` is not null |
+| `Save` | `series`, `analysis` / `path`, `analysis` | bool | Writes beside a temp file and moves it over; false when the folder is missing or the write fails (logged). The series overload refuses (false, nothing written, warning logged) a folder that is not the series' own |
+
 ### ReportImages.cs
 
-`Services/Imaging/ReportImages.cs` · 163 lines
+`Services/Imaging/ReportImages.cs` · 164 lines
 
 Builds the images of a test report: every key image marked "Show in report" on the image series linked to a test session, rendered with its window/level, colour LUT and the slice's measurement annotations like the viewer's PNG export, and capped at 1024 px wide. Database reads happen on the caller's thread; decoding and rendering on the pool. A missing or unreadable file gives a caption-only placeholder; each series and each image is isolated, so one that fails (any error but cancellation) is a placeholder and the others still print. Declares `ReportImage` and static `ReportImages`; used by `ReportContextBuilder`.
 
@@ -1717,7 +1733,7 @@ Builds the images of a test report: every key image marked "Show in report" on t
 | `ReportImage` (record) | `Png` (byte[]), `Caption` (string) | - | An image and its caption; empty PNG when the file is missing |
 | `ReportImages.MaxWidth` | - | int | 1024 |
 | `Wanted` (private record) | `Series`, `Folder`, `Files`, `Keys` | - | A series with key images to render and their slice annotations |
-| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` (internal overload also takes the folder scan, for tests) | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool (a slice once, its oldest ticked key row, even when duplicate key rows were synced in); a failed scan marks only that series' images missing, a failed render only that image; unreachable images become "Image file missing: ..." entries |
+| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` (internal overload also takes the folder scan, for tests) | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder (only `ImageSeriesManager.SeriesFolder`: a stored folder that is not the series' own is not scanned and its images print as missing, WP-67), builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool (a slice once, its oldest ticked key row, even when duplicate key rows were synced in); a failed scan marks only that series' images missing, a failed render only that image; unreachable images become "Image file missing: ..." entries |
 | `ReportImages.Missing` | `s` (ImageSeries), `slice` (int) | ReportImage | Placeholder with the scan setting and slice number |
 | `ReportImages.Render` | `s`, `series`, `scannedIndex`, `key` (SavedAnnotation), `shapes` | ReportImage? | Loads the frame (IO, argument and fo-dicom errors are logged and give null; the caller also catches anything else but cancellation), applies the saved window or the default, measures the shapes, builds the caption (scan setting, slice n/m, position, measurement values) and the image text content, renders the PNG with the key's LUT and caps its width |
 | `ReportImages.WindowText` | `w` (WindowLevel) | string | "W n  L n" |
@@ -1763,9 +1779,9 @@ Saves an imported series to a unit as a set of anonymised files. Each file is bl
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SeriesZipExporter.NotAvailableMessage` | - | string | Refusal text |
-| `SeriesZipExporter.ExportAsync` | `s` (ImageSeries), `destination` (Stream), `filesDone` (IProgress<int>?), `ct` | Task | Throws UnauthorizedAccessException when the series is not visible; reads the file list, then on the pool writes each existing file with fastest compression (counting missing ones) and a README; the destination stays open |
+| `SeriesZipExporter.ExportAsync` | `s` (ImageSeries), `destination` (Stream), `filesDone` (IProgress<int>?), `ct` | Task | Throws UnauthorizedAccessException when the series is not visible; reads the file list, then on the pool leaves out (warning logged, counted) every file not strictly inside `ImageSeriesManager.SeriesFolder` (WP-67) and writes each existing file with fastest compression (counting missing ones) and a README; the destination stays open |
 | `SeriesZipExporter.SuggestedName` | `s` | string | "<scan setting>_<yyyy-MM-dd>.zip" with a safe name |
-| `SeriesZipExporter.Readme` | `s`, `files`, `missing` (int) | string | CRLF text: anonymisation note, kind, scan setting, modality, acquired date, image count, black-out note, missing-file note |
+| `SeriesZipExporter.Readme` | `s`, `files`, `missing`, `leftOut` (int) | string | CRLF text: anonymisation note, kind, scan setting, modality, acquired date, image count, black-out note, missing-file note, left-out note (files outside the series folder) |
 | `SeriesZipExporter.SafeName` | `text` | string | Replaces invalid file name characters and separators with underscores; "Images" when empty |
 
 ### SyntheticDicom.cs

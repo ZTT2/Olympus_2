@@ -2924,6 +2924,9 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
+| [StoredPathGuardFolderTests.cs](#storedpathguardfoldertestscs) | 263 |
+| [StoredPathGuardReadTests.cs](#storedpathguardreadtestscs) | 226 |
+| [StoredPathGuardTests.cs](#storedpathguardtestscs) | 407 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
 | [TestingTests.cs](#testingtestscs) | 691 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
@@ -3505,6 +3508,68 @@ Signing a test session: audit rows, double-sign, client refusal and blank-argume
 | `A_client_cannot_sign_and_nothing_is_recorded` | Client-level user | `UnauthorizedAccessException`; session unsigned; no Signed rows |
 | `A_blank_name_or_blank_credentials_is_refused_and_the_test_stays_unsigned` (Theory) | Varies name and credentials: ("", DABR), ("   ", DABR), (Dr Test, ""), (Dr Test, "   ") | ArgumentException with ParamName signedBy or credentials; unsigned, no audit rows |
 | `Signing_a_test_that_does_not_exist_is_refused` | Session id 12345 | InvalidOperationException; no audit rows |
+
+### StoredPathGuardFolderTests.cs
+
+`Tests/Olympus_2.Tests/Integration/StoredPathGuardFolderTests.cs` · 263 lines
+
+Stored paths are untrusted, WP-67 second review: a path that climbs into a macOS automount folder counts as a network path, a stored path read or deleted for one asset folder is resolved only inside it (a file elsewhere is never probed; a legacy absolute path finds its local copy), a network link is checked off the UI thread when opened, and a library file a network link falls back to is kept. A recording `RootedFileExistsForTests` probe is set for every test.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `OutsideFile`, `AssetFile`, `AddDesign`, `SetLogoPath` (helpers) | a file outside Assets / in an asset folder; a design whose image, underlay and inserted image share one path; the practice logo path | - |
+| `A_path_that_climbs_into_a_macOS_automount_folder_counts_as_a_network_path` (Theory) | /Users/../net/…, /a/./../Network/…, /Users/jo/../../net, doubled separators, /net/../Users/…, /Users/jo/../net/…, C:\x\..\\\\server\… | `IsNetworkOrDevicePath(path, macOS)`: the climbing forms count on macOS only; /Users/net and the collapsed Windows path never |
+| `A_verification_photo_is_resolved_only_in_the_verification_photo_folder` | photos outside Assets, in Assets/Sites, in the verification's folder | only the last resolves; the outside file is not probed |
+| `A_stored_path_outside_the_owners_folder_is_never_probed` (Theory) | an outside file as the stored path of a replaced photo, the practice logo, a deleted unit's report, a deleted design, a new revision, a floorplan snapshot, snapshot clean-up, a staged photo row | the outside file is never probed and still exists |
+| `Discarding_unsaved_photos_never_probes_a_file_outside_the_photo_folder` (AvaloniaFact) | an editor whose imported list names an outside file | not probed; still exists |
+| `A_legacy_absolute_path_deletes_the_local_copy_in_the_owners_folder` | an old data folder's …/Assets/Sites/x.png and …/Assets/<logo folder>/y.png outside Assets, with local copies | `DeleteStored` and `RemoveLogo` delete the local copies and keep the old files |
+| `Opening_a_network_link_checks_it_only_off_the_ui_thread` (AvaloniaFact) | a share path; `LauncherService.ExistsForTests` records the thread | `OpenFileAsync` Failed, `ShowInFolderAsync` and `OpenFolderAsync` false; every check ran off the UI thread |
+| `A_library_file_a_network_link_falls_back_to_is_kept_when_the_copied_resource_is_deleted` | a library file used by a copied resource and by a network link with the same bare name | deleting the copied resource keeps the file; the share is not probed |
+
+### StoredPathGuardReadTests.cs
+
+`Tests/Olympus_2.Tests/Integration/StoredPathGuardReadTests.cs` · 226 lines
+
+Reads of stored paths (WP-67 review follow-ups): a resource linked on a network share is looked for only on an explicit open and off the UI thread, never on selection or delete; a stored photo, the practice logo and a unit report are read only from their folder under Assets; the viewer keeps the title of the series it still shows. `Dispose` clears the `RootedFileExistsForTests` seam and removes the test's files.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `WritePng`, `Outside`, `InAssets`, `Linked`, `XRayResources` (helpers) | a small PNG; one outside Assets / in an asset folder; an X-ray resource linked at a path; the X-ray tab on its Resources view | - |
+| `Selecting_a_resource_linked_on_a_network_share_does_not_reach_the_share` (AvaloniaFact) | a resource linked on a share; a probe that records every rooted check | after selecting it: `FileStatus` "Linked from a network location", `CanOpenFile` and `CanView` true, probe never called |
+| `Show_in_folder_reaches_a_network_link_only_then_and_off_the_ui_thread` (AvaloniaFact) | same, probe says missing | nothing probed on selection; `OpenFolderCommand` probes the share, never on the UI thread |
+| `Deleting_a_resource_never_reaches_a_network_link` | a copied resource in Assets/Resources and a share link | deleting both probes nothing; the copied file is deleted; no resources left |
+| `A_stored_photo_outside_assets_loads_as_missing` (AvaloniaFact) | a PNG outside Assets and one in Assets/Sites | `ImageService.TryLoad`, `PhotoLoader.LoadAsync`, `TryGetCached` give null for the outside one; the Sites photo loads |
+| `A_legacy_absolute_path_outside_assets_still_finds_the_local_copy` (AvaloniaFact) | an old data folder's …/Assets/Sites/x.png outside Assets and the same name in local Assets/Sites | `ResolveAssetFileIn` and `TryLoad` give the local copy |
+| `The_practice_logo_is_read_only_from_the_logo_folder` (AvaloniaFact) | logos outside Assets, in Assets/Sites and in `LogoFolder` | `LoadLogo` null, null, bytes |
+| `A_unit_report_file_is_resolved_only_in_the_reports_folder` (AvaloniaFact) | report paths outside Assets, in Assets/Sites and in Assets/Reports | `ResolvedFile` null (and `FileMissing`), null, the Reports file |
+| `The_viewer_keeps_the_title_of_the_series_it_still_shows` (AvaloniaTheory) | a shown series, then a series whose folder is another series' / whose files are deleted | the pane keeps its series, `HostTitle` unchanged; status `NotASeriesFolderMessage` / `MissingFilesMessage` |
+
+### StoredPathGuardTests.cs
+
+`Tests/Olympus_2.Tests/Integration/StoredPathGuardTests.cs` · 407 lines
+
+Stored paths are untrusted (WP-67): a phantom analysis is written only into the series' own folder, a series ZIP takes only files inside it, a copy-in from a stored path takes only files under Assets, a stored network or device path is never probed (a linked resource still is) but still maps into local Assets, and the viewer, the phantom analysis baseline and report images read nothing from a stored series folder that is not the series' own. `Dispose` clears the `RootedFileExistsForTests` seam and removes the test's files.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `OutsideFile`, `AssetFile`, `Portable`, `Analysis`, `AddApprovedDesign` (helpers) | a file in the test's own temp folder outside Assets / in an asset subfolder; a relative "/" path; a stored analysis; an Approved design with floorplan image, underlay and inserted image | - |
+| `A_phantom_analysis_is_not_written_into_a_hostile_series_folder` (Theory) | in-memory series of a unit id of the test's own with Folder climbing out of Assets, "Images/<unit>/<uid>/../../../…", another series' folder, the unit folder; the folder it names exists | `CanKeepWith` and `Save` false; no phantom-analysis.json there; `Load` null |
+| `A_phantom_analysis_is_kept_in_the_series_own_folder_and_read_back` | Folder Images/7/<uid>, folder created | saved, file exists, `Load` reads the value back |
+| `A_zip_leaves_out_a_file_row_that_points_outside_the_series_folder` (AvaloniaTheory) | 3-slice series whose first file row points outside Assets / at another series' file | entries 0002, 0003, README; README says 1 file left out and Images: 2; the file is untouched |
+| `A_zip_of_a_series_in_its_own_folder_says_nothing_was_left_out` (AvaloniaFact) | normal 2-slice series | 3 entries; no "Left out" in README |
+| `A_new_revision_does_not_copy_a_stored_file_from_outside_assets` | Approved design: image and underlay outside Assets, inserted image in Assets/Shielding | revision image and underlay null; inserted image copied directly into Assets/Shielding; source row unchanged |
+| `A_verification_snapshot_does_not_copy_a_stored_file_from_outside_assets` | `VerificationFloorplanFiles.Copy` of a snapshot naming outside files and one Shielding file | outside paths null; only the Shielding file copied into the verification folder |
+| `A_verification_photo_stored_outside_assets_is_not_copied_into_the_verification_folder` | `MoveIntoPlace` with a photo outside Assets and one in Assets/Sites | 0 failed; only the Sites photo moved; the other keeps its path; one file in the folder |
+| `A_stored_network_or_device_path_is_never_probed_but_finds_the_local_file_by_name` (Theory) | \\server\share, //server, mixed slashes, \\?\, \\.\, \\?\UNC, \??\UNC, /??/UNC, \??\C: forms, with a same-named file in Assets/Sites and a probe that says every file exists | the local Assets/Sites file; a missing name gives null; probe never called |
+| `A_roaming_profile_network_path_maps_into_local_assets_without_being_probed` (Theory) | \\server\…\Assets\…, //server/…/Assets/…, \\?\UNC\…\Assets\… naming a file in a subfolder of Assets/Sites (backslash and slash tails) | the local file through the /Assets/ marker; probe never called |
+| `A_linked_resource_on_a_network_share_still_resolves` | `ResourceItem` with a share path; probe true for it | `ResolvedFile` is the share path (probed once); the same path through `ResolveAssetPath` is null and not probed |
+| `Local_absolute_and_portable_stored_paths_still_resolve` | a local file outside Assets and a portable Sites path | both resolve; neither is a network path |
+| `Device_prefixes_and_macOS_automount_folders_count_as_network_paths` (Theory) | \??\UNC, /??/UNC, \.\, /net/…, /Network/…, /NET/…, /netlocal, /Users/jo/Network, /Users/jo paths | `IsNetworkOrDevicePath(path, macOS)`: device prefixes everywhere; /net and /Network (any case) on macOS only |
+| `A_stored_path_with_a_drive_in_a_segment_is_not_followed_off_the_assets_folder` (Theory) | "Sites/<drive>/<name>", "Sites/<drive><name>", "<drive><name>" with the file in the current directory (the current drive on Windows) | null; the file's full path still resolves |
+| `SeriesWithHostileFolder` (helper) | a saved CT series whose stored Folder is set to another series' folder or to CT images outside Assets | - |
+| `The_viewer_does_not_show_images_from_a_hostile_series_folder` (AvaloniaTheory) | outside / other series | `OpenSavedAsync` loads no series; status `NotASeriesFolderMessage`; `FilesMissing` true |
+| `A_report_prints_a_key_image_of_a_hostile_series_folder_as_missing` (AvaloniaTheory) | outside / other series, a key image shown in report on a Complete session | one image, empty PNG, "Image file missing" caption |
+| `The_phantom_analysis_does_not_scan_a_hostile_baseline_folder` (AvaloniaFact) | saved painted ACR series opened in the viewer; injected baseline whose Folder is the ACR images outside Assets; `CanStore` false | the series is analysed; `BaselineStatusText` is `BaselineNotASeriesFolderText` |
 
 ### TaskBoardTests.cs
 

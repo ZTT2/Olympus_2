@@ -54,8 +54,11 @@ public static class VerificationPhotoStore
     private static string NewFileName(string sourceFile) =>
         $"{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{Guid.NewGuid().ToString("N")[..8]}{Path.GetExtension(sourceFile).ToLowerInvariant()}";
 
-    /// <summary>The photo's file on this machine, or null when it is missing.</summary>
-    public static string? Resolve(ShieldingVerificationPhoto photo) => GlobalConfig.ResolveAssetPath(photo.FilePath);
+    /// <summary>
+    /// The photo's file on this machine, or null when it is missing or not in the verification photo folder (a stored path
+    /// is untrusted: a file elsewhere on this computer is never opened or shown through it).
+    /// </summary>
+    public static string? Resolve(ShieldingVerificationPhoto photo) => GlobalConfig.ResolveAssetFileIn(photo.FilePath, Root);
 
     /// <summary>
     /// Moves every photo of a saved verification that isn't yet in its folder (staged photos) into it and updates
@@ -71,7 +74,8 @@ public static class VerificationPhotoStore
         var folder = Path.GetFullPath(FolderFor(id));
         foreach (var photo in v.Photos)
         {
-            var current = Resolve(photo);
+            // stored paths are untrusted (a restored database, sync): only a file under Assets is copied in; any other photo keeps its path
+            var current = GlobalConfig.ResolveAssetFileIn(photo.FilePath, GlobalConfig.assetsRoot);
             if (current is null || IsInside(current, folder)) continue;
             try
             {

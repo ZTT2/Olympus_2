@@ -123,7 +123,7 @@ public static partial class StressData
     /// </summary>
     public static string AddSitePhotos(TestDatabase db, int count = 30, int megapixels = 12)
     {
-        var folder = Path.Combine(Path.GetTempPath(), "olympus-baseline-photos-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(GlobalConfig.assetsRoot, "olympus-baseline-photos-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         var width = (int)Math.Round(Math.Sqrt(megapixels * 1_000_000 * 4.0 / 3.0));
         var height = width * 3 / 4;

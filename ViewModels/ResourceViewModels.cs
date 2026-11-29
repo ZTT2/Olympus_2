@@ -312,7 +312,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         _ => "Select a resource to see its details"
     };
 
-    public bool CanOpenFile => SelectedResource?.ResolvedFile is not null;
+    /// <summary>
+    /// The selected resource's file can be opened. A network link is offered without looking for it (that would reach the
+    /// server on the UI thread each time a row is selected); Open, View and Show in folder look for it, off the UI thread.
+    /// </summary>
+    public bool CanOpenFile => SelectedResource is { IsNetworkLink: true } || SelectedResource?.ResolvedFile is not null;
 
     /// <summary>The file can be shown in the viewer dialog (unsupported types offer to open it elsewhere).</summary>
     public bool CanView => CanOpenFile;
@@ -348,6 +352,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     {
         null => string.Empty,
         { HasFile: false } => "No file — web link only",
+        { IsNetworkLink: true } => "Linked from a network location",
         { FileMissing: true } r => $"File not found: {r.FilePath}",
         { } r when ReferenceDataManager.IsInResourceLibrary(r.FilePath) => "Stored in the Olympus resources folder",
         _ => "Linked from its original location"
@@ -465,10 +470,18 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 });
     }
 
+    /// <summary>The selected resource's file, or null; a network link is looked for on a pool thread (<see cref="ResourceItem.IsNetworkLink"/>).</summary>
+    private Task<string?> ResolveSelectedFileAsync() => SelectedResource switch
+    {
+        null => Task.FromResult<string?>(null),
+        { IsNetworkLink: true } item => Task.Run(() => item.ResolvedFile),
+        { } item => Task.FromResult(item.ResolvedFile)
+    };
+
     [RelayCommand]
     private async Task OpenFile(Control? anchor)
     {
-        if (SelectedResource?.ResolvedFile is not { } file)
+        if (await ResolveSelectedFileAsync() is not { } file)
         {
             NotifyUser("Resources", "The file could not be opened.", success: false);
             return;
@@ -484,10 +497,10 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     /// <summary>Shows the selected resource's file in the viewer dialog.</summary>
     [RelayCommand]
-    private void View()
+    private async Task View()
     {
-        if (!IsResourcesView || !CanView) return;
-        if (SelectedResource is not { ResolvedFile: { } file } item)
+        if (!IsResourcesView || !CanView || SelectedResource is not { } item) return;
+        if (await ResolveSelectedFileAsync() is not { } file)
         {
             NotifyUser("Resources", "The file could not be found.", success: false);
             return;
@@ -501,7 +514,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenFolder(Control? anchor)
     {
-        if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFolderAsync(anchor, file))
+        if (await ResolveSelectedFileAsync() is not { } file || !await LauncherService.OpenFolderAsync(anchor, file))
             NotifyUser("Resources", "The folder could not be opened.", success: false);
     }
 

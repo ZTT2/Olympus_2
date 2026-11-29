@@ -96,7 +96,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [DatabaseSchema.cs](#databaseschemacs) | 285 |
 | [Db.cs](#dbcs) | 288 |
 | [DbErrors.cs](#dberrorscs) | 15 |
-| [GlobalConfig.cs](#globalconfigcs) | 215 |
+| [GlobalConfig.cs](#globalconfigcs) | 343 |
 | [IsoDate.cs](#isodatecs) | 16 |
 | [Modalities.cs](#modalitiescs) | 56 |
 | [NcrpCtData.cs](#ncrpctdatacs) | 63 |
@@ -209,7 +209,7 @@ Classifies SQLite errors for view models.
 
 ### GlobalConfig.cs
 
-`Data/GlobalConfig.cs` · 255 lines
+`Data/GlobalConfig.cs` · 343 lines
 
 Application-wide paths and state. Resolves the data folder per OS (Windows `%APPDATA%\Olympus\Olympus2`, macOS `Application Support`, Linux XDG data home; `OLYMPUS_DATA_DIR` overrides), the Assets sub-folders, the database file (`Olympus2.db` or `Olympus2_Test.db`, chosen by `appState`), the signed-in `User`, simulation cache sizes, and asset-path helpers. All fields are mutable statics (tests reassign them). `appState` is `"Design"` by default and nothing in the app sets `"Prod"`.
 
@@ -225,9 +225,11 @@ Application-wide paths and state. Resolves the data folder per OS (Windows `%APP
 | `GlobalConfig.ResolveAppFolder` | - | `string` (private) | `OLYMPUS_DATA_DIR` full path, or `<base>/Olympus/Olympus2` |
 | `GlobalConfig.EnsureFolders` | - | void | Creates the data folder and each asset folder (not `Reports`' children) if missing |
 | `GlobalConfig.ToStoredAssetPath` | `fullPath` (string) | `string` | Path relative to `assetsRoot` with `/` separators; returns the input unchanged when outside Assets |
-| `GlobalConfig.ResolveAssetPath` | `stored` (string?) - path as stored in the DB | `string?` - existing file or null | Tries rooted existing path; portable relative path under Assets; legacy absolute path after `/Assets/`; finally the bare file name in each asset sub-folder. Exceptions are logged and give null |
+| `GlobalConfig.ResolveAssetPath` | `stored` (string?) - path as stored in the DB; overload with `allowNetworkPath` (bool) | `string?` - existing file or null | A network or device path (`IsNetworkOrDevicePath`) is never probed where it is unless `allowNetworkPath` (only `ResourceItem.ResolvedFile`, a file the user linked where it is), but still maps into local Assets by its `/Assets/` part or bare name, which never touches the network (a roaming-profile `\\server\share\…\Assets\Sites\x.png` finds Assets/Sites/x.png) (WP-67). Tries a fully qualified existing path (not for a network or device path unless allowed; never a drive-relative "Z:x.png"; through `RootedFileExistsForTests`, an AsyncLocal test seam, when set); portable relative path under Assets; legacy absolute path after `/Assets/`; finally the bare file name in each asset sub-folder. A segment or bare name holding ':' ("Sites/Z:/x.png", "Z:x.png") is never combined (WP-67 review). Exceptions are logged and give null |
+| `GlobalConfig.ResolveAssetFileIn` | `stored` (string?), `folder` (string) - a folder under Assets | `string?` | `ResolveAssetPath`, but only a file inside `folder`: the rooted probe is skipped for a path outside it and each fallback candidate must be inside it, so a legacy absolute path outside still finds its local Assets copy. For stored paths that are read and shown or put in reports: `ImageService.TryLoad`, `PhotoLoader` (Assets), `PracticeBrandManager.LoadLogo` (`LogoFolder`), `UnitReport.ResolvedFile` (`assetPath_Reports`) (WP-67 review); `VerificationPhotoStore.Resolve` (`Root`), and every copy-in or delete of a stored path in its owner's folder: `ImageService.DeleteStored`, the practice logo delete, a deleted unit's reports, a deleted design's files (`assetPath_Shielding`, still only directly in it), a new revision's and a floorplan snapshot's copies (Assets), snapshot clean-up, discarded and staged verification photos (WP-67 second review) |
 | `GlobalConfig.SafeFileName` | `name` (string?), `fallback` (string, default "image") | `string` | Trims, replaces Windows-invalid and control characters with `_`, trims trailing dots/spaces; fallback when empty |
 | `GlobalConfig.IsUnder` | `path` (string?), `folder` (string) | bool | True when the full path is strictly inside the full folder path, compared with a trailing separator ("Reports_old" is not inside "Reports"; the folder itself is not inside); case-insensitive on Windows only; blank or malformed paths give false. Every delete of a file or folder named by a stored path checks it first (WP-66) |
+| `GlobalConfig.IsNetworkOrDevicePath` | `path` (string?); internal overload with `macOS` (bool) for tests | bool | After leading spaces: two leading separators in any mix (`\\server\share`, `//server`, `\\?\…`, `\\.\…`); a separator, `?`, `??` or `.` and a separator (`\??\UNC\server\…`, `/??/`, `\.\`); on macOS also a path in `/net` or `/Network` (autofs, case ignored) (WP-67). A file check resolves `..` first, so the path is also checked with its `.`/`..` segments resolved: string-only with '/' for the macOS rule (`/Users/../net/h/x` counts, on any OS for tests), `Path.GetFullPath` of a rooted path on Windows (a path it cannot normalise counts) (WP-67 second review). Not network paths, by design: macOS `/Volumes/…`, a Windows mapped drive (`Z:\…`) and `/home/…` are shares the user mounted and chose, already mounted, so a check does not trigger a new connection |
 | `GlobalConfig.IsDirectlyIn` | `path` (string?), `folder` (string) | bool | `IsUnder` and the file's parent folder is the folder itself (Assets/Shielding/Verifications/… is not directly in Assets/Shielding) |
 | `GlobalConfig.CombineUnderAssets` | `relative` (string, `/`-separated) | `string` (private) | `Path.Combine(assetsRoot, parts...)` |
 

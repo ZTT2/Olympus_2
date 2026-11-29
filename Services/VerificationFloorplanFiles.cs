@@ -37,7 +37,8 @@ public static class VerificationFloorplanFiles
         {
             string? CopyFile(string? stored)
             {
-                if (GlobalConfig.ResolveAssetPath(stored) is not { } file) return null;
+                // stored paths are untrusted (a restored database, sync): a file outside Assets is never copied in, nor looked for
+                if (GlobalConfig.ResolveAssetFileIn(stored, GlobalConfig.assetsRoot) is not { } file) return null;
                 Directory.CreateDirectory(folder);
                 var target = Path.Combine(folder, Path.GetFileName(file));
                 if (File.Exists(target)) target = Path.Combine(folder, $"{Guid.NewGuid():N}{Path.GetExtension(file)}");
@@ -105,7 +106,7 @@ public static class VerificationFloorplanFiles
 
     /// <summary>The snapshot folders (<see cref="FolderPrefix"/>) holding the files the snapshot names.</summary>
     private static IEnumerable<string> FoldersOf(VerificationFloorplanSnapshot snapshot) =>
-        Paths(snapshot).Select(GlobalConfig.ResolveAssetPath).OfType<string>()
+        Paths(snapshot).Select(p => GlobalConfig.ResolveAssetFileIn(p, VerificationPhotoStore.Root)).OfType<string>()
             .Select(f => Path.GetDirectoryName(Path.GetFullPath(f))!)
             .Where(d => Path.GetFileName(d).StartsWith(FolderPrefix, StringComparison.Ordinal))
             .Distinct(StringComparer.OrdinalIgnoreCase);

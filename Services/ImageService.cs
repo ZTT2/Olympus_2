@@ -14,10 +14,14 @@ namespace Olympus_2.Services;
 /// </summary>
 public static class ImageService
 {
-    /// <summary>Loads a stored photo path (portable or legacy absolute). Never throws.</summary>
+    /// <summary>
+    /// Loads a stored photo path (portable or legacy absolute). Only a file under Assets
+    /// (<see cref="GlobalConfig.ResolveAssetFileIn"/>): a stored path is untrusted, so one that names a file elsewhere on this
+    /// computer loads as missing, also into a report. Never throws.
+    /// </summary>
     public static Bitmap? TryLoad(string? storedPath)
     {
-        var path = GlobalConfig.ResolveAssetPath(storedPath);
+        var path = GlobalConfig.ResolveAssetFileIn(storedPath, GlobalConfig.assetsRoot);
         if (path is null)
             return null;
 
@@ -139,8 +143,8 @@ public static class ImageService
     /// </summary>
     public static void DeleteStored(string? storedPath, string ownerFolder, bool directlyIn = false)
     {
-        if (GlobalConfig.ResolveAssetPath(storedPath) is not { } path) return;
-        if (!(directlyIn ? GlobalConfig.IsDirectlyIn(path, ownerFolder) : GlobalConfig.IsUnder(path, ownerFolder)))
+        if (GlobalConfig.ResolveAssetFileIn(storedPath, ownerFolder) is not { } path) return;   // a file elsewhere is never looked for
+        if (directlyIn && !GlobalConfig.IsDirectlyIn(path, ownerFolder))
         {
             LogService.Warn($"Did not delete image '{path}': it is not in {ownerFolder}");
             return;

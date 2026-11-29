@@ -44,7 +44,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DicomViewerViewModel.Host.cs](#dicomviewerviewmodelhostcs) | 28 |
 | [DicomViewerViewModel.Panels.cs](#dicomviewerviewmodelpanelscs) | 266 |
 | [DicomViewerViewModel.Presets.cs](#dicomviewerviewmodelpresetscs) | 115 |
-| [DicomViewerViewModel.Saved.cs](#dicomviewerviewmodelsavedcs) | 388 |
+| [DicomViewerViewModel.Saved.cs](#dicomviewerviewmodelsavedcs) | 409 |
 | [DicomViewerViewModel.Sync.cs](#dicomviewerviewmodelsynccs) | 237 |
 | [DocumentViewerViewModel.cs](#documentviewerviewmodelcs) | 312 |
 | [DosimetryViewModels.cs](#dosimetryviewmodelscs) | 474 |
@@ -90,7 +90,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReleaseNotesViewModel.cs](#releasenotesviewmodelcs) | 217 |
 | [RequiredFields.cs](#requiredfieldscs) | 30 |
 | [ResourceViewModels.Components.cs](#resourceviewmodelscomponentscs) | 122 |
-| [ResourceViewModels.cs](#resourceviewmodelscs) | 593 |
+| [ResourceViewModels.cs](#resourceviewmodelscs) | 603 |
 | [SaveSeriesViewModel.cs](#saveseriesviewmodelcs) | 467 |
 | [SelectedUnitDetails.cs](#selectedunitdetailscs) | 22 |
 | [SeriesPickerRow.cs](#seriespickerrowcs) | 13 |
@@ -114,7 +114,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingRows.cs](#shieldingrowscs) | 90 |
 | [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 194 |
 | [ShieldingVerificationEditorViewModel.cs](#shieldingverificationeditorviewmodelcs) | 392 |
-| [ShieldingVerificationEditorViewModel.Saving.cs](#shieldingverificationeditorviewmodelsavingcs) | 219 |
+| [ShieldingVerificationEditorViewModel.Saving.cs](#shieldingverificationeditorviewmodelsavingcs) | 220 |
 | [ShieldingVerificationEditorViewModel.Setup.cs](#shieldingverificationeditorviewmodelsetupcs) | 151 |
 | [ShieldingVerificationEditorViewModel.SourcesAndPoints.cs](#shieldingverificationeditorviewmodelsourcesandpointscs) | 146 |
 | [ShieldingVerificationEditorViewModel.StoredResults.cs](#shieldingverificationeditorviewmodelstoredresultscs) | 83 |
@@ -706,7 +706,7 @@ Ribbon Window group: preset dropdown (built-in presets with keys 1-6 and the acc
 
 ### DicomViewerViewModel.Saved.cs
 
-`ViewModels/DicomViewerViewModel.Saved.cs` · 388 lines
+`ViewModels/DicomViewerViewModel.Saved.cs` · 409 lines
 
 Saved image series in the viewer (hosted viewers): opening them, debounced saving of annotations and key images, baselines and comparison, plus host options. Reads/writes via `ImageSeriesManager` (image series, annotations tables). Declares `ViewerHostOptions` and `ViewerChrome`.
 
@@ -717,7 +717,7 @@ Saved image series in the viewer (hosted viewers): opening them, debounced savin
 | `DicomViewerViewModel(ViewerHostOptions)` ctor | `options` | - | Hosted viewer: sets options, `IsHosted`, Measurements tab. |
 | `OpenedBySignedInAccount` | - | bool | True if the current user is the one who opened the viewer; otherwise sets the signed-out message. |
 | `Options` / `IsHosted` / `IsReadOnly` / `CanEdit` / `ShowsRibbon` / `ShowsSidePanel` / `CanPopOutSidePanel` / `ShowsPopOut` / `CanSaveAnnotations` | - | bool | Derived host flags. |
-| `OpenSavedAsync` | `s` (ImageSeries), `pane` (optional) | Task | Flushes pending saves, sets the host title, scans the series folder, loads the series with most frames, restores saved annotations, key images and slice map, sets missing-file/shifted-slice status. |
+| `OpenSavedAsync` | `s` (ImageSeries), `pane` (optional) | Task | Flushes pending saves; sets the host title only when the series loads (on the not-a-series-folder and missing-files returns the pane and title keep what they showed; WP-67 review); a stored folder that is not the series' own (`ImageSeriesManager.SeriesFolder`) shows nothing and sets `NotASeriesFolderMessage` (WP-67); otherwise scans the series folder (file rows outside it count as missing), loads the series with most frames, restores saved annotations, key images and slice map, sets missing-file/shifted-slice status. |
 | `OpenSimulatedAsync` | `paths`, `pane` | Task | Read-only hosted only (else InvalidOperationException): scans, keeps temp folders, opens the series with most frames and a "SIMULATED" title. |
 | `TitleFor` (private static) | `s` | string | "Make Model (serial) · scan setting", looked up from all units. |
 | `AttachSaved` / `DetachSaved` | `pane` | void | Subscribe annotation events for saving. |
@@ -731,7 +731,7 @@ Saved image series in the viewer (hosted viewers): opening them, debounced savin
 | `MarkAsKeyImage` (command) | - | void | Toggles the key image on the current slice (blocked for signed sessions): flushes pending measurements, writes through `ImageSeriesManager.SetKeyImage`, and updates the pane's copy only when the write succeeded. |
 | `MarkAsBaseline` (command) | - | void | Sets the saved test series as baseline for its scan setting. |
 | `CompareWithBaseline` (command) | - | Task | Opens the baseline beside the current series, forcing 2 panes and slice sync. |
-| State properties | - | - | `HostTitle`, `AnnotationSaveTask`, `AnnotationSaveDelay` (static), consts `MissingFilesMessage`, `ShiftedSlicesMessage`, `SignedOutMessage`, `NoSimulatedImagesMessage`. |
+| State properties | - | - | `HostTitle`, `AnnotationSaveTask`, `AnnotationSaveDelay` (static), consts `MissingFilesMessage`, `NotASeriesFolderMessage`, `ShiftedSlicesMessage`, `SignedOutMessage`, `NoSimulatedImagesMessage`. |
 
 ### DicomViewerViewModel.Sync.cs
 
@@ -1629,7 +1629,7 @@ Partial of `ModalityResourcesViewModel`: the component catalogue view (X-ray det
 
 ### ResourceViewModels.cs
 
-`ViewModels/ResourceViewModels.cs` · 593 lines
+`ViewModels/ResourceViewModels.cs` · 603 lines
 
 The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` tab per resource modality group, loading all reference models, resources and component entries in one `Loading.Run` and splitting them per tab. Each tab has a view selector (Reference Models / component catalogue / Resources), a filter box (and resource type filter), a grid, a detail pane (sections, performance averages, CT default protocols, file / URL actions) and create / edit / delete dialogs. Also declares `DetailRow` and `DetailSection`.
 
@@ -1643,7 +1643,7 @@ The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` t
 | `ModalityResourcesViewModel(group, page)` | `group` (ModalityGroup), `page` (ResourceViewModel) | - | Chooses the view options (General: resources only; with a component catalogue: three views), builds the three grid sources and hooks their selection events. |
 | `Toasts` | - | ToastManager? | The page's toast manager. |
 | View properties | - | - | `Group`, `Name`, `ModelHeader`, `ResourceHeader`, `IsGeneral`, `HasViewChoice`, `ViewOptions`, `SelectedView` (raises about 15 dependent properties), `IsModelsView`, `IsResourcesView`, `Summary`, `ListTitle`, `CreateTip`, `EditTip`, `DeleteTip`, `FilterPlaceholder`, `CreateText`, `EmptyListText`, `NoSelectionText`, `DetailTitle`, `ShowEmptyList`, `ShowNoSelection`, `CanEdit`, `NoMatches` (scans the current list), `IsCt`. |
-| List / selection state | - | - | `Models`, `Resources`, `ModelSource`, `ResourceSource`, `ModelCount`, `ResourceCount`, `SubTypeFilterOptions`, `AllTypes`, `SubTypeFilter`, `FilterText` (custom property), `SelectedModel`, `SelectedResource`, `ModelSections`, `HasSelectedModel`, `HasSelectedResource`, `DetailsTabIndex`, `SelectedModelPerformance`, `SelectedModelProtocols`, `CanOpenFile`, `CanView`, `CanOpenUrl`, `FileStatus`; consts `BasicDetailsTab`, `PerformanceTab`. |
+| List / selection state | - | - | `Models`, `Resources`, `ModelSource`, `ResourceSource`, `ModelCount`, `ResourceCount`, `SubTypeFilterOptions`, `AllTypes`, `SubTypeFilter`, `FilterText` (custom property), `SelectedModel`, `SelectedResource`, `ModelSections`, `HasSelectedModel`, `HasSelectedResource`, `DetailsTabIndex`, `SelectedModelPerformance`, `SelectedModelProtocols`, `CanOpenFile`, `CanView`, `CanOpenUrl`, `FileStatus`; consts `BasicDetailsTab`, `PerformanceTab`. For a network link (`ResourceItem.IsNetworkLink`) `CanOpenFile`/`CanView` are true and `FileStatus` is "Linked from a network location" without looking for the file (WP-67 review). |
 | `ClearFilter` (command) | - | void | Clears the text and resets the type filter to "All types". |
 | `OnSubTypeFilterChanged`, `OnSelectedViewChanged` | `value` | void | Re-apply the filters. |
 | `Load` (internal) | `models`, `resources`, `components` | void | Replaces the three lists, counts, filters and refreshes the three selections. |
@@ -1658,8 +1658,9 @@ The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` t
 | `DisplayValue` (private static) | `field`, `value` | string? | Replaces link Uids by the linked record's name (hybrid links look up reference models, others the component catalogue). Numbers: `NumberText.ForDisplay`; number lists: as stored where the decimal mark is a point, else items joined "; " with the computer's mark; a stored "7,5" list gets "(check: may be one number)" (WP-07). |
 | `Row` (private static) | `label`, `value` | DetailRow | Row with an em dash and `IsEmpty` when blank. |
 | `Create`, `Edit`, `Delete` (commands) | - | void | Dispatch on the current view to the model / component / resource editor or delete confirmation. |
-| `OpenFile`, `OpenFolder`, `OpenUrl` (commands, async) | `anchor` (Control?) | Task | Open the resolved file, its folder or the URL through `LauncherService`; failure toasts. A file that is not an attachable type or fails to open gets a toast with a "Show in folder" button. |
-| `View` (command) | - | void | Shows the file in `DocumentViewerViewModel` in a dialog and starts its load. |
+| `ResolveSelectedFileAsync` (private) | - | Task<string?> | The selected resource's resolved file; a network link is resolved on a pool thread. |
+| `OpenFile`, `OpenFolder`, `OpenUrl` (commands, async) | `anchor` (Control?) | Task | Open the resolved file (`ResolveSelectedFileAsync`), its folder or the URL through `LauncherService`; failure toasts. A file that is not an attachable type or fails to open gets a toast with a "Show in folder" button. |
+| `View` (command, async) | - | Task | Resolves the file (`ResolveSelectedFileAsync`), shows it in `DocumentViewerViewModel` in a dialog and starts its load; "could not be found" toast otherwise. |
 | `Confirm` (private) | `title`, `message`, `success`, `failure`, `action` | void | Destructive confirmation dialog; the Delete button runs `action` through `Try` and closes. |
 | `OpenModelEditor`, `OpenResourceEditor` (private) | `existing` | void | Open the editor dialog; on success replace / add the row, update counts, select it and toast. |
 | `ReplaceOrAdd` (internal static) | `list`, `existing`, `saved` | void | Replaces the edited item in place (so the row refreshes) or appends. |
@@ -2120,7 +2121,7 @@ Main partial: the verification editor view model (a dialog opened from the Shiel
 
 ### ShieldingVerificationEditorViewModel.Saving.cs
 
-`ViewModels/ShieldingVerificationEditorViewModel.Saving.cs` · 221 lines
+`ViewModels/ShieldingVerificationEditorViewModel.Saving.cs` · 220 lines
 
 Partial of the verification editor: input validation, the Save / Complete / Sign / Amend lifecycle, closing, and cleanup of unsaved photos. Persistence goes through `ShieldingVerificationManager` (Save, Get, Sign; the manager checks edit access and audits) and `VerificationPhotoStore`. Status flow Draft -> Complete -> Signed; a signed verification is edited only through an amendment with a reason (new version).
 
@@ -2139,7 +2140,7 @@ Partial of the verification editor: input validation, the Save / Complete / Sign
 | `CancelAmendment` (command) | - | void | Leaves amending mode, clears messages and reloads the stored verification (discarding edits). |
 | `Close` (command) | - | void | If dirty and editable asks "Discard unsaved changes?" (Discard closes the dialog then `CloseNow`; Keep Editing returns); else `CloseNow`. |
 | `CloseNow` | - | void | `DiscardUnsavedPhotos()` then closes the page dialog with `Success = HasSaved`. |
-| `DiscardUnsavedPhotos` (public) | - | void | Deletes the files of photos imported since the last save (unless a stored photo of the verification still refers to the path; only files inside `VerificationPhotoStore.Root`, others left with a warning; IO/permission errors logged as warnings), clears `Imported`, and deletes the photo staging folder via `VerificationPhotoStore.DeleteStaging`. |
+| `DiscardUnsavedPhotos` (public) | - | void | Deletes the files of photos imported since the last save (unless a stored photo of the verification still refers to the path; only files inside `VerificationPhotoStore.Root`, the only folder the path is resolved in (WP-67 second review); IO/permission errors logged as warnings), clears `Imported`, and deletes the photo staging folder via `VerificationPhotoStore.DeleteStaging`. |
 
 ### ShieldingVerificationEditorViewModel.Setup.cs
 

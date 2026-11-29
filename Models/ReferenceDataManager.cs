@@ -279,7 +279,8 @@ public static class ReferenceDataManager
 
     /// <summary>
     /// Deletes a resource. A file that was copied into the Olympus resources folder is deleted with it
-    /// (unless another resource still uses it); a linked file elsewhere on disk is left alone.
+    /// (unless another resource still uses it); a linked file elsewhere on disk is left alone. A network link is never looked
+    /// for: it is never deleted, and the shared-file check uses only its local fallback (looking would reach the server).
     /// </summary>
     public static void DeleteResource(ResourceItem item)
     {
@@ -294,8 +295,8 @@ public static class ReferenceDataManager
             transaction.Commit();
         }
 
-        if (IsInResourceLibrary(item.FilePath) && item.ResolvedFile is { } file && IsInLibraryFolder(file) &&
-            !GetResources().Any(r => r.ResolvedFile is { } other && string.Equals(Path.GetFullPath(other), Path.GetFullPath(file),
+        if (!item.IsNetworkLink && IsInResourceLibrary(item.FilePath) && item.ResolvedFile is { } file && IsInLibraryFolder(file) &&
+            !GetResources().Any(r => LocalFile(r) is { } other && string.Equals(Path.GetFullPath(other), Path.GetFullPath(file),
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
         {
             try
@@ -308,6 +309,12 @@ public static class ReferenceDataManager
             }
         }
     }
+
+    /// <summary>
+    /// The resource's file as found without reaching a network: a network link's share is never looked for, but its stored path
+    /// can still find a local library file (by its ".../Assets/..." part or bare name), so that file is still in use.
+    /// </summary>
+    private static string? LocalFile(ResourceItem r) => r.IsNetworkLink ? GlobalConfig.ResolveAssetPath(r.FilePath) : r.ResolvedFile;
 
     /// <summary>
     /// True when the resolved file is inside Assets/Resources. The "Resources/" prefix alone is not enough: a missing file is
