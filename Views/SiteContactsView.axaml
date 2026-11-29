@@ -14,6 +14,7 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
     </UserControl.KeyBindings>
+    <Panel>
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding Title}"
@@ -99,4 +100,7 @@
                                    PrimaryText="{Binding SaveText}" PrimaryIcon="Save" PrimaryCommand="{Binding FooterSaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
+    <!-- The delete confirmation opens over this dialog. -->
+    <shadUi:DialogHost Manager="{Binding InnerDialog}" />
+    </Panel>
 </UserControl>

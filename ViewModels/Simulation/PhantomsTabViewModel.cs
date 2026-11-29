@@ -102,7 +102,9 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         var keep = SelectedPhantom is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
         var old = Phantoms.ToList();
         Phantoms.ReplaceAll(rows);
-        SelectedPhantom = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2));
+        // The phantom selected before, or the first one (like the Simulated Units tab, A24-14), so the preview pane is never empty when phantoms exist.
+        SelectedPhantom = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
+                          ?? rows.FirstOrDefault();
         OnPropertyChanged(nameof(PhantomSummary));
         foreach (var row in old) row.Dispose();
         ThumbnailsTask = DrawThumbnailsAsync(rows);

@@ -48,6 +48,7 @@ public static class ColourLuts
 
     private static readonly object AllGate = new();
     private static IReadOnlyList<ColourLut>? allCache;
+    private static bool warnedStandardFailure;
 
     /// <summary>
     /// Supplies the DICOM standard palettes in the order Hot Iron, PET, Hot Metal Blue, PET 20 Step.
@@ -77,7 +78,11 @@ public static class ColourLuts
     /// <summary>Forgets the cached list so the next access tries the standard palettes again. For tests.</summary>
     internal static void ResetAllCache()
     {
-        lock (AllGate) allCache = null;
+        lock (AllGate)
+        {
+            allCache = null;
+            warnedStandardFailure = false;
+        }
     }
 
     /// <summary>The default LUT.</summary>
@@ -117,15 +122,25 @@ public static class ColourLuts
             var provider = StandardPalettes;
             if (provider is null) return null;
             var palettes = provider();
-            if (palettes is null || palettes.Count != StandardNames.Length) return null;
+            if (palettes is null || palettes.Count != StandardNames.Length) return WarnOnce("it returned the wrong number of palettes", null);
             for (var i = 0; i < StandardNames.Length; i++)
-                if (palettes[i] is null || palettes[i].Name != StandardNames[i]) return null;
+                if (palettes[i] is null || palettes[i].Name != StandardNames[i])
+                    return WarnOnce($"palette {i + 1} is not \"{StandardNames[i]}\"", null);
             return palettes;
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            return null;
+            return WarnOnce("the provider failed", e);
         }
+    }
+
+    /// <summary>Logs one warning, the first time the standard palettes fail to load (A04-30); the fallback list is used and the load is retried on each access.</summary>
+    private static IReadOnlyList<ColourLut>? WarnOnce(string reason, Exception? error)
+    {
+        if (warnedStandardFailure) return null;
+        warnedStandardFailure = true;
+        Services.LogService.Warn($"The standard colour palettes could not be loaded ({reason}); the built-in Hot Iron formula is used instead.", error);
+        return null;
     }
 
     private static ColourLut Build(string name, Func<int, (int R, int G, int B)> formula)

@@ -38,13 +38,13 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     /// <summary>The walkthrough entry of a test in the testing dialog.</summary>
     public WalkthroughEntryViewModel(TestSessionEditorViewModel owner, TestEntryViewModel test, Units unit)
         : this(owner, test, null, test.Definition.Walkthrough, test.SuiteTest, unit, owner.SuiteConstants,
-            () => owner.StepImageStore, owner.OpenStepImage)
+            () => owner.StepImageStore, owner.OpenStepImage, owner.SuitePages)
     {
     }
 
     private WalkthroughEntryViewModel(TestSessionEditorViewModel? owner, TestEntryViewModel? test, PreviewData? preview,
         TestWalkthrough walkthrough, SuiteTest? suiteTest, Units unit, IReadOnlyList<SuiteConstant> constants,
-        Func<ContentImageStore> store, Action<string, string>? imageOpener)
+        Func<ContentImageStore> store, Action<string, string>? imageOpener, IReadOnlyList<SuitePage>? pages = null)
     {
         _owner = owner;
         _test = test;
@@ -67,7 +67,7 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
         OtherNotes = walkthrough.ManufacturerNotes.Where(n => !n.AppliesTo(unit.Make, unit.Model))
             .Select(n => $"{n.Heading}: {n.Note}").ToList();
         UnitNotesHeader = $"FOR THIS UNIT ({ExportService.UnitLabel(unit).ToUpperInvariant()})";
-        CalculationSymbols = new SuiteTestSymbols(suiteTest?.Inputs ?? new List<SuiteInput>(), constants);
+        CalculationSymbols = new SuiteTestSymbols(suiteTest?.Inputs ?? new List<SuiteInput>(), constants, pages);
         // The limits follow the test's result, so the block's limits line follows LimitText.
         if (test is not null)
             test.PropertyChanged += (_, e) =>
@@ -88,15 +88,16 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     /// <param name="store">Where the step images are read from; null for the walkthrough step image folder.</param>
     /// <param name="number">The test's number, counting from 1.</param>
     /// <param name="showSectionHeader">True to show the section header above the entry (the first test of a section).</param>
+    /// <param name="pages">The suite's pages, so a page (Data) variable in the formula shows its Symbol as the designer does; null: shown as written.</param>
     public static WalkthroughEntryViewModel ForPreview(SuiteTest test, Units unit, IReadOnlyList<SuiteConstant> constants,
-        ContentImageStore? store = null, int number = 1, bool showSectionHeader = false)
+        ContentImageStore? store = null, int number = 1, bool showSectionHeader = false, IReadOnlyList<SuitePage>? pages = null)
     {
         var images = store ?? new ContentImageStore(TestSessionEditorViewModel.StepImageFolder);
         var preview = new PreviewData(number.ToString(CultureInfo.CurrentCulture), test.Name, showSectionHeader,
             (test.Section ?? string.Empty).ToUpperInvariant(), test.Criteria, test.IsInformational ? string.Empty : test.Criteria ?? string.Empty,
             test.Reference, test.ResultUnit);
         return new WalkthroughEntryViewModel(null, null, preview, test.Walkthrough ?? new TestWalkthrough(), test, unit, constants,
-            () => images, null);
+            () => images, null, pages);
     }
 
     /// <summary>The test's entry on the Tests tab; null for a preview made with <see cref="ForPreview"/>, which has no testing dialog.</summary>

@@ -16,14 +16,19 @@
                 <TextBlock Classes="Hint" Text="{Binding Report.PatientDob, StringFormat='Date of birth {0:yyyy-MM-dd}'}"
                            IsVisible="{Binding Report.PatientDob, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
                   RowSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Units" />
-                <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitsText}" />
-                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Method" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MethodText}" />
-                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Physicist" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" Text="{Binding PhysicistText}" />
+                <!-- Exam date and Site as on the Dosimetry page's pane (A25-07). -->
+                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Exam date" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" Text="{Binding ExamDateText}" />
+                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Site" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding SiteName, TargetNullValue='—'}" />
+                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Units" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitsText}" />
+                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Method" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MethodText}" />
+                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Physicist" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Classes="Body" Text="{Binding PhysicistText}" />
             </Grid>
             <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="GroupLabel" Text="RESULTS" />

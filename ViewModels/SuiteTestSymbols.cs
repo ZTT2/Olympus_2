@@ -9,8 +9,8 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Gives the typeset formula the Symbol field of each input and suite constant of a suite test, and with <c>pages</c> the Symbol
-/// field of each page cell and column (the test designer's preview). The View Suite dialog and the testing walkthrough pass no
-/// pages, so a page reference there shows as written.
+/// field of each page cell and column. The test designer, the View Suite dialog and the testing walkthrough all pass the suite's pages
+/// (A20-08); without pages a page reference shows as written.
 /// </summary>
 internal sealed class SuiteTestSymbols : IFormulaSymbols
 {

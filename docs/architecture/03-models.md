@@ -107,7 +107,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 | `QueryTasks` | `tail` (string) - SQL after the shared SELECT, `parameters` (name/value tuples) | `List<CalendarTask>` | Runs `SelectTaskColumns + tail` via `Db.Query` with `ReadTask`. |
 | `GetBoardTasks` | `boardId` (int), `now` (DateTime) | `List<CalendarTask>` | Non-archived tasks of a board ordered by CardOrder, ID; no per-user filter. |
 | `GetTasksAssignedTo` | `userId` (int), `now` (DateTime) | `List<CalendarTask>` | Tasks assigned to a user on non-closed boards, non-archived (My tasks tab). |
-| `GetArchivedTasks` | `boardId` (int?) - null = all boards, `search` (string?) - text filter, `now` (DateTime), `limit` (int, default 500) | `List<CalendarTask>` | Archived tasks, newest completion/approval first. The search strips `%` and `_` and does LIKE on name, description, notes, unit serial, linked site and the unit's site. |
+| `GetArchivedTasks` | `boardId` (int?) - null = all boards, `search` (string?) - text filter, `now` (DateTime), `limit` (int, default `DefaultArchiveLimit` = 500) | `List<CalendarTask>` | Archived tasks, newest completion/approval first. The search strips `%` and `_` and does LIKE on name, description, notes, unit serial, linked site and the unit's site. |
 | `GetTasksInRange` | `firstDay`, `lastDay` (DateTime) - inclusive days, `viewer` (User) | `List<CalendarTask>` | Calendar tasks overlapping the range (StartAt < end-of-last-day AND EndAt > start-of-first-day, on-calendar only) for the viewer (admins see all), ordered by start. |
 | `CountUnscheduled` | `viewer` (User) | int | Count of unscheduled, not-completed tasks visible to the viewer (all boards, open or closed). |
 | `GetTasksForUnit` | `unitId` (int), `now` (DateTime) | `List<CalendarTask>` | Non-archived tasks linked to a unit, ordered by IsCompleted, StartAt. |
@@ -1119,11 +1119,11 @@ Colour lookup tables for greyscale display. `ColourLut` is an immutable record o
 | `ColourLut` (record) | `name`, `argb` (uint[256]) | - | Validates and clones; properties `Name`, `Argb`; const `Size` 256. |
 | `ColourLuts.StandardPalettes` (internal static) | - | Func returning IReadOnlyList of ColourLut | Provider set by the Avalonia-side loader. |
 | `ColourLuts.All` | - | IReadOnlyList of ColourLut | Under a lock: cached list, or a fresh list built from `TryLoadStandardPalettes` (cached only when the standard palettes loaded). |
-| `ColourLuts.ResetAllCache` (internal) | - | void | Clears the cache (tests). |
+| `ColourLuts.ResetAllCache` (internal) | - | void | Clears the cache and the warned-once flag (tests). |
 | `ColourLuts.Grey` | - | ColourLut | Default LUT. |
 | `ColourLuts.ByName` | `name` (string?) | ColourLut | Case-insensitive match in `All`; null or unknown gives Grey. |
 | `BuildList` (private) | `standard` | IReadOnlyList | Grey, Inverted Grey, standard palettes or Hot Iron formula, Rainbow, Jet, Cool, Bone. |
-| `TryLoadStandardPalettes` (private) | - | IReadOnlyList? | Calls the provider; null if absent, throwing (exception swallowed), wrong count or names/order differ from Hot Iron, PET, Hot Metal Blue, PET 20 Step. |
+| `TryLoadStandardPalettes` (private) | - | IReadOnlyList? | Calls the provider; null if absent, throwing (exception swallowed), wrong count or names/order differ from Hot Iron, PET, Hot Metal Blue, PET 20 Step. A throw or a mismatch logs one `LogService.Warn` the first time (`WarnOnce`; A04-30); an absent provider does not. |
 | `Build` (private) | `name`, `formula` (int to RGB) | ColourLut | Evaluates the formula for i in 0..255, clamps channels, packs opaque ARGB. |
 | `Pack` (private) | `channel` (int) | uint | Clamp to 0..255. |
 | `GreyRgb`, `InvertedGreyRgb`, `HotIronRgb`, `RainbowRgb`, `JetRgb`, `CoolRgb`, `BoneRgb` (private) | `i` (int 0..255) | (R, G, B) | Integer formulas for each built-in LUT (Rainbow = four 64-step segments blue-cyan-green-yellow-red; Jet = 383 - abs(4i - k) per channel; Cool = (i, 255-i, 255); Bone = piecewise lift). |

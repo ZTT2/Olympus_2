@@ -151,6 +151,8 @@
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Archive" />
+                            <TextBlock x:Name="ArchiveCapNote" Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding ArchiveCapNote}" IsVisible="{Binding ArchiveCapped}" />
                             <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" VerticalContentAlignment="Center"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
                                      PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}" />

@@ -229,6 +229,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The resolved suite's constants (empty on the protocol path), for the symbols of the walkthrough's typeset formulas.</summary>
     internal IReadOnlyList<SuiteConstant> SuiteConstants => _suite?.Constants ?? Array.Empty<SuiteConstant>();
 
+    /// <summary>The resolved suite's pages, for the symbols of the walkthrough's typeset formula (page cells and columns).</summary>
+    internal IReadOnlyList<SuitePage> SuitePages => _suite?.Pages ?? Array.Empty<SuitePage>();
+
     /// <summary>The unit attribute snapshot of the test session, read by formulas through <c>{unit.key}</c>.</summary>
     private readonly IReadOnlyDictionary<string, UnitAttributeValue>? _unitAttributes;
 

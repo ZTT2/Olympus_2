@@ -142,8 +142,29 @@ public partial class SiteContactsViewModel : ViewModelBase
         ValidationMessage = null;
     }
 
+    /// <summary>The confirmation (Delete) opens in this host, over the contacts dialog.</summary>
+    public DialogManager InnerDialog { get; } = new();
+
+    /// <summary>Asks first, like the other deletes on the site pages; <see cref="DeleteSelected" /> does the delete.</summary>
     [RelayCommand]
     private void Delete()
+    {
+        if (!CanDelete || Selected is not { Id: not null } contact) return;
+        var name = string.IsNullOrWhiteSpace(contact.Name) ? "this contact" : $"the contact \"{contact.Name}\"";
+        InnerDialog.CreateDialog($"Delete {name}?", "It is removed from this site's points of contact. This can't be undone.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    InnerDialog.Close(true);
+                    DeleteSelected();
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => InnerDialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>Deletes the selected contact (after the confirmation).</summary>
+    public void DeleteSelected()
     {
         if (!CanDelete || Selected?.Id is not { } id) return;
         ValidationMessage = Attempt(() => SiteContacts.Delete(id), "Could not delete the contact.");

@@ -187,7 +187,9 @@ public partial class SiteEditorViewModel : ViewModelBase
     /// <summary>A new photo chosen for the site (saved with the site).</summary>
     internal void SetPhoto(Bitmap bitmap)
     {
+        var previous = Photo;
         Photo = bitmap;
         _photoChanged = true;
+        if (!ReferenceEquals(previous, bitmap)) previous?.Dispose();   // the view shows the new one by now
     }
 }
