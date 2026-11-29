@@ -1,0 +1,1224 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "X-Ray (Room)",
+    "name": "Radiographic",
+    "description": "Annual radiographic performance evaluation"
+  },
+  "version": {
+    "changeNote": "From the practice's Radiographic template V21 (Aug 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "Unfors RaySafe X2 with R/F sensor",
+      "Light meter",
+      "Collimator test tool",
+      "AEC phantom (Cu)"
+    ],
+    "generalNotes": [
+      "Built from the practice's Radiographic template V21 (Aug 2026)."
+    ],
+    "constants": [
+      {
+        "id": "hvl60",
+        "value": 1.5,
+        "unit": "mm Al",
+        "label": "Minimum HVL at 60 kV"
+      },
+      {
+        "id": "hvl80",
+        "value": 2.9,
+        "unit": "mm Al",
+        "label": "Minimum HVL at 80 kV"
+      },
+      {
+        "id": "hvl100",
+        "value": 3.6,
+        "unit": "mm Al",
+        "label": "Minimum HVL at 100 kV"
+      },
+      {
+        "id": "hvl120",
+        "value": 4.3,
+        "unit": "mm Al",
+        "label": "Minimum HVL at 120 kV"
+      },
+      {
+        "id": "tickInches",
+        "value": 0.125,
+        "unit": "in",
+        "label": "Collimator test tool tick spacing"
+      },
+      {
+        "id": "collimationLimit",
+        "value": 0.8,
+        "unit": "in",
+        "label": "2 % of 40 in SID"
+      },
+      {
+        "id": "patientThickness",
+        "value": 12,
+        "unit": "in",
+        "label": "Patient thickness for SDD"
+      },
+      {
+        "id": "eseDistance",
+        "value": 28,
+        "unit": "in",
+        "label": "Output measurement distance"
+      },
+      {
+        "id": "mrToMgy",
+        "value": 0.0087,
+        "unit": "mGy/mR",
+        "label": "Exposure to air kerma"
+      }
+    ],
+    "pages": [
+      {
+        "id": "technique",
+        "name": "kV, Timer and Output",
+        "tables": [
+          {
+            "id": "kvp",
+            "label": "kVp accuracy and reproducibility",
+            "rowLabel": "Indicated kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "time",
+            "label": "Timer accuracy and reproducibility",
+            "rowLabel": "Indicated time",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "25 ms",
+                "50 ms",
+                "100 ms",
+                "200 ms"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "ms",
+                "defaults": [
+                  25,
+                  50,
+                  100,
+                  200
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 3 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "ms"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "output",
+            "label": "Exposure output",
+            "rowLabel": "kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  40,
+                  20,
+                  10,
+                  5
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "avg",
+                "label": "Measured Exposure",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mR"
+              },
+              {
+                "id": "mrPerMas",
+                "label": "mR/mAs",
+                "kind": "calculated",
+                "formula": "{avg} / {mas}",
+                "decimals": 2,
+                "unit": "mR/mAs"
+              }
+            ]
+          },
+          {
+            "id": "hvl",
+            "label": "Half-value layer",
+            "rowLabel": "kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "req",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases({const.hvl60} \"if\" {row.n} = 1, {const.hvl80} \"if\" {row.n} = 2, {const.hvl100} \"if\" {row.n} = 3, {const.hvl120} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {req}",
+                "decimals": 2,
+                "unit": "mm Al"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "linearity",
+        "name": "Exposure Linearity",
+        "cells": [
+          {
+            "id": "kvp",
+            "label": "kVp setting",
+            "kind": "reading",
+            "unit": "kV"
+          }
+        ],
+        "tables": [
+          {
+            "id": "steps",
+            "label": "Exposure linearity",
+            "rowLabel": "Focal spot",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Large",
+                "Large",
+                "Large",
+                "Large",
+                "Large",
+                "Small",
+                "Small",
+                "Small",
+                "Small",
+                "Small"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  20,
+                  25,
+                  40,
+                  50,
+                  63,
+                  25,
+                  20,
+                  10,
+                  5,
+                  2.5
+                ]
+              },
+              {
+                "id": "mr",
+                "label": "Measured Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mrPerMas",
+                "label": "mR/mAs",
+                "kind": "calculated",
+                "formula": "{mr} / {mas}",
+                "decimals": 2,
+                "unit": "mR/mAs"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aecTable",
+        "name": "Table AEC",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "in"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Exposures",
+            "rowLabel": "Exposure No.",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mrL",
+                "label": "Left AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masL",
+                "label": "Left AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrC",
+                "label": "Center AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masC",
+                "label": "Center AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrR",
+                "label": "Right AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masR",
+                "label": "Right AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aecWall",
+        "name": "Wall AEC",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "in"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Exposures",
+            "rowLabel": "Exposure No.",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mrL",
+                "label": "Left AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masL",
+                "label": "Left AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrC",
+                "label": "Center AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masC",
+                "label": "Center AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrR",
+                "label": "Right AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masR",
+                "label": "Right AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "collimator",
+        "name": "Collimator",
+        "tables": [
+          {
+            "id": "indicator",
+            "label": "Light field vs numerical field size indicator",
+            "rowLabel": "Light field size",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left-Right",
+                "Top-Bottom"
+              ]
+            },
+            "columns": [
+              {
+                "id": "units",
+                "label": "Units",
+                "kind": "choice",
+                "items": [
+                  "in",
+                  "cm"
+                ],
+                "defaults": [
+                  "in",
+                  "in"
+                ]
+              },
+              {
+                "id": "indicated",
+                "label": "Indicated",
+                "kind": "reading"
+              },
+              {
+                "id": "measured",
+                "label": "Measured",
+                "kind": "reading"
+              },
+              {
+                "id": "error",
+                "label": "Error",
+                "kind": "calculated",
+                "formula": "cases({measured} - {indicated} \"if\" {units} = \"in\", ({measured} - {indicated}) / 2.54 \"otherwise\")",
+                "decimals": 2,
+                "unit": "in"
+              }
+            ]
+          },
+          {
+            "id": "lux",
+            "label": "Light field brightness",
+            "rowLabel": "Light field area",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Top Left",
+                "Top Right",
+                "Bottom Left",
+                "Bottom Right"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lux",
+                "label": "Brightness",
+                "kind": "reading",
+                "unit": "lux"
+              }
+            ]
+          },
+          {
+            "id": "edges",
+            "label": "Light field vs x-ray field",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Top",
+                "Right",
+                "Bottom",
+                "Left"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ticks",
+                "label": "Ticks",
+                "kind": "reading"
+              },
+              {
+                "id": "offset",
+                "label": "Measured",
+                "kind": "calculated",
+                "formula": "{ticks} times {const.tickInches}",
+                "decimals": 3,
+                "unit": "in"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ese",
+        "name": "Entrance Skin Exposure",
+        "tables": [
+          {
+            "id": "exams",
+            "label": "Site protocols",
+            "rowLabel": "Exam",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Lumbar Spine (A/P)",
+                "Chest (P/A)",
+                "Abdomen (A/P)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  90,
+                  109,
+                  85
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  20,
+                  2.5,
+                  16
+                ]
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "in",
+                "defaults": [
+                  40,
+                  72,
+                  40
+                ]
+              },
+              {
+                "id": "sdd",
+                "label": "SDD",
+                "kind": "calculated",
+                "formula": "{sid} - {const.patientThickness}",
+                "decimals": 0,
+                "unit": "in"
+              },
+              {
+                "id": "ad",
+                "label": "AD",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  2.8,
+                  0.11,
+                  2.4
+                ]
+              },
+              {
+                "id": "drl",
+                "label": "DRL",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  4.2,
+                  0.15,
+                  3.4
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "kvpRepro",
+        "name": "kVp Reproducibility",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 % at 80 kVp",
+        "reference": "AAPM Report 74; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the 80 kV station free in air: four exposures at 80 kV, 20 mAs (100 ms where the time can be set).",
+          "steps": [
+            "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.",
+            "Make four exposures at 80 kV and enter each measured kV in row 80 kV, columns 1 to 4.",
+            "The COV of the four readings is the result."
+          ]
+        }
+      },
+      {
+        "id": "kvpAccuracy",
+        "name": "kVp Accuracy",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "max(max({data.technique.kvp.err}), -min({data.technique.kvp.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Error ≤ 5 % at every station",
+        "reference": "AAPM Report 74; state regulations",
+        "walkthrough": {
+          "purpose": "Check the measured kV against the indicated kV at 60, 80, 100 and 120 kV.",
+          "steps": [
+            "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.",
+            "Expose once at 60, 100 and 120 kV (40, 10 and 5 mAs); 80 kV uses the four reproducibility exposures.",
+            "Enter the indicated kV in Indicated if it differs from the default (e.g. 81 or 121 kV on Siemens units)."
+          ]
+        }
+      },
+      {
+        "id": "timerRepro",
+        "name": "Timer Reproducibility",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 %",
+        "reference": "AAPM Report 74; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the exposure time of the four 80 kV exposures.",
+          "steps": [
+            "Read the exposure time of each 80 kV exposure from the X2.",
+            "Enter them in row 100 ms, columns 1 to 4 (keep 100 ms as indicated only when the time can be set)."
+          ]
+        }
+      },
+      {
+        "id": "timerAccuracy",
+        "name": "Timer Accuracy",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "max(max({data.technique.time.err}), -min({data.technique.time.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.selectableTimer}",
+        "criteria": "Error ≤ 5 % at every station",
+        "reference": "AAPM Report 74; state regulations",
+        "walkthrough": {
+          "purpose": "Check measured against set exposure time at 25, 50, 100 and 200 ms.",
+          "steps": [
+            "Use the stations' exposures: 200 ms at 60 kV, 100 ms at 80 kV, 50 ms at 100 kV and 25 ms at 120 kV.",
+            "Enter each measured time beside its indicated time."
+          ]
+        }
+      },
+      {
+        "id": "kvpVsOutput",
+        "name": "kVp vs. mR/mAs",
+        "section": "Output",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1",
+        "resultUnit": "mR/mAs per kV",
+        "decimals": 4,
+        "criteria": "Informational: slope of mR/mAs against kVp",
+        "walkthrough": {
+          "purpose": "Record the output (mR/mAs) at each kV station; the slope is used for the ESE estimate.",
+          "steps": [
+            "Enter the exposure of each station in Exposure output (the 80 kV row takes the four reproducibility exposures).",
+            "Check the mAs column matches the technique used."
+          ]
+        }
+      },
+      {
+        "id": "hvl",
+        "name": "Half-Value Layer (HVL)",
+        "section": "Beam quality",
+        "inputs": [],
+        "formula": "min({data.technique.hvl.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "HVL ≥ the minimum at each kVp",
+        "reference": "21 CFR 1020.30(m)",
+        "walkthrough": {
+          "purpose": "Check the beam quality with the X2's HVL reading at each station.",
+          "steps": [
+            "Read the HVL from the X2 for each station exposure.",
+            "Enter it in the Half-value layer table; the minimum per row is shown in Pass Criteria."
+          ]
+        }
+      },
+      {
+        "id": "linearity",
+        "name": "Exposure Linearity (mR/mAs) at Fixed kVp",
+        "section": "Output",
+        "inputs": [],
+        "formula": "max(max({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas}) - 1, 1 - min({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.selectableMas}",
+        "criteria": "Every mR/mAs within ± 10 % of the average",
+        "reference": "21 CFR 1020.31(c)",
+        "walkthrough": {
+          "purpose": "Check mR/mAs stays constant across mAs at a fixed kV, on each focal spot.",
+          "steps": [
+            "Set 80 kV and step the mAs as listed (large focal spot, then small focal spot).",
+            "Enter the measured exposure for each step; leave the small focal spot table empty when the unit has none."
+          ]
+        }
+      },
+      {
+        "id": "exposureVariability",
+        "name": "Exposure Variability",
+        "section": "Output",
+        "inputs": [
+          {
+            "id": "consistent",
+            "label": "Exposures consistent across techniques"
+          }
+        ],
+        "kind": "checklist",
+        "criteria": "Visual check of exposure consistency",
+        "walkthrough": {
+          "purpose": "Confirm exposures are consistent across the techniques used.",
+          "steps": [
+            "Review the station readings for any unexpected jumps or dropped exposures."
+          ]
+        }
+      },
+      {
+        "id": "exposureRepro",
+        "name": "Exposure Reproducibility",
+        "section": "Output",
+        "inputs": [],
+        "formula": "sd({data.technique.output.m1.2}, {data.technique.output.m2.2}, {data.technique.output.m3.2}, {data.technique.output.m4.2}) times sqrt((count({data.technique.output.m1.2}, {data.technique.output.m2.2}, {data.technique.output.m3.2}, {data.technique.output.m4.2}) - 1) / count({data.technique.output.m1.2}, {data.technique.output.m2.2}, {data.technique.output.m3.2}, {data.technique.output.m4.2})) / mean({data.technique.output.m1.2}, {data.technique.output.m2.2}, {data.technique.output.m3.2}, {data.technique.output.m4.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 %",
+        "reference": "21 CFR 1020.31(b)",
+        "walkthrough": {
+          "purpose": "Check the four 80 kV exposures for output reproducibility.",
+          "steps": [
+            "Enter the four measured exposures in row 80 kV of Exposure output."
+          ]
+        }
+      },
+      {
+        "id": "wallAecBalance",
+        "name": "Wall AEC Balance",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "(max(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR})) - min(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR}))) / mean(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.aecWall}",
+        "criteria": "(Max − Min) ≤ 0.1 × Mean",
+        "walkthrough": {
+          "purpose": "Check the wall stand AEC chambers terminate at the same exposure.",
+          "steps": [
+            "Place the Cu phantom at the wall stand, 72 in SID, sensor behind the phantom.",
+            "Make three exposures with each chamber (left, centre, right) and enter mR and mAs."
+          ]
+        }
+      },
+      {
+        "id": "wallAecRepro",
+        "name": "Wall AEC Reproducibility",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max(sd({data.aecWall.exposures.mrL}) times sqrt((count({data.aecWall.exposures.mrL}) - 1) / count({data.aecWall.exposures.mrL})) / mean({data.aecWall.exposures.mrL}) times 100, sd({data.aecWall.exposures.mrC}) times sqrt((count({data.aecWall.exposures.mrC}) - 1) / count({data.aecWall.exposures.mrC})) / mean({data.aecWall.exposures.mrC}) times 100, sd({data.aecWall.exposures.mrR}) times sqrt((count({data.aecWall.exposures.mrR}) - 1) / count({data.aecWall.exposures.mrR})) / mean({data.aecWall.exposures.mrR}) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.aecWall}",
+        "criteria": "COV ≤ 5 % per chamber",
+        "walkthrough": {
+          "purpose": "Check each wall stand chamber repeats.",
+          "steps": [
+            "Use the three exposures per chamber from the balance test."
+          ]
+        }
+      },
+      {
+        "id": "tableAecBalance",
+        "name": "Table AEC Balance",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "(max(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR})) - min(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR}))) / mean(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.aecTable}",
+        "criteria": "(Max − Min) ≤ 0.1 × Mean",
+        "walkthrough": {
+          "purpose": "Check the table AEC chambers terminate at the same exposure.",
+          "steps": [
+            "Place the Cu phantom on the table, 40 in SID, sensor on top of the bucky.",
+            "Make three exposures with each chamber and enter mR and mAs."
+          ]
+        }
+      },
+      {
+        "id": "tableAecRepro",
+        "name": "Table AEC Reproducibility",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max(sd({data.aecTable.exposures.mrL}) times sqrt((count({data.aecTable.exposures.mrL}) - 1) / count({data.aecTable.exposures.mrL})) / mean({data.aecTable.exposures.mrL}) times 100, sd({data.aecTable.exposures.mrC}) times sqrt((count({data.aecTable.exposures.mrC}) - 1) / count({data.aecTable.exposures.mrC})) / mean({data.aecTable.exposures.mrC}) times 100, sd({data.aecTable.exposures.mrR}) times sqrt((count({data.aecTable.exposures.mrR}) - 1) / count({data.aecTable.exposures.mrR})) / mean({data.aecTable.exposures.mrR}) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.aecTable}",
+        "criteria": "COV ≤ 5 % per chamber",
+        "walkthrough": {
+          "purpose": "Check each table chamber repeats.",
+          "steps": [
+            "Use the three exposures per chamber from the balance test."
+          ]
+        }
+      },
+      {
+        "id": "fieldIndicator",
+        "name": "Light Field vs. Numerical Indicator Accuracy",
+        "section": "Collimator",
+        "inputs": [],
+        "formula": "max(abs({data.collimator.indicator.error.1}), abs({data.collimator.indicator.error.2}))",
+        "resultUnit": "in",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.collimationLimit}"
+        },
+        "criteria": "Errors ≤ 0.8 inches",
+        "reference": "21 CFR 1020.31(e)",
+        "walkthrough": {
+          "purpose": "Compare the light field size with the collimator's numerical indicator.",
+          "steps": [
+            "At 40 in SID set a field on the indicator and measure the light field left-right and top-bottom.",
+            "Enter indicated and measured; choose cm if you measured in centimetres."
+          ]
+        }
+      },
+      {
+        "id": "fieldAlignment",
+        "name": "Light Field vs. X-Ray Field Alignment",
+        "section": "Collimator",
+        "inputs": [],
+        "formula": "sqrt(({data.collimator.edges.offset.2} + {data.collimator.edges.offset.4})^2 + ({data.collimator.edges.offset.1} + {data.collimator.edges.offset.3})^2)",
+        "resultUnit": "in",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.collimationLimit}"
+        },
+        "criteria": "Horizontal, vertical and axis offset errors ≤ 0.8 inches",
+        "reference": "21 CFR 1020.31(d)",
+        "walkthrough": {
+          "purpose": "Check the light field matches the x-ray field.",
+          "steps": [
+            "Expose the collimator test tool on the detector at 40 in SID.",
+            "Count the ticks the x-ray field edge sits outside (+) or inside (−) the light edge on each side."
+          ]
+        }
+      },
+      {
+        "id": "lightBrightness",
+        "name": "Light Field Indicator Brightness",
+        "section": "Collimator",
+        "inputs": [],
+        "formula": "mean({data.collimator.lux.lux})",
+        "resultUnit": "lux",
+        "decimals": 0,
+        "limits": {
+          "min": "160"
+        },
+        "criteria": "Average brightness ≥ 160 lux",
+        "reference": "21 CFR 1020.31(d)(2)",
+        "walkthrough": {
+          "purpose": "Check the light field brightness.",
+          "steps": [
+            "Darken the room and measure the illuminance in each quadrant of the light field at 40 in SID."
+          ]
+        }
+      },
+      {
+        "id": "ese",
+        "name": "Entrance Skin Exposure",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "max((linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.1} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.1} / ({data.ese.exams.sdd.1} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.1}, (linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.2} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.2} / ({data.ese.exams.sdd.2} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.2}, (linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_1 times {data.ese.exams.kvp.3} + linfit({data.technique.output.kvp}, {data.technique.output.mrPerMas})_2) times {data.ese.exams.mas.3} / ({data.ese.exams.sdd.3} / {const.eseDistance})^2 times {const.mrToMgy} / {data.ese.exams.drl.3}) times 100",
+        "resultUnit": "% of DRL",
+        "decimals": 0,
+        "limits": {
+          "max": "100"
+        },
+        "criteria": "Site ESD ≤ DRL for each exam",
+        "reference": "NCRP 172; ICRP 135",
+        "walkthrough": {
+          "purpose": "Estimate the entrance skin exposure for the site's lumbar spine, chest and abdomen protocols.",
+          "steps": [
+            "Enter the site's kVp, mAs and SID for each exam (defaults are typical).",
+            "The ESE uses the measured mR/mAs fit and inverse square to the skin; it is compared with NCRP 172 AD and ICRP 135 DRL."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "Siemens",
+        "model": "Ysio Max",
+        "note": "AEC balance is specified against the centre chamber",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "wallAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR})) - min(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR}))) / mean({data.aecWall.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "tableAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR})) - min(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR}))) / mean({data.aecTable.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "model": "Multix Fusion Max",
+        "note": "AEC balance is specified against the centre chamber",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "wallAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR})) - min(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR}))) / mean({data.aecWall.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "tableAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR})) - min(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR}))) / mean({data.aecTable.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "model": "Multix M",
+        "note": "AEC balance is specified against the centre chamber",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "wallAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR})) - min(mean({data.aecWall.exposures.mrL}), mean({data.aecWall.exposures.mrC}), mean({data.aecWall.exposures.mrR}))) / mean({data.aecWall.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "tableAecBalance",
+            "set": {
+              "formula": "(max(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR})) - min(mean({data.aecTable.exposures.mrL}), mean({data.aecTable.exposures.mrC}), mean({data.aecTable.exposures.mrR}))) / mean({data.aecTable.exposures.mrC}) times 100",
+              "limits": {
+                "max": "20"
+              },
+              "criteria": "(Max − Min) ≤ 0.2 × Center"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

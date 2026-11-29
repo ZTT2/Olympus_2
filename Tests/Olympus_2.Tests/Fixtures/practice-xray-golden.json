@@ -1,0 +1,4009 @@
+{
+ "source": "Completed 2026 radiographic reports (Radiographic template V21); readings and the Excel's own results only, no site or serial data.",
+ "cases": [
+  {
+   "case": "rad-01",
+   "make": "Quantum",
+   "model": "Odyssey HF",
+   "flags": {
+    "wallAec": "Yes",
+    "tableAec": "Yes",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "Yes"
+   },
+   "wallAec": {
+    "kvp": 110,
+    "sid": 72,
+    "rows": [
+     [
+      8.01,
+      4.2,
+      8.7,
+      4.5,
+      8.22,
+      4.2
+     ],
+     [
+      7.98,
+      4.2,
+      8.74,
+      4.5,
+      8.25,
+      4.2
+     ],
+     [
+      7.95,
+      4.2,
+      8.72,
+      4.5,
+      8.26,
+      4.2
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 85,
+    "sid": 40,
+    "rows": [
+     [
+      24.8,
+      5.2,
+      24.6,
+      4.8,
+      25.3,
+      5.2
+     ],
+     [
+      25.3,
+      5.2,
+      24.58,
+      5.2,
+      25.1,
+      5.2
+     ],
+     [
+      25.2,
+      5.2,
+      24.65,
+      5.2,
+      25.2,
+      5.2
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     200,
+     100,
+     50,
+     25
+    ],
+    "hvl": [
+     2.68,
+     3.49,
+     4.32,
+     4.98
+    ],
+    "mR": [
+     215.2,
+     203,
+     156.7,
+     95.22
+    ]
+   },
+   "kv80": [
+    79.3,
+    79.2,
+    79.2,
+    79.2
+   ],
+   "mR80": [
+    203.1,
+    202.9,
+    203.3,
+    202.7
+   ],
+   "ms100": [
+    98.6,
+    98.5,
+    98.6,
+    98.5
+   ],
+   "ticks": [
+    0,
+    -1,
+    -1,
+    -1
+   ],
+   "kvSingle": {
+    "60": 59.9,
+    "100": 99.8,
+    "120": 120
+   },
+   "msSingle": {
+    "ms60": 198.7,
+    "ms100kv": 48.2,
+    "ms120": 22.9
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     203
+    ],
+    [
+     25,
+     254.7
+    ],
+    [
+     40,
+     410.7
+    ],
+    [
+     50,
+     514.4
+    ],
+    [
+     63,
+     660.2
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     254.3
+    ],
+    [
+     20,
+     204.6
+    ],
+    [
+     10,
+     102.1
+    ],
+    [
+     5,
+     50.99
+    ],
+    [
+     2.5,
+     25.41
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8.25,
+    8,
+    7.75
+   ],
+   "lux": [
+    191,
+    190,
+    184,
+    177
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "Pass",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "Pass",
+     "Wall AEC Reproducibility": "Pass",
+     "Table AEC Balance": "Pass",
+     "Table AEC Reproducibility": "Pass",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.0016666666666666904,
+     -0.009687500000000071,
+     -0.0020000000000000282,
+     0
+    ],
+    "kvCov80": 0.0005465606839914101,
+    "msErr": [
+     -0.08400000000000006,
+     -0.03599999999999994,
+     -0.014500000000000028,
+     -0.006500000000000057
+    ],
+    "msCov": 0.0005073566717402045,
+    "mRperMas": [
+     5.38,
+     10.15,
+     15.669999999999998,
+     19.044
+    ],
+    "fit": [
+     0.23256,
+     -8.369399999999999
+    ],
+    "linAvg": 10.234686507936509,
+    "linRange": "10.15 to 10.479",
+    "linAllowed": "9.21 to 11.26",
+    "reproCov": 0.001101511318965445,
+    "tableAecMean": null,
+    "tableAecCov": [
+     0.00860656135246727,
+     0.0011962292924729485,
+     0.0032400657973322344
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     0.0030695360185252654,
+     0.0018726985801095068,
+     0.0020618760669602414
+    ],
+    "eseMr": [
+     251.22,
+     9.244470666666668,
+     182.3712
+    ],
+    "esdMgy": [
+     2.1856139999999997,
+     0.08042689480000001,
+     1.5866294399999998
+    ],
+    "axisOffset": 0.2795084971874737,
+    "luxAvg": 185.5
+   }
+  },
+  {
+   "case": "rad-02",
+   "make": "Fuji",
+   "model": "FDRGo",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.56,
+     3.36,
+     4.2,
+     5.04
+    ],
+    "mR": [
+     239.4,
+     226.875,
+     163.1,
+     131
+    ]
+   },
+   "kv80": [
+    77.4,
+    77.5,
+    77.5,
+    78
+   ],
+   "mR80": [
+    226.1,
+    226,
+    226.2,
+    229.2
+   ],
+   "ms100": [
+    138.4,
+    138.2,
+    138.1,
+    138.6
+   ],
+   "ticks": [
+    0,
+    -1,
+    -1,
+    0
+   ],
+   "kvSingle": {
+    "60": 58.4,
+    "100": 98.7,
+    "120": 118
+   },
+   "msSingle": {
+    "ms60": 271.1,
+    "ms100kv": 66.4,
+    "ms120": 24.7
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     226.875
+    ],
+    [
+     25,
+     282.8
+    ],
+    [
+     40,
+     451.5
+    ],
+    [
+     50,
+     563.4
+    ],
+    [
+     63,
+     709.7
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     282.3
+    ],
+    [
+     20,
+     226.2
+    ],
+    [
+     10,
+     114.1
+    ],
+    [
+     5,
+     58.12
+    ],
+    [
+     2.5,
+     31.24
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8.25,
+    8,
+    7.75
+   ],
+   "lux": [
+    181,
+    172,
+    181,
+    178
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.02666666666666669,
+     -0.030000000000000072,
+     -0.012999999999999972,
+     -0.016666666666666666
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.985,
+     11.34375,
+     16.31,
+     26.2
+    ],
+    "fit": [
+     0.32805625,
+     -14.565375
+    ],
+    "linAvg": 11.460832936507936,
+    "linRange": "11.265 to 12.496",
+    "linAllowed": "10.31 to 12.61",
+    "reproCov": 0.005924850714609383,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     299.19375,
+     11.538278402777777,
+     213.1105
+    ],
+    "esdMgy": [
+     2.602985625,
+     0.10038302210416665,
+     1.8540613499999998
+    ],
+    "axisOffset": 0.1767766952966369,
+    "luxAvg": 178
+   }
+  },
+  {
+   "case": "rad-03",
+   "make": "Fuji",
+   "model": "FDRGo",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.53,
+     3.31,
+     4.12,
+     4.92
+    ],
+    "mR": [
+     244.1,
+     233.425,
+     183.8,
+     135.3
+    ]
+   },
+   "kv80": [
+    78.2,
+    78,
+    78.2,
+    78
+   ],
+   "mR80": [
+    233.2,
+    233.4,
+    233.6,
+    233.5
+   ],
+   "ms100": [
+    104.9,
+    104.9,
+    104.9,
+    104.9
+   ],
+   "ticks": [
+    0,
+    -1,
+    0,
+    -1
+   ],
+   "kvSingle": {
+    "60": 58.5,
+    "100": 98.1,
+    "120": 122.9
+   },
+   "msSingle": {
+    "ms60": 266.2,
+    "ms100kv": 67.8,
+    "ms120": 22.3
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     233.425
+    ],
+    [
+     25,
+     287.9
+    ],
+    [
+     40,
+     460.2
+    ],
+    [
+     50,
+     574.6
+    ],
+    [
+     63,
+     723.7
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     288.7
+    ],
+    [
+     20,
+     232
+    ],
+    [
+     10,
+     117
+    ],
+    [
+     5,
+     59.41
+    ],
+    [
+     2.5,
+     30.55
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    7.75,
+    8,
+    7.5
+   ],
+   "lux": [
+    198,
+    188,
+    205,
+    217
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.025,
+     -0.02375000000000007,
+     -0.01900000000000006,
+     0.024166666666666715
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     6.1025,
+     11.67125,
+     18.380000000000003,
+     27.060000000000002
+    ],
+    "fit": [
+     0.34790625,
+     -15.508124999999996
+    ],
+    "linAvg": 11.66215515873016,
+    "linRange": "11.487 to 12.22",
+    "linAllowed": "10.5 to 12.83",
+    "reproCov": 0.0006336167701724015,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     316.06875,
+     12.202990625000002,
+     225.02250000000004
+    ],
+    "esdMgy": [
+     2.749798125,
+     0.10616601843750001,
+     1.9576957500000003
+    ],
+    "axisOffset": 0.25,
+    "luxAvg": 202
+   }
+  },
+  {
+   "case": "rad-04",
+   "make": "Fuji",
+   "model": "FDRGo Plus",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.6,
+     3.41,
+     4.25,
+     5.03
+    ],
+    "mR": [
+     239.7,
+     231.625,
+     186.6,
+     136.6
+    ]
+   },
+   "kv80": [
+    75.6,
+    75.4,
+    75.5,
+    75.6
+   ],
+   "mR80": [
+    231.7,
+    231.5,
+    231.6,
+    231.7
+   ],
+   "ms100": [
+    110.1,
+    110.1,
+    110.2,
+    110.1
+   ],
+   "ticks": [
+    -1,
+    -1,
+    -1,
+    0
+   ],
+   "kvSingle": {
+    "60": 59.5,
+    "100": 95.5,
+    "120": 117
+   },
+   "msSingle": {
+    "ms60": 262.9,
+    "ms100kv": 71.4,
+    "ms120": 21.7
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     231.625
+    ],
+    [
+     25,
+     289.3
+    ],
+    [
+     40,
+     462.1
+    ],
+    [
+     50,
+     577.5
+    ],
+    [
+     63,
+     727.6
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     290.18
+    ],
+    [
+     20,
+     232.19
+    ],
+    [
+     10,
+     117
+    ],
+    [
+     5,
+     59.44
+    ],
+    [
+     2.5,
+     31.33
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8.5,
+    8,
+    7.75
+   ],
+   "lux": [
+    190,
+    212,
+    195,
+    195
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Fail",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.008333333333333333,
+     -0.05593749999999993,
+     -0.045,
+     -0.025
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.9925,
+     11.58125,
+     18.66,
+     27.32
+    ],
+    "fit": [
+     0.35530625,
+     -16.089124999999996
+    ],
+    "linAvg": 11.714165634920636,
+    "linRange": "11.549 to 12.532",
+    "linAllowed": "10.54 to 12.89",
+    "reproCov": 0.00035797353376742705,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     317.76875000000007,
+     12.32581729166667,
+     225.79050000000007
+    ],
+    "esdMgy": [
+     2.7645881250000004,
+     0.10723461043750002,
+     1.9643773500000004
+    ],
+    "axisOffset": 0.2795084971874737,
+    "luxAvg": 198
+   }
+  },
+  {
+   "case": "rad-05",
+   "make": "Fuji",
+   "model": "FDRGo Plus",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.68,
+     3.54,
+     4.39,
+     5.11
+    ],
+    "mR": [
+     239.8,
+     236.39999999999998,
+     187.3,
+     125.8
+    ]
+   },
+   "kv80": [
+    80.1,
+    80.1,
+    80.1,
+    80.1
+   ],
+   "mR80": [
+    236.6,
+    236.7,
+    235.8,
+    236.5
+   ],
+   "ms100": [
+    96.2,
+    96.3,
+    96.4,
+    96.4
+   ],
+   "ticks": [
+    -2,
+    -2,
+    -1,
+    0
+   ],
+   "kvSingle": {
+    "60": 59.3,
+    "100": 101.3,
+    "120": 120.4
+   },
+   "msSingle": {
+    "ms60": 250.7,
+    "ms100kv": 70.2,
+    "ms120": 19.4
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     236.39999999999998
+    ],
+    [
+     25,
+     289
+    ],
+    [
+     40,
+     461
+    ],
+    [
+     50,
+     575.1
+    ],
+    [
+     63,
+     724
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     288.9
+    ],
+    [
+     20,
+     233.1
+    ],
+    [
+     10,
+     117.9
+    ],
+    [
+     5,
+     60.32
+    ],
+    [
+     2.5,
+     31.07
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8,
+    8,
+    7.5
+   ],
+   "lux": [
+    165,
+    168,
+    154,
+    168
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.011666666666666714,
+     0.001249999999999929,
+     0.012999999999999972,
+     0.003333333333333381
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.995,
+     11.819999999999999,
+     18.73,
+     25.16
+    ],
+    "fit": [
+     0.32202499999999995,
+     -13.555999999999997
+    ],
+    "linAvg": 11.73920634920635,
+    "linRange": "11.492 to 12.428",
+    "linAllowed": "10.57 to 12.91",
+    "reproCov": 0.001495572718245625,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     308.525,
+     11.729905833333333,
+     221.058
+    ],
+    "esdMgy": [
+     2.6841674999999996,
+     0.10205018075,
+     1.9232045999999998
+    ],
+    "axisOffset": 0.45069390943299864,
+    "luxAvg": 163.75
+   }
+  },
+  {
+   "case": "rad-06",
+   "make": "Fuji",
+   "model": "FDR Go Plus",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.55,
+     3.38,
+     4.23,
+     5.1
+    ],
+    "mR": [
+     223.7,
+     219.14999999999998,
+     175.6,
+     133.2
+    ]
+   },
+   "kv80": [
+    80.1,
+    79.6,
+    79.4,
+    80.2
+   ],
+   "mR80": [
+    219.1,
+    219.1,
+    219.1,
+    219.3
+   ],
+   "ms100": [
+    105.5,
+    105.2,
+    105.3,
+    106.3
+   ],
+   "ticks": [
+    0,
+    -3,
+    -2,
+    0
+   ],
+   "kvSingle": {
+    "60": 57.3,
+    "100": 100.1,
+    "120": 123.1
+   },
+   "msSingle": {
+    "ms60": 265.5,
+    "ms100kv": 66.6,
+    "ms120": 20.9
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     219.14999999999998
+    ],
+    [
+     25,
+     270.4
+    ],
+    [
+     40,
+     431.2
+    ],
+    [
+     50,
+     538.6
+    ],
+    [
+     63,
+     678
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     270.3
+    ],
+    [
+     20,
+     216.9
+    ],
+    [
+     10,
+     109.6
+    ],
+    [
+     5,
+     56.12
+    ],
+    [
+     2.5,
+     30.23
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    7.5,
+    8,
+    7.25
+   ],
+   "lux": [
+    153,
+    174,
+    186,
+    186
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.04500000000000005,
+     -0.0021874999999999646,
+     0.0009999999999999432,
+     0.025833333333333285
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.592499999999999,
+     10.9575,
+     17.56,
+     26.639999999999997
+    ],
+    "fit": [
+     0.3487249999999999,
+     -16.197749999999992
+    ],
+    "linAvg": 11.002040476190476,
+    "linRange": "10.762 to 12.092",
+    "linAllowed": "9.9 to 12.1",
+    "reproCov": 0.0003951747222379706,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     303.75,
+     11.876116388888889,
+     215.10199999999998
+    ],
+    "esdMgy": [
+     2.642625,
+     0.10332221258333332,
+     1.8713873999999997
+    ],
+    "axisOffset": 0.45069390943299864,
+    "luxAvg": 174.75
+   }
+  },
+  {
+   "case": "rad-07",
+   "make": "Fuji",
+   "model": "FDRGo Plus",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.65,
+     3.48,
+     4.33,
+     5.18
+    ],
+    "mR": [
+     252.8,
+     245.25,
+     193.8,
+     145
+    ]
+   },
+   "kv80": [
+    81.9,
+    81.8,
+    82.1,
+    82.2
+   ],
+   "mR80": [
+    245.3,
+    245.4,
+    245.1,
+    245.2
+   ],
+   "ms100": [
+    104.2,
+    104.2,
+    104.1,
+    104.2
+   ],
+   "ticks": [
+    0,
+    -1,
+    0,
+    -2
+   ],
+   "kvSingle": {
+    "60": 59.5,
+    "100": 103.7,
+    "120": 125.9
+   },
+   "msSingle": {
+    "ms60": 262.9,
+    "ms100kv": 65.7,
+    "ms120": 20.1
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     245.25
+    ],
+    [
+     25,
+     301.3
+    ],
+    [
+     40,
+     480.9
+    ],
+    [
+     50,
+     600.3
+    ],
+    [
+     63,
+     755.7
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     301
+    ],
+    [
+     20,
+     242.2
+    ],
+    [
+     10,
+     122.6
+    ],
+    [
+     5,
+     62.46
+    ],
+    [
+     2.5,
+     33.44
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8,
+    8,
+    7.5
+   ],
+   "lux": [
+    219,
+    223,
+    217,
+    211
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.008333333333333333,
+     0.025,
+     0.037000000000000026,
+     0.04916666666666671
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     6.32,
+     12.2625,
+     19.380000000000003,
+     29
+    ],
+    "fit": [
+     0.3757875,
+     -17.08025
+    ],
+    "linAvg": 12.26162380952381,
+    "linRange": "11.995 to 13.376",
+    "linAllowed": "11.04 to 13.49",
+    "reproCov": 0.0004558752247706253,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     334.8125,
+     13.001653194444444,
+     237.78699999999998
+    ],
+    "esdMgy": [
+     2.91286875,
+     0.11311438279166665,
+     2.0687469
+    ],
+    "axisOffset": 0.375,
+    "luxAvg": 217.5
+   }
+  },
+  {
+   "case": "rad-08",
+   "make": "Fuji",
+   "model": "FDRGo Plus",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.63,
+     3.43,
+     4.3,
+     5.02
+    ],
+    "mR": [
+     254.1,
+     240.27499999999998,
+     192.8,
+     138.2
+    ]
+   },
+   "kv80": [
+    78.8,
+    78.3,
+    78.8,
+    78.9
+   ],
+   "mR80": [
+    240.6,
+    240.1,
+    240.1,
+    240.3
+   ],
+   "ms100": [
+    99.8,
+    100.5,
+    99.7,
+    99.6
+   ],
+   "ticks": [
+    -1,
+    0,
+    -1,
+    -1
+   ],
+   "kvSingle": {
+    "60": 59.3,
+    "100": 99.4,
+    "120": 119.9
+   },
+   "msSingle": {
+    "ms60": 251.9,
+    "ms100kv": 63.7,
+    "ms120": 19.2
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     240.27499999999998
+    ],
+    [
+     25,
+     301.6
+    ],
+    [
+     40,
+     481.9
+    ],
+    [
+     50,
+     601.9
+    ],
+    [
+     63,
+     757.8
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     301.3
+    ],
+    [
+     20,
+     232
+    ],
+    [
+     10,
+     121.6
+    ],
+    [
+     5,
+     61.62
+    ],
+    [
+     2.5,
+     31.24
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8,
+    8,
+    7.5
+   ],
+   "lux": [
+    220,
+    225,
+    217,
+    218
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.011666666666666714,
+     -0.016250000000000143,
+     -0.005999999999999943,
+     -0.000833333333333286
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     6.3525,
+     12.013749999999998,
+     19.28,
+     27.639999999999997
+    ],
+    "fit": [
+     0.35564375,
+     -15.686374999999998
+    ],
+    "linAvg": 12.082382142857139,
+    "linRange": "11.6 to 12.496",
+    "linAllowed": "10.87 to 13.29",
+    "reproCov": 0.0008516650475364138,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     326.43125,
+     12.56512104166667,
+     232.69350000000003
+    ],
+    "esdMgy": [
+     2.8399518749999997,
+     0.10931655306250002,
+     2.02443345
+    ],
+    "axisOffset": 0.2795084971874737,
+    "luxAvg": 220
+   }
+  },
+  {
+   "case": "rad-09",
+   "make": "Globus Medical",
+   "model": "Excelcius 3D",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": 81,
+    "sid": 72,
+    "rows": [
+     [
+      20.78,
+      13.44,
+      21.44,
+      13.91,
+      21.15,
+      13.72
+     ],
+     [
+      20.52,
+      13.32,
+      21.51,
+      13.95,
+      21.21,
+      13.76
+     ],
+     [
+      20.62,
+      13.39,
+      21.56,
+      13.98,
+      21.18,
+      13.75
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 75,
+    "sid": 40,
+    "rows": [
+     [
+      24.38,
+      5.97,
+      26.4,
+      6.33,
+      25.02,
+      6.1
+     ],
+     [
+      24.79,
+      6.02,
+      26.8,
+      6.38,
+      25.13,
+      6.12
+     ],
+     [
+      24.29,
+      5.9,
+      26.51,
+      6.34,
+      24.94,
+      6.07
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.6,
+     3.49,
+     4.48,
+     5.27
+    ],
+    "mR": [
+     204.1,
+     198.35,
+     163.2,
+     93.3
+    ]
+   },
+   "kv80": [
+    81.4,
+    80.9,
+    80.9,
+    80.9
+   ],
+   "mR80": [
+    204.3,
+    196.3,
+    196.2,
+    196.6
+   ],
+   "ms100": [
+    65.3,
+    65.4,
+    65.3,
+    65.2
+   ],
+   "ticks": [
+    -1,
+    -1,
+    -2,
+    -2
+   ],
+   "kvSingle": {
+    "60": 60.2,
+    "100": 103.1,
+    "120": 124.3
+   },
+   "msSingle": {
+    "ms60": 131.4,
+    "ms100kv": 106.2,
+    "ms120": 32
+   },
+   "linKvp": 81,
+   "linLarge": [
+    [
+     20,
+     198.35
+    ],
+    [
+     25,
+     247.1
+    ],
+    [
+     40,
+     395.6
+    ],
+    [
+     50,
+     491.9
+    ],
+    [
+     63,
+     623.3
+    ]
+   ],
+   "linSmall": [
+    [
+     10,
+     99.44
+    ],
+    [
+     5,
+     48.97
+    ],
+    [
+     2.5,
+     24.31
+    ],
+    [
+     1,
+     9.562
+    ],
+    [
+     null,
+     null
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    7.5,
+    8,
+    7.5
+   ],
+   "lux": [
+    185,
+    181,
+    181,
+    190
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     0.003333333333333381,
+     0.01281250000000007,
+     0.030999999999999944,
+     0.03583333333333331
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.1025,
+     9.9175,
+     16.32,
+     18.66
+    ],
+    "fit": [
+     0.23537499999999997,
+     -8.683749999999996
+    ],
+    "linAvg": 9.827461199294532,
+    "linRange": "9.562 to 9.944",
+    "linAllowed": "8.84 to 10.81",
+    "reproCov": 0.017334944539404307,
+    "tableAecMean": 25.362222222222226,
+    "tableAecCov": [
+     0.008887012656656394,
+     0.006350044277929398,
+     0.0031118182036350478
+    ],
+    "wallAecMean": 21.107777777777777,
+    "wallAecCov": [
+     0.005188106719705782,
+     0.002288765007011798,
+     0.0011565107378580127
+    ],
+    "eseMr": [
+     250,
+     9.240379166666669,
+     181.17000000000002
+    ],
+    "esdMgy": [
+     2.175,
+     0.08039129875,
+     1.576179
+    ],
+    "axisOffset": 0.5303300858899106,
+    "luxAvg": 184.25
+   }
+  },
+  {
+   "case": "rad-10",
+   "make": "Kavu",
+   "model": "Nomad Pro",
+   "flags": {
+    "wallAec": "No",
+    "tableAec": "No",
+    "smallFocalSpot": "No",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": null,
+    "sid": null,
+    "rows": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     0.25,
+     1,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     1.6,
+     1.56,
+     null,
+     null
+    ],
+    "mR": [
+     44.17,
+     200.225,
+     null,
+     null
+    ]
+   },
+   "kv80": [
+    58.9,
+    59.1,
+    59,
+    59.1
+   ],
+   "mR80": [
+    200,
+    200.4,
+    200.1,
+    200.4
+   ],
+   "ms100": [
+    402.1,
+    402.1,
+    403.1,
+    402.8
+   ],
+   "ticks": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "kvSingle": {
+    "60": 59.3,
+    "100": null,
+    "120": null
+   },
+   "msSingle": {
+    "ms60": 101.3,
+    "ms100kv": null,
+    "ms120": null
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     0.25,
+     44.17
+    ],
+    [
+     0.5,
+     101.5
+    ],
+    [
+     0.75,
+     152.6
+    ],
+    [
+     1,
+     200.225
+    ],
+    [
+     63,
+     null
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     null
+    ],
+    [
+     20,
+     null
+    ],
+    [
+     10,
+     null
+    ],
+    [
+     5,
+     null
+    ],
+    [
+     2.5,
+     null
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "lux": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "N/A",
+     "kVp vs. mR/mAs": "N/A",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "N/A",
+     "Wall AEC Reproducibility": "N/A",
+     "Table AEC Balance": "N/A",
+     "Table AEC Reproducibility": "N/A",
+     "Light Field vs. Numerical Indicator Accuracy": "N/A",
+     "Light Field vs. X-Ray Field Alignment": "N/A",
+     "Light Field Indicator Brightness": "N/A",
+     "Entrance Skin Exposure": "N/A"
+    },
+    "kvErr": [
+     -0.011666666666666714,
+     -0.016250000000000025,
+     null,
+     null
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     null,
+     null,
+     "#VALUE!",
+     "#VALUE!"
+    ],
+    "fit": [
+     "#VALUE!",
+     null
+    ],
+    "linAvg": 195.84291666666667,
+    "linRange": "176.68 to 203.467",
+    "linAllowed": "176.26 to 215.43",
+    "reproCov": 0.0008916754187218131,
+    "tableAecMean": null,
+    "tableAecCov": [
+     null,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     null,
+     null,
+     null
+    ],
+    "eseMr": [
+     "#VALUE!",
+     "#VALUE!",
+     "#VALUE!"
+    ],
+    "esdMgy": [
+     "#VALUE!",
+     "#VALUE!",
+     "#VALUE!"
+    ],
+    "axisOffset": null,
+    "luxAvg": null
+   }
+  },
+  {
+   "case": "rad-11",
+   "make": "Shimadzu",
+   "model": "RADspeed",
+   "flags": {
+    "wallAec": "Yes",
+    "tableAec": "Yes",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "Yes"
+   },
+   "wallAec": {
+    "kvp": 77,
+    "sid": 72,
+    "rows": [
+     [
+      218.3,
+      131.6,
+      221,
+      132.8,
+      220.3,
+      130.8
+     ],
+     [
+      217,
+      130,
+      220.5,
+      132,
+      219,
+      130.8
+     ],
+     [
+      217.1,
+      130.4,
+      219.2,
+      133.2,
+      220.9,
+      134
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 76,
+    "sid": 40,
+    "rows": [
+     [
+      346.7,
+      78.4,
+      336.6,
+      74.8,
+      315.7,
+      70
+     ],
+     [
+      348.3,
+      78,
+      335.3,
+      76,
+      315,
+      70.4
+     ],
+     [
+      347.6,
+      77.2,
+      337,
+      75.6,
+      317,
+      71.2
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     200,
+     100,
+     50,
+     25
+    ],
+    "hvl": [
+     2.66,
+     3.51,
+     4.39,
+     5.17
+    ],
+    "mR": [
+     226.5,
+     214.025,
+     170.9,
+     118.9
+    ]
+   },
+   "kv80": [
+    79.5,
+    79.4,
+    79.6,
+    79.5
+   ],
+   "mR80": [
+    214.4,
+    215.3,
+    212.8,
+    213.6
+   ],
+   "ms100": [
+    100.1,
+    100,
+    100.1,
+    100.1
+   ],
+   "ticks": [
+    -1,
+    -1,
+    -2,
+    -1
+   ],
+   "kvSingle": {
+    "60": 59.9,
+    "100": 100.5,
+    "120": 121
+   },
+   "msSingle": {
+    "ms60": 199.9,
+    "ms100kv": 50.1,
+    "ms120": 24.9
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     214.025
+    ],
+    [
+     25,
+     274.2
+    ],
+    [
+     40,
+     436.2
+    ],
+    [
+     50,
+     546.5
+    ],
+    [
+     63,
+     710.6
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     279.7
+    ],
+    [
+     20,
+     223.7
+    ],
+    [
+     10,
+     113.4
+    ],
+    [
+     5,
+     55.69
+    ],
+    [
+     2.5,
+     27.47
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    7.5,
+    8,
+    8.25
+   ],
+   "lux": [
+    270,
+    278,
+    266,
+    269
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "Pass",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "Pass",
+     "Wall AEC Reproducibility": "Pass",
+     "Table AEC Balance": "Pass",
+     "Table AEC Reproducibility": "Pass",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.0016666666666666904,
+     -0.00625,
+     0.005,
+     0.008333333333333333
+    ],
+    "kvCov80": null,
+    "msErr": [
+     -0.0040000000000000565,
+     0.0020000000000000282,
+     0.0007499999999998863,
+     -0.0004999999999999716
+    ],
+    "msCov": null,
+    "mRperMas": [
+     5.6625,
+     10.70125,
+     17.09,
+     23.78
+    ],
+    "fit": [
+     0.30370625000000007,
+     -13.025125000000006
+    ],
+    "linAvg": 11.062261507936508,
+    "linRange": "10.701 to 11.34",
+    "linAllowed": "9.96 to 12.17",
+    "reproCov": 0.004337681258644357,
+    "tableAecMean": 333.24444444444447,
+    "tableAecCov": [
+     0.0018844123061949743,
+     0.0021579483652569313,
+     0.002623151396993999
+    ],
+    "wallAecMean": 219.2555555555556,
+    "wallAecCov": [
+     0.002716131996730464,
+     0.0034447727188560975,
+     0.003603567783511168
+    ],
+    "eseMr": [
+     286.16875,
+     10.931821736111111,
+     204.63849999999996
+    ],
+    "esdMgy": [
+     2.4896681249999997,
+     0.09510684910416665,
+     1.7803549499999995
+    ],
+    "axisOffset": 0.45069390943299864,
+    "luxAvg": 270.75
+   }
+  },
+  {
+   "case": "rad-12",
+   "make": "Siemens",
+   "model": "Luminos Agile",
+   "flags": {
+    "wallAec": "Yes",
+    "tableAec": "Yes",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "Yes"
+   },
+   "wallAec": {
+    "kvp": 81,
+    "sid": 72,
+    "rows": [
+     [
+      13.4,
+      3.1,
+      14.1,
+      3.3,
+      14.2,
+      3.3
+     ],
+     [
+      13.3,
+      3.1,
+      13.9,
+      3.2,
+      14.2,
+      3.3
+     ],
+     [
+      13.4,
+      3.1,
+      14.2,
+      3.3,
+      14.3,
+      3.3
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 75,
+    "sid": 40,
+    "rows": [
+     [
+      13.4,
+      3.1,
+      14.1,
+      3.3,
+      14.2,
+      3.3
+     ],
+     [
+      13.3,
+      3.1,
+      13.9,
+      3.2,
+      14.2,
+      3.3
+     ],
+     [
+      13.4,
+      3.1,
+      14.2,
+      3.3,
+      14.3,
+      3.3
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     81,
+     100,
+     121
+    ],
+    "msSet": [
+     200,
+     100,
+     50,
+     25
+    ],
+    "hvl": [
+     2.28,
+     3.14,
+     3.92,
+     4.64
+    ],
+    "mR": [
+     290.5,
+     288.1,
+     200.6,
+     112.2
+    ]
+   },
+   "kv80": [
+    80.5,
+    80.4,
+    80.6,
+    80.4
+   ],
+   "mR80": [
+    287.1,
+    288.2,
+    289.1,
+    288
+   ],
+   "ms100": [
+    103.3,
+    103.4,
+    103.1,
+    103.2
+   ],
+   "ticks": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "kvSingle": {
+    "60": 59.8,
+    "100": 99.8,
+    "120": 121.3
+   },
+   "msSingle": {
+    "ms60": 198.8,
+    "ms100kv": 49.8,
+    "ms120": 24.4
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     288.1
+    ],
+    [
+     25,
+     361.2
+    ],
+    [
+     40,
+     592.5
+    ],
+    [
+     50,
+     730.7
+    ],
+    [
+     63,
+     951.5
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     357.2
+    ],
+    [
+     20,
+     287.8
+    ],
+    [
+     10,
+     130.1
+    ],
+    [
+     5,
+     65.33
+    ],
+    [
+     2.5,
+     33.4
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "lux": [
+    291,
+    286,
+    302,
+    280
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "Pass",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "Pass",
+     "Wall AEC Reproducibility": "Pass",
+     "Table AEC Balance": "Pass",
+     "Table AEC Reproducibility": "Pass",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.003333333333333381,
+     -0.0064814814814815516,
+     -0.0020000000000000282,
+     0.002479338842975183
+    ],
+    "kvCov80": null,
+    "msErr": [
+     -0.024000000000000056,
+     -0.0040000000000000565,
+     0.032499999999999855,
+     -0.005999999999999943
+    ],
+    "msCov": null,
+    "mRperMas": [
+     7.2625,
+     14.405000000000001,
+     20.06,
+     22.44
+    ],
+    "fit": [
+     0.2531289808917198,
+     -6.8662977707006405
+    ],
+    "linAvg": 14.14966746031746,
+    "linRange": "13.01 to 15.103",
+    "linAllowed": "12.73 to 15.56",
+    "reproCov": 0.0024666210349795015,
+    "tableAecMean": 13.888888888888891,
+    "tableAecCov": [
+     0.0035267171131498506,
+     0.008866486698516416,
+     0.0033119755559089348
+    ],
+    "wallAecMean": 13.888888888888891,
+    "wallAecCov": [
+     0.0035267171131498506,
+     0.008866486698516416,
+     0.0033119755559089348
+    ],
+    "eseMr": [
+     318.30621019108287,
+     11.28348106864827,
+     234.39464968152868
+    ],
+    "esdMgy": [
+     2.7692640286624206,
+     0.09816628529723993,
+     2.039233452229299
+    ],
+    "axisOffset": 0.125,
+    "luxAvg": 289.75
+   }
+  },
+  {
+   "case": "rad-13",
+   "make": "Siemens",
+   "model": "Ysio Max",
+   "flags": {
+    "wallAec": "Yes",
+    "tableAec": "Yes",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "Yes"
+   },
+   "wallAec": {
+    "kvp": 81,
+    "sid": 72,
+    "rows": [
+     [
+      20.78,
+      13.44,
+      21.44,
+      13.91,
+      21.15,
+      13.72
+     ],
+     [
+      20.52,
+      13.32,
+      21.51,
+      13.95,
+      21.21,
+      13.76
+     ],
+     [
+      20.62,
+      13.39,
+      21.56,
+      13.98,
+      21.18,
+      13.75
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 75,
+    "sid": 40,
+    "rows": [
+     [
+      24.38,
+      5.97,
+      26.4,
+      6.33,
+      25.02,
+      6.1
+     ],
+     [
+      24.79,
+      6.02,
+      26.8,
+      6.38,
+      25.13,
+      6.12
+     ],
+     [
+      24.29,
+      5.9,
+      26.51,
+      6.34,
+      24.94,
+      6.07
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     80,
+     100,
+     120
+    ],
+    "msSet": [
+     200,
+     100,
+     50,
+     25
+    ],
+    "hvl": [
+     2.8,
+     3.77,
+     4.59,
+     5.36
+    ],
+    "mR": [
+     233.6,
+     235.8,
+     182,
+     129
+    ]
+   },
+   "kv80": [
+    80.2,
+    80.1,
+    80.1,
+    80.2
+   ],
+   "mR80": [
+    235.9,
+    235.7,
+    235.9,
+    235.7
+   ],
+   "ms100": [
+    99.1,
+    99,
+    99,
+    99
+   ],
+   "ticks": [
+    -1,
+    -1,
+    -2,
+    -1
+   ],
+   "kvSingle": {
+    "60": 59.2,
+    "100": 99.6,
+    "120": 120.1
+   },
+   "msSingle": {
+    "ms60": 198.8,
+    "ms100kv": 49.1,
+    "ms120": 24
+   },
+   "linKvp": 80,
+   "linLarge": [
+    [
+     20,
+     235.8
+    ],
+    [
+     25,
+     299.9
+    ],
+    [
+     40,
+     481.1
+    ],
+    [
+     50,
+     601.7
+    ],
+    [
+     63,
+     757.8
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     297
+    ],
+    [
+     20,
+     237.3
+    ],
+    [
+     10,
+     117.8
+    ],
+    [
+     5,
+     58.4
+    ],
+    [
+     2.5,
+     28.48
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    8,
+    8.25,
+    8,
+    7.75
+   ],
+   "lux": [
+    375,
+    401,
+    390,
+    396
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "Pass",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "Pass",
+     "Wall AEC Reproducibility": "Pass",
+     "Table AEC Balance": "Pass",
+     "Table AEC Reproducibility": "Pass",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     -0.013333333333333286,
+     0.001875000000000071,
+     -0.0040000000000000565,
+     0.000833333333333286
+    ],
+    "kvCov80": 0.0006238303181535154,
+    "msErr": [
+     -0.04,
+     -0.01799999999999997,
+     -0.009749999999999943,
+     -0.005999999999999943
+    ],
+    "msCov": 0.000437276144299111,
+    "mRperMas": [
+     5.84,
+     11.790000000000001,
+     18.2,
+     25.8
+    ],
+    "fit": [
+     0.33144999999999997,
+     -14.422999999999998
+    ],
+    "linAvg": 11.847307142857142,
+    "linRange": "11.392 to 12.034",
+    "linAllowed": "10.66 to 13.03",
+    "reproCov": 0.0004240882103477885,
+    "tableAecMean": 25.362222222222226,
+    "tableAecCov": [
+     0.008887012656656394,
+     0.006350044277929398,
+     0.0031118182036350478
+    ],
+    "wallAecMean": 21.107777777777777,
+    "wallAecCov": [
+     0.005188106719705782,
+     0.002288765007011798,
+     0.0011565107378580127
+    ],
+    "eseMr": [
+     308.15,
+     11.817193888888887,
+     220.00399999999996
+    ],
+    "esdMgy": [
+     2.6809049999999996,
+     0.10280958683333331,
+     1.9140347999999996
+    ],
+    "axisOffset": 0.45069390943299864,
+    "luxAvg": 390.5
+   }
+  },
+  {
+   "case": "rad-14",
+   "make": "Siemens",
+   "model": "Luminos Q.namix T",
+   "flags": {
+    "wallAec": "Yes",
+    "tableAec": "Yes",
+    "smallFocalSpot": "Yes",
+    "masControl": "Yes",
+    "timerControl": "No"
+   },
+   "wallAec": {
+    "kvp": 81,
+    "sid": 40,
+    "rows": [
+     [
+      18.1,
+      2.46,
+      16.8,
+      2.28,
+      18,
+      2.44
+     ],
+     [
+      18,
+      2.46,
+      16.6,
+      2.27,
+      17.9,
+      2.44
+     ],
+     [
+      18.2,
+      2.49,
+      16.7,
+      2.27,
+      18,
+      2.44
+     ]
+    ]
+   },
+   "tableAec": {
+    "kvp": 81,
+    "sid": 40,
+    "rows": [
+     [
+      16.2,
+      2.01,
+      17.3,
+      2.1,
+      16.7,
+      2.08
+     ],
+     [
+      16.2,
+      2.01,
+      17.3,
+      2.1,
+      16.7,
+      2.07
+     ],
+     [
+      16,
+      2.01,
+      17.3,
+      2.1,
+      16.7,
+      2.07
+     ]
+    ]
+   },
+   "stations": {
+    "mas": [
+     40,
+     20,
+     10,
+     5
+    ],
+    "kvSet": [
+     60,
+     81,
+     100,
+     121
+    ],
+    "msSet": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "hvl": [
+     2.32,
+     3.08,
+     3.83,
+     4.55
+    ],
+    "mR": [
+     183.8,
+     170.79999999999998,
+     128.2,
+     91.22
+    ]
+   },
+   "kv80": [
+    80.8,
+    80.8,
+    80.9,
+    80.9
+   ],
+   "mR80": [
+    170.8,
+    170.6,
+    171.2,
+    170.6
+   ],
+   "ms100": [
+    51,
+    51,
+    51,
+    51
+   ],
+   "ticks": [
+    -2,
+    -2,
+    1,
+    1
+   ],
+   "kvSingle": {
+    "60": 60.1,
+    "100": 100.4,
+    "120": 121.2
+   },
+   "msSingle": {
+    "ms60": 50.1,
+    "ms100kv": 16.1,
+    "ms120": 9.7
+   },
+   "linKvp": 81,
+   "linLarge": [
+    [
+     20,
+     170.79999999999998
+    ],
+    [
+     25,
+     213.2
+    ],
+    [
+     40,
+     340.8
+    ],
+    [
+     50,
+     425.8
+    ],
+    [
+     63,
+     536.2
+    ]
+   ],
+   "linSmall": [
+    [
+     25,
+     210.5
+    ],
+    [
+     20,
+     168.5
+    ],
+    [
+     10,
+     84.53
+    ],
+    [
+     5,
+     42.75
+    ],
+    [
+     2.5,
+     21.73
+    ]
+   ],
+   "collUnits": "in",
+   "coll": [
+    10,
+    10.5,
+    10,
+    9.75
+   ],
+   "lux": [
+    382,
+    388,
+    377,
+    384
+   ],
+   "ese": {
+    "lspine": [
+     90,
+     20,
+     40
+    ],
+    "chest": [
+     109,
+     2.5,
+     72
+    ],
+    "abdomen": [
+     85,
+     16,
+     40
+    ]
+   },
+   "excel": {
+    "summary": {
+     "kVp Reproducibility": "Pass",
+     "kVp Accuracy": "Pass",
+     "Timer Reproducibility": "Pass",
+     "Timer Accuracy": "Pass",
+     "kVp vs. mR/mAs": "Pass",
+     "Half Value Later (HVL)": "Pass",
+     "Exposure Linearity (mR/mAs) at fixed kVp": "Pass",
+     "Exposure Variablility": "Pass",
+     "Exposure Reproducibility": "Pass",
+     "Wall AEC Balance": "Pass",
+     "Wall AEC Reproducibility": "Pass",
+     "Table AEC Balance": "Pass",
+     "Table AEC Reproducibility": "Pass",
+     "Light Field vs. Numerical Indicator Accuracy": "Pass",
+     "Light Field vs. X-Ray Field Alignment": "Pass",
+     "Light Field Indicator Brightness": "Pass",
+     "Entrance Skin Exposure": "Pass"
+    },
+    "kvErr": [
+     0.0016666666666666904,
+     -0.001851851851851922,
+     0.0040000000000000565,
+     0.0016528925619834947
+    ],
+    "kvCov80": null,
+    "msErr": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "msCov": null,
+    "mRperMas": [
+     4.595000000000001,
+     8.54,
+     12.819999999999999,
+     18.244
+    ],
+    "fit": [
+     "#VALUE!",
+     null
+    ],
+    "linAvg": 8.515511111111113,
+    "linRange": "8.42 to 8.692",
+    "linAllowed": "7.66 to 9.37",
+    "reproCov": 0.0014341274840650791,
+    "tableAecMean": null,
+    "tableAecCov": [
+     0.0058438576957565705,
+     null,
+     null
+    ],
+    "wallAecMean": null,
+    "wallAecCov": [
+     0.004511030833854825,
+     null,
+     null
+    ],
+    "eseMr": [
+     218.75612444879962,
+     8.271020207959062,
+     157.09389514943655
+    ],
+    "esdMgy": [
+     1.9031782827045567,
+     0.07195787580924383,
+     1.366716887800098
+    ],
+    "axisOffset": 0.1767766952966369,
+    "luxAvg": 382.75
+   }
+  }
+ ]
+}
