@@ -21,10 +21,18 @@ public static class PhantomAnalysisStore
 {
     public const string FileName = "phantom-analysis.json";
 
+    /// <summary>Shown when a series' stored folder is not its own folder under Assets/Images, so its analysis is not kept.</summary>
+    public const string NotASeriesFolderMessage =
+        "The analysis was not kept with this series: its stored folder is not the series' own folder in the Olympus data folder. The results shown here are not saved.";
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    /// <summary>The stored analysis of <paramref name="series"/>, or null (none, or unreadable: logged).</summary>
-    public static StoredPhantomAnalysis? Load(ImageSeries series) => Load(Path.Combine(ImageSeriesManager.FullFolder(series), FileName));
+    /// <summary>
+    /// The stored analysis of <paramref name="series"/>, or null (none, unreadable: logged, or the stored folder is not the
+    /// series' own folder, <see cref="ImageSeriesManager.SeriesFolder"/>).
+    /// </summary>
+    public static StoredPhantomAnalysis? Load(ImageSeries series) =>
+        ImageSeriesManager.SeriesFolder(series) is { } folder ? Load(Path.Combine(folder, FileName)) : null;
 
     public static StoredPhantomAnalysis? Load(string path)
     {
@@ -39,9 +47,20 @@ public static class PhantomAnalysisStore
         }
     }
 
-    /// <summary>Writes <paramref name="analysis"/> beside <paramref name="series"/>' images; false when it could not be written (logged).</summary>
-    public static bool Save(ImageSeries series, StoredPhantomAnalysis analysis) =>
-        Save(Path.Combine(ImageSeriesManager.FullFolder(series), FileName), analysis);
+    /// <summary>True when <paramref name="series"/>' stored folder is its own folder, so <see cref="Save(ImageSeries, StoredPhantomAnalysis)"/> may write there.</summary>
+    public static bool CanKeepWith(ImageSeries series) => ImageSeriesManager.SeriesFolder(series) is not null;
+
+    /// <summary>
+    /// Writes <paramref name="analysis"/> beside <paramref name="series"/>' images; false when it could not be written (logged).
+    /// Refused (false, nothing written, warning logged) when the stored folder is not the series' own folder: stored paths are
+    /// untrusted (a restored database, sync), and <see cref="ImageSeriesManager.FullFolder"/> of a hostile folder is anywhere.
+    /// </summary>
+    public static bool Save(ImageSeries series, StoredPhantomAnalysis analysis)
+    {
+        if (ImageSeriesManager.SeriesFolder(series) is { } folder) return Save(Path.Combine(folder, FileName), analysis);
+        LogService.Warn($"Did not keep the phantom analysis of image series {series.Id}: its stored folder '{series.Folder}' is not a series folder under Assets/Images");
+        return false;
+    }
 
     public static bool Save(string path, StoredPhantomAnalysis analysis)
     {

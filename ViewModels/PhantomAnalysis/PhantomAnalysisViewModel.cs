@@ -88,6 +88,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     public const string UnsavedBaselineText = "Save the series to a unit to compare it with that unit's baseline.";
     public const string IsBaselineText = "This series is the baseline for its scan setting.";
     public const string NoBaselineText = "No baseline is marked for this scan setting.";
+    public const string BaselineNotASeriesFolderText = "The baseline is not compared: its stored folder is not the series' own folder in the Olympus data folder.";
 
     private ViewerPaneViewModel? _pane;
     private ImportedSeries? _series;
@@ -536,7 +537,9 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     {
         if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore() || _pane.HasShiftedSlices) return;
         var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed);
-        if (stored.Measured.Count > 0) PhantomAnalysisStore.Save(saved, stored);
+        if (stored.Measured.Count == 0) return;
+        if (PhantomAnalysisStore.CanKeepWith(saved)) PhantomAnalysisStore.Save(saved, stored);
+        else ErrorText = PhantomAnalysisStore.NotASeriesFolderMessage;   // a stored folder from a restored database that isn't the series' own
     }
 
     private static StoredPhantomAnalysis Stored(string analyzerId, string? presetId, IReadOnlyDictionary<string, int> pins, PhantomAnalysisResult result,
@@ -560,8 +563,12 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         var stored = PhantomAnalysisStore.Load(baseline);
         if (stored?.AnalyzerId != analyzer.Id)
         {
+            if (ImageSeriesManager.SeriesFolder(baseline) is not { } folder)   // a stored folder from a restored database is read only when it is the series' own
+            {
+                BaselineStatusText = BaselineNotASeriesFolderText;
+                return;
+            }
             StatusText = BaselineText;
-            var folder = ImageSeriesManager.FullFolder(baseline);
             var scan = await DicomSeriesLoader.ScanAsync([folder], null, token);
             // the largest series of that modality (as opening a saved series does): never a topogram
             var other = scan.Series.Where(s => string.Equals(s.Modality, series.Modality, StringComparison.OrdinalIgnoreCase))

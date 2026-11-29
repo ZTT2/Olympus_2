@@ -28,7 +28,8 @@ public static class ReportImages
     /// <summary>Report images are never wider than this (pixels).</summary>
     public const int MaxWidth = 1024;
 
-    private sealed record Wanted(ImageSeries Series, string Folder, IReadOnlyList<ImageSeriesFile> Files,
+    /// <summary>A series with key images; <see cref="Folder"/> is null when its stored folder is not its own (<see cref="ImageSeriesManager.SeriesFolder"/>), so its images print as missing.</summary>
+    private sealed record Wanted(ImageSeries Series, string? Folder, IReadOnlyList<ImageSeriesFile> Files,
         IReadOnlyList<(SavedAnnotation Key, IReadOnlyList<Annotation> Shapes)> Keys);
 
     public static Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct) =>
@@ -48,7 +49,7 @@ public static class ReportImages
                 .Select(k => (k, (IReadOnlyList<Annotation>)saved.Where(a => !a.IsKeyImage && a.SliceIndex == k.SliceIndex)
                     .Select(SavedAnnotationMapper.FromSaved).OfType<Annotation>().ToList()))
                 .ToList();
-            if (keys.Count > 0) wanted.Add(new Wanted(s, ImageSeriesManager.FullFolder(s), ImageSeriesManager.Files(s.Id), keys));
+            if (keys.Count > 0) wanted.Add(new Wanted(s, ImageSeriesManager.SeriesFolder(s), ImageSeriesManager.Files(s.Id), keys));
         }
         if (wanted.Count == 0) return Array.Empty<ReportImage>();
 
@@ -57,7 +58,7 @@ public static class ReportImages
         {
             // One series that can't be scanned marks only its own images missing; the other series still print.
             ImportedSeries? series = null;
-            if (Directory.Exists(w.Folder))
+            if (w.Folder is not null && Directory.Exists(w.Folder))
             {
                 try
                 {

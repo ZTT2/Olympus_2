@@ -141,15 +141,39 @@ public static class GlobalConfig
     /// Turns any stored photo path into a real file on this machine, or null.
     /// Accepts the new portable form ("Units/2_SN123.png") as well as legacy absolute
     /// paths written on another OS (e.g. "C:\Users\...\Assets\Sites\x.png" read on macOS).
+    /// A network or device path (<see cref="IsNetworkOrDevicePath"/>) is never probed where it is: stored paths are untrusted
+    /// (a restored database, sync). It still maps into the local Assets folder by its ".../Assets/..." part or its bare file
+    /// name (a roaming-profile "\\server\share\...\Assets\Sites\x.png" finds Assets/Sites/x.png), which never touches the
+    /// network. Only a linked resource opts in to the share itself, with the overload below.
     /// </summary>
-    public static string? ResolveAssetPath(string? stored)
+    public static string? ResolveAssetPath(string? stored) => ResolveAssetPath(stored, allowNetworkPath: false);
+
+    /// <summary>
+    /// <see cref="ResolveAssetPath(string?)"/>; <paramref name="allowNetworkPath"/> true only for a path the user chose to
+    /// link where it is (<c>ResourceItem.FilePath</c>), which may be on a share (\\server\share\…) and resolves as it is.
+    /// </summary>
+    public static string? ResolveAssetPath(string? stored, bool allowNetworkPath) => Resolve(stored, allowNetworkPath, within: null);
+
+    /// <summary>
+    /// <see cref="ResolveAssetPath(string?)"/>, but only a file inside <paramref name="folder"/> (under Assets): for a stored path
+    /// whose file is read and shown or put in a report (a photo, the practice logo, a report). A stored path is untrusted, so a
+    /// file elsewhere on this computer is never read through it (null: shown as missing); a legacy absolute path outside still
+    /// finds its copy in the local Assets folder. Files the user picks are copied in before they are stored, so this does not
+    /// touch them.
+    /// </summary>
+    public static string? ResolveAssetFileIn(string? stored, string folder) => Resolve(stored, allowNetworkPath: false, within: folder);
+
+    private static string? Resolve(string? stored, bool allowNetworkPath, string? within)
     {
         if (string.IsNullOrWhiteSpace(stored))
             return null;
+        var probeRooted = allowNetworkPath || !IsNetworkOrDevicePath(stored);
+        bool Accepted(string candidate) => within is null || IsUnder(candidate, within);
 
         try
         {
-            if (Path.IsPathRooted(stored) && File.Exists(stored))
+            // Only a fully qualified path: a drive-relative "Z:x.png" or root-relative "\x.png" is not followed.
+            if (probeRooted && Path.IsPathFullyQualified(stored) && Accepted(stored) && RootedFileExists(stored))
                 return stored;
 
             var normalized = stored.Replace('\\', '/');
@@ -159,7 +183,7 @@ public static class GlobalConfig
             if (!looksLikeWindowsAbsolute && !normalized.StartsWith('/'))
             {
                 var candidate = CombineUnderAssets(normalized);
-                if (candidate is not null && File.Exists(candidate))
+                if (candidate is not null && Accepted(candidate) && File.Exists(candidate))
                     return candidate;
             }
 
@@ -168,18 +192,18 @@ public static class GlobalConfig
             if (marker >= 0)
             {
                 var candidate = CombineUnderAssets(normalized[(marker + "/Assets/".Length)..]);
-                if (candidate is not null && File.Exists(candidate))
+                if (candidate is not null && Accepted(candidate) && File.Exists(candidate))
                     return candidate;
             }
 
-            // Last resort: look for the bare file name in each asset folder
+            // Last resort: look for the bare file name in each asset folder (never a name with a drive in it, "Z:x.png")
             var fileName = normalized.Split('/').LastOrDefault();
-            if (!string.IsNullOrWhiteSpace(fileName))
+            if (!string.IsNullOrWhiteSpace(fileName) && !fileName.Contains(':') && fileName is not ("." or ".."))
             {
                 foreach (var sub in AssetSubfolders)
                 {
                     var candidate = Path.Combine(assetsRoot, sub, fileName);
-                    if (File.Exists(candidate))
+                    if (Accepted(candidate) && File.Exists(candidate))
                         return candidate;
                 }
             }
@@ -191,6 +215,67 @@ public static class GlobalConfig
 
         return null;
     }
+
+    /// <summary>
+    /// True for a UNC or device path, whose existence check can reach a server, so a stored path in this form is never probed:
+    /// two leading separators in any mix (\\server\share, //server, \\?\…, \\.\…); a separator, "?", "??" or "." and a
+    /// separator (\??\UNC\server\… is passed to Windows unnormalised and reaches the share; \.\, /??/); and on macOS a path
+    /// under /net/ or /Network/ (autofs: reading it makes automountd contact the host). A file check resolves ".." first, so
+    /// the path is checked again with its "." and ".." segments resolved ("/Users/../net/host/x.png" is under /net/). Not
+    /// network paths: macOS /Volumes/, a Windows mapped drive and /home (a share the user mounted and chose).
+    /// </summary>
+    public static bool IsNetworkOrDevicePath(string? path) => IsNetworkOrDevicePath(path, OperatingSystem.IsMacOS());
+
+    /// <summary><see cref="IsNetworkOrDevicePath(string?)"/> with the macOS rule on or off (tests check both on any OS).</summary>
+    internal static bool IsNetworkOrDevicePath(string? path, bool macOS)
+    {
+        if (IsNetworkOrDeviceForm(path, macOS)) return true;
+        var p = path?.TrimStart();
+        if (p is not { Length: >= 2 }) return false;
+        // macOS (any OS here, for tests): File.Exists resolves "." and ".." as strings, with '/' the only separator
+        if (macOS && p[0] == '/' && IsNetworkOrDeviceForm(ResolveDotSegments(p), macOS)) return true;
+        if (!OperatingSystem.IsWindows() || !Path.IsPathRooted(p)) return false;
+        try
+        {
+            return IsNetworkOrDeviceForm(Path.GetFullPath(p), macOS);
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return true;   // a path Windows cannot normalise is not probed
+        }
+    }
+
+    /// <summary>A '/'-rooted path with empty, "." and ".." segments resolved, as .NET does on Unix ("/a/../net/x" is "/net/x").</summary>
+    private static string ResolveDotSegments(string path)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var part in path.Split('/'))
+        {
+            if (part is "" or ".") continue;
+            if (part == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
+            else parts.Add(part);
+        }
+        return "/" + string.Join('/', parts);
+    }
+
+    private static bool IsNetworkOrDeviceForm(string? path, bool macOS)
+    {
+        var p = path?.TrimStart();
+        if (p is not { Length: >= 2 } || !IsSeparator(p[0])) return false;
+        if (IsSeparator(p[1])) return true;
+        if (p.Length >= 3 && p[1] is '?' or '.' && IsSeparator(p[2])) return true;
+        if (p.Length >= 4 && p[1] == '?' && p[2] == '?' && IsSeparator(p[3])) return true;
+        return macOS && (IsInFolder(p, "/net") || IsInFolder(p, "/Network"));
+
+        static bool IsSeparator(char c) => c is '\\' or '/';
+        static bool IsInFolder(string p, string folder) =>
+            p.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && (p.Length == folder.Length || p[folder.Length] == '/');
+    }
+
+    /// <summary>Tests: stands in for <see cref="File.Exists(string)"/> in the rooted-path check of <see cref="ResolveAssetPath(string?, bool)"/>, for this async flow only.</summary>
+    internal static readonly System.Threading.AsyncLocal<Func<string, bool>?> RootedFileExistsForTests = new();
+
+    private static bool RootedFileExists(string path) => RootedFileExistsForTests.Value is { } probe ? probe(path) : File.Exists(path);
 
     /// <summary>
     /// Makes a string safe to use as a file name on Windows, macOS and Linux
@@ -244,11 +329,14 @@ public static class GlobalConfig
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
-    /// <summary>The path under the assets folder, or null when a ".." segment would climb out of it.</summary>
+    /// <summary>
+    /// The path under the assets folder, or null when a ".." segment would climb out of it or a segment holds a ':' (on Windows
+    /// "Z:" restarts the path on another drive, "Sites/Z:/x.png").
+    /// </summary>
     private static string? CombineUnderAssets(string relative)
     {
         var parts = relative.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Contains(".."))
+        if (parts.Any(p => p == ".." || p.Contains(':')))
             return null;
         return Path.Combine(new[] { assetsRoot }.Concat(parts).ToArray());
     }

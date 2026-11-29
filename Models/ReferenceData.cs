@@ -404,11 +404,22 @@ public class ResourceItem
     public string? Description { get; set; }
     public DateTime? AddedDate { get; set; }
 
-    /// <summary>The file on this machine, or null when there is none or it cannot be found.</summary>
-    public string? ResolvedFile => GlobalConfig.ResolveAssetPath(FilePath);
+    /// <summary>
+    /// The file on this machine, or null when there is none or it cannot be found. A linked file may be on a network share
+    /// the user chose, so this one stored path opts in to network paths (<see cref="GlobalConfig.ResolveAssetPath(string?, bool)"/>).
+    /// </summary>
+    public string? ResolvedFile => GlobalConfig.ResolveAssetPath(FilePath, allowNetworkPath: true);
 
     public bool HasFile => !string.IsNullOrWhiteSpace(FilePath);
-    public bool FileMissing => HasFile && ResolvedFile is null;
+
+    /// <summary>
+    /// The file is linked on a network share or device path (<see cref="GlobalConfig.IsNetworkOrDevicePath(string?)"/>). Looking
+    /// for it reaches the server (and can block for its timeout), so it is looked for only when the user opens it, off the UI thread.
+    /// </summary>
+    public bool IsNetworkLink => HasFile && GlobalConfig.IsNetworkOrDevicePath(FilePath);
+
+    /// <summary>The file cannot be found. A network link is not looked for here (<see cref="IsNetworkLink"/>), so it is never "missing".</summary>
+    public bool FileMissing => HasFile && !IsNetworkLink && ResolvedFile is null;
     public bool HasUrl => !string.IsNullOrWhiteSpace(Url);
 
     public string FileName => string.IsNullOrWhiteSpace(FilePath) ? "—" : FilePath.Replace('\\', '/').Split('/').Last();

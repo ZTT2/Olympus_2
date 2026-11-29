@@ -203,9 +203,8 @@ public partial class ShieldingVerificationEditorViewModel
             {
                 try
                 {
-                    if (GlobalConfig.ResolveAssetPath(path) is not { } file) continue;
-                    if (GlobalConfig.IsUnder(file, VerificationPhotoStore.Root)) System.IO.File.Delete(file);
-                    else LogService.Warn($"Did not delete discarded verification photo {file}: it is not in the verification photo folder");
+                    // stored paths are untrusted: only a file in the verification photo folder is deleted (or looked for)
+                    if (GlobalConfig.ResolveAssetFileIn(path, VerificationPhotoStore.Root) is { } file) System.IO.File.Delete(file);
                 }
                 catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
                 {

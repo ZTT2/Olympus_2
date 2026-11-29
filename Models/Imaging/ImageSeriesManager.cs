@@ -161,7 +161,7 @@ public static partial class ImageSeriesManager
 
     private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters) =>
         ReadVisible(c, where, order, parameters)
-            .Select(s => s with { FilesMissing = !Directory.Exists(FullFolder(s)) })
+            .Select(s => s with { FilesMissing = SeriesFolder(s) is not { } own || !Directory.Exists(own) })   // a stored folder that isn't the series' own is never probed
             .ToList();
 
     /// <summary>The series the signed-in account may see, without the missing-files probe (<see cref="ImageSeries.FilesMissing"/> stays false).</summary>
@@ -474,13 +474,19 @@ public static partial class ImageSeriesManager
         else LogService.Warn($"Did not delete the folder of image series {id}: its stored folder '{s.Folder}' is not a series folder under Assets/Images");
     }
 
+    /// <summary>The series folder that <see cref="Delete"/> may remove, or null: <see cref="SeriesFolder"/>.</summary>
+    internal static string? DeletableFolder(ImageSeries s) => SeriesFolder(s);
+
     /// <summary>
-    /// The series folder that <see cref="Delete"/> may remove, or null. The stored folder is untrusted (a restored database,
-    /// sync): it must be exactly the folder the writer (<c>SeriesSaver</c>) makes, Images/&lt;UnitId&gt;/&lt;Uid&gt; of this row, with
-    /// no "..", ".", rooted, backslash or colon segment, strictly inside <see cref="GlobalConfig.assetPath_Images"/>. A blank
-    /// folder would otherwise delete all of Assets, and another unit's or series' folder another record's images.
+    /// The series' own folder on this computer, or null. The stored folder is untrusted (a restored database, sync): it must
+    /// be exactly the folder the writer (<c>SeriesSaver</c>) makes, Images/&lt;UnitId&gt;/&lt;Uid&gt; of this row, with no "..", ".",
+    /// rooted, backslash or colon segment, strictly inside <see cref="GlobalConfig.assetPath_Images"/>. A blank folder would
+    /// otherwise be all of Assets, and another unit's or series' folder another record's images. Every delete of, write into
+    /// (<c>PhantomAnalysisStore.Save</c>) and export from (<c>SeriesZipExporter</c>) a series folder checks this first, and so
+    /// does every read of one (<c>DicomViewerViewModel.OpenSavedAsync</c>, the phantom analysis baseline, <c>ReportImages</c>,
+    /// <see cref="ImageSeries.FilesMissing"/>).
     /// </summary>
-    internal static string? DeletableFolder(ImageSeries s)
+    public static string? SeriesFolder(ImageSeries s)
     {
         var parts = (s.Folder ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Any(p => p is "." or ".." || Path.IsPathRooted(p) || p.Contains('\\') || p.Contains(':'))) return null;

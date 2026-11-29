@@ -22,7 +22,7 @@ public class PhantomAnalysisTabTests
     private const double Spacing = 0.85;
 
     /// <summary>Writes the ACR phantom (offset and turned a little) as CT files every 10 mm from −20 to 140 mm.</summary>
-    private static TempFolder AcrSeries(string description = "ACR Head")
+    internal static TempFolder AcrSeries(string description = "ACR Head")
     {
         var t = new TempFolder();
         var hu = AcrCt464Synthetic.Hu(AcrCt464Synthetic.Pose(6, -4, 0, 3));

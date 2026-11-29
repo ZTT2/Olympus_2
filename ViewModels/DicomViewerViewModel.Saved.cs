@@ -55,6 +55,10 @@ public sealed partial class DicomViewerViewModel
 {
     public const string MissingFilesMessage = "Some files of this series are missing.";
 
+    /// <summary>The status line when a saved series' stored folder is not its own folder (<see cref="ImageSeriesManager.SeriesFolder"/>).</summary>
+    public const string NotASeriesFolderMessage =
+        "This series' images are not shown: its stored folder is not the series' own folder in the Olympus data folder.";
+
     /// <summary>
     /// Shown when a file of a saved series is missing: the pane's slice numbers then differ from the saved ones, so
     /// measurements and key images are shown but changes aren't saved (D115).
@@ -126,16 +130,22 @@ public sealed partial class DicomViewerViewModel
 
     /// <summary>
     /// Shows a saved image series in <paramref name="pane"/> (the active pane by default) with its saved annotations and key
-    /// images. Missing files are reported and the slices that exist are shown.
+    /// images. Missing files are reported and the slices that exist are shown. Only the series' own folder is read
+    /// (<see cref="ImageSeriesManager.SeriesFolder"/>): a stored folder or file row from a restored database that points
+    /// elsewhere shows nothing from there. When nothing can be shown the pane keeps what it showed, and the window keeps its
+    /// title, so the old images never appear under the new series' name.
     /// </summary>
     public async Task OpenSavedAsync(ImageSeries s, ViewerPaneViewModel? pane = null)
     {
         pane ??= ActivePane;
         FlushAnnotations();
-        if (ReferenceEquals(pane, ActivePane)) HostTitle = TitleFor(s);
-        var folder = ImageSeriesManager.FullFolder(s);
+        if (ImageSeriesManager.SeriesFolder(s) is not { } folder)
+        {
+            StatusText = NotASeriesFolderMessage;
+            return;
+        }
         var files = ImageSeriesManager.Files(s.Id);
-        var missing = files.Count(f => !File.Exists(ImageSeriesManager.FullPath(f)));
+        var missing = files.Count(f => ImageSeriesManager.FullPath(f) is var path && (!GlobalConfig.IsUnder(path, folder) || !File.Exists(path)));
         ImportedSeries? series = null;
         if (Directory.Exists(folder))
         {
@@ -147,6 +157,7 @@ public sealed partial class DicomViewerViewModel
             StatusText = missing > 0 || files.Count == 0 ? MissingFilesMessage : "This series has no images to show.";
             return;
         }
+        if (ReferenceEquals(pane, ActivePane)) HostTitle = TitleFor(s);
         pane.Load(series);
         pane.RestoreSaved(s, ImageSeriesManager.Annotations(s.Id), SavedSliceMap.Build(files, series));
         foreach (var (_, a) in pane.AllAnnotations()) WatchLabel(a);

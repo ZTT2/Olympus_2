@@ -566,14 +566,11 @@ public static partial class ShieldingVerificationManager
     /// </summary>
     public static IReadOnlySet<string> StagedPhotoFiles()
     {
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var staging = System.IO.Path.GetFullPath(System.IO.Path.Combine(VerificationPhotoStore.Root, VerificationPhotoStore.StagingFolderName))
-                      + System.IO.Path.DirectorySeparatorChar;
+        var staging = System.IO.Path.Combine(VerificationPhotoStore.Root, VerificationPhotoStore.StagingFolderName);
         return Db.Query("SELECT FilePath FROM ShieldingVerificationPhotos", r => r.GetString(0))
-            .Select(GlobalConfig.ResolveAssetPath)
+            .Select(p => GlobalConfig.ResolveAssetFileIn(p, staging))   // a file elsewhere is never looked for
             .OfType<string>()
             .Select(System.IO.Path.GetFullPath)
-            .Where(f => f.StartsWith(staging, comparison))
             .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     }
 

@@ -4,13 +4,18 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Olympus_2.Data;
 
 namespace Olympus_2.Services;
 
 /// <summary>What <see cref="LauncherService.OpenFileAsync"/> did.</summary>
 public enum OpenFileResult { Opened, NotAllowed, Failed }
 
-/// <summary>Opens files, folders and web links with the operating system's default application.</summary>
+/// <summary>
+/// Opens files, folders and web links with the operating system's default application. A network or device path
+/// (<see cref="GlobalConfig.IsNetworkOrDevicePath(string?)"/>) is checked on a pool thread: the check reaches the server and
+/// can block for its timeout.
+/// </summary>
 public static class LauncherService
 {
     /// <summary>
@@ -21,7 +26,7 @@ public static class LauncherService
     public static async Task<OpenFileResult> OpenFileAsync(Control? anchor, string path, Func<Control?, string, Task<bool>>? launch = null)
     {
         if (!AttachableFileTypes.IsAttachable(path)) return OpenFileResult.NotAllowed;
-        if (!File.Exists(path)) return OpenFileResult.Failed;
+        if (!await CheckAsync(path, () => FileExists(path))) return OpenFileResult.Failed;
         return await (launch ?? Launch)(anchor, path) ? OpenFileResult.Opened : OpenFileResult.Failed;
     }
 
@@ -39,7 +44,7 @@ public static class LauncherService
     /// </summary>
     public static async Task<bool> ShowInFolderAsync(Control? anchor, string path)
     {
-        if (OperatingSystem.IsWindows() && File.Exists(path))
+        if (OperatingSystem.IsWindows() && await CheckAsync(path, () => FileExists(path)))
         {
             try
             {
@@ -57,8 +62,12 @@ public static class LauncherService
     /// <summary>Opens the folder containing a file (or the folder itself).</summary>
     public static async Task<bool> OpenFolderAsync(Control? anchor, string path)
     {
-        var folder = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
-        if (folder is null || !Directory.Exists(folder)) return false;
+        var folder = await CheckAsync(path, () =>
+        {
+            var f = DirectoryExists(path) ? path : Path.GetDirectoryName(path);
+            return f is not null && DirectoryExists(f) ? f : null;
+        });
+        if (folder is null) return false;
         if (TopLevel.GetTopLevel(anchor)?.Launcher is { } launcher &&
             await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder)))
             return true;
@@ -87,6 +96,17 @@ public static class LauncherService
         uri = parsed;
         return true;
     }
+
+    /// <summary>Tests: stands in for the file and folder existence checks, for this async flow only.</summary>
+    internal static readonly System.Threading.AsyncLocal<Func<string, bool>?> ExistsForTests = new();
+
+    /// <summary>Runs <paramref name="check"/> on a pool thread for a network or device path, otherwise here.</summary>
+    private static Task<T> CheckAsync<T>(string path, Func<T> check) =>
+        GlobalConfig.IsNetworkOrDevicePath(path) ? Task.Run(check) : Task.FromResult(check());
+
+    private static bool FileExists(string path) => ExistsForTests.Value is { } probe ? probe(path) : File.Exists(path);
+
+    private static bool DirectoryExists(string path) => ExistsForTests.Value is { } probe ? probe(path) : Directory.Exists(path);
 
     private static bool ShellOpen(string target)
     {

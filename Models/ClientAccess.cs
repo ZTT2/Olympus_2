@@ -166,7 +166,8 @@ public class UnitReport
     public string? AddedBy { get; set; }
     public DateTime? AddedDate { get; set; }
 
-    public string? ResolvedFile => GlobalConfig.ResolveAssetPath(FilePath);
+    /// <summary>The report's file, only inside Assets/Reports (the stored path is untrusted: nothing else is opened or deleted through it).</summary>
+    public string? ResolvedFile => GlobalConfig.ResolveAssetFileIn(FilePath, GlobalConfig.assetPath_Reports);
     public bool FileMissing => ResolvedFile is null;
     public string ReportDateDisplay => ReportDate?.ToString("d", CultureInfo.CurrentCulture) ?? "—";
 
@@ -314,7 +315,7 @@ public static class UnitReportManager
         foreach (var path in paths)
             afterCommit.Add(() =>
             {
-                if (GlobalConfig.ResolveAssetPath(path) is { } file && IsInReportsFolder(file)) TryDelete(file);
+                if (GlobalConfig.ResolveAssetFileIn(path, GlobalConfig.assetPath_Reports) is { } file) TryDelete(file);   // only a file in Assets/Reports
             });
     }
 

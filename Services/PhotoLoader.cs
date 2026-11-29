@@ -72,8 +72,8 @@ public static class PhotoLoader
     /// </summary>
     public static async Task<Bitmap?> LoadAsync(string? storedPath, int width, CancellationToken cancel = default)
     {
-        // Same resolution as ImageService.TryLoad.
-        var path = GlobalConfig.ResolveAssetPath(storedPath);
+        // Same resolution as ImageService.TryLoad: only a file under Assets.
+        var path = GlobalConfig.ResolveAssetFileIn(storedPath, GlobalConfig.assetsRoot);
         if (path is null || cancel.IsCancellationRequested)
             return null;
 
@@ -108,7 +108,7 @@ public static class PhotoLoader
     /// </summary>
     public static Bitmap? TryGetCached(string? storedPath, int width)
     {
-        var path = GlobalConfig.ResolveAssetPath(storedPath);
+        var path = GlobalConfig.ResolveAssetFileIn(storedPath, GlobalConfig.assetsRoot);
         if (path is null)
             return null;
         try

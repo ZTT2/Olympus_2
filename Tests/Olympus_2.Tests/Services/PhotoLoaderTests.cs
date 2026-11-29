@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
+using Olympus_2.Data;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 
@@ -10,7 +11,7 @@ public class PhotoLoaderTests
 {
     private static string WritePng(int width)
     {
-        var dir = Path.Combine(TestEnvironment.Root, "PhotoLoader");
+        var dir = Path.Combine(GlobalConfig.assetsRoot, "PhotoLoader");
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"{Guid.NewGuid():N}.png");
         using var bmp = new WriteableBitmap(new PixelSize(width, 4), new Vector(96, 96),
@@ -158,7 +159,7 @@ public class PhotoLoaderTests
     public async Task PhotoLoader_gives_null_for_a_corrupt_file_without_throwing()
     {
         PhotoLoader.Clear();
-        var path = Path.Combine(TestEnvironment.Root, "PhotoLoader", $"{Guid.NewGuid():N}.png");
+        var path = Path.Combine(GlobalConfig.assetsRoot, "PhotoLoader", $"{Guid.NewGuid():N}.png");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "this is not an image");
         try { Assert.Null(await PhotoLoader.LoadAsync(path, 200)); }
@@ -249,7 +250,7 @@ public class PhotoLoaderTests
     public async Task PhotoLoader_does_not_decode_a_corrupt_file_again_until_it_changes()
     {
         PhotoLoader.Clear();
-        var path = Path.Combine(TestEnvironment.Root, "PhotoLoader", $"{Guid.NewGuid():N}.png");
+        var path = Path.Combine(GlobalConfig.assetsRoot, "PhotoLoader", $"{Guid.NewGuid():N}.png");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "this is not an image");
         var decodes = 0;

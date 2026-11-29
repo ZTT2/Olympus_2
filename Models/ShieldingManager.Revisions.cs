@@ -144,7 +144,9 @@ public static partial class ShieldingManager
     {
         string? Copy(string? stored)
         {
-            if (GlobalConfig.ResolveAssetPath(stored) is not { } file) return null;   // a missing file stays missing in the copy
+            // A missing file stays missing in the copy. Stored paths are untrusted (a restored database, sync): a file outside
+            // Assets is never copied in, nor looked for.
+            if (GlobalConfig.ResolveAssetFileIn(stored, GlobalConfig.assetsRoot) is not { } file) return null;
             var name = Path.GetFileNameWithoutExtension(file);
             var prefix = name.Contains('_') ? name[..name.IndexOf('_')] : "floorplan";
             Directory.CreateDirectory(GlobalConfig.assetPath_Shielding);

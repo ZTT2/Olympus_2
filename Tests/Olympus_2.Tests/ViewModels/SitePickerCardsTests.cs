@@ -45,7 +45,7 @@ public sealed class SitePickerCardsTests : IDisposable
     /// <summary>Writes a PNG <paramref name="width"/> pixels wide to <paramref name="path"/> (a new file when null).</summary>
     private static string WritePng(int width, string? path = null)
     {
-        path ??= Path.Combine(TestEnvironment.Root, $"card-{Guid.NewGuid():N}.png");
+        path ??= Path.Combine(GlobalConfig.assetsRoot, $"card-{Guid.NewGuid():N}.png");
         using var bmp = new WriteableBitmap(new PixelSize(width, 4), new Vector(96, 96),
             Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
         using var file = File.Create(path);
@@ -111,7 +111,7 @@ public sealed class SitePickerCardsTests : IDisposable
     public async Task A_corrupt_site_photo_is_decoded_once_however_often_the_cards_are_rebuilt()
     {
         _db.AddSiteAndUnit();
-        var path = Path.Combine(TestEnvironment.Root, $"card-{Guid.NewGuid():N}.png");
+        var path = Path.Combine(GlobalConfig.assetsRoot, $"card-{Guid.NewGuid():N}.png");
         File.WriteAllText(path, "not an image");
         SetSitePhoto(path);
         var decodes = 0;
