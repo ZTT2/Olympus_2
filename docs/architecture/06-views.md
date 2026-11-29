@@ -528,12 +528,12 @@ Code-behind for DoseReportEditorView; only `InitializeComponent`.
 
 `Views/DoseReportPanel.axaml` · 64 lines
 
-Read-only rendering of one dose report (x:DataType `DoseReportDisplay`), used by the Client Report Viewer (the Dosimetry page has its own detail pane). A scrolling stack: title, selectable patient text, date of birth (when set), a Units / Method / Physicist grid, then RESULTS, VALUES USED, CALCULATION lists of strings and NOTES (when `HasNotes`).
+Read-only rendering of one dose report (x:DataType `DoseReportDisplay`), used by the Client Report Viewer (the Dosimetry page has its own detail pane). A scrolling stack: title, selectable patient text, date of birth (when set), an Exam date / Site / Units / Method / Physicist grid (Exam date and Site as on the Dosimetry pane, A25-07), then RESULTS, VALUES USED, CALCULATION lists of strings and NOTES (when `HasNotes`).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | Header | `Title`, `PatientText`, `Report.PatientDob` | Exam title, patient, date of birth |
-| Facts grid | `UnitsText`, `MethodText`, `PhysicistText` | Units, method, physicist |
+| Facts grid | `ExamDateText`, `SiteName` (a dash when null), `UnitsText`, `MethodText`, `PhysicistText` | Exam date, site, units, method, physicist |
 | RESULTS / VALUES USED / CALCULATION | `Results`, `Inputs`, `Steps` | String lists |
 | NOTES | `HasNotes`, `Report.Notes` | Free-text notes |
 
@@ -1577,7 +1577,7 @@ Empty code-behind.
 
 `Views/SiteContactsView.axaml` · 102 lines
 
-Modal dialog (DataContext `SiteContactsViewModel`) to manage the contacts of a site. A Ctrl+N key binding runs `NewCommand`. Left column (300 px): a ListBox of contacts with a star for the primary contact, "No contacts yet" text and a New Contact button (visible when `CanEdit`). Right column: an empty-state prompt when nothing is selected, otherwise a form (Name with error, Role, Phone with error, Email with error, Primary contact checkbox, Notes, Delete button). Footer: validation message, Close and a primary Save button (`SaveText`, `FooterSaveCommand`).
+Modal dialog (DataContext `SiteContactsViewModel`) to manage the contacts of a site. A Ctrl+N key binding runs `NewCommand`. Left column (300 px): a ListBox of contacts with a star for the primary contact, "No contacts yet" text and a New Contact button (visible when `CanEdit`). Right column: an empty-state prompt when nothing is selected, otherwise a form (Name with error, Role, Phone with error, Email with error, Primary contact checkbox, Notes, Delete button). Footer: validation message, Close and a primary Save button (`SaveText`, `FooterSaveCommand`). Delete asks in a `DialogHost` bound to `InnerDialog` over the dialog (the root is a `Panel` holding the card and the host).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -2313,7 +2313,7 @@ The Boards page (DataContext `BoardsViewModel`). Row 0 a load-error banner; belo
 | Week strip header | `WeekTitle`, `PreviousWeekCommand`, `NextWeekCommand`, `ThisWeekCommand`, `WeekStripToggle` (`ToggleWeekStripCommand`), `UnscheduledText` | Week navigation. |
 | `WeekStrip` ItemsControl (7-column UniformGrid) | `WeekDays` (`WeekDayCell`: `Title`, `CountText`, `FirstTask`, `IsToday`, `IsDropTarget`, `AccessibleName`) | Day cells that accept a dropped board card. |
 | `BoardHost` (`BoardView`) | `Board` | The board columns. |
-| Archive panel with `ArchiveSearchBox`, `ArchiveList` | `ArchiveSearch`, `ArchivedTasks`, `OpenArchivedTaskCommand`, `ReopenArchivedTaskCommand`, `IsAdmin`, `HasNoArchivedTasks` | Archived tasks list. |
+| Archive panel with `ArchiveSearchBox`, `ArchiveList`, `ArchiveCapNote` | `ArchiveSearch`, `ArchivedTasks`, `OpenArchivedTaskCommand`, `ReopenArchivedTaskCommand`, `IsAdmin`, `HasNoArchivedTasks`, `ArchiveCapped`, `ArchiveCapNote` | Archived tasks list; the header says "Showing the latest 500 tasks." only when the cap is hit. |
 | Unit pipeline empty state | `HasNoCards`, `IsUnitPipeline`, `Loading.HasError` | "No units need work". |
 | `DialogHost`, `ToastHost` | `Dialog`, `Toast` | Dialogs and toasts. |
 
@@ -2694,7 +2694,7 @@ The outline pane's behaviour: flattening sections into rows, selection sync, key
 | `SelectCurrentRow` | - | void | selects the row of `_vm.SelectedTest` (null when absent or its group is collapsed) under `_syncing` and posts a scroll into view |
 | `OnRowSelectionChanged` | sender, `e` | void | ignores echoes; a selected header is undone (back to the current test row, or cleared); otherwise clears `_keyHeader` for a test and writes the test to `_vm.SelectedTest` |
 | `OnPaneKeyDown` | sender, `e` (`KeyEventArgs`) | void | tunnelling key handler: in a group's rename box Enter commits (`CommitRename`), Esc cancels (`CancelRename`); keys typed in any other text box are ignored; Enter or F2 on a focused header (or the last pressed header) begins its rename; Left/Right collapse/expand the selected group and F2 renames it (handled only when the view model reports it did something); Alt+Up/Alt+Down move the selected test by one (`MoveSelected(-1/1)`) |
-| `OnPointerPressedOnRow` | sender, `e` (`PointerPressedEventArgs`) | void | clears any pending press; returns when a filter is active or the left button is not pressed; remembers the pressed header in `_keyHeader` and, for a header press outside a button, posts a focus move to the selected row (so Enter/F2 reach the pane); records the press, position and test id or group name as a drag candidate (not for a header being renamed) |
+| `OnPointerPressedOnRow` | sender, `e` (`PointerPressedEventArgs`) | void | clears any pending press; returns when a filter is active or the left button is not pressed; remembers the pressed header in `_keyHeader` and, for a header press outside a button, posts a focus move to the selected row (so Enter/F2 reach the pane); records the press, position and test id or group name as a drag candidate (not for a header being renamed, nor for a press that starts on a button such as Edit Test; A27-17) |
 | `OnPointerMovedOnRow` | sender, `e` (`PointerEventArgs`); async void | void | once the pointer moves past `DragThreshold`, builds a `DataTransfer` with the test id or group name, clears the press and awaits `DragDrop.DoDragDropAsync(...Move)`; hides the drop line in `finally` |
 | `OnPointerEnded` | sender, `e` | void | clears the pending press (pointer released or capture lost) |
 | `ClearPress` | - | void | resets the drag candidate fields |

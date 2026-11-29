@@ -546,6 +546,15 @@ public partial class BoardsViewModel : PageViewModel
     public BulkObservableCollection<CalendarTask> ArchivedTasks { get; } = new();
     public bool HasNoArchivedTasks => ArchivedTasks.Count == 0;
 
+    /// <summary>The most tasks the Archive lists (the newest); tests lower it.</summary>
+    public int ArchiveLimit { get; set; } = CalendarTaskRepository.DefaultArchiveLimit;
+
+    /// <summary>True when the list hit <see cref="ArchiveLimit"/>, so older tasks may not be shown.</summary>
+    [ObservableProperty] private bool _archiveCapped;
+
+    /// <summary>The note shown when the list is capped (A03-11).</summary>
+    public string ArchiveCapNote => $"Showing the latest {ArchiveLimit} tasks.";
+
     [ObservableProperty] private string _archiveSearch = string.Empty;
     partial void OnArchiveSearchChanged(string value)
     {
@@ -555,10 +564,12 @@ public partial class BoardsViewModel : PageViewModel
     private void LoadArchive()
     {
         var search = ArchiveSearch;
-        _ = Loading.Run("the archive", () => CalendarTaskRepository.GetArchivedTasks(null, search, DateTime.Now), tasks =>
+        _ = Loading.Run("the archive", () => CalendarTaskRepository.GetArchivedTasks(null, search, DateTime.Now, ArchiveLimit), tasks =>
         {
             if (!IsArchive || search != ArchiveSearch) return;   // another tab, or an older search
             ArchivedTasks.ReplaceAll(tasks);
+            ArchiveCapped = tasks.Count >= ArchiveLimit;
+            OnPropertyChanged(nameof(ArchiveCapNote));
             OnPropertyChanged(nameof(HasNoArchivedTasks));
             Summary = tasks.Count == 0 ? "No archived tasks" : tasks.Count.Plural("archived task");
         });

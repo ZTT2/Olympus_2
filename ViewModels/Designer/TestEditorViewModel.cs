@@ -216,7 +216,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         if (_disposed) return;
         var chosen = SelectedPreviewUnit ?? WalkthroughPreviewUnit.NoUnit;
         var unit = new Units { Make = Blank(chosen.Make), Model = Blank(chosen.Model), Modality = _context?.Modality };
-        var entry = WalkthroughEntryViewModel.ForPreview(Test, unit, _context?.Definition?.Constants ?? new List<SuiteConstant>(), Walkthrough.ImageStore);
+        var entry = WalkthroughEntryViewModel.ForPreview(Test, unit, _context?.Definition?.Constants ?? new List<SuiteConstant>(), Walkthrough.ImageStore,
+            pages: _context?.Definition?.Pages);
         var old = _walkthroughPreview;
         _walkthroughPreview = entry;
         old?.ReleaseImages();

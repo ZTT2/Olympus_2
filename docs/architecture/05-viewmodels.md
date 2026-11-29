@@ -2436,7 +2436,8 @@ The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel
 | `On<Field>Changed` hooks (FacilityName, Name, Al1, City, State, Zip, Shortcode) | `value` | void | Clear that field's error message. |
 | `Save` (command) | - | void | Clears field errors; a `RequiredFields` check of the seven NOT NULL fields -> footer message, then the per-field "Required: ..." messages, and return. Otherwise writes trimmed values onto a clone of the existing site (`Sites.Clone`) or a new `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` as `<name>_<state>_<8 hex>` (a photo that cannot be saved stops the save); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message and deletes the new photo file, leaving the site in the list unchanged; on success copies the clone back into the listed site (`CopyFrom`), removes the replaced photo file unless another site shows it, and closes with Success. |
 | `Cancel` (command) | - | void | Closes without success. |
-| `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets `Photo` and marks the photo as changed. |
+| `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets the photo through `SetPhoto`. |
+| `SetPhoto` (internal) | `bitmap` | void | Sets `Photo` (disposing the bitmap it replaces unless it is the same one) and marks it changed, as the unit editor does (A20-24). |
 
 ### SitePickerCards.cs
 
@@ -2496,7 +2497,9 @@ Two dialog view models for a site: `SiteContactsViewModel` (list/edit/delete the
 | `Reload` | - | void | `Attempt` around `SiteContacts.ForSite`; failure goes to `ValidationMessage` and keeps rows; else replaces the list; raises `HasNoContacts`. |
 | `New` (command) | - | void | Editable only: selects a new empty contact (primary when it is the first). |
 | `Save` (command, CanExecute `HasSelected`) | - | void | Builds a `SiteContact` from the boxes, validates with `SiteContacts.Problem` (the offending field is found by re-validating partial contacts in the order name, email, phone), saves through `Attempt(SiteContacts.Save)`, marks `Changed`, reloads and selects the saved contact. |
-| `Delete` (command) | - | void | Editable and saved contact only: `Attempt(SiteContacts.Delete)`, marks `Changed`, reloads, selects the first. No confirmation. |
+| `Delete` (command) | - | void | Editable and saved contact only: asks first in `InnerDialog` ("Delete the contact \"name\"?", destructive Delete and Cancel, like the other site deletes); the Delete button runs `DeleteSelected`. A19-18. |
+| `DeleteSelected` (public) | - | void | Editable and saved contact only: `Attempt(SiteContacts.Delete)`, marks `Changed`, reloads, selects the first. |
+| `InnerDialog` | - | DialogManager | Host of the delete confirmation, shown over the contacts dialog (`DialogHost` in `SiteContactsView`). |
 | `Close` (command) | - | void | Closes with `Success = Changed`. |
 | `SiteVisitViewModel` (ctor) | `dialog`, `site` (Sites), `startTest` (Action<Units>), `day` (DateTime?) | - | Stores the callback, day (default today) and loads the plan. |
 | Visit properties | get | various | `Site`, `Day`, `Title`, `DayText`, `Items` (VisitItem), `DoneToday`, `HasItems`, `HasDoneToday`, `Summary` ("n units to test · m completed today"; empty text mentions 30 days), `Message`, `HasMessage`. |
@@ -2542,7 +2545,7 @@ The read-only "View Suite" dialog: shows the resolved test suite (suite version 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteViewerInput` (class) | ctor: `input` (SuiteInput) | - | One input line: label (id fallback), unit, target (nominal, "G" current culture), readings text ("1" -> none, "n"/"N" -> "as many readings as are taken", else "<n> readings") and combined `Text` "Label (unit) · target x · readings". Properties `Label`, `Unit`, `TargetText`, `ReadingsText`, `Text`. |
-| `SuiteViewerTest` (class) | ctor: `number` (int), `resolved` (ResolvedTest), `constants` (IReadOnlyList<SuiteConstant>), `make`, `model` (string?), `store` (Func<ContentImageStore>?), `suite` (ResolvedSuite?), `pageSet` (SuiteViewerPageSet?) | - | Builds a test entry: number, name, id, kind (Checklist / Informational), override-layer text, reference, inputs, formula and symbols, result unit, limits (`LimitsOf`), criteria (hidden when equal to the limit text), walkthrough (purpose, equipment, steps with images attached to the store, notes) and the manufacturer notes that apply to make/model. `Pages` come from `pageSet.PagesFor(Id)`; when only `suite` is given (no `pageSet`), a page set is built for this one test. |
+| `SuiteViewerTest` (class) | ctor: `number` (int), `resolved` (ResolvedTest), `constants` (IReadOnlyList<SuiteConstant>), `make`, `model` (string?), `store` (Func<ContentImageStore>?), `suite` (ResolvedSuite?), `pageSet` (SuiteViewerPageSet?), `pages` (IReadOnlyList<SuitePage>?: the suite's pages for the Symbol of page variables in the typeset formula, default the pages of `suite`; A20-08) | - | Builds a test entry: number, name, id, kind (Checklist / Informational), override-layer text, reference, inputs, formula and symbols, result unit, limits (`LimitsOf`), criteria (hidden when equal to the limit text), walkthrough (purpose, equipment, steps with images attached to the store, notes) and the manufacturer notes that apply to make/model. `Pages` come from `pageSet.PagesFor(Id)`; when only `suite` is given (no `pageSet`), a page set is built for this one test. |
 | `SuiteViewerTest` display properties | get | string/bool/list | `Test`, `Pages`, `Number`, `Name`, `Id`, `IdText`, `IsInformational`, `KindText`/`HasKindText`, `LayerText`/`HasLayerText`, `Reference`/`HasReference`, `Inputs`/`HasInputs`, `Formula`/`HasFormula`, `FormulaSymbols`, `ResultUnit`/`ResultUnitText`/`HasResultUnit`, `LimitText`/`LimitsLine`/`HasLimits`, `CriteriaText`/`HasCriteria`, `Purpose`/`HasPurpose`, `EquipmentText`/`EquipmentLine`/`HasEquipment`, `Steps`/`HasSteps`, `Notes`/`HasNotes`, `UnitNotes`/`HasUnitNotes`. |
 | `SuiteViewerTest.LimitsOf` (internal static) | `test` (SuiteTest) | string | Checklist -> "All items pass"; informational -> empty; no limits -> `TestFormat.Limits(null, null, ...)`; a pass formula -> the criteria text or "Pass when: ..."; plain numeric min/max -> formatted limits; otherwise "minimum <expr> · maximum <expr>" (formulas). |
 | `SuiteViewerTest.TryLiteral` (private static) | `text` (string?), `value` (out double?) | bool | True for empty (value null) or an invariant-culture number. |
@@ -2552,6 +2555,7 @@ The read-only "View Suite" dialog: shows the resolved test suite (suite version 
 | Header properties | get | string/bool/list | `Assignment`, `Title`, `VersionText`, `ReleaseName`, `HasRelease`, `SubtitleText`, `AssignmentText`, `NoticeText`, `HasNotice`, `Equipment`/`EquipmentLine`/`HasEquipment`, `GeneralNotes`/`HasGeneralNotes`, `Constants`/`ConstantsLine`/`HasConstants`, `Sections`, `TestCount`, `CountText`. |
 | `Close` (command) | - | void | `ReleaseImages()` then closes the dialog. |
 | `StepImageStore` (internal) | get/set ContentImageStore | - | Where step images are read from (tests point it at a temp folder). |
+| `SuitePages` (internal) | get | IReadOnlyList<SuitePage> | The resolved suite's pages, for the walkthrough's typeset-formula symbols (A20-08). |
 | `AllSteps` | get | IEnumerable<WalkthroughStepDisplay> | Every step of every test shown. |
 | `ImageOpener` | get/set Action<string,string>? | - | How a step picture opens full size (default `OpenStepImage`); setting it re-wires all steps. |
 | `InnerDialog`, `CreateInnerDialog` | - | DialogManager | Nested dialog host with the document viewer registered. |
@@ -3348,8 +3352,8 @@ The Walkthrough tab entry of one test: its steps and their pictures. Moved out o
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `WalkthroughEntryViewModel` | `owner`, `test`, `unit` (public) / private full ctor | - | Walkthrough of one test (steps, notes for this unit's make/model and other makes, purpose, calculation block, limits); also built for previews |
-| `WalkthroughEntryViewModel` private ctor | owner, test, preview, walkthrough, suiteTest, unit, constants, store, imageOpener | - | Builds step displays, unit/other manufacturer notes, symbol source; subscribes to the test's `LimitText` change to refresh the limits line |
-| `ForPreview` | `test` (SuiteTest), `unit`, `constants`, `store`, `number`, `showSectionHeader` | `WalkthroughEntryViewModel` | Entry for designer preview / View Suite with no dialog |
+| `WalkthroughEntryViewModel` private ctor | owner, test, preview, walkthrough, suiteTest, unit, constants, store, imageOpener, pages (the suite's pages for the symbols of page variables; A20-08) | - | Builds step displays, unit/other manufacturer notes, symbol source; subscribes to the test's `LimitText` change to refresh the limits line |
+| `ForPreview` | `test` (SuiteTest), `unit`, `constants`, `store`, `number`, `showSectionHeader`, `pages` (IReadOnlyList<SuitePage>?, default null: page variables show as written) | `WalkthroughEntryViewModel` | Entry for designer preview / View Suite with no dialog |
 | Walkthrough state | - | - | `Test`, `CanGoBack`, `ImageOpener`, `Number`, `Name`, `IsFirstInSection`, `SectionHeader`, `Purpose`, `Equipment`, `EquipmentText`, `Steps`, `Notes`, `UnitNotesHeader`, `UnitNotes`, `OtherNotes`, `CriteriaText`, `HasCriteria`, `Reference`, `HasCalculation`, `CalculationFormula`, `CalculationSymbols`, `CalculationResultUnit`, `CalculationLimits` and their `Has...` flags, `PoolRead`, test counters |
 | `BackToTest` ([RelayCommand]) | - | void | Scroll the Tests tab to this test |
 | `LoadImagesAsync` | - | `Task` | Loads the step pictures with the entry's `StepImageLoader` (pool read, latest wins, bitmaps on the UI thread); missing/undecodable pictures show "Image missing" |
@@ -3458,9 +3462,9 @@ The Boards page (physicist applications). Tabs: one per open `TaskBoard`, My tas
 | `EditColumns` ([RelayCommand]) | - | void | Re-reads the selected board (`GetBoard`) as a private copy and opens the editor. |
 | `OpenBoardEditor` | `board`, `successMessage` | void | Shows the editor; on success remembers the saved board's tab, clears the selection and reloads. |
 | `CloseBoard` ([RelayCommand]) | - | void | Confirmation dialog; `TaskBoardManager.SetClosed(id, true, user)`, reload, toast. |
-| Archive state | - | - | `ArchivedTasks`, `HasNoArchivedTasks`, `ArchiveSearch`. |
+| Archive state | - | - | `ArchivedTasks`, `HasNoArchivedTasks`, `ArchiveSearch`, `ArchiveLimit` (default `CalendarTaskRepository.DefaultArchiveLimit`, 500), `ArchiveCapped` (the list hit the limit), `ArchiveCapNote` ("Showing the latest 500 tasks.", shown in the Archive header only when capped; A03-11). |
 | `OnArchiveSearchChanged` | `value` | void | Reloads the archive when its tab is selected. |
-| `LoadArchive` | - | void | Loading.Run `GetArchivedTasks(null, search, now)`; drops stale results; sets list, empty flag and summary. |
+| `LoadArchive` | - | void | Loading.Run `GetArchivedTasks(null, search, now, ArchiveLimit)`; drops stale results; sets list, `ArchiveCapped`, empty flag and summary. |
 | `OpenArchivedTask` ([RelayCommand]) | `task` | void | Opens it in the editor. |
 | `ReopenArchivedTask` ([RelayCommand]) | `task` | void | Admin only: reads the task's board, reopens a closed board, finds its first To do column, `MoveTask` there (re-opens and clears approval), toasts and reloads (all tabs if the board was reopened, else archive + week). |
 | Week-strip state | - | - | `WeekStart`, `WeekDays`, static `_weekStripOpen`, `IsWeekStripOpen`, `UnscheduledCount`, derived `WeekTitle`, `WeekStripToggleTip`, `HasUnscheduled`, `UnscheduledText`. |
@@ -5396,7 +5400,7 @@ The Phantoms tab of the Simulation page (a child view model: dialogs via the pag
 | `Reload` ([RelayCommand], public) | - | void | Reads the phantoms again through `Loading.Run`. |
 | `ReadPhantoms` | - | List<PhantomRow> | Built-in rows (latest per key) then saved rows whose JSON can be read. |
 | `Readable` | `saved` (Phantom) | PhantomDefinition? | Parses a saved phantom through `SavedDefinitions.TryRead`; one that can't be read (malformed, or a newer schema version) is logged and not listed. |
-| `ApplyPhantoms` | `rows` (List<PhantomRow>) | void | Disposes the new rows when disposed; else replaces the list, re-selects the previously selected phantom (by saved id or built-in key), updates the summary, disposes old rows and starts thumbnail drawing. |
+| `ApplyPhantoms` | `rows` (List<PhantomRow>) | void | Disposes the new rows when disposed; else replaces the list, re-selects the previously selected phantom (by saved id or built-in key, else the first row like the Simulated Units tab; A24-14), updates the summary, disposes old rows and starts thumbnail drawing. |
 | `Select` | `phantomId` (int) | void | Selects the saved phantom with that id (unchanged when absent). |
 | `CanRunPrimary` / `CanDelete` | - | bool | Primary needs a parametric phantom; Delete needs a saved phantom. |
 | `Primary` ([RelayCommand]) | - | void | Opens `GeneratorParametersViewModel` in a dialog; on success reloads, selects the saved id and raises `PhantomSaved`. |

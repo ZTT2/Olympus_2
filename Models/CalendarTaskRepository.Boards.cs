@@ -141,8 +141,11 @@ public static partial class CalendarTaskRepository
         QueryTasks($"WHERE t.AssignedUserID = $user AND COALESCE(b.IsClosed, 0) = 0 AND NOT {ArchivedSql} ORDER BY t.CardOrder, t.ID",
             ("$user", userId), ("$now", Iso(now)));
 
+    /// <summary>The most archived tasks <see cref="GetArchivedTasks"/> returns unless asked for fewer or more.</summary>
+    public const int DefaultArchiveLimit = 500;
+
     /// <summary>Archived tasks, newest first, of one board or of all, optionally those whose text contains <paramref name="search"/>.</summary>
-    public static List<CalendarTask> GetArchivedTasks(int? boardId, string? search, DateTime now, int limit = 500)
+    public static List<CalendarTask> GetArchivedTasks(int? boardId, string? search, DateTime now, int limit = DefaultArchiveLimit)
     {
         var like = string.IsNullOrWhiteSpace(search) ? null : "%" + search.Trim().Replace("%", "").Replace("_", "") + "%";
         return QueryTasks($"""

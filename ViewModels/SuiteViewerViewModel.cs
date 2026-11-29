@@ -65,8 +65,9 @@ public sealed class SuiteViewerTest
     /// <param name="store">Where the step images are read from when they are opened full size; null for the walkthrough step image folder.</param>
     /// <param name="suite">The resolved suite; when given without <paramref name="pageSet"/>, its pages are built for this test alone.</param>
     /// <param name="pageSet">The pages already built for the dialog, shared by all its tests; null to build them from <paramref name="suite"/>.</param>
+    /// <param name="pages">The suite's pages, for the Symbol of a page (Data) variable in the typeset formula; null: the pages of <paramref name="suite"/>, else none.</param>
     public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model,
-        Func<ContentImageStore>? store = null, ResolvedSuite? suite = null, SuiteViewerPageSet? pageSet = null)
+        Func<ContentImageStore>? store = null, ResolvedSuite? suite = null, SuiteViewerPageSet? pageSet = null, IReadOnlyList<SuitePage>? pages = null)
     {
         var test = resolved.Test;
         Test = test;
@@ -85,7 +86,7 @@ public sealed class SuiteViewerTest
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
         if (pageSet is not null || suite is not null) Pages = (pageSet ?? new SuiteViewerPageSet(suite!)).PagesFor(test.Id);
         Formula = test.Formula ?? string.Empty;
-        FormulaSymbols = new SuiteTestSymbols(test.Inputs.ToList(), constants.ToList());
+        FormulaSymbols = new SuiteTestSymbols(test.Inputs.ToList(), constants.ToList(), pages ?? suite?.Pages);
         ResultUnit = test.ResultUnit ?? string.Empty;
         LimitText = LimitsOf(test);
         var criteria = test.Criteria ?? string.Empty;
@@ -319,7 +320,7 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
             var pageSet = new SuiteViewerPageSet(resolved);
             foreach (var group in resolved.Tests.GroupBy(t => t.Test.Section,StringComparer.OrdinalIgnoreCase))
                 sections.Add(new SuiteViewerSection(group.Key,
-                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore, pageSet: pageSet)).ToList()));
+                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore, pageSet: pageSet, pages: resolved.Pages)).ToList()));
         }
 
         Sections = sections;

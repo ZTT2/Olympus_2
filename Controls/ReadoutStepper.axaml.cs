@@ -152,6 +152,8 @@ public sealed partial class ReadoutStepper : UserControl
     {
         base.OnKeyDown(e);
         if (e.Handled || e.KeyModifiers != KeyModifiers.None) return;
+        // A read-only stepper changes nothing, so it leaves the movement keys to its parent (the console scrolls with them), A03-14.
+        if (IsReadOnly && e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.PageUp or Key.PageDown or Key.Home or Key.End) return;
         switch (e.Key)
         {
             case Key.Up or Key.Right: StepBy(SmallChange); break;

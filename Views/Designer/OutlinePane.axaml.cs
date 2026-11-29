@@ -406,6 +406,7 @@ public partial class OutlinePane : UserControl
                 else RowList.Focus();
             }, DispatcherPriority.Input);
         if (row.Test == null && row.Group is not { IsRenaming: false }) return;   // a header being renamed is a text box, not a handle
+        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) != null) return;   // a button on the row (Edit Test) is a click, never a drag handle (A27-17)
         _press = e;
         _pressAt = e.GetPosition(this);
         _pressTest = row.Test;

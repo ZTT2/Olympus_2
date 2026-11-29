@@ -53,10 +53,8 @@ public class ThemeTextContrastTests
             if (ratio < Text) failures.Add($"{foreground} {Of(resources, foreground)} on {background} {Of(resources, background)}: {ratio:F2} < {Text}");
         }
 
-        // Reading Room Dark's result fills (#2E734E, #A64D4E, #956616, #5D5D62) are 3.1-4.0:1 under its #080809 labels: a
-        // palette choice that WP-50 listed for the user (A01-08) and did not change.
-        if (name != "Reading Room Dark")
-            foreach (var result in Results) Check($"Result{result}ForegroundColor", $"Result{result}Color");
+        // Reading Room Dark's result labels are white (WP-75): its #080809 labels were 3.1-4.0:1 on the result fills.
+        foreach (var result in Results) Check($"Result{result}ForegroundColor", $"Result{result}Color");
         Check("FormulaErrorColor", "CardBackgroundColor");
 
         Assert.True(failures.Count == 0, $"{name}: " + string.Join("; ", failures));
