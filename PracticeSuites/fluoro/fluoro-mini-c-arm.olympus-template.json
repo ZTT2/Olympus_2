@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic Mini C-Arm template V6.",
-    "contentHash": "8890193a673a2f30a82efdd102017869de24a09b7ce529aeb56b66bda88ec66a"
+    "contentHash": "56a1402446b8a43d4cfad86a985f9b1d553329beb1ce33dbc9a7e06fb440e822"
   },
   "layout": {
     "page": {
@@ -66,7 +66,7 @@
               "type": "text",
               "id": "b3",
               "props": {
-                "text": "X-Ray Physics Evaluation",
+                "text": "Fluoroscopic Physics Evaluation",
                 "style": "small",
                 "align": "right"
               },
@@ -110,7 +110,7 @@
             "{site.name}",
             "[[{site.address}, ]]{site.city}, {site.state} {site.zip}"
           ],
-          "title": "X-Ray Physics\nEvaluation",
+          "title": "Fluoroscopic Physics\nEvaluation",
           "subtitle": "{unit.make} {unit.model}",
           "performedBy": [
             "{session.physicist}",
@@ -449,8 +449,28 @@
         "children": null
       },
       {
-        "type": "pageBreak",
+        "type": "summaryTable",
         "id": "b32",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Checklists",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b33",
         "props": {},
         "when": null,
         "tags": [],
@@ -458,7 +478,7 @@
       },
       {
         "type": "heading",
-        "id": "b33",
+        "id": "b34",
         "props": {
           "text": "kVp Accuracy",
           "level": 2,
@@ -471,7 +491,7 @@
       },
       {
         "type": "pageData",
-        "id": "b34",
+        "id": "b35",
         "props": {
           "page": "generator",
           "table": "stations",
@@ -488,7 +508,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b35",
+        "id": "b36",
         "props": {
           "title": "",
           "columns": [
@@ -501,25 +521,6 @@
           "section": "Generator",
           "groupBySection": false,
           "testColor": "accent"
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "dataChart",
-        "id": "b36",
-        "props": {
-          "title": "kVp Accuracy",
-          "kind": "scatter",
-          "series": [
-            "% Error | {data.generator.stations.set} | {data.generator.stations.err} | dashed"
-          ],
-          "height": 105,
-          "xLabel": "kVp",
-          "yLabel": "% Error",
-          "yMin": -10,
-          "yMax": 10
         },
         "when": null,
         "tags": [],
@@ -630,8 +631,28 @@
         "children": null
       },
       {
-        "type": "pageBreak",
+        "type": "summaryTable",
         "id": "b44",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Beam quality",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b45",
         "props": {},
         "when": null,
         "tags": [],
@@ -639,20 +660,20 @@
       },
       {
         "type": "heading",
-        "id": "b45",
+        "id": "b46",
         "props": {
           "text": "Entrance Skin Exposure (ESE)",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.ese.performed}",
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "columns",
-        "id": "b48",
+        "id": "b49",
         "props": {
           "widths": [
             1,
@@ -665,12 +686,12 @@
           [
             {
               "type": "text",
-              "id": "b46",
+              "id": "b47",
               "props": {
                 "text": "Phantom: 7\" x 7\" Al Blocks\nAdult thickness 4.5 cm; child thickness 2.25 cm",
                 "style": "body"
               },
-              "when": null,
+              "when": "{test.doseRates.performed}",
               "tags": [],
               "children": null
             }
@@ -678,7 +699,7 @@
           [
             {
               "type": "pageData",
-              "id": "b47",
+              "id": "b48",
               "props": {
                 "page": "dose",
                 "table": "setup",
@@ -690,7 +711,7 @@
                 ],
                 "skipUnusedRows": false
               },
-              "when": "{test.ese.performed}",
+              "when": "{test.doseRates.performed}",
               "tags": [],
               "children": null
             }
@@ -699,7 +720,7 @@
       },
       {
         "type": "pageData",
-        "id": "b49",
+        "id": "b50",
         "props": {
           "page": "dose",
           "table": "rates",
@@ -720,8 +741,28 @@
         "children": null
       },
       {
+        "type": "pageData",
+        "id": "b51",
+        "props": {
+          "page": "dose",
+          "table": "rates",
+          "columns": [
+            "mode | Mode",
+            "phantom | Phantom",
+            "field | Field",
+            "kvp | kVp",
+            "cur | µA",
+            "meas | Unfors mGy/min"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.doseRates.performed} and not {test.ese.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b50",
+        "id": "b52",
         "props": {
           "title": "",
           "columns": [
@@ -735,13 +776,13 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.ese.performed}",
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "dataChart",
-        "id": "b51",
+        "id": "b53",
         "props": {
           "title": "ESE Rate Comparison",
           "kind": "bar",
@@ -751,45 +792,45 @@
           "height": 110,
           "yLabel": "mGy/min"
         },
-        "when": "{test.ese.performed}",
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b52",
+        "id": "b54",
         "props": {},
-        "when": "{test.ese.performed}",
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b53",
+        "id": "b55",
         "props": {
           "text": "Estimated Time to Notification Values",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.ese.performed}",
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "text",
-        "id": "b54",
+        "id": "b56",
         "props": {
           "text": "In fluoroscopy, notification values are used as benchmarks for fluoroscopy users to be aware of potential adverse radiation effects. Longer and more complex fluoroscopy procedures have a high chance of producing tissue reactions in patients at the irradiated area. These notification values are typically set at 2 Gy, 5 Gy and 15 Gy of exposure, where 2 Gy is the threshold at which skin erythema may occur and at 15 Gy erythema can progress into deep lesions and necrosis, for which long term recovery and surgical intervention may be required. The estimated time to reach these notification values based upon average measured patient exposure rates below. These times may vary according to patient thickness and variation of fluoroscopy acquisition settings.",
           "style": "caption"
         },
-        "when": null,
+        "when": "{test.doseRates.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "columns",
-        "id": "b57",
+        "id": "b59",
         "props": {
           "widths": [
             1,
@@ -802,13 +843,13 @@
           [
             {
               "type": "image",
-              "id": "b55",
+              "id": "b57",
               "props": {
                 "image": "ReportTemplates/images/69e2bc28f7284b3627a0a5d205a4f937.png",
                 "width": 70,
                 "align": "center"
               },
-              "when": "{test.ese.performed}",
+              "when": "{test.doseRates.performed}",
               "tags": [],
               "children": null
             }
@@ -816,7 +857,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b56",
+              "id": "b58",
               "props": {
                 "title": "Normal",
                 "kind": "bar",
@@ -828,7 +869,7 @@
                 "height": 110,
                 "yLabel": "min"
               },
-              "when": "{test.ese.performed}",
+              "when": "{test.doseRates.performed}",
               "tags": [],
               "children": null
             }
@@ -837,7 +878,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b58",
+        "id": "b60",
         "props": {},
         "when": null,
         "tags": [],
@@ -845,7 +886,7 @@
       },
       {
         "type": "heading",
-        "id": "b59",
+        "id": "b61",
         "props": {
           "text": "Maximum Exposure Rate",
           "level": 2,
@@ -858,7 +899,7 @@
       },
       {
         "type": "text",
-        "id": "b60",
+        "id": "b62",
         "props": {
           "text": "Phantom details: 10\" x 12\" Pb, 1.58 mm",
           "style": "body"
@@ -869,7 +910,7 @@
       },
       {
         "type": "pageData",
-        "id": "b61",
+        "id": "b63",
         "props": {
           "page": "maxRate",
           "table": "rates",
@@ -888,7 +929,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b62",
+        "id": "b64",
         "props": {
           "title": "",
           "columns": [
@@ -908,7 +949,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b63",
+        "id": "b65",
         "props": {
           "title": "Maximum Exposure Rate",
           "kind": "bar",
@@ -918,7 +959,7 @@
           "height": 110,
           "yLabel": "Exposure Rate (R/min)",
           "lines": [
-            "Maximum Allowed | 10 | dashed"
+            "Maximum Allowed (Normal) | 10 | dashed"
           ]
         },
         "when": null,
@@ -927,7 +968,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b64",
+        "id": "b66",
         "props": {},
         "when": null,
         "tags": [],
@@ -935,7 +976,7 @@
       },
       {
         "type": "heading",
-        "id": "b65",
+        "id": "b67",
         "props": {
           "text": "Image Quality",
           "level": 2,
@@ -948,7 +989,7 @@
       },
       {
         "type": "heading",
-        "id": "b66",
+        "id": "b68",
         "props": {
           "text": "High Contrast Resolution",
           "level": 3,
@@ -961,7 +1002,7 @@
       },
       {
         "type": "pageData",
-        "id": "b67",
+        "id": "b69",
         "props": {
           "page": "imageQuality",
           "table": "highContrast",
@@ -980,7 +1021,7 @@
       },
       {
         "type": "heading",
-        "id": "b68",
+        "id": "b70",
         "props": {
           "text": "Low Contrast Resolution",
           "level": 3,
@@ -993,7 +1034,7 @@
       },
       {
         "type": "pageData",
-        "id": "b69",
+        "id": "b71",
         "props": {
           "page": "imageQuality",
           "table": "lowContrast",
@@ -1013,7 +1054,7 @@
       },
       {
         "type": "heading",
-        "id": "b70",
+        "id": "b72",
         "props": {
           "text": "Artifact and Qualitative Evaluation",
           "level": 3,
@@ -1026,7 +1067,7 @@
       },
       {
         "type": "pageData",
-        "id": "b71",
+        "id": "b73",
         "props": {
           "page": "imageQuality",
           "table": "artifacts",
@@ -1042,7 +1083,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b72",
+        "id": "b74",
         "props": {
           "title": "",
           "columns": [
@@ -1062,7 +1103,7 @@
       },
       {
         "type": "columns",
-        "id": "b75",
+        "id": "b77",
         "props": {
           "widths": [
             1,
@@ -1075,7 +1116,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b73",
+              "id": "b75",
               "props": {
                 "title": "High Contrast Resolution",
                 "kind": "scatter",
@@ -1094,7 +1135,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b74",
+              "id": "b76",
               "props": {
                 "title": "Low Contrast Resolution",
                 "kind": "scatter",
@@ -1114,7 +1155,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b76",
+        "id": "b78",
         "props": {},
         "when": null,
         "tags": [],
@@ -1122,7 +1163,7 @@
       },
       {
         "type": "text",
-        "id": "b77",
+        "id": "b79",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1136,7 +1177,7 @@
       },
       {
         "type": "columns",
-        "id": "b83",
+        "id": "b85",
         "props": {
           "widths": [
             3,
@@ -1149,7 +1190,7 @@
           [
             {
               "type": "heading",
-              "id": "b78",
+              "id": "b80",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1162,7 +1203,7 @@
             },
             {
               "type": "text",
-              "id": "b79",
+              "id": "b81",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1174,7 +1215,7 @@
             },
             {
               "type": "spacer",
-              "id": "b80",
+              "id": "b82",
               "props": {
                 "height": 14
               },
@@ -1184,7 +1225,7 @@
             },
             {
               "type": "text",
-              "id": "b81",
+              "id": "b83",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1198,7 +1239,7 @@
           [
             {
               "type": "image",
-              "id": "b82",
+              "id": "b84",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1214,7 +1255,7 @@
       },
       {
         "type": "spacer",
-        "id": "b84",
+        "id": "b86",
         "props": {
           "height": 6
         },
@@ -1224,7 +1265,7 @@
       },
       {
         "type": "text",
-        "id": "b85",
+        "id": "b87",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1238,7 +1279,7 @@
       },
       {
         "type": "columns",
-        "id": "b90",
+        "id": "b92",
         "props": {
           "widths": [
             3,
@@ -1251,7 +1292,7 @@
           [
             {
               "type": "text",
-              "id": "b86",
+              "id": "b88",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1263,7 +1304,7 @@
             },
             {
               "type": "spacer",
-              "id": "b87",
+              "id": "b89",
               "props": {
                 "height": 14
               },
@@ -1273,7 +1314,7 @@
             },
             {
               "type": "text",
-              "id": "b88",
+              "id": "b90",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1287,7 +1328,7 @@
           [
             {
               "type": "image",
-              "id": "b89",
+              "id": "b91",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1303,7 +1344,7 @@
       },
       {
         "type": "spacer",
-        "id": "b91",
+        "id": "b93",
         "props": {
           "height": 10
         },
@@ -1313,7 +1354,7 @@
       },
       {
         "type": "image",
-        "id": "b92",
+        "id": "b94",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

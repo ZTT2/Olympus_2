@@ -3,7 +3,7 @@
 // Writes xray-room.olympus-suite.json and xray-portable.olympus-suite.json next to this file.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reading, calc, choice, fixed, popSd, popCovPct, writeSuite } from "../common/suite-kit.mjs";
+import { reading, calc, choice, fixed, popSd, popCovPct, minHvl, writeSuite } from "../common/suite-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -31,7 +31,7 @@ const pages = [
         calc("mrPerMas", "mR/mAs", "{avg} / {mas}", "mR/mAs", 2)] },
     { id: "hvl", label: "Half-value layer", rowLabel: "kVp", rows: fixed(kvStations.map((v) => `${v} kV`)),
       columns: [reading("kvp", "kVp", "kV", kvStations), reading("hvl", "Measured HVL", "mm Al"),
-        calc("req", "Pass Criteria", 'cases({const.hvl60} "if" {row.n} = 1, {const.hvl80} "if" {row.n} = 2, {const.hvl100} "if" {row.n} = 3, {const.hvl120} "otherwise")', "mm Al", 2),
+        calc("req", "Pass Criteria", minHvl("{kvp}"), "mm Al", 2),
         calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
   ] },
   { id: "linearity", name: "Exposure Linearity", cells: [reading("kvp", "kVp setting", "kV")], tables: [
@@ -150,8 +150,6 @@ const walkthroughs = {
 for (const t of tests) { const [purpose, steps] = walkthroughs[t.id]; t.walkthrough = { purpose, steps }; }
 
 const constants = [
-  ["hvl60", 1.5, "mm Al", "Minimum HVL at 60 kV"], ["hvl80", 2.9, "mm Al", "Minimum HVL at 80 kV"],
-  ["hvl100", 3.6, "mm Al", "Minimum HVL at 100 kV"], ["hvl120", 4.3, "mm Al", "Minimum HVL at 120 kV"],
   ["tickInches", 0.125, "in", "Collimator test tool tick spacing"], ["collimationLimit", 0.8, "in", "2 % of 40 in SID"],
   ["patientThickness", 12, "in", "Patient thickness for SDD"], ["eseDistance", 28, "in", "Output measurement distance"],
   ["mrToMgy", 0.0087, "mGy/mR", "Exposure to air kerma"],

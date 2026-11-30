@@ -17,9 +17,88 @@
       "Resolution mesh and low-contrast test objects"
     ],
     "generalNotes": [
-      "Built from the practice's Fluoroscopic template V11 (Aug 2026) and the O-Arm template V3."
+      "Built from the practice's Fluoroscopic template V11 (Aug 2026), the O-Arm template V3 (Aug 2026) and, for Medtronic O-arms, the Radiographic O-Arm template V1 (Mar 2025)."
     ],
-    "constants": [],
+    "constants": [
+      {
+        "id": "aecNoneMin",
+        "value": 3.6,
+        "unit": "mAs",
+        "label": "AEC test, no chamber (4 mAs): minimum"
+      },
+      {
+        "id": "aecNoneMax",
+        "value": 4.4,
+        "unit": "mAs",
+        "label": "AEC test, no chamber (4 mAs): maximum"
+      },
+      {
+        "id": "aecChamberMin",
+        "value": 0,
+        "unit": "mAs",
+        "label": "AEC test, single chamber: minimum"
+      },
+      {
+        "id": "aecChamberMax",
+        "value": 1,
+        "unit": "mAs",
+        "label": "AEC test, single chamber: maximum"
+      },
+      {
+        "id": "patientThickness",
+        "value": 12,
+        "unit": "in",
+        "label": "Patient thickness for SDD"
+      },
+      {
+        "id": "eseDistance",
+        "value": 28,
+        "unit": "in",
+        "label": "Output measurement distance"
+      },
+      {
+        "id": "mrToMgy",
+        "value": 0.0087,
+        "unit": "mGy/mR",
+        "label": "Exposure to air kerma"
+      },
+      {
+        "id": "adLumbar",
+        "value": 2.8,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, lumbar spine A/P"
+      },
+      {
+        "id": "adChest",
+        "value": 0.11,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, chest P/A"
+      },
+      {
+        "id": "adAbdomen",
+        "value": 2.4,
+        "unit": "mGy",
+        "label": "NCRP 172 AD, abdomen A/P"
+      },
+      {
+        "id": "drlLumbar",
+        "value": 4.2,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, lumbar spine A/P"
+      },
+      {
+        "id": "drlChest",
+        "value": 0.15,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, chest P/A"
+      },
+      {
+        "id": "drlAbdomen",
+        "value": 3.4,
+        "unit": "mGy",
+        "label": "ICRP 135 DRL, abdomen A/P"
+      }
+    ],
     "pages": [
       {
         "id": "checklists",
@@ -53,18 +132,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -154,22 +221,22 @@
                   "N/A"
                 ],
                 "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  "N/A",
+                  "N/A",
+                  "N/A"
                 ]
               },
               {
@@ -353,7 +420,7 @@
                 "id": "req",
                 "label": "Minimum HVL",
                 "kind": "calculated",
-                "formula": "cases(0.3 \"if\" {set} < 40, 0.4 \"if\" {set} < 50, 0.5 \"if\" {set} < 51, 1.3 \"if\" {set} < 60, 1.5 \"if\" {set} < 70, 1.8 \"if\" {set} < 71, 2.5 \"if\" {set} < 80, 2.9 \"if\" {set} < 90, 3.2 \"if\" {set} < 100, 3.6 \"if\" {set} < 110, 3.9 \"if\" {set} < 120, 4.3 \"otherwise\")",
+                "formula": "cases(0.3 \"if\" ({set}) <= 30, 0.3 + (({set}) - 30) times (0.1 / 10) \"if\" ({set}) <= 40, 0.4 + (({set}) - 40) times (0.1 / 10) \"if\" ({set}) <= 50, 0.5 + (({set}) - 50) times (0.8 / 1) \"if\" ({set}) <= 51, 1.3 + (({set}) - 51) times (0.2 / 9) \"if\" ({set}) <= 60, 1.5 + (({set}) - 60) times (0.3 / 10) \"if\" ({set}) <= 70, 1.8 + (({set}) - 70) times (0.7 / 1) \"if\" ({set}) <= 71, 2.5 + (({set}) - 71) times (0.4 / 9) \"if\" ({set}) <= 80, 2.9 + (({set}) - 80) times (0.3 / 10) \"if\" ({set}) <= 90, 3.2 + (({set}) - 90) times (0.4 / 10) \"if\" ({set}) <= 100, 3.6 + (({set}) - 100) times (0.3 / 10) \"if\" ({set}) <= 110, 3.9 + (({set}) - 110) times (0.4 / 10) \"if\" ({set}) <= 120, 4.3 + (({set}) - 120) times (0.4 / 10) \"if\" ({set}) <= 130, 4.7 + (({set}) - 130) times (0.3 / 10) \"if\" ({set}) <= 140, 5 + (({set}) - 140) times (0.4 / 10) \"if\" ({set}) <= 150, 5 + (({set}) - 140) times (0.4 / 10) \"otherwise\")",
                 "decimals": 2,
                 "unit": "mm Al"
               },
@@ -387,17 +454,26 @@
               {
                 "id": "protocol",
                 "label": "Site protocol",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "General"
+                ]
               },
               {
                 "id": "irp",
                 "label": "IRP",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "30 cm from II"
+                ]
               },
               {
                 "id": "frameRate",
                 "label": "Frame rate",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Continuous"
+                ]
               },
               {
                 "id": "fps",
@@ -409,36 +485,66 @@
           },
           {
             "id": "rates",
-            "label": "Dose rate accuracy at the IRP",
+            "label": "Dose rate accuracy at the IRP (rows 1 Normal, 6 HLC/Boost and 7 Cine feed the report's charts)",
             "rowLabel": "Row",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "1",
-                "2",
-                "3",
-                "4",
-                "5",
-                "6",
-                "7",
-                "8"
+                "1 Normal",
+                "2 Normal Mag 1",
+                "3 Normal Mag 2",
+                "4 Pulsed (8 PPS)",
+                "5 Low Dose",
+                "6 HLC/Boost",
+                "7 Cine",
+                "8 Normal Child"
               ]
             },
             "columns": [
               {
                 "id": "mode",
                 "label": "Mode",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Normal",
+                  "Normal",
+                  "Normal",
+                  "Pulsed (8 PPS)",
+                  "Low Dose",
+                  "HLC/Boost",
+                  "Cine",
+                  "Normal"
+                ]
               },
               {
                 "id": "phantom",
                 "label": "Phantom",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Adult",
+                  "Adult",
+                  "Adult",
+                  "Adult",
+                  "Adult",
+                  "Adult",
+                  "Adult",
+                  "Child"
+                ]
               },
               {
                 "id": "field",
                 "label": "Field",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Normal",
+                  "Mag 1",
+                  "Mag 2",
+                  "Normal",
+                  "Normal",
+                  "Normal",
+                  "Normal",
+                  "Normal"
+                ]
               },
               {
                 "id": "kvp",
@@ -468,7 +574,15 @@
                 "id": "err",
                 "label": "% Error",
                 "kind": "calculated",
-                "formula": "({disp} - {meas}) / {disp} times 100",
+                "formula": "({disp} - {meas}) / {meas} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "judged",
+                "label": "% Error (≥ 6 mGy/min)",
+                "kind": "calculated",
+                "formula": "cases({err} \"if\" {meas} >= 6, 0 \"otherwise\")",
                 "decimals": 2,
                 "unit": "%"
               }
@@ -637,11 +751,6 @@
                   "No",
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "No",
-                  "No",
-                  "Pass"
                 ]
               },
               {
@@ -774,9 +883,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               }
             ]
@@ -810,11 +916,6 @@
                   "No",
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Yes",
-                  "No",
-                  "Pass"
                 ]
               },
               {
@@ -830,6 +931,557 @@
             ]
           }
         ]
+      },
+      {
+        "id": "radTechnique",
+        "name": "Radiographic mode: kV, Timer and Output",
+        "tables": [
+          {
+            "id": "kvp",
+            "label": "kVp accuracy and reproducibility",
+            "rowLabel": "Indicated kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "time",
+            "label": "Timer accuracy and reproducibility",
+            "rowLabel": "Indicated time",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "40 ms",
+                "100 ms",
+                "350 ms",
+                "750 ms"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "ms",
+                "defaults": [
+                  40,
+                  100,
+                  350,
+                  750
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 3 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "ms"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "output",
+            "label": "Exposure output",
+            "rowLabel": "kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  40,
+                  20,
+                  10,
+                  4
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "avg",
+                "label": "Measured Exposure",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mR"
+              },
+              {
+                "id": "mrPerMas",
+                "label": "mR/mAs",
+                "kind": "calculated",
+                "formula": "{avg} / {mas}",
+                "decimals": 2,
+                "unit": "mR/mAs"
+              }
+            ]
+          },
+          {
+            "id": "hvl",
+            "label": "Half-value layer",
+            "rowLabel": "kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "60 kV",
+                "80 kV",
+                "100 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  80,
+                  100,
+                  120
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "req",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases(0.3 \"if\" ({kvp}) <= 30, 0.3 + (({kvp}) - 30) times (0.1 / 10) \"if\" ({kvp}) <= 40, 0.4 + (({kvp}) - 40) times (0.1 / 10) \"if\" ({kvp}) <= 50, 0.5 + (({kvp}) - 50) times (0.8 / 1) \"if\" ({kvp}) <= 51, 1.3 + (({kvp}) - 51) times (0.2 / 9) \"if\" ({kvp}) <= 60, 1.5 + (({kvp}) - 60) times (0.3 / 10) \"if\" ({kvp}) <= 70, 1.8 + (({kvp}) - 70) times (0.7 / 1) \"if\" ({kvp}) <= 71, 2.5 + (({kvp}) - 71) times (0.4 / 9) \"if\" ({kvp}) <= 80, 2.9 + (({kvp}) - 80) times (0.3 / 10) \"if\" ({kvp}) <= 90, 3.2 + (({kvp}) - 90) times (0.4 / 10) \"if\" ({kvp}) <= 100, 3.6 + (({kvp}) - 100) times (0.3 / 10) \"if\" ({kvp}) <= 110, 3.9 + (({kvp}) - 110) times (0.4 / 10) \"if\" ({kvp}) <= 120, 4.3 + (({kvp}) - 120) times (0.4 / 10) \"if\" ({kvp}) <= 130, 4.7 + (({kvp}) - 130) times (0.3 / 10) \"if\" ({kvp}) <= 140, 5 + (({kvp}) - 140) times (0.4 / 10) \"if\" ({kvp}) <= 150, 5 + (({kvp}) - 140) times (0.4 / 10) \"otherwise\")",
+                "decimals": 2,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {req}",
+                "decimals": 2,
+                "unit": "mm Al"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "radLinearity",
+        "name": "Radiographic mode: Exposure Linearity",
+        "cells": [
+          {
+            "id": "kvp",
+            "label": "kVp setting",
+            "kind": "reading",
+            "unit": "kV"
+          }
+        ],
+        "tables": [
+          {
+            "id": "steps",
+            "label": "Exposure linearity",
+            "rowLabel": "Focal spot",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Large",
+                "Large",
+                "Large",
+                "Large",
+                "Large",
+                "Small",
+                "Small",
+                "Small",
+                "Small",
+                "Small"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  20,
+                  25,
+                  40,
+                  50,
+                  63,
+                  2.5,
+                  5,
+                  10,
+                  20,
+                  25
+                ]
+              },
+              {
+                "id": "mr",
+                "label": "Measured Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mrPerMas",
+                "label": "mR/mAs",
+                "kind": "calculated",
+                "formula": "{mr} / {mas}",
+                "decimals": 2,
+                "unit": "mR/mAs"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "radAec",
+        "name": "Radiographic mode: Table AEC",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "in"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Exposures",
+            "rowLabel": "Exposure No.",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mrL",
+                "label": "Left AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masL",
+                "label": "Left AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrC",
+                "label": "Center AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masC",
+                "label": "Center AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "mrR",
+                "label": "Right AEC mR",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "masR",
+                "label": "Right AEC mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              }
+            ]
+          },
+          {
+            "id": "chambers",
+            "label": "AEC test: terminating mAs per chamber",
+            "rowLabel": "AEC chamber",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "None (4 mAs)",
+                "Left",
+                "Center",
+                "Right"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "lo",
+                "label": "Minimum",
+                "kind": "calculated",
+                "formula": "cases({const.aecNoneMin} \"if\" {row.n} = 1, {const.aecChamberMin} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mAs"
+              },
+              {
+                "id": "hi",
+                "label": "Maximum",
+                "kind": "calculated",
+                "formula": "cases({const.aecNoneMax} \"if\" {row.n} = 1, {const.aecChamberMax} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mAs"
+              },
+              {
+                "id": "out",
+                "label": "Outside the range",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {mas} < {lo}, 1 \"if\" {mas} > {hi}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "radEse",
+        "name": "Radiographic mode: Entrance Skin Exposure",
+        "tables": [
+          {
+            "id": "exams",
+            "label": "Site protocols",
+            "rowLabel": "Exam",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Lumbar Spine (A/P)",
+                "Chest (P/A)",
+                "Abdomen (A/P)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "in"
+              },
+              {
+                "id": "sdd",
+                "label": "SDD",
+                "kind": "calculated",
+                "formula": "{sid} - {const.patientThickness}",
+                "decimals": 0,
+                "unit": "in"
+              },
+              {
+                "id": "ad",
+                "label": "AD",
+                "kind": "calculated",
+                "formula": "cases({const.adLumbar} \"if\" {row.n} = 1, {const.adChest} \"if\" {row.n} = 2, {const.adAbdomen} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "drl",
+                "label": "DRL",
+                "kind": "calculated",
+                "formula": "cases({const.drlLumbar} \"if\" {row.n} = 1, {const.drlChest} \"if\" {row.n} = 2, {const.drlAbdomen} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "esd",
+                "label": "Site ESD",
+                "kind": "calculated",
+                "formula": "(linfit({data.radTechnique.output.kvp}, {data.radTechnique.output.mrPerMas})_1 times {kvp} + linfit({data.radTechnique.output.kvp}, {data.radTechnique.output.mrPerMas})_2) times {mas} / ({sdd} / {const.eseDistance})^2 times {const.mrToMgy}",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "ratio",
+                "label": "% of DRL",
+                "kind": "calculated",
+                "formula": "{esd} / {drl} times 100",
+                "decimals": 0,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
       }
     ],
     "tests": [
@@ -838,7 +1490,7 @@
         "name": "General Fluoroscopy Checklist",
         "section": "Checklists",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.checklists.general.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.10} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.checklists.general.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.4} = \"Fail\", 0 \"otherwise\") + cases(cases(1 \"if\" {data.checklists.general.answer.5} = \"Fail\", 0 \"otherwise\") \"if\" {unit.hlc}, 0 \"otherwise\") + cases(cases(1 \"if\" {data.checklists.general.answer.6} = \"Fail\", 0 \"otherwise\") \"if\" {unit.hlc}, 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.10} = \"Fail\", 0 \"otherwise\")",
         "resultUnit": "failed items",
         "decimals": 0,
         "limits": {
@@ -850,7 +1502,8 @@
           "purpose": "Confirm the regulatory fluoroscopic features and safety equipment are present and working.",
           "steps": [
             "Walk through each item with the user.",
-            "Choose Pass, Fail or N/A (for example HLC items on a unit without a high-level control).",
+            "Choose Pass, Fail or N/A for each item; none is answered for you.",
+            "The high-level-control items are only asked when the unit has an HLC.",
             "Any Fail fails the test."
           ]
         }
@@ -871,7 +1524,7 @@
           "purpose": "Inspect the unit's housings, cables, switches, collimator, motions, angle indicators and table.",
           "steps": [
             "Check each item by eye and by operating the control.",
-            "Choose Pass, Fail or N/A (for example Table items on a mobile C-arm).",
+            "Choose Pass, Fail or N/A for each item (the Table items are N/A by default on a C-arm).",
             "Any Fail fails the test."
           ]
         }
@@ -901,7 +1554,7 @@
       },
       {
         "id": "hvl",
-        "name": "Half Value Layer (HVL)",
+        "name": "Half-Value Layer (HVL)",
         "section": "Beam quality",
         "inputs": [],
         "formula": "min({data.generator.hvl.margin})",
@@ -910,14 +1563,14 @@
         "limits": {
           "min": "0"
         },
-        "criteria": "HVL ≥ the minimum at each kVp",
-        "reference": "21 CFR 1020.30(m)",
+        "criteria": "HVL ≥ the minimum at each kVp (interpolated between the table's rows)",
+        "reference": "21 CFR 1020.30(m)(1)",
         "walkthrough": {
-          "purpose": "Check the beam quality against the 21 CFR 1020.30(m) minimum for each kVp.",
+          "purpose": "Check the beam quality against the 21 CFR 1020.30(m)(1) minimum for each kVp.",
           "steps": [
             "Use the same stations as the kVp test.",
             "Enter the HVL the X2 reports for each exposure.",
-            "The minimum HVL for each indicated kVp is calculated; the smallest margin is the result."
+            "The minimum HVL for each indicated kVp is calculated by interpolating the CFR table; the smallest margin is the result."
           ]
         }
       },
@@ -940,25 +1593,44 @@
         }
       },
       {
+        "id": "doseRates",
+        "name": "Measured Dose Rates",
+        "section": "Dose rate",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.dose.rates.meas.1}",
+        "resultUnit": "mGy/min",
+        "decimals": 2,
+        "criteria": "Informational: the measured rate in the Normal mode at the IRP (prints the dose-rate tables, charts and notification times even on a unit with no rate display)",
+        "walkthrough": {
+          "purpose": "Record the measured dose rate in each mode at the interventional reference point.",
+          "steps": [
+            "Fill the Entrance Skin Exposure page: rows 1 (Normal), 6 (HLC/Boost) and 7 (Cine) feed the report's charts and notification times.",
+            "The Normal rate is the informational result; the report prints the tables even on a unit that shows no dose rate."
+          ]
+        }
+      },
+      {
         "id": "ese",
         "name": "Entrance Skin Exposure",
         "section": "Dose rate",
         "inputs": [],
-        "formula": "max(max({data.dose.rates.err}), -min({data.dose.rates.err}))",
+        "formula": "max(max({data.dose.rates.judged}), -min({data.dose.rates.judged}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "35"
         },
         "applies": "{unit.rateDisplay}",
-        "criteria": "Displayed rate within 35 % of the measured rate in every mode",
-        "reference": "21 CFR 1020.32(h); AAPM Report 272",
+        "criteria": "Displayed rate within 35 % of the measured rate in every mode, at measured rates of 6 mGy/min and above",
+        "reference": "21 CFR 1020.32(k)(6); AAPM Report 272",
         "walkthrough": {
           "purpose": "Check that the displayed dose rate agrees with the measured rate at the interventional reference point.",
           "steps": [
             "Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.",
             "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.",
-            "Leave rows empty for modes the unit does not have (the Cine row, for example)."
+            "Leave rows empty for modes the unit does not have (the Cine row, for example).",
+            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6))."
           ]
         }
       },
@@ -974,7 +1646,7 @@
           "max": "10"
         },
         "criteria": "Max rate ≤ 10 R/min",
-        "reference": "21 CFR 1020.32(d)",
+        "reference": "21 CFR 1020.32(d)(2)(ii)",
         "walkthrough": {
           "purpose": "Measure the maximum exposure rate with the Pb sheet over the receptor.",
           "steps": [
@@ -996,7 +1668,7 @@
         },
         "applies": "{unit.hlc}",
         "criteria": "Max rate with the high-level control ≤ 20 R/min",
-        "reference": "21 CFR 1020.32(e)",
+        "reference": "21 CFR 1020.32(d)(2)(iii)",
         "walkthrough": {
           "purpose": "Measure the maximum exposure rate with the high-level control (boost) active.",
           "steps": [
@@ -1105,12 +1777,268 @@
             "Mark the overall 3D image quality Pass or Fail."
           ]
         }
+      },
+      {
+        "id": "radKvpRepro",
+        "name": "Radiographic: kVp Reproducibility",
+        "section": "Radiographic mode: Generator",
+        "inputs": [],
+        "formula": "sd({data.radTechnique.kvp.m1.2}, {data.radTechnique.kvp.m2.2}, {data.radTechnique.kvp.m3.2}, {data.radTechnique.kvp.m4.2}) times sqrt((count({data.radTechnique.kvp.m1.2}, {data.radTechnique.kvp.m2.2}, {data.radTechnique.kvp.m3.2}, {data.radTechnique.kvp.m4.2}) - 1) / count({data.radTechnique.kvp.m1.2}, {data.radTechnique.kvp.m2.2}, {data.radTechnique.kvp.m3.2}, {data.radTechnique.kvp.m4.2})) / mean({data.radTechnique.kvp.m1.2}, {data.radTechnique.kvp.m2.2}, {data.radTechnique.kvp.m3.2}, {data.radTechnique.kvp.m4.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "COV ≤ 5 % at 80 kVp",
+        "reference": "AAPM Report 272; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the 80 kV station in radiographic mode: four exposures at 80 kV, 20 mAs.",
+          "steps": [
+            "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.",
+            "Make four exposures at 80 kV and enter each measured kV in row 80 kV, columns 1 to 4.",
+            "The COV of the four readings is the result."
+          ]
+        }
+      },
+      {
+        "id": "radKvpAccuracy",
+        "name": "Radiographic: kVp Accuracy",
+        "section": "Radiographic mode: Generator",
+        "inputs": [],
+        "formula": "max(max({data.radTechnique.kvp.err}), -min({data.radTechnique.kvp.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "Error ≤ 5 % at every station",
+        "reference": "AAPM Report 272; state regulations",
+        "walkthrough": {
+          "purpose": "Check the measured kV against the indicated kV at 60, 80, 100 and 120 kV in radiographic mode.",
+          "steps": [
+            "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.",
+            "Expose once at 60, 100 and 120 kV (40, 10 and 4 mAs); 80 kV uses the four reproducibility exposures.",
+            "Enter the indicated kV if it differs from the default."
+          ]
+        }
+      },
+      {
+        "id": "radTimerRepro",
+        "name": "Radiographic: Timer Reproducibility",
+        "section": "Radiographic mode: Generator",
+        "inputs": [],
+        "formula": "sd({data.radTechnique.time.m1.3}, {data.radTechnique.time.m2.3}, {data.radTechnique.time.m3.3}, {data.radTechnique.time.m4.3}) times sqrt((count({data.radTechnique.time.m1.3}, {data.radTechnique.time.m2.3}, {data.radTechnique.time.m3.3}, {data.radTechnique.time.m4.3}) - 1) / count({data.radTechnique.time.m1.3}, {data.radTechnique.time.m2.3}, {data.radTechnique.time.m3.3}, {data.radTechnique.time.m4.3})) / mean({data.radTechnique.time.m1.3}, {data.radTechnique.time.m2.3}, {data.radTechnique.time.m3.3}, {data.radTechnique.time.m4.3}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "COV ≤ 5 % at 350 ms",
+        "reference": "AAPM Report 272; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the exposure time of the four 350 ms exposures.",
+          "steps": [
+            "Read the exposure time of each exposure from the X2.",
+            "Enter them in row 350 ms, columns 1 to 4."
+          ]
+        }
+      },
+      {
+        "id": "radTimerAccuracy",
+        "name": "Radiographic: Timer Accuracy",
+        "section": "Radiographic mode: Generator",
+        "inputs": [],
+        "formula": "max(max({data.radTechnique.time.err}), -min({data.radTechnique.time.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "Error ≤ 5 % at every station",
+        "reference": "AAPM Report 272; state regulations",
+        "walkthrough": {
+          "purpose": "Check measured against set exposure time at 40, 100, 350 and 750 ms.",
+          "steps": [
+            "Use the stations' exposures; enter each measured time beside its indicated time."
+          ]
+        }
+      },
+      {
+        "id": "radKvpVsOutput",
+        "name": "Radiographic: kVp vs. mR/mAs",
+        "section": "Radiographic mode: Output",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "linfit({data.radTechnique.output.kvp}, {data.radTechnique.output.mrPerMas})_1",
+        "resultUnit": "mR/mAs per kV",
+        "decimals": 4,
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "Informational: slope of mR/mAs against kVp",
+        "walkthrough": {
+          "purpose": "Record the output (mR/mAs) at each kV station; the slope is used for the ESE estimate.",
+          "steps": [
+            "Enter the exposure of each station in Exposure output (the 80 kV row takes the four reproducibility exposures).",
+            "Check the mAs column matches the technique used."
+          ]
+        }
+      },
+      {
+        "id": "radHvl",
+        "name": "Radiographic: Half-Value Layer (HVL)",
+        "section": "Radiographic mode: Beam quality",
+        "inputs": [],
+        "formula": "min({data.radTechnique.hvl.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "HVL ≥ the minimum at each kVp",
+        "reference": "21 CFR 1020.30(m)(1)",
+        "walkthrough": {
+          "purpose": "Check the radiographic beam quality with the X2's HVL reading at each station.",
+          "steps": [
+            "Read the HVL from the X2 for each station exposure.",
+            "Enter it in the Half-value layer table; the minimum per row is shown in Pass Criteria."
+          ]
+        }
+      },
+      {
+        "id": "radLinearity",
+        "name": "Radiographic: Exposure Linearity",
+        "section": "Radiographic mode: Output",
+        "inputs": [],
+        "formula": "max(max({data.radLinearity.steps.mrPerMas}) / mean({data.radLinearity.steps.mrPerMas}) - 1, 1 - min({data.radLinearity.steps.mrPerMas}) / mean({data.radLinearity.steps.mrPerMas})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "Every mR/mAs within ± 10 % of the average",
+        "reference": "21 CFR 1020.31(c)",
+        "walkthrough": {
+          "purpose": "Check mR/mAs stays constant across mAs at a fixed kV, on each focal spot.",
+          "steps": [
+            "Set 80 kV and step the mAs as listed (large focal spot, then small focal spot).",
+            "Enter the measured exposure for each step; leave the small focal spot rows empty when the unit has none."
+          ]
+        }
+      },
+      {
+        "id": "radExposureRepro",
+        "name": "Radiographic: Exposure Reproducibility",
+        "section": "Radiographic mode: Output",
+        "inputs": [],
+        "formula": "sd({data.radTechnique.output.m1.2}, {data.radTechnique.output.m2.2}, {data.radTechnique.output.m3.2}, {data.radTechnique.output.m4.2}) times sqrt((count({data.radTechnique.output.m1.2}, {data.radTechnique.output.m2.2}, {data.radTechnique.output.m3.2}, {data.radTechnique.output.m4.2}) - 1) / count({data.radTechnique.output.m1.2}, {data.radTechnique.output.m2.2}, {data.radTechnique.output.m3.2}, {data.radTechnique.output.m4.2})) / mean({data.radTechnique.output.m1.2}, {data.radTechnique.output.m2.2}, {data.radTechnique.output.m3.2}, {data.radTechnique.output.m4.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "COV ≤ 5 %",
+        "reference": "21 CFR 1020.31(b)",
+        "walkthrough": {
+          "purpose": "Check the four 80 kV exposures for output reproducibility.",
+          "steps": [
+            "Enter the four measured exposures in row 80 kV of Exposure output."
+          ]
+        }
+      },
+      {
+        "id": "radAecBalance",
+        "name": "Radiographic: Table AEC Balance",
+        "section": "Radiographic mode: AEC",
+        "inputs": [],
+        "formula": "(max(mean({data.radAec.exposures.mrL}), mean({data.radAec.exposures.mrC}), mean({data.radAec.exposures.mrR})) - min(mean({data.radAec.exposures.mrL}), mean({data.radAec.exposures.mrC}), mean({data.radAec.exposures.mrR}))) / mean(mean({data.radAec.exposures.mrL}), mean({data.radAec.exposures.mrC}), mean({data.radAec.exposures.mrR})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "(Max − Min) ≤ 0.1 × Mean",
+        "walkthrough": {
+          "purpose": "Check the table AEC chambers terminate at the same exposure.",
+          "steps": [
+            "Place the Cu phantom on the table, 42 in SID, sensor on top of the bucky.",
+            "Make three exposures with each chamber (left, centre, right) and enter mR and mAs."
+          ]
+        }
+      },
+      {
+        "id": "radAecRepro",
+        "name": "Radiographic: Table AEC Reproducibility",
+        "section": "Radiographic mode: AEC",
+        "inputs": [],
+        "formula": "max(sd({data.radAec.exposures.mrL}) times sqrt((count({data.radAec.exposures.mrL}) - 1) / count({data.radAec.exposures.mrL})) / mean({data.radAec.exposures.mrL}) times 100, sd({data.radAec.exposures.mrC}) times sqrt((count({data.radAec.exposures.mrC}) - 1) / count({data.radAec.exposures.mrC})) / mean({data.radAec.exposures.mrC}) times 100, sd({data.radAec.exposures.mrR}) times sqrt((count({data.radAec.exposures.mrR}) - 1) / count({data.radAec.exposures.mrR})) / mean({data.radAec.exposures.mrR}) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "COV ≤ 5 % per chamber",
+        "walkthrough": {
+          "purpose": "Check each table chamber repeats.",
+          "steps": [
+            "Use the three exposures per chamber from the balance test."
+          ]
+        }
+      },
+      {
+        "id": "radAecTest",
+        "name": "Radiographic: AEC Chamber Test",
+        "section": "Radiographic mode: AEC",
+        "inputs": [],
+        "formula": "max({data.radAec.chambers.out})",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "The terminating mAs of each chamber within its limits: 3.6 to 4.4 mAs with no chamber (4 mAs setting), 0 to 1 mAs with a single chamber (result 1 when one is outside)",
+        "walkthrough": {
+          "purpose": "Check the terminating mAs of each AEC chamber at 100 kV.",
+          "steps": [
+            "Make one exposure with no phantom and each chamber selected alone.",
+            "Enter the mAs reached; the limits for each chamber are shown beside it."
+          ]
+        }
+      },
+      {
+        "id": "radEse",
+        "name": "Radiographic: Entrance Skin Exposure",
+        "section": "Radiographic mode: Patient dose",
+        "inputs": [],
+        "formula": "max({data.radEse.exams.ratio})",
+        "resultUnit": "% of DRL",
+        "decimals": 0,
+        "limits": {
+          "max": "100"
+        },
+        "when": "{unit.brand} = \"Medtronic\"",
+        "criteria": "Site ESD (from the measured mR/mAs fit and the inverse square law) ≤ DRL for each exam",
+        "reference": "NCRP 172; ICRP 135",
+        "walkthrough": {
+          "purpose": "Estimate the entrance skin exposure for the site's lumbar spine, chest and abdomen protocols in radiographic mode.",
+          "steps": [
+            "Enter the site's kVp, mAs and SID for each exam from its protocol book.",
+            "The ESE uses the measured mR/mAs fit and inverse square to the skin; it is compared with NCRP 172 AD and ICRP 135 DRL."
+          ]
+        }
       }
     ],
     "overrides": [
       {
         "make": "Medtronic",
-        "note": "O-arm: 3D image quality from a Gammex 464, and the 2D artifact evaluation on the summary",
+        "note": "O-arm: the 2D artifact evaluation on the summary, and the Gammex 464 3D image quality (the radiographic-mode tests are in the base suite, shown for Medtronic units)",
         "ops": [
           {
             "op": "add",

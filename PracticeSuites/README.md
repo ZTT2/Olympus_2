@@ -7,7 +7,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | Folder | Excel template | Suites | Report templates |
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
-| `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
+| `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room) — 11 tests; (C-Arm) — 26 tests, with a Medtronic O-arm layer and the O-arm radiographic mode; (Cath Lab) — 11 tests; (Mini C-Arm) — 10 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
 | `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 24 tests, 16 input pages, make and model layers (Siemens; Siemens Free.Max and Free.Star) | MRI |
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 40 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
@@ -114,11 +114,27 @@ Where the suite deliberately differs from the Excel:
 | Minimum HVL (Mini) | Table steps at 49/50 kV | CFR 1020.30(m) steps at 50/51 kV, as V11 |
 | Low contrast row 2 | Gated on row 1's cell | Each row on its own readings |
 | Dose-rate units | Choosable (mGy/min, uGy/min, mR/min) | Fixed mGy/min |
+| Minimum HVL | Table lookup by row | `minHvl()` in `common/suite-kit.mjs`: CFR 1020.30(m)(1) Table 1 (other x-ray systems column) with linear interpolation between kVp points; the X-ray suites use it too, so their minimums at 81 or 121 kV are slightly higher (2.93 and 4.34 rather than 2.9 and 4.3). Pass is `>=` (the Excel uses `>`) |
+| Displayed rate vs measured (ESE) | Error divided by the displayed rate, every row judged | Divided by the measured rate; only rows with a measured rate of at least 6 mGy/min are judged (21 CFR 1020.32(k)(6)), so the Mini suite, whose rows are all below that, passes vacuously |
+| Entrance Skin Exposure inputs | Free rows | Fixed rows labelled 1 Normal to 8 Normal Child (Mini: 3 rows plus 3 additional), with default mode, phantom and field text |
+| Measured dose rates | Part of the ESE sheet | Informational `doseRates` test, so the measured table, chart and notification page print even when the unit has no rate display |
+| Checklists | Pre-answered | No default answers; only N/A defaults (C-Arm table, Mini HLC). HLC items on units without HLC are ignored by the test through a `{unit.hlc}` guard but print blank until the physicist answers N/A |
+| Setup defaults | Typed | General / 30 cm from II / Continuous (Mini: None / 2.5 cm from II / N/A) |
+| Max rate | Wrong references | 1020.32(d)(2)(ii) and (iii); two chart variants (with and without HLC) |
+| 3D image quality | On every suite | Only in the C-Arm suite, and only when the unit has `cbct`. The tests carry the Gammex 464 criteria for every cone-beam C-arm, not just the O-arm |
+| Report | Title Fluoroscopic Evaluation | Title "Fluoroscopic Physics Evaluation"; kVp accuracy chart removed; Checklists and Beam quality summaries added |
+| Radiographic O-Arm V1 | Separate workbook | C-Arm suite, Medtronic only (`when: {unit.brand} = "Medtronic"`): 12 tests (kVp and timer repro and accuracy, kVp vs output, HVL, linearity, exposure repro, AEC balance, AEC repro, AEC test, ESE), printed in report sections gated on `performed()`. The four `rad*` input pages are unowned (a page with an owning test can only be read by that test, F221), so every C-Arm unit sees them but only Medtronic gets the tests |
+
+The Radiographic O-Arm V1 template's HVL minimums come from the dental column of the table, not the other-systems column; the suite uses the correct column, so its margin (0.84 mm Al in the test case) differs from the Excel's 1.44.
+
+Other differences, from reading the V11, Mini V6 and O-Arm sheets: the Mini and O-Arm summaries have typed values, and the Excel's Max Rate phantom on the O-Arm is 10x10 Pb with R/min displayed; the Mini has eight kV stations (the Excel six); the Mini ESE prints the raw rate for rows 2 and 3; some summary rows in the Excel link to the wrong cell; the radiographic ESE lumbar formula lacks the SDD factor (no numeric effect at 28 in); the radiographic template's kVp checks are one-sided (not reproduced); the radiographic image-quality row is not tested separately; the hidden collimator sheet is skipped.
 
 Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); per-section Comments boxes are not
 printed (use the report notes); merged category cells in the physical checklist repeat per row; the Cine row prints only when it has readings;
-the Radiographic O-Arm V1 template is a separate radiographic evaluation (completed Medtronic O-arm reports are fluoroscopy only),
-so it is not folded in. Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.
+there are no per-row Pass/Fail or Pass-criteria text columns (calculated text columns are not supported) and no mA column on the kVp table;
+the body outline sits on the notification page; image-quality history years print as 2025.0; "Not performed" wraps in the summary.
+Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.
+
 ## MRI (`mri/`)
 
 One suite covers all three Excel templates. The Siemens layer changes the vendor coil QA wording (Ok / Not OK); the Siemens Free.Max and
