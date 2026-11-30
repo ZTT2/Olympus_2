@@ -11,6 +11,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 40 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
+| `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
 
 ## Use them
 
@@ -195,3 +196,41 @@ One Mammography (Room) suite with Hologic as the base; the DBT, CEDM, SmartCurve
 | GE compression paddle chest wall | Fixed scale factors in the formula | `cwScale` and `cwLimit` suite constants |
 | Report: facility information page, Diagnostic Review Workstation pages | Printed after the summary and at the end | The summary page carries the facility panel; workstation QC is a checklist and the monitor tests belong to the Mammography (Monitor) report |
 | Report: charts and pictures | The Excel prints no charts for mammography; its pictures are the logo, cover and credentials images | Same pictures through the shared kit; no chart blocks |
+## Mammography monitors (`monitors/`)
+
+One suite for the six Excel workbooks. The Barco, Hologic (SecurView, Barco hardware), Double Black Imaging, Eizo and JVC templates are **make layers**
+(each patches the visual check list, limits and which tests exist). The **ACR** workbook is a different form (phantom, distance, test pattern, luminance
+matching), not a vendor, so its ten tests carry `when: {unit.acrForm}` and print an "ACR workstation form" section; it can be used with any make (the sample
+ACR report is a DBI monitor). **Barco Oversight** is the Barco workbook with the photometer set to "Oversight": the physicist reviews QAWeb results instead of
+measuring. That is a visit type, not a unit property, so it is the data choice *Measurements made with* (Photometer / Oversight) on the Viewing Conditions
+page; Oversight turns the illuminance, stability and temporal-response tests to N/A. A second report template only changes the title ("Physics Oversight").
+Monitors are rows (monitor 2 is left empty on a single monitor); item lists carry a Monitor 1 and Monitor 2 column (monitor 2 defaults to N/A).
+
+| Excel switch (no VBA except Eizo) | Where | Effect |
+|---|---|---|
+| Eizo macro `Hide_Unused_Cells` (Data Page R49 blank) | data choice *Uniformity assessed by* (Measured / Visual; Visual is the Eizo and JVC default) | Measured: five-point readings and MLD; Visual: TG18-UN80 pass/fail row |
+| Single or Left/Right monitor (model lists) | monitor rows | row 2 empty = single monitor |
+| Illuminance limit 40 lux for MDMC-12133 (Oversight list also MDNC-12130, MDMC-32133), else 20 | model layers for Barco and Hologic | limit patched to 40 |
+| "Not required for MDNC-6121 & MDNG-6221" (temporal response) | `when` on the Barco and Hologic temporal test | test left out for those models |
+| "Only performed on equipment greater than five years old" | choice *Performed (older than five years)?* | luminance check N/A unless Yes |
+| Photometer = Oversight | *Measurements made with* | see above |
+| ACR workbook | unit field `acrForm` (new, YesNo, Mammography (Monitor)) | the ten ACR tests and the ACR section |
+| Hologic / Barco, DBI, Eizo: "room layout not required" note | report only | printed for Hologic, DBI, Eizo |
+
+### Where the monitor suite differs from the Excel
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| White level, luminance response, DICOM deviation (Barco Oversight, JVC, DBI) | One-sided (`>` 6 % or 10 %): a negative error never fails | Absolute value |
+| Eizo ΔL'max | Left column < 10 %, right column compares 6 % | 10 % for both monitors |
+| Eizo MLD < 30 % | Left column compares the percentage with 0.3 (fails almost always), right with 30 | ≤ 30 % |
+| Barco luminance check (> 5 years) | Fails only a positive error above 15 % | \|error\| ≤ 15 % |
+| DBI deviation | Data Page divides by the measured white value, the printed row by the target | Divides by the measured value (as the Data Page and Barco) |
+| ACR Lmin / Lmax vs manufacturer | #DIV/0! when the manufacturer value is blank | Falls back to the printed action limits (Lmin ≤ 1.5, Lmax ≥ 420 cd/m²); enter 0 when not available |
+| ACR test pattern formula | Repeats the "alphanumerics" cell | Eight items, each counted once |
+| Typed Pass/Fail cells (ACR overall, JVC and Eizo "Calibration", Eizo "Overall") | Typed | Left to the test statuses and the summary page |
+| Layout | One column per monitor, pattern names down the rows | Monitors down the rows in measurement tables |
+| Not printed | Comments boxes per section, the room-layout drawing, "Insert Room Layout drawing", Barco Oversight comment paragraph, workstation serial, QC software and manual lines, on-/off-site location | Use the session notes and the unit record |
+
+Gaps: report blocks cannot hide the Monitor 2 column of an item table on a single-monitor workstation (it prints N/A); the Eizo/JVC workbooks hold template
+defaults only, so their golden cases check only the layers and default visual checks.

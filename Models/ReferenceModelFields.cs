@@ -230,6 +230,7 @@ public static partial class ReferenceModelSchema
         new("contrastRatio", "Contrast ratio", "Luminance", ReferenceFieldKind.Number, Hint: "manufacturer value, e.g. 1500 for 1500:1 (not the measured luminance ratio)") { Tier = ReferenceFieldTier.Optional, Why = "Luminance ratio test." },
         new("frontSensor", "Built-in front sensor", "Calibration", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Self-QC trust." },
         new("qaSoftware", "QA software", "Calibration", ReferenceFieldKind.Text, Hint: "e.g. QAWeb, RadiCS") { Tier = ReferenceFieldTier.Recommended, Why = "Which QC records to collect." },
+        new("acrForm", "ACR workstation QC form", "Regulatory", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Yes: the report includes the ACR \"Radiologist Workstation Monitor QC\" form (DM phantom, distance, test pattern, luminance matching, manufacturer tests)." },
         new("fdaMammo", "FDA clearance", "Regulatory", ReferenceFieldKind.Choice, Choices: new[] { "Mammography incl. DBT", "Mammography 2D", "Not cleared for mammography" }) { Tier = ReferenceFieldTier.Core, Why = "MQSA: devices used in mammography need FDA premarket authorisation (21 CFR 900.12(b)(2)(i), as amended 2023; displays under 21 CFR 892.2050). Applies to the display + controller system; 510(k) number in Specification source." },
     };
 
