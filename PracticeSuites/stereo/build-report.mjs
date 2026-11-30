@@ -120,14 +120,14 @@ const body = [...k.front(),
   heading("Localization Accuracy", 2, performed("localization")),
   kv("artifact", "targets", ["#row | Object Capture", "x | X | mm", "y | Y | mm", "z | Z | mm", "dev | Largest Deviation | mm"], performed("localization")),
   results("Localization", performed("localization")),
-  pageBreak(performed("artifact", "localization")),
+  // No page break here: the Hologic pages end with the back matter, which starts its own page (a break left a blank page 15).
 
   // GE Pristina Serena pages
   heading("Flat Field and Detector Calibration Update", 2, performed("geFlat2d", "geFlat3d", "geFlatCesm")),
   ...[["geFlat2d", "2D Contact Mode", "n2d", "m2d"], ["geFlat3d", "3D", "n3d", null], ["geFlatCesm", "CESM", "nCesm", "mCesm"]].flatMap(([id, label, num, maps]) => [
     heading(label, 3, performed(id)),
     kv("geFlat", num, ["#row | Test", "val | Result", "limit | Upper Limit", "over | Above Limit"], performed(id)),
-    ...(maps ? [kv("geFlat", maps, ["#row | Check", "answer | Result"], performed(id))] : []),
+    ...(maps ? [kv("geFlat", maps, ["#row | Check", "answer | Result"], performed(id), fixedRows)] : []),
   ]),
   results("Flat-field calibration", performed("geFlat2d", "geFlat3d", "geFlatCesm")),
   pageBreak(performed("geFlat2d", "geFlat3d", "geFlatCesm")),
@@ -156,7 +156,6 @@ const body = [...k.front(),
   heading("Localization Accuracy", 2, performed("geLocalization")),
   kv("geNeedle", "targets", ["#row | Approach", "ok | Target Successful?", "dx | ΔX | mm", "dy | ΔY | mm", "dz | ΔZ | mm"], performed("geLocalization"), fixedRows),
   results("Localization", performed("geLocalization")),
-  pageBreak(performed("geNeedleGantry", "geLocalization")),
   ...k.back()];
 
 k.writeTemplate({ file: "stereo.olympus-template.json", name: "Stereotactic", scope: "Mammography (Stereotactic)", body,

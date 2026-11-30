@@ -101,9 +101,16 @@ export const siemensLayer = (K) => {
     ...["dcfConv", "dcfTomo", "dcfCedm", "snr"].map((id) => ({ op: "removePage", id })),
     { op: "patchPage", id: "agd", set: { tables: { flat: null, tomoExp: null, combo: null, cedmLe: null, cedmHe: null } } },
     { op: "patchPage", id: "aec", set: { tables: { mag: null, tomo: null } } },
+    // Siemens resolution: Data Page T99 = IF(T98 >= 6, ...) for 2D, AF99 = IF(AF98 > 3, ...) for tomosynthesis (the + 0.0001 makes >= 6 pass the test's 0.0001 minimum).
     { op: "patchPage", id: "resolution", set: { tables: { limiting: { columns: { margin: { formula: 'cases({lp} - 6 + 0.0001 "if" {row.n} = 1, {lp} - 3 "otherwise")' } } } } } },
     { op: "patch", id: "resolution", set: { criteria: "Limiting resolution ≥ 6 cycles/mm (conventional), > 3 (tomosynthesis)", reference: SQC } },
-    { op: "patch", id: "phantomTomo", set: { formula: "min({data.phantom.scores.fibers.2} - 3.5, {data.phantom.scores.specks.2} - 2.5, {data.phantom.scores.masses.2} - 2.5)", criteria: "More than 3.5 fibers, 2.5 speck groups and 2.5 masses" } },
+    // The Siemens template tests the DBT phantom with > 3.5 / > 2.5 / > 2.5 on half-point scores, which is the base's 4 / 3 / 3 minimum: no patch.
+    // Siemens output: the template measures air kerma (mGy) and requires 2.7 mGy/s (HVL.Output.kVp AG24 >= 2.7) = 309 mR/s, not Hologic's 230 mR/s.
+    { op: "patchPage", id: "output", set: { tables: { rate: { columns: {
+      mr: { label: "Air kerma", unit: "mGy" },
+      rate: { label: "Air kerma rate", unit: "mGy/s", formula: "{mr} / {time}", decimals: 2 },
+      kerma: { label: "Exposure rate", unit: "mR/s", formula: "{mr} / {time} / 0.00873", decimals: 0 } } } } } },
+    { op: "patch", id: "outputRate", set: { resultUnit: "mGy/s", limits: { min: "2.7" }, decimals: 2, criteria: "Air kerma rate ≥ 2.7 mGy/s (309 mR/s) over an exposure of at least 3 s", reference: SQC } },
     { op: "patch", id: "hvl", set: { formula: `min(${A("agd.sConv.margin")})` } },
     { op: "patch", id: "irAlign", set: { formula: "max(max({data.collimation.ir.p1}), -min({data.collimation.ir.p1}))" } },
     ...pages.map((p) => ({ op: "addPage", page: p })),

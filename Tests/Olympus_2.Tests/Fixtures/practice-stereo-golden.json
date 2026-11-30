@@ -461,6 +461,35 @@
      null,
      null,
      null
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "techQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -675,53 +704,87 @@
      0.3,
      0.29,
      0.3
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "artifact.images.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
     "agd": {
-     "value": 1.56583,
+     "value": 1.564903,
      "status": "Pass"
     },
     "agdAccuracy": {
-     "value": 12.66628,
+     "value": 12.6149,
      "status": "Pass"
     },
     "dcfDbt": {
-     "value": 252.7274
+     "value": 252.84
     },
     "agdDbt": {
-     "value": 1.65296,
+     "value": 1.653697,
      "status": "Pass"
     },
     "agdAccuracyDbt": {
-     "value": 6.83353,
+     "value": 6.8756,
      "status": "Pass"
     },
     "dcfCedmLow": {
-     "value": 266.1576
+     "value": 266.0
     },
     "dcfCedmHigh": {
-     "value": 805.2508
+     "value": 805.0
     },
     "agdCedmLow": {
-     "value": 1.54697
+     "value": 1.546054
     },
     "agdCedmHigh": {
-     "value": 0.29026
+     "value": 0.29017
     },
     "agdCedm": {
-     "value": 1.83723,
+     "value": 1.836224,
      "status": "Pass"
     },
     "agdAccuracyCedm": {
-     "value": 12.57088,
+     "value": 12.5187,
      "status": "Pass"
     },
     "dcf": {
-     "value": 266.1576
+     "value": 266.0
     }
    },
-   "note": "Readings from the completed upright report; expected values computed independently (least-squares cubic through the template's dose conversion factor tables, as the suite does; the Excel's BILINTERP is wrong)."
+   "note": "Readings from the completed upright report (SYNTHETIC expected values). The Excel's BILINTERP is wrong (see PracticeSuites/README.md), so the expected values are computed independently here: bilinear interpolation (linear in HVL, then linear in kVp) of the published W/Rh, W/Al and W/Cu tables in Hologic MAN-03706 Rev 011 Appendix C. The Excel gave 266.1576 / 252.7274 / 805.2508."
   },
   {
    "case": "stx-prone-01",
@@ -1125,6 +1188,35 @@
      null,
      null,
      null
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "techQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -1611,6 +1703,123 @@
     "geAop.dev.hi": [
      0.15,
      0.15
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "geFlat.m2d.answer": [
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed"
+    ],
+    "geFlat.mCesm.answer": [
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed"
+    ],
+    "geArtifact.a2d.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geArtifact.a3d.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geArtifact.aCesm.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geAop.snr.aop": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geNeedle.checks.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "geNeedle.targets.ok": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "geTechQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -2046,6 +2255,35 @@
      0,
      0,
      0
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "techQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -2131,6 +2369,749 @@
     "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "phantomIqDbt": "The V5 sheet lays its tomosynthesis phantom block out differently from V10, so its readings are only partly extracted; the Excel's Pass is kept only in the V10 cases."
    }
+  },
+  {
+   "case": "stx-synth-01",
+   "suite": "stereo.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Affirm",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "bee.setup.kvp": [
+     31
+    ],
+    "bee.setup.manMas": [
+     130
+    ],
+    "bee.setup.hvl": [
+     0.57
+    ],
+    "bee.setup.expMr": [
+     614.3
+    ],
+    "bee.exposures.mas": [
+     125,
+     125,
+     124,
+     124
+    ],
+    "bee.exposures.agd": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "beeDbt.setup.kvp": [
+     35
+    ],
+    "beeDbt.setup.manMas": [
+     60
+    ],
+    "beeDbt.setup.hvl": [
+     0.62
+    ],
+    "beeDbt.setup.expMr": [
+     676.6
+    ],
+    "beeDbt.exposures.mas": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "beeDbt.exposures.agd": [
+     1.54,
+     1.55,
+     1.53,
+     1.54
+    ],
+    "beeCedm.lowSetup.kvp": [
+     30
+    ],
+    "beeCedm.lowSetup.manMas": [
+     130
+    ],
+    "beeCedm.lowSetup.hvl": [
+     0.5
+    ],
+    "beeCedm.lowSetup.expMr": [
+     614.3
+    ],
+    "beeCedm.low.mas": [
+     123,
+     123,
+     122,
+     124
+    ],
+    "beeCedm.low.agd": [
+     1.35,
+     1.35,
+     1.35,
+     1.36
+    ],
+    "beeCedm.highSetup.kvp": [
+     47
+    ],
+    "beeCedm.highSetup.manMas": [
+     50
+    ],
+    "beeCedm.highSetup.hvl": [
+     3.4
+    ],
+    "beeCedm.highSetup.expMr": [
+     36.97
+    ],
+    "beeCedm.high.mas": [
+     49,
+     49,
+     48,
+     49
+    ],
+    "beeCedm.high.agd": [
+     0.3,
+     0.3,
+     0.29,
+     0.3
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mammo"
+    ],
+    "artifact.images.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "phantom.conv.kvp": [
+     28,
+     28
+    ],
+    "phantom.conv.fibers": [
+     4,
+     4
+    ],
+    "phantom.conv.specks": [
+     4,
+     4
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.fibers": [
+     4,
+     4
+    ],
+    "phantom.dbt.specks": [
+     3,
+     3
+    ],
+    "phantom.dbt.masses": [
+     3,
+     3
+    ]
+   },
+   "expected": {
+    "dcf": {
+     "value": 293.8
+    },
+    "agd": {
+     "value": 1.72845
+    },
+    "agdAccuracy": {
+     "value": 42.1448,
+     "status": "Fail"
+    },
+    "dcfDbt": {
+     "value": 339.2
+    },
+    "agdDbt": {
+     "value": 2.21853
+    },
+    "dcfCedmLow": {
+     "value": 263.0
+    },
+    "dcfCedmHigh": {
+     "value": 841.0
+    },
+    "agdCedmLow": {
+     "value": 1.52862
+    },
+    "agdCedmHigh": {
+     "value": 0.30315
+    },
+    "phantomIq": {
+     "value": -1,
+     "status": "Fail"
+    },
+    "phantomIqDbt": {
+     "value": 0,
+     "status": "Pass"
+    }
+   },
+   "note": "SYNTHETIC, derived from stx-upright-01-dcf (not from a completed report). Off-centre table points (31 kVp / 0.57 mm, 35 / 0.62, 30 / 0.50, 47 / 3.4) to check the dose conversion factor independently: bilinear interpolation of the published tables (Hologic MAN-03706 Rev 011 Appendix C), in Python outside the suite. Displayed AGD of 1.0 mGy makes the conventional accuracy Fail; Mammo phantom scores 4 / 4 / 3.5 miss the 5 / 4 / 4 minimums (Fail, -1); tomosynthesis 4 / 3 / 3 meets its minimums exactly (Pass, 0)."
+  },
+  {
+   "case": "stx-ge-02",
+   "suite": "stereo.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Pristina Serena",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "geFlat.n2d.val": [
+     0.01,
+     0.29,
+     12.87,
+     0.01,
+     0.01,
+     0,
+     0,
+     0.01,
+     0.29,
+     12.6,
+     0.01,
+     0.01,
+     0,
+     0
+    ],
+    "geFlat.n3d.val": [
+     3.98,
+     11.15,
+     3.17,
+     11.92
+    ],
+    "geFlat.nCesm.val": [
+     0.01,
+     0.36,
+     10.44,
+     0.01,
+     0.01,
+     0.01,
+     0.34,
+     10.67,
+     0.01,
+     0.01
+    ],
+    "uniformity.roi.avg": [
+     2807.56,
+     2803.64,
+     2804.87,
+     2802.41,
+     2799.87
+    ],
+    "uniformity.roi.dev": [
+     41.21,
+     40.48,
+     40.17,
+     40.55,
+     38.87
+    ],
+    "uniformity.settings.kvp": [
+     34
+    ],
+    "uniformity.settings.mas": [
+     23.6
+    ],
+    "resolution.res.kvp": [
+     26,
+     34,
+     26,
+     34
+    ],
+    "resolution.res.mas": [
+     125,
+     28,
+     125,
+     28
+    ],
+    "resolution.res.par": [
+     6,
+     6,
+     6,
+     6
+    ],
+    "resolution.res.perp": [
+     6,
+     6,
+     5,
+     5
+    ],
+    "geAop.snr.snr": [
+     95.4,
+     228.54,
+     118.35,
+     225.26
+    ],
+    "geAop.snr.mas": [
+     37.47,
+     71.71,
+     31.26,
+     110.95
+    ],
+    "geAop.dev.dev": [
+     0.0276,
+     0.0433
+    ],
+    "geBee.setup.shotMas": [
+     25.9
+    ],
+    "geBee.setup.eseSys": [
+     3.87
+    ],
+    "geBee.setup.agdSys": [
+     1.49
+    ],
+    "geBee.setup.hvl": [
+     0.486
+    ],
+    "geBee.setup.gc": [
+     0.274
+    ],
+    "geBee.exposures.kvp": [
+     33.5,
+     33.5,
+     33.4
+    ],
+    "geBee.exposures.ese": [
+     4.508,
+     4.516,
+     4.508
+    ],
+    "geBee.exposures.mas": [
+     25,
+     25,
+     25
+    ],
+    "geBee.exposures.eseSys": [
+     3.45,
+     3.45,
+     3.45
+    ],
+    "geBee.exposures.agdSys": [
+     1.38,
+     1.38,
+     1.38
+    ],
+    "geBee.setup3d.totalMas": [
+     26
+    ],
+    "geBee.setup3d.dispEse": [
+     3.62
+    ],
+    "geBee.setup3d.dispAgd": [
+     1.37
+    ],
+    "geBee.setup3d.manMas": [
+     25
+    ],
+    "geBee.setup3d.measEse": [
+     4.474
+    ],
+    "geBee.setup3d.hvl": [
+     0.487
+    ],
+    "geBee.setup3d.gc": [
+     0.279
+    ],
+    "kvp.stations.m1": [
+     null,
+     33.5,
+     null,
+     null
+    ],
+    "kvp.stations.m2": [
+     null,
+     33.6,
+     null,
+     null
+    ],
+    "kvp.stations.m3": [
+     null,
+     33.5,
+     null,
+     null
+    ],
+    "kvp.stations.reps": [
+     1,
+     3,
+     1,
+     1
+    ],
+    "hvl.stations.hvl": [
+     null,
+     0.51,
+     null,
+     null
+    ],
+    "phantom.conv.kvp": [
+     34,
+     34
+    ],
+    "phantom.conv.mas": [
+     27.1,
+     25.9
+    ],
+    "phantom.conv.zoom": [
+     1.19,
+     2.64
+    ],
+    "phantom.conv.ww": [
+     184,
+     308
+    ],
+    "phantom.conv.wl": [
+     2083,
+     2023
+    ],
+    "phantom.conv.fibers": [
+     3,
+     3
+    ],
+    "phantom.conv.specks": [
+     3,
+     4
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.kvp": [
+     34,
+     34
+    ],
+    "phantom.dbt.mas": [
+     27.1,
+     26
+    ],
+    "phantom.dbt.slice": [
+     37,
+     36
+    ],
+    "phantom.dbt.zoom": [
+     2.4,
+     1.39
+    ],
+    "phantom.dbt.ww": [
+     null,
+     361
+    ],
+    "phantom.dbt.wl": [
+     null,
+     2357
+    ],
+    "phantom.dbt.fibers": [
+     3,
+     3
+    ],
+    "phantom.dbt.specks": [
+     3,
+     4
+    ],
+    "phantom.dbt.masses": [
+     3,
+     3.5
+    ],
+    "geNeedle.targets.dx": [
+     0,
+     0.4,
+     0,
+     0.1
+    ],
+    "geNeedle.targets.dy": [
+     -0.1,
+     -0.2,
+     0,
+     0
+    ],
+    "geNeedle.targets.dz": [
+     0.1,
+     0,
+     0.3,
+     0
+    ],
+    "resolution.res.fs": [
+     0.3,
+     0.3,
+     0.3,
+     0.3
+    ],
+    "kvp.stations.nom": [
+     null,
+     34,
+     null,
+     null
+    ],
+    "kvp.stations.mas": [
+     null,
+     50,
+     null,
+     null
+    ],
+    "hvl.stations.nom": [
+     null,
+     34,
+     null,
+     null
+    ],
+    "hvl.stations.mas": [
+     null,
+     90,
+     null,
+     null
+    ],
+    "geFlat.n2d.limit": [
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     90,
+     0,
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     90,
+     0
+    ],
+    "geFlat.n3d.limit": [
+     15,
+     50,
+     15,
+     50
+    ],
+    "geFlat.nCesm.limit": [
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     10,
+     0.8,
+     50,
+     10,
+     10
+    ],
+    "geAop.snr.snrMin": [
+     50,
+     165,
+     65,
+     173
+    ],
+    "geAop.snr.masMin": [
+     20,
+     34,
+     18,
+     58
+    ],
+    "geAop.snr.masMax": [
+     60,
+     121,
+     51,
+     190
+    ],
+    "geAop.dev.lo": [
+     -0.15,
+     -0.15
+    ],
+    "geAop.dev.hi": [
+     0.15,
+     0.15
+    ],
+    "assembly.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.window.answer": [
+     "Pass"
+    ],
+    "phantom.info.type": [
+     "Mini"
+    ],
+    "geFlat.m2d.answer": [
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed"
+    ],
+    "geFlat.mCesm.answer": [
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed",
+     "Passed"
+    ],
+    "geArtifact.a2d.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geArtifact.a3d.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geArtifact.aCesm.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geAop.snr.aop": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geNeedle.checks.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "geNeedle.targets.ok": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "geTechQc.tasks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.light.lf": [
+     1,
+     -1,
+     1,
+     -1
+    ],
+    "collimation.light.fg": [
+     1.038,
+     1.038,
+     1.038,
+     1.038
+    ],
+    "collimation.light.sid": [
+     66,
+     66,
+     66,
+     66
+    ],
+    "collimation.receptor.meas": [
+     0.5,
+     0.5,
+     0.5,
+     -0.3
+    ],
+    "collimation.receptor.fermf": [
+     1.035,
+     1.035,
+     1.035,
+     1.035
+    ]
+   },
+   "expected": {
+    "collimationLight": {
+     "value": 0.3145,
+     "status": "Pass"
+    },
+    "collimationReceptor": {
+     "value": 100,
+     "status": "Fail"
+    }
+   },
+   "skip": {},
+   "note": "SYNTHETIC, derived from stx-ge-01. The light-field edges are within 2 % of SID but the chest-wall receptor deviation is negative (-0.3 mm), which the GE Serena V3 template fails (Data Page T396: IF(T393<0,\"Fail\")); the suite returns the sentinel 100 for that failure. Without the sign rule the largest edge deviation would be 0.23 % of SID."
   }
  ]
 }

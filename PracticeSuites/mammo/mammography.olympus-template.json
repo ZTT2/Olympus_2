@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Hologic mammography V21 Excel template.",
-    "contentHash": "23c98bbdf48bc5f64aab1b47f820647448dd40f8858fe73c22abdb0c8b66dd9d"
+    "contentHash": "25347a88cb28b879560883dccceddcf319b3a8ef0c365805fcf754129c3d46a3"
   },
   "layout": {
     "page": {
@@ -287,7 +287,7 @@
               "type": "text",
               "id": "b20",
               "props": {
-                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "text": "(\"Pass\" means all components of the test passes; indicate \"Fail\" if any component fails. Tests must be done for both on and off-site equipment.)",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -393,8 +393,92 @@
         "type": "heading",
         "id": "b28",
         "props": {
-          "text": "Evaluation of Technologist QC Program",
-          "level": 2,
+          "text": "MEDICAL PHYSICIST'S MAMMOGRAPHY QC TEST SUMMARY",
+          "level": 1,
+          "color": "accent",
+          "rule": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b29",
+        "props": {
+          "text": "Full-Field Digital - Lorad/Hologic",
+          "style": "small"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b30",
+        "props": {
+          "page": "survey",
+          "table": "type",
+          "columns": [
+            "#row | Question",
+            "kind | Survey Type"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b31",
+        "props": {
+          "text": "Features: 2D",
+          "style": "small"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b32",
+        "props": {
+          "text": "Digital Breast Tomosynthesis (DBT)",
+          "style": "small"
+        },
+        "when": "{unit.dbt}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b33",
+        "props": {
+          "text": "Contrast Enhanced Digital Mammography (CEDM)",
+          "style": "small"
+        },
+        "when": "{unit.cedm}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b34",
+        "props": {
+          "text": "Important: the facility's quality assurance program shall be substantially the same as the one recommended by the image receptor manufacturer (required by the FDA). All tests must be evaluated for the facility's on- and off-site equipment; if the evaluation was done on a different day than the survey date, note the date. See the FDA-approved alternative standard for Lorad FFDM regarding corrective action periods when components fail QC; for an equipment evaluation, corrective action must be taken before mammographic images are acquired.",
+          "style": "small"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b35",
+        "props": {
+          "text": "1. Mammographic Unit Assembly Evaluation",
+          "level": 3,
           "color": "accent",
           "rule": false
         },
@@ -404,7 +488,304 @@
       },
       {
         "type": "summaryTable",
-        "id": "b29",
+        "id": "b36",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Unit assembly",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b37",
+        "props": {
+          "text": "2. Collimation Assessment",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b38",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Collimation",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b39",
+        "props": {
+          "text": "3. Artifact Evaluation",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b40",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Artifacts",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b41",
+        "props": {
+          "text": "4. kVp Accuracy and Reproducibility",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b42",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "kVp",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b43",
+        "props": {
+          "text": "5. Beam Quality Assessment - HVL Measurement",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b44",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Beam quality",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b45",
+        "props": {
+          "text": "6. Evaluation of System Resolution",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b46",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Resolution",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b47",
+        "props": {
+          "text": "7. Automatic Exposure Control (AEC) Function Performance",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b48",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "AEC",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b49",
+        "props": {
+          "text": "8 and 9. BEE, AEC Reproducibility, AGD and Radiation Output Rate",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b50",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Dose",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b51",
+        "props": {
+          "text": "10 and 11. Phantom Image Quality, SNR and CNR (values required for all tests)",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b52",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Image quality",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b53",
+        "props": {
+          "text": "12. Technologist QC Program and Diagnostic Review Workstation (RWS) QC",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b54",
         "props": {
           "title": "",
           "columns": [
@@ -423,8 +804,41 @@
         "children": null
       },
       {
+        "type": "heading",
+        "id": "b55",
+        "props": {
+          "text": "13 to 17. Mammography Equipment Evaluation tests (MEE only)",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b56",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Equipment evaluation",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
-        "id": "b30",
+        "id": "b57",
         "props": {},
         "when": null,
         "tags": [],
@@ -432,7 +846,7 @@
       },
       {
         "type": "heading",
-        "id": "b31",
+        "id": "b58",
         "props": {
           "text": "Mammography Unit Assembly Evaluation",
           "level": 2,
@@ -445,7 +859,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b32",
+        "id": "b59",
         "props": {
           "title": "",
           "columns": [
@@ -465,7 +879,7 @@
       },
       {
         "type": "heading",
-        "id": "b33",
+        "id": "b60",
         "props": {
           "text": "Collimation Assessment",
           "level": 2,
@@ -477,8 +891,47 @@
         "children": null
       },
       {
+        "type": "pageData",
+        "id": "b61",
+        "props": {
+          "page": "geometry",
+          "table": "",
+          "cells": [
+            "sid | SID | cm",
+            "sbpd | SBPD | cm",
+            "sdd | SDD | cm",
+            "thick | Breast Thickness | cm",
+            "xltHeight | Light Field Height | cm",
+            "xirHeight | Receptor Height | cm"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b62",
+        "props": {
+          "page": "geometry",
+          "table": "",
+          "cells": [
+            "cpirHeight | Paddle Height | cm",
+            "ermf | ERMF",
+            "fLight | f(geom) Light",
+            "fIrErmf | f(ERMF) Receptor",
+            "fIrGeom | f(geom) Receptor"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b34",
+        "id": "b63",
         "props": {
           "text": "X-Ray Field to Light Field Coincidence",
           "level": 3,
@@ -491,7 +944,7 @@
       },
       {
         "type": "pageData",
-        "id": "b35",
+        "id": "b64",
         "props": {
           "page": "collimation",
           "table": "light",
@@ -508,7 +961,7 @@
       },
       {
         "type": "heading",
-        "id": "b36",
+        "id": "b65",
         "props": {
           "text": "X-Ray Field to Image Receptor Alignment",
           "level": 3,
@@ -521,20 +974,81 @@
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b66",
         "props": {
           "page": "collimation",
           "table": "ir",
           "columns": [
             "#row | Edge",
-            "d1 | 24 x 29 | mm",
-            "p1 | 24 x 29 | % SID",
-            "d2 | 18 x 24 (L) | mm",
-            "p2 | 18 x 24 (L) | % SID",
-            "d3 | 18 x 24 (C) | mm",
-            "p3 | 18 x 24 (C) | % SID",
-            "d4 | 18 x 24 (R) | mm",
-            "p4 | 18 x 24 (R) | % SID"
+            "d1 | Measured | mm",
+            "p1 | Deviation | % SID"
+          ],
+          "group": [
+            " | 1",
+            "24 x 29 | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b67",
+        "props": {
+          "page": "collimation",
+          "table": "ir2",
+          "columns": [
+            "#row | Edge",
+            "d1 | Measured | mm",
+            "p1 | Deviation | % SID"
+          ],
+          "group": [
+            " | 1",
+            "18 x 24 (L) | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b68",
+        "props": {
+          "page": "collimation",
+          "table": "ir3",
+          "columns": [
+            "#row | Edge",
+            "d1 | Measured | mm",
+            "p1 | Deviation | % SID"
+          ],
+          "group": [
+            " | 1",
+            "18 x 24 (C) | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b69",
+        "props": {
+          "page": "collimation",
+          "table": "ir4",
+          "columns": [
+            "#row | Edge",
+            "d1 | Measured | mm",
+            "p1 | Deviation | % SID"
+          ],
+          "group": [
+            " | 1",
+            "18 x 24 (R) | 2"
           ],
           "skipUnusedRows": true
         },
@@ -544,7 +1058,7 @@
       },
       {
         "type": "heading",
-        "id": "b38",
+        "id": "b70",
         "props": {
           "text": "X-Ray Field to Image Receptor Alignment (Tomosynthesis)",
           "level": 3,
@@ -557,7 +1071,7 @@
       },
       {
         "type": "pageData",
-        "id": "b39",
+        "id": "b71",
         "props": {
           "page": "collimation",
           "table": "irTomo",
@@ -574,7 +1088,7 @@
       },
       {
         "type": "heading",
-        "id": "b40",
+        "id": "b72",
         "props": {
           "text": "Compression Paddle to Image Receptor Alignment",
           "level": 3,
@@ -587,7 +1101,7 @@
       },
       {
         "type": "pageData",
-        "id": "b41",
+        "id": "b73",
         "props": {
           "page": "collimation",
           "table": "paddle",
@@ -608,7 +1122,7 @@
       },
       {
         "type": "heading",
-        "id": "b42",
+        "id": "b74",
         "props": {
           "text": "SmartCurve Compression Paddle to Image Receptor Alignment",
           "level": 3,
@@ -621,7 +1135,7 @@
       },
       {
         "type": "pageData",
-        "id": "b43",
+        "id": "b75",
         "props": {
           "page": "collimation",
           "table": "smart",
@@ -642,7 +1156,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b44",
+        "id": "b76",
         "props": {
           "title": "",
           "columns": [
@@ -662,7 +1176,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b45",
+        "id": "b77",
         "props": {},
         "when": null,
         "tags": [],
@@ -670,7 +1184,7 @@
       },
       {
         "type": "heading",
-        "id": "b46",
+        "id": "b78",
         "props": {
           "text": "Artifact Evaluation",
           "level": 2,
@@ -683,7 +1197,7 @@
       },
       {
         "type": "pageData",
-        "id": "b47",
+        "id": "b79",
         "props": {
           "page": "artifact",
           "table": "config",
@@ -701,7 +1215,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b48",
+        "id": "b80",
         "props": {
           "title": "",
           "columns": [
@@ -721,7 +1235,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b49",
+        "id": "b81",
         "props": {},
         "when": null,
         "tags": [],
@@ -729,7 +1243,7 @@
       },
       {
         "type": "heading",
-        "id": "b50",
+        "id": "b82",
         "props": {
           "text": "kVp Accuracy and Reproducibility",
           "level": 2,
@@ -742,21 +1256,21 @@
       },
       {
         "type": "pageData",
-        "id": "b51",
+        "id": "b83",
         "props": {
           "page": "kvp",
           "table": "stations",
           "columns": [
             "#row | Station",
-            "nominal | Nominal kVp | kV",
+            "nominal | Nom. kVp | kV",
             "mas | mAs Setting",
             "m1 | 1 | kV",
             "m2 | 2 | kV",
             "m3 | 3 | kV",
             "m4 | 4 | kV",
-            "avg | Mean kVp | kV",
-            "sdev | SD | kV",
-            "diff | Mean - Nominal | kV",
+            "avg | Mean kVp",
+            "sdev | SD",
+            "diff | Mean - Nom. (kV)",
             "err | % Error | %",
             "covar | COV"
           ],
@@ -773,7 +1287,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b52",
+        "id": "b84",
         "props": {
           "title": "",
           "columns": [
@@ -793,7 +1307,7 @@
       },
       {
         "type": "heading",
-        "id": "b53",
+        "id": "b85",
         "props": {
           "text": "Beam Quality Assessment - HVL Measurement",
           "level": 2,
@@ -806,7 +1320,7 @@
       },
       {
         "type": "pageData",
-        "id": "b54",
+        "id": "b86",
         "props": {
           "page": "agd",
           "table": "hvlExtra",
@@ -827,7 +1341,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b55",
+        "id": "b87",
         "props": {
           "title": "",
           "columns": [
@@ -847,7 +1361,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b56",
+        "id": "b88",
         "props": {},
         "when": null,
         "tags": [],
@@ -855,7 +1369,7 @@
       },
       {
         "type": "heading",
-        "id": "b57",
+        "id": "b89",
         "props": {
           "text": "System Limiting Spatial Resolution",
           "level": 2,
@@ -868,7 +1382,7 @@
       },
       {
         "type": "pageData",
-        "id": "b58",
+        "id": "b90",
         "props": {
           "page": "resolution",
           "table": "limiting",
@@ -888,7 +1402,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b59",
+        "id": "b91",
         "props": {
           "title": "",
           "columns": [
@@ -908,7 +1422,7 @@
       },
       {
         "type": "heading",
-        "id": "b60",
+        "id": "b92",
         "props": {
           "text": "Automatic Exposure Control (AEC) Function Performance",
           "level": 2,
@@ -921,7 +1435,7 @@
       },
       {
         "type": "heading",
-        "id": "b61",
+        "id": "b93",
         "props": {
           "text": "Contact Imaging, Large Focal Spot with Grid",
           "level": 3,
@@ -934,7 +1448,7 @@
       },
       {
         "type": "pageData",
-        "id": "b62",
+        "id": "b94",
         "props": {
           "page": "aec",
           "table": "conv",
@@ -956,7 +1470,7 @@
       },
       {
         "type": "heading",
-        "id": "b63",
+        "id": "b95",
         "props": {
           "text": "Magnification Imaging, Small Focal Spot without Grid",
           "level": 3,
@@ -969,7 +1483,7 @@
       },
       {
         "type": "pageData",
-        "id": "b64",
+        "id": "b96",
         "props": {
           "page": "aec",
           "table": "mag",
@@ -991,7 +1505,7 @@
       },
       {
         "type": "heading",
-        "id": "b65",
+        "id": "b97",
         "props": {
           "text": "Tomosynthesis Imaging, Large Focal Spot with Grid",
           "level": 3,
@@ -1004,7 +1518,7 @@
       },
       {
         "type": "pageData",
-        "id": "b66",
+        "id": "b98",
         "props": {
           "page": "aec",
           "table": "tomo",
@@ -1026,7 +1540,7 @@
       },
       {
         "type": "heading",
-        "id": "b67",
+        "id": "b99",
         "props": {
           "text": "Exposure Compensation AEC Performance",
           "level": 3,
@@ -1039,7 +1553,7 @@
       },
       {
         "type": "pageData",
-        "id": "b68",
+        "id": "b100",
         "props": {
           "page": "aec",
           "table": "comp",
@@ -1058,7 +1572,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b69",
+        "id": "b101",
         "props": {
           "title": "",
           "columns": [
@@ -1078,7 +1592,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b70",
+        "id": "b102",
         "props": {},
         "when": null,
         "tags": [],
@@ -1086,7 +1600,7 @@
       },
       {
         "type": "heading",
-        "id": "b71",
+        "id": "b103",
         "props": {
           "text": "Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)",
           "level": 2,
@@ -1099,7 +1613,7 @@
       },
       {
         "type": "heading",
-        "id": "b72",
+        "id": "b104",
         "props": {
           "text": "Conventional Mode",
           "level": 3,
@@ -1112,7 +1626,7 @@
       },
       {
         "type": "pageData",
-        "id": "b73",
+        "id": "b105",
         "props": {
           "page": "agd",
           "table": "sConv",
@@ -1135,7 +1649,7 @@
       },
       {
         "type": "pageData",
-        "id": "b74",
+        "id": "b106",
         "props": {
           "page": "agd",
           "table": "flat",
@@ -1154,7 +1668,7 @@
       },
       {
         "type": "heading",
-        "id": "b75",
+        "id": "b107",
         "props": {
           "text": "Tomosynthesis Option",
           "level": 3,
@@ -1167,7 +1681,7 @@
       },
       {
         "type": "pageData",
-        "id": "b76",
+        "id": "b108",
         "props": {
           "page": "agd",
           "table": "sTomo",
@@ -1190,7 +1704,7 @@
       },
       {
         "type": "pageData",
-        "id": "b77",
+        "id": "b109",
         "props": {
           "page": "agd",
           "table": "tomoExp",
@@ -1209,7 +1723,7 @@
       },
       {
         "type": "heading",
-        "id": "b78",
+        "id": "b110",
         "props": {
           "text": "Combo Mode (Conventional and Tomosynthesis)",
           "level": 3,
@@ -1222,7 +1736,7 @@
       },
       {
         "type": "pageData",
-        "id": "b79",
+        "id": "b111",
         "props": {
           "page": "agd",
           "table": "combo",
@@ -1240,7 +1754,7 @@
       },
       {
         "type": "heading",
-        "id": "b80",
+        "id": "b112",
         "props": {
           "text": "Contrast Enhanced Digital Mammography (CEDM) Option",
           "level": 3,
@@ -1253,7 +1767,7 @@
       },
       {
         "type": "pageData",
-        "id": "b81",
+        "id": "b113",
         "props": {
           "page": "agd",
           "table": "sCedm",
@@ -1276,7 +1790,7 @@
       },
       {
         "type": "pageData",
-        "id": "b82",
+        "id": "b114",
         "props": {
           "page": "agd",
           "table": "cedmLe",
@@ -1294,7 +1808,7 @@
       },
       {
         "type": "pageData",
-        "id": "b83",
+        "id": "b115",
         "props": {
           "page": "agd",
           "table": "cedmHe",
@@ -1313,7 +1827,7 @@
       },
       {
         "type": "heading",
-        "id": "b84",
+        "id": "b116",
         "props": {
           "text": "Radiation Output Rate",
           "level": 3,
@@ -1326,7 +1840,7 @@
       },
       {
         "type": "pageData",
-        "id": "b85",
+        "id": "b117",
         "props": {
           "page": "output",
           "table": "rate",
@@ -1349,7 +1863,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b86",
+        "id": "b118",
         "props": {
           "title": "",
           "columns": [
@@ -1369,7 +1883,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b87",
+        "id": "b119",
         "props": {},
         "when": null,
         "tags": [],
@@ -1377,7 +1891,7 @@
       },
       {
         "type": "heading",
-        "id": "b88",
+        "id": "b120",
         "props": {
           "text": "Phantom Image Quality Evaluation",
           "level": 2,
@@ -1390,7 +1904,7 @@
       },
       {
         "type": "pageData",
-        "id": "b89",
+        "id": "b121",
         "props": {
           "page": "phantom",
           "table": "scores",
@@ -1400,7 +1914,22 @@
             "mas | mAs",
             "expComp | Exp. Comp. Step",
             "ei | Exposure Index",
-            "slice | Slice",
+            "slice | Slice"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b122",
+        "props": {
+          "page": "phantom",
+          "table": "scores",
+          "columns": [
+            "#row | Mode",
             "pFibers | Previous Fibers",
             "pSpecks | Previous Speck Groups",
             "pMasses | Previous Masses",
@@ -1416,7 +1945,7 @@
       },
       {
         "type": "heading",
-        "id": "b90",
+        "id": "b123",
         "props": {
           "text": "Signal-to-Noise Ratio (SNR) and Contrast-to-Noise Ratio (CNR) Measurements",
           "level": 2,
@@ -1429,7 +1958,7 @@
       },
       {
         "type": "pageData",
-        "id": "b91",
+        "id": "b124",
         "props": {
           "page": "snr",
           "table": "meas",
@@ -1438,9 +1967,9 @@
             "kvp | kVp",
             "mas | mAs",
             "expComp | Exp. Comp. Step",
-            "ei | Exposure Index",
-            "bgMean | Background Mean",
-            "bgSd | Background SD",
+            "ei | Exp. Index",
+            "bgMean | Bkg. Mean",
+            "bgSd | Bkg. SD",
             "snr | SNR",
             "sigMean | Disk Mean",
             "sigSd | Disk SD",
@@ -1454,7 +1983,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b92",
+        "id": "b125",
         "props": {
           "title": "",
           "columns": [
@@ -1474,28 +2003,28 @@
       },
       {
         "type": "pageBreak",
-        "id": "b93",
+        "id": "b126",
         "props": {},
-        "when": "{test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
+        "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b142",
+        "id": "b175",
         "props": {
           "text": "Mammography Equipment Evaluation",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
+        "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b143",
+        "id": "b176",
         "props": {
           "text": "Compression",
           "level": 3,
@@ -1508,15 +2037,14 @@
       },
       {
         "type": "pageData",
-        "id": "b144",
+        "id": "b177",
         "props": {
           "page": "mee",
           "table": "compression",
           "columns": [
             "#row | Power Drive Setting",
             "force | Measured Compression | lb",
-            "lo | Minimum | lb",
-            "hi | Maximum | lb"
+            "lo | Minimum | lb"
           ],
           "skipUnusedRows": true
         },
@@ -1526,7 +2054,7 @@
       },
       {
         "type": "heading",
-        "id": "b145",
+        "id": "b178",
         "props": {
           "text": "Compression Thickness Indicator",
           "level": 3,
@@ -1539,7 +2067,7 @@
       },
       {
         "type": "pageData",
-        "id": "b146",
+        "id": "b179",
         "props": {
           "page": "mee",
           "table": "thickness",
@@ -1557,7 +2085,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b147",
+        "id": "b180",
         "props": {
           "title": "",
           "columns": [
@@ -1571,13 +2099,13 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
+        "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b148",
+        "id": "b181",
         "props": {},
         "when": null,
         "tags": [],
@@ -1585,7 +2113,7 @@
       },
       {
         "type": "text",
-        "id": "b149",
+        "id": "b182",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1599,7 +2127,7 @@
       },
       {
         "type": "columns",
-        "id": "b155",
+        "id": "b188",
         "props": {
           "widths": [
             3,
@@ -1612,7 +2140,7 @@
           [
             {
               "type": "heading",
-              "id": "b150",
+              "id": "b183",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1625,7 +2153,7 @@
             },
             {
               "type": "text",
-              "id": "b151",
+              "id": "b184",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1637,7 +2165,7 @@
             },
             {
               "type": "spacer",
-              "id": "b152",
+              "id": "b185",
               "props": {
                 "height": 14
               },
@@ -1647,7 +2175,7 @@
             },
             {
               "type": "text",
-              "id": "b153",
+              "id": "b186",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1661,7 +2189,7 @@
           [
             {
               "type": "image",
-              "id": "b154",
+              "id": "b187",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1677,7 +2205,7 @@
       },
       {
         "type": "spacer",
-        "id": "b156",
+        "id": "b189",
         "props": {
           "height": 6
         },
@@ -1687,7 +2215,7 @@
       },
       {
         "type": "text",
-        "id": "b157",
+        "id": "b190",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1701,7 +2229,7 @@
       },
       {
         "type": "columns",
-        "id": "b162",
+        "id": "b195",
         "props": {
           "widths": [
             3,
@@ -1714,7 +2242,7 @@
           [
             {
               "type": "text",
-              "id": "b158",
+              "id": "b191",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1726,7 +2254,7 @@
             },
             {
               "type": "spacer",
-              "id": "b159",
+              "id": "b192",
               "props": {
                 "height": 14
               },
@@ -1736,7 +2264,7 @@
             },
             {
               "type": "text",
-              "id": "b160",
+              "id": "b193",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1750,7 +2278,7 @@
           [
             {
               "type": "image",
-              "id": "b161",
+              "id": "b194",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1766,7 +2294,7 @@
       },
       {
         "type": "spacer",
-        "id": "b163",
+        "id": "b196",
         "props": {
           "height": 10
         },
@@ -1776,7 +2304,7 @@
       },
       {
         "type": "image",
-        "id": "b164",
+        "id": "b197",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

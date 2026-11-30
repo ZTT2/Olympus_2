@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Stereo templates: Affirm Upright V10, Affirm Prone Biopsy V1, GE Serena V3.",
-    "contentHash": "0615e52906e85700987186445a16e82bf0ade4693637ac28653408f29d2a1bc4"
+    "contentHash": "603faabf795af815fb3526e5edaccd8d1b626fd264430201c56eaebafd2b2eab"
   },
   "layout": {
     "page": {
@@ -1783,16 +1783,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b114",
-        "props": {},
-        "when": "{test.artifact.performed} or {test.localization.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b115",
+        "id": "b114",
         "props": {
           "text": "Flat Field and Detector Calibration Update",
           "level": 2,
@@ -1805,7 +1797,7 @@
       },
       {
         "type": "heading",
-        "id": "b116",
+        "id": "b115",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -1818,7 +1810,7 @@
       },
       {
         "type": "pageData",
-        "id": "b117",
+        "id": "b116",
         "props": {
           "page": "geFlat",
           "table": "n2d",
@@ -1836,7 +1828,7 @@
       },
       {
         "type": "pageData",
-        "id": "b118",
+        "id": "b117",
         "props": {
           "page": "geFlat",
           "table": "m2d",
@@ -1844,7 +1836,7 @@
             "#row | Check",
             "answer | Result"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": false
         },
         "when": "{test.geFlat2d.performed}",
         "tags": [],
@@ -1852,7 +1844,7 @@
       },
       {
         "type": "heading",
-        "id": "b119",
+        "id": "b118",
         "props": {
           "text": "3D",
           "level": 3,
@@ -1865,7 +1857,7 @@
       },
       {
         "type": "pageData",
-        "id": "b120",
+        "id": "b119",
         "props": {
           "page": "geFlat",
           "table": "n3d",
@@ -1883,7 +1875,7 @@
       },
       {
         "type": "heading",
-        "id": "b121",
+        "id": "b120",
         "props": {
           "text": "CESM",
           "level": 3,
@@ -1896,7 +1888,7 @@
       },
       {
         "type": "pageData",
-        "id": "b122",
+        "id": "b121",
         "props": {
           "page": "geFlat",
           "table": "nCesm",
@@ -1914,7 +1906,7 @@
       },
       {
         "type": "pageData",
-        "id": "b123",
+        "id": "b122",
         "props": {
           "page": "geFlat",
           "table": "mCesm",
@@ -1922,7 +1914,7 @@
             "#row | Check",
             "answer | Result"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": false
         },
         "when": "{test.geFlatCesm.performed}",
         "tags": [],
@@ -1930,7 +1922,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b124",
+        "id": "b123",
         "props": {
           "title": "",
           "columns": [
@@ -1950,7 +1942,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b125",
+        "id": "b124",
         "props": {},
         "when": "{test.geFlat2d.performed} or {test.geFlat3d.performed} or {test.geFlatCesm.performed}",
         "tags": [],
@@ -1958,7 +1950,7 @@
       },
       {
         "type": "heading",
-        "id": "b126",
+        "id": "b125",
         "props": {
           "text": "Artifact Evaluation and Flat Field Uniformity",
           "level": 2,
@@ -1971,7 +1963,7 @@
       },
       {
         "type": "heading",
-        "id": "b127",
+        "id": "b126",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -1984,7 +1976,7 @@
       },
       {
         "type": "pageData",
-        "id": "b128",
+        "id": "b127",
         "props": {
           "page": "geArtifact",
           "table": "a2d",
@@ -2001,7 +1993,7 @@
       },
       {
         "type": "heading",
-        "id": "b129",
+        "id": "b128",
         "props": {
           "text": "3D",
           "level": 3,
@@ -2014,7 +2006,7 @@
       },
       {
         "type": "pageData",
-        "id": "b130",
+        "id": "b129",
         "props": {
           "page": "geArtifact",
           "table": "a3d",
@@ -2031,7 +2023,7 @@
       },
       {
         "type": "heading",
-        "id": "b131",
+        "id": "b130",
         "props": {
           "text": "CESM",
           "level": 3,
@@ -2044,7 +2036,7 @@
       },
       {
         "type": "pageData",
-        "id": "b132",
+        "id": "b131",
         "props": {
           "page": "geArtifact",
           "table": "aCesm",
@@ -2061,7 +2053,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b133",
+        "id": "b132",
         "props": {
           "title": "",
           "columns": [
@@ -2081,7 +2073,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b134",
+        "id": "b133",
         "props": {},
         "when": "{test.geArtifact2d.performed} or {test.geArtifact3d.performed} or {test.geArtifactCesm.performed}",
         "tags": [],
@@ -2089,7 +2081,7 @@
       },
       {
         "type": "heading",
-        "id": "b135",
+        "id": "b134",
         "props": {
           "text": "AOP and SNR Check",
           "level": 2,
@@ -2102,7 +2094,7 @@
       },
       {
         "type": "pageData",
-        "id": "b136",
+        "id": "b135",
         "props": {
           "page": "geAop",
           "table": "snr",
@@ -2123,7 +2115,7 @@
       },
       {
         "type": "pageData",
-        "id": "b137",
+        "id": "b136",
         "props": {
           "page": "geAop",
           "table": "dev",
@@ -2141,7 +2133,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b138",
+        "id": "b137",
         "props": {
           "title": "",
           "columns": [
@@ -2161,7 +2153,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b139",
+        "id": "b138",
         "props": {},
         "when": "{test.geSnr.performed}",
         "tags": [],
@@ -2169,7 +2161,7 @@
       },
       {
         "type": "heading",
-        "id": "b140",
+        "id": "b139",
         "props": {
           "text": "Breast Entrance Exposure (BEE), Average Glandular Dose (AGD), and Reproducibility",
           "level": 2,
@@ -2182,7 +2174,7 @@
       },
       {
         "type": "heading",
-        "id": "b141",
+        "id": "b140",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -2195,7 +2187,7 @@
       },
       {
         "type": "pageData",
-        "id": "b142",
+        "id": "b141",
         "props": {
           "page": "geBee",
           "table": "setup",
@@ -2214,7 +2206,7 @@
       },
       {
         "type": "pageData",
-        "id": "b143",
+        "id": "b142",
         "props": {
           "page": "geBee",
           "table": "exposures",
@@ -2234,7 +2226,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b144",
+        "id": "b143",
         "props": {
           "title": "",
           "columns": [
@@ -2254,7 +2246,7 @@
       },
       {
         "type": "heading",
-        "id": "b145",
+        "id": "b144",
         "props": {
           "text": "3D Mode",
           "level": 3,
@@ -2267,7 +2259,7 @@
       },
       {
         "type": "pageData",
-        "id": "b146",
+        "id": "b145",
         "props": {
           "page": "geBee",
           "table": "setup3d",
@@ -2288,7 +2280,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b147",
+        "id": "b146",
         "props": {
           "title": "",
           "columns": [
@@ -2308,7 +2300,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b148",
+        "id": "b147",
         "props": {},
         "when": "{test.geAgd2d.performed} or {test.geAgd3d.performed}",
         "tags": [],
@@ -2316,7 +2308,7 @@
       },
       {
         "type": "heading",
-        "id": "b149",
+        "id": "b148",
         "props": {
           "text": "Needle Holder Accuracy and Gantry Alert Check",
           "level": 2,
@@ -2329,7 +2321,7 @@
       },
       {
         "type": "pageData",
-        "id": "b150",
+        "id": "b149",
         "props": {
           "page": "geNeedle",
           "table": "checks",
@@ -2345,7 +2337,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b151",
+        "id": "b150",
         "props": {
           "title": "",
           "columns": [
@@ -2365,7 +2357,7 @@
       },
       {
         "type": "heading",
-        "id": "b152",
+        "id": "b151",
         "props": {
           "text": "Localization Accuracy",
           "level": 2,
@@ -2378,7 +2370,7 @@
       },
       {
         "type": "pageData",
-        "id": "b153",
+        "id": "b152",
         "props": {
           "page": "geNeedle",
           "table": "targets",
@@ -2397,7 +2389,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b154",
+        "id": "b153",
         "props": {
           "title": "",
           "columns": [
@@ -2417,15 +2409,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b155",
-        "props": {},
-        "when": "{test.geNeedleGantry.performed} or {test.geLocalization.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b156",
+        "id": "b154",
         "props": {},
         "when": null,
         "tags": [],
@@ -2433,7 +2417,7 @@
       },
       {
         "type": "text",
-        "id": "b157",
+        "id": "b155",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -2447,7 +2431,7 @@
       },
       {
         "type": "columns",
-        "id": "b163",
+        "id": "b161",
         "props": {
           "widths": [
             3,
@@ -2460,7 +2444,7 @@
           [
             {
               "type": "heading",
-              "id": "b158",
+              "id": "b156",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -2473,7 +2457,7 @@
             },
             {
               "type": "text",
-              "id": "b159",
+              "id": "b157",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -2485,7 +2469,7 @@
             },
             {
               "type": "spacer",
-              "id": "b160",
+              "id": "b158",
               "props": {
                 "height": 14
               },
@@ -2495,7 +2479,7 @@
             },
             {
               "type": "text",
-              "id": "b161",
+              "id": "b159",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -2509,7 +2493,7 @@
           [
             {
               "type": "image",
-              "id": "b162",
+              "id": "b160",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -2525,7 +2509,7 @@
       },
       {
         "type": "spacer",
-        "id": "b164",
+        "id": "b162",
         "props": {
           "height": 6
         },
@@ -2535,7 +2519,7 @@
       },
       {
         "type": "text",
-        "id": "b165",
+        "id": "b163",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -2549,7 +2533,7 @@
       },
       {
         "type": "columns",
-        "id": "b170",
+        "id": "b168",
         "props": {
           "widths": [
             3,
@@ -2562,7 +2546,7 @@
           [
             {
               "type": "text",
-              "id": "b166",
+              "id": "b164",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -2574,7 +2558,7 @@
             },
             {
               "type": "spacer",
-              "id": "b167",
+              "id": "b165",
               "props": {
                 "height": 14
               },
@@ -2584,7 +2568,7 @@
             },
             {
               "type": "text",
-              "id": "b168",
+              "id": "b166",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -2598,7 +2582,7 @@
           [
             {
               "type": "image",
-              "id": "b169",
+              "id": "b167",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -2614,7 +2598,7 @@
       },
       {
         "type": "spacer",
-        "id": "b171",
+        "id": "b169",
         "props": {
           "height": 10
         },
@@ -2624,7 +2608,7 @@
       },
       {
         "type": "image",
-        "id": "b172",
+        "id": "b170",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

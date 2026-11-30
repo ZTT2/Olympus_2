@@ -41,24 +41,6 @@
      -6,
      -6.5
     ],
-    "collimation.ir.d2": [
-     -8.5,
-     -9,
-     -9,
-     -6.5
-    ],
-    "collimation.ir.d3": [
-     -9,
-     -7.5,
-     -9,
-     -6.5
-    ],
-    "collimation.ir.d4": [
-     -9.5,
-     -7,
-     -9,
-     -6.5
-    ],
     "collimation.irTomo.d1": [
      -8,
      -7,
@@ -479,15 +461,34 @@
     ],
     "agd.hvlExtra.kvp": [
      32
+    ],
+    "survey.type.kind": [
+     "Annual survey"
+    ],
+    "snr.reset.answer": [
+     "No"
+    ],
+    "collimation.ir2.d1": [
+     -8.5,
+     -9,
+     -9,
+     -6.5
+    ],
+    "collimation.ir3.d1": [
+     -9,
+     -7.5,
+     -9,
+     -6.5
+    ],
+    "collimation.ir4.d1": [
+     -9.5,
+     -7,
+     -9,
+     -6.5
     ]
    },
    "notPerformed": [
     "assembly",
-    "compression",
-    "thicknessIndicator",
-    "lightIllumination",
-    "geometryCal",
-    "flatFieldCal",
     "techQc",
     "rws"
    ],
@@ -602,10 +603,29 @@
     },
     "printerQc": {
      "status": "N/A"
+    },
+    "compression": {
+     "status": "N/A"
+    },
+    "thicknessIndicator": {
+     "status": "N/A"
+    },
+    "lightIllumination": {
+     "status": "N/A"
+    },
+    "geometryCal": {
+     "status": "N/A"
+    },
+    "flatFieldCal": {
+     "status": "N/A"
+    },
+    "mqsaEquipment": {
+     "status": "N/A"
     }
    },
    "skip": {},
-   "note": "AGD expectations are the corrected values: the Excel BILINTERP macro extrapolates from the first two kVp columns (DCF 287.92, 279.96, 803.5; AGD 1.2825, 1.4418, CEDM accuracy 22.5 % Pass). See the README."
+   "note": "AGD expectations are the corrected values: the Excel BILINTERP macro extrapolates from the first two kVp columns (DCF 287.92, 279.96, 803.5; AGD 1.2825, 1.4418, CEDM accuracy 22.5 % Pass). See the README.",
+   "from": "PAMC Hologic Selenia Dimensions annual survey workbook (V21), Oct 2026: readings and the Excel's results. AGDs use the corrected interpolation (the Excel's BILINTERP gave 1.283 mGy conventional)."
   },
   {
    "case": "mam-02",
@@ -645,24 +665,6 @@
      -9,
      -7,
      -6,
-     -6.5
-    ],
-    "collimation.ir.d2": [
-     -8.5,
-     -9,
-     -9,
-     -6.5
-    ],
-    "collimation.ir.d3": [
-     -9,
-     -7.5,
-     -9,
-     -6.5
-    ],
-    "collimation.ir.d4": [
-     -9.5,
-     -7,
-     -9,
      -6.5
     ],
     "collimation.paddle.visible": [
@@ -947,15 +949,34 @@
     ],
     "agd.hvlExtra.kvp": [
      32
+    ],
+    "survey.type.kind": [
+     "Annual survey"
+    ],
+    "snr.reset.answer": [
+     "No"
+    ],
+    "collimation.ir2.d1": [
+     -8.5,
+     -9,
+     -9,
+     -6.5
+    ],
+    "collimation.ir3.d1": [
+     -9,
+     -7.5,
+     -9,
+     -6.5
+    ],
+    "collimation.ir4.d1": [
+     -9.5,
+     -7,
+     -9,
+     -6.5
     ]
    },
    "notPerformed": [
     "assembly",
-    "compression",
-    "thicknessIndicator",
-    "lightIllumination",
-    "geometryCal",
-    "flatFieldCal",
     "techQc",
     "rws"
    ],
@@ -1064,10 +1085,29 @@
     },
     "printerQc": {
      "status": "N/A"
+    },
+    "compression": {
+     "status": "N/A"
+    },
+    "thicknessIndicator": {
+     "status": "N/A"
+    },
+    "lightIllumination": {
+     "status": "N/A"
+    },
+    "geometryCal": {
+     "status": "N/A"
+    },
+    "flatFieldCal": {
+     "status": "N/A"
+    },
+    "mqsaEquipment": {
+     "status": "N/A"
     }
    },
    "skip": {},
-   "note": "Derived from mam-01 with the DBT, CEDM and magnification switches set to No (the macro hides those sections and the tests become N/A); readings of the switched-off sections are removed, everything else is as completed."
+   "note": "Derived from mam-01 with the DBT, CEDM and magnification switches set to No (the macro hides those sections and the tests become N/A); readings of the switched-off sections are removed, everything else is as completed.",
+   "from": "PAMC Hologic Selenia Dimensions annual survey workbook (V21), Oct 2026: readings and the Excel's results. AGDs use the corrected interpolation (the Excel's BILINTERP gave 1.283 mGy conventional)."
   },
   {
    "case": "mam-sie-01",
@@ -1209,7 +1249,7 @@
      "Rh"
     ],
     "output.rate.mr": [
-     2130.58
+     18.6
     ],
     "output.rate.mas": [
      600
@@ -1379,16 +1419,14 @@
      2066.12,
      2064.36,
      2062.8
+    ],
+    "survey.type.kind": [
+     "Annual survey"
     ]
    },
    "notPerformed": [
     "irAlignTomo",
     "aecExpComp",
-    "geometryCal",
-    "flatFieldCal",
-    "compression",
-    "thicknessIndicator",
-    "lightIllumination",
     "rws",
     "sieAws",
     "sieRadField",
@@ -1431,7 +1469,7 @@
      "status": "Pass"
     },
     "outputRate": {
-     "value": 471.99,
+     "value": 4.1204,
      "status": "Pass"
     },
     "resolution": {
@@ -1492,9 +1530,28 @@
     "sieAsf": {
      "value": 0.204,
      "status": "Pass"
+    },
+    "compression": {
+     "status": "N/A"
+    },
+    "thicknessIndicator": {
+     "status": "N/A"
+    },
+    "lightIllumination": {
+     "status": "N/A"
+    },
+    "geometryCal": {
+     "status": "N/A"
+    },
+    "flatFieldCal": {
+     "status": "N/A"
+    },
+    "mqsaEquipment": {
+     "status": "N/A"
     }
    },
-   "skip": {}
+   "skip": {},
+   "from": "Siemens Mammomat V2 template sample values (annual survey). Output as entered (18.6 mGy in 4.514 s = 4.12 mGy/s against the template's 2.7 mGy/s)."
   },
   {
    "case": "mam-ge-01",
@@ -1573,6 +1630,9 @@
     "geKvp.hvl.kvp": [
      26,
      34
+    ],
+    "survey.type.kind": [
+     "Annual survey"
     ]
    },
    "notPerformed": [
@@ -1614,7 +1674,775 @@
      "status": "Pass"
     }
    },
-   "skip": {}
+   "skip": {},
+   "from": "GE Pristina Rev 6 V3 template sample values (collimation, kVp, HVL only; the template holds no other readings)."
+  },
+  {
+   "case": "mam-03",
+   "suite": "mammo-room.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Selenia Dimensions",
+   "unit": {
+    "dbt": "Yes",
+    "cedm": "Yes",
+    "smartCurve": "No",
+    "magMode": "Yes",
+    "filmPrinter": "No"
+   },
+   "cells": {
+    "geometry.sid": 70,
+    "geometry.sbpd": 67.5,
+    "geometry.sdd": 63.3,
+    "geometry.thick": 4.2,
+    "geometry.xltHeight": 0.4,
+    "geometry.xirHeight": 0,
+    "geometry.cpirHeight": 4,
+    "geometry.ermf": 1.073,
+    "geometry.attenWidth": 24.26,
+    "artifact.thickness": 4,
+    "aec.detDigit": 8,
+    "aec.swOld": 1,
+    "snr.baselineCnr": 11.01,
+    "mee.illumination": 150
+   },
+   "tables": {
+    "collimation.light.phys": [
+     3.5,
+     -4,
+     3,
+     -2
+    ],
+    "collimation.ir.d1": [
+     -9,
+     -7,
+     -6,
+     -6.5
+    ],
+    "collimation.irTomo.d1": [
+     -8,
+     -7,
+     -9,
+     -6.5
+    ],
+    "collimation.paddle.visible": [
+     "No",
+     "No",
+     "No"
+    ],
+    "collimation.paddle.prev": [
+     22,
+     22,
+     24
+    ],
+    "artifact.config.kvp": [
+     28,
+     31,
+     30,
+     28,
+     31,
+     28
+    ],
+    "artifact.config.focal": [
+     "Large",
+     "Large",
+     "Large",
+     "Small",
+     "Small",
+     "Large"
+    ],
+    "artifact.config.visible": [
+     "No",
+     "No",
+     "No",
+     "Yes",
+     "Yes",
+     "No"
+    ],
+    "kvp.stations.mas": [
+     116,
+     58,
+     115.5,
+     58,
+     116,
+     58,
+     50
+    ],
+    "kvp.stations.m1": [
+     25.1,
+     26.2,
+     28.3,
+     28.8,
+     32.3,
+     37.2,
+     45
+    ],
+    "kvp.stations.m2": [
+     null,
+     null,
+     28.3,
+     28.9,
+     null,
+     null,
+     44.9
+    ],
+    "kvp.stations.m3": [
+     null,
+     null,
+     28.3,
+     28.8,
+     null,
+     null,
+     44.9
+    ],
+    "kvp.stations.m4": [
+     null,
+     null,
+     28.3,
+     28.9,
+     null,
+     null,
+     44.8
+    ],
+    "agd.sConv.kvp": [
+     28
+    ],
+    "agd.sConv.target": [
+     "W"
+    ],
+    "agd.sConv.filter": [
+     "Rh"
+    ],
+    "agd.sConv.hvl": [
+     0.543
+    ],
+    "agd.sTomo.kvp": [
+     29
+    ],
+    "agd.sTomo.target": [
+     "W"
+    ],
+    "agd.sTomo.filter": [
+     "Al"
+    ],
+    "agd.sTomo.hvl": [
+     0.511
+    ],
+    "agd.sCedm.kvp": [
+     45
+    ],
+    "agd.sCedm.target": [
+     "W"
+    ],
+    "agd.sCedm.filter": [
+     "Cu"
+    ],
+    "agd.sCedm.hvl": [
+     2.99
+    ],
+    "agd.hvlExtra.mas": [
+     116
+    ],
+    "agd.hvlExtra.target": [
+     "W"
+    ],
+    "agd.hvlExtra.filter": [
+     "Ag"
+    ],
+    "agd.hvlExtra.hvl": [
+     0.3
+    ],
+    "agd.flat.kvp": [
+     28.3,
+     28.3,
+     28.3,
+     28.3
+    ],
+    "agd.flat.mr": [
+     459.6,
+     440.4,
+     438.8,
+     443
+    ],
+    "agd.flat.mas": [
+     119,
+     114,
+     114,
+     115
+    ],
+    "agd.flat.agd": [
+     1.31,
+     1.25,
+     1.25,
+     1.26
+    ],
+    "agd.tomoExp.kvp": [
+     28.8,
+     28.9,
+     28.8,
+     28.9
+    ],
+    "agd.tomoExp.mr": [
+     515,
+     515.7,
+     515.5,
+     513.8
+    ],
+    "agd.tomoExp.mas": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "agd.tomoExp.agd": [
+     1.54,
+     1.54,
+     1.54,
+     1.54
+    ],
+    "agd.combo.mr": [
+     419.6,
+     512.3
+    ],
+    "agd.combo.mas": [
+     109,
+     58
+    ],
+    "agd.combo.agd": [
+     1.2,
+     1.53
+    ],
+    "agd.cedmLe.mr": [
+     354,
+     357.15,
+     352.76,
+     353.61
+    ],
+    "agd.cedmLe.mas": [
+     114,
+     115,
+     113,
+     113
+    ],
+    "agd.cedmLe.agd": [
+     1.2,
+     1.2,
+     1.2,
+     1.2
+    ],
+    "agd.cedmHe.kvp": [
+     45,
+     44.9,
+     44.9,
+     44.8
+    ],
+    "agd.cedmHe.mr": [
+     34.15,
+     34.4,
+     34.18,
+     34.15
+    ],
+    "agd.cedmHe.mas": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "agd.cedmHe.agd": [
+     0.3,
+     0.31,
+     0.3,
+     0.3
+    ],
+    "resolution.limiting.filter": [
+     "Rh",
+     "Al"
+    ],
+    "resolution.limiting.kvp": [
+     28,
+     30
+    ],
+    "resolution.limiting.mas": [
+     120,
+     50
+    ],
+    "resolution.limiting.lp": [
+     7,
+     3.5
+    ],
+    "aec.conv.kvp": [
+     25,
+     28,
+     31,
+     32
+    ],
+    "aec.conv.mas": [
+     52,
+     91,
+     207,
+     254
+    ],
+    "aec.conv.filter": [
+     "Rh",
+     "Rh",
+     "Rh",
+     "Ag"
+    ],
+    "aec.conv.ei": [
+     333,
+     332,
+     438,
+     578
+    ],
+    "aec.mag.kvp": [
+     29
+    ],
+    "aec.mag.mas": [
+     107
+    ],
+    "aec.mag.filter": [
+     "Rh"
+    ],
+    "aec.mag.ei": [
+     482
+    ],
+    "aec.tomo.kvp": [
+     26,
+     29,
+     33,
+     38
+    ],
+    "aec.tomo.mas": [
+     32,
+     51,
+     66,
+     83
+    ],
+    "aec.tomo.ei": [
+     194,
+     274,
+     424,
+     739
+    ],
+    "aec.comp.ei": [
+     220,
+     251,
+     292,
+     331,
+     329,
+     373,
+     431,
+     473,
+     541
+    ],
+    "output.rate.kvp": [
+     28
+    ],
+    "output.rate.anode": [
+     "W"
+    ],
+    "output.rate.filter": [
+     "Rh"
+    ],
+    "output.rate.mr": [
+     1552
+    ],
+    "output.rate.mas": [
+     400
+    ],
+    "output.rate.time": [
+     2.499
+    ],
+    "phantom.scores.kvp": [
+     28,
+     29
+    ],
+    "phantom.scores.mas": [
+     117,
+     59
+    ],
+    "phantom.scores.ei": [
+     329,
+     269
+    ],
+    "phantom.scores.slice": [
+     null,
+     37
+    ],
+    "phantom.scores.pFibers": [
+     5.5,
+     5.5
+    ],
+    "phantom.scores.pSpecks": [
+     4,
+     4
+    ],
+    "phantom.scores.pMasses": [
+     4.5,
+     4.5
+    ],
+    "phantom.scores.fibers": [
+     4.5,
+     4
+    ],
+    "phantom.scores.specks": [
+     4,
+     3
+    ],
+    "phantom.scores.masses": [
+     3.5,
+     3
+    ],
+    "snr.meas.kvp": [
+     28,
+     28,
+     28
+    ],
+    "snr.meas.mas": [
+     114,
+     111,
+     117
+    ],
+    "snr.meas.ei": [
+     344,
+     336,
+     329
+    ],
+    "snr.meas.bgMean": [
+     343.19,
+     343.19,
+     328.46
+    ],
+    "snr.meas.bgSd": [
+     5.52,
+     5.52,
+     5.3
+    ],
+    "snr.meas.sigMean": [
+     282.42,
+     282.42,
+     270.48
+    ],
+    "snr.meas.sigSd": [
+     4.86,
+     4.86,
+     4.83
+    ],
+    "kvp.stations.nominal": [
+     25,
+     26,
+     28,
+     29,
+     32,
+     38,
+     45
+    ],
+    "agd.hvlExtra.kvp": [
+     32
+    ],
+    "survey.type.kind": [
+     "Mammography equipment evaluation (MEE)"
+    ],
+    "snr.reset.answer": [
+     "Yes"
+    ],
+    "survey.parts.answer": [
+     "No",
+     "No",
+     "Yes",
+     "No"
+    ],
+    "mee.compression.force": [
+     20,
+     30
+    ],
+    "mee.thickness.measured": [
+     4.0
+    ],
+    "mee.compression.lo": [
+     25,
+     25
+    ],
+    "mee.compression.hi": [
+     45,
+     1000
+    ],
+    "mee.thickness.lo": [
+     3.5
+    ],
+    "mee.thickness.hi": [
+     4.5
+    ],
+    "collimation.ir2.d1": [
+     -8.5,
+     -9,
+     -9,
+     -6.5
+    ],
+    "collimation.ir3.d1": [
+     -9,
+     -7.5,
+     -9,
+     -6.5
+    ],
+    "collimation.ir4.d1": [
+     -9.5,
+     -7,
+     -9,
+     -6.5
+    ]
+   },
+   "notPerformed": [
+    "assembly",
+    "techQc",
+    "rws"
+   ],
+   "expected": {
+    "lightFieldLR": {
+     "value": 1.1177,
+     "status": "Pass"
+    },
+    "lightFieldAC": {
+     "status": "N/A"
+    },
+    "irAlign": {
+     "status": "N/A"
+    },
+    "irAlignTomo": {
+     "status": "N/A"
+    },
+    "paddle": {
+     "status": "N/A"
+    },
+    "paddleSmart": {
+     "status": "N/A"
+    },
+    "artifacts": {
+     "status": "Fail"
+    },
+    "kvpAccuracy": {
+     "value": 2.1053,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.2001,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": -0.05,
+     "status": "Fail"
+    },
+    "resolution": {
+     "value": 0,
+     "status": "Fail"
+    },
+    "aecPerformance": {
+     "status": "Pass"
+    },
+    "aecTomo": {
+     "status": "Pass"
+    },
+    "aecExpComp": {
+     "status": "Pass"
+    },
+    "beeReproConv": {
+     "status": "Pass"
+    },
+    "beeReproTomo": {
+     "status": "Pass"
+    },
+    "agdTomo": {
+     "value": 1.42861,
+     "status": "Pass"
+    },
+    "agdAccTomo": {
+     "value": 7.7971,
+     "status": "Pass"
+    },
+    "beeReproCedm": {
+     "status": "Pass"
+    },
+    "agdAccCedm": {
+     "value": 21.8407,
+     "status": "Fail"
+    },
+    "outputRate": {
+     "value": 621.0484,
+     "status": "Pass"
+    },
+    "phantomConv": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "phantomTomo": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "snr": {
+     "value": 52.5396,
+     "status": "Pass"
+    },
+    "cnr": {
+     "value": 10.9396
+    },
+    "cnrChange": {
+     "status": "N/A"
+    },
+    "printerQc": {
+     "status": "N/A"
+    },
+    "compression": {
+     "value": 5,
+     "status": "Fail"
+    },
+    "thicknessIndicator": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "lightIllumination": {
+     "value": 150,
+     "status": "Fail"
+    },
+    "agdConv": {
+     "value": 1.23799,
+     "status": "Pass"
+    },
+    "agdAccConv": {
+     "value": 2.3833,
+     "status": "Pass"
+    },
+    "agdCombo": {
+     "value": 2.58727,
+     "status": "Pass"
+    },
+    "agdAccCombo": {
+     "value": 7.6615,
+     "status": "Pass"
+    },
+    "agdCedm": {
+     "value": 1.26036,
+     "status": "Pass"
+    }
+   },
+   "skip": {
+    "mqsaEquipment": "checklist answers cannot be fed by the harness",
+    "geometryCal": "checklist answers cannot be fed by the harness",
+    "flatFieldCal": "checklist answers cannot be fed by the harness"
+   },
+   "note": "AGD expectations are the corrected values: the Excel BILINTERP macro extrapolates from the first two kVp columns (DCF 287.92, 279.96, 803.5; AGD 1.2825, 1.4418, CEDM accuracy 22.5 % Pass). See the README.",
+   "from": "SYNTHETIC boundary case derived from mam-01 (not a real survey): an equipment evaluation with only a new high-voltage generator, exact minimum scores, resolution exactly 7, the 32 kV HVL under its minimum, compression and illumination failing, a CEDM displayed-AGD error of 21.8 % (Fail at the template's 20 %, would pass at 25 %). Expected values worked out by hand from the formulas and the Hologic tables, not taken from an Excel."
+  },
+  {
+   "case": "mam-ge-02",
+   "suite": "mammo-room.olympus-suite.json",
+   "make": "GE",
+   "model": "Senographe Pristina",
+   "from": "SYNTHETIC case (not a real survey): GE Pristina Rev 5 (5845677-8EN) dose, AOP/SNR, phantom and paddle chest-wall tests, because the V8 template holds no readings for them. Expected values worked out by hand from the template's formulas: AGD = mean ESE x 1.087 x g.c x phantom mAs / mean mAs; displayed ESE 22 % high (passes the manual's 25 %, would fail the template's formula limit of 20 %); one AOP row below its SNR limit; one paddle outside 0 to 6.6 mm.",
+   "unit": {
+    "dbt": "Yes",
+    "cedm": "No",
+    "smartCurve": "No",
+    "magMode": "No",
+    "filmPrinter": "No",
+    "qcManual": "5845677-8EN Rev 5"
+   },
+   "cells": {
+    "geDose.gc": 0.296,
+    "geDose.phantomMas": 80,
+    "geCw.coin": 25.02
+   },
+   "tables": {
+    "geDose.exp.kvp": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "geDose.exp.ese": [
+     5.0,
+     5.1,
+     4.9,
+     5.0
+    ],
+    "geDose.exp.mas": [
+     80,
+     82,
+     78,
+     80
+    ],
+    "geDose.exp.eseSys": [
+     6.1,
+     6.1,
+     6.1,
+     6.1
+    ],
+    "geDose.exp.agdSys": [
+     1.95,
+     1.95,
+     1.95,
+     1.95
+    ],
+    "geAop.snr.snr": [
+     60,
+     70
+    ],
+    "geAop.snr.mas": [
+     40,
+     30
+    ],
+    "geAop.snr.dev": [
+     0.05,
+     0
+    ],
+    "gePhantom.p2d.kvp": [
+     29
+    ],
+    "gePhantom.p2d.mas": [
+     80
+    ],
+    "gePhantom.p2d.fibers": [
+     4
+    ],
+    "gePhantom.p2d.specks": [
+     3
+    ],
+    "gePhantom.p2d.masses": [
+     3
+    ],
+    "geCw.paddle.meas": [
+     20,
+     17
+    ]
+   },
+   "notPerformed": [],
+   "expected": {
+    "geBeeRepro": {
+     "value": 0.020412,
+     "status": "Pass"
+    },
+    "geAgd": {
+     "value": 1.60882,
+     "status": "Pass"
+    },
+    "geAgdAcc": {
+     "value": 22,
+     "status": "Pass"
+    },
+    "geAop": {
+     "value": -2,
+     "status": "Fail"
+    },
+    "gePhantom2d": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "geCwAlign": {
+     "value": 1,
+     "status": "Fail"
+    },
+    "geIqst": {
+     "status": "Incomplete"
+    }
+   }
   }
  ]
 }
