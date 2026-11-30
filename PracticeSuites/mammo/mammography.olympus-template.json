@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Hologic mammography V21 Excel template.",
-    "contentHash": "45ae5006e436327e8d62722667304205d4166541f4e460037d12cf4eff0ae156"
+    "contentHash": "23c98bbdf48bc5f64aab1b47f820647448dd40f8858fe73c22abdb0c8b66dd9d"
   },
   "layout": {
     "page": {
@@ -1476,13 +1476,13 @@
         "type": "pageBreak",
         "id": "b93",
         "props": {},
-        "when": null,
+        "when": "{test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b94",
+        "id": "b142",
         "props": {
           "text": "Mammography Equipment Evaluation",
           "level": 2,
@@ -1495,7 +1495,7 @@
       },
       {
         "type": "heading",
-        "id": "b95",
+        "id": "b143",
         "props": {
           "text": "Compression",
           "level": 3,
@@ -1508,7 +1508,7 @@
       },
       {
         "type": "pageData",
-        "id": "b96",
+        "id": "b144",
         "props": {
           "page": "mee",
           "table": "compression",
@@ -1526,7 +1526,7 @@
       },
       {
         "type": "heading",
-        "id": "b97",
+        "id": "b145",
         "props": {
           "text": "Compression Thickness Indicator",
           "level": 3,
@@ -1539,7 +1539,7 @@
       },
       {
         "type": "pageData",
-        "id": "b98",
+        "id": "b146",
         "props": {
           "page": "mee",
           "table": "thickness",
@@ -1557,7 +1557,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b99",
+        "id": "b147",
         "props": {
           "title": "",
           "columns": [
@@ -1577,7 +1577,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b100",
+        "id": "b148",
         "props": {},
         "when": null,
         "tags": [],
@@ -1585,7 +1585,7 @@
       },
       {
         "type": "text",
-        "id": "b101",
+        "id": "b149",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1599,7 +1599,7 @@
       },
       {
         "type": "columns",
-        "id": "b107",
+        "id": "b155",
         "props": {
           "widths": [
             3,
@@ -1612,7 +1612,7 @@
           [
             {
               "type": "heading",
-              "id": "b102",
+              "id": "b150",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1625,7 +1625,7 @@
             },
             {
               "type": "text",
-              "id": "b103",
+              "id": "b151",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1637,7 +1637,7 @@
             },
             {
               "type": "spacer",
-              "id": "b104",
+              "id": "b152",
               "props": {
                 "height": 14
               },
@@ -1647,7 +1647,7 @@
             },
             {
               "type": "text",
-              "id": "b105",
+              "id": "b153",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1661,7 +1661,7 @@
           [
             {
               "type": "image",
-              "id": "b106",
+              "id": "b154",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1677,7 +1677,7 @@
       },
       {
         "type": "spacer",
-        "id": "b108",
+        "id": "b156",
         "props": {
           "height": 6
         },
@@ -1687,7 +1687,7 @@
       },
       {
         "type": "text",
-        "id": "b109",
+        "id": "b157",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1701,7 +1701,7 @@
       },
       {
         "type": "columns",
-        "id": "b114",
+        "id": "b162",
         "props": {
           "widths": [
             3,
@@ -1714,7 +1714,7 @@
           [
             {
               "type": "text",
-              "id": "b110",
+              "id": "b158",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1726,7 +1726,7 @@
             },
             {
               "type": "spacer",
-              "id": "b111",
+              "id": "b159",
               "props": {
                 "height": 14
               },
@@ -1736,7 +1736,7 @@
             },
             {
               "type": "text",
-              "id": "b112",
+              "id": "b160",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1750,7 +1750,7 @@
           [
             {
               "type": "image",
-              "id": "b113",
+              "id": "b161",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1766,7 +1766,7 @@
       },
       {
         "type": "spacer",
-        "id": "b115",
+        "id": "b163",
         "props": {
           "height": 10
         },
@@ -1776,7 +1776,7 @@
       },
       {
         "type": "image",
-        "id": "b116",
+        "id": "b164",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

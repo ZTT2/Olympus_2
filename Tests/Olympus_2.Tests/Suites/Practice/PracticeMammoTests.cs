@@ -26,10 +26,13 @@ public class PracticeMammoTests
     }
 
     [Theory]
-    [InlineData("mammography.olympus-template.json", "mammo-room.olympus-suite.json", "Mammography (Room)")]
-    public void The_template_reads_and_has_no_problem_against_its_suite(string template, string suite, string modality)
+    [InlineData("mammography.olympus-template.json", "mammo-room.olympus-suite.json", "Mammography (Room)", "Any", "Any")]
+    [InlineData("mammography-siemens.olympus-template.json", "mammo-room.olympus-suite.json", "Mammography (Room)", "Siemens", "MAMMOMAT Revelation")]
+    [InlineData("mammography-ge.olympus-template.json", "mammo-room.olympus-suite.json", "Mammography (Room)", "GE", "Senographe Pristina")]
+    [InlineData("mammography-ge.olympus-template.json", "mammo-room.olympus-suite.json", "Mammography (Room)", "GE", "SenoClaire")]
+    public void The_template_reads_and_has_no_problem_against_its_suite(string template, string suite, string modality, string make, string model)
     {
-        var problems = PracticeHarness.TemplateProblems(Folder, template, suite, modality);
+        var problems = PracticeHarness.TemplateProblems(Folder, template, suite, modality, make, model);
         Assert.True(problems.Length == 0, problems);
     }
 
@@ -46,6 +49,9 @@ public class PracticeMammoTests
 
     [Theory]
     [InlineData("mam-01", "mammography.olympus-template.json", "Mammography (Room)")]
+    [InlineData("mam-02", "mammography.olympus-template.json", "Mammography (Room)")]
+    [InlineData("mam-sie-01", "mammography-siemens.olympus-template.json", "Mammography (Room)")]
+    [InlineData("mam-ge-01", "mammography-ge.olympus-template.json", "Mammography (Room)")]
     public void A_completed_report_renders_the_sections_its_unit_has(string caseId, string template, string modality)
     {
         var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
@@ -55,16 +61,30 @@ public class PracticeMammoTests
 
         Assert.Contains("Mammography", pages[0]);
         Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
-        Assert.Contains("Collimation Assessment", text);
-        Assert.Contains("Artifact Evaluation", text);
-        Assert.Contains("kVp Accuracy and Reproducibility", text);
+        var make = c.GetProperty("make").GetString();
+        if (make != "GE")
+        {
+            Assert.Contains("Collimation Assessment", text);
+            Assert.Contains("Artifact Evaluation", text);
+            Assert.Contains("kVp Accuracy and Reproducibility", text);
+        }
         Assert.Contains("Medical Physicist Credentials", pages[^1]);
         Assert.Contains("Olympic Health Physics, INC", pages[0]);
         Assert.Contains($"{c.GetProperty("make").GetString()} {c.GetProperty("model").GetString()}", pages[0]);
         Assert.Contains("200 Medical Center Way, Springfield, IL 62701", pages[0]);
         var dbt = c.GetProperty("unit").TryGetProperty("dbt", out var d) && d.GetString() == "Yes";
-        Assert.Equal(dbt, text.Contains("Tomosynthesis"));
         var cedm = c.GetProperty("unit").TryGetProperty("cedm", out var e) && e.GetString() == "Yes";
-        Assert.Equal(cedm, text.Contains("CEDM"));
+        var mag = c.GetProperty("unit").TryGetProperty("magMode", out var m) && m.GetString() == "Yes";
+        // The macro switches hide the CEDM and magnification sections of the Hologic report (the Siemens and GE reports have none).
+        if (make == "Hologic")
+        {
+            Assert.Equal(cedm, text.Contains("Contrast Enhanced Digital Mammography (CEDM) Option"));
+            Assert.Equal(mag, text.Contains("Magnification Imaging, Small Focal Spot without Grid"));
+            Assert.Equal(dbt, text.Contains("Tomosynthesis Imaging, Large Focal Spot with Grid"));
+            Assert.Equal(dbt, text.Contains("Tomosynthesis Option"));
+            Assert.Equal(dbt, text.Contains("Combo Mode (Conventional and Tomosynthesis)"));
+        }
+        Assert.Equal(make == "Siemens", text.Contains("Siemens Mean Glandular Dose"));
+        Assert.Equal(make == "GE", text.Contains("GE Collimation and Compression Paddle"));
     }
 }

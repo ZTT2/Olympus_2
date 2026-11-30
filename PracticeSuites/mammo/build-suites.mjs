@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reading, calc, choice, textCol, fixed, writeSuite } from "../common/suite-kit.mjs";
+import { geLayers } from "./vendors-ge.mjs";
+import { siemensLayer } from "./vendors-siemens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const dcfTables = JSON.parse(readFileSync(join(here, "dcf-hologic.json"), "utf8"));
@@ -265,7 +267,7 @@ const tests = [
     { unit: "configurations with artifacts", decimals: 0, max: 0, criteria: "No artifacts visible in any configuration", reference: MQSA }),
   test("kvpAccuracy", "kVp Accuracy", "kVp", worstAbs("{data.kvp.stations.err}"), { unit: "%", max: 5, criteria: "Mean kVp within ± 5 % of nominal at every station", reference: "21 CFR 900.12(e)(5)(vi)" }),
   test("kvpRepro", "kVp Reproducibility", "kVp", "max({data.kvp.stations.covar}) times 100", { unit: "% COV", max: 2, criteria: "COV ≤ 0.02 where repeated", reference: "ACR Mammography QC Manual" }),
-  test("hvl", "Beam Quality Assessment: Half-Value Layer", "Beam quality", "min(min({data.agd.sConv.margin}, {data.agd.sTomo.margin}, {data.agd.sCedm.margin}), {data.agd.hvlExtra.margin})",
+  test("hvl", "Beam Quality Assessment: Half-Value Layer", "Beam quality", 'min({data.agd.sConv.margin}, {data.agd.hvlExtra.margin}, cases(min({data.agd.sTomo.margin}) "if" {unit.dbt}, 100 "otherwise"), cases(min({data.agd.sCedm.margin}) "if" {unit.cedm}, 100 "otherwise"))',
     { unit: "mm Al", decimals: 3, min: 0, criteria: "HVL ≥ kVp/100 + 0.03 mm Al at every station", reference: "21 CFR 900.12(e)(5)(iv)" }),
   test("resolution", "Evaluation of System Resolution", "Resolution", "min({data.resolution.limiting.margin})", { unit: "cycles/mm", decimals: 1, min: 0.0001, criteria: "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)", reference: "Manufacturer QC manual" }),
   test("aecPerformance", "AEC Function Performance (Contact and Magnification)", "AEC",
@@ -353,9 +355,14 @@ for (const t of tests) { const [purpose, steps] = [walk[t.id].purpose, walk[t.id
 
 const room = {
   equipment: ["Unfors X2 with MAM sensor", "Acrylic (PMMA) or BR-12 phantom, 2 to 8 cm", "Accreditation phantom", "Bar pattern", "Compression scale", "Light meter", "Attenuator and ruler"],
-  generalNotes: ["Built from the practice's Hologic mammography template V21 (Jan 2026). Vendor make/model layers add the GE and Siemens differences."],
-  constants: [], pages, tests, overrides: [],
+  generalNotes: ["Built from the practice's Hologic mammography template V21 (Jan 2026). The Siemens and GE make layers (and the SenoClaire model layer) carry those vendors' templates."],
+  constants: [["cwScale", 0.964, "", "GE: AWS scale of the compression paddle measurement"], ["cwLimit", 6.6, "mm", "GE: compression paddle chest wall limit"]]
+    .map(([id, value, unit, label]) => ({ id, value, unit, label })), pages, tests, overrides: [],
 };
+// Vendor layers. Hologic is the base; the GE and Siemens layers remove, patch and add tests and pages (see the README).
+const K = { reading, calc, choice, fixed, test, W, base: { removeAll: () => [...tests.map((t) => ({ op: "remove", id: t.id })), ...pages.map((p) => ({ op: "removePage", id: p.id }))] } };
+const { ge, seno } = geLayers(K);
+room.overrides = [siemensLayer(K), ge, seno];
 export { room, test, tests, pages, expTable, G, W, worstAbs, D, MQSA, cov, walk };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

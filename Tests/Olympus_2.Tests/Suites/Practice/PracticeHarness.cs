@@ -72,11 +72,11 @@ internal static class PracticeHarness
             .Select(e => $"{e.Code} {e.TestId}: {e.Message}"));
 
     /// <summary>Every warning or error of the template against its suite, one per line (empty when there are none).</summary>
-    internal static string TemplateProblems(string folder, string template, string suite, string modality)
+    internal static string TemplateProblems(string folder, string template, string suite, string modality, string make = "Any", string model = "Any")
     {
         var read = ReadTemplate(folder, template);
         Assert.Equal(modality, read.Scope);
-        var resolved = SuiteResolver.Resolve(ReadSuite(folder, suite), "Any", "Any", new Dictionary<string, UnitAttributeValue>());
+        var resolved = SuiteResolver.Resolve(ReadSuite(folder, suite), make, model, new Dictionary<string, UnitAttributeValue>());
         return string.Join("\n", TemplateValidator.Validate(read.Layout!, modality, resolved).Where(p => p.Severity != "Info")
             .Select(p => $"{p.Code} {p.BlockId}: {p.Message}"));
     }
