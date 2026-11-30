@@ -346,7 +346,7 @@ const tests = () => {
     { unit: "%", decimals: 2, max: 25, ...geW, criteria: "Displayed air kerma within 25% of the measured value", reference: "GE Pristina Serena QC Manual" });
   add("geAgdDev", "Displayed AGD Accuracy (2D Contact)", "BEE and AGD (2D)",
     `(${G2("shotMas")} / ${geBeeMean("mas")}) times abs({test.geAgd2d.result} - ${G2("agdSys")}) / {test.geAgd2d.result} times 100`,
-    { unit: "%", decimals: 2, max: 20, ...geW, criteria: "Displayed AGD within 20% of the computed AGD (the template's limit; displayed ESE uses 25%)", reference: "GE Serena template V3 (AJ300)" });
+    { unit: "%", decimals: 2, max: 25, ...geW, criteria: "Displayed AGD within 25% of the computed AGD (GE QC limit, as the displayed ESE; the template formula prints 20%)", reference: "GE Serena template V3 (AJ300)" });
   add("geAgd3d", "Average Glandular Dose (3D)", "BEE and AGD (3D)", "{data.geBee.setup3d.measEse.1} times 1.087 times {data.geBee.setup3d.gc.1} times ({data.geBee.setup3d.totalMas.1} / {data.geBee.setup3d.manMas.1})",
     { unit: "mGy", decimals: 3, max: 3, ...geW, criteria: "≤ 3 mGy", reference: "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)" });
   add("geNeedleGantry", "Needle Holder Accuracy and Gantry Alert", "Needle holder", fails("geNeedle", "checks", 2, "No"),

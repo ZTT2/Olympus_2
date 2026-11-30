@@ -596,7 +596,8 @@
     "agdCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "agdAccuracyCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md."
-   }
+   },
+   "note": "Phantom type checked in the source workbook (Alaska Stereo Upright 10_12_26, Data Entry 'ACR Phantom Type' = Mini; Sun Nuclear phantom; scores 3 / 3 / 3 reach the Mini minimums and could not pass the 5 / 4 / 4 Mammo phantom): Mini."
   },
   {
    "case": "stx-upright-01-dcf",
@@ -784,7 +785,7 @@
      "value": 266.0
     }
    },
-   "note": "Readings from the completed upright report (SYNTHETIC expected values). The Excel's BILINTERP is wrong (see PracticeSuites/README.md), so the expected values are computed independently here: bilinear interpolation (linear in HVL, then linear in kVp) of the published W/Rh, W/Al and W/Cu tables in Hologic MAN-03706 Rev 011 Appendix C. The Excel gave 266.1576 / 252.7274 / 805.2508."
+   "note": "Readings from the completed upright report (SYNTHETIC expected values). The Excel's BILINTERP is wrong (see PracticeSuites/README.md), so the expected values are computed independently here: bilinear interpolation (linear in HVL, then linear in kVp) of the published W/Rh, W/Al and W/Cu tables in Hologic MAN-03706 Rev 011 Appendix C. The Excel gave 266.1576 / 252.7274 / 805.2508. Derived from stx-upright-01, whose workbook used the Mini phantom: Mini."
   },
   {
    "case": "stx-prone-01",
@@ -1330,7 +1331,8 @@
     "agdAccuracyDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "collimationReceptor": "The prone template's field-to-image-receptor formulas point at the wrong cells (they read 0.0 mm for every edge), so the Excel never tests this alignment.",
     "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md."
-   }
+   },
+   "note": "Phantom type checked in the source workbook (Alaska Stereo Prone 10_13_26, Data Page 'Phantom Type' = Mini; Sun Nuclear phantom; fibers 3): Mini."
   },
   {
    "case": "stx-ge-01",
@@ -1914,7 +1916,8 @@
      "status": "Pass"
     }
    },
-   "skip": {}
+   "skip": {},
+   "note": "Phantom type checked in the source workbook (GE Serena V3 template sample, Data Page 'Phantom Type' = Mini; Gammex phantom; fibers 3): Mini."
   },
   {
    "case": "stx-upright-02",
@@ -2368,7 +2371,8 @@
     "agdAccuracyCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
     "phantomIqDbt": "The V5 sheet lays its tomosynthesis phantom block out differently from V10, so its readings are only partly extracted; the Excel's Pass is kept only in the V10 cases."
-   }
+   },
+   "note": "Phantom type checked in the source workbook (Upright V5 Sep 2025 site report, Data Page 'Phantom Type' = Mini; CIRS phantom; fibers 3.5): Mini."
   },
   {
    "case": "stx-synth-01",
@@ -2578,7 +2582,7 @@
      "status": "Pass"
     }
    },
-   "note": "SYNTHETIC, derived from stx-upright-01-dcf (not from a completed report). Off-centre table points (31 kVp / 0.57 mm, 35 / 0.62, 30 / 0.50, 47 / 3.4) to check the dose conversion factor independently: bilinear interpolation of the published tables (Hologic MAN-03706 Rev 011 Appendix C), in Python outside the suite. Displayed AGD of 1.0 mGy makes the conventional accuracy Fail; Mammo phantom scores 4 / 4 / 3.5 miss the 5 / 4 / 4 minimums (Fail, -1); tomosynthesis 4 / 3 / 3 meets its minimums exactly (Pass, 0)."
+   "note": "SYNTHETIC, derived from stx-upright-01-dcf (not from a completed report). Off-centre table points (31 kVp / 0.57 mm, 35 / 0.62, 30 / 0.50, 47 / 3.4) to check the dose conversion factor independently: bilinear interpolation of the published tables (Hologic MAN-03706 Rev 011 Appendix C), in Python outside the suite. Displayed AGD of 1.0 mGy makes the conventional accuracy Fail; Mammo phantom scores 4 / 4 / 3.5 miss the 5 / 4 / 4 minimums (Fail, -1); tomosynthesis 4 / 3 / 3 meets its minimums exactly (Pass, 0). Phantom type Mammo is deliberate: this synthetic case scores the 5 / 4 / 4 ACR Mammo phantom (the workbook it derives from used the Mini phantom)."
   },
   {
    "case": "stx-ge-02",
@@ -3111,7 +3115,7 @@
     }
    },
    "skip": {},
-   "note": "SYNTHETIC, derived from stx-ge-01. The light-field edges are within 2 % of SID but the chest-wall receptor deviation is negative (-0.3 mm), which the GE Serena V3 template fails (Data Page T396: IF(T393<0,\"Fail\")); the suite returns the sentinel 100 for that failure. Without the sign rule the largest edge deviation would be 0.23 % of SID."
+   "note": "SYNTHETIC, derived from stx-ge-01. The light-field edges are within 2 % of SID but the chest-wall receptor deviation is negative (-0.3 mm), which the GE Serena V3 template fails (Data Page T396: IF(T393<0,\"Fail\")); the suite returns the sentinel 100 for that failure. Without the sign rule the largest edge deviation would be 0.23 % of SID. Derived from stx-ge-01, whose workbook used the Mini phantom: Mini."
   }
  ]
 }

@@ -4450,10 +4450,10 @@
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
-          "max": "20"
+          "max": "25"
         },
         "when": "{unit.brand} = \"GE\"",
-        "criteria": "Displayed AGD within 20% of the computed AGD (the template's limit; displayed ESE uses 25%)",
+        "criteria": "Displayed AGD within 25% of the computed AGD (GE QC limit, as the displayed ESE; the template formula prints 20%)",
         "reference": "GE Serena template V3 (AJ300)",
         "walkthrough": {
           "purpose": "Compare the displayed AGD with the computed one.",

@@ -75,9 +75,9 @@
       },
       {
         "id": "slicePositionLimit",
-        "value": 5,
+        "value": 7,
         "unit": "mm",
-        "label": "Slice position limit on the absolute bar length difference (twice the displacement)"
+        "label": "Slice position limit on the absolute bar length difference (twice the displacement): ACR 5 mm, up to 7 mm acceptable"
       },
       {
         "id": "nominalThickness",
@@ -108,6 +108,12 @@
         "value": 80,
         "unit": "%",
         "label": "Percent image uniformity limit at 3 T"
+      },
+      {
+        "id": "piuLimit055",
+        "value": 80,
+        "unit": "%",
+        "label": "Percent image uniformity limit at 0.55 T (the practice's limit)"
       },
       {
         "id": "lmaxMinimum",
@@ -1902,14 +1908,14 @@
         "limits": {
           "max": "{const.slicePositionLimit}"
         },
-        "criteria": "Absolute bar length difference ≤ 5 mm (twice the slice displacement)",
+        "criteria": "Absolute bar length difference ≤ 7 mm (ACR: 5 mm or less, but up to 7 mm is acceptable; twice the slice displacement)",
         "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Measure the slice position error from the bars on slices 1 and 11.",
           "steps": [
             "On slice 1 and slice 11 of the ACR T1 and T2 scans find the longer bar and measure the length difference.",
             "Choose which bar is longer and enter the bar length difference.",
-            "The absolute bar length difference must be 5 mm or less (it is twice the slice displacement, so the displacement is at most 2.5 mm)."
+            "The absolute bar length difference must be 7 mm or less (ACR: 5 mm or less, but up to 7 mm is acceptable; it is twice the slice displacement)."
           ]
         }
       },
@@ -2044,15 +2050,15 @@
         "resultUnit": "%",
         "decimals": 1,
         "limits": {
-          "min": "cases({const.piuLimit} \"if\" {unit.fieldStrength} < 3, {const.piuLimit3T} \"otherwise\")"
+          "min": "cases({const.piuLimit055} \"if\" {unit.fieldStrength} < 1, {const.piuLimit} \"if\" {unit.fieldStrength} < 3, {const.piuLimit3T} \"otherwise\")"
         },
-        "criteria": "ACR head coil series (rows 1 and 2): PIU at least 85 % below 3 T, 80 % at 3 T; other volume coils are recorded only",
+        "criteria": "ACR head coil series (rows 1 and 2): PIU at least 85 % from 1 T to below 3 T, 80 % at 3 T and, as the practice's template has it, at 0.55 T; other volume coils are recorded only",
         "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Measure percent image uniformity with the large ROI.",
           "steps": [
             "Use the maximum and minimum of a 1 cm2 ROI search over the 200 cm2 signal region.",
-            "PIU = 1 − (max − min) / (max + min); the ACR head coil rows (T1 and T2) must reach 85 % (80 % at 3 T). Other volume coils are recorded only."
+            "PIU = 1 − (max − min) / (max + min); the ACR head coil rows (T1 and T2) must reach 85 % (80 % at 3 T and at 0.55 T). Other volume coils are recorded only."
           ]
         }
       },

@@ -42,7 +42,8 @@ public static partial class ReferenceModelSchema
             _ when Is(group, ModalityGroup.CT) => new[]
             {
                 new RetiredReferenceKey("maxKvp", "Max tube potential", ReferenceFieldKind.Number,
-                    m => NumbersOf(m["kvSettings"]) is { Count: > 0 } kv ? Format(kv.Max()) : m["maxKvp"])
+                    m => NumbersOf(m["kvSettings"]) is { Count: > 0 } kv ? Format(kv.Max()) : m["maxKvp"]),
+                Stored("smallBodyPhantom", "Displayed CTDIvol phantom for small/paediatric body")
             },
             _ when Is(group, ModalityGroup.Ultrasound) => new[] { Stored("maxFrequency", "Max transducer frequency", ReferenceFieldKind.Number) },
             _ when Is(group, ModalityGroup.Mammography) && !Is(type, Modalities.MammoMonitor) => new[]

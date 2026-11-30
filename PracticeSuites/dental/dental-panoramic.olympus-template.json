@@ -4,12 +4,12 @@
   "template": {
     "name": "Dental (Panoramic)",
     "scope": "Dental (Panoramic)",
-    "description": "Matches the practice's Panorex annual survey form (State of Alaska dental unit evaluation and exposure values)."
+    "description": "Matches the practice's Panorex annual survey form (State of Alaska dental unit evaluation and exposure values) with the kV, timer, HVL, reproducibility and patient-dose sections the practice added."
   },
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Panorex annual survey form.",
-    "contentHash": "994c4aceb3e6bbc160d6fe320c3921203de70421c01e3909f1b6fd0acc906ae3"
+    "contentHash": "8611b5038492e229f9a6df0f1bf0a42e0e854d942fa391ccacef4759e4f1890f"
   },
   "layout": {
     "page": {
@@ -287,7 +287,7 @@
               "type": "text",
               "id": "b20",
               "props": {
-                "text": "The following dental unit evaluation and exposure measurements were performed in accordance with applicable state radiation control regulations.",
+                "text": "The following dental unit evaluation, performance testing and exposure measurements were performed in accordance with applicable state radiation control regulations.",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -521,8 +521,414 @@
         "children": null
       },
       {
-        "type": "pageBreak",
+        "type": "heading",
         "id": "b36",
+        "props": {
+          "text": "kVp Accuracy and Reproducibility",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b37",
+        "props": {
+          "page": "technique",
+          "table": "kvp",
+          "columns": [
+            "set | Indicated kVp",
+            "m1 | 1",
+            "m2 | 2",
+            "m3 | 3",
+            "m4 | 4",
+            "avg | Mean",
+            "err | % Error | %"
+          ],
+          "group": [
+            " | 1",
+            "Measured Voltage (kV) | 4",
+            " | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b38",
+        "props": {
+          "page": "technique",
+          "table": "",
+          "cells": [
+            "kcov | COV at the Repeated Station (Station 2) | %"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b39",
+        "props": {
+          "title": "kVp Accuracy",
+          "kind": "scatter",
+          "series": [
+            "% Error | {data.technique.kvp.set} | {data.technique.kvp.err} | dashed"
+          ],
+          "height": 80,
+          "xLabel": "kVp",
+          "yLabel": "% Error",
+          "yMin": -10,
+          "yMax": 10
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b40",
+        "props": {
+          "text": "Timer Accuracy and Reproducibility",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.timerAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b41",
+        "props": {
+          "text": "Timer Reproducibility",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.timerRepro.performed} and not {test.timerAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b42",
+        "props": {
+          "page": "technique",
+          "table": "time",
+          "columns": [
+            "set | Indicated Time (s)",
+            "m1 | 1",
+            "m2 | 2",
+            "m3 | 3",
+            "m4 | 4",
+            "avg | Mean",
+            "err | % Error | %"
+          ],
+          "group": [
+            " | 1",
+            "Measured Exposure Time (s) | 4",
+            " | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.timerAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b43",
+        "props": {
+          "page": "technique",
+          "table": "time",
+          "columns": [
+            "m1 | 1",
+            "m2 | 2",
+            "m3 | 3",
+            "m4 | 4",
+            "avg | Mean"
+          ],
+          "group": [
+            "Measured Exposure Time (s) | 4",
+            " | 1"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.timerRepro.performed} and not {test.timerAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b44",
+        "props": {
+          "page": "technique",
+          "table": "",
+          "cells": [
+            "tcov | COV at the Repeated Station | %"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{test.timerRepro.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b45",
+        "props": {
+          "title": "Timer Accuracy",
+          "kind": "scatter",
+          "series": [
+            "% Error | {data.technique.time.set} | {data.technique.time.err} | dashed"
+          ],
+          "height": 80,
+          "xLabel": "Time (s)",
+          "yLabel": "% Error",
+          "yMin": -10,
+          "yMax": 10
+        },
+        "when": "{test.timerAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b46",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Generator",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b47",
+        "props": {
+          "text": "Half-Value Layer (Beam Quality)",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b48",
+        "props": {
+          "page": "technique",
+          "table": "hvl",
+          "columns": [
+            "kvp | kVp",
+            "hvl | Measured HVL (mm Al)",
+            "req | Pass Criteria (mm Al)",
+            "margin | Margin (mm Al)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b49",
+        "props": {
+          "title": "HVL vs. kVp",
+          "kind": "line",
+          "series": [
+            "Measured HVL | {data.technique.hvl.kvp} | {data.technique.hvl.hvl} | dashed",
+            "Minimum Allowed | {data.technique.hvl.kvp} | {data.technique.hvl.req} | dashed"
+          ],
+          "height": 80,
+          "xLabel": "kVp",
+          "yLabel": "mm Al"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b50",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Beam quality",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b51",
+        "props": {
+          "text": "Exposure Reproducibility",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b52",
+        "props": {
+          "page": "technique",
+          "table": "",
+          "cells": [
+            "mas | mAs | mAs",
+            "rkvp | kVp | kV",
+            "rtime | Time | s"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b53",
+        "props": {
+          "page": "technique",
+          "table": "repro",
+          "columns": [
+            "#row | Exposure No.",
+            "mr | Measured Exposure (mR)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b54",
+        "props": {
+          "page": "technique",
+          "table": "",
+          "cells": [
+            "ravg | Average | mR",
+            "rsd | SD | mR",
+            "rcov | COV | %"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b55",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Output",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b56",
+        "props": {
+          "text": "Patient Dose",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b57",
+        "props": {
+          "page": "dose",
+          "table": "values",
+          "columns": [
+            "#row | No.",
+            "program | Program",
+            "kvp | kVp | kV",
+            "dap | DAP (KAP) | mGy cm2",
+            "slit | Exposure at the Secondary Slit | mR"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b58",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Patient dose",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b59",
         "props": {},
         "when": null,
         "tags": [],
@@ -530,7 +936,7 @@
       },
       {
         "type": "text",
-        "id": "b37",
+        "id": "b60",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -544,7 +950,7 @@
       },
       {
         "type": "columns",
-        "id": "b43",
+        "id": "b66",
         "props": {
           "widths": [
             3,
@@ -557,7 +963,7 @@
           [
             {
               "type": "heading",
-              "id": "b38",
+              "id": "b61",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -570,7 +976,7 @@
             },
             {
               "type": "text",
-              "id": "b39",
+              "id": "b62",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -582,7 +988,7 @@
             },
             {
               "type": "spacer",
-              "id": "b40",
+              "id": "b63",
               "props": {
                 "height": 14
               },
@@ -592,7 +998,7 @@
             },
             {
               "type": "text",
-              "id": "b41",
+              "id": "b64",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -606,7 +1012,7 @@
           [
             {
               "type": "image",
-              "id": "b42",
+              "id": "b65",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -622,7 +1028,7 @@
       },
       {
         "type": "spacer",
-        "id": "b44",
+        "id": "b67",
         "props": {
           "height": 6
         },
@@ -632,7 +1038,7 @@
       },
       {
         "type": "text",
-        "id": "b45",
+        "id": "b68",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -646,7 +1052,7 @@
       },
       {
         "type": "columns",
-        "id": "b50",
+        "id": "b73",
         "props": {
           "widths": [
             3,
@@ -659,7 +1065,7 @@
           [
             {
               "type": "text",
-              "id": "b46",
+              "id": "b69",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -671,7 +1077,7 @@
             },
             {
               "type": "spacer",
-              "id": "b47",
+              "id": "b70",
               "props": {
                 "height": 14
               },
@@ -681,7 +1087,7 @@
             },
             {
               "type": "text",
-              "id": "b48",
+              "id": "b71",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -695,7 +1101,7 @@
           [
             {
               "type": "image",
-              "id": "b49",
+              "id": "b72",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -711,7 +1117,7 @@
       },
       {
         "type": "spacer",
-        "id": "b51",
+        "id": "b74",
         "props": {
           "height": 10
         },
@@ -721,7 +1127,7 @@
       },
       {
         "type": "image",
-        "id": "b52",
+        "id": "b75",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

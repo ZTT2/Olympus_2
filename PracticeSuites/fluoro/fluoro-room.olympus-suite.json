@@ -851,7 +851,7 @@
             "Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.",
             "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.",
             "Leave rows empty for modes the unit does not have (the Cine row, for example).",
-            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6))."
+            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6)); on a mini C-arm the readings are entered in µR/min and converted with 0.0087 mGy/mR."
           ]
         }
       },
@@ -872,7 +872,7 @@
           "purpose": "Measure the maximum exposure rate with the Pb sheet over the receptor.",
           "steps": [
             "Cover the receptor with the 10 in x 12 in (1.58 mm) Pb sheet so the unit runs at its maximum technique.",
-            "Enter the displayed rate, kVp, tube current and the maximum measured rate in R/min."
+            "Enter the displayed rate (mGy/min), kVp, tube current and the maximum measured rate in R/min (a mini C-arm also prints it in mGy/min)."
           ]
         }
       },

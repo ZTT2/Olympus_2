@@ -367,6 +367,34 @@
      63.1,
      61.5,
      66.1
+    ],
+    "transducers.inventory.sens": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.res": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    },
    "expected": {
@@ -394,11 +422,20 @@
     },
     "qcReview": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.0
+    },
+    "spatialResolution": {
+     "status": "Pass",
+     "value": 0.0
     }
    },
    "unit": {
     "usapNumber": "0000"
-   }
+   },
+   "note": "System sensitivity and spatial resolution are the physicist's Pass/Fail per transducer (decision 2026-11-30); the Excel has no answer for them, so the golden answers are Pass."
   },
   {
    "case": "us-philips-01",
@@ -766,6 +803,34 @@
      69.8,
      72.4,
      73.5
+    ],
+    "transducers.inventory.sens": [
+     "Pass",
+     "Fail",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.res": [
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    },
    "expected": {
@@ -793,6 +858,14 @@
     },
     "qcReview": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Fail",
+     "value": 1.0
+    },
+    "spatialResolution": {
+     "status": "Pass",
+     "value": 0.0
     }
    },
    "skip": {
@@ -800,7 +873,8 @@
    },
    "unit": {
     "usapNumber": "0000"
-   }
+   },
+   "note": "System sensitivity and spatial resolution are the physicist's Pass/Fail per transducer (decision 2026-11-30); the Excel has no answer for them, so the golden answers are Pass, except the eL18-4 (depth of penetration 8 cm, which the Excel marks Fail overall): sensitivity Fail."
   },
   {
    "case": "us-philips-02",
@@ -1168,6 +1242,34 @@
      63.1,
      61.5,
      66.1
+    ],
+    "transducers.inventory.sens": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.res": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    },
    "expected": {
@@ -1195,8 +1297,17 @@
     },
     "qcReview": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.0
+    },
+    "spatialResolution": {
+     "status": "Pass",
+     "value": 0.0
     }
-   }
+   },
+   "note": "System sensitivity and spatial resolution are the physicist's Pass/Fail per transducer (decision 2026-11-30); the Excel has no answer for them, so the golden answers are Pass."
   },
   {
    "case": "us-philips-03",
@@ -1564,6 +1675,34 @@
      64,
      63,
      64.5
+    ],
+    "transducers.inventory.sens": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.res": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    },
    "expected": {
@@ -1591,11 +1730,20 @@
     },
     "qcReview": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.0
+    },
+    "spatialResolution": {
+     "status": "Pass",
+     "value": 0.0
     }
    },
    "skip": {
     "geometric": "mC12-3 vertical target is typed as 3 cm with 6.02 measured (a 101 % error); the Excel Summary is typed Pass."
-   }
+   },
+   "note": "System sensitivity and spatial resolution are the physicist's Pass/Fail per transducer (decision 2026-11-30); the Excel has no answer for them, so the golden answers are Pass."
   },
   {
    "case": "us-philips-04",
@@ -1963,6 +2111,34 @@
      63.1,
      61.5,
      66.1
+    ],
+    "transducers.inventory.sens": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.res": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    },
    "expected": {
@@ -1990,8 +2166,17 @@
     },
     "qcReview": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.0
+    },
+    "spatialResolution": {
+     "status": "Pass",
+     "value": 0.0
     }
-   }
+   },
+   "note": "System sensitivity and spatial resolution are the physicist's Pass/Fail per transducer (decision 2026-11-30); the Excel has no answer for them, so the golden answers are Pass."
   }
  ]
 }

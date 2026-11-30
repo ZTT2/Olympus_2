@@ -84,12 +84,14 @@ const pages = (kind) => {
   const textDefaults = (id, label, key) => withDefaults(textCol(id, label), rows[key]);
   const modeCols = [textDefaults("mode", "Mode", "mode"), textDefaults("phantom", "Phantom", "phantom"), textDefaults("field", "Field", "field")];
   // 21 CFR 1020.32(k)(6): the displayed rate may deviate from the actual (measured) rate by at most 35 % at actual rates of 6 mGy/min and more.
-  const err = calc("err", "% Error", "({disp} - {meas}) / {meas} times 100", "%", 2);
+  // The mini C-arm's Unfors and displayed rates are entered in µR/min; the 6 mGy/min threshold is applied on the converted rate (0.0087 mGy/mR).
+  const err = calc("err", "% Error", mini ? "({disp} - {irp}) / {irp} times 100" : "({disp} - {meas}) / {meas} times 100", "%", 2);
   const judged = calc("judged", "% Error (≥ 6 mGy/min)", 'cases({err} "if" {meas} >= 6, 0 "otherwise")', "%", 2);
   const rateColumns = mini
     ? [...modeCols, reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]),
-       reading("raw", "Unfors reading", rateUnit), reading("disp", "Displayed", rateUnit),
-       calc("meas", "Unfors (at IRP)", "{raw} times ({const.irpDistance} / {const.probeDistance})^2", rateUnit, 2), err, judged]
+       reading("raw", "Unfors reading", "µR/min"), reading("disp", "Displayed", "µR/min"),
+       calc("irp", "Unfors (at IRP)", "{raw} times ({const.irpDistance} / {const.probeDistance})^2", "µR/min", 2),
+       calc("meas", "Unfors (at IRP)", "{irp} times {const.mrToMgy} / 1000", rateUnit, 6), err, judged]
     : [...modeCols, reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]),
        reading("meas", "Measured", rateUnit), reading("disp", "Displayed", rateUnit), err, judged];
   const out = [
@@ -115,7 +117,8 @@ const pages = (kind) => {
     ] },
     { id: "maxRate", name: "Maximum Exposure Rate", tables: [
       { id: "rates", label: "Maximum exposure rate", rowLabel: "Mode", rows: fixed(mini ? ["Normal"] : ["Normal", "HLC/Boost"]),
-        columns: [reading("disp", "Displayed", "mGy/min"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]), reading("meas", "Measured max rate", "R/min")] },
+        columns: [reading("disp", "Displayed", "mGy/min"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]), reading("meas", "Measured max rate", "R/min"),
+          ...(mini ? [calc("measGy", "Measured max rate", "{meas} times 1000 times {const.mrToMgy}", "mGy/min", 2)] : [])] },
     ] },
     { id: "imageQuality", name: "Image Quality", tables: [
       { id: "highContrast", label: "High contrast resolution", rowLabel: "Row", rows: fixed(["1", "2", "3"]),
@@ -237,8 +240,8 @@ const tests = (kind) => {
       { unit: "mm Al", min: 0, criteria: "HVL ≥ the minimum at each kVp (interpolated between the table's rows)", reference: "21 CFR 1020.30(m)(1)" }),
     test("kvpVsOutput", mini ? "kVp vs. (mR/min)/µA" : "kVp vs. (mR/min)/mA", "Generator", `linfit(${O}.set}, ${O}.rpm})_1`,
       { kind: "informational", unit: mini ? "(mR/min)/µA per kV" : "(mR/min)/mA per kV", decimals: 4, criteria: "Informational: slope of the output rate per tube current against kVp" }),
-    test("doseRates", "Measured Dose Rates", "Dose rate", `${R}.meas.1}`,
-      { kind: "informational", unit: "mGy/min", criteria: "Informational: the measured rate in the Normal mode at the IRP (prints the dose-rate tables, charts and notification times even on a unit with no rate display)" }),
+    test("doseRates", "Measured Dose Rates", "Dose rate", mini ? `${R}.irp.1}` : `${R}.meas.1}`,
+      { kind: "informational", unit: mini ? "µR/min" : "mGy/min", criteria: "Informational: the measured rate in the Normal mode at the IRP (prints the dose-rate tables, charts and notification times even on a unit with no rate display)" }),
     test("ese", "Entrance Skin Exposure", "Dose rate", worstAbs(`${R}.judged}`),
       { unit: "%", max: 35, applies: "{unit.rateDisplay}", criteria: "Displayed rate within 35 % of the measured rate in every mode, at measured rates of 6 mGy/min and above", reference: "21 CFR 1020.32(k)(6); AAPM Report 272" }),
     test("maxRate", "Maximum Exposure Rate", "Maximum exposure rate", "{data.maxRate.rates.meas.1}",
@@ -302,8 +305,8 @@ const walk = (kind) => {
     hvl: ["Check the beam quality against the 21 CFR 1020.30(m)(1) minimum for each kVp.", ["Use the same stations as the kVp test.", "Enter the HVL the X2 reports for each exposure.", "The minimum HVL for each indicated kVp is calculated by interpolating the CFR table; the smallest margin is the result."]],
     kvpVsOutput: ["Record how the output per tube current changes with kVp.", ["The output rate and tube current come from the kVp stations.", "The slope is informational."]],
     doseRates: ["Record the measured dose rate in each mode at the interventional reference point.", ["Fill the Entrance Skin Exposure page: rows 1 (Normal), 6 (HLC/Boost) and 7 (Cine) feed the report's charts and notification times.", "The Normal rate is the informational result; the report prints the tables even on a unit that shows no dose rate."]],
-    ese: ["Check that the displayed dose rate agrees with the measured rate at the interventional reference point.", ["Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.", "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.", "Leave rows empty for modes the unit does not have (the Cine row, for example).", "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6))."]],
-    maxRate: ["Measure the maximum exposure rate with the Pb sheet over the receptor.", ["Cover the receptor with the 10 in x 12 in (1.58 mm) Pb sheet so the unit runs at its maximum technique.", "Enter the displayed rate, kVp, tube current and the maximum measured rate in R/min."]],
+    ese: ["Check that the displayed dose rate agrees with the measured rate at the interventional reference point.", ["Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.", "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.", "Leave rows empty for modes the unit does not have (the Cine row, for example).", "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6)); on a mini C-arm the readings are entered in µR/min and converted with 0.0087 mGy/mR."]],
+    maxRate: ["Measure the maximum exposure rate with the Pb sheet over the receptor.", ["Cover the receptor with the 10 in x 12 in (1.58 mm) Pb sheet so the unit runs at its maximum technique.", "Enter the displayed rate (mGy/min), kVp, tube current and the maximum measured rate in R/min (a mini C-arm also prints it in mGy/min)."]],
     maxRateHlc: ["Measure the maximum exposure rate with the high-level control (boost) active.", ["Repeat the maximum rate measurement with the high-level control held.", "Enter the displayed rate, kVp, tube current and the maximum measured rate in R/min."]],
     hcIq: ["Image the resolution mesh and record the finest mesh seen in each field.", ["Image the mesh in the Normal mode at each field size.", "Enter the technique and the maximum observed mesh (wires per inch)."]],
     lcIq: ["Image the low-contrast object and record the smallest target seen.", ["Image the low-contrast test object at the listed contrast.", "Enter the technique and the smallest visible target in mm."]],
@@ -325,7 +328,8 @@ const walk = (kind) => {
   };
 };
 
-const miniConstants = constants([["irpDistance", 42.5, "cm", "Distance to the IRP used by the template"], ["probeDistance", 40, "cm", "Distance the Unfors reading is made at"]]);
+const miniConstants = constants([["irpDistance", 42.5, "cm", "Distance to the IRP used by the template"], ["probeDistance", 40, "cm", "Distance the Unfors reading is made at"],
+  ["mrToMgy", 0.0087, "mGy/mR", "Exposure to air kerma"]]);
 const radConstants = constants([
   ["aecNoneMin", 3.6, "mAs", "AEC test, no chamber (4 mAs): minimum"], ["aecNoneMax", 4.4, "mAs", "AEC test, no chamber (4 mAs): maximum"],
   ["aecChamberMin", 0, "mAs", "AEC test, single chamber: minimum"], ["aecChamberMax", 1, "mAs", "AEC test, single chamber: maximum"],

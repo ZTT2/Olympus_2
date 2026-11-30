@@ -377,7 +377,7 @@
      "value": 1.192
     },
     "slicePosition": {
-     "status": "Fail",
+     "status": "Pass",
      "value": 6.2
     },
     "sliceThickness": {
@@ -424,7 +424,7 @@
     "transmitGain": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare",
     "centerFrequency": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare"
    },
-   "source": "Siemens Free.Max 0.55 T, Oct 2024 workbook (readings and the Excel's results). The Excel types Pass for slice position; the 6.2 and 5.9 mm bar length differences fail the ACR 5 mm criterion, so slicePosition is an expected Fail. Safety Program: all Yes as typed."
+   "source": "Siemens Free.Max 0.55 T, Oct 2024 workbook (readings and the Excel's results). The Excel types Pass for slice position; the 6.2 and 5.9 mm bar length differences are above the ACR 5 mm but within the 7 mm the ACR guidance accepts (decision 2026-11-30), so slicePosition is an expected Pass. Safety Program: all Yes as typed."
   },
   {
    "case": "mri-02",
@@ -809,7 +809,7 @@
      "value": 1.14
     },
     "slicePosition": {
-     "status": "Fail",
+     "status": "Pass",
      "value": 5.7
     },
     "sliceThickness": {
@@ -852,7 +852,7 @@
      "value": 10.5
     }
    },
-   "source": "Siemens Free.Max 0.55 T, Apr 2025 workbook. The Excel types Pass for slice position; the 5.7 mm bar length difference fails the ACR 5 mm criterion (expected Fail). Safety Program: all Yes as typed."
+   "source": "Siemens Free.Max 0.55 T, Apr 2025 workbook. The Excel types Pass for slice position; the 5.7 mm bar length difference is above 5 mm but within the 7 mm the ACR guidance accepts (decision 2026-11-30), expected Pass. Safety Program: all Yes as typed."
   },
   {
    "case": "mri-03",

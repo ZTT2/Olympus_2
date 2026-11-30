@@ -108,15 +108,15 @@ const build = (kind) => {
       [block("text", { text: "Phantom: 7\" x 7\" Al Blocks\nAdult thickness 4.5 cm; child thickness 2.25 cm", style: "body" }, performed("doseRates"))],
       [pageData("dose", "setup", ["protocol | Site Protocol", "irp | IRP", "frameRate | Frame Rate", "fps | Pulse Rate | fps"], [], performed("doseRates"), { skipUnusedRows: false })]),
     pageData("dose", "rates", mini
-      ? ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `meas | Unfors ${rateUnit}`, `disp | Displayed ${rateUnit}`, "err | % Error | %"]
+      ? ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, "irp | Unfors µR/min", "disp | Displayed µR/min", "err | % Error | %", `meas | Unfors ${rateUnit}`]
       : ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `meas | Measured ${rateUnit}`, `disp | Displayed ${rateUnit}`, "err | % Error | %"],
       [], performed("ese")),
-    pageData("dose", "rates", ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `meas | ${mini ? "Unfors " : "Measured "}${rateUnit}`],
+    pageData("dose", "rates", ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, mini ? "irp | Unfors µR/min" : `meas | Measured ${rateUnit}`],
       [], `${performed("doseRates")} and not ${performed("ese")}`),
     results("Dose rate", performed("doseRates")),
     chart("ESE Rate Comparison", "bar",
-      [`Normal | | {data.dose.rates.meas.1}`, ...(mini ? [] : [`HLC/Boost | | {data.dose.rates.meas.6}`, `Cine | | {data.dose.rates.meas.7}`])],
-      { yLabel: rateUnit, height: 110 }, performed("doseRates")),
+      [`Normal | | {data.dose.rates.${mini ? "irp" : "meas"}.1}`, ...(mini ? [] : [`HLC/Boost | | {data.dose.rates.meas.6}`, `Cine | | {data.dose.rates.meas.7}`])],
+      { yLabel: mini ? "µR/min" : rateUnit, height: 110 }, performed("doseRates")),
     pageBreak(performed("doseRates")),
     // Notification values
     heading("Estimated Time to Notification Values", 2, performed("doseRates")),
@@ -129,7 +129,7 @@ const build = (kind) => {
     // Maximum exposure rate
     heading("Maximum Exposure Rate"),
     text("Phantom details: 10\" x " + (mini ? "12\"" : "12\"") + " Pb, 1.58 mm", "body"),
-    pageData("maxRate", "rates", ["#row | Mode", "disp | Displayed mGy/min", "kvp | kVp", `cur | ${cur}`, "meas | Measured Max R/min"]),
+    pageData("maxRate", "rates", ["#row | Mode", "disp | Displayed mGy/min", "kvp | kVp", `cur | ${cur}`, "meas | Measured Max R/min", ...(mini ? ["measGy | Measured Max mGy/min"] : [])]),
     results("Maximum exposure rate"),
     // The Excel draws 10 R/min over Normal and 20 R/min over HLC/Boost: two lines with a high-level control, one without.
     chart("Maximum Exposure Rate", "bar",

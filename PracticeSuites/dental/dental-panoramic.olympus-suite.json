@@ -4,17 +4,18 @@
   "suite": {
     "modality": "Dental (Panoramic)",
     "name": "Dental Panoramic Annual Survey",
-    "description": "Annual dental panoramic unit survey: state regulations checklist and exposure values"
+    "description": "Annual dental panoramic unit survey: state regulations checklist, exposure values, kV, timer, HVL, reproducibility and patient dose"
   },
   "version": {
-    "changeNote": "From the practice's Panorex annual survey form (completed 2024 survey, Alaska Medical Center past reports)."
+    "changeNote": "From the practice's Panorex annual survey form (completed 2024 survey, Alaska Medical Center past reports), extended with the kV, timer, HVL, reproducibility and patient-dose tests (2026-11-30)."
   },
   "definition": {
     "equipment": [
-      "Dosimeter with a detector-surface probe (RadCal / Unfors multi-sensor)"
+      "Dosimeter with a detector-surface probe (RadCal / Unfors multi-sensor)",
+      "Unfors RaySafe X2 with R/F sensor"
     ],
     "generalNotes": [
-      "Built from the practice's dental radiographic units annual survey form (Panorex unit with digital sensor), seen in the completed 2024 survey. The form has no kVp, timer or HVL tests: it is the State of Alaska dental unit checklist and the exposure values per setting.",
+      "Built from the practice's dental radiographic units annual survey form (Panorex unit with digital sensor), seen in the completed 2024 survey. The form itself has no kVp, timer or HVL tests (it is the State of Alaska dental unit checklist and the exposure values per setting); the kV, timer, HVL, exposure reproducibility and patient-dose tests are the practice's additions (2026-11-30), mirroring the intraoral suite. HVL uses the other-systems column of 21 CFR 1020.30(m)(1) Table 1.",
       "No answer has a default: with nothing entered the checklist test is Incomplete."
     ],
     "constants": [],
@@ -183,6 +184,325 @@
             ]
           }
         ]
+      },
+      {
+        "id": "technique",
+        "name": "kV, Timer and Exposure Reproducibility",
+        "cells": [
+          {
+            "id": "mas",
+            "label": "Exposure reproducibility mAs",
+            "kind": "reading",
+            "unit": "mAs"
+          },
+          {
+            "id": "rkvp",
+            "label": "Exposure reproducibility kVp",
+            "kind": "reading",
+            "unit": "kV"
+          },
+          {
+            "id": "rtime",
+            "label": "Exposure reproducibility time",
+            "kind": "reading",
+            "unit": "s"
+          },
+          {
+            "id": "ravg",
+            "label": "Average",
+            "kind": "calculated",
+            "formula": "mean({data.technique.repro.mr})",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "rsd",
+            "label": "SD",
+            "kind": "calculated",
+            "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr}))",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "rcov",
+            "label": "COV",
+            "kind": "calculated",
+            "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr})) / mean({data.technique.repro.mr}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "kcov",
+            "label": "COV at the repeated station",
+            "kind": "calculated",
+            "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "tcov",
+            "label": "COV at the repeated station",
+            "kind": "calculated",
+            "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "kvp",
+            "label": "kVp accuracy and reproducibility",
+            "rowLabel": "Station",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Station 1",
+                "Station 2",
+                "Station 3",
+                "Station 4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  66,
+                  70,
+                  74
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "time",
+            "label": "Timer accuracy and reproducibility",
+            "rowLabel": "Indicated time",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "5 s",
+                "8 s",
+                "13 s",
+                "16 s"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated",
+                "kind": "reading",
+                "unit": "s",
+                "defaults": [
+                  5,
+                  8,
+                  13,
+                  16
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "1",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "m2",
+                "label": "2",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "m3",
+                "label": "3",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "m4",
+                "label": "4",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 3 = {row.n}, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "s"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({avg} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "hvl",
+            "label": "Half-value layer",
+            "rowLabel": "Station",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Station 1",
+                "Station 2",
+                "Station 3",
+                "Station 4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  60,
+                  66,
+                  70,
+                  74
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "req",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases(0.3 \"if\" ({kvp}) <= 30, 0.3 + (({kvp}) - 30) times (0.1 / 10) \"if\" ({kvp}) <= 40, 0.4 + (({kvp}) - 40) times (0.1 / 10) \"if\" ({kvp}) <= 50, 0.5 + (({kvp}) - 50) times (0.8 / 1) \"if\" ({kvp}) <= 51, 1.3 + (({kvp}) - 51) times (0.2 / 9) \"if\" ({kvp}) <= 60, 1.5 + (({kvp}) - 60) times (0.3 / 10) \"if\" ({kvp}) <= 70, 1.8 + (({kvp}) - 70) times (0.7 / 1) \"if\" ({kvp}) <= 71, 2.5 + (({kvp}) - 71) times (0.4 / 9) \"if\" ({kvp}) <= 80, 2.9 + (({kvp}) - 80) times (0.3 / 10) \"if\" ({kvp}) <= 90, 3.2 + (({kvp}) - 90) times (0.4 / 10) \"if\" ({kvp}) <= 100, 3.6 + (({kvp}) - 100) times (0.3 / 10) \"if\" ({kvp}) <= 110, 3.9 + (({kvp}) - 110) times (0.4 / 10) \"if\" ({kvp}) <= 120, 4.3 + (({kvp}) - 120) times (0.4 / 10) \"if\" ({kvp}) <= 130, 4.7 + (({kvp}) - 130) times (0.3 / 10) \"if\" ({kvp}) <= 140, 5 + (({kvp}) - 140) times (0.4 / 10) \"if\" ({kvp}) <= 150, 5 + (({kvp}) - 140) times (0.4 / 10) \"otherwise\")",
+                "decimals": 2,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {req}",
+                "decimals": 2,
+                "unit": "mm Al"
+              }
+            ]
+          },
+          {
+            "id": "repro",
+            "label": "Exposure reproducibility",
+            "rowLabel": "Exposure No.",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mr",
+                "label": "Measured Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dose",
+        "name": "Patient Dose",
+        "tables": [
+          {
+            "id": "values",
+            "label": "Patient dose per program",
+            "rowLabel": "Program",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "program",
+                "label": "Program",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "dap",
+                "label": "DAP (KAP) displayed by the unit",
+                "kind": "reading",
+                "unit": "mGy cm2"
+              },
+              {
+                "id": "slit",
+                "label": "Exposure at the secondary slit",
+                "kind": "reading",
+                "unit": "mR"
+              }
+            ]
+          }
+        ]
       }
     ],
     "tests": [
@@ -223,6 +543,172 @@
           "steps": [
             "Place the dosimeter at the detector surface and expose each program setting.",
             "Enter the kVp, mA, time and measured exposure (mR) of each setting."
+          ]
+        }
+      },
+      {
+        "id": "kvpRepro",
+        "name": "kVp Reproducibility",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 % over the four exposures",
+        "reference": "21 CFR 1020.31(b); AAPM Report 175; NCRP Report 177; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the kV of four exposures at the second station.",
+          "steps": [
+            "Place the X2 R/F sensor in the beam at the receptor slit, centred.",
+            "Make four exposures at the second station's kV and enter each measured kV in row Station 2, columns 1 to 4.",
+            "The COV of the four readings is the result."
+          ]
+        }
+      },
+      {
+        "id": "kvpAccuracy",
+        "name": "kVp Accuracy",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "max(max({data.technique.kvp.err}), -min({data.technique.kvp.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "Error ≤ 10 % at every station (as the intraoral suite)",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
+        "walkthrough": {
+          "purpose": "Check the measured kV against the indicated kV at each station.",
+          "steps": [
+            "Place the X2 R/F sensor in the beam at the receptor slit, centred.",
+            "Expose once at the other stations and enter the measured kV in column 1.",
+            "Change the indicated kV when a station's kV differs from the default."
+          ]
+        }
+      },
+      {
+        "id": "timerRepro",
+        "name": "Timer Reproducibility",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 %",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
+        "walkthrough": {
+          "purpose": "Measure the exposure time of four exposures at the third station.",
+          "steps": [
+            "Read the exposure time of each exposure from the X2.",
+            "Enter them in row 3 (the third indicated time), columns 1 to 4."
+          ]
+        }
+      },
+      {
+        "id": "timerAccuracy",
+        "name": "Timer Accuracy",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "max(max({data.technique.time.err}), -min({data.technique.time.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.selectableTimer}",
+        "criteria": "Error ≤ 10 % at every station",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
+        "walkthrough": {
+          "purpose": "Check measured against set exposure time at each station (only when the exposure time can be set).",
+          "steps": [
+            "Enter the measured time (s) of each station beside its indicated time.",
+            "On a unit with no selectable exposure time this test shows Not applicable."
+          ]
+        }
+      },
+      {
+        "id": "hvl",
+        "name": "Half-Value Layer (HVL)",
+        "section": "Beam quality",
+        "inputs": [],
+        "formula": "min({data.technique.hvl.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "HVL ≥ the 21 CFR 1020.30(m)(1) minimum for the kVp, other x-ray systems column (the dental intraoral column does not apply to panoramic units): 1.5 mm Al at 60 kVp, 1.8 at 70, 2.9 at 80 (interpolated between rows)",
+        "reference": "21 CFR 1020.30(m)(1) Table 1",
+        "walkthrough": {
+          "purpose": "Check the beam quality with the X2's HVL reading at each station.",
+          "steps": [
+            "Read the HVL from the X2 for each station exposure.",
+            "Enter it in the Half-value layer table; the minimum for the kVp (21 CFR 1020.30(m)(1), other systems column) is shown in Pass Criteria."
+          ]
+        }
+      },
+      {
+        "id": "exposureRepro",
+        "name": "Exposure Reproducibility",
+        "section": "Output",
+        "inputs": [],
+        "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr})) / mean({data.technique.repro.mr}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV ≤ 5 %",
+        "reference": "21 CFR 1020.31(b); AAPM Report 175; NCRP Report 177; state regulations",
+        "walkthrough": {
+          "purpose": "Check four exposures at one technique for output reproducibility.",
+          "steps": [
+            "Enter the four measured exposures in the Exposure reproducibility table, with the mAs, kVp and time used."
+          ]
+        }
+      },
+      {
+        "id": "patientDoseDap",
+        "name": "Patient Dose: DAP (KAP)",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "max({data.dose.values.dap})",
+        "kind": "informational",
+        "resultUnit": "mGy cm2",
+        "decimals": 2,
+        "applies": "{unit.kapMeter} != \"None\"",
+        "criteria": "Recorded per program: the DAP (KAP) the unit displays (no limit)",
+        "reference": "21 CFR 1020.30(h)(3)",
+        "walkthrough": {
+          "purpose": "Record the DAP (KAP) the unit displays for each program.",
+          "steps": [
+            "Make an exposure of each program and read the DAP (KAP) shown on the unit.",
+            "Enter the program, kVp and displayed DAP on the Patient Dose page. Not applied on a unit with no DAP meter."
+          ]
+        }
+      },
+      {
+        "id": "patientDoseSlit",
+        "name": "Patient Dose: Exposure at the Secondary Slit",
+        "section": "Patient dose",
+        "inputs": [],
+        "formula": "max({data.dose.values.slit})",
+        "kind": "informational",
+        "resultUnit": "mR",
+        "decimals": 2,
+        "criteria": "Recorded per program: exposure measured at the secondary slit (no limit); used when the unit does not display DAP",
+        "walkthrough": {
+          "purpose": "Record the exposure at the secondary slit for each program.",
+          "steps": [
+            "Place the dosimeter at the secondary slit and expose each program.",
+            "Enter the measured exposure (mR) on the Patient Dose page."
           ]
         }
       }

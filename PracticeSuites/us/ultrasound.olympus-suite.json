@@ -175,10 +175,42 @@
                 "kind": "text"
               },
               {
+                "id": "sens",
+                "label": "System sensitivity Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ]
+              },
+              {
+                "id": "res",
+                "label": "Spatial resolution Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ]
+              },
+              {
                 "id": "overallBad",
                 "label": "Failed (1 = yes)",
                 "kind": "calculated",
                 "formula": "cases(1 \"if\" {overall} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "sensBad",
+                "label": "Sensitivity failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {sens} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "resBad",
+                "label": "Spatial resolution failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {res} = \"Fail\", 0 \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -682,18 +714,21 @@
         "name": "System Sensitivity",
         "section": "Transducers",
         "inputs": [],
-        "kind": "informational",
-        "formula": "min({data.transducers.eval.dop})",
-        "resultUnit": "cm",
-        "decimals": 1,
-        "criteria": "Informational: smallest depth of penetration of the transducers (a 16+ cm reading is entered as 16)",
+        "formula": "mean({data.transducers.inventory.sensBad}) times count({data.transducers.inventory.sensBad})",
+        "resultUnit": "failures",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The physicist's Pass / Fail for each transducer, judged on its depth of penetration (printed; a 16+ cm reading is entered as 16) against the baseline",
         "reference": "ACR Ultrasound Accreditation Program testing instructions",
         "walkthrough": {
           "purpose": "Measure the depth of penetration of each transducer.",
           "steps": [
             "Scan the uniform region of the phantom at the default setting.",
             "Record the greatest depth at which the speckle is still visible, in cm (enter 16 for a 16+ cm reading).",
-            "Record the ring down (dead zone) in mm."
+            "Record the ring down (dead zone) in mm.",
+            "Mark each transducer's System sensitivity Pass or Fail in the transducer inventory (the physicist's judgement against the baseline). Any Fail fails the test."
           ]
         }
       },
@@ -746,17 +781,20 @@
         "name": "Spatial Resolution",
         "section": "Transducers",
         "inputs": [],
-        "kind": "informational",
-        "formula": "mean({data.transducers.eval.axial}, {data.transducers.eval.lateral})",
-        "resultUnit": "mm",
-        "decimals": 2,
-        "criteria": "Informational: mean measured cyst diameter (vertical and horizontal) of the transducers",
+        "formula": "mean({data.transducers.inventory.resBad}) times count({data.transducers.inventory.resBad})",
+        "resultUnit": "failures",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The physicist's Pass / Fail for each transducer, judged on the measured cyst diameters (printed) against the baseline",
         "reference": "ACR Ultrasound Accreditation Program testing instructions",
         "walkthrough": {
           "purpose": "Measure the cyst diameters in the phantom image.",
           "steps": [
             "Measure the vertical and horizontal diameter of a cyst target with the calipers.",
-            "Enter both in mm; the mean is recorded."
+            "Enter both in mm.",
+            "Mark each transducer's Spatial resolution Pass or Fail in the transducer inventory (the physicist's judgement against the baseline). Any Fail fails the test."
           ]
         }
       },

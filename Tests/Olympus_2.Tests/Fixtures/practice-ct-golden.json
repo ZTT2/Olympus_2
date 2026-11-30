@@ -966,7 +966,7 @@
      "status": "Pass"
     },
     "ctNumbers": {
-     "value": 1.0,
+     "value": 2.0,
      "status": "Fail"
     },
     "distance": {
@@ -1053,7 +1053,7 @@
      92.8123
     ]
    },
-   "comment": "ctNumbers Fail: the Excel's own pass/fail for a technique is Fail (water or air outside the ACR range) although the physicist typed Pass."
+   "comment": "ctNumbers Fail: the Excel's own pass/fail for a technique is Fail (water or air outside the ACR range) although the physicist typed Pass. CT number accuracy judges all five ACR materials for the adult abdomen (120 kVp) technique (decision 2026-11-30): adult abdomen polyethylene -82.4 HU is above the ACR maximum -84 HU. The Siemens workbook judged water and air only (Excel value 1, Fail); the suite value is 2."
   },
   {
    "case": "ct-03",
@@ -1501,8 +1501,8 @@
      "status": "Pass"
     },
     "ctNumbers": {
-     "value": 0.0,
-     "status": "Pass"
+     "value": 1.0,
+     "status": "Fail"
     },
     "distance": {
      "value": 0.1,
@@ -1587,7 +1587,8 @@
      54.6855,
      94.7177
     ]
-   }
+   },
+   "comment": "CT number accuracy judges all five ACR materials for the adult abdomen (120 kVp) technique (decision 2026-11-30): adult abdomen polyethylene -82.3 HU is above the ACR maximum -84 HU and acrylic 135.5 HU above 135 HU. The Siemens workbook judged water and air only (Excel value 0, Pass); the suite value is 1."
   },
   {
    "case": "ct-04",
@@ -2550,8 +2551,8 @@
      "status": "Pass"
     },
     "ctNumbers": {
-     "value": 0.0,
-     "status": "Pass"
+     "value": 1.0,
+     "status": "Fail"
     },
     "distance": {
      "value": 0.2,
@@ -2636,7 +2637,8 @@
      56.1892,
      55.9525
     ]
-   }
+   },
+   "comment": "CT number accuracy judges all five ACR materials for the adult abdomen (120 kVp) technique (decision 2026-11-30): adult abdomen polyethylene -82.7 HU is above the ACR maximum -84 HU. The Siemens workbook judged water and air only (Excel value 0, Pass); the suite value is 1."
   },
   {
    "case": "ct-06",
@@ -6449,7 +6451,7 @@
     ]
    },
    "source": "SYNTHETIC: ct-05 (Rm2 2026) with readings pushed over every limit",
-   "comment": "Synthetic Fail case: thickness slice 1 +2.0 mm, 6 o'clock uniformity +7 HU, adult head CNR below 1, abdomen resolution 5 lp/cm, adult head water 9 HU, 140 kVp water 8.5 HU, distance 97.5 mm, beam width 55 mm for 38.4 mm, Lmax 80, uniformity patches 160 to 200, head readings x1.7 (CTDIvol over 80 mGy and 20 % from displayed).",
+   "comment": "Synthetic Fail case: thickness slice 1 +2.0 mm, 6 o'clock uniformity +7 HU, adult head CNR below 1, abdomen resolution 5 lp/cm, adult head water 9 HU, 140 kVp water 8.5 HU, distance 97.5 mm, beam width 55 mm for 38.4 mm, Lmax 80, uniformity patches 160 to 200, head readings x1.7 (CTDIvol over 80 mGy and 20 % from displayed). CT number accuracy judges all five ACR materials for the adult abdomen (120 kVp) technique (decision 2026-11-30): adult abdomen polyethylene -82.7 HU is above the ACR maximum -84 HU, in addition to the water and air failures. The Siemens workbook judged water and air only (Excel value 2, Fail); the suite value is 3.",
    "expected": {
     "imageThickness": {
      "value": 2.0,
@@ -6468,7 +6470,7 @@
      "status": "Fail"
     },
     "ctNumbers": {
-     "value": 2.0,
+     "value": 3.0,
      "status": "Fail"
     },
     "distance": {

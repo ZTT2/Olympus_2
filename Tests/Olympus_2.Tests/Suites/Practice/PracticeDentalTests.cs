@@ -18,7 +18,7 @@ public class PracticeDentalTests
 
     [Theory]
     [InlineData("dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral, 8)]
-    [InlineData("dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic, 2)]
+    [InlineData("dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic, 10)]
     [InlineData("dental-cbct.olympus-suite.json", Modalities.DentalCBCT, 20)]
     public void The_suite_reads_and_has_no_validation_error(string suite, string modality, int tests)
     {
@@ -124,6 +124,17 @@ public class PracticeDentalTests
     }
 
     [Fact]
+    public void The_panoramic_report_prints_the_generator_beam_quality_and_dose_sections()
+    {
+        var (pages, text) = Render("dental-pano-syn-pass", "dental-panoramic.olympus-template.json", Modalities.DentalPanoramic);
+        AssertFrame(pages);
+        foreach (var heading in new[] { "kVp Accuracy and Reproducibility", "Timer Accuracy and Reproducibility", "Half-Value Layer", "Exposure Reproducibility", "Patient Dose" })
+            Assert.Contains(heading, text);
+        Assert.Contains("Pass Criteria", text);
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);
+    }
+
+    [Fact]
     public void The_panoramic_report_prints_the_state_checklist_and_the_exposure_values()
     {
         var (pages, text) = Render("dental-pano-alaska-2024", "dental-panoramic.olympus-template.json", Modalities.DentalPanoramic);
@@ -175,7 +186,10 @@ public class PracticeDentalTests
     public void The_panoramic_and_CBCT_suites_are_not_the_intraoral_generator_form()
     {
         // The old placeholder suites were the eight intraoral tests under another modality name.
-        Assert.DoesNotContain(PracticeHarness.ReadSuite(Folder, "dental-panoramic.olympus-suite.json").Tests, t => t.Id == "timerAccuracy");
+        // The panoramic suite has the generator tests but not the intraoral linearity, and its HVL minimum is the other-systems column.
+        var pano = PracticeHarness.ReadSuite(Folder, "dental-panoramic.olympus-suite.json");
+        Assert.DoesNotContain(pano.Tests, t => t.Id == "linearity");
+        Assert.Contains("other x-ray systems", pano.Tests.Single(t => t.Id == "hvl").Criteria);
         Assert.DoesNotContain(PracticeHarness.ReadSuite(Folder, "dental-cbct.olympus-suite.json").Tests, t => t.Id == "linearity");
         Assert.Contains(PracticeHarness.ReadSuite(Folder, "dental-cbct.olympus-suite.json").Tests, t => t.Id == "ctdiw");
     }

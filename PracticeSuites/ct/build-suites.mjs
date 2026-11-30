@@ -92,7 +92,7 @@ const phantom = { id: "phantom", name: "Phantom Tests", cells: ctLimitCells, tab
     calc("margin", "Margin", "{lp} - {crit}", "lp/cm", 1)] },
   { id: "ctNumbers", label: "CT number accuracy (calibration)", rowLabel: "Technique", rows: fixed(techniques), columns: [
     ...mats.map(([id, label]) => reading(id, label, "HU")),
-    calc("bad", "Failed (1 = yes)", `cases(0 "if" ${inRange("water", "water")} and ${inRange("air", "air")}, 1 "otherwise")`, "", 0)] },
+    calc("bad", "Failed (1 = yes)", `cases(0 "if" ${inRange("water", "water")} and ${inRange("air", "air")} and ({row.n} != 2 or (${["poly", "acrylic", "teflon"].map((k) => inRange(k, k)).join(" and ")})), 1 "otherwise")`, "", 0)] },
   { id: "ctKvp", label: "CT number dependency on kVp", rowLabel: "Measurement", rows: fixed(["1", "2", "3", "4", "5"]), columns: [
     reading("kvp", "kVp", "kV"), textCol("technique", "Technique"), reading("water", "Water CT Number", "HU"),
     calc("bad", "Failed (1 = yes)", 'cases(0 "if" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 "otherwise")', "", 0)] },
@@ -219,7 +219,7 @@ const tests = [
   test("lowContrast", "Low Contrast Performance", "Low Contrast", `min(${ref("phantom", "contrast", "margin")})`, { unit: "CNR above criterion", min: 0, criteria: "CNR at or above the criterion of each protocol (1.0, 1.0, 0.7, 0.4)", reference: ACR }),
   test("spatialResolution", "Spatial Resolution", "Spatial Resolution", `min(${ref("phantom", "resolution", "margin")})`, { unit: "lp/cm above criterion", decimals: 1, min: 0, criteria: "6 lp/cm in the adult abdomen protocol and 8 lp/cm in the high resolution chest protocol", reference: ACR }),
   checklist("artifacts", "Artifact Evaluation", "Artifacts", [["streak", "Streak Artifacts"], ["ring", "Ring Artifacts"], ["other", "Other Artifacts"]], "No streak, ring or other artifacts that affect images"),
-  test("ctNumbers", "CT Number Accuracy", "CT Number Accuracy", `${bad("ctNumbers")} + ${bad("ctKvp")}`, { unit: "failed items", decimals: 0, max: 0, criteria: "Water and air within the ACR acceptable values; water within ± 7 HU at 80, 100 and 140 kVp", reference: ACR }),
+  test("ctNumbers", "CT Number Accuracy", "CT Number Accuracy", `${bad("ctNumbers")} + ${bad("ctKvp")}`, { unit: "failed items", decimals: 0, max: 0, criteria: "Water and air within the ACR acceptable values (all five materials for the adult abdomen technique, 120 kVp); water within ± 7 HU at 80, 100 and 140 kVp", reference: ACR }),
   test("dosimetry", "Dosimetry", "Dosimetry", `max(${ref("dosimetry", "head", "diff")}, ${ref("dosimetry", "body", "diff")})`, { unit: "% difference", decimals: 1, max: 20, criteria: "Measured CTDIvol within 20 % of the displayed value", reference: "ACR CT QC Manual; AAPM Report 96" }),
   test("doseLimit", "CTDIvol Within ACR Dose Limits", "Dosimetry", `max(${ref("dosimetry", "head", "pctLim")}, ${ref("dosimetry", "body", "pctLim")})`,
     { unit: "% of ACR pass/fail limit", decimals: 1, max: 100, criteria: "Measured CTDIvol not above the ACR pass/fail limits: adult head 80, adult abdomen 30, pediatric head 40 mGy; pediatric abdomen 10 mGy (32 cm phantom) or 20 mGy (16 cm phantom)", reference: "ACR CT Accreditation Program Testing Instructions (Radiation Dosimetry)" }),

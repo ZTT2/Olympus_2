@@ -6808,7 +6808,8 @@
     "doseRates": {
      "value": 1.6651
     }
-   }
+   },
+   "note": "Readings from the practice's 2026 Hologic Fluoroscan workbook; the workbook labels the ESE columns mGy/min or µGy/min, the practice's decision (2026-11-30) is that mini C-arm ESE readings are µR/min, so the same numbers are entered as µR/min: 0.0000125 mGy/min, below 6 mGy/min, so no row is judged (ese Pass, value 0.0) and the informational rate is the Unfors reading at the IRP in µR/min. The max rate is in R/min (and prints in mGy/min x 8.7)."
   },
   {
    "case": "fl-mini-02",
@@ -7104,7 +7105,8 @@
     "doseRates": {
      "value": 1.6685
     }
-   }
+   },
+   "note": "Readings from the practice's 2026 Hologic Fluoroscan workbook; the workbook labels the ESE columns mGy/min or µGy/min, the practice's decision (2026-11-30) is that mini C-arm ESE readings are µR/min, so the same numbers are entered as µR/min: 0.0000125 mGy/min, below 6 mGy/min, so no row is judged (ese Pass, value 0.0) and the informational rate is the Unfors reading at the IRP in µR/min. The max rate is in R/min (and prints in mGy/min x 8.7)."
   },
   {
    "case": "fl-mini-03",
@@ -7400,7 +7402,8 @@
     "doseRates": {
      "value": 1.673
     }
-   }
+   },
+   "note": "Readings from the practice's 2026 Hologic Fluoroscan workbook; the workbook labels the ESE columns mGy/min or µGy/min, the practice's decision (2026-11-30) is that mini C-arm ESE readings are µR/min, so the same numbers are entered as µR/min: 0.0000125 mGy/min, below 6 mGy/min, so no row is judged (ese Pass, value 0.0) and the informational rate is the Unfors reading at the IRP in µR/min. The max rate is in R/min (and prints in mGy/min x 8.7)."
   },
   {
    "case": "fl-synth-01",
@@ -7850,7 +7853,7 @@
     "dose.rates.raw": [
      1.475,
      1.479,
-     7.086505190311419,
+     814540.0,
      null,
      null,
      null
@@ -7858,7 +7861,7 @@
     "dose.rates.disp": [
      1.4642,
      1.4642,
-     12.0,
+     1379308.9,
      null,
      null,
      null
@@ -8006,7 +8009,7 @@
      "value": 2.241
     }
    },
-   "note": "SYNTHETIC, derived from fl-mini-01: a mini C-arm row at 8 mGy/min whose display reads 50 % high, an HVL under the minimum and a kVp 7 % off."
+   "note": "SYNTHETIC, derived from fl-mini-01: a mini C-arm row at 8 mGy/min (814,540 µR/min read at 40 cm, 919,540 µR/min at the IRP, x 0.0087 mGy/mR) whose display reads 50 % high, an HVL under the minimum and a kVp 7 % off. Mini C-arm ESE readings are in µR/min (decision 2026-11-30); rows below 6 mGy/min (the three real cases, 1.5 µR/min) are not judged."
   },
   {
    "case": "fl-oarm-02",

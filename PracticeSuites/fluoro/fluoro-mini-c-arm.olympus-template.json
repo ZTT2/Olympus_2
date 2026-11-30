@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic Mini C-Arm template V6.",
-    "contentHash": "56a1402446b8a43d4cfad86a985f9b1d553329beb1ce33dbc9a7e06fb440e822"
+    "contentHash": "af14b5a5a819f22b7caca8cd6afb231830b19de9b358388e4061d0b391f6a18a"
   },
   "layout": {
     "page": {
@@ -730,9 +730,10 @@
             "field | Field",
             "kvp | kVp",
             "cur | µA",
-            "meas | Unfors mGy/min",
-            "disp | Displayed mGy/min",
-            "err | % Error | %"
+            "irp | Unfors µR/min",
+            "disp | Displayed µR/min",
+            "err | % Error | %",
+            "meas | Unfors mGy/min"
           ],
           "skipUnusedRows": true
         },
@@ -752,7 +753,7 @@
             "field | Field",
             "kvp | kVp",
             "cur | µA",
-            "meas | Unfors mGy/min"
+            "irp | Unfors µR/min"
           ],
           "skipUnusedRows": true
         },
@@ -787,10 +788,10 @@
           "title": "ESE Rate Comparison",
           "kind": "bar",
           "series": [
-            "Normal | | {data.dose.rates.meas.1}"
+            "Normal | | {data.dose.rates.irp.1}"
           ],
           "height": 110,
-          "yLabel": "mGy/min"
+          "yLabel": "µR/min"
         },
         "when": "{test.doseRates.performed}",
         "tags": [],
@@ -919,7 +920,8 @@
             "disp | Displayed mGy/min",
             "kvp | kVp",
             "cur | µA",
-            "meas | Measured Max R/min"
+            "meas | Measured Max R/min",
+            "measGy | Measured Max mGy/min"
           ],
           "skipUnusedRows": true
         },

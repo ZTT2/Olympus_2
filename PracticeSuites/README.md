@@ -115,7 +115,8 @@ Where the suite deliberately differs from the Excel:
 | Low contrast row 2 | Gated on row 1's cell | Each row on its own readings |
 | Dose-rate units | Choosable (mGy/min, uGy/min, mR/min) | Fixed mGy/min |
 | Minimum HVL | Table lookup by row | `minHvl()` in `common/suite-kit.mjs`: CFR 1020.30(m)(1) Table 1 (other x-ray systems column) with linear interpolation between kVp points; the X-ray suites use it too, so their minimums at 81 or 121 kV are slightly higher (2.93 and 4.34 rather than 2.9 and 4.3). Pass is `>=` (the Excel uses `>`) |
-| Displayed rate vs measured (ESE) | Error divided by the displayed rate, every row judged | Divided by the measured rate; only rows with a measured rate of at least 6 mGy/min are judged (21 CFR 1020.32(k)(6)), so the Mini suite, whose rows are all below that, passes vacuously |
+| Displayed rate vs measured (ESE) | Error divided by the displayed rate, every row judged | Divided by the measured rate; only rows with a measured rate of at least 6 mGy/min are judged (21 CFR 1020.32(k)(6)); decided by the practice, 2026-11-30 |
+| Mini C-arm units | ESE columns follow the "Units used" cell (mGy/min, µGy/min, mR/min or µR/min; the completed Hologic workbooks say mGy/min or µGy/min); kVp output in mR/min; max rate displayed mGy/min and measured R/min | The practice's decision (2026-11-30): kVp output readings in mR/min; ESE (Unfors and displayed) readings in µR/min, converted to mGy/min with 0.0087 mGy/mR (the Unfors reading is first scaled from 40 cm to the 42.5 cm IRP) before the 6 mGy/min threshold; max rate prints in R/min and in mGy/min (x 8.7). At the real cases' 1.5 µR/min no row reaches 6 mGy/min, so the mini ESE test passes vacuously (the Excel judged them). Open: the workbook values look like mR/min; if so the ESE readings are three orders of magnitude larger than entered |
 | Entrance Skin Exposure inputs | Free rows | Fixed rows labelled 1 Normal to 8 Normal Child (Mini: 3 rows plus 3 additional), with default mode, phantom and field text |
 | Measured dose rates | Part of the ESE sheet | Informational `doseRates` test, so the measured table, chart and notification page print even when the unit has no rate display |
 | Checklists | Pre-answered | No default answers; only N/A defaults (C-Arm table, Mini HLC). HLC items on units without HLC are ignored by the test through a `{unit.hlc}` guard but print blank until the physicist answers N/A |
@@ -156,9 +157,9 @@ differs.
 
 | Item | Excel behaviour | Suite |
 |---|---|---|
-| Slice position accuracy | `AK89` compares half the bar length difference with 5 mm, so a 10 mm difference passes (all three templates) | ACR criterion: absolute bar length difference at most 5 mm (ACR Large and Medium Phantom Test Guidance 4.4: "5 mm or less, but up to 7 mm is acceptable"; the suite uses 5). The displacement (half the difference) is printed. Golden cases mri-01 (6.2, 5.9 mm) and mri-02 (5.7 mm) are expected Fails, the Excel typed Pass |
+| Slice position accuracy | `AK89` compares half the bar length difference with 5 mm, so a 10 mm difference passes (all three templates) | Absolute bar length difference at most 7 mm (ACR Large and Medium Phantom Test Guidance 4.4: "5 mm or less, but up to 7 mm is acceptable"; the practice's decision, 2026-11-30, is to fail above 7 mm). The displacement (half the difference) is printed. A 10 mm difference fails; golden cases mri-01 (6.2, 5.9 mm) and mri-02 (5.7 mm) are Pass |
 | PIU and ghosting | Computed Pass / Fail only for the two ACR head coil blocks; other volume coils typed | Judged on the ACR T1 and T2 head coil rows (rows 1 and 2) only; other volume coils are recorded |
-| PIU limit | 85 % below 3 T and 80 % at 3 T (the 0.55 T template gives 80 % at 0.55 T: `AJ16 = IF(AL9 = 1.5, 85%, 80%)`) | 85 % below 3 T and 80 % at 3 T (guidance 5.4: fail below 85 % / 80 %); the 0.55 T template's 80 % reads as a template fault |
+| PIU limit | 85 % below 3 T and 80 % at 3 T (the 0.55 T template gives 80 % at 0.55 T: `AJ16 = IF(AL9 = 1.5, 85%, 80%)`) | 85 % from 1 T to below 3 T and 80 % at 3 T (guidance 5.4: fail below 85 % / 80 %). At 0.55 T (Siemens Free.Max, Free.Star) the practice's limit is 80 %, as its template has it (decision 2026-11-30); this is not a template fault |
 | Percent signal ghosting | No criterion (only computed) | At most 3.0 % (guidance 6.4: fails above 0.030). The 2015 ACR QC manual says below 2.5 % |
 | Low contrast T2 at 1.5 T to below 3 T | Siemens V4 uses 30 for every row; GE V3 and the completed Sola 2025 workbook use 25 for T2 | ACR table: below 1.5 T 7; 1.5 T to below 3 T 30 (T1) and 25 (T2); 3 T 37. Applied to the ACR and site rows alike |
 | SNR | Typed Pass (a 56 % loss from baseline passed) | The physicist's Pass / Fail per ACR head coil row (no ACR limit on SNR); the largest change from baseline of any volume coil is a separate informational test |
@@ -179,8 +180,7 @@ differs.
 Golden cases `mri-06` (GE HealthCare SIGNA Artist, LV shim), `mri-07` (3 T Siemens MAGNETOM Vida with the Phantom Shim Check) and `mri-08`
 (LV shim and safety program Fails) are synthetic and labelled as such: no completed GE, 3 T or Phantom Shim Check report exists in the data.
 
-Open for the physicist: the SNR rule, the 3.0 % ghosting limit versus the older 2.5 %, the 5 mm versus 7 mm slice position limit, and the
-PIU limit at 0.55 T.
+Decided by the practice (2026-11-30): ghosting limit 3.0 % (ACR 2022 guidance), slice position up to 7 mm, SNR per head coil answered Pass / Fail by the physicist, PIU 80 % at 0.55 T.
 
 Shared change: unit attributes of the unit (reference model fields) can be printed in report text and summary rows as `{unit.<fieldKey>}`
 (`ReportTokenNames`, `ReportTokens`); a unit without a value prints nothing.
@@ -215,7 +215,7 @@ Where the suite deliberately differs from the Excel (the template types most Pas
 | Geometric accuracy | Horizontal error is checked one-sided (`ABS(M<=5%)`): -10 % passes. Several transducer blocks read the wrong cells: block 3 prints block 2's thermal index (`AR48`), and the vertical error of blocks 7 to 12 reads other blocks' rows (`AE155 = ...S131`, `AE178 = ...S151`, `AE203 = ...S179`, `AE225 = ...S198`, `AE251 = ...S227`, `AE273 = ...S246`; their Pass/Fail cells test `M227` and `M246`) | Largest absolute horizontal or vertical error ≤ 5 % (`geoLimit`), checked on the error rounded to 2 decimals so that exactly 5 % passes (4.2 against 4.0 is 5.000000000000004 in floating point; a unit test pins it). The per-transducer column prints Yes / No (within the limit) |
 | Resolution & Contrast Pass/Fail column (Data Page `BW`) | A second typed per-transducer "Overall" (Philips Room 1: Inventory = Fail, `BW32` = Pass) | The suite keeps one typed result per transducer (Inventory Pass / Fail). The report's column prints Yes / No for "all targets observed" (1 mm targets and the grayscale targets), which is what Contrast Resolution judges |
 | Uniformity and artifacts | Typed | Fails when any transducer's uniformity is Fail or its artifacts are Significant |
-| System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | Informational (smallest depth of penetration; mean cyst diameter); the summary shows "Recorded" where the Excel shows Pass |
+| System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | The physicist's Pass / Fail per transducer (decision 2026-11-30), printed beside the depth of penetration and the cyst diameters; any Fail fails the test. No answer is defaulted: an unanswered used transducer leaves the test Incomplete |
 | Depth of penetration | Text such as "16+" | A number in cm (enter 16 for 16+); no baseline comparison (the Excel has none) |
 | Image display | Luminance max >= 90, min <= 1.2 Cd/m2 and uniformity deviation <= 30 % (kept) and typed visual checks | One test counts the failed checks. Max / Min luminance, Lmax / Lmin and the % deviation are page cells the report prints (calculated, as the Excel's Monitor sheet); the Pass / Fail cells print Yes / No |
 | Image display layout | One sheet: SMPTE table with the chart beside it | One page: table and chart side by side, visual assessment beside the uniformity table. The chart is a line through the points; the Excel's Max / Min rows are table rows here too, not chart lines |
@@ -430,7 +430,7 @@ Hill GE Revolution 2021 and Issaquah Philips Big Bore 2022 workbooks, the Canon,
 | Test | Excel behaviour | Suite |
 |---|---|---|
 | Summary Pass/Fail | Typed by the physicist; nothing links it to the sheets | Calculated from the readings (formula tests) or answered per item (checklists) |
-| CT number accuracy | Siemens: Pass/Fail per technique looks at water and air only; GE and Philips judge all five materials at 120 kVp. Teflon was out of range in "Pass" reports | Water and air in range for every technique, plus water at every kVp entered (inclusive limits, as the other tests); the other materials are printed but not judged. Open: the ACR adult abdomen protocol applies all five ranges |
+| CT number accuracy | Siemens: Pass/Fail per technique looks at water and air only; GE and Philips judge all five materials at 120 kVp. Teflon was out of range in "Pass" reports | The practice's decision (2026-11-30), following the ACR adult abdomen protocol (ACR CT Accreditation Program: water ±7 HU, polyethylene -107 to -84, acrylic 110 to 135, bone/Teflon 850 to 970, air -1005 to -970 HU): all five materials are judged for the Adult Abdomen technique (120 kVp); the other techniques judge water and air; water at every kVp entered (inclusive limits, as the other tests). Siemens goldens ct-02, ct-03, ct-05 and ct-13 change (polyethylene above -84 HU in the abdomen row) |
 | CT number dependency on kVp | Fixed kVp rows per vendor (Siemens 80/100/140, GE 70/80/100/120/140, Philips 90/120/140) | Five rows with the kVp typed; strict `<` limits made inclusive |
 | ACR acceptable CT numbers | Typed cells | Printed from the constants the test uses (page cells), not editable |
 | Dosimetry difference | Pass is typed even when the sheet shows more than 20 % (Sim reports with leftover pediatric readings; the Siemens template sample) | max(difference) must be at most 20 %; those golden cases expect Fail |
@@ -457,7 +457,7 @@ description goes in the checklist notes), the Compliance Yes/No answers (a check
 CTAP No. and Phantom Serial No. in the summary panel (they are not unit fields), the italic method notes, the per-section Comments boxes (the
 summary page Comments carry them), and the chart series of the Excel (the benchmarking charts show this scanner's values only, the luminance
 curve is points). Empty text cells print as grey bars. Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1,
-actual distance 100 mm, SMPTE step values) are column defaults. The suite no longer reads the `smallBodyPhantom` unit field; it is unused by CT.
+actual distance 100 mm, SMPTE step values) are column defaults. The unused `smallBodyPhantom` unit field has been removed (a stored value stays readable as a retired key).
 
 ## Bone Densitometry (`dexa/`)
 
@@ -555,8 +555,10 @@ practice's own forms for that modality; nothing is shared between them except th
 
 - **Intraoral** (`build-suites.mjs`, `build-report.mjs`): the Dexcowin V2, KaVo V1 and MidmarkProgeny V1 generator workbooks. They are intraoral-style forms (the Radiographic
   portable workbook cut down to the generator tests, with the AEC, ESE, collimator and kVp-vs-mR/mAs sheets hidden) and differ only in default stations and sample data.
-- **Panoramic** (`build-panoramic.mjs`, `build-report-panoramic.mjs`): the Alaska "Dental Unit Evaluation" form (`Past Reports/Panorex-24.pdf`). The only panoramic form in the
-  data. It is a state-regulation checklist and a table of exposure settings (kVp, mA, time, entrance exposure), so the suite has two tests and no kVp, timer or HVL tests (the form has none).
+- **Panoramic** (`build-panoramic.mjs`, `build-report-panoramic.mjs`): the Alaska "Dental Unit Evaluation" form (`Past Reports/Panorex-24.pdf`), the only panoramic form in the
+  data: a state-regulation checklist and a table of exposure settings (kVp, mA, time, entrance exposure). The practice's decision (2026-11-30) adds, mirroring the intraoral suite:
+  kVp accuracy and reproducibility, timer accuracy and reproducibility (seconds; accuracy only when `{unit.selectableTimer}`), HVL, exposure reproducibility, and the patient dose as
+  recorded values (the DAP (KAP) the unit displays, not applied when `kapMeter` is None, and the exposure at the secondary slit). The suite has 10 tests. No panoramic completed report has these readings.
 - **CBCT** (`build-cbct.mjs`, `build-report-cbct.mjs`): the Carestream CS 8100 3D workbook (`Pac Endo CBCT Nordstrom Tower 6_22_2020.xlsx`) and the iCAT FLX workbook
   (`SMG 600 Broadway Suite 460 5_7_2019.xlsx`). Manufacturer tests are gated by `{unit.brand}` (the Carestream image-quality tests, the iCAT CT-number, uniformity and artifact tests),
   so one template and one suite serve every make and validate for each. Tests that the workbook does not have show as Not performed on the summary.
@@ -603,7 +605,8 @@ Panoramic (Alaska form):
 | Checklist items (2)(A), (3) to (11) | Yes / No / N/A written by hand | A choice table; the test counts the "No" answers (limit 0). An unanswered item is Incomplete |
 | Total filtration | Judged against the unit's kVp | A choice (above 70 kVp at least 2.5 mm Al, 70 kVp and below at least 1.5 mm Al) recorded with the checklist |
 | Exposure values | Setting, kVp, mA, time and EAK written by hand | A table; the test is Recorded (the form has no limit) and reports the highest EAK |
-| kVp, timer, HVL, linearity | Not on the form | Not built (the form has none) |
+| kVp, timer, HVL, exposure reproducibility, patient dose | Not on the form | Added by the practice's decision (2026-11-30), as the intraoral tests: kVp error ≤ 10 % and COV ≤ 5 %, timer error ≤ 10 % and COV ≤ 5 % (accuracy only for a selectable time), exposure reproducibility COV ≤ 5 %; HVL against the **other x-ray systems** column of 21 CFR 1020.30(m)(1) Table 1 (the dental intraoral column, 2.3 mm Al at 80 kV, does not apply to panoramic units; 2.9 mm Al at 80 kV), interpolated; patient dose is recorded only (DAP (KAP) displayed; exposure at the secondary slit), no limit |
+| Exposure linearity | Not on the form | Not built (not requested) |
 
 CBCT (Carestream and iCAT workbooks):
 
@@ -621,7 +624,7 @@ CBCT (Carestream and iCAT workbooks):
 | iCAT CT-number accuracy, uniformity | Typed Pass although the sample numbers fall outside the ACR ranges, and the workbook states the ACR criteria do not apply | Physicist's judgement (a Pass / Fail answer; unanswered is Incomplete). The ACR reference ranges and the variance from center are printed for guidance, with the amount outside the range; no limit is imposed |
 | iCAT artifacts | Typed answers | A choice table; any Fail answer fails the test |
 
-Golden cases: `Fixtures/practice-dental-golden.json`, 20 cases, each with a note on where it came from. Real: `dental-dex-2025` (completed Dexcowin Cocoon report), `dental-kavo-sample` and
+Golden cases: `Fixtures/practice-dental-golden.json`, 23 cases, each with a note on where it came from. Real: `dental-dex-2025` (completed Dexcowin Cocoon report), `dental-kavo-sample` and
 `dental-midmark-sample` (the sample readings saved in the KaVo V1 and MidmarkProgeny V1 templates), `dental-nomad-2026` (completed NOMAD Pro report, timer not selectable),
 `dental-pano-alaska-2024` (the Alaska panoramic form), `dental-cbct-cs8100-2020` and `dental-cbct-icat-flx-2019` (the completed workbooks). Synthetic: eight intraoral cases (failures and limit edges)
 (kVp -12 %, -7 % at the 10 % and 5 % limits, timer -12 % and COV 8 %, HVL 1.40 at 60 kV, an interpolated HVL at 70.5 kV, linearity 20 % high), a dead-man switch that fails, a CBCT
@@ -630,7 +633,7 @@ with every limit missed, an iCAT with a lower resolution group, an artifact and 
 extends the fixture (idempotent); `tools/extract-golden.py` rebuilds the original cases.
 
 Gaps: the Excel's per-row Pass / Fail text columns are not printed (an engine limit); iCAT-only and Carestream-only tests appear on the summary as Not performed for the other make;
-the dental forms have no panoramic kVp, timer, HVL or dose tests, so none are built (add them if the practice writes a form); 21 CFR 1020.31 (radiographic) and 1020.33 (CT) are not tested beyond the HVL.
+the panoramic kV, timer, HVL, reproducibility and dose tests have no completed report: their golden cases are synthetic (`dental-pano-syn-pass`, `-limits-missed`, `-fixed-time`, derived from the real Alaska case); 21 CFR 1020.31 (radiographic) and 1020.33 (CT) are not tested beyond the HVL.
 
 ## Stereotactic breast biopsy (`stereo/`)
 
@@ -667,7 +670,7 @@ Where the suite deliberately differs from the Excel:
 | Prone: field to image receptor | The V1 formulas point at the wrong cells and always read 0.0 mm | Computed from the measured deviations; the golden case skips this test |
 | Prone: AGD W/Ag | Uses the wrong table | Table by the chosen filter |
 | kVp accuracy | One-sided error | \|error\| ≤ 5 % |
-| Displayed AGD limit | Upright V10 25 %; Prone V1 20 %; GE `AJ300` formula 20 % (printed 25 %) | Upright 25 %, Prone layer 20 %, GE 20 % for AGD (ESE stays 25 %); absolute error |
+| Displayed AGD limit | Upright V10 25 %; Prone V1 20 %; GE `AJ300` formula 20 % (printed 25 %): an Excel fault | Upright 25 %, Prone layer 20 %, GE 25 % for AGD and ESE (GE QC limit; the practice's decision 2026-11-30, as the GE mammography layer); absolute error |
 | Phantom image quality | Upright V10 types Pass; Prone V1 tests 5/4/4 (2D) and 4/3/3 (DBT, inclusive); no template has a Mini limit | Mammo phantom 5/4/4 and 4/3/3 (Prone template, Hologic MAN-03706 Rev 011 Table 28); Mini phantom 3/3/2.5 from ACR Stereotactic Breast Biopsy QC Manual Table 3 (these match the ACR table). The phantom type is a per-session choice (Mini or Mammo) with no default |
 | GE receptor alignment | Fails when the chest-wall measured deviation is negative (`IF(T393<0,"Fail")`); first edge compares `ABS(T386)>0.2` (typo) | GE layer fails a negative chest-wall deviation (the test returns 100, golden `stx-ge-02`); every edge 2 % of SID |
 | BEE reproducibility (`beeRepro`) | Same formula as `aecRepro` (duplicated in the Excel) | Kept as two tests with the same formula |
