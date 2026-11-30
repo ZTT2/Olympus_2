@@ -68,7 +68,7 @@ public class SuitePagesExportImportTests : IDisposable
     [AvaloniaFact] public void Library_Save_from_the_suite_screen_keeps_the_pages_of_a_test_with_pages()
     {
         var d = SuiteManager.ImportDraft(SuiteJson.Read(PageFixtures.D2Example),"Test",false);
-        using var page = new TestSuitesViewModel(); page.List.SelectedVersion = page.List.Versions.Single(v => v.Version.Id == d.Id);
+        using var page = new TestSuitesViewModel(); page.List.SelectedSuite = page.List.Suites.First(s => s.Id == d.SuiteId); page.List.SelectedVersion = page.List.Versions.Single(v => v.Version.Id == d.Id);
         Assert.NotNull(page.Draft); page.Draft!.SelectedTest = page.Draft.Definition.Tests[0]; page.SaveSelectedToLibrary();
         Assert.Single(TestLibrary.List());
     }

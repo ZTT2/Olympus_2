@@ -73,6 +73,10 @@ public class ReferenceFieldListTests
         Assert.DoesNotContain("powerSource", room);
         Assert.Contains("powerSource", portable);
         Assert.DoesNotContain("receptors", portable);
+        var cabinet = ReferenceModelSchema.FieldsFor(ModalityGroup.XRay, Modalities.XRayCabinet).Select(f => f.Key).ToList();
+        Assert.Contains("interlocks", cabinet);
+        Assert.DoesNotContain("interlocks", room);
+        Assert.DoesNotContain("receptors", cabinet);
         Assert.Contains("stereoAngle", ReferenceModelSchema.FieldsFor(ModalityGroup.Mammography, Modalities.MammoStereotactic).Select(f => f.Key));
         Assert.DoesNotContain("stereoAngle", ReferenceModelSchema.FieldsFor(ModalityGroup.Mammography, Modalities.MammoRoom).Select(f => f.Key));
     }

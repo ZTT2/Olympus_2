@@ -121,7 +121,7 @@ public class FormulaDifferentialTests
         Assert.Empty(problems.Take(20));
         Assert.Equal(Modalities.All.Length, files);
         Assert.Equal(Modalities.All.Sum(m => TestProtocolService.Default(m)!.Tests.Count), tests);
-        Assert.Equal(87 * ReadingsPerTest, compared);
+        Assert.Equal(126 * ReadingsPerTest, compared);
         Assert.Contains(TestStatus.Pass, statuses);
         Assert.Contains(TestStatus.Fail, statuses);
         Assert.Contains(TestStatus.Incomplete, statuses);

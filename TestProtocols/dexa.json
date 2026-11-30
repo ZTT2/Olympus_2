@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "unitType": "Bone Densitometry (DEXA)",
+  "name": "Bone densitometry (DEXA) annual survey (sample)",
+  "description": "Annual performance evaluation of a DEXA bone densitometer.",
+  "equipment": [
+    "Manufacturer spine phantom",
+    "Calibration block or step phantom",
+    "Calibrated dosimeter",
+    "Ruler"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Follow the manufacturer's daily QC; this survey reviews its results as well as the checks below.",
+    "Precision (least significant change) is assessed per site by the facility; record the value in the notes."
+  ],
+  "tests": [
+    {
+      "id": "phantomBmd",
+      "name": "Spine phantom BMD",
+      "section": "Calibration",
+      "method": "value",
+      "resultUnit": "g/cm²",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "phantomBmd",
+          "label": "Measured phantom BMD",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        }
+      ],
+      "limits": {
+        "min": 0.985,
+        "max": 1.015
+      },
+      "criteria": "Phantom BMD within ±1.5 % of the assigned value (sample nominal 1.000).",
+      "walkthrough": {
+        "purpose": "Confirms calibration is stable.",
+        "equipment": [
+          "Manufacturer spine phantom"
+        ],
+        "steps": [
+          "Scan the phantom in the spine mode and record the BMD."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "ISCD",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "phantomRepro",
+      "name": "Phantom reproducibility",
+      "section": "Calibration",
+      "method": "cov",
+      "resultUnit": "COV",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "r1",
+          "label": "Exposure 1",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        },
+        {
+          "id": "r2",
+          "label": "Exposure 2",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        },
+        {
+          "id": "r3",
+          "label": "Exposure 3",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        },
+        {
+          "id": "r4",
+          "label": "Exposure 4",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        },
+        {
+          "id": "r5",
+          "label": "Exposure 5",
+          "nominal": 1.0,
+          "unit": "g/cm²"
+        }
+      ],
+      "limits": {
+        "max": 0.01
+      },
+      "criteria": "Coefficient of variation of five repeat scans (repositioned) no greater than 0.01.",
+      "walkthrough": {
+        "purpose": "Confirms short-term precision.",
+        "equipment": [
+          "Manufacturer spine phantom"
+        ],
+        "steps": [
+          "Scan the phantom five times, repositioning it between scans.",
+          "Record the BMD of each scan."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "ISCD",
+      "sample": {
+        "spread": 0.012
+      }
+    },
+    {
+      "id": "trend",
+      "name": "Daily QC trend",
+      "section": "Calibration",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "trend",
+          "label": "Largest deviation of daily QC from baseline",
+          "nominal": 0.5,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 1.5
+      },
+      "criteria": "Daily QC drift within 1.5 % of baseline over the year (no trend or shift).",
+      "walkthrough": {
+        "purpose": "Spots drift before it affects patients.",
+        "equipment": [],
+        "steps": [
+          "Review the daily QC log.",
+          "Enter the largest deviation from baseline."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.1,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "linearityBlock",
+      "name": "Step phantom linearity",
+      "section": "Calibration",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "linearityBlock",
+          "label": "Worst deviation of step values from assigned values",
+          "nominal": 1,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 3
+      },
+      "criteria": "Deviation of any step within 3 %.",
+      "walkthrough": {
+        "purpose": "Confirms the measurement range is linear.",
+        "equipment": [
+          "Calibration block or step phantom"
+        ],
+        "steps": [
+          "Scan the step phantom.",
+          "Enter the largest percentage deviation."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "areaAccuracy",
+      "name": "Area measurement accuracy",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "cm²",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "areaAccuracy",
+          "label": "Area measured on the phantom (nominal 25 cm²)",
+          "nominal": 25,
+          "unit": "cm²"
+        }
+      ],
+      "limits": {
+        "min": 24,
+        "max": 26
+      },
+      "criteria": "Measured area within ±4 % of nominal.",
+      "walkthrough": {
+        "purpose": "Confirms bone area, and so BMD, is correct.",
+        "equipment": [
+          "Spine phantom with a known area"
+        ],
+        "steps": [
+          "Scan the phantom and read the area from the report."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "dose",
+      "name": "Entrance surface air kerma, spine scan",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "dose",
+          "label": "Entrance surface air kerma",
+          "nominal": 0.05,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.2
+      },
+      "criteria": "Entrance surface air kerma for a standard spine scan not above the facility limit (sample 0.2 mGy).",
+      "walkthrough": {
+        "purpose": "Compares patient dose with expectations.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Place the dosimeter on the table at the scan position.",
+          "Run a standard spine scan and record the air kerma."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "safety",
+      "name": "Safety and mechanical checks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "emergency",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "indicators",
+          "label": "X-ray on indicator working"
+        },
+        {
+          "id": "arm",
+          "label": "Arm moves smoothly with no obstruction"
+        },
+        {
+          "id": "table",
+          "label": "Table in good condition, cables undamaged"
+        },
+        {
+          "id": "shutter",
+          "label": "Scan stops when the exposure switch is released"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the unit is mechanically sound and operators can use it safely.",
+        "equipment": [],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

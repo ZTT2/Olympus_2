@@ -42,6 +42,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [ObservableProperty] private int _mammoStereotacticCount;
     [ObservableProperty] private int _nMGammaCameraCount;
     [ObservableProperty] private int _nMPETCount;
+    [ObservableProperty] private int _xRayCabinetCount;
+    [ObservableProperty] private int _dentalIntraoralCount;
+    [ObservableProperty] private int _dentalPanoramicCount;
+    [ObservableProperty] private int _dentalCBCTCount;
+    [ObservableProperty] private int _dEXACount;
     [ObservableProperty] private string? _parentFacility;
 
     [ObservableProperty]
@@ -513,6 +518,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
         MammoMonitorCount = Count(Modalities.MammoMonitor);
         NMGammaCameraCount = Count(Modalities.NMGammaCamera);
         NMPETCount = Count(Modalities.NMPET);
+        XRayCabinetCount = Count(Modalities.XRayCabinet);
+        DentalIntraoralCount = Count(Modalities.DentalIntraoral);
+        DentalPanoramicCount = Count(Modalities.DentalPanoramic);
+        DentalCBCTCount = Count(Modalities.DentalCBCT);
+        DEXACount = Count(Modalities.DEXA);
         OnSiteSelected(site);
     }
 

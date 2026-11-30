@@ -30,7 +30,7 @@ public class SuiteStartupTests
         DatabaseSchema.EnsureCreated();
 
         Assert.Equal(SeedOutcome.Seeded, SuiteSeeder.LastResult!.Outcome);
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {id} AND SuiteVersionID IS NOT NULL"));
     }
 
@@ -82,7 +82,7 @@ public class SuiteStartupTests
         DatabaseSchema.EnsureCreated(SuiteSeeder.PrepareStartup(desktopLifetime: false, Now));
 
         Assert.Empty(UpgradeBackups());
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
     }
 
     [Fact]

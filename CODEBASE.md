@@ -302,14 +302,14 @@ Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManage
 
 ### 4.2 `Data/Modalities.cs`
 
-The 14 canonical unit modalities (`XRayRoom`, `XRayPortable`, `FluoroRoom`, `FluoroCArm`, `FluoroMiniCArm`, `FluoroCathLab`, `CT`, `MRI`, `Ultrasound`, `MammoRoom`, `MammoStereotactic`, `MammoMonitor`, `NMGammaCamera`, `NMPET`) and `All`.
+The 19 canonical unit modalities (`XRayRoom`, `XRayPortable`, `FluoroRoom`, `FluoroCArm`, `FluoroMiniCArm`, `FluoroCathLab`, `CT`, `MRI`, `Ultrasound`, `MammoRoom`, `MammoStereotactic`, `MammoMonitor`, `NMGammaCamera`, `NMPET`, `XRayCabinet`, `DentalIntraoral`, `DentalPanoramic`, `DentalCBCT`, `DEXA`) and `All`.
 
 * `Is(value, modality)`: case-insensitive match that also accepts legacy spellings ("Mammography", "Gamma Camera", "PET" …).
 * `Normalize(value)`: maps any stored spelling to the canonical name.
 
 ### 4.3 `Models/ReferenceData.cs` — `ModalityGroup`
 
-A record `ModalityGroup(Name, Modalities)` groups unit modalities into the seven major modalities used on the Resources page: X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine.
+A record `ModalityGroup(Name, Modalities)` groups unit modalities into the nine major modalities used on the Resources page: X-Ray (Room, Portable, Cabinet), Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine, Dental (Intraoral, Panoramic, CBCT) and Bone Densitometry (DEXA).
 
 | Member | Purpose |
 |---|---|
@@ -1545,7 +1545,7 @@ Each of these caused a real build failure or crash.
 * **A static that outlives a test changes the next test**: the Boards page remembers its last tab with the signed-in `User` object (`ConditionalWeakTable`), not by user ID, because test databases reuse IDs.
 * **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
 * **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
-* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 14 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds the suites from Step 5, as start-up does, so a test that calls it directly passes `includeSuites: false` to keep the old database. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
+* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 19 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds the suites from Step 5, as start-up does, so a test that calls it directly passes `includeSuites: false` to keep the old database. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 * **`DragDrop.DoDragDropAsync` needs the `PointerPressedEventArgs` of the press.** Keep the press args from the pointer-pressed event until the drag threshold is passed, then pass them in (`ViewerSeriesTab.axaml.cs`).
 * **`Button.Segment.Active` does not match a `ToggleButton`.** Selectors match the control's own type, so a `ToggleButton` needs its own selector.

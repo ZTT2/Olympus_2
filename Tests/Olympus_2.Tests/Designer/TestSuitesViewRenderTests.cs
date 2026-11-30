@@ -48,6 +48,7 @@ public class TestSuitesDraftLayoutTests
         var window = new Window { Width = 1456, Height = 819, Content = vm };
         window.DataTemplates.Add(new ViewLocator());
         window.Show();
+        vm.List.SelectedSuite = vm.List.Suites.First(s => s.Id == ct.Id);
         vm.List.SelectedVersion = vm.List.Versions.First(v => v.State == Olympus_2.Models.Testing.Suites.SuiteStates.Draft);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.NotNull(vm.Draft);

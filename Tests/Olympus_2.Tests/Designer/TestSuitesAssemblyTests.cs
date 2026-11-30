@@ -36,6 +36,7 @@ public sealed class TestSuitesAssemblyTests
             Window = new Window { Width = 1456, Height = 819, Content = Page };
             Window.DataTemplates.Add(new ViewLocator());
             Window.Show();
+            Page.List.SelectedSuite = Page.List.Suites.First(s => s.Id == ct.Id);
             Page.List.SelectedVersion = openDraft ? Page.List.Versions.First(v => v.State == SuiteStates.Draft) : null;
             Dispatcher.UIThread.RunJobs();
             View = Window.GetVisualDescendants().OfType<TestSuitesView>().Single();

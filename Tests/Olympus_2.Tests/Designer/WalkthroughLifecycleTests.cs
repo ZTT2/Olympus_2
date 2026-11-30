@@ -227,6 +227,7 @@ public sealed class WalkthroughLifecycleTests : IDisposable
         if (SuiteManager.GetDraft(ct.Id) is { } old) SuiteManager.DeleteDraft(old.Id);
         SuiteManager.CreateDraft(ct.Id, SuiteManager.GetLatestPublished(ct.Id)?.Id);
         var page = new TestSuitesViewModel();
+        page.List.SelectedSuite = page.List.Suites.First(s => s.Id == ct.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.State == SuiteStates.Draft);
         var draft = page.Draft!;
 

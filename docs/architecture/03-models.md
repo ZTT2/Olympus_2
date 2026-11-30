@@ -501,12 +501,12 @@ Component catalogues (X-ray detectors, ultrasound transducers, NM collimators) a
 
 `Models/ReferenceData.cs` · 443 lines
 
-Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine) with the unit modalities each covers, plus a "General" tab with no unit models. The reference-field types (`ReferenceFieldKind`, `ReferenceFieldTier`, `ReferenceLinkTarget`, `ReferenceField`) describe what is recorded per make/model. `ReferenceModelSchema` (partial static class; the field lists are in ReferenceModelFields.cs) chooses the field list for a group/unit type and validates, splits and parses values. `ReferenceModel` is a make/model baseline record (values stored as JSON in `ReferenceUnitModels.Data`); `ResourceItem` is a document or link kept for a tab (table `Resources`); `ResourceSubTypes` lists the kinds.
+Types for the Resources page. `ModalityGroup` defines the nine modality tabs (X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine, Dental, Bone Densitometry) with the unit modalities each covers, plus a "General" tab with no unit models. The reference-field types (`ReferenceFieldKind`, `ReferenceFieldTier`, `ReferenceLinkTarget`, `ReferenceField`) describe what is recorded per make/model. `ReferenceModelSchema` (partial static class; the field lists are in ReferenceModelFields.cs) chooses the field list for a group/unit type and validates, splits and parses values. `ReferenceModel` is a make/model baseline record (values stored as JSON in `ReferenceUnitModels.Data`); `ResourceItem` is a document or link kept for a tab (table `Resources`); `ResourceSubTypes` lists the kinds.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ModalityGroup` (record) | `Name`, `Modalities` (IReadOnlyList<string>) | - | A Resources tab and the unit modalities filed under it; name constants XRay, Fluoroscopy, CT, MRI, Ultrasound, Mammography, NuclearMedicine, General. |
-| `ModalityGroup.All` | - | list | The seven modality groups. |
+| `ModalityGroup.All` | - | list | The nine modality groups. |
 | `ModalityGroup.Names` | - | `IEnumerable<string>` | Group names. |
 | `ModalityGroup.ForModality` | `modality` (string?) | `ModalityGroup?` | Normalizes the modality (any spelling) with `Modalities.Normalize` and returns the group listing it; null if none. |
 | `ModalityGroup.Find` | `name` | `ModalityGroup?` | Modality group by name (case-insensitive). |
@@ -2551,7 +2551,7 @@ Loads and caches the per-modality protocol JSON files from `GlobalConfig.appFold
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TestProtocolService.FileNames` | - | dictionary | Modality to JSON file name for the 14 modalities. |
+| `TestProtocolService.FileNames` | - | dictionary | Modality to JSON file name for the 19 modalities. |
 | `TestProtocolService.Json` | - | JsonSerializerOptions | Case-insensitive, camelCase, indented, comments skipped, trailing commas allowed, nulls omitted on write, relaxed escaping. |
 | `TestProtocolService.Folder` | - | string | Folder of the protocol files (settable). |
 | `TestProtocolService.For` | `unitType` (string?) | TestProtocol? | Normalises the modality, returns null if unknown, else the cached protocol (loading on first use). |

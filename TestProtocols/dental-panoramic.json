@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "unitType": "Dental (Panoramic)",
+  "name": "Panoramic dental x-ray annual survey (sample)",
+  "description": "Annual performance evaluation of a panoramic (and cephalometric) dental x-ray unit.",
+  "equipment": [
+    "Calibrated multimeter (kVp, time, dose)",
+    "Panoramic phantom",
+    "Dosimeter with slit or small chamber",
+    "Beam alignment tool"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Cephalometric arm: repeat the generator checks on the cephalometric program if it has its own settings."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kvpAccuracy60",
+          "label": "Measured at 60 kVp set",
+          "nominal": 60,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy70",
+          "label": "Measured at 70 kVp set",
+          "nominal": 70,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy80",
+          "label": "Measured at 80 kVp set",
+          "nominal": 80,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy90",
+          "label": "Measured at 90 kVp set",
+          "nominal": 90,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (a fixed-kVp unit is checked at its one setting).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter"
+        ],
+        "steps": [
+          "Place the meter in the beam at the recommended distance and centre it.",
+          "Select a fixed mA and time so the exposure is long enough for the meter.",
+          "Expose once at each kVp station and record the measured kVp.",
+          "Olympus reports the worst percentage error."
+        ],
+        "notes": [
+          "On a fixed-kVp unit enter the one setting and leave the other readings empty."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "timerAccuracy",
+      "name": "Exposure time accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "timerAccuracy5000",
+          "label": "Measured at 5000 ms set",
+          "nominal": 5000,
+          "unit": "ms"
+        },
+        {
+          "id": "timerAccuracy10000",
+          "label": "Measured at 10000 ms set",
+          "nominal": 10000,
+          "unit": "ms"
+        },
+        {
+          "id": "timerAccuracy14000",
+          "label": "Measured at 14000 ms set",
+          "nominal": 14000,
+          "unit": "ms"
+        }
+      ],
+      "limits": {
+        "min": -10,
+        "max": 10
+      },
+      "criteria": "Measured exposure time within ±10 % of the set time.",
+      "walkthrough": {
+        "purpose": "Confirms the exposure timer terminates at the selected time.",
+        "equipment": [
+          "Calibrated multimeter with exposure time function"
+        ],
+        "steps": [
+          "Set a fixed kVp and mA.",
+          "Expose at each time setting and record the measured time."
+        ],
+        "notes": [
+          "Many dental units have a timer in tenths of a second; check at the settings the unit offers."
+        ],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.02,
+        "bias": 0.005
+      }
+    },
+    {
+      "id": "reproducibility",
+      "name": "Output reproducibility",
+      "section": "Generator",
+      "method": "cov",
+      "resultUnit": "COV",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "r1",
+          "label": "Exposure 1",
+          "nominal": 10,
+          "unit": "mGy"
+        },
+        {
+          "id": "r2",
+          "label": "Exposure 2",
+          "nominal": 10,
+          "unit": "mGy"
+        },
+        {
+          "id": "r3",
+          "label": "Exposure 3",
+          "nominal": 10,
+          "unit": "mGy"
+        },
+        {
+          "id": "r4",
+          "label": "Exposure 4",
+          "nominal": 10,
+          "unit": "mGy"
+        },
+        {
+          "id": "r5",
+          "label": "Exposure 5",
+          "nominal": 10,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.05
+      },
+      "criteria": "Coefficient of variation of five repeated exposures no greater than 0.05.",
+      "walkthrough": {
+        "purpose": "Confirms the same program gives the same output every time.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Fix the program and the dosimeter position at the slit.",
+          "Make five exposures and record each reading."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.012
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 80 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 80 kVp",
+          "nominal": 3.0,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 2.3
+      },
+      "criteria": "HVL at 80 kVp at least 2.3 mm Al (21 CFR 1020.30(m)).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam.",
+        "equipment": [
+          "Calibrated multimeter with HVL function"
+        ],
+        "steps": [
+          "Set 80 kVp.",
+          "Read the HVL directly or step Al filters through the beam."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "slitBeam",
+      "name": "Beam height at the receptor slit",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "slitBeam",
+          "label": "Beam height at the receptor",
+          "nominal": 150,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": 145,
+        "max": 155
+      },
+      "criteria": "Beam height within the nominal 150 mm ±5 mm (sample value; use the manufacturer's).",
+      "walkthrough": {
+        "purpose": "Confirms the beam is collimated to the slit.",
+        "equipment": [
+          "Film or beam alignment tool"
+        ],
+        "steps": [
+          "Place film at the receptor slit.",
+          "Expose and measure the beam height."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "alignment",
+      "name": "Beam and patient positioning alignment",
+      "section": "Geometry",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "lightBeams",
+          "label": "Positioning light beams coincide with the focal trough"
+        },
+        {
+          "id": "beamSlit",
+          "label": "Beam centred on the receptor slit"
+        },
+        {
+          "id": "headSupport",
+          "label": "Chin rest and head support stable"
+        },
+        {
+          "id": "ceph",
+          "label": "Cephalometric alignment correct (if fitted)"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms patients are positioned in the focal trough.",
+        "equipment": [
+          "Panoramic phantom or alignment tool"
+        ],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "dose",
+      "name": "Entrance dose, standard adult program",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "dose",
+          "label": "Air kerma at the slit",
+          "nominal": 3.5,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 6
+      },
+      "criteria": "Air kerma for the standard adult program not above the facility reference level (sample 6 mGy).",
+      "walkthrough": {
+        "purpose": "Compares clinical output with a reference level.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Run the standard adult program with the dosimeter at the slit."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "NCRP Report 172",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "image",
+      "name": "Image quality",
+      "section": "Image quality",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "artifacts",
+          "label": "Phantom image free of artifacts"
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution target resolves to the specification"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast and density acceptable"
+        },
+        {
+          "id": "geometry",
+          "label": "Phantom geometry undistorted"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the system images the anatomy faithfully.",
+        "equipment": [
+          "Panoramic phantom"
+        ],
+        "steps": [
+          "Image the phantom with the clinical program and review the image."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "safety",
+      "name": "Safety checks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "interlock",
+          "label": "Exposure terminates when the switch is released"
+        },
+        {
+          "id": "indicators",
+          "label": "Exposure indicator and audible signal working"
+        },
+        {
+          "id": "emergency",
+          "label": "Emergency stop working"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the unit can be stopped and operated safely.",
+        "equipment": [],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31"
+    }
+  ]
+}

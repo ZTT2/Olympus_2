@@ -45,7 +45,7 @@ public class SuiteSeederTests
 
         Assert.True(HasColumn(db, "TestSessions", "SuiteVersionID"));
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {id} AND SuiteVersionID IS NOT NULL"));
-        Assert.Equal(14, SuiteManager.GetSuites().Count);
+        Assert.Equal(Modalities.All.Length, SuiteManager.GetSuites().Count);
     }
 
     [Fact]
@@ -73,8 +73,8 @@ public class SuiteSeederTests
 
         Assert.Equal(SeedOutcome.AlreadySeeded, SuiteSeeder.LastResult!.Outcome);
         Assert.Equal(marker, AppSettings.Get(AppSettings.SuiteSeedCompleted));
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
         Assert.Equal(1, Scalar(db, "SELECT COUNT(*) FROM Releases"));
         Assert.Equal(audit, Scalar(db, "SELECT COUNT(*) FROM AuditLog"));
     }
@@ -89,7 +89,7 @@ public class SuiteSeederTests
 
         // The tables are additive: running the schema step again over an existing set is harmless.
         using (var c = db.Open()) SuiteSeeder.CreateSuiteSchema(c);
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
         Assert.Equal(objects, Scalar(db, "SELECT COUNT(*) FROM sqlite_master"));
         Assert.Equal(columns, Scalar(db, "SELECT COUNT(*) FROM pragma_table_info('TestSessions')"));
     }
@@ -97,7 +97,7 @@ public class SuiteSeederTests
     // ------------------------------------------------------------------ what is seeded
 
     [Fact]
-    public void All_fourteen_files_become_published_version_one_with_their_source()
+    public void All_the_files_become_published_version_one_with_their_source()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var tests = 0;
@@ -121,11 +121,11 @@ public class SuiteSeederTests
         }
 
         Assert.Equal(Modalities.All.Sum(m => TestProtocolService.For(m)!.Tests.Count), tests);
-        Assert.Equal(14, SuiteManager.GetSuites().Count);
+        Assert.Equal(Modalities.All.Length, SuiteManager.GetSuites().Count);
     }
 
     [Fact]
-    public void The_imported_protocols_release_holds_all_fourteen_and_is_the_practice_default()
+    public void The_imported_protocols_release_holds_all_modalities_and_is_the_practice_default()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var release = Assert.Single(ReleaseManager.GetReleases());
@@ -149,7 +149,7 @@ public class SuiteSeederTests
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var entries = AuditTrail.Recent(1000);
-        Assert.Equal(14, entries.Count(e => e.Entity == "TestSuiteVersion" && e.Action == "Published" && e.UserName == SuiteSeeder.SystemUser));
+        Assert.Equal(Modalities.All.Length, entries.Count(e => e.Entity == "TestSuiteVersion" && e.Action == "Published" && e.UserName == SuiteSeeder.SystemUser));
         Assert.Contains(entries, e => e.Entity == "Release" && e.UserName == SuiteSeeder.SystemUser);
         Assert.Contains(entries, e => e.Entity == "PracticeDefaultRelease" && e.UserName == SuiteSeeder.SystemUser);
     }
@@ -190,7 +190,7 @@ public class SuiteSeederTests
         Assert.StartsWith("Built-in default; ct.json could not be imported: test id 'Bad_Id'", version.Source);
         Assert.DoesNotContain(version.ParseDefinition().Tests, t => t.Id == "Bad_Id");
         Assert.Equal(new[] { Modalities.CT }, SuiteSeeder.Fallbacks);
-        Assert.Equal(14, SuiteManager.GetSuites().Count);                      // a modality is never left without a suite
+        Assert.Equal(Modalities.All.Length, SuiteManager.GetSuites().Count);                      // a modality is never left without a suite
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public class SuiteSeederTests
 
         Assert.Equal(SeedOutcome.Failed, result.Outcome);
         Assert.Equal(99, Scalar(db, $"SELECT SuiteVersionID FROM TestSessions WHERE ID = {already}"));
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
     }
 
     // ------------------------------------------------------------------ SuiteSeedPending
@@ -424,7 +424,7 @@ public class SuiteSeederTests
         DatabaseSchema.EnsureCreated(includeSuites: true);
 
         Assert.Single(UpgradeBackups());
-        Assert.Equal(14, SuiteManager.GetSuites().Count);
+        Assert.Equal(Modalities.All.Length, SuiteManager.GetSuites().Count);
     }
 
     [Fact]
@@ -546,7 +546,7 @@ public class SuiteSeederTests
 
         Assert.Equal(SeedOutcome.Seeded, SuiteSeeder.LastResult!.Outcome);
         Assert.Null(SuiteSeeder.LastError);
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
         Assert.Equal(1, Scalar(db, "SELECT COUNT(*) FROM TestSessions WHERE SuiteVersionID IS NOT NULL"));
     }
 
@@ -632,7 +632,7 @@ public class SuiteSeederTests
 
         Assert.Equal(SeedOutcome.Seeded, SuiteSeeder.LastResult!.Outcome);
         Assert.NotNull(AppSettings.Get(AppSettings.SuiteSeedCompleted));
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {id} AND SuiteVersionID IS NOT NULL"));
     }
 
@@ -650,7 +650,7 @@ public class SuiteSeederTests
 
         Assert.Equal(SeedOutcome.AlreadySeeded, SuiteSeeder.LastResult!.Outcome);
         Assert.Equal(marker, AppSettings.Get(AppSettings.SuiteSeedCompleted));
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(Modalities.All.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
     }
 
     // ------------------------------------------------------------------ content hashes (WP-64 characterisation)
@@ -684,7 +684,12 @@ public class SuiteSeederTests
             "Mammography (Stereotactic)=b473ee6e0c986abb2a61dc79114d612851ac207ebc04c643bd34ed512b1a5ad7 True\n" +
             "Mammography (Monitor)=15edabe38c554094f8e5ea1ebbec61e8d328a1977053e75d6361bb4586b71aee True\n" +
             "Nuclear Medicine (Gamma Camera)=5640e36cb71672124c8133f3a5694d173a22b5c748eafc7e3c861e53b65d5c54 True\n" +
-            "Nuclear Medicine (PET)=6f5053e8995a582a3f08d8f313285bbf7c7d2c148dabad802caaac47db3e5264 True";
+            "Nuclear Medicine (PET)=6f5053e8995a582a3f08d8f313285bbf7c7d2c148dabad802caaac47db3e5264 True\n" +
+            "X-Ray (Cabinet)=9f3e3c0e8aa59084e94527daf06cd2be2326151c58030c6b20018a97ee2720ad True\n" +
+            "Dental (Intraoral)=206d40081388570df91c818ef14ffd3fe5582ca69ead7205782651ce3a0406ac True\n" +
+            "Dental (Panoramic)=49afd3a34ba3b0347c5a5389c48ee39bba67139d1545bd6e608c7fe0fed1cb7a True\n" +
+            "Dental (CBCT)=1aeb5efd3424e22dea919ea250f594cdb4ca6dbd41afaa6f308580c241b3a9a0 True\n" +
+            "Bone Densitometry (DEXA)=237bfea8dac3f8dfae2100ad8d8868db9efccd6faab99a362f80c87bc4bb9bd8 True";
         Assert.Equal(expected, actual);
     }
 }

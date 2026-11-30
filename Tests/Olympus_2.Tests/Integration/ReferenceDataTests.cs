@@ -13,7 +13,7 @@ public class ReferenceSchemaTests
     {
         foreach (var modality in Modalities.All)
             Assert.Single(ModalityGroup.All, g => g.Modalities.Contains(modality));
-        Assert.Equal(7, ModalityGroup.All.Count);
+        Assert.Equal(9, ModalityGroup.All.Count);
     }
 
     [Theory]
@@ -25,12 +25,29 @@ public class ReferenceSchemaTests
     public void Unit_modalities_map_to_their_group(string modality, string group) =>
         Assert.Equal(group, ModalityGroup.ForModality(modality)?.Name);
 
+    [Theory]
+    [InlineData(Modalities.DentalIntraoral, ModalityGroup.Dental)]
+    [InlineData(Modalities.DentalPanoramic, ModalityGroup.Dental)]
+    [InlineData(Modalities.DentalCBCT, ModalityGroup.Dental)]
+    [InlineData(Modalities.DEXA, ModalityGroup.BoneDensitometry)]
+    [InlineData(Modalities.XRayCabinet, ModalityGroup.XRay)]
+    public void New_modalities_are_in_their_group_and_have_a_default_protocol(string modality, string group)
+    {
+        Assert.Equal(group, ModalityGroup.ForModality(modality)?.Name);
+        Assert.Contains(modality, Modalities.All);
+        var protocol = Olympus_2.Models.Testing.TestProtocolService.Default(modality);
+        Assert.NotNull(protocol);
+        Assert.NotEmpty(protocol!.Tests);
+        Assert.Equal(modality, protocol.UnitType);
+        Assert.NotEmpty(ReferenceModelSchema.FieldsFor(group, modality));
+    }
+
     [Fact]
     public void Unknown_modalities_have_no_group()
     {
-        Assert.Null(ModalityGroup.ForModality("Dental"));
+        Assert.Null(ModalityGroup.ForModality("Dental"));   // a group name, not a unit modality
         Assert.Null(ModalityGroup.ForModality(null));
-        Assert.Null(ModalityGroup.Find("Dental"));
+        Assert.Null(ModalityGroup.Find("Veterinary"));
         Assert.Equal(ModalityGroup.CT, ModalityGroup.Find("ct")?.Name);
     }
 
@@ -53,7 +70,7 @@ public class ReferenceSchemaTests
         Assert.Contains("detectorRows", ct);
         Assert.Contains("fieldStrength", mri);
         Assert.DoesNotContain("fieldStrength", ct);
-        Assert.Empty(ReferenceModelSchema.FieldsFor("Dental"));
+        Assert.Empty(ReferenceModelSchema.FieldsFor("Veterinary"));
     }
 
     [Fact]
@@ -208,7 +225,7 @@ public class ReferenceDataDatabaseTests
         using var db = TestDatabase.Create();
         Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("", "X")));
         Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("Make", " ")));
-        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("Make", "Model", "Dental")));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("Make", "Model", "Veterinary")));
         Assert.Throws<ArgumentException>(() => ReferenceDataManager.UpdateReferenceModel(Model("Make", "Model")));   // never saved
     }
 
@@ -256,7 +273,7 @@ public class ReferenceDataDatabaseTests
         Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddResource(new ResourceItem { Url = "https://a.org" }));
         Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddResource(new ResourceItem { Title = "No file or link" }));
         Assert.Throws<ArgumentException>(() =>
-            ReferenceDataManager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", Modality = "Dental" }));
+            ReferenceDataManager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", Modality = "Veterinary" }));
         Assert.Throws<ArgumentException>(() =>
             ReferenceDataManager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", SubType = " " }));
     }

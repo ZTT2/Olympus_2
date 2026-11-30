@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "unitType": "Dental (CBCT)",
+  "name": "Dental CBCT annual survey (sample)",
+  "description": "Annual performance evaluation of a dental cone-beam CT unit.",
+  "equipment": [
+    "Calibrated multimeter (kVp, time, dose)",
+    "CBCT QA phantom",
+    "Dosimeter (pencil chamber or small chamber)",
+    "Tape measure"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Test each field of view the practice uses, or the largest and smallest at acceptance."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kvpAccuracy70",
+          "label": "Measured at 70 kVp set",
+          "nominal": 70,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy80",
+          "label": "Measured at 80 kVp set",
+          "nominal": 80,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy90",
+          "label": "Measured at 90 kVp set",
+          "nominal": 90,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy100",
+          "label": "Measured at 100 kVp set",
+          "nominal": 100,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (a fixed-kVp unit is checked at its one setting).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter"
+        ],
+        "steps": [
+          "Place the meter in the beam at the recommended distance and centre it.",
+          "Select a fixed mA and time so the exposure is long enough for the meter.",
+          "Expose once at each kVp station and record the measured kVp.",
+          "Olympus reports the worst percentage error."
+        ],
+        "notes": [
+          "On a fixed-kVp unit enter the one setting and leave the other readings empty."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "reproducibility",
+      "name": "Output reproducibility",
+      "section": "Generator",
+      "method": "cov",
+      "resultUnit": "COV",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "r1",
+          "label": "Exposure 1",
+          "nominal": 5,
+          "unit": "mGy"
+        },
+        {
+          "id": "r2",
+          "label": "Exposure 2",
+          "nominal": 5,
+          "unit": "mGy"
+        },
+        {
+          "id": "r3",
+          "label": "Exposure 3",
+          "nominal": 5,
+          "unit": "mGy"
+        },
+        {
+          "id": "r4",
+          "label": "Exposure 4",
+          "nominal": 5,
+          "unit": "mGy"
+        },
+        {
+          "id": "r5",
+          "label": "Exposure 5",
+          "nominal": 5,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.05
+      },
+      "criteria": "Coefficient of variation of five repeated exposures no greater than 0.05.",
+      "walkthrough": {
+        "purpose": "Confirms the same protocol gives the same output every time.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Fix the protocol and dosimeter position.",
+          "Make five exposures and record each reading."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.012
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 90 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 90 kVp",
+          "nominal": 3.8,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 2.5
+      },
+      "criteria": "HVL at 90 kVp at least 2.5 mm Al (21 CFR 1020.30(m)).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam.",
+        "equipment": [
+          "Calibrated multimeter with HVL function"
+        ],
+        "steps": [
+          "Set 90 kVp.",
+          "Read the HVL directly or step Al filters through the beam."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "dose",
+      "name": "Dose index, standard adult protocol",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "dose",
+          "label": "Measured dose index at the centre of the phantom",
+          "nominal": 4,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 8
+      },
+      "criteria": "Dose index not above the facility reference level (sample 8 mGy).",
+      "walkthrough": {
+        "purpose": "Compares clinical output with a reference level.",
+        "equipment": [
+          "Calibrated dosimeter",
+          "CBCT dose phantom"
+        ],
+        "steps": [
+          "Position the phantom at the isocentre.",
+          "Run the standard adult protocol and record the dose index."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "NCRP Report 172",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "hu",
+      "name": "Image noise",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "HU",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "hu",
+          "label": "Noise (SD of values in a uniform region)",
+          "nominal": 50,
+          "unit": "HU"
+        }
+      ],
+      "limits": {
+        "max": 100
+      },
+      "criteria": "Noise in the uniform region not above the baseline +25 % (sample absolute limit 100).",
+      "walkthrough": {
+        "purpose": "Tracks image noise over time.",
+        "equipment": [
+          "CBCT QA phantom"
+        ],
+        "steps": [
+          "Scan the uniform section of the phantom.",
+          "Place a central ROI and record the SD."
+        ],
+        "notes": [
+          "Grey values in CBCT are not calibrated Hounsfield units; compare with the baseline, not another unit."
+        ],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "geomAccuracy",
+      "name": "Geometric accuracy",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "geomAccuracy",
+          "label": "Measured distance between markers (nominal 50 mm)",
+          "nominal": 50,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": 49,
+        "max": 51
+      },
+      "criteria": "Measured distance within ±1 mm of nominal.",
+      "walkthrough": {
+        "purpose": "Confirms measurements taken on the image are right.",
+        "equipment": [
+          "CBCT QA phantom"
+        ],
+        "steps": [
+          "Scan the phantom's geometry section.",
+          "Measure the marker distance on the image."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "image",
+      "name": "Image quality checks",
+      "section": "Image quality",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "artifacts",
+          "label": "Phantom images free of ring and streak artifacts"
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution pattern resolves to the specification"
+        },
+        {
+          "id": "uniformity",
+          "label": "Uniform section free of cupping"
+        },
+        {
+          "id": "lasers",
+          "label": "Positioning lasers aligned with the isocentre"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms images are usable and the patient is positioned correctly.",
+        "equipment": [
+          "CBCT QA phantom"
+        ],
+        "steps": [
+          "Review the phantom images and mark each item Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "safety",
+      "name": "Safety checks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "interlock",
+          "label": "Exposure terminates when the switch is released"
+        },
+        {
+          "id": "indicators",
+          "label": "Exposure indicator and audible signal working"
+        },
+        {
+          "id": "emergency",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "headRest",
+          "label": "Head restraint stable"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the unit can be stopped and operated safely.",
+        "equipment": [],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31"
+    }
+  ]
+}

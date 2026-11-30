@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "unitType": "X-Ray (Cabinet)",
+  "name": "Cabinet x-ray system annual survey (sample)",
+  "description": "Annual performance evaluation of a cabinet x-ray system (for example a baggage or specimen scanner).",
+  "equipment": [
+    "Calibrated survey meter",
+    "Dosimeter or ion chamber",
+    "Interlock test tools",
+    "Test objects for image quality"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Leakage readings are taken with the system running at maximum technique and a test object in the tunnel."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kvpAccuracy60",
+          "label": "Measured at 60 kVp set",
+          "nominal": 60,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy80",
+          "label": "Measured at 80 kVp set",
+          "nominal": 80,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy100",
+          "label": "Measured at 100 kVp set",
+          "nominal": 100,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy120",
+          "label": "Measured at 120 kVp set",
+          "nominal": 120,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (a fixed-kVp unit is checked at its one setting).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter"
+        ],
+        "steps": [
+          "Place the meter in the beam at the recommended distance and centre it.",
+          "Select a fixed mA and time so the exposure is long enough for the meter.",
+          "Expose once at each kVp station and record the measured kVp.",
+          "Olympus reports the worst percentage error."
+        ],
+        "notes": [
+          "On a fixed-kVp unit enter the one setting and leave the other readings empty."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "leakage",
+      "name": "Radiation leakage at 5 cm",
+      "section": "Safety",
+      "method": "value",
+      "resultUnit": "mR/h",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "leakage",
+          "label": "Highest leakage reading at any accessible surface",
+          "nominal": 0.1,
+          "unit": "mR/h"
+        }
+      ],
+      "limits": {
+        "max": 0.5
+      },
+      "criteria": "Not more than 0.5 mR/h at 5 cm from any accessible surface (21 CFR 1020.40(c)(1)).",
+      "walkthrough": {
+        "purpose": "Confirms that the cabinet keeps radiation inside.",
+        "equipment": [
+          "Calibrated survey meter"
+        ],
+        "steps": [
+          "Run the system at maximum kVp and mA with a test object in the tunnel.",
+          "Survey all external surfaces, tunnel openings and door seams at 5 cm.",
+          "Enter the highest reading."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.40",
+      "sample": {
+        "spread": 0.1,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "interlocks",
+      "name": "Interlocks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "doorInterlock",
+          "label": "Door or access panel interlock stops the beam when opened"
+        },
+        {
+          "id": "keyControl",
+          "label": "Key control removable only with the beam off"
+        },
+        {
+          "id": "beamIndicator",
+          "label": "X-ray on indicators working"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms people cannot be exposed through an open access.",
+        "equipment": [
+          "Interlock test tools"
+        ],
+        "steps": [
+          "Test each interlock with the beam on and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.40"
+    },
+    {
+      "id": "conveyor",
+      "name": "Conveyor and curtains",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "curtains",
+          "label": "Shielding curtains intact and closing the tunnel openings"
+        },
+        {
+          "id": "conveyorStop",
+          "label": "Conveyor stops on emergency stop or interlock"
+        },
+        {
+          "id": "warningSigns",
+          "label": "Warning labels and signs present and legible"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A, for example a system without a conveyor).",
+      "walkthrough": {
+        "purpose": "Confirms the tunnel does not let radiation out and the system can be stopped.",
+        "equipment": [],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "imageQuality",
+      "name": "Wire resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "AWG",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "imageQuality",
+          "label": "Smallest wire gauge resolved (AWG, larger is finer)",
+          "nominal": 38,
+          "unit": "AWG"
+        }
+      ],
+      "limits": {
+        "min": 36
+      },
+      "criteria": "Resolves at least 36 AWG (sample value; use the manufacturer's specification).",
+      "walkthrough": {
+        "purpose": "Tracks image performance.",
+        "equipment": [
+          "Test object with a wire resolution target"
+        ],
+        "steps": [
+          "Place the test object on the conveyor or in the cabinet.",
+          "Image it and read the finest visible wire."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.0,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "penetration",
+      "name": "Steel penetration",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "penetration",
+          "label": "Thickness of steel penetrated",
+          "nominal": 20,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": 18
+      },
+      "criteria": "Penetrates at least the manufacturer's specified steel thickness (sample 18 mm).",
+      "walkthrough": {
+        "purpose": "Tracks beam penetration.",
+        "equipment": [
+          "Steel step wedge"
+        ],
+        "steps": [
+          "Image the step wedge and read the thickest visible step."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.0,
+        "bias": 0.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "unitType": "Dental (Intraoral)",
+  "name": "Intraoral dental x-ray annual survey (sample)",
+  "description": "Annual performance evaluation of an intraoral dental x-ray unit.",
+  "equipment": [
+    "Calibrated multimeter (kVp, time, dose)",
+    "Ruler or collimation test tool",
+    "Tape measure",
+    "Intraoral receptor or film"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Handheld units: confirm the operator-protection checks with the unit's backscatter shield fitted."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kvpAccuracy60",
+          "label": "Measured at 60 kVp set",
+          "nominal": 60,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy65",
+          "label": "Measured at 65 kVp set",
+          "nominal": 65,
+          "unit": "kVp"
+        },
+        {
+          "id": "kvpAccuracy70",
+          "label": "Measured at 70 kVp set",
+          "nominal": 70,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (a fixed-kVp unit is checked at its one setting).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter"
+        ],
+        "steps": [
+          "Place the meter in the beam at the recommended distance and centre it.",
+          "Select a fixed mA and time so the exposure is long enough for the meter.",
+          "Expose once at each kVp station and record the measured kVp.",
+          "Olympus reports the worst percentage error."
+        ],
+        "notes": [
+          "On a fixed-kVp unit enter the one setting and leave the other readings empty."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "timerAccuracy",
+      "name": "Exposure time accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "timerAccuracy100",
+          "label": "Measured at 100 ms set",
+          "nominal": 100,
+          "unit": "ms"
+        },
+        {
+          "id": "timerAccuracy200",
+          "label": "Measured at 200 ms set",
+          "nominal": 200,
+          "unit": "ms"
+        },
+        {
+          "id": "timerAccuracy400",
+          "label": "Measured at 400 ms set",
+          "nominal": 400,
+          "unit": "ms"
+        }
+      ],
+      "limits": {
+        "min": -10,
+        "max": 10
+      },
+      "criteria": "Measured exposure time within ±10 % of the set time.",
+      "walkthrough": {
+        "purpose": "Confirms the exposure timer terminates at the selected time.",
+        "equipment": [
+          "Calibrated multimeter with exposure time function"
+        ],
+        "steps": [
+          "Set a fixed kVp and mA.",
+          "Expose at each time setting and record the measured time."
+        ],
+        "notes": [
+          "Many dental units have a timer in tenths of a second; check at the settings the unit offers."
+        ],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.02,
+        "bias": 0.005
+      }
+    },
+    {
+      "id": "reproducibility",
+      "name": "Exposure reproducibility",
+      "section": "Generator",
+      "method": "cov",
+      "resultUnit": "COV",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "r1",
+          "label": "Exposure 1",
+          "nominal": 0.8,
+          "unit": "mGy"
+        },
+        {
+          "id": "r2",
+          "label": "Exposure 2",
+          "nominal": 0.8,
+          "unit": "mGy"
+        },
+        {
+          "id": "r3",
+          "label": "Exposure 3",
+          "nominal": 0.8,
+          "unit": "mGy"
+        },
+        {
+          "id": "r4",
+          "label": "Exposure 4",
+          "nominal": 0.8,
+          "unit": "mGy"
+        },
+        {
+          "id": "r5",
+          "label": "Exposure 5",
+          "nominal": 0.8,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.05
+      },
+      "criteria": "Coefficient of variation of five repeated exposures no greater than 0.05.",
+      "walkthrough": {
+        "purpose": "Confirms the same technique gives the same output every time.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Fix kVp, mA, time and the dosimeter position.",
+          "Make five exposures and record each reading.",
+          "Olympus works out the coefficient of variation."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.012
+      }
+    },
+    {
+      "id": "linearity",
+      "name": "Output linearity",
+      "section": "Generator",
+      "method": "linearity",
+      "resultUnit": "",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "linearity0p1",
+          "label": "Output at 0.1",
+          "nominal": 0.1,
+          "unit": "mGy"
+        },
+        {
+          "id": "linearity0p2",
+          "label": "Output at 0.2",
+          "nominal": 0.2,
+          "unit": "mGy"
+        },
+        {
+          "id": "linearity0p4",
+          "label": "Output at 0.4",
+          "nominal": 0.4,
+          "unit": "mGy"
+        },
+        {
+          "id": "linearity0p8",
+          "label": "Output at 0.8",
+          "nominal": 0.8,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.1
+      },
+      "criteria": "Linearity coefficient of output per unit time no greater than 0.10 (selectable-time or mA units).",
+      "walkthrough": {
+        "purpose": "Checks output per mAs stays constant across settings.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Fix kVp and geometry.",
+          "Expose at each time setting and enter the dose reading.",
+          "Olympus divides by the time and works out the coefficient."
+        ],
+        "notes": [
+          "Skip on units with one fixed technique."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.025,
+        "scale": 0.04
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 70 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 70 kVp",
+          "nominal": 2.2,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 1.5
+      },
+      "criteria": "HVL at 70 kVp at least 1.5 mm Al (21 CFR 1020.30(m)).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam.",
+        "equipment": [
+          "Calibrated multimeter with HVL function, or ion chamber and 99.9 % Al filters"
+        ],
+        "steps": [
+          "Set 70 kVp with a fixed time.",
+          "Measure with 0, 0.5, 1, 1.5, 2 and 2.5 mm Al and interpolate to half the open reading, or read the HVL directly from the meter."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "fieldSize",
+      "name": "Field size at the cone tip",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "cm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "fieldSize",
+          "label": "Beam diameter at the end of the cone",
+          "nominal": 6,
+          "unit": "cm"
+        }
+      ],
+      "limits": {
+        "max": 7
+      },
+      "criteria": "Beam no larger than 7 cm in diameter at the patient end of the cone (rectangular collimation: compare with the receptor size).",
+      "walkthrough": {
+        "purpose": "Limits dose to tissue outside the receptor.",
+        "equipment": [
+          "Collimation test tool or film"
+        ],
+        "steps": [
+          "Place film or the test tool at the end of the cone.",
+          "Expose and measure the field."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "ssd",
+      "name": "Source-to-skin distance",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "cm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "ssd",
+          "label": "Measured cone length",
+          "nominal": 20.3,
+          "unit": "cm"
+        }
+      ],
+      "limits": {
+        "min": 18
+      },
+      "criteria": "Source-to-skin distance at least 18 cm (10 cm below 50 kV).",
+      "walkthrough": {
+        "purpose": "Keeps the skin dose from the divergent beam in check.",
+        "equipment": [
+          "Tape measure"
+        ],
+        "steps": [
+          "Measure from the focal spot mark to the end of the cone."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "dose",
+      "name": "Entrance exposure at the cone tip, adult bitewing",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "dose",
+          "label": "Entrance air kerma at the cone tip",
+          "nominal": 1.2,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 2.5
+      },
+      "criteria": "Entrance air kerma for the adult bitewing technique not above the facility reference level (sample 2.5 mGy).",
+      "walkthrough": {
+        "purpose": "Compares clinical output with a reference level.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Set the adult bitewing technique.",
+          "Place the dosimeter at the end of the cone and expose."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "NCRP Report 172",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "safety",
+      "name": "Mechanical and safety checks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "armDrift",
+          "label": "Tube head arm holds position without drift"
+        },
+        {
+          "id": "timerDeadman",
+          "label": "Exposure stops when the switch is released"
+        },
+        {
+          "id": "switchDistance",
+          "label": "Exposure switch allows the operator to stand at least 2 m away or behind a barrier"
+        },
+        {
+          "id": "indicators",
+          "label": "Exposure indicator and audible signal working"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the unit is mechanically sound and operators can use it safely.",
+        "equipment": [
+          "Tape measure"
+        ],
+        "steps": [
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31"
+    }
+  ]
+}

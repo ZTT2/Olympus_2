@@ -1,5 +1,5 @@
 {
- "version": 7,
+ "version": 8,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -13656,6 +13656,182 @@
    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
    "source": "IM-00640",
    "since": 1
+  },
+  {
+   "modality": "X-Ray",
+   "unitType": "X-Ray (Cabinet)",
+   "make": "Faxitron",
+   "model": "MX-20",
+   "notes": "Cabinet x-ray (specimen). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-01",
+   "since": 8
+  },
+  {
+   "modality": "X-Ray",
+   "unitType": "X-Ray (Cabinet)",
+   "make": "Rapiscan",
+   "model": "620DV",
+   "notes": "Cabinet x-ray (baggage / parcel). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-02",
+   "since": 8
+  },
+  {
+   "modality": "X-Ray",
+   "unitType": "X-Ray (Cabinet)",
+   "make": "Smiths Detection",
+   "model": "HI-SCAN 6040i",
+   "notes": "Cabinet x-ray (baggage / parcel). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-03",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Intraoral)",
+   "make": "Dentsply Sirona",
+   "model": "Heliodent Plus",
+   "notes": "Dental intraoral x-ray. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-04",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Intraoral)",
+   "make": "Planmeca",
+   "model": "ProX",
+   "notes": "Dental intraoral x-ray. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-05",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Intraoral)",
+   "make": "Aribex",
+   "model": "NOMAD Pro 2",
+   "notes": "Dental intraoral x-ray (handheld). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-06",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Panoramic)",
+   "make": "Planmeca",
+   "model": "ProMax",
+   "notes": "Dental panoramic x-ray. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-07",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Panoramic)",
+   "make": "Carestream",
+   "model": "CS 8100",
+   "notes": "Dental panoramic x-ray. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-08",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (Panoramic)",
+   "make": "Dentsply Sirona",
+   "model": "Orthophos XG",
+   "notes": "Dental panoramic x-ray. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-09",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (CBCT)",
+   "make": "Planmeca",
+   "model": "ProMax 3D",
+   "notes": "Dental cone-beam CT. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-10",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (CBCT)",
+   "make": "Carestream",
+   "model": "CS 8100 3D",
+   "notes": "Dental cone-beam CT. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-11",
+   "since": 8
+  },
+  {
+   "modality": "Dental",
+   "unitType": "Dental (CBCT)",
+   "make": "Dentsply Sirona",
+   "model": "Orthophos SL 3D",
+   "notes": "Dental cone-beam CT. Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-12",
+   "since": 8
+  },
+  {
+   "modality": "Bone Densitometry",
+   "unitType": "Bone Densitometry (DEXA)",
+   "make": "Hologic",
+   "model": "Horizon W",
+   "notes": "Bone densitometer (DEXA). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-13",
+   "since": 8
+  },
+  {
+   "modality": "Bone Densitometry",
+   "unitType": "Bone Densitometry (DEXA)",
+   "make": "Hologic",
+   "model": "Discovery A",
+   "notes": "Bone densitometer (DEXA). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-14",
+   "since": 8
+  },
+  {
+   "modality": "Bone Densitometry",
+   "unitType": "Bone Densitometry (DEXA)",
+   "make": "GE Healthcare",
+   "model": "Lunar iDXA",
+   "notes": "Bone densitometer (DEXA). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-15",
+   "since": 8
+  },
+  {
+   "modality": "Bone Densitometry",
+   "unitType": "Bone Densitometry (DEXA)",
+   "make": "GE Healthcare",
+   "model": "Lunar Prodigy",
+   "notes": "Bone densitometer (DEXA). Name not yet confirmed on a real unit.",
+   "aliases": [],
+   "specSource": "Make and model name only; specification values not yet entered (to be filled from the manufacturer documentation).",
+   "source": "OLY-8-16",
+   "since": 8
   }
  ]
 }

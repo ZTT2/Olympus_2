@@ -235,7 +235,7 @@ public class LegacyProtocolMapperTests
     }
 
     [Fact]
-    public void Every_built_in_protocol_maps_to_87_tests_with_valid_ids()
+    public void Every_built_in_protocol_maps_to_126_tests_with_valid_ids()
     {
         var total = 0;
         foreach (var modality in Modalities.All)
@@ -249,7 +249,7 @@ public class LegacyProtocolMapperTests
         }
 
         Assert.Equal(Modalities.All.Sum(m => TestProtocolService.Default(m)!.Tests.Count), total);
-        Assert.Equal(87, total);
+        Assert.Equal(126, total);
     }
 
     [Fact]
