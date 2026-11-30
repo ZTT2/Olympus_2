@@ -3,11 +3,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.Models.SimMed"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMedView">
 
-    <!-- The Sim Med page: a header (title and lead) and an empty state until the page's content is designed. -->
+    <!-- The Sim Med page: the instructor console. Presets and the transition left, the vitals to apply right, the patient
+         monitor's state and its live numerics below. The view opens the patient monitor window when the page opens. -->
     <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="ScreenHeader Large">
             <StackPanel Classes="StackSm">
@@ -16,10 +18,201 @@
             </StackPanel>
         </Border>
 
-        <StackPanel Grid.Row="1" Classes="EmptyState">
-            <LucideIcon Kind="Stethoscope" />
-            <TextBlock Text="Sim Med is on its way." />
-            <TextBlock Text="Medical simulation scenarios for teaching will live here." />
-        </StackPanel>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
+                  RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+
+                <!-- Patient monitor: open state, Show Monitor, Cycle NIBP, and what the students see now -->
+                <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Classes="Panel" VerticalAlignment="Top">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Patient Monitor" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding MonitorStatus}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Outline" Command="{Binding CycleNibpCommand}"
+                                            ToolTip.Tip="Take a cuff reading now: the NIBP numbers change only when cycled">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="RefreshCw" />
+                                            <TextBlock Text="Cycle NIBP" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding ShowMonitorCommand}"
+                                            ToolTip.Tip="Open the patient monitor, or bring it to the front (F11 or Esc in the monitor toggles full screen)">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="MonitorUp" />
+                                            <TextBlock Text="Show Monitor" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="FieldLabel" Text="Showing:" />
+                                <TextBlock Classes="FieldValue" Text="{Binding ActivePresetText}" />
+                                <TextBlock Classes="Hint" Text="(moving to the new vitals…)" IsVisible="{Binding Monitor.IsInTransition}" />
+                            </StackPanel>
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="HR (bpm)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.HeartRate}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="RESP (/min)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.RespiratoryRate}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="SpO2 (%)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.SpO2}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="CO2 (mmHg)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.EtCo2}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="Temp (°C)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.TemperatureText}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="Art (mmHg)" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="StatValue" Text="{Binding Monitor.ArtText}" />
+                                        <TextBlock Classes="StatValue" Text="{Binding Monitor.ArtMeanText}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="CVP (mmHg)" />
+                                    <TextBlock Classes="StatValue" Text="{Binding Monitor.CvpText}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="NIBP (mmHg)" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="StatValue" Text="{Binding Monitor.NibpText}" />
+                                        <TextBlock Classes="StatValue" Text="{Binding Monitor.NibpMeanText}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" Text="{Binding Monitor.NibpCaption}" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Patient presets and the transition -->
+                <Border Grid.Row="1" Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Patient Presets" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                            <TextBlock Classes="PanelIntro" Text="Click a preset to send it to the monitor over the transition below." />
+                            <ItemsControl ItemsSource="{Binding Presets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
+                                                   LineSpacing="{DynamicResource SpaceSm}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:PatientPreset">
+                                        <Button Classes="Outline" Height="NaN" MinWidth="220" HorizontalContentAlignment="Left"
+                                                Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).ApplyPresetCommand}"
+                                                CommandParameter="{Binding}" ToolTip.Tip="{Binding Description}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Description}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="FieldLabel" Text="Transition" />
+                                <ComboBox ItemsSource="{Binding Transitions}" SelectedItem="{Binding SelectedTransition}" MinWidth="220"
+                                          ToolTip.Tip="How quickly the monitor moves to new vitals">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="simMed:VitalsTransition">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Vitals to apply -->
+                <Border Grid.Row="1" Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Vitals" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Not yet on the monitor" IsVisible="{Binding IsDirty}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Row="1" Margin="{DynamicResource PanelPadding}" ColumnDefinitions="*,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="Heart rate (bpm)" />
+                                <NumericUpDown Value="{Binding HeartRate}" Minimum="0" Maximum="300" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="Respiratory rate (/min)" />
+                                <NumericUpDown Value="{Binding RespiratoryRate}" Minimum="0" Maximum="60" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="SpO2 (%)" />
+                                <NumericUpDown Value="{Binding SpO2}" Minimum="0" Maximum="100" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="End-tidal CO2 (mmHg)" />
+                                <NumericUpDown Value="{Binding EtCo2}" Minimum="0" Maximum="100" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="0" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="Temperature (°C)" />
+                                <NumericUpDown Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="CVP (mmHg)" />
+                                <NumericUpDown Value="{Binding Cvp}" Minimum="0" Maximum="40" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="3" Grid.Column="0" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="Arterial systolic (mmHg)" />
+                                <NumericUpDown Value="{Binding ArtSystolic}" Minimum="0" Maximum="300" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="3" Grid.Column="1" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="Arterial diastolic (mmHg)" />
+                                <NumericUpDown Value="{Binding ArtDiastolic}" Minimum="0" Maximum="300" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="4" Grid.Column="0" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="NIBP systolic (mmHg)" />
+                                <NumericUpDown Value="{Binding NibpSystolic}" Minimum="0" Maximum="300" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="4" Grid.Column="1" Classes="StackSm">
+                                <TextBlock Classes="FieldLabel" Text="NIBP diastolic (mmHg)" />
+                                <NumericUpDown Value="{Binding NibpDiastolic}" Minimum="0" Maximum="300" Increment="1" FormatString="0" />
+                            </StackPanel>
+                        <Grid Grid.Row="5" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ValidationMessage}"
+                                       IsVisible="{Binding ValidationMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="NIBP values show on the monitor at the next Cycle NIBP."
+                                       IsVisible="{Binding ValidationMessage, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Content="Revert" Command="{Binding RevertCommand}" IsEnabled="{Binding IsDirty}"
+                                        ToolTip.Tip="Put the fields back to what the monitor is showing" />
+                                <Button Classes="Primary" Content="Apply" Command="{Binding ApplyCommand}" IsEnabled="{Binding IsDirty}"
+                                        ToolTip.Tip="Send these vitals to the monitor over the selected transition" />
+                            </StackPanel>
+                        </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </ScrollViewer>
     </Grid>
 </UserControl>
