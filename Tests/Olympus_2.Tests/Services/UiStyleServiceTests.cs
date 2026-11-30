@@ -294,6 +294,9 @@ public class UiStyleServiceTests
             foreach (var (name, page) in RedesignScreenshotTests.Pages())
             {
                 UiStyleService.Apply("Modern");
+                // Once to load the unit and site photos (decoded in the background): every style then shows the same, cached photos.
+                Layout(page());
+                for (var wait = 0; wait < 250 && PhotoLoader.InFlight > 0; wait++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(20); }
                 var modern = Layout(page());
                 foreach (var style in UiStyleService.Options.Skip(1))
                 {

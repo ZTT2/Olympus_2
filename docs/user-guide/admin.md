@@ -59,8 +59,9 @@ On the **Data** tab, click **Audit Trail** (tooltip "Who changed what and when")
 
 These buttons are on the **Data** tab, under **Folders and Demonstration Data**.
 
-- **Add Demonstration Data** adds made-up units (serial numbers starting DEMO-) at the Prov Test site and a few at Providence Imaging Center, with reference models, about 67 completed tests and synthetic image series.
-- **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests and the reference models added with them. Nothing else changes.
+- **Add Demonstration Data** adds five made-up facilities in five states — Cedar Ridge Regional Medical Center (Colorado), Lakeshore Community Hospital (Michigan), Summit Outpatient Imaging (Tennessee), Bellwether Women's Imaging Center (Georgia) and Pinecrest Multi-Specialty Clinic with its dental suite (New Mexico) — and about 200 made-up units of every modality (serial numbers starting DEMO-). Every facility and unit has a picture in the Equipment Manager (drawn illustrations, not photos of real places or equipment). Units are linked to reference models with their capability fields filled in, and each has one to three years of tests on the practice suites, made from the readings of real completed reports with small changes: most are signed, a few are still in progress, about one in twelve has a failing result with its follow-up. Their reports open from the unit's tests as usual. It also adds test equipment, QC, dosimetry reports, site contacts, calendar tasks, shielding designs and synthetic image series.
+- An existing reference model of the same make and model is used as it is; only its empty capability fields are filled in.
+- **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests, pictures and the reference models added with them, empties the capability fields it filled in, and removes the facilities once nothing else is at them. Nothing else changes.
 
 ## Open the data and log folders
 

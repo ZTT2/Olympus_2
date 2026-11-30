@@ -28,9 +28,13 @@ Dev database, no forced password change; the shared password is in the working n
 
 ## Demonstration data
 
-Admin › Demonstration Data adds 17 DEMO- units, 11 reference models and about 67 completed
-tests, plus test equipment, signatures, follow-ups, QC, dosimetry, contacts, calendar
-tasks, shielding designs and verifications. Remove deletes exactly those.
+Admin › Demonstration Data adds five made-up facilities (with photos) and about 206 DEMO-
+units of every modality (with photos), linked to reference models, with about 410 tests on
+the practice suites (about 8 % with a failing result, a few still in progress, most signed),
+plus test equipment, follow-ups, QC, dosimetry, contacts, calendar tasks, shielding designs
+and verifications. It takes about 10 s plus the image series. Remove deletes exactly those
+(and the facilities once they are empty). An installation that has the older demonstration
+data (units at Prov Test) should Remove it first, then Add again.
 
 ## Input pages
 

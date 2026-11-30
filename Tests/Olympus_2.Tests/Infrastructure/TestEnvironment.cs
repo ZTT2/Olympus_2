@@ -64,6 +64,10 @@ public static class TestEnvironment
         // No built-in practice defaults either: each seeded database would import about 20 MB of practice templates; PracticeDefaultsTests turn them on.
         Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;
 
+        // Demonstration Data adds only its original 17 units (what most tests check), not the whole fleet of 200 and more;
+        // DemoDataFleetTests turn the fleet on.
+        Olympus_2.Services.DemoDataService.FullFleet = false;
+
         // No background simulation work behind the study screens the tests open: no CPU benchmark (estimates use the fixed rate),
         // no CTDI table made, and no Preview Image when a Draft study opens (the Preview tests start their own, with a fake runner).
         Olympus_2.Services.Simulation.SimulationEstimates.RunBenchmark = false;

@@ -32,8 +32,10 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CrashHandler.cs](#crashhandlercs) | 256 |
 | [CsvWriter.cs](#csvwritercs) | 60 |
 | [CtShieldingCalculator.cs](#ctshieldingcalculatorcs) | 161 |
-| [DemoDataService.cs](#demodataservicecs) | 482 |
-| [DemoDataService.Records.cs](#demodataservicerecordscs) | 605 |
+| [DemoDataService.cs](#demodataservicecs) | 438 |
+| [DemoDataService.Fleet.cs](#demodataservicefleetcs) | 525 |
+| [DemoDataService.Practice.cs](#demodataservicepracticecs) | 324 |
+| [DemoDataService.Records.cs](#demodataservicerecordscs) | 621 |
 | [DemoDataService.Shielding.cs](#demodataserviceshieldingcs) | 280 |
 | [DesignEnergy.cs](#designenergycs) | 100 |
 | [DocumentReaders.cs](#documentreaderscs) | 635 |
@@ -330,27 +332,65 @@ NCRP 147 CT shielding by the DLP method for one barrier: computes weekly seconda
 
 ### DemoDataService.cs
 
-`Services/DemoDataService.cs` · 482 lines
+`Services/DemoDataService.cs` · 438 lines
 
-Main part of the partial static class that adds and removes made-up "demonstration data": reference models, 17 units at two sites ("Prov Test" must exist; "Providence Imaging Center" optional) each with years of completed, instrument-stamped tests generated from the suite sample settings, and synthetic CT/MR image series saved through the real `SeriesSaver`. Everything is marked (serial prefix `DEMO-`, `[Demonstration data]` note marker) so `Remove` can delete exactly what was created. Called by `AdminViewModel.DemoData` on a thread-pool thread; both entry points require `ClientAccess.EnsureCanEdit`. Randomness is seeded (default 20261106) so a run is reproducible; the newer-feature records use a separate stream (seed+1) so tests/images do not change. Tables touched include ReferenceModels, Units, TestSessions/results, TestIssues, image series tables, plus those of the Records and Shielding parts.
+Main part of the partial static class that adds and removes made-up "demonstration data": the fleet of `DemoDataService.Fleet.cs` (five facilities, about 206 units with photos and reference models), each unit with one to three years of instrument-stamped tests (on a practice suite from a demonstration reading case, `DemoDataService.Practice.cs`; otherwise from the suite sample settings), and synthetic CT/MR image series saved through the real `SeriesSaver`. Everything is marked (serial prefix `DEMO-`, `[Demonstration data]` note marker) so `Remove` can delete exactly what was created. Called by `AdminViewModel.DemoData` on a thread-pool thread; both entry points require `ClientAccess.EnsureCanEdit`. Randomness is seeded (default 20261106) so a run is reproducible; the newer-feature records use a separate stream (seed+1) so tests/images do not change. Tables touched include ReferenceModels, Units, TestSessions/results, TestIssues, image series tables, plus those of the Records and Shielding parts.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `DemoDataResult` (record) | Units, Sessions, ReferenceModels (int), Message (string), ImageSeries (int=0), Extras (DemoDataExtras?) | - | Counts and user message of an add/remove. |
-| `DemoModel`, `DemoUnit` (private records) | Group, UnitType, Make, Model, Values / Site, Serial, UnitType, Make, Model, Room, Department, LocalId, Quality, IntervalMonths | - | Static definitions: 11 reference models and 17 units (`Quality` biases a unit's readings; `IntervalMonths` overrides the interval). |
-| Constants and statics | - | - | `SerialPrefix`, `Marker`, `MainSite`, `SecondSite`, `DemoPhysicist`, scan-setting names, `ImageTempRoot` (temp folder under the OS temp path), `CtImageUnits`, `MrImageUnit`, `DriftUnit`, `ArtifactUnit`, `DemoModels`, `DemoUnits`. |
+| Constants and statics | - | - | `SerialPrefix`, `Marker`, `MainSite`, `SecondSite`, `DemoPhysicist`, scan-setting names, `ImageTempRoot` (temp folder under the OS temp path), `CtImageUnits`, `MrImageUnit`, `DriftUnit`, `ArtifactUnit`. `MainSite` is Cedar Ridge Regional Medical Center, `SecondSite` Summit Outpatient Imaging. |
 | `IsInstalled` | - | bool | True when any Units row has a SerialNumber starting `DEMO-`. |
-| `Add` | `today` (DateTime? default today), `seed` (int), `includeImages` (bool) | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; resolves sites by trimmed case-insensitive name (returns a message result if "Prov Test" is missing); reuses or creates marked reference models; `EnsureInstruments`; for each demo unit not already present adds it, generates history (`AddHistory`) and optionally images (`AddImages`); removes the empty temp folder; for newly added units adds signatures/follow-ups/retests, QC, shielding, dose reports; always adds contacts and calendar tasks; finally `DatabaseSchema.LinkUnitsToReferenceModels()`. Returns the counts and message ("already there" when no unit was added). |
-| `Remove` | - | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; finds units with the DEMO- serial prefix, un-signs the demo-signed records (`PrepareDemoRecordsForUnitRemoval`, throws InvalidOperationException if other signed records exist), deletes follow-ups/QC/dose reports/contacts/calendar tasks (`RemoveUnitRecords`), counts sessions and deletes each unit, unlinks and deletes marked reference models, then removes (or retires if still used) marked instruments. Not wrapped in one transaction. |
+| `Add` | `today` (DateTime? default today), `seed` (int), `includeImages` (bool) | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; resolves sites by trimmed case-insensitive name and adds the missing facilities the fleet uses (`EnsureFacilities`); `EnsureReferenceModels`; `EnsureInstruments`; for each fleet unit not already present adds it (manufacture date and photo from its serial), generates history (`AddHistory`, random stream seeded from the serial) and optionally images (`AddImages`); removes the empty temp folder; for newly added units adds signatures/follow-ups/retests, QC, shielding, dose reports; always adds contacts and calendar tasks; finally `DatabaseSchema.LinkUnitsToReferenceModels()`. Returns the counts and message ("already there" when no unit was added). |
+| `Remove` | - | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; finds units with the DEMO- serial prefix, un-signs the demo-signed records (`PrepareDemoRecordsForUnitRemoval`, throws InvalidOperationException if other signed records exist), deletes follow-ups/QC/dose reports/contacts/calendar tasks (`RemoveUnitRecords`), counts sessions and deletes each unit, unlinks and deletes marked reference models, then blanks the reference-model fields it filled (`ClearFilledFields`), removes (or retires if still used) marked instruments, deletes the empty demonstration facilities (`RemoveDemoSites`) and the unused photos (`RemoveDemoPhotos`). Not wrapped in one transaction. |
 | `AddImages` | `unit` (Units), `serial` (string) | int - series saved | Only for the CT and MR image units. Per session (oldest first) saves two series (CT: ACR abdomen and Daily water; MR: T1 and T2), the first session's as baselines; DEMO-CT-401's last series drifts +6 HU; DEMO-CT-402 additionally gets a ring-artifact series linked to its first follow-up. |
 | `SaveSeries` | `unitId`, `kind`, `scanSetting`, `baseline`, `sessionId`, `issueId`, `description`, `date`, `write` (Action<string> that writes DICOM into a folder) | int - 1 if saved else 0 | Writes the synthetic series to a unique temp folder, scans it with `DicomSeriesLoader`, saves it with `SeriesSaver.SaveAsync` (anonymised) on the thread pool and blocks for it; IO, argument, invalid-operation, DICOM, unauthorised and SQLite errors are logged and give 0; the temp folder is always deleted. |
 | `DeleteFolderIfEmpty` / `DeleteFolder` | `folder` (string) | void | Non-recursive / recursive delete swallowing IO and access errors. |
-| `AddHistory` | `unit` (Units), `quality` (double), `random` (Random), `today` (DateTime), `instruments` (name to TestInstrument) | int - sessions saved | Resolves the unit's suite via `ReleaseManager.ResolveFor`; from a random install year (2-5 years back) creates an acceptance test then annual surveys through this year, each filled by `MakeInputs` + `FillResults` with a per-test unit bias and an age drift, marked complete and stamped with `InstrumentsFor`; overdue/due-soon units skip or shift this year's test (the skip happens after the random draws so other units are unchanged). |
+| `AddHistory` | `d` (FleetUnit), `unit` (Units), `random` (Random), `today` (DateTime), `instruments` (name to TestInstrument) | int - sessions saved | Resolves the unit's suite via `ReleaseManager.ResolveFor`; picks the cleanest reading cases (`CasesFor`, `Baselines`); for 1-3 years (original units 3) creates an acceptance test (when fewer than 3) then annual surveys through this year, filled by `FillPractice` (a practice suite) or `MakeInputs` + `FillResults` with a per-test unit bias and an age drift, complete (about 6 % of the latest left as Draft) and stamped with `InstrumentsFor`; overdue/due-soon units skip or shift this year's test (the skip happens after the random draws so other units are unchanged). |
 | `FillResults` | `results` (IEnumerable<TestResult>), `resolved` (ResolvedSuite), `inputs` and `otherInputs` (test id to readings), `unitAttributes` (string?), `modality` (string?) | void | Adds demo page-table readings (`PageDemoData.Fill`) to the inputs of the tests that read each page, evaluates the whole suite through `SuiteTestEvaluator.EvaluateSuite` (dependency order, unit attributes, left-out tests, pages) and writes readings, stored value, status, limits and a failure note onto each matching result. Mutates the `inputs` dictionaries. |
 | `MakeInputs` | `test` (SuiteTest), `random` (Random), `offset` (double) | Dictionary<string,string?> | Checklist tests get pass/fail items (2.5 % fail); otherwise per input one reading (or fixed/open number of readings, `OpenReadingSamples` = 3) around the nominal using the test's `sample` style (linearity, repeat, absolute or relative bias/spread), rounded to four significant figures and formatted invariant. |
 | `Round` | `value` (double) | double | Rounds to four significant figures (clamped 0-6 decimals). |
 | `Gaussian` | `random` (Random) | double | Box-Muller normal variate clamped to +/-3. |
 | `Same` | `a`, `b` (string?) | bool | Trimmed, case-insensitive equality. |
+
+### DemoDataService.Fleet.cs
+
+`Services/DemoDataService.Fleet.cs` · 525 lines
+
+The demonstration fleet: five facilities, the makes and models (`DemoSpec`: unit type, catalogue make and model, photo set and variants, the reading cases its readings and capability fields come from, other reference values), the 17 original units and the per-facility lines that generate the rest (serials `DEMO-<facility>-<type><nn>`), the photos (embedded `DemoData/photos/*.jpg`, drawn by `DemoData/make-photos.py`), and the reference models.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FullFleet` (internal static bool) | - | - | True in the app; the test run sets it false so Add makes only the original 17 units. |
+| `Facilities`, `DemoFacility` | - | - | The five facilities: name, organisation, address, city, state, ZIP, shortcode, serial code, photo file. |
+| `Specs`, `DemoSpec`, `FleetUnit` | - | - | About 85 makes and models and one unit record (site, serial, spec, room, department, local id, quality, interval, original). |
+| `Fleet` | `full` (bool) | IReadOnlyList<FleetUnit> | The original units, then (full) every facility's lines numbered per facility and unit type. Deterministic. |
+| `EnsureFacilities` | `siteIds` (name to id, updated), `needed` (site names) | int | Adds the missing facilities the fleet uses, with their photo; an existing site of the same name is used as it is. |
+| `DemoSites`, `RemoveDemoSites` | - | list / int | Sites with a facility's name and demonstration address; deletes those with no units or dose reports. |
+| `PhotoFileFor` | `unit` (FleetUnit) | string | `unit-<photo>-<variant>.jpg`, the variant chosen by `StableHash` of the serial. |
+| `CopyPhoto` | `file`, `assetFolder` | string? (stored path) | Copies the embedded photo into `<assetFolder>/Demo` once (temp file then move); null and a warning when it can't be written. |
+| `RemoveDemoPhotos` | - | void | Deletes the Demo-folder photos no unit or site shows, then the empty folders. |
+| `EnsureReferenceModels` | `specs`, out `created` | spec key to model id | Reuses a model of the same group, make and model and fills only its blank `CapabilityValues` (recorded in AppSettings `DemoDataFilledReferenceFields`); creates the missing ones, marked. |
+| `CapabilityValues` | `spec` | list | The first reading case's unit fields (made-up ACR MRAP / USAP numbers and phantom serial) plus the spec's extra values. |
+| `ClearFilledFields` | - | void | Blanks each recorded field still holding the demonstration value, then removes the record. |
+| `StableHash` | `text` | uint | FNV-1a, the same in every run. |
+
+### DemoDataService.Practice.cs
+
+`Services/DemoDataService.Practice.cs` · 324 lines
+
+Readings for the practice suites: each demonstration test starts from a demonstration reading case (embedded `DemoData/demo-readings.json`, built by `DemoData/build-readings.py` from the practice golden fixtures).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FailShare` | - | - | 0.1: the share of practice-suite tests made to fail. |
+| `ReadingCase`, `DemoReadings` | - | - | One case (suite, modality, make, model, unit fields, page cells and table columns, Not performed ids) and the lazily loaded set. |
+| `CasesFor` | `spec`, `resolved`, `snapshot`, `unitType` | list | The spec's cases whose pages the resolved suite has, those agreeing with the unit attribute snapshot first; empty when the suite is not a practice suite. |
+| `Baselines`, `CaseBaseline` | cases, `resolved`, `snapshot`, `unitType` | list | Each case evaluated unchanged: its Incomplete and failing test ids, fewest problems first. |
+| `FillPractice` | `session`, `resolved`, `baseline`, `unitType`, `random`, `fail` | void | Up to 12 attempts: readings moved (`Vary`, 0.6 % then 0.2 %), `Spike` (one reading 30-45 % off) when it should fail and the case has no failure of its own, `AnswerChoices`, `Evaluate`; accepts a clean result with the wanted pass/fail, else falls back to the case's own readings. Tests the case lacks (and, for a passing test, fails) are marked Not performed. Writes page keys, checklist answers, `:markedNotPerformed`, value, status, limits and a session comment. |
+| `Evaluate` | `resolved`, page entries, answers, marked, unit attributes | test id to SuiteTestResult | `SuiteTestEvaluator.EvaluateSuite` with page slots, as the testing dialog does (also used by the fleet tests). |
+| `Measurements`, `IsMeasurement`, `Vary`, `Spike`, `Scaled` | - | - | A measurement is a reading-column or reading-cell number with decimals or of 1000 and more (settings and phantom scores stay); scaled values keep their decimals. |
+| `AnswerChoices` | `suite`, entries | void | Answers empty Pass/Fail-style choice cells with Pass / Yes / OK (as the practice harness's sample answers). |
 
 ### DemoDataService.Records.cs
 

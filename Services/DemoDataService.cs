@@ -23,20 +23,21 @@ public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels
     DemoDataExtras? Extras = null);
 
 /// <summary>
-/// Adds (and removes) made-up equipment and test history for demonstrations: reference models across
-/// the modalities, units at the "Prov Test" site (plus a few at "Providence Imaging Center" so models
-/// have a fleet to compare with), and several years of completed tests generated from each test suite's
-/// sample settings (resolved through the practice default release). Everything it creates is marked so it can be removed again: units have serial
-/// numbers starting "DEMO-", and reference models it created carry a note. The records of the newer features
-/// (test equipment, signatures, follow-ups, QC, dosimetry, contacts, calendar tasks and shielding) are added by the
-/// other parts of this class (DemoDataService.Records.cs, DemoDataService.Shielding.cs).
+/// Adds (and removes) made-up equipment and test history for demonstrations: five facilities with their photos and more than
+/// 200 units of every modality (DemoDataService.Fleet.cs), linked to reference models whose capability fields the practice
+/// suites read, and one to three years of annual tests per unit on the suites of the practice default release. On the practice
+/// suites the readings come from completed practice reports, moved a little (DemoDataService.Practice.cs); on other suites
+/// from each test's sample settings. Everything it creates is marked so it can be removed again: units have serial numbers
+/// starting "DEMO-", reference models it created carry a note, its sites keep their demonstration address. The records of the
+/// newer features (test equipment, signatures, follow-ups, QC, dosimetry, contacts, calendar tasks and shielding) are added by
+/// the other parts of this class (DemoDataService.Records.cs, DemoDataService.Shielding.cs).
 /// </summary>
 public static partial class DemoDataService
 {
     public const string SerialPrefix = "DEMO-";
     public const string Marker = "[Demonstration data]";
-    public const string MainSite = "Prov Test";
-    public const string SecondSite = "Providence Imaging Center";
+    public const string MainSite = "Cedar Ridge Regional Medical Center";
+    public const string SecondSite = "Summit Outpatient Imaging";
     public const string DemoPhysicist = "Demo Physicist";
 
     // Scan settings of the synthetic image series (ruling R2: the existing disc phantom with ACR labels).
@@ -58,55 +59,13 @@ public static partial class DemoDataService
     private const string DriftUnit = "DEMO-CT-401";
     private const string ArtifactUnit = "DEMO-CT-402";
 
-    private sealed record DemoModel(string Group, string UnitType, string Make, string Model, (string Key, string Value)[] Values);
-
-    private sealed record DemoUnit(string Site, string Serial, string UnitType, string Make, string Model, string Room,
-        string Department, string LocalId, double Quality = 0, int? IntervalMonths = null);
-
-    private static readonly DemoModel[] DemoModels =
-    {
-        new(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio Max", new[] { ("maxKvp", "150"), ("detectorType", "DR flat panel") }),
-        new(ModalityGroup.XRay, Modalities.XRayRoom, "Carestream", "DRX-Evolution Plus", new[] { ("maxKvp", "150"), ("detectorType", "DR flat panel") }),
-        new(ModalityGroup.XRay, Modalities.XRayPortable, "GE", "AMX Navigate", new[] { ("maxKvp", "125"), ("generatorType", "High frequency"), ("powerSource", "Battery") }),
-        new(ModalityGroup.Fluoroscopy, Modalities.FluoroRoom, "Siemens", "Luminos dRF Max", new[] { ("detectorType", "Flat panel") }),
-        new(ModalityGroup.Fluoroscopy, Modalities.FluoroCArm, "GE", "OEC Elite CFD", new[] { ("detectorType", "Flat panel"), ("kapMeter", "Built-in chamber") }),
-        new(ModalityGroup.CT, Modalities.CT, "GE", "Revolution EVO", new[] { ("detectorRows", "64"), ("bore", "70") }),
-        new(ModalityGroup.CT, Modalities.CT, "Siemens", "SOMATOM go.Up", new[] { ("detectorRows", "32"), ("bore", "70") }),
-        new(ModalityGroup.MRI, Modalities.MRI, "Siemens", "MAGNETOM Altea", new[] { ("fieldStrength", "1.5"), ("bore", "70") }),
-        new(ModalityGroup.Ultrasound, Modalities.Ultrasound, "GE", "LOGIQ E10", new[] { ("formFactor", "Cart") }),
-        new(ModalityGroup.Mammography, Modalities.MammoRoom, "Hologic", "Selenia Dimensions", new[] { ("fdaModes", "2D; DBT; Synthesized 2D"), ("targetFilter", "W/Rh; W/Ag") }),
-        new(ModalityGroup.NuclearMedicine, Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", new[] { ("heads", "2"), ("ctOption", "Diagnostic CT") })
-    };
-
-    private static readonly DemoUnit[] DemoUnits =
-    {
-        new(MainSite, "DEMO-XR-101", Modalities.XRayRoom, "Siemens", "Ysio Max", "101", "Radiology", "XR 1"),
-        new(MainSite, "DEMO-XR-102", Modalities.XRayRoom, "Carestream", "DRX-Evolution Plus", "102", "Radiology", "XR 2"),
-        new(MainSite, "DEMO-XR-103", Modalities.XRayRoom, "Siemens", "Ysio Max", "103", "Emergency", "XR ED", Quality: -1.2),
-        new(MainSite, "DEMO-PX-201", Modalities.XRayPortable, "GE", "AMX Navigate", "—", "Radiology", "Portable 1"),
-        new(MainSite, "DEMO-RF-110", Modalities.FluoroRoom, "Siemens", "Luminos dRF Max", "110", "Radiology", "R/F 1"),
-        new(MainSite, "DEMO-CA-301", Modalities.FluoroCArm, "GE", "OEC Elite CFD", "OR 3", "Surgery", "C-arm 1"),
-        new(MainSite, "DEMO-CT-401", Modalities.CT, "GE", "Revolution EVO", "120", "Radiology", "CT 1"),
-        new(MainSite, "DEMO-CT-402", Modalities.CT, "Siemens", "SOMATOM go.Up", "121", "Emergency", "CT 2"),
-        new(MainSite, "DEMO-MR-501", Modalities.MRI, "Siemens", "MAGNETOM Altea", "130", "Radiology", "MR 1"),
-        new(MainSite, "DEMO-US-601", Modalities.Ultrasound, "GE", "LOGIQ E10", "140", "Radiology", "US 1"),
-        new(MainSite, "DEMO-MG-701", Modalities.MammoRoom, "Hologic", "Selenia Dimensions", "150", "Breast Imaging", "Mammo 1"),
-        new(MainSite, "DEMO-NM-801", Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", "160", "Nuclear Medicine", "NM 1", IntervalMonths: 6),
-        // A second site, so each model has other units to be compared with.
-        new(SecondSite, "DEMO-XR-901", Modalities.XRayRoom, "Siemens", "Ysio Max", "1", "Imaging", "PIC XR 1"),
-        new(SecondSite, "DEMO-XR-902", Modalities.XRayRoom, "Siemens", "Ysio Max", "2", "Imaging", "PIC XR 2", Quality: 0.6),
-        new(SecondSite, "DEMO-PX-903", Modalities.XRayPortable, "GE", "AMX Navigate", "—", "Imaging", "PIC Portable"),
-        new(SecondSite, "DEMO-CT-904", Modalities.CT, "GE", "Revolution EVO", "5", "Imaging", "PIC CT"),
-        new(SecondSite, "DEMO-MG-905", Modalities.MammoRoom, "Hologic", "Selenia Dimensions", "7", "Imaging", "PIC Mammo")
-    };
-
     /// <summary>True when demonstration units exist.</summary>
     public static bool IsInstalled() =>
         Db.Query("SELECT COUNT(*) FROM Units WHERE SerialNumber LIKE $p", r => r.Int(0) ?? 0, ("$p", SerialPrefix + "%"))
             .FirstOrDefault() > 0;
 
     /// <summary>
-    /// Adds the demonstration data (units already present are left as they are). With <paramref name="includeImages"/>
+    /// Adds the demonstration data (facilities and units already present are left as they are). With <paramref name="includeImages"/>
     /// false the synthetic image series, the slowest part, are not written.
     /// </summary>
     public static DemoDataResult Add(DateTime? today = null, int seed = 20261106, bool includeImages = true)
@@ -116,61 +75,43 @@ public static partial class DemoDataService
         using var builtInTable = RadionuclideDataService.UseBuiltInTable();
         ClientAccess.EnsureAdministrator(AdministratorRefusal);
         var now = (today ?? DateTime.Today).Date;
-        var sites = EquipmentManager.GetSites();
-        var siteIds = sites.Where(s => !string.IsNullOrWhiteSpace(s.Name) && s.SiteID is not null)
+        var siteIds = EquipmentManager.GetSites().Where(s => !string.IsNullOrWhiteSpace(s.Name) && s.SiteID is not null)
             .GroupBy(s => s.Name!.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().SiteID!.Value, StringComparer.OrdinalIgnoreCase);
-        if (!siteIds.ContainsKey(MainSite))
-            return new DemoDataResult(0, 0, 0, $"There is no site called \"{MainSite}\". Add it in the Equipment Manager first.");
+        var fleet = Fleet(FullFleet);
+        var sitesAdded = EnsureFacilities(siteIds, fleet.Select(u => u.Site).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
-        // Reference models: reuse one with the same make and model, otherwise create it (marked).
-        var existing = ReferenceDataManager.GetReferenceModels();
-        var modelIds = new Dictionary<(string, string), int>();
-        var modelsAdded = 0;
-        foreach (var m in DemoModels)
-        {
-            var match = existing.FirstOrDefault(r => string.Equals(r.Modality, m.Group, StringComparison.OrdinalIgnoreCase) &&
-                                                     Same(r.Make, m.Make) && Same(r.Model, m.Model));
-            if (match?.Id is { } id)
-            {
-                modelIds[(m.Make, m.Model)] = id;
-                continue;
-            }
+        var existingSerials = EquipmentManager.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var toAdd = fleet.Where(u => siteIds.ContainsKey(u.Site) && !existingSerials.Contains(u.Serial)).ToList();
 
-            var model = new ReferenceModel
-            {
-                Modality = m.Group, Make = m.Make, Model = m.Model, UnitType = m.UnitType,
-                Notes = $"{Marker} Sample reference model for demonstrating testing and comparisons."
-            };
-            foreach (var (key, value) in m.Values) model[key] = value;
-            modelIds[(m.Make, m.Model)] = ReferenceDataManager.AddReferenceModel(model);
-            modelsAdded++;
-        }
+        // Reference models: an existing one of the same make and model (its blank capability fields filled in), else a new one (marked).
+        var modelIds = EnsureReferenceModels(toAdd.Select(u => u.Spec), out var modelsAdded);
 
         // Test equipment first, so each test can record what it used.
         var instrumentsAdded = EnsureInstruments(now, out var instruments);
 
-        // Units, each with a few years of tests.
-        var random = new Random(seed);
+        // Units, each with one to three years of tests. Each unit has a random stream of its own (from its serial number),
+        // so adding units to the fleet never changes another unit's history.
         var addedUnits = new List<Units>();
-        var existingSerials = EquipmentManager.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unitsAdded = 0;
         var sessionsAdded = 0;
         var imagesAdded = 0;
-        foreach (var d in DemoUnits)
+        foreach (var d in toAdd)
         {
-            if (!siteIds.TryGetValue(d.Site, out var siteId) || existingSerials.Contains(d.Serial)) continue;
+            var hash = StableHash(d.Serial);
             var unit = new Units
             {
-                SiteID = siteId, Modality = d.UnitType, Make = d.Make, Model = d.Model, SerialNumber = d.Serial,
+                SiteID = siteIds[d.Site], Modality = d.Spec.UnitType, Make = d.Spec.Make, Model = d.Spec.Model, SerialNumber = d.Serial,
                 Room = d.Room, Department = d.Department, LocalID = d.LocalId, Owner = DemoPhysicist,
-                ReferenceModelID = modelIds[(d.Make, d.Model)], TestIntervalMonths = d.IntervalMonths,
+                ReferenceModelID = modelIds[d.SpecKey], TestIntervalMonths = d.IntervalMonths,
+                ManufactureDate = new DateTime(now.Year - 3 - (int)(hash % 8), 1 + (int)(hash / 8 % 12), 1 + (int)(hash / 96 % 28)),
+                PhotoPath = CopyPhoto(PhotoFileFor(d), GlobalConfig.assetPath_Units),
                 Notes = $"{Marker} Made-up unit with generated test history, for demonstrations."
             };
             if (!EquipmentManager.AddUnit(unit)) continue;
             unitsAdded++;
             addedUnits.Add(unit);
-            sessionsAdded += AddHistory(unit, d.Quality, random, now, instruments);
+            sessionsAdded += AddHistory(d, unit, new Random(seed ^ (int)hash), now, instruments);
             if (includeImages) imagesAdded += AddImages(unit, d.Serial);
         }
         // Each series removed its own temporary folder. The folder above them is shared by every Olympus on this
@@ -178,7 +119,7 @@ public static partial class DemoDataService
         Cleanup.TryDeleteFolder(ImageTempRoot, recursive: false, log: false);   // not empty, or in use: leave it
 
         // The newer features, from a random stream of their own so the tests and image series above don't change.
-        var extras = DemoDataExtras.None with { Instruments = instrumentsAdded };
+        var extras = DemoDataExtras.None with { Instruments = instrumentsAdded, Facilities = sitesAdded };
         if (addedUnits.Count > 0)
         {
             var more = new Random(seed + 1);
@@ -200,16 +141,22 @@ public static partial class DemoDataService
         // Existing units of the same makes and models are linked too, so they join the comparisons.
         DatabaseSchema.LinkUnitsToReferenceModels();
 
-        var second = siteIds.ContainsKey(SecondSite) ? "" : $" (no \"{SecondSite}\" site, so its units were skipped)";
+        var failing = addedUnits.Where(u => u.id is not null).SelectMany(u => TestManager.GetSessions(u.id!.Value))
+            .Count(s => s.OverallResult == TestStatus.Fail);
+        var facilities = addedUnits.Select(u => u.SiteID).Distinct().Count();
         var also = extras.Summary.Length == 0 ? "" : $" Also added {extras.Summary}.";
         return new DemoDataResult(unitsAdded, sessionsAdded, modelsAdded,
             unitsAdded == 0
                 ? "The demonstration data is already there." + also
-                : $"Added {unitsAdded} units with {sessionsAdded} tests, {imagesAdded} image series and {modelsAdded} reference models{second}.{also}",
+                : $"Added {unitsAdded} units at {facilities.Plural("facility", "facilities")} with {sessionsAdded} tests " +
+                  $"({failing} with a failing result), {imagesAdded} image series and {modelsAdded} reference models.{also}",
             imagesAdded, extras);
     }
 
-    /// <summary>Removes the demonstration units (with their tests) and the reference models it created.</summary>
+    /// <summary>
+    /// Removes the demonstration units (with their tests), the reference models it created (and the fields it filled in on
+    /// others), its facilities once they are empty, and its photos.
+    /// </summary>
     public static DemoDataResult Remove()
     {
         ClientAccess.EnsureAdministrator(AdministratorRefusal);
@@ -231,14 +178,18 @@ public static partial class DemoDataService
             Db.Execute("UPDATE Units SET ReferenceModelID = NULL WHERE ReferenceModelID = $id", ("$id", model.Id));
             ReferenceDataManager.DeleteReferenceModel(model.Id);
         }
+        ClearFilledFields();
 
         var instruments = RemoveDemoInstruments();
+        var sites = RemoveDemoSites();
+        RemoveDemoPhotos();
 
         return new DemoDataResult(units.Count, sessions, models.Count,
-            units.Count == 0 && models.Count == 0 && instruments == 0
+            units.Count == 0 && models.Count == 0 && instruments == 0 && sites == 0
                 ? "There is no demonstration data to remove."
-                : $"Removed {units.Count} units, {sessions} tests, {models.Count} reference models and {instruments} test instruments, " +
-                  "with their image series, QC, follow-ups, shielding designs, dosimetry reports, site contacts and calendar tasks.");
+                : $"Removed {units.Count} units, {sessions} tests, {models.Count} reference models, {instruments} test instruments and " +
+                  $"{sites.Plural("facility", "facilities")}, with their photos, image series, QC, follow-ups, shielding designs, " +
+                  "dosimetry reports, site contacts and calendar tasks.");
     }
 
     // ------------------------------------------------------------------ image series
@@ -322,39 +273,54 @@ public static partial class DemoDataService
     // ------------------------------------------------------------------ test history
 
     /// <summary>
-    /// An acceptance test at installation, then annual surveys up to this year, each recording the instruments it used.
-    /// The overdue units leave out this year's survey, and the due-soon unit's last survey was a little under a year ago.
+    /// One to three years of tests (the original units: three), each recording the instruments it used: an acceptance test
+    /// first for a unit with fewer than three, then annual surveys up to this year. On a practice suite the readings come from
+    /// one of the model's reading cases (<see cref="FillPractice"/>); otherwise from each test's sample settings. Some units'
+    /// latest test is still in progress. The overdue units leave out this year's survey, and the due-soon unit's last survey was
+    /// a little under a year ago.
     /// </summary>
-    private static int AddHistory(Units unit, double quality, Random random, DateTime today,
-        IReadOnlyDictionary<string, TestInstrument> instruments)
+    private static int AddHistory(FleetUnit d, Units unit, Random random, DateTime today, IReadOnlyDictionary<string, TestInstrument> instruments)
     {
         var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment;
         if (assignment?.Resolved is not { } resolved || unit.id is not { } unitId) return 0;
         var unitType = Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "";
+        var cases = CasesFor(d.Spec, resolved, assignment.UnitAttributes, unitType);
+        var baselines = Baselines(cases, resolved, assignment.UnitAttributes, unitType);
+        var cleanest = baselines.Where(b => b.Problems == baselines[0].Problems).ToList();
 
-        var installYear = today.Year - random.Next(2, 6);
-        // Each unit sits a little off the model's typical values, so units differ from one another.
-        var unitBias = resolved.TestList.ToDictionary(t => t.Id, _ => Gaussian(random) * 0.5 + quality * 0.9);
+        var years = d.Original ? 3 : random.Next(1, 4);
+        var firstYear = today.Year - years + 1;
+        var inProgress = !d.Original && random.NextDouble() < 0.06;
+        // Each unit sits a little off the model's typical values, so units differ from one another (sample settings only).
+        var unitBias = resolved.TestList.ToDictionary(t => t.Id, _ => Gaussian(random) * 0.5 + d.Quality * 0.9);
+        var serial = unit.SerialNumber ?? "";
         var count = 0;
-        for (var year = installYear; year <= today.Year; year++)
+        for (var year = firstYear; year <= today.Year; year++)
         {
-            var date = new DateTime(year, random.Next(2, 11), random.Next(1, 28));
+            var date = new DateTime(year, random.Next(1, 12), random.Next(1, 28));
             if (date > today) date = today.AddDays(-random.Next(3, 40));
-            if (year == installYear) date = new DateTime(year, random.Next(1, 4), random.Next(1, 28));
-            var serial = unit.SerialNumber ?? "";
             var skip = year == today.Year && (OverdueUnits.Contains(serial) || string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase));
             if (year == today.Year - 1 && string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase))
                 date = today.AddYears(-1).AddDays(18);
-            var session = TestSessionFactory.NewFromSuite(unitId, unitType, year == installYear ? "Acceptance test" : "Annual survey",
+            var acceptance = year == firstYear && years < 3;
+            var session = TestSessionFactory.NewFromSuite(unitId, unitType, acceptance ? "Acceptance test" : "Annual survey",
                 date, DemoPhysicist, assignment);
-            session.Status = TestSession.Complete;
-            session.Notes = year == installYear ? "Acceptance testing at installation (demonstration data)." : null;
-            var age = year - installYear;
-            var inputs = resolved.TestList.ToDictionary(
-                t => t.Id, t => MakeInputs(t, random, unitBias[t.Id] + age * 0.08 * Math.Sign(quality == 0 ? 1 : quality)),
-                StringComparer.Ordinal);
-            FillResults(session.Results, resolved, inputs, null, assignment.UnitAttributes, unitType);
-            if (skip) continue;   // after the readings, so the random sequence (and every other unit's history) is unchanged
+            session.Status = year == today.Year && inProgress ? TestSession.Draft : TestSession.Complete;
+            if (cleanest.Count > 0)
+            {
+                FillPractice(session, resolved, cleanest[random.Next(cleanest.Count)], unitType, random, random.NextDouble() < FailShare);
+                if (acceptance) session.Notes = "Acceptance testing at installation. " + session.Notes;
+            }
+            else
+            {
+                session.Notes = acceptance ? "Acceptance testing at installation (demonstration data)." : null;
+                var age = year - firstYear;
+                var inputs = resolved.TestList.ToDictionary(
+                    t => t.Id, t => MakeInputs(t, random, unitBias[t.Id] + age * 0.08 * Math.Sign(d.Quality == 0 ? 1 : d.Quality)),
+                    StringComparer.Ordinal);
+                FillResults(session.Results, resolved, inputs, null, assignment.UnitAttributes, unitType);
+            }
+            if (skip) continue;   // after the readings, so the random sequence is unchanged
             session.Instruments = InstrumentsFor(unit.Modality ?? "", date, today, instruments);
             TestManager.SaveSession(session);
             count++;

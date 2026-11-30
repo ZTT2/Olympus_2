@@ -16,7 +16,7 @@ namespace Olympus_2.Services;
 /// <summary>What Demonstration Data added beyond units, tests and image series (see <see cref="DemoDataService"/>).</summary>
 public sealed record DemoDataExtras(
     int Instruments, int SignedTests, int ResolvedFollowUps, int Retests, int QcChecks, int QcRecords,
-    int DoseReports, int ShieldingDesigns, int Verifications, int Contacts, int CalendarTasks)
+    int DoseReports, int ShieldingDesigns, int Verifications, int Contacts, int CalendarTasks, int Facilities = 0)
 {
     public static readonly DemoDataExtras None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -27,6 +27,7 @@ public sealed record DemoDataExtras(
         {
             var parts = new List<string>();
             void Add(int n, string one, string many) { if (n > 0) parts.Add(n.Plural(one, many)); }
+            Add(Facilities, "facility", "facilities");
             Add(Instruments, "test instrument", "test instruments");
             Add(SignedTests, "signed test", "signed tests");
             Add(ResolvedFollowUps, "resolved follow-up", "resolved follow-ups");
@@ -84,6 +85,7 @@ public static partial class DemoDataService
     private const string MriPhantom = "ACR large MRI phantom";
     private const string UsPhantom = "Ultrasound QA phantom";
     private const string Thermometer = "Thermometer / barometer";
+    private const string LuminanceMeter = "Luminance meter";
 
     private static readonly DemoInstrument[] DemoInstruments =
     {
@@ -102,7 +104,8 @@ public static partial class DemoDataService
         new(MammoPhantom, "Phantom", "Sun Nuclear", "Gammex 156", "DEMO-156-090", null),
         new(MriPhantom, "Phantom", "JM Specialty Parts", "ACR large", "DEMO-MRL-204", null),
         new(UsPhantom, "Phantom", "CIRS", "040GSE", "DEMO-040-776", null),
-        new(Thermometer, "Thermometer / barometer", "Fluke", "1620A", "DEMO-1620-45", 2)
+        new(Thermometer, "Thermometer / barometer", "Fluke", "1620A", "DEMO-1620-45", 2),
+        new(LuminanceMeter, "Photometer", "RaySafe", "Solo Light", "DEMO-LUX-3302", 5)
     };
 
     /// <summary>The demonstration instruments, added once (found again by their note on later runs). Returns how many were added.</summary>
@@ -150,6 +153,8 @@ public static partial class DemoDataService
             Modalities.Is(modality, Modalities.Ultrasound) ? new[] { UsPhantom } :
             Modalities.Is(modality, Modalities.NMGammaCamera) || Modalities.Is(modality, Modalities.NMPET) ? new[] { SurveyMeter, CheckSource } :
             Modalities.Is(modality, Modalities.MammoRoom) || Modalities.Is(modality, Modalities.MammoStereotactic) ? new[] { meter, MammoPhantom } :
+            Modalities.Is(modality, Modalities.MammoMonitor) ? new[] { LuminanceMeter } :
+            Modalities.Is(modality, Modalities.XRayCabinet) ? new[] { meter, SurveyMeter } :
             new[] { meter };
 
         var used = new List<SessionInstrument>();
@@ -415,8 +420,14 @@ public static partial class DemoDataService
     {
         (MainSite, "Jordan Demo", "Radiology Manager", "(555) 010-2001", "jordan.demo@example.com"),
         (MainSite, "Riley Demo", "Lead CT Technologist", "(555) 010-2002", "riley.demo@example.com"),
+        ("Lakeshore Community Hospital", "Casey Demo", "Director of Imaging", "(555) 010-2501", "casey.demo@example.com"),
+        ("Lakeshore Community Hospital", "Avery Demo", "Radiation Safety Officer", "(555) 010-2502", "avery.demo@example.com"),
         (SecondSite, "Morgan Demo", "Imaging Director", "(555) 010-3001", "morgan.demo@example.com"),
-        (SecondSite, "Taylor Demo", "Radiation Safety Officer", "(555) 010-3002", "taylor.demo@example.com")
+        (SecondSite, "Taylor Demo", "Radiation Safety Officer", "(555) 010-3002", "taylor.demo@example.com"),
+        ("Bellwether Women's Imaging Center", "Quinn Demo", "Lead Mammographer", "(555) 010-3501", "quinn.demo@example.com"),
+        ("Bellwether Women's Imaging Center", "Harper Demo", "Center Manager", "(555) 010-3502", "harper.demo@example.com"),
+        ("Pinecrest Multi-Specialty Clinic", "Rowan Demo", "Practice Administrator", "(555) 010-4001", "rowan.demo@example.com"),
+        ("Pinecrest Multi-Specialty Clinic", "Sage Demo", "Dental Office Manager", "(555) 010-4002", "sage.demo@example.com")
     };
 
     /// <summary>Two contacts per site (once). The first is primary only when the site has no contacts of its own.</summary>
@@ -463,7 +474,7 @@ public static partial class DemoDataService
         var tasks = new (string Name, DateTime Start, DateTime End, string Description, Models.Boards.BoardColumnType Column, bool Dated, string? UnitSerial)[]
         {
             ("Annual survey: CT 2 (DEMO-CT-402)", NextWeekday(today.AddDays(7)).AddHours(8), NextWeekday(today.AddDays(7)).AddHours(12),
-                "Annual physics survey at Prov Test, room 121. Bring the electrometer, pencil chamber and ACR CT phantom.", toDo, true, "DEMO-CT-402"),
+                $"Annual physics survey at {MainSite}, room 121. Bring the electrometer, pencil chamber and ACR CT phantom.", toDo, true, "DEMO-CT-402"),
             ("Shielding follow-up: Room 101 west wall", NextWeekday(today.AddDays(3)).AddHours(13), NextWeekday(today.AddDays(3)).AddHours(14),
                 "Re-survey the west wall after the contractor adds lead behind the cabinet penetration.", Models.Boards.BoardColumnType.InProgress, true, null),
             ("Send the survey meter for calibration", today.AddDays(14), today.AddDays(15),

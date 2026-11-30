@@ -73,7 +73,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             Assert.Contains("Also added", result.Message);
 
             // Test equipment: an expired, a due-soon and a retired instrument; every demo test recorded what it used, in calibration.
-            Assert.Equal(12, extras.Instruments);
+            Assert.Equal(13, extras.Instruments);
             var instruments = InstrumentManager.GetInstruments(includeRetired: true);
             Assert.Contains(instruments, i => !i.IsRetired && i.StateOn(Today) == CalibrationState.Expired);
             Assert.Contains(instruments, i => !i.IsRetired && i.StateOn(Today) == CalibrationState.DueSoon);
@@ -122,7 +122,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             Assert.Equal(DoseReport.ExamTypes.OrderBy(x => x), reports.Select(r => r.ExamType).Distinct().OrderBy(x => x));
 
             // Contacts and calendar.
-            Assert.Equal(4, extras.Contacts);
+            Assert.Equal(4, extras.Contacts);   // two at each of the original units' two sites (the whole fleet: ten)
             Assert.Equal(7, extras.CalendarTasks);
             // The tasks are cards on the default board: in every column, two with no date, two linked to a unit, one awaiting approval.
             var board = Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!;
