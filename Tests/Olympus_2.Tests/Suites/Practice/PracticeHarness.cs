@@ -155,6 +155,15 @@ internal static class PracticeHarness
             TestDate = new DateTime(2026, 4, 22), ProtocolName = read.Name, ProtocolVersion = 1,
             Notes = "The evaluation identified no problems, issues, or defects with this imaging system that would affect the quality of "
                     + "diagnostic scans. This unit can be used for clinical studies." };
+        // The stored unit attributes, as the app saves them: page columns that read {unit.x} are worked out from this snapshot.
+        if (c.TryGetProperty("unit", out var unitFields))
+        {
+            var snapshot = new System.Text.Json.Nodes.JsonObject();
+            foreach (var f in unitFields.EnumerateObject())
+                snapshot[f.Name] = f.Value.ValueKind == JsonValueKind.String && f.Value.GetString() is "Yes" or "No"
+                    ? f.Value.GetString() == "Yes" : System.Text.Json.Nodes.JsonNode.Parse(f.Value.GetRawText());
+            session.UnitAttributes = snapshot.ToJsonString();
+        }
         foreach (var i in instruments ?? [new SessionInstrument(1, "Multimeter", "Unfors X2", "348914", null)]) session.Instruments.Add(i);
         var order = 0;
         foreach (var test in run.Suite.TestList)

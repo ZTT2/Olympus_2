@@ -7,6 +7,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | Folder | Excel template | Suites | Report templates |
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
+| `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
 
 ## Use them
 
@@ -74,3 +75,32 @@ reproduce the Excel's numbers and pass/fail, except for these template faults, w
 Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
 (1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
 fit with inverse square from 28 in and 0.0087 mGy/mR.
+
+## MRI (`mri/`)
+
+One suite covers all three Excel templates. The GE layer changes the low contrast criteria; the Siemens layer changes the vendor coil QA
+wording (Ok / Not OK); the Siemens Free.Max and Free.Star layers drop the Phantom Shim Check. MR Safety Program is a separate audit and is not
+in the suite or the report.
+
+| Excel setting | Reference field | Effect |
+|---|---|---|
+| Field strength (Summary) | Field strength (`fieldStrength`) | Low contrast criterion (30 below 3 T, 37 at 3 T), PIU criterion, centre frequency limit |
+| Phantom Shim Check (Siemens) | Phantom Shim Check (`phantomShimCheck`, new) | Phantom Shim Check replaces the spectral peak homogeneity test and page |
+| Make GE | Make | LV shim replaces the spectral peak test |
+| Surface coils / vendor QA list used | the physicist marks the test Not performed | Surface Coils or Vendor Coil Quality Assurance section hidden |
+
+### Where the MRI suite differs from the Excel
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Summary Pass / Fail | Typed by hand, can disagree with the data (a 440 Hz centre frequency change typed Pass) | Worked out from the readings and limits |
+| Page Pass / Fail columns | Text Pass / Fail per row | Calculated columns are numbers only, so rows show "Within Limit (1 = yes)" in the input page; the report shows each test's status instead |
+| Review of MRI Protocols | Parameters down the rows, one column per protocol | Protocols down the rows, parameters across the columns |
+| Coil descriptive columns | Description, selection, phantom, FOV, transmit gain beside each volume coil | A table holds at most 20 columns, so the volume coil table keeps coil, plane, frequency direction, readings and results |
+| Percent change with no baseline | Prints N/A | 0, because a calculated column cannot print text next to numbers |
+| Luminance and uniformity values (Lmax, Lmin, % deviation) | Printed beside the tables | Used by the test; page cells cannot be printed in a report block |
+| Page comments | A Comments box on several pages | Not printed; the session notes on the summary page carry them |
+
+Renderer and formula gaps found: report blocks cannot print page cells; calculated page cells cannot be text; test formulas cannot compare
+text from calculated cells; a table cannot hold more than 20 columns; the golden harness did not store the unit attributes on the session, so
+page columns reading `{unit.x}` showed an error code in rendered samples (fixed in `PracticeHarness.Render`).

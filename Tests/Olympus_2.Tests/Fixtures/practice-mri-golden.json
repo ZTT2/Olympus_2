@@ -1,0 +1,2071 @@
+{
+ "source": "Completed MRI reports (Siemens Free.Max 0.55 T 2024, 2025, 2026; Siemens Sola 1.5 T 2025, 2026; MRI template V4 and 0.55T layouts); readings and the Excel's own results only, no site or serial data.",
+ "cases": [
+  {
+   "case": "mri-01",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens",
+   "model": "MAGNETOM Free.Max",
+   "unit": {
+    "fieldStrength": 0.55,
+    "phantomShimCheck": "No"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     null,
+     null
+    ],
+    "setup.drift.physics": [
+     213.421,
+     23605737
+    ],
+    "geometry.measurements.measured": [
+     147.3,
+     188.5,
+     190.4,
+     188.8,
+     190.4,
+     189.8,
+     190
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lowContrast.spokes.s9": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "lowContrast.spokes.s10": [
+     4,
+     2,
+     3,
+     1
+    ],
+    "lowContrast.spokes.s11": [
+     8,
+     7,
+     6,
+     5
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "homogeneity.peak.hz": [
+     27.9
+    ],
+    "slicePosition.bars.diff": [
+     1.9,
+     6.2,
+     1.9,
+     5.9
+    ],
+    "slicePosition.bars.longer": [
+     "Right",
+     "Left",
+     "Right",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     65.45,
+     35.01
+    ],
+    "sliceThickness.protocols.bottom": [
+     64.92,
+     39.1
+    ],
+    "sliceThickness.protocols.topLength": [
+     51.1,
+     40
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     55.7,
+     49.8
+    ],
+    "technologist.qc.value": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "technologist.review.dates": [
+     "N/A"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.483,
+     1.3,
+     3.22,
+     6.63,
+     11.9,
+     20.1,
+     32.6,
+     49.7,
+     72.9,
+     109,
+     154
+    ],
+    "monitor.uniformity.lum": [
+     157,
+     149,
+     138,
+     135,
+     161
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     136.4,
+     84.8
+    ],
+    "coils.volume.sigMean": [
+     492.23,
+     241.81
+    ],
+    "coils.volume.sigMax": [
+     530.84,
+     275.38
+    ],
+    "coils.volume.sigMin": [
+     469.27,
+     214.83
+    ],
+    "coils.volume.lMean": [
+     6.9,
+     5.6
+    ],
+    "coils.volume.lSd": [
+     2.98,
+     2.56
+    ],
+    "coils.volume.rMean": [
+     6.49,
+     4.93
+    ],
+    "coils.volume.rSd": [
+     2.94,
+     2.29
+    ],
+    "coils.volume.tMean": [
+     10.3,
+     7.96
+    ],
+    "coils.volume.tSd": [
+     3.91,
+     3.14
+    ],
+    "coils.volume.bMean": [
+     8.19,
+     6.17
+    ],
+    "coils.volume.bSd": [
+     3.28,
+     2.53
+    ],
+    "coils.surface.coil": [
+     "Spine Coil SP1-SP3",
+     "Large Flex Coil",
+     "Medium Flex Coil",
+     "Small Flex Coil"
+    ],
+    "coils.surface.protocol": [
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms"
+    ],
+    "coils.surface.description": [
+     "Spine",
+     "Large Flex",
+     "Medium Flex",
+     "Small Flex"
+    ],
+    "coils.surface.selection": [
+     "SP1-SP3",
+     "CL 1, CL 2",
+     "CM",
+     "CS"
+    ],
+    "coils.surface.plane": [
+     "Sagittal",
+     "Axial",
+     "Axial",
+     "Axial"
+    ],
+    "coils.surface.freq": [
+     "AP",
+     "AP",
+     "AP",
+     "AP"
+    ],
+    "coils.surface.fov": [
+     45,
+     25,
+     25,
+     25
+    ],
+    "coils.surface.phantom": [
+     "Large cylinder on table top, centered on 50",
+     "Large cylinder placed inside coil",
+     "Large cylinder placed inside coil",
+     "Large cylinder placed inside coil"
+    ],
+    "coils.surface.txGain": [
+     190.952,
+     199.175,
+     201.466,
+     188.466
+    ],
+    "coils.surface.signal": [
+     326.4,
+     448.73,
+     424.17,
+     420.39
+    ],
+    "coils.surface.background": [
+     2.05,
+     10.86,
+     4.32,
+     2.87
+    ],
+    "coils.surface.noise": [
+     0.95,
+     3.88,
+     1.65,
+     1.24
+    ],
+    "coils.surface.baseline": [
+     343.58,
+     115.65,
+     257.07,
+     339.02
+    ],
+    "coils.surface.check": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "technologist.qc.result": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ]
+   },
+   "notPerformed": [
+    "techQc",
+    "coilQa"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass"
+    },
+    "centerFrequency": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass"
+    },
+    "resolution": {
+     "status": "Pass"
+    },
+    "lcd": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "status": "Pass",
+     "value": 1.1913
+    },
+    "slicePosition": {
+     "status": "Pass"
+    },
+    "sliceThickness": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "N/A"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass"
+    },
+    "psg": {
+     "status": "Pass"
+    },
+    "surfaceCoils": {
+     "status": "Pass"
+    },
+    "coilQa": {
+     "status": "N/A"
+    }
+   },
+   "skip": {
+    "transmitGain": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare",
+    "centerFrequency": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare"
+   }
+  },
+  {
+   "case": "mri-02",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens",
+   "model": "MAGNETOM Free.Max",
+   "unit": {
+    "fieldStrength": 0.55,
+    "phantomShimCheck": "No"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     210.954,
+     23605610
+    ],
+    "setup.drift.physics": [
+     210.967,
+     23605616
+    ],
+    "geometry.measurements.measured": [
+     147.1,
+     189.1,
+     189.8,
+     189.6,
+     189.6,
+     190,
+     189.8
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lowContrast.spokes.s9": [
+     3,
+     0,
+     1,
+     0
+    ],
+    "lowContrast.spokes.s10": [
+     5,
+     3,
+     3,
+     2
+    ],
+    "lowContrast.spokes.s11": [
+     7,
+     5,
+     8,
+     4
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "homogeneity.peak.hz": [
+     26.7
+    ],
+    "slicePosition.bars.diff": [
+     5.7,
+     3.3,
+     3.6,
+     0
+    ],
+    "slicePosition.bars.longer": [
+     "Right",
+     "Left",
+     "Right",
+     null
+    ],
+    "sliceThickness.protocols.top": [
+     63.45,
+     26.65
+    ],
+    "sliceThickness.protocols.bottom": [
+     63.47,
+     26.08
+    ],
+    "sliceThickness.protocols.topLength": [
+     51.4,
+     46.2
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     49.3,
+     48.8
+    ],
+    "technologist.qc.value": [
+     "OK",
+     "23,605,610",
+     "210.954",
+     "147.2",
+     "189.2",
+     "190.5",
+     "1",
+     "1",
+     "9",
+     "OK"
+    ],
+    "technologist.review.dates": [
+     "October 2024 - April 2025"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.38,
+     2.03,
+     4.83,
+     8.91,
+     14.64,
+     23.99,
+     37.81,
+     54.4,
+     81.7,
+     117.7,
+     170.6
+    ],
+    "monitor.uniformity.lum": [
+     152.6,
+     163.1,
+     148.7,
+     168.2,
+     176.3
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     136.4,
+     84.8
+    ],
+    "coils.volume.sigMean": [
+     494.12,
+     245.72
+    ],
+    "coils.volume.sigMax": [
+     534.89,
+     278.87
+    ],
+    "coils.volume.sigMin": [
+     472.53,
+     221
+    ],
+    "coils.volume.lMean": [
+     6.16,
+     6.16
+    ],
+    "coils.volume.lSd": [
+     2.76,
+     2.69
+    ],
+    "coils.volume.rMean": [
+     5.43,
+     5.7
+    ],
+    "coils.volume.rSd": [
+     2.53,
+     2.47
+    ],
+    "coils.volume.tMean": [
+     10.12,
+     9.07
+    ],
+    "coils.volume.tSd": [
+     3.99,
+     3.36
+    ],
+    "coils.volume.bMean": [
+     8.12,
+     7.64
+    ],
+    "coils.volume.bSd": [
+     2.97,
+     3.11
+    ],
+    "coils.surface.coil": [
+     "Spine Coil SP1-SP3",
+     "Large Flex Coil",
+     "Medium Flex Coil",
+     "Small Flex Coil"
+    ],
+    "coils.surface.protocol": [
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms"
+    ],
+    "coils.surface.description": [
+     "Spine",
+     "Large Flex",
+     "Medium Flex",
+     "Small Flex"
+    ],
+    "coils.surface.selection": [
+     "SP1-SP3",
+     "CL 1, CL 2",
+     "CM",
+     "CS"
+    ],
+    "coils.surface.plane": [
+     "Sagittal",
+     "Axial",
+     "Axial",
+     "Axial"
+    ],
+    "coils.surface.freq": [
+     "AP",
+     "AP",
+     "AP",
+     "AP"
+    ],
+    "coils.surface.fov": [
+     45,
+     25,
+     25,
+     25
+    ],
+    "coils.surface.phantom": [
+     "Large cylinder on table top, centered on 50",
+     "Large cylinder placed inside coil",
+     "Large cylinder placed inside coil",
+     "Large cylinder placed inside coil"
+    ],
+    "coils.surface.txGain": [
+     191.342,
+     201.887,
+     201.134,
+     189.442
+    ],
+    "coils.surface.signal": [
+     313.2,
+     512.38,
+     426.88,
+     418.93
+    ],
+    "coils.surface.background": [
+     2.16,
+     9.87,
+     4.87,
+     2.82
+    ],
+    "coils.surface.noise": [
+     1.1,
+     3.67,
+     1.71,
+     1.32
+    ],
+    "coils.surface.baseline": [
+     343.58,
+     115.65,
+     257.07,
+     339.02
+    ],
+    "coils.surface.check": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ]
+   },
+   "notPerformed": [
+    "coilQa"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass"
+    },
+    "centerFrequency": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass"
+    },
+    "resolution": {
+     "status": "Pass"
+    },
+    "lcd": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "status": "Pass",
+     "value": 1.1401
+    },
+    "slicePosition": {
+     "status": "Pass"
+    },
+    "sliceThickness": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass"
+    },
+    "psg": {
+     "status": "Pass"
+    },
+    "surfaceCoils": {
+     "status": "Pass"
+    },
+    "coilQa": {
+     "status": "N/A"
+    }
+   }
+  },
+  {
+   "case": "mri-03",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens",
+   "model": "MAGNETOM Sola",
+   "unit": {
+    "fieldStrength": 1.5,
+    "phantomShimCheck": "No"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     289.84,
+     63674208
+    ],
+    "setup.drift.physics": [
+     294.197,
+     63674117
+    ],
+    "geometry.measurements.measured": [
+     146.7,
+     189.9,
+     190.8,
+     189.9,
+     190.8,
+     188.2,
+     191.4
+    ],
+    "resolution.holes.resolution": [
+     0.9,
+     0.9,
+     0.9,
+     0.9
+    ],
+    "lowContrast.spokes.s8": [
+     7,
+     5,
+     7,
+     0
+    ],
+    "lowContrast.spokes.s9": [
+     9,
+     9,
+     9,
+     2
+    ],
+    "lowContrast.spokes.s10": [
+     10,
+     10,
+     10,
+     6
+    ],
+    "lowContrast.spokes.s11": [
+     10,
+     10,
+     10,
+     7
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "homogeneity.peak.hz": [
+     64.2
+    ],
+    "slicePosition.bars.diff": [
+     3,
+     0,
+     2.1,
+     0
+    ],
+    "slicePosition.bars.longer": [
+     "Right",
+     null,
+     "Right",
+     null
+    ],
+    "sliceThickness.protocols.top": [
+     177.08,
+     113.64
+    ],
+    "sliceThickness.protocols.bottom": [
+     167.19,
+     113.28
+    ],
+    "sliceThickness.protocols.topLength": [
+     54.9,
+     44.4
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     57.4,
+     48.1
+    ],
+    "technologist.qc.value": [
+     "OK",
+     "63,674,208",
+     "289.84",
+     "146.5",
+     "190.3",
+     "190.5",
+     "1",
+     "1",
+     "9",
+     "OK"
+    ],
+    "technologist.review.dates": [
+     "April 2024 - April 2025"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.36,
+     1.55,
+     3.88,
+     8.08,
+     14.4,
+     24.34,
+     39.11,
+     58.6,
+     87.8,
+     127.5,
+     184.3
+    ],
+    "monitor.uniformity.lum": [
+     175.4,
+     176.9,
+     170.8,
+     166.9,
+     183.2
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil",
+     "TxRx Head Coil",
+     "TxRx Knee Coil",
+     "Wrist Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial",
+     "Axial",
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP",
+     "AP",
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     533.9,
+     240.4,
+     232.7,
+     521,
+     1100.7
+    ],
+    "coils.volume.sigMean": [
+     893.52,
+     509.71,
+     1268.03,
+     481.38,
+     1164.52
+    ],
+    "coils.volume.sigMax": [
+     917.17,
+     528.32,
+     1288.24,
+     707.01,
+     1438.1
+    ],
+    "coils.volume.sigMin": [
+     860.89,
+     486.14,
+     1239.63,
+     275.66,
+     906.94
+    ],
+    "coils.volume.lMean": [
+     2.55,
+     1.89,
+     15.01,
+     1.86,
+     2.16
+    ],
+    "coils.volume.lSd": [
+     1.28,
+     1,
+     5.62,
+     1.09,
+     1.06
+    ],
+    "coils.volume.rMean": [
+     2.58,
+     1.99,
+     14.94,
+     1.69,
+     2.11
+    ],
+    "coils.volume.rSd": [
+     1.37,
+     1.01,
+     5.76,
+     0.86,
+     1.05
+    ],
+    "coils.volume.tMean": [
+     3.33,
+     13.1,
+     15.5,
+     2.13,
+     2.52
+    ],
+    "coils.volume.tSd": [
+     1.78,
+     2.14,
+     5.74,
+     1.07,
+     1.21
+    ],
+    "coils.volume.bMean": [
+     3.09,
+     11.46,
+     14.9,
+     1.38,
+     1.78
+    ],
+    "coils.volume.bSd": [
+     1.56,
+     2.1,
+     5.14,
+     0.75,
+     0.88
+    ],
+    "coils.surface.coil": [
+     "Spine Coil SP1-SP3",
+     "Spine Coil SP4-SP6",
+     "Spine Coil SP6-SP8",
+     "Large Flex Coil",
+     "Small Flex Coil",
+     "Body Matrix Coil",
+     "Foot Ankle Coil"
+    ],
+    "coils.surface.protocol": [
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms",
+     "ACR T1, TR=200 ms"
+    ],
+    "coils.surface.description": [
+     "Spine",
+     "Spine",
+     "Spine",
+     "UltraFlexLarge 18",
+     "UltraFlexSmall 18",
+     "Body Matrix",
+     "Foot/Ankle"
+    ],
+    "coils.surface.selection": [
+     "SP1-SP3",
+     "SP4-SP6",
+     "SP6-SP8",
+     "UFL",
+     "UFS",
+     "BO1-BO3",
+     "TO, FA"
+    ],
+    "coils.surface.plane": [
+     "Sagittal",
+     "Sagittal",
+     "Sagittal",
+     "Axial",
+     "Axial",
+     "Axial",
+     "Sagittal"
+    ],
+    "coils.surface.freq": [
+     "AP",
+     "AP",
+     "AP",
+     "AP",
+     "AP",
+     "AP",
+     "AP"
+    ],
+    "coils.surface.fov": [
+     45,
+     45,
+     45,
+     25,
+     25,
+     45,
+     45
+    ],
+    "coils.surface.phantom": [
+     "Large cylinder on table top, centered on SP2",
+     "Large cylinder on table top, centered on SP5",
+     "Large cylinder on table top, centered on SP7",
+     "Large cylinder placed inside coil",
+     "Small cylinder placed inside coil",
+     "Large cylinder in center with 2 small cylinders on the side",
+     "Foot/Ankle phantom inside coil"
+    ],
+    "coils.surface.txGain": [
+     298.468,
+     300.199,
+     300.411,
+     280.597,
+     289.677,
+     285.557,
+     300.794
+    ],
+    "coils.surface.signal": [
+     446.35,
+     450.76,
+     433.39,
+     1047.52,
+     677.52,
+     316.0733333333333,
+     499.54
+    ],
+    "coils.surface.background": [
+     3.03,
+     2.86,
+     3.47,
+     3.35,
+     1.22,
+     0.76,
+     1.15
+    ],
+    "coils.surface.noise": [
+     1.33,
+     1.32,
+     1.45,
+     1.33,
+     0.61,
+     0.58,
+     0.69
+    ],
+    "coils.surface.baseline": [
+     335.6,
+     341.48,
+     298.89,
+     787.61,
+     1110.69,
+     544.95,
+     723.97
+    ],
+    "coils.surface.check": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ],
+    "protocols.review.sequence": [
+     "Spin Echo",
+     "Spin Echo",
+     "Double Spin Echo",
+     "Turbo Spin Echo",
+     "Turbo Spin Echo"
+    ],
+    "protocols.review.tr": [
+     200,
+     500,
+     2000,
+     470,
+     3000
+    ],
+    "protocols.review.te": [
+     "20 ms",
+     "20 ms",
+     "20/80 ms",
+     "12 ms",
+     "94 ms"
+    ],
+    "protocols.review.fov": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "protocols.review.slices": [
+     1,
+     11,
+     11,
+     11,
+     11
+    ],
+    "protocols.review.thickness": [
+     20,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.gap": [
+     0,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.nex": [
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "protocols.review.matrix": [
+     "256 x 256",
+     "256 x 256",
+     "256 x 256",
+     "304 x 228",
+     "320 x 240"
+    ],
+    "protocols.review.bandwidth": [
+     "501 Hz/px",
+     "150 Hz/px",
+     "100 Hz/px",
+     "150 Hz/px",
+     "191 Hz/px"
+    ],
+    "protocols.review.scanTime": [
+     "00:56",
+     "02:12",
+     "08:36",
+     "01:31",
+     "00:56"
+    ]
+   },
+   "notPerformed": [
+    "coilQa"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass"
+    },
+    "centerFrequency": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass"
+    },
+    "resolution": {
+     "status": "Pass"
+    },
+    "lcd": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "status": "Pass",
+     "value": 1.0053
+    },
+    "slicePosition": {
+     "status": "Pass"
+    },
+    "sliceThickness": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Fail"
+    },
+    "psg": {
+     "status": "Pass"
+    },
+    "surfaceCoils": {
+     "status": "Pass"
+    },
+    "coilQa": {
+     "status": "N/A"
+    }
+   }
+  },
+  {
+   "case": "mri-04",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens",
+   "model": "MAGNETOM Free.Max",
+   "unit": {
+    "fieldStrength": 0.55,
+    "phantomShimCheck": "No"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     212.747,
+     23605291
+    ],
+    "setup.drift.physics": [
+     210.685,
+     23605299
+    ],
+    "geometry.measurements.measured": [
+     146.8,
+     189.8,
+     190.5,
+     190.7,
+     191,
+     191,
+     190
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lowContrast.spokes.s9": [
+     3,
+     0,
+     4,
+     1
+    ],
+    "lowContrast.spokes.s10": [
+     5,
+     3,
+     5,
+     4
+    ],
+    "lowContrast.spokes.s11": [
+     8,
+     6,
+     8,
+     8
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "homogeneity.peak.hz": [
+     16.2
+    ],
+    "slicePosition.bars.diff": [
+     2.8,
+     2.4,
+     2.8,
+     2.4
+    ],
+    "slicePosition.bars.longer": [
+     "Right",
+     "Left",
+     "Right",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     80.21,
+     51.14
+    ],
+    "sliceThickness.protocols.bottom": [
+     73.95,
+     60.42
+    ],
+    "sliceThickness.protocols.topLength": [
+     49.1,
+     50.2
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     65.2,
+     63.4
+    ],
+    "technologist.qc.value": [
+     "OK",
+     "23,605,291",
+     "212.747",
+     "147.2",
+     "190.1",
+     "190.5",
+     "1",
+     "1",
+     "10",
+     "No"
+    ],
+    "technologist.review.dates": [
+     "April 2025 - April 2026"
+    ],
+    "technologist.review.missing": [
+     "11 October, 26 July"
+    ],
+    "monitor.luminance.lum": [
+     0.42,
+     2.05,
+     4.87,
+     9.05,
+     15.05,
+     24.6,
+     39.29,
+     56.4,
+     84.2,
+     120.4,
+     172.9
+    ],
+    "monitor.uniformity.lum": [
+     167.5,
+     167.4,
+     152.9,
+     170.9,
+     176.6
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     136.4,
+     84.8
+    ],
+    "coils.volume.sigMean": [
+     497.74,
+     362.98
+    ],
+    "coils.volume.sigMax": [
+     537.74,
+     399.19
+    ],
+    "coils.volume.sigMin": [
+     472.3,
+     347.42
+    ],
+    "coils.volume.lMean": [
+     8.06,
+     7.02
+    ],
+    "coils.volume.lSd": [
+     3.07,
+     2.84
+    ],
+    "coils.volume.rMean": [
+     7.37,
+     6.47
+    ],
+    "coils.volume.rSd": [
+     2.95,
+     2.61
+    ],
+    "coils.volume.tMean": [
+     11.41,
+     9.9
+    ],
+    "coils.volume.tSd": [
+     4.09,
+     3.54
+    ],
+    "coils.volume.bMean": [
+     10.85,
+     9.96
+    ],
+    "coils.volume.bSd": [
+     4.13,
+     3.98
+    ],
+    "coils.qa.selection": [
+     "BM Contour L",
+     "Body",
+     "Contour M",
+     "Contour S",
+     "Head/Neck",
+     "Spine"
+    ],
+    "coils.qa.description": [
+     "18-Channel Flexible Body Matrix",
+     "Body",
+     "16-Channel Foot/Ankle",
+     "20-Channel Head/Neck Total Imaging Matrix",
+     "16-Channel Shoulder Shape",
+     "32-Channel Spine Respiratory Sensor"
+    ],
+    "coils.qa.type": [
+     "Surface",
+     "Volume",
+     "Surface",
+     "Surface",
+     "Volume",
+     "Surface"
+    ],
+    "coils.qa.check": [
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok"
+    ],
+    "coils.qa.channels": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ]
+   },
+   "notPerformed": [
+    "surfaceCoils"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass"
+    },
+    "centerFrequency": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass"
+    },
+    "resolution": {
+     "status": "Pass"
+    },
+    "lcd": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "status": "Pass",
+     "value": 0.6917
+    },
+    "slicePosition": {
+     "status": "Pass"
+    },
+    "sliceThickness": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass"
+    },
+    "psg": {
+     "status": "Pass"
+    },
+    "coilQa": {
+     "status": "Pass"
+    },
+    "surfaceCoils": {
+     "status": "N/A"
+    }
+   }
+  },
+  {
+   "case": "mri-05",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens",
+   "model": "MAGNETOM Sola",
+   "unit": {
+    "fieldStrength": 1.5,
+    "phantomShimCheck": "No"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     293.987,
+     63673591
+    ],
+    "setup.drift.physics": [
+     294.135,
+     63674031
+    ],
+    "geometry.measurements.measured": [
+     147.6,
+     190.3,
+     190.5,
+     188.9,
+     191.4,
+     190.5,
+     188.6
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     6,
+     8,
+     6,
+     2
+    ],
+    "lowContrast.spokes.s9": [
+     10,
+     10,
+     8,
+     4
+    ],
+    "lowContrast.spokes.s10": [
+     10,
+     10,
+     8,
+     8
+    ],
+    "lowContrast.spokes.s11": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "homogeneity.peak.hz": [
+     66.1
+    ],
+    "slicePosition.bars.diff": [
+     0.6,
+     0.6,
+     0.3,
+     0.6
+    ],
+    "slicePosition.bars.longer": [
+     "Left",
+     "Left",
+     "Left",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     151.28,
+     105.48
+    ],
+    "sliceThickness.protocols.bottom": [
+     156.68,
+     106.27
+    ],
+    "sliceThickness.protocols.topLength": [
+     49.6,
+     49.6
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     57.4,
+     58.5
+    ],
+    "technologist.qc.value": [
+     "Yes",
+     "63,673,591",
+     "293.987",
+     "146.5",
+     "190.1",
+     "190.2",
+     "1",
+     "1",
+     "9",
+     "No"
+    ],
+    "technologist.review.dates": [
+     "April 2025 - April 2026"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.367,
+     1.56,
+     3.79,
+     8.2,
+     15.6,
+     25.1,
+     40.7,
+     60.1,
+     89.2,
+     131,
+     187
+    ],
+    "monitor.uniformity.lum": [
+     176.7,
+     178,
+     172.3,
+     175.2,
+     180.1
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     533.9,
+     240.4
+    ],
+    "coils.volume.sigMean": [
+     896,
+     610.58
+    ],
+    "coils.volume.sigMax": [
+     917.1,
+     625.37
+    ],
+    "coils.volume.sigMin": [
+     869.2,
+     588.88
+    ],
+    "coils.volume.lMean": [
+     3.64,
+     2.48
+    ],
+    "coils.volume.lSd": [
+     2.18,
+     1.46
+    ],
+    "coils.volume.rMean": [
+     3.37,
+     2.66
+    ],
+    "coils.volume.rSd": [
+     1.92,
+     1.57
+    ],
+    "coils.volume.tMean": [
+     6.55,
+     4.2
+    ],
+    "coils.volume.tSd": [
+     4.84,
+     2.43
+    ],
+    "coils.volume.bMean": [
+     4.27,
+     3.06
+    ],
+    "coils.volume.bSd": [
+     2.36,
+     1.68
+    ],
+    "coils.qa.selection": [
+     "BM Body 18",
+     "Body",
+     "Foot/Ankle 16",
+     "Hand/Wrist 16",
+     "Shoulder Shape 16",
+     "Spine 32 RS",
+     "TxRx CP Head QED",
+     "TxRx Knee 18",
+     "UltraFlexLarge 18",
+     "UltraFlexSmall 18"
+    ],
+    "coils.qa.description": [
+     "18-Channel Flexible Body Matrix",
+     "Whole Body Volume",
+     "16-Channel Foot/Ankle",
+     "16-Channel Hand/Wrist",
+     "16-Channel Shoulder Shape",
+     "32-Channel Spine Respiratory Sensor",
+     "Transmit/Receive Circularly Polarized Head QED",
+     "18-Channel Transmit/Receive Knee",
+     "18-Channel Large Flexible",
+     "18-Channel Small Flexible"
+    ],
+    "coils.qa.type": [
+     "Volume",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface",
+     "Surface",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface"
+    ],
+    "coils.qa.check": [
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok"
+    ],
+    "coils.qa.channels": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ],
+    "protocols.review.sequence": [
+     "Spin Echo",
+     "Spin Echo",
+     "Double Spin Echo",
+     "Turbo Spin Echo",
+     "Turbo Spin Echo"
+    ],
+    "protocols.review.tr": [
+     200,
+     500,
+     2000,
+     470,
+     3000
+    ],
+    "protocols.review.te": [
+     "20 ms",
+     "20 ms",
+     "20/80 ms",
+     "12 ms",
+     "94 ms"
+    ],
+    "protocols.review.fov": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "protocols.review.slices": [
+     1,
+     11,
+     11,
+     11,
+     11
+    ],
+    "protocols.review.thickness": [
+     20,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.gap": [
+     0,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.nex": [
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "protocols.review.matrix": [
+     "256 x 256",
+     "256 x 256",
+     "256 x 256",
+     "304 x 228",
+     "320 x 240"
+    ],
+    "protocols.review.bandwidth": [
+     "501 Hz/px",
+     "150 Hz/px",
+     "100 Hz/px",
+     "150 Hz/px",
+     "191 Hz/px"
+    ],
+    "protocols.review.scanTime": [
+     "00:56",
+     "02:12",
+     "08:36",
+     "01:31",
+     "00:56"
+    ]
+   },
+   "notPerformed": [
+    "surfaceCoils"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass"
+    },
+    "centerFrequency": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass"
+    },
+    "resolution": {
+     "status": "Pass"
+    },
+    "lcd": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "status": "Pass",
+     "value": 1.035
+    },
+    "slicePosition": {
+     "status": "Pass"
+    },
+    "sliceThickness": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass"
+    },
+    "psg": {
+     "status": "Pass"
+    },
+    "coilQa": {
+     "status": "Pass"
+    },
+    "surfaceCoils": {
+     "status": "N/A"
+    }
+   },
+   "skip": {
+    "centerFrequency": "Excel Pass is typed by hand; the center frequency moved 440 Hz from the weekly QC, beyond the 128 Hz (2 ppm) the suite applies"
+   }
+  }
+ ]
+}

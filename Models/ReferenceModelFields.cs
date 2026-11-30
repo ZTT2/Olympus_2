@@ -162,6 +162,7 @@ public static partial class ReferenceModelSchema
         new("maxFov", "Max field of view", "Imaging", ReferenceFieldKind.Number, Unit: "cm", Hint: "largest axis") { Tier = ReferenceFieldTier.Optional, Why = "Phantom positioning." },
         new("acrPhantom", "ACR phantom", "QC", ReferenceFieldKind.Choice, Choices: new[] { "Large", "Medium", "Small" }) { Tier = ReferenceFieldTier.Core, Why = "Which ACR phantom tests apply." },
         new("qaPhantom", "Manufacturer QA phantom", "QC", ReferenceFieldKind.Text) { Tier = ReferenceFieldTier.Recommended, Why = "Daily QC setup." },
+        new("phantomShimCheck", "Phantom Shim Check (Siemens)", "QC", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Siemens units report homogeneity with the Phantom Shim Check (24 cm volume and the A10, A11 and B11 terms) instead of the spectral peak method.", AppliesTo = new[] { Modalities.MRI } },
         new("tableLimit", "Table weight limit", "Patient", ReferenceFieldKind.Number, Unit: "kg") { Tier = ReferenceFieldTier.Optional, Why = "Safety." },
     };
 
