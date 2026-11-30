@@ -107,8 +107,8 @@ public partial class HomeViewModel : PageViewModel
         });
 
     /// <summary>
-    /// Physicist applications (Dashboard and the pages in the Physics testing, Radiation safety and Physics tools
-    /// sidebar sections) are for administrators and physicists. The sidebar hides them from clients, and each command checks
+    /// Physicist applications (Dashboard and the pages in the Physics testing, Radiation safety, Physics tools and
+    /// Education and training sidebar sections) are for administrators and physicists. The sidebar hides them from clients, and each command checks
     /// again so they can't be opened any other way.
     /// </summary>
     public static bool CanOpenPhysicistApplications =>
@@ -233,7 +233,7 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.DicomViewer, "DICOM Viewer");
     }
 
-    /// <summary>Simulation: synthetic phantoms and simulated imaging (physicists and administrators; hidden from clients).</summary>
+    /// <summary>Sim Rad (the Simulation page): synthetic phantoms and simulated imaging (physicists and administrators; hidden from clients).</summary>
     [RelayCommand]
     private void GoToSimulation() => OpenSimulation(static _ => { });
 
@@ -241,7 +241,23 @@ public partial class HomeViewModel : PageViewModel
     private void OpenSimulation(Action<Simulation.SimulationViewModel> opened)
     {
         if (!CanOpenPhysicistApplications) return;
-        Open(ApplicationPageNames.Simulation, "Simulation", opened);
+        Open(ApplicationPageNames.Simulation, "Sim Rad", opened);
+    }
+
+    /// <summary>Sim Med: medical simulation for education and training (physicists and administrators; a placeholder page for now).</summary>
+    [RelayCommand]
+    private void GoToSimMed()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open(ApplicationPageNames.SimMed, "Sim Med");
+    }
+
+    /// <summary>CBT: training courses (physicists and administrators; a placeholder page for now).</summary>
+    [RelayCommand]
+    private void GoToCbt()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open(ApplicationPageNames.Cbt, "CBT");
     }
 
     /// <summary>

@@ -33,7 +33,7 @@
                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TimeText}" />
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <Button Classes="Outline" Command="{Binding OpenCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanOpen}"
-                                    AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="Show the study on the Simulation page">
+                                    AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="Show the study on the Sim Rad page">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="ExternalLink" />
                                     <TextBlock Text="Open" />

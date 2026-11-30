@@ -133,14 +133,6 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-                    <shadUi:SidebarItem Content="Simulation" Route="Simulation" Command="{Binding GoToSimulationCommand}"
-                                        ToolTip.Tip="Simulation" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="FlaskConical" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Resources" Route="Resource" Command="{Binding GoToResourcesCommand}"
                                         ToolTip.Tip="Resources" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -165,6 +157,35 @@
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="FileText" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="EDUCATION AND TRAINING" />
+                    <shadUi:SidebarItem Content="Sim Rad" Route="Simulation" Command="{Binding GoToSimulationCommand}"
+                                        ToolTip.Tip="Sim Rad" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="FlaskConical" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"
+                                        ToolTip.Tip="Sim Med" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Stethoscope" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="CBT" Route="Cbt" Command="{Binding GoToCbtCommand}"
+                                        ToolTip.Tip="CBT" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="GraduationCap" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>

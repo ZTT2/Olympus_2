@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:CbtViewModel"
+             x:Class="Olympus_2.Views.CbtView">
+
+    <!-- The CBT page: a header (title and lead) and an empty state until the page's content is designed. -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="PageTitle" Text="CBT" />
+                <TextBlock Classes="ScreenLead" Text="{x:Static vm:CbtViewModel.Lead}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="1" Classes="EmptyState">
+            <LucideIcon Kind="GraduationCap" />
+            <TextBlock Text="CBT is on its way." />
+            <TextBlock Text="Training courses and their progress will live here." />
+        </StackPanel>
+    </Grid>
+</UserControl>
