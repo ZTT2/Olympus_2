@@ -4,12 +4,12 @@
   "template": {
     "name": "PET",
     "scope": "Nuclear Medicine (PET)",
-    "description": "Matches the practice's PET Excel report pages."
+    "description": "PET/CT annual physics evaluation report: spatial resolution, count rate, sensitivity, uniformity, image quality phantom, CT number, SUV, co-registration, monitor, interlocks, QC."
   },
   "version": {
     "state": "draft",
     "changeNote": "From the practice's PET Template V2 (Apr 2025).",
-    "contentHash": "7e39079a11e7923ca85c9fe91febe2f65342c6ae1d500fd222732cb40d54a7e6"
+    "contentHash": "c231bc40274d5b161e7d7a4afea619cd470619cbbdeba683570b8de5c9c35efe"
   },
   "layout": {
     "page": {
@@ -416,6 +416,9 @@
             "isotope | Isotope",
             "activity | Activity | mCi"
           ],
+          "group": [
+            "PET Acquisition Parameters | 6"
+          ],
           "skipUnusedRows": true
         },
         "when": "{test.spatialResolution.performed}",
@@ -427,14 +430,17 @@
         "id": "b30",
         "props": {
           "page": "resolution",
-          "table": "recon",
+          "table": "ct",
           "columns": [
-            "recon | Reconstruction",
-            "iterations | Iterations",
-            "subsets | Subsets",
-            "filter | Filter",
-            "setting | Setting",
-            "thickness | Slice thickness | mm"
+            "topoMas | Topo mAs",
+            "topoKvp | Topo kVp",
+            "mas | mAs",
+            "kvp | kVp",
+            "slices | No. Slices",
+            "thickness | Slice Thickness | mm"
+          ],
+          "group": [
+            "CT Acquisition Parameters | 6"
           ],
           "skipUnusedRows": true
         },
@@ -447,11 +453,36 @@
         "id": "b31",
         "props": {
           "page": "resolution",
+          "table": "recon",
+          "columns": [
+            "recon | Reconstruction",
+            "iterations | Iterations",
+            "subsets | Subsets",
+            "filter | Filter",
+            "setting | Setting",
+            "thickness | Slice Thickness | mm"
+          ],
+          "group": [
+            "Reconstruction Techniques | 6"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.spatialResolution.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b32",
+        "props": {
+          "page": "resolution",
           "table": "rods",
           "columns": [
-            "#row | Rods",
-            "seen | Visualized",
-            "findings | Findings noted"
+            "#row | Rods | mm",
+            "seen | Visualized"
+          ],
+          "group": [
+            "Resolution | 2"
           ],
           "skipUnusedRows": false
         },
@@ -461,7 +492,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b32",
+        "id": "b33",
         "props": {
           "title": "",
           "columns": [
@@ -475,14 +506,6 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.spatialResolution.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b33",
-        "props": {},
         "when": "{test.spatialResolution.performed}",
         "tags": [],
         "children": null
@@ -507,14 +530,16 @@
           "page": "countRate",
           "table": "run",
           "columns": [
-            "#row | Phantom",
             "mode | Mode",
-            "activity | Phantom activity | mCi",
+            "activity | Phantom Activity | mCi",
             "time | Time | min",
-            "total | Total counts",
+            "total | Total Counts",
             "randoms | Randoms",
-            "trues | Net true",
-            "rate | Count rate | kcps"
+            "trues | Net True",
+            "rate | Count Rate | kcps"
+          ],
+          "group": [
+            "Results | 7"
           ],
           "skipUnusedRows": true
         },
@@ -529,9 +554,8 @@
           "page": "countRate",
           "table": "check",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Count Rate",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -563,7 +587,7 @@
         "type": "pageBreak",
         "id": "b38",
         "props": {},
-        "when": "{test.countRate.performed}",
+        "when": "{test.spatialResolution.performed} or {test.countRate.performed}",
         "tags": [],
         "children": null
       },
@@ -587,9 +611,8 @@
           "page": "sensitivity",
           "table": "check",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Activity Correction Factor",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -618,16 +641,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b42",
-        "props": {},
-        "when": "{test.sensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b43",
+        "id": "b42",
         "props": {
           "text": "Image Uniformity",
           "level": 2,
@@ -640,19 +655,22 @@
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b43",
         "props": {
           "page": "uniformity",
           "table": "slices",
           "columns": [
-            "#row | Row",
+            "#row | Slice Row",
             "slice | Slice",
             "roiTop | ROI 12 o'clock | kBq/ml",
             "roiRight | ROI 3 o'clock | kBq/ml",
             "roiBottom | ROI 6 o'clock | kBq/ml",
             "roiLeft | ROI 9 o'clock | kBq/ml",
             "roiCenter | ROI center | kBq/ml",
-            "integral | Integral uniformity | %"
+            "integral | Integral Uniformity within Slice | %"
+          ],
+          "group": [
+            "Mean Activity Concentration (kBq/ml) | 8"
           ],
           "skipUnusedRows": true
         },
@@ -662,7 +680,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b45",
+        "id": "b44",
         "props": {
           "title": "",
           "columns": [
@@ -682,15 +700,15 @@
       },
       {
         "type": "pageBreak",
-        "id": "b46",
+        "id": "b45",
         "props": {},
-        "when": "{test.imageUniformity.performed}",
+        "when": "{test.sensitivity.performed} or {test.imageUniformity.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b47",
+        "id": "b46",
         "props": {
           "text": "Image Quality Phantom",
           "level": 2,
@@ -703,14 +721,43 @@
       },
       {
         "type": "pageData",
+        "id": "b47",
+        "props": {
+          "page": "imageQuality",
+          "table": "setup",
+          "columns": [
+            "beds | Beds",
+            "timeBed | Time/Bed | min",
+            "matrix | Matrix",
+            "zoom | Zoom",
+            "isotope | Isotope",
+            "activity | Activity | mCi"
+          ],
+          "group": [
+            "PET Acquisition Parameters | 6"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.imageQuality.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
         "id": "b48",
         "props": {
           "page": "imageQuality",
-          "table": "doses",
+          "table": "ct",
           "columns": [
-            "#row | Dose",
-            "dose | Dose",
-            "time | Time"
+            "topoMas | Topo mAs",
+            "topoKvp | Topo kVp",
+            "mas | mAs",
+            "kvp | kVp",
+            "slices | No. Slices",
+            "thickness | Slice Thickness | mm"
+          ],
+          "group": [
+            "CT Acquisition Parameters | 6"
           ],
           "skipUnusedRows": true
         },
@@ -723,13 +770,19 @@
         "id": "b49",
         "props": {
           "page": "imageQuality",
-          "table": "uniformity",
+          "table": "recon",
           "columns": [
-            "#row | Check",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "recon | Reconstruction",
+            "iterations | Iterations",
+            "subsets | Subsets",
+            "filter | Filter",
+            "setting | Setting",
+            "thickness | Slice Thickness | mm"
           ],
-          "skipUnusedRows": false
+          "group": [
+            "Reconstruction Techniques | 6"
+          ],
+          "skipUnusedRows": true
         },
         "when": "{test.imageQuality.performed}",
         "tags": [],
@@ -740,11 +793,14 @@
         "id": "b50",
         "props": {
           "page": "imageQuality",
-          "table": "rods",
+          "table": "doses",
           "columns": [
-            "#row | Rods",
-            "seen | Visualized",
-            "findings | Findings noted"
+            "#row | ACR PET Phantom Dilution",
+            "dose | Dose",
+            "time | Time"
+          ],
+          "group": [
+            "ACR PET Phantom Dilution | 3"
           ],
           "skipUnusedRows": false
         },
@@ -757,11 +813,51 @@
         "id": "b51",
         "props": {
           "page": "imageQuality",
+          "table": "uniformity",
+          "columns": [
+            "#row | Uniformity",
+            "answer | Pass / Fail"
+          ],
+          "group": [
+            "Uniformity | 2"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.imageQuality.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b52",
+        "props": {
+          "page": "imageQuality",
+          "table": "rods",
+          "columns": [
+            "#row | Rods",
+            "seen | Visualized"
+          ],
+          "group": [
+            "Resolution | 2"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.imageQuality.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b53",
+        "props": {
+          "page": "imageQuality",
           "table": "cylinders",
           "columns": [
             "#row | Cylinders",
-            "seen | Visualized",
-            "findings | Findings noted"
+            "seen | Visualized"
+          ],
+          "group": [
+            "Contrast | 2"
           ],
           "skipUnusedRows": false
         },
@@ -771,7 +867,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b52",
+        "id": "b54",
         "props": {
           "title": "",
           "columns": [
@@ -790,8 +886,21 @@
         "children": null
       },
       {
+        "type": "keyImages",
+        "id": "b55",
+        "props": {
+          "title": "Transaxial Images",
+          "perRow": 3,
+          "showCaptions": true,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
-        "id": "b53",
+        "id": "b56",
         "props": {},
         "when": "{test.imageQuality.performed}",
         "tags": [],
@@ -799,7 +908,7 @@
       },
       {
         "type": "heading",
-        "id": "b54",
+        "id": "b57",
         "props": {
           "text": "Accuracy of CT Number",
           "level": 2,
@@ -812,13 +921,15 @@
       },
       {
         "type": "pageData",
-        "id": "b55",
+        "id": "b58",
         "props": {
           "page": "ctNumber",
           "table": "materials",
           "columns": [
-            "#row | Phantom material",
-            "hu | CT number | HU"
+            "#row | Phantom Material",
+            "hu | CT Number | HU",
+            "lo | Minimum | HU",
+            "hi | Maximum | HU"
           ],
           "skipUnusedRows": true
         },
@@ -827,8 +938,38 @@
         "children": null
       },
       {
+        "type": "heading",
+        "id": "b59",
+        "props": {
+          "text": "CT Number Linearity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.ctNumber.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b60",
+        "props": {
+          "title": "CT Number Linearity",
+          "kind": "scatter",
+          "series": [
+            "CT Number | {data.ctNumber.materials.mu} | {data.ctNumber.materials.hu} | points"
+          ],
+          "height": 150,
+          "xLabel": "Linear Attenuation Coefficient µ (1/cm)",
+          "yLabel": "CT Number (HU)"
+        },
+        "when": "{test.ctNumber.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b56",
+        "id": "b61",
         "props": {
           "title": "",
           "columns": [
@@ -848,7 +989,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b57",
+        "id": "b62",
         "props": {},
         "when": "{test.ctNumber.performed}",
         "tags": [],
@@ -856,9 +997,9 @@
       },
       {
         "type": "heading",
-        "id": "b58",
+        "id": "b63",
         "props": {
-          "text": "Accuracy of SUV Measurement",
+          "text": "Accuracy of Standard Uptake Value (SUV) Measurement",
           "level": 2,
           "color": "accent",
           "rule": false
@@ -869,7 +1010,7 @@
       },
       {
         "type": "pageData",
-        "id": "b59",
+        "id": "b64",
         "props": {
           "page": "suv",
           "table": "values",
@@ -879,6 +1020,9 @@
             "meanSuv | Mean",
             "maxSuv | Max"
           ],
+          "group": [
+            "Measured SUV's | 4"
+          ],
           "skipUnusedRows": true
         },
         "when": "{test.suvAccuracy.performed}",
@@ -887,14 +1031,13 @@
       },
       {
         "type": "pageData",
-        "id": "b60",
+        "id": "b65",
         "props": {
           "page": "suv",
           "table": "check",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Min. Air or Water to Min. Bone",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -904,7 +1047,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b61",
+        "id": "b66",
         "props": {
           "title": "",
           "columns": [
@@ -924,7 +1067,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b62",
+        "id": "b67",
         "props": {},
         "when": "{test.suvAccuracy.performed}",
         "tags": [],
@@ -932,9 +1075,9 @@
       },
       {
         "type": "heading",
-        "id": "b63",
+        "id": "b68",
         "props": {
-          "text": "Image Co-registration",
+          "text": "PET/CT Gantry Alignment",
           "level": 2,
           "color": "accent",
           "rule": false
@@ -944,15 +1087,27 @@
         "children": null
       },
       {
+        "type": "keyImages",
+        "id": "b69",
+        "props": {
+          "title": "Fused Images",
+          "perRow": 2,
+          "showCaptions": true,
+          "hideWhenEmpty": true
+        },
+        "when": "{test.coRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageData",
-        "id": "b64",
+        "id": "b70",
         "props": {
           "page": "coreg",
           "table": "alignment",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Notes",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -962,15 +1117,17 @@
       },
       {
         "type": "pageData",
-        "id": "b65",
+        "id": "b71",
         "props": {
           "page": "coreg",
           "table": "position",
           "columns": [
-            "#row | Point source position",
+            "#row | Point Source Position",
             "distance | Distance | mm",
-            "tolerance | Tolerance (pixel size) | mm",
-            "over | Over tolerance | mm"
+            "tolerance | Tolerance (Pixel Size) | mm"
+          ],
+          "group": [
+            "Distance between PET and CT | 3"
           ],
           "skipUnusedRows": true
         },
@@ -980,7 +1137,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b66",
+        "id": "b72",
         "props": {
           "title": "",
           "columns": [
@@ -1000,7 +1157,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b67",
+        "id": "b73",
         "props": {},
         "when": "{test.coRegistration.performed}",
         "tags": [],
@@ -1008,7 +1165,7 @@
       },
       {
         "type": "heading",
-        "id": "b68",
+        "id": "b74",
         "props": {
           "text": "Processing Monitor",
           "level": 2,
@@ -1020,34 +1177,80 @@
         "children": null
       },
       {
-        "type": "pageData",
-        "id": "b69",
+        "type": "columns",
+        "id": "b77",
         "props": {
-          "page": "monitor",
-          "table": "luminance",
-          "columns": [
-            "#row | SMPTE Step",
-            "step | SMPTE Step | %",
-            "lum | Measured Luminance | Cd/m2"
-          ],
-          "skipUnusedRows": true
+          "widths": [
+            1,
+            2
+          ]
         },
-        "when": "{test.videoDisplay.performed}",
+        "when": null,
         "tags": [],
-        "children": null
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b75",
+              "props": {
+                "page": "monitor",
+                "table": "luminance",
+                "columns": [
+                  "#row | SMPTE Steps",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": true
+              },
+              "when": "{test.videoDisplay.performed}",
+              "tags": [],
+              "children": null
+            }
+          ],
+          [
+            {
+              "type": "dataChart",
+              "id": "b76",
+              "props": {
+                "title": "Luminance Response Curve",
+                "kind": "line",
+                "series": [
+                  "Luminance | {data.monitor.luminance.step} | {data.monitor.luminance.lum} | points"
+                ],
+                "height": 105,
+                "xLabel": "SMPTE Pattern Luminance Steps",
+                "yLabel": "Cd/m2"
+              },
+              "when": "{test.videoDisplay.performed}",
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
       },
       {
         "type": "pageData",
-        "id": "b70",
+        "id": "b78",
         "props": {
           "page": "monitor",
           "table": "visual",
           "columns": [
             "#row | Visual Assessment",
-            "score | Score",
             "result | Pass / Fail"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": false
+        },
+        "when": "{test.videoDisplay.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b79",
+        "props": {
+          "text": "Luminance Uniformity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.videoDisplay.performed}",
         "tags": [],
@@ -1055,13 +1258,13 @@
       },
       {
         "type": "pageData",
-        "id": "b71",
+        "id": "b80",
         "props": {
           "page": "monitor",
           "table": "uniformity",
           "columns": [
             "#row | Pattern",
-            "lum | Measured Luminance | Cd/m2"
+            "lum | Measured Luminance (Cd/m2)"
           ],
           "skipUnusedRows": true
         },
@@ -1071,7 +1274,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b72",
+        "id": "b81",
         "props": {
           "title": "",
           "columns": [
@@ -1091,7 +1294,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b73",
+        "id": "b82",
         "props": {},
         "when": "{test.videoDisplay.performed}",
         "tags": [],
@@ -1099,7 +1302,7 @@
       },
       {
         "type": "heading",
-        "id": "b74",
+        "id": "b83",
         "props": {
           "text": "Camera Interlocks & Safety Evaluation",
           "level": 2,
@@ -1112,15 +1315,14 @@
       },
       {
         "type": "pageData",
-        "id": "b75",
+        "id": "b84",
         "props": {
           "page": "interlocks",
           "table": "items",
           "columns": [
-            "#row | Checklist item",
             "category | Category",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Checklist Item",
+            "answer | Pass/Fail"
           ],
           "skipUnusedRows": false
         },
@@ -1129,38 +1331,10 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b76",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Camera interlocks and safety",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.interlocks.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b77",
-        "props": {},
-        "when": "{test.interlocks.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b78",
+        "id": "b85",
         "props": {
-          "text": "Dose Calibrator",
+          "text": "Dose Calibrator & Counting Systems",
           "level": 2,
           "color": "accent",
           "rule": false
@@ -1171,15 +1345,17 @@
       },
       {
         "type": "pageData",
-        "id": "b79",
+        "id": "b86",
         "props": {
           "page": "doseCal",
           "table": "calibrator",
           "columns": [
             "#row | Test",
             "date | Test Date",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass/Fail"
+          ],
+          "group": [
+            "Dose Calibrator | 3"
           ],
           "skipUnusedRows": false
         },
@@ -1188,36 +1364,16 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b80",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Dose calibrator",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.doseCal.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "pageBreak",
-        "id": "b81",
+        "id": "b87",
         "props": {},
-        "when": "{test.doseCal.performed}",
+        "when": "{test.interlocks.performed} or {test.doseCal.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b82",
+        "id": "b88",
         "props": {
           "text": "Technologist QC Evaluation",
           "level": 2,
@@ -1230,16 +1386,15 @@
       },
       {
         "type": "pageData",
-        "id": "b83",
+        "id": "b89",
         "props": {
           "page": "techQc",
           "table": "qc",
           "columns": [
-            "#row | Test",
+            "#row | PET QC / CT QC / Display QC",
             "frequency | Test Frequency",
             "lastDone | Last Performed",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass/Fail"
           ],
           "skipUnusedRows": false
         },
@@ -1249,36 +1404,15 @@
       },
       {
         "type": "pageData",
-        "id": "b84",
+        "id": "b90",
         "props": {
           "page": "techQc",
           "table": "review",
           "columns": [
             "dates | Review Dates",
-            "missing | Missing QC?",
-            "weeks | Weeks reviewed"
+            "missing | Missing QC?"
           ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.techQc.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b85",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Technologist QC",
-          "groupBySection": false,
-          "testColor": "accent"
+          "skipUnusedRows": false
         },
         "when": "{test.techQc.performed}",
         "tags": [],
@@ -1286,7 +1420,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b86",
+        "id": "b91",
         "props": {},
         "when": "{test.techQc.performed}",
         "tags": [],
@@ -1294,10 +1428,10 @@
       },
       {
         "type": "heading",
-        "id": "b87",
+        "id": "b92",
         "props": {
           "text": "Annual Performance Test Descriptions",
-          "level": 1,
+          "level": 2,
           "color": "accent",
           "rule": false
         },
@@ -1307,7 +1441,7 @@
       },
       {
         "type": "heading",
-        "id": "b88",
+        "id": "b93",
         "props": {
           "text": "Spatial Resolution",
           "level": 3,
@@ -1320,21 +1454,20 @@
       },
       {
         "type": "text",
-        "id": "b89",
+        "id": "b94",
         "props": {
-          "text": "Rods of 9.5 mm and larger visualized (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Spatial resolution is used to define the scanner's ability to depict two point sources as distinct in a reconstructed image. This value is measured so the resolution of the scanner can be tracked and degradation of scanner performance readily identified.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.spatialResolution.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b90",
+        "id": "b95",
         "props": {
-          "text": "Count Rate Performance (optional)",
+          "text": "Count Rate Performance",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -1345,19 +1478,18 @@
       },
       {
         "type": "text",
-        "id": "b91",
+        "id": "b96",
         "props": {
-          "text": "Count rate within the manufacturer's specification (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "The count rate is reported for typical doses used during patient acquisitions.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.countRate.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b92",
+        "id": "b97",
         "props": {
           "text": "Sensitivity",
           "level": 3,
@@ -1370,19 +1502,18 @@
       },
       {
         "type": "text",
-        "id": "b93",
+        "id": "b98",
         "props": {
-          "text": "Sensitivity correction factor within 0.8 to 1.5 (GE; the Excel gives no Siemens or Canon limits) (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "The sensitivity of a PET scanner in count rate per unit activity is an important indicator of a scanner's performance and should remain relatively constant over time if calibrations are routinely performed and verified.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.sensitivity.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b94",
+        "id": "b99",
         "props": {
           "text": "Image Uniformity",
           "level": 3,
@@ -1395,21 +1526,20 @@
       },
       {
         "type": "text",
-        "id": "b95",
+        "id": "b100",
         "props": {
-          "text": "Integral uniformity within each slice ≤ 5 % (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Image uniformity is assessed across the entire PET axial FOV to ensure that patient abnormalities can be visualized without interference from the imaging system.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.imageUniformity.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b96",
+        "id": "b101",
         "props": {
-          "text": "Image Quality Phantom",
+          "text": "Image Quality",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -1420,19 +1550,18 @@
       },
       {
         "type": "text",
-        "id": "b97",
+        "id": "b102",
         "props": {
-          "text": "Uniform, 9.5 mm rods, 12 mm cylinder and bone, air and water inserts visualized (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "The ACR PET phantom is used to evaluate the overall system performance and provide qualitative and quantitative image analysis. The analysis includes slices taken through the uniformity, cylinder, and rod sections. The PET phantom is prepared and imaged according to ACR recommendations.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.imageQuality.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b98",
+        "id": "b103",
         "props": {
           "text": "Accuracy of CT Number",
           "level": 3,
@@ -1445,19 +1574,18 @@
       },
       {
         "type": "text",
-        "id": "b99",
+        "id": "b104",
         "props": {
-          "text": "Bone 850 to 970 HU, air -1005 to -970 HU, water -7 to 7 HU (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "CT numbers are used to differentiate healthy from diseased tissue. Test objects simulating bone, air and water are measured to ensure the scanner's ability to accurately identify these objects.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.ctNumber.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b100",
+        "id": "b105",
         "props": {
           "text": "Accuracy of SUV Measurement",
           "level": 3,
@@ -1470,19 +1598,18 @@
       },
       {
         "type": "text",
-        "id": "b101",
+        "id": "b106",
         "props": {
-          "text": "25 mm vial SUV 1.87 to 2.91, background mean SUV 0.9 to 1.1, 16 mm / 25 mm vial ratio above 0.7 (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "The ACR PET phantom SUVs through the cylinder section of the phantom are quantitatively analyzed according to ACR recommendations. This consists of direct SUV measurement for each cylinder using appropriate ROIs. Subsequent comparison and analysis of SUVs ensures the system accurately depicts various tissues and \"hot\" nodules. This analysis includes contrast, scatter/resolution, and ratio calculations.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.suvAccuracy.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b102",
+        "id": "b107",
         "props": {
           "text": "Image Co-registration",
           "level": 3,
@@ -1495,19 +1622,18 @@
       },
       {
         "type": "text",
-        "id": "b103",
+        "id": "b108",
         "props": {
-          "text": "PET to CT distance below the pixel size at every point source position (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "PET/CT Gantry alignment is performed to demonstrate adequate alignment between fused PET and CT data sets. Adequate gantry alignment indicates full overlap of the PET and CT data sets with no evidence of transaxial or axial misalignment in the phantom images.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.coRegistration.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b104",
+        "id": "b109",
         "props": {
           "text": "Processing Monitor",
           "level": 3,
@@ -1520,21 +1646,20 @@
       },
       {
         "type": "text",
-        "id": "b105",
+        "id": "b110",
         "props": {
-          "text": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass (AAPM TG18)",
-          "style": "body",
-          "size": 8.5
+          "text": "Performed to ensure that systems used to produce hard copy and monitors that are used for interpretation of clinical studies provide satisfactory image quality in terms of uniformity and spatial resolution.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.videoDisplay.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b106",
+        "id": "b111",
         "props": {
-          "text": "Camera Interlocks",
+          "text": "System Interlocks",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -1545,21 +1670,20 @@
       },
       {
         "type": "text",
-        "id": "b107",
+        "id": "b112",
         "props": {
-          "text": "Every item passes or is not applicable (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "System interlocks are checked to verify that all system interlocks are operating as designed and that the system is safe and reliable for the nuclear medicine technologist to operate and for imaging patients.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.interlocks.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b108",
+        "id": "b113",
         "props": {
-          "text": "Dose Calibrator",
+          "text": "Dose Calibrator & Counting Systems",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -1570,21 +1694,20 @@
       },
       {
         "type": "text",
-        "id": "b109",
+        "id": "b114",
         "props": {
-          "text": "Constancy, linearity and accuracy records pass (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Dose calibrators are tested annually to verify that readings from the instruments are accurate. All basic measurements of performance are done at the time of installation and repeated after major repair. Other tests include voltage checks, background, linearity, constancy, and geometry. Thyroid uptake and other counting systems are tested to ensure adequate function.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.doseCal.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b110",
+        "id": "b115",
         "props": {
-          "text": "Technologist QC Evaluation",
+          "text": "Technologist Quality Control Evaluation",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -1595,19 +1718,18 @@
       },
       {
         "type": "text",
-        "id": "b111",
+        "id": "b116",
         "props": {
-          "text": "Physicist's review of the technologist's routine PET and CT QC (AAPM Report 126; ACR PET Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Routine quality control is performed to ensure adequate operation on a daily, weekly, and monthly basis. Historical records are reviewed to evaluate implementation of Quality Control Program.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.techQc.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b112",
+        "id": "b117",
         "props": {},
         "when": null,
         "tags": [],
@@ -1615,7 +1737,7 @@
       },
       {
         "type": "text",
-        "id": "b113",
+        "id": "b118",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1629,7 +1751,7 @@
       },
       {
         "type": "columns",
-        "id": "b119",
+        "id": "b124",
         "props": {
           "widths": [
             3,
@@ -1642,7 +1764,7 @@
           [
             {
               "type": "heading",
-              "id": "b114",
+              "id": "b119",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1655,7 +1777,7 @@
             },
             {
               "type": "text",
-              "id": "b115",
+              "id": "b120",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1667,7 +1789,7 @@
             },
             {
               "type": "spacer",
-              "id": "b116",
+              "id": "b121",
               "props": {
                 "height": 14
               },
@@ -1677,7 +1799,7 @@
             },
             {
               "type": "text",
-              "id": "b117",
+              "id": "b122",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1691,7 +1813,7 @@
           [
             {
               "type": "image",
-              "id": "b118",
+              "id": "b123",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1707,7 +1829,7 @@
       },
       {
         "type": "spacer",
-        "id": "b120",
+        "id": "b125",
         "props": {
           "height": 6
         },
@@ -1717,7 +1839,7 @@
       },
       {
         "type": "text",
-        "id": "b121",
+        "id": "b126",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1731,7 +1853,7 @@
       },
       {
         "type": "columns",
-        "id": "b126",
+        "id": "b131",
         "props": {
           "widths": [
             3,
@@ -1744,7 +1866,7 @@
           [
             {
               "type": "text",
-              "id": "b122",
+              "id": "b127",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1756,7 +1878,7 @@
             },
             {
               "type": "spacer",
-              "id": "b123",
+              "id": "b128",
               "props": {
                 "height": 14
               },
@@ -1766,7 +1888,7 @@
             },
             {
               "type": "text",
-              "id": "b124",
+              "id": "b129",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1780,7 +1902,7 @@
           [
             {
               "type": "image",
-              "id": "b125",
+              "id": "b130",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1796,7 +1918,7 @@
       },
       {
         "type": "spacer",
-        "id": "b127",
+        "id": "b132",
         "props": {
           "height": 10
         },
@@ -1806,7 +1928,7 @@
       },
       {
         "type": "image",
-        "id": "b128",
+        "id": "b133",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

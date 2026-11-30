@@ -155,6 +155,50 @@
             ]
           },
           {
+            "id": "ct",
+            "label": "CT acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "topoMas",
+                "label": "Topo mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "topoKvp",
+                "label": "Topo kVp",
+                "kind": "reading"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading"
+              },
+              {
+                "id": "slices",
+                "label": "No. slices",
+                "kind": "reading"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice thickness",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
             "id": "recon",
             "label": "Reconstruction techniques",
             "rowLabel": "",
@@ -480,6 +524,139 @@
         "name": "Image Quality Phantom",
         "tables": [
           {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "beds",
+                "label": "Beds",
+                "kind": "reading"
+              },
+              {
+                "id": "timeBed",
+                "label": "Time/Bed",
+                "kind": "reading",
+                "unit": "min"
+              },
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "zoom",
+                "label": "Zoom",
+                "kind": "reading"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              }
+            ]
+          },
+          {
+            "id": "ct",
+            "label": "CT acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "topoMas",
+                "label": "Topo mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "topoKvp",
+                "label": "Topo kVp",
+                "kind": "reading"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading"
+              },
+              {
+                "id": "slices",
+                "label": "No. slices",
+                "kind": "reading"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice thickness",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "recon",
+            "label": "Reconstruction techniques",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Reconstruction"
+              ]
+            },
+            "columns": [
+              {
+                "id": "recon",
+                "label": "Reconstruction",
+                "kind": "text"
+              },
+              {
+                "id": "iterations",
+                "label": "Iterations",
+                "kind": "reading"
+              },
+              {
+                "id": "subsets",
+                "label": "Subsets",
+                "kind": "reading"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "setting",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice thickness",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
             "id": "doses",
             "label": "Doses",
             "rowLabel": "Dose",
@@ -667,6 +844,30 @@
                 "label": "CT number",
                 "kind": "reading",
                 "unit": "HU"
+              },
+              {
+                "id": "lo",
+                "label": "Minimum",
+                "kind": "calculated",
+                "formula": "cases({const.boneMin} \"if\" {row.n} = 1, {const.airMin} \"if\" {row.n} = 2, {const.waterMin} \"otherwise\")",
+                "decimals": 0,
+                "unit": "HU"
+              },
+              {
+                "id": "hi",
+                "label": "Maximum",
+                "kind": "calculated",
+                "formula": "cases({const.boneMax} \"if\" {row.n} = 1, {const.airMax} \"if\" {row.n} = 2, {const.waterMax} \"otherwise\")",
+                "decimals": 0,
+                "unit": "HU"
+              },
+              {
+                "id": "mu",
+                "label": "Linear attenuation coefficient",
+                "kind": "calculated",
+                "formula": "{hu} times 0.096 / 1000 + 0.096",
+                "decimals": 4,
+                "unit": "1/cm"
               }
             ]
           }

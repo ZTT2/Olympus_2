@@ -62,9 +62,59 @@ public class PracticeNuclearMedicineTests
                      "System Performance for SPECT Systems", "System Interlocks", "Dose Calibrator & Counting Systems", "Technologist QC Evaluation",
                      "Annual Performance Test Descriptions" })
             Assert.Contains(heading, text);
-        Assert.DoesNotContain("(CZT)", text);        // cardiac CZT pages are for those models only
-        Assert.DoesNotContain("(MBI)", text);
-        Assert.DoesNotContain("(D-SPECT)", text);
+        Assert.DoesNotContain("Spectrum, rising edge", text);      // the 16-point spectrum is for Siemens and Philips cameras only
+        Assert.DoesNotContain("Copper Plates", text);              // this report has no copper series: its test is not performed
+        Assert.DoesNotContain("Video Display - Right", text);
+        Assert.Contains("Medical Physicist Credentials", pages[^1]);
+    }
+
+    private static (string[] pages, string body) RenderGamma(string caseId)
+    {
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
+        var (_, pages) = PracticeHarness.Render(Folder, "nm-gamma-camera.olympus-template.json", Modalities.NMGammaCamera, run);
+        return (pages.ToArray(), string.Join("\n", pages.Skip(2)));
+    }
+
+    [Fact]
+    public void A_siemens_report_prints_the_energy_spectrum_and_only_the_sections_it_performed()
+    {
+        var (pages, body) = RenderGamma("nm-gc-09");
+        Assert.Contains("Gamma Camera", pages[0]);
+        Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
+        foreach (var heading in new[] { "Intrinsic Uniformity & Artifact Evaluation", "System Uniformity & Artifact Evaluation", "Energy Resolution",
+                     "Spectrum, rising edge", "Spectrum, falling edge", "Count Rate Performance", "Annual Performance Test Descriptions" })
+            Assert.Contains(heading, body);
+        // the summary page lists every test, so the hidden sections are told by what only their tables carry
+        foreach (var hidden in new[] { "SMPTE Steps", "Reconstruction Techniques", "Checklist Item", "Well Counter", "Test Frequency", "Copper Plates", "Extrinsic Spatial Resolution",
+                     "Head Alignment Verification" })
+            Assert.DoesNotContain(hidden, body);
+        Assert.Contains("Medical Physicist Credentials", pages[^1]);
+    }
+
+    [Fact]
+    public void A_2025_ge_report_prints_the_copper_series_and_the_air_sensitivity_and_no_interlocks()
+    {
+        var (pages, body) = RenderGamma("nm-gc-03");
+        Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
+        foreach (var heading in new[] { "Copper Plates", "Count Rate vs. Copper Attenuation".ToUpperInvariant(), "10 cm in Air", "Video Display", "System Performance for SPECT Systems",
+                     "Technologist QC Evaluation" })
+            Assert.Contains(heading, body, StringComparison.OrdinalIgnoreCase);
+        foreach (var hidden in new[] { "System Interlocks", "Spectrum, rising edge", "Video Display - Right" })
+            Assert.DoesNotContain(hidden, body);
+        Assert.Contains("Medical Physicist Credentials", pages[^1]);
+    }
+
+    [Fact]
+    public void A_cardiac_czt_report_prints_the_module_pages_and_none_of_the_planar_ones()
+    {
+        var (pages, body) = RenderGamma("nm-gc-06");
+        Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
+        foreach (var heading in new[] { "System Uniformity & Artifact Evaluation", "Energy Resolution", "Count Rate Performance", "Sensitivity", "System Performance for SPECT Systems",
+                     "System Interlocks", "Technologist QC Evaluation" })
+            Assert.Contains(heading, body);
+        foreach (var hidden in new[] { "Intrinsic Uniformity & Artifact Evaluation", "Intrinsic Spatial Resolution", "Extrinsic Spatial Resolution", "Head Alignment Verification",
+                     "Spectrum, rising edge", "Copper Plates" })
+            Assert.DoesNotContain(hidden, body);
         Assert.Contains("Medical Physicist Credentials", pages[^1]);
     }
 
