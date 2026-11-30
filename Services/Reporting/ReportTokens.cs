@@ -99,7 +99,15 @@ public static class ReportTokens
             if (match.Value is PageNumberToken or PageCountToken) return match.Value;
 
             var name = match.Groups[1].Value;
-            if (!Values.TryGetValue(name, out var get))
+            if (!Values.TryGetValue(name, out var get) && name.StartsWith("unit.", StringComparison.Ordinal))
+            {
+                // A unit attribute ({unit.fieldStrength}): its value, or nothing when the unit has none.
+                var attribute = UnitAttributeText(context, name[5..]);
+                if (string.IsNullOrWhiteSpace(attribute)) anyDropped |= inSegment;
+                return attribute ?? string.Empty;
+            }
+
+            if (get is null)
             {
                 anyDropped |= inSegment;
                 return match.Value;
@@ -168,6 +176,14 @@ public static class ReportTokens
             ["user.credentials"] = c => c.UserCredentials,
             ["now"] = c => c.Now.ToString("g", CultureInfo.CurrentCulture),
         };
+
+    private static string? UnitAttributeText(ReportContext context, string key)
+    {
+        if (!context.UnitAttributes.TryGetValue(key, out var attribute) || attribute.Value is not { } value) return null;
+        if (value.IsText) return value.Text;
+        if (value.IsBoolean) return value.Boolean ? "Yes" : "No";
+        return value.IsNumber ? value.Number.ToString("0.###", CultureInfo.CurrentCulture) : null;
+    }
 
     private static string Count(ReportContext context, Func<Olympus_2.Models.Testing.TestResult, bool> match) =>
         context.Session.Results.Count(match).ToString(CultureInfo.CurrentCulture);
