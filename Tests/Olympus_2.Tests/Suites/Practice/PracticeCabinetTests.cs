@@ -26,6 +26,7 @@ public class PracticeCabinetTests
 
     [Theory]
     [InlineData("Any", "Any")]
+    [InlineData("Smiths Heimann", "HS7555i")]
     [InlineData("Faxitron", "BioVision")]
     [InlineData("Hologic", "Brevera")]
     public void The_template_reads_and_has_no_problem_against_its_suite(string make, string model) =>
@@ -38,6 +39,24 @@ public class PracticeCabinetTests
         var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
         var problems = PracticeHarness.Compare(run);
         Assert.True(problems.Count == 0, $"{caseId} {run.Case.GetProperty("make")} {run.Case.GetProperty("model")}:\n" + string.Join("\n", problems));
+    }
+
+    [Fact]
+    public void A_baggage_scanner_has_no_conditioning_phantom_or_uniformity_test_in_its_suite()
+    {
+        // The Excel's baggage summary has three rows (cleaning, lights, survey), so the other tests are dropped, not listed as N/A.
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, "cab-04"));
+        foreach (var id in new[] { "conditioning", "phantomMeanDiff", "phantomSnrDiff", "phantomSnr", "uniformity" })
+            Assert.DoesNotContain(run.Suite.TestList, t => t.Id == id);
+        Assert.Contains(run.Suite.TestList, t => t.Id == "survey");
+    }
+
+    [Fact]
+    public void A_Brevera_keeps_the_imaging_tests_as_not_applicable_and_adds_the_gain_calibration()
+    {
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, "cab-03"));
+        Assert.Contains(run.Suite.TestList, t => t.Id == "gainCalibration");
+        Assert.True(run.Results["conditioning"].NotApplicable);
     }
 
     private static (List<string> Pages, string Text) Render(string caseId)
@@ -64,7 +83,10 @@ public class PracticeCabinetTests
         foreach (var heading in new[] { "System Cleaning", "System Maintenance", "Indicator Light Testing", "X-Ray Tube Conditioning",
                      "ACR Wax Phantom Evaluation", "Field-of-View Uniformity Evaluation", "Radiation Survey" })
             Assert.Contains(heading, text);
-        Assert.DoesNotContain("Gain Calibration", text);
+        Assert.DoesNotContain("Gain calibration", text.Replace("Gain Calibration Procedure", ""), StringComparison.OrdinalIgnoreCase);   // the Brevera's section (the survey settings text names the procedure)
+        Assert.Contains("manufacturer's technical manual", text);       // the statement does not name the BioVision manual for every unit
+        Assert.DoesNotContain("BioVision Technical Manual", text);
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);                        // no error code prints in a sample report
     }
 
     [Fact]
@@ -90,5 +112,6 @@ public class PracticeCabinetTests
         Assert.DoesNotContain("Image Averaging", text);
         Assert.DoesNotContain("ACR Wax Phantom Evaluation", text);
         Assert.DoesNotContain("Gain Calibration", text);
+        Assert.DoesNotContain("Standby", text);                          // only Power, X-Ray On and Stop, as the baggage Excel
     }
 }

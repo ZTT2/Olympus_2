@@ -5,9 +5,10 @@ using Olympus_2.Data;
 namespace Olympus_2.Tests.Suites.Practice;
 
 /// <summary>
-/// The practice's dental suites and report templates (<c>PracticeSuites/dental</c>, built from the Dexcowin V2, KaVo V1 and
-/// MidmarkProgeny V1 Excel templates): the three suites validate, each template matches its suite, every golden case reproduces
-/// the Excel's numbers and pass/fail, and the reports render the sections the unit's capabilities leave in.
+/// The practice's dental suites and report templates (<c>PracticeSuites/dental</c>): intraoral (Dexcowin V2, KaVo V1 and
+/// MidmarkProgeny V1 Excel templates), panoramic (the Panorex annual survey form) and CBCT (the Carestream CS 8100 3D and iCAT FLX
+/// workbooks). The three suites validate, each template matches its suite, every golden case reproduces the source's numbers and
+/// pass/fail (with synthetic failing cases), and the reports render the sections the unit's capabilities leave in.
 /// </summary>
 public class PracticeDentalTests
 {
@@ -16,22 +17,26 @@ public class PracticeDentalTests
     public static TheoryData<string> CaseIds() => PracticeHarness.CaseIds(Folder);
 
     [Theory]
-    [InlineData("dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral)]
-    [InlineData("dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic)]
-    [InlineData("dental-cbct.olympus-suite.json", Modalities.DentalCBCT)]
-    public void The_suite_reads_and_has_no_validation_error(string suite, string modality)
+    [InlineData("dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral, 8)]
+    [InlineData("dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic, 2)]
+    [InlineData("dental-cbct.olympus-suite.json", Modalities.DentalCBCT, 20)]
+    public void The_suite_reads_and_has_no_validation_error(string suite, string modality, int tests)
     {
-        Assert.Equal(8, PracticeHarness.ReadSuite(Folder, suite).Tests.Count);
+        Assert.Equal(tests, PracticeHarness.ReadSuite(Folder, suite).Tests.Count);
         var errors = PracticeHarness.ValidationErrors(Folder, suite, modality);
         Assert.True(errors == "", errors);
     }
 
     [Theory]
-    [InlineData("dental-intraoral.olympus-template.json", "dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral)]
-    [InlineData("dental-panoramic.olympus-template.json", "dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic)]
-    [InlineData("dental-cbct.olympus-template.json", "dental-cbct.olympus-suite.json", Modalities.DentalCBCT)]
-    public void The_template_reads_and_has_no_problem_against_its_suite(string template, string suite, string modality) =>
-        Assert.Equal("", PracticeHarness.TemplateProblems(Folder, template, suite, modality));
+    [InlineData("dental-intraoral.olympus-template.json", "dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral, "Any", "Any")]
+    [InlineData("dental-intraoral.olympus-template.json", "dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral, "Dexcowin", "Cocoon DX-7017")]
+    [InlineData("dental-intraoral.olympus-template.json", "dental-intraoral.olympus-suite.json", Modalities.DentalIntraoral, "Progeny", "Preva Mobile")]
+    [InlineData("dental-panoramic.olympus-template.json", "dental-panoramic.olympus-suite.json", Modalities.DentalPanoramic, "Any", "Any")]
+    [InlineData("dental-cbct.olympus-template.json", "dental-cbct.olympus-suite.json", Modalities.DentalCBCT, "Any", "Any")]
+    [InlineData("dental-cbct.olympus-template.json", "dental-cbct.olympus-suite.json", Modalities.DentalCBCT, "Carestream", "CS 8100 3D")]
+    [InlineData("dental-cbct.olympus-template.json", "dental-cbct.olympus-suite.json", Modalities.DentalCBCT, "iCAT", "FLX")]
+    public void The_template_reads_and_has_no_problem_against_its_suite(string template, string suite, string modality, string make, string model) =>
+        Assert.Equal("", PracticeHarness.TemplateProblems(Folder, template, suite, modality, make, model));
 
     [Theory]
     [MemberData(nameof(CaseIds))]
@@ -60,16 +65,16 @@ public class PracticeDentalTests
     }
 
     [Fact]
-    public void A_negative_kVp_error_over_5_percent_fails_the_kVp_accuracy_test()
+    public void A_negative_kVp_error_over_the_templates_limit_fails_the_kVp_accuracy_test()
     {
-        var c = Edited("dental-kavo-sample", n => n["tables"]!["technique.kvp.m1"]![2] = 55.0, """{ "kvpAccuracy": { "status": "Fail" } }""");
+        var c = Edited("dental-kavo-sample", n => n["tables"]!["technique.kvp.m1"]![2] = 52.0, """{ "kvpAccuracy": { "status": "Fail" } }""");   // -13 %: the KaVo template's printed limit is 10 %
         Assert.Empty(PracticeHarness.Compare(PracticeHarness.Evaluate(Folder, c)));
     }
 
     [Fact]
     public void An_HVL_below_the_minimum_for_the_kVp_fails()
     {
-        var c = Edited("dental-dex-2025", n => n["tables"]!["technique.hvl.hvl"]![0] = 1.7, """{ "hvl": { "status": "Fail" } }""");   // 70 kV needs 1.8 mm Al
+        var c = Edited("dental-dex-2025", n => n["tables"]!["technique.hvl.hvl"]![0] = 1.4, """{ "hvl": { "status": "Fail" } }""");   // 70 kV needs 1.5 mm Al in the dental column
         Assert.Empty(PracticeHarness.Compare(PracticeHarness.Evaluate(Folder, c)));
     }
 
@@ -118,14 +123,60 @@ public class PracticeDentalTests
         Assert.Contains("Exposure Linearity", text);
     }
 
-    [Theory]
-    [InlineData("dental-shared-pano-from-kavo-sample", "dental-panoramic.olympus-template.json", Modalities.DentalPanoramic)]
-    [InlineData("dental-shared-cbct-from-midmark-sample", "dental-cbct.olympus-template.json", Modalities.DentalCBCT)]
-    public void The_panoramic_and_CBCT_reports_render_the_shared_sections(string caseId, string template, string modality)
+    [Fact]
+    public void The_panoramic_report_prints_the_state_checklist_and_the_exposure_values()
     {
-        var (pages, text) = Render(caseId, template, modality);
+        var (pages, text) = Render("dental-pano-alaska-2024", "dental-panoramic.olympus-template.json", Modalities.DentalPanoramic);
         AssertFrame(pages);
-        Assert.Contains("kVp Accuracy and Reproducibility", text);
-        Assert.Contains("Half-Value Layer (Beam Quality)", text);
+        Assert.Contains("Dental Unit Evaluation", text);
+        Assert.Contains("dead-man", text);
+        Assert.Contains("Above 70 kVp", text);
+        Assert.Contains("Exposure Values", text);
+        Assert.Contains("Standard Panoramic", text);
+        Assert.Contains("13.8", text);
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);
+    }
+
+    [Fact]
+    public void The_CBCT_report_prints_the_carestream_sections_and_not_the_iCAT_ones()
+    {
+        var (pages, text) = Render("dental-cbct-cs8100-2020", "dental-cbct.olympus-template.json", Modalities.DentalCBCT);
+        AssertFrame(pages);
+        foreach (var heading in new[] { "kVp Accuracy and Reproducibility", "Half-Value Layer (Beam Quality)", "Dose at the Receptor", "CT Dose (CTDIw)", "Image Quality Testing",
+                     "Acquisition Display", "X-Ray Beam Collimation" })
+            Assert.Contains(heading, text);
+        Assert.DoesNotContain("CT Number", text.Replace("CT Number Accuracy", "").Replace("CT Number Uniformity", ""));
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);
+    }
+
+    [Fact]
+    public void The_iCAT_report_prints_its_image_quality_sections_and_leaves_out_the_carestream_ones()
+    {
+        var (pages, text) = Render("dental-cbct-icat-flx-2019", "dental-cbct.olympus-template.json", Modalities.DentalCBCT);
+        AssertFrame(pages);
+        Assert.Contains("Outside Reference", text);
+        Assert.Contains("Variance from Center", text);
+        Assert.DoesNotContain("Dose at the Receptor", text);
+        Assert.DoesNotContain("Contrast Value", text);
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);
+    }
+
+    [Fact]
+    public void An_intraoral_report_prints_no_error_code_and_has_the_excels_columns()
+    {
+        var (_, text) = Render("dental-kavo-sample", "dental-intraoral.olympus-template.json", Modalities.DentalIntraoral);
+        Assert.DoesNotMatch(@"\bE3\d\d\b", text);
+        Assert.Contains("Pass Criteria", text);   // the HVL table
+        Assert.Contains("COV", text);
+        Assert.Contains("Allowable", text);
+    }
+
+    [Fact]
+    public void The_panoramic_and_CBCT_suites_are_not_the_intraoral_generator_form()
+    {
+        // The old placeholder suites were the eight intraoral tests under another modality name.
+        Assert.DoesNotContain(PracticeHarness.ReadSuite(Folder, "dental-panoramic.olympus-suite.json").Tests, t => t.Id == "timerAccuracy");
+        Assert.DoesNotContain(PracticeHarness.ReadSuite(Folder, "dental-cbct.olympus-suite.json").Tests, t => t.Id == "linearity");
+        Assert.Contains(PracticeHarness.ReadSuite(Folder, "dental-cbct.olympus-suite.json").Tests, t => t.Id == "ctdiw");
     }
 }

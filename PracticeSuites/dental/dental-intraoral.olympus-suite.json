@@ -4,7 +4,7 @@
   "suite": {
     "modality": "Dental (Intraoral)",
     "name": "Dental Intraoral Annual Evaluation",
-    "description": "Annual dental x-ray generator and beam-quality evaluation"
+    "description": "Annual dental intraoral x-ray generator and beam-quality evaluation"
   },
   "version": {
     "changeNote": "From the practice's dental templates (Dexcowin V2 Jun 2026, KaVo V1 Aug 2026, MidmarkProgeny V1 Aug 2026)."
@@ -14,7 +14,8 @@
       "Unfors RaySafe X2 with R/F sensor"
     ],
     "generalNotes": [
-      "Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). The templates hold one test set, so the three dental suites share it."
+      "Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). All three are intraoral forms; panoramic and CBCT have their own suites.",
+      "The minimum HVL is the dental (intraoral) column of 21 CFR 1020.30(m)(1) Table 1, interpolated. The kVp accuracy limit follows each template's printed criterion (10 % KaVo and Midmark / Progeny, 5 % Dexcowin)."
     ],
     "constants": [],
     "pages": [
@@ -27,6 +28,58 @@
             "label": "Exposure reproducibility mAs",
             "kind": "reading",
             "unit": "mAs"
+          },
+          {
+            "id": "rkvp",
+            "label": "Exposure reproducibility kVp",
+            "kind": "reading",
+            "unit": "kV"
+          },
+          {
+            "id": "rms",
+            "label": "Exposure reproducibility time",
+            "kind": "reading",
+            "unit": "ms"
+          },
+          {
+            "id": "ravg",
+            "label": "Average",
+            "kind": "calculated",
+            "formula": "mean({data.technique.repro.mr})",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "rsd",
+            "label": "SD",
+            "kind": "calculated",
+            "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr}))",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "rcov",
+            "label": "COV",
+            "kind": "calculated",
+            "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr})) / mean({data.technique.repro.mr}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "kcov",
+            "label": "COV at the repeated station",
+            "kind": "calculated",
+            "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "tcov",
+            "label": "COV at the repeated station",
+            "kind": "calculated",
+            "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
+            "decimals": 2,
+            "unit": "%"
           }
         ],
         "tables": [
@@ -202,7 +255,7 @@
                 "id": "req",
                 "label": "Pass Criteria",
                 "kind": "calculated",
-                "formula": "cases(3.2 \"if\" {kvp} >= 120, 2.7 \"if\" {kvp} >= 100, 2.3 \"if\" {kvp} >= 80, 1.8 \"if\" {kvp} >= 70, 1.3 \"otherwise\")",
+                "formula": "cases(1.5 \"if\" {kvp} < 70, 1.5 + ({kvp} - 70) times 0.6 \"if\" {kvp} < 71, 2.1 + ({kvp} - 71) times 0.022222 \"if\" {kvp} < 80, 2.3 + ({kvp} - 80) times 0.02 \"if\" {kvp} < 90, 2.5 + ({kvp} - 90) times 0.02 \"if\" {kvp} < 100, 2.7 + ({kvp} - 100) times 0.03 \"if\" {kvp} < 110, 3 + ({kvp} - 110) times 0.02 \"if\" {kvp} < 120, 3.2 + ({kvp} - 120) times 0.03 \"if\" {kvp} < 130, 3.5 + ({kvp} - 130) times 0.03 \"if\" {kvp} < 140, 3.8 + ({kvp} - 140) times 0.03 \"if\" {kvp} < 150, 4.1 \"otherwise\")",
                 "decimals": 2,
                 "unit": "mm Al"
               },
@@ -237,6 +290,37 @@
                 "unit": "mR"
               }
             ]
+          },
+          {
+            "id": "variability",
+            "label": "Exposure variability",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposures consistent across the techniques used"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
           }
         ]
       },
@@ -249,6 +333,53 @@
             "label": "kVp setting",
             "kind": "reading",
             "unit": "kV"
+          },
+          {
+            "id": "n",
+            "label": "No. of mAs stations",
+            "kind": "calculated",
+            "formula": "count({data.linearity.steps.mrPerMas})",
+            "decimals": 0
+          },
+          {
+            "id": "avg",
+            "label": "Average mR/mAs",
+            "kind": "calculated",
+            "formula": "mean({data.linearity.steps.mrPerMas})",
+            "decimals": 2,
+            "unit": "mR/mAs"
+          },
+          {
+            "id": "lo",
+            "label": "Lowest mR/mAs",
+            "kind": "calculated",
+            "formula": "min({data.linearity.steps.mrPerMas})",
+            "decimals": 2,
+            "unit": "mR/mAs"
+          },
+          {
+            "id": "hi",
+            "label": "Highest mR/mAs",
+            "kind": "calculated",
+            "formula": "max({data.linearity.steps.mrPerMas})",
+            "decimals": 2,
+            "unit": "mR/mAs"
+          },
+          {
+            "id": "allowLo",
+            "label": "Allowable minimum",
+            "kind": "calculated",
+            "formula": "0.9 times mean({data.linearity.steps.mrPerMas})",
+            "decimals": 2,
+            "unit": "mR/mAs"
+          },
+          {
+            "id": "allowHi",
+            "label": "Allowable maximum",
+            "kind": "calculated",
+            "formula": "1.1 times mean({data.linearity.steps.mrPerMas})",
+            "decimals": 2,
+            "unit": "mR/mAs"
           }
         ],
         "tables": [
@@ -322,7 +453,7 @@
           "max": "5"
         },
         "criteria": "COV ≤ 5 % over the four exposures",
-        "reference": "AAPM Report 74; state regulations",
+        "reference": "21 CFR 1020.31(b); AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Measure the kV of four exposures at the second station.",
           "steps": [
@@ -341,10 +472,10 @@
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
-          "max": "5"
+          "max": "10"
         },
-        "criteria": "Error ≤ 5 % at every station",
-        "reference": "AAPM Report 74; state regulations",
+        "criteria": "Error ≤ 10 % at every station (the template's printed criterion)",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Check the measured kV against the indicated kV at each station.",
           "steps": [
@@ -366,7 +497,7 @@
           "max": "5"
         },
         "criteria": "COV ≤ 5 %",
-        "reference": "AAPM Report 74; state regulations",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Measure the exposure time of the four second-station exposures.",
           "steps": [
@@ -388,7 +519,7 @@
         },
         "applies": "{unit.selectableTimer}",
         "criteria": "Error ≤ 10 % at every station",
-        "reference": "AAPM Report 74; state regulations",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Check measured against set exposure time at each station (only when the exposure time can be set).",
           "steps": [
@@ -408,8 +539,8 @@
         "limits": {
           "min": "0"
         },
-        "criteria": "HVL ≥ the minimum for the kVp (1.3 mm Al at 60 kVp, 1.8 at 70, 2.3 at 80, 2.7 at 100, 3.2 at 120)",
-        "reference": "21 CFR 1020.30(m)",
+        "criteria": "HVL ≥ the 21 CFR 1020.30(m)(1) minimum for the kVp, dental (intraoral) column: 1.5 mm Al up to 70 kVp, 2.1 at 71, 2.3 at 80, 2.5 at 90, 2.7 at 100, 3.0 at 110, 3.2 at 120 (interpolated between rows)",
+        "reference": "21 CFR 1020.30(m)(1) Table 1",
         "walkthrough": {
           "purpose": "Check the beam quality with the X2's HVL reading at each station.",
           "steps": [
@@ -431,7 +562,7 @@
         },
         "applies": "{unit.selectableMas}",
         "criteria": "Every mR/mAs within ± 10 % of the average",
-        "reference": "21 CFR 1020.31(c)",
+        "reference": "21 CFR 1020.31(c); AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Check mR/mAs stays constant across mAs at a fixed kV.",
           "steps": [
@@ -444,18 +575,19 @@
         "id": "exposureVariability",
         "name": "Exposure Variability",
         "section": "Output",
-        "inputs": [
-          {
-            "id": "consistent",
-            "label": "Exposures consistent across techniques"
-          }
-        ],
-        "kind": "checklist",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.technique.variability.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
         "criteria": "Visual check of exposure consistency",
         "walkthrough": {
           "purpose": "Confirm exposures are consistent across the techniques used.",
           "steps": [
-            "Review the station readings for any unexpected jumps or dropped exposures."
+            "Review the station readings for any unexpected jumps or dropped exposures.",
+            "Choose Pass or Fail in the Exposure variability table; there is no default answer."
           ]
         }
       },
@@ -471,11 +603,11 @@
           "max": "5"
         },
         "criteria": "COV ≤ 5 %",
-        "reference": "21 CFR 1020.31(b)",
+        "reference": "21 CFR 1020.31(b); AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
           "purpose": "Check the four second-station exposures for output reproducibility.",
           "steps": [
-            "Enter the four measured exposures in the Exposure reproducibility table and the mAs used."
+            "Enter the four measured exposures in the Exposure reproducibility table, with the mAs, kVp and time used."
           ]
         }
       }
@@ -483,7 +615,7 @@
     "overrides": [
       {
         "make": "Dexcowin",
-        "note": "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs.",
+        "note": "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs; kVp error limit 5 % (its printed criterion).",
         "ops": [
           {
             "op": "patchPage",
@@ -561,6 +693,16 @@
                   }
                 }
               }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "kvpAccuracy",
+            "set": {
+              "limits": {
+                "max": "5"
+              },
+              "criteria": "Error ≤ 5 % at every station (the template's printed criterion)"
             }
           }
         ]

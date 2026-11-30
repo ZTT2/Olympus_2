@@ -1,5 +1,5 @@
 {
- "source": "Completed dental reports and the dental Excel templates' own sample readings (Dexcowin V1 Jun 2025 completed report; KaVo V1 and MidmarkProgeny V1 template samples; Nomad Pro 2026 report). Readings and the Excel's own results only, no site or serial data. There is no completed panoramic or CBCT report: the two `dental-shared-*` cases replay the KaVo and Midmark readings against the panoramic and CBCT suites to check that the shared definition evaluates the same.",
+ "source": "Completed dental reports and the dental Excel templates' own sample readings. Intraoral: Dexcowin V1 Jun 2025 completed report; KaVo V1 and MidmarkProgeny V1 template samples (Excel cached results); Nomad Pro 2026 report (timer not selectable; its stale 80 kV cells are not used: the unit is fixed at 60 kV, the printed report has one kVp row). The HVL expectations are the margins against the dental (intraoral) column of 21 CFR 1020.30(m)(1) Table 1 (1.5 mm Al to 70 kVp), not the template's table. Cases named dental-syn-* are synthetic (derived from a real case, named in the case). Panoramic: the completed Panorex annual survey of 2024 (Alaska Medical Center past reports, Panorex-24.pdf, the State of Alaska dental unit checklist and exposure values). CBCT: the completed Carestream CS 8100 3D workbook (2020) and iCAT FLX workbook (2019) in the dental manufacturer documentation folder; dental-cbct-*-syn-* cases are synthetic. dental-*-untouched cases have no entries: every judged test must be Incomplete, never Pass. No site, serial or staff data. The case ids dental-shared-* of the earlier fixture are gone: a handheld's readings replayed as panoramic and CBCT were no evidence.",
  "cases": [
   {
    "case": "dental-dex-2025",
@@ -116,6 +116,9 @@
      null,
      null,
      null
+    ],
+    "technique.variability.answer": [
+     "Pass"
     ]
    },
    "expected": {
@@ -136,7 +139,7 @@
      "status": "Pass"
     },
     "hvl": {
-     "value": 0.67,
+     "value": 0.97,
      "status": "Pass"
     },
     "linearity": {
@@ -145,6 +148,9 @@
     },
     "exposureRepro": {
      "value": 0.1418,
+     "status": "Pass"
+    },
+    "exposureVariability": {
      "status": "Pass"
     }
    }
@@ -264,6 +270,9 @@
      null,
      null,
      null
+    ],
+    "technique.variability.answer": [
+     "Pass"
     ]
    },
    "expected": {
@@ -284,7 +293,7 @@
      "status": "Pass"
     },
     "hvl": {
-     "value": 0.34,
+     "value": 0.14,
      "status": "Pass"
     },
     "linearity": {
@@ -293,6 +302,9 @@
     },
     "exposureRepro": {
      "value": 0.2009,
+     "status": "Pass"
+    },
+    "exposureVariability": {
      "status": "Pass"
     }
    }
@@ -412,6 +424,9 @@
      null,
      null,
      null
+    ],
+    "technique.variability.answer": [
+     "Pass"
     ]
    },
    "expected": {
@@ -432,7 +447,7 @@
      "status": "Pass"
     },
     "hvl": {
-     "value": 0.49,
+     "value": 0.5,
      "status": "Pass"
     },
     "linearity": {
@@ -441,6 +456,9 @@
     },
     "exposureRepro": {
      "value": 0.0215,
+     "status": "Pass"
+    },
+    "exposureVariability": {
      "status": "Pass"
     }
    }
@@ -456,17 +474,17 @@
    },
    "cells": {
     "technique.mas": 1,
-    "linearity.kvp": 80
+    "linearity.kvp": 60
    },
    "tables": {
     "technique.kvp.set": [
-     60,
+     null,
      60,
      null,
      null
     ],
     "technique.kvp.m1": [
-     59.3,
+     null,
      58.9,
      null,
      null
@@ -554,6 +572,9 @@
      null,
      null,
      null
+    ],
+    "technique.variability.answer": [
+     "Pass"
     ]
    },
    "expected": {
@@ -573,6 +594,7 @@
      "status": "N/A"
     },
     "hvl": {
+     "value": 0.06,
      "status": "Pass"
     },
     "linearity": {
@@ -582,12 +604,911 @@
     "exposureRepro": {
      "value": 0.0892,
      "status": "Pass"
+    },
+    "exposureVariability": {
+     "status": "Pass"
     }
    }
   },
   {
-   "case": "dental-shared-pano-from-kavo-sample",
-   "suite": "dental-panoramic.olympus-suite.json",
+   "case": "dental-syn-kvp-minus-12",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     52.8,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 12,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: station 3 reads 12 % low (the Excel's one-sided test passes it); limit 10 %"
+  },
+  {
+   "case": "dental-syn-kvp-minus-7-passes-at-10",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     55.8,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 7,
+     "status": "Pass"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: station 3 reads 7 % low; passes the 10 % the KaVo template prints"
+  },
+  {
+   "case": "dental-syn-dexcowin-kvp-minus-7",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "Dexcowin",
+   "model": "Cocoon DX-7017",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 0.85,
+    "linearity.kvp": 70
+   },
+   "tables": {
+    "technique.kvp.set": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "technique.kvp.m1": [
+     65.1,
+     70.6,
+     70.6,
+     70.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     50,
+     100,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     47.1,
+     97.3,
+     501.1,
+     1006
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     501.6,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     500.9,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     501,
+     null
+    ],
+    "technique.hvl.kvp": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "technique.hvl.hvl": [
+     2.59,
+     2.6,
+     2.53,
+     2.47
+    ],
+    "technique.repro.mr": [
+     111.4,
+     111.6,
+     111.7,
+     111.3
+    ],
+    "linearity.steps.mas": [
+     0.085,
+     0.17,
+     0.425,
+     0.85,
+     1.7,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     10.96,
+     22.25,
+     57.6,
+     111.5,
+     228.4,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 7,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-dex-2025: station 1 reads 7 % low; fails the 5 % the Dexcowin template prints"
+  },
+  {
+   "case": "dental-syn-timer-minus-12",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     88.0,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "timerAccuracy": {
+     "value": 12,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: 100 ms station reads 88 ms (-12 %): the Excel's ABS(AE>0.1) passes a negative error"
+  },
+  {
+   "case": "dental-syn-timer-cov-8",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     null,
+     null,
+     460.0,
+     null
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     540.0,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     460.0,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     540.0,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "timerRepro": {
+     "value": 8,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: the four 500 ms exposures give COV 8 % (the Excel compares COV with 10 %, the form prints 5 %)"
+  },
+  {
+   "case": "dental-syn-hvl-1.40-at-60kv",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.4,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "hvl": {
+     "value": -0.1,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: HVL 1.40 at 60 kV passed the old template table (1.3) and fails 21 CFR 1020.30(m)(1) (1.5)"
+  },
+  {
+   "case": "dental-syn-hvl-interpolated-70.5kv",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     70.5,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.85,
+     1.9,
+     1.9,
+     1.9
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "hvl": {
+     "value": 0.05,
+     "status": "Pass"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: at 70.5 kV the minimum is 1.8 mm Al (between 1.5 at 70 and 2.1 at 71); HVL 1.85 passes by 0.05"
+  },
+  {
+   "case": "dental-syn-linearity-14",
+   "suite": "dental-intraoral.olympus-suite.json",
    "make": "KaVo",
    "model": "NOMAD Pro2",
    "unit": {
@@ -694,192 +1615,647 @@
      50.91,
      124.2,
      247.65,
-     493.9,
+     592.7,
      null,
      null,
      null,
      null,
      null
+    ],
+    "technique.variability.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "linearity": {
+     "value": 13.828,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-kavo-sample: the 2.5 mAs station reads 20 % high"
+  },
+  {
+   "case": "dental-pano-alaska-2024",
+   "suite": "dental-panoramic.olympus-suite.json",
+   "make": "Planmeca",
+   "model": "ProMax",
+   "tables": {
+    "regulatory.items.answer": [
+     "N/A",
+     "N/A",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "N/A",
+     "N/A",
+     "Yes"
+    ],
+    "regulatory.filtration.kvRange": [
+     "Above 70 kVp (at least 2.5 mm Al)"
+    ],
+    "exposure.program.name": [
+     "Standard Panoramic"
+    ],
+    "exposure.settings.kvp": [
+     64,
+     66,
+     70,
+     72,
+     74
+    ],
+    "exposure.settings.ma": [
+     7,
+     9,
+     11,
+     13,
+     14
+    ],
+    "exposure.settings.time": [
+     13,
+     15,
+     15,
+     15,
+     16
+    ],
+    "exposure.settings.eak": [
+     4.7,
+     7.3,
+     11.0,
+     12.1,
+     13.8
+    ]
+   },
+   "expected": {
+    "regulatory": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "exposureValues": {
+     "value": 13.8,
+     "status": "Recorded"
+    }
+   }
+  },
+  {
+   "case": "dental-pano-syn-deadman-fails",
+   "suite": "dental-panoramic.olympus-suite.json",
+   "make": "Planmeca",
+   "model": "ProMax",
+   "tables": {
+    "regulatory.items.answer": [
+     "N/A",
+     "N/A",
+     "Yes",
+     "Yes",
+     "No",
+     "Yes",
+     "N/A",
+     "N/A",
+     "Yes"
+    ],
+    "regulatory.filtration.kvRange": [
+     "Above 70 kVp (at least 2.5 mm Al)"
+    ],
+    "exposure.program.name": [
+     "Standard Panoramic"
+    ],
+    "exposure.settings.kvp": [
+     64,
+     66,
+     70,
+     72,
+     74
+    ],
+    "exposure.settings.ma": [
+     7,
+     9,
+     11,
+     13,
+     14
+    ],
+    "exposure.settings.time": [
+     13,
+     15,
+     15,
+     15,
+     16
+    ],
+    "exposure.settings.eak": [
+     4.7,
+     7.3,
+     11.0,
+     12.1,
+     13.8
+    ]
+   },
+   "expected": {
+    "regulatory": {
+     "value": 1,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-pano-alaska-2024: the exposure switch is not a dead-man type"
+  },
+  {
+   "case": "dental-pano-untouched",
+   "suite": "dental-panoramic.olympus-suite.json",
+   "make": "Planmeca",
+   "model": "ProMax",
+   "tables": {},
+   "expected": {
+    "regulatory": {
+     "status": "Incomplete"
+    }
+   }
+  },
+  {
+   "case": "dental-cbct-cs8100-2020",
+   "suite": "dental-cbct.olympus-suite.json",
+   "make": "Carestream",
+   "model": "CS 8100 3D",
+   "cells": {
+    "generator.tkv": 80,
+    "generator.tma": 5,
+    "generator.ttime": 15,
+    "generator.tdap": 1301,
+    "beam.kvp": 80,
+    "beam.hvl": 4.29,
+    "dose.pkv": 84,
+    "dose.pma": 6.3,
+    "dose.pscan": 15,
+    "dose.pdap": 714,
+    "dose.voxel": 150,
+    "dose.last": 3.614,
+    "collimation.width": 118.3,
+    "collimation.height": 81.2,
+    "collimation.ckv": 60,
+    "collimation.cma": 2,
+    "collimation.ctime": 2,
+    "quality.snr": 32.59,
+    "quality.hom": 0.0126,
+    "quality.con": 11.76,
+    "quality.sr10": 1.69,
+    "quality.sr50": 0.92,
+    "quality.aid": 10.31,
+    "quality.distMm": 39.97,
+    "quality.distUm": 150.11
+   },
+   "tables": {
+    "generator.kvp.set": [
+     80
+    ],
+    "generator.kvp.m1": [
+     79.9
+    ],
+    "generator.kvp.m2": [
+     79.9
+    ],
+    "generator.kvp.m3": [
+     79.9
+    ],
+    "dose.readings.iso": [
+     442.5,
+     442.1,
+     441.8
+    ],
+    "dose.readings.top": [
+     402,
+     401.3,
+     400.7
+    ],
+    "display.patches.lum": [
+     178,
+     177,
+     180,
+     198,
+     200
+    ],
+    "display.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.check.answer": [
+     "Pass"
+    ],
+    "receptor.doses.dose": [
+     10.42,
+     10.41,
+     10.42
     ]
    },
    "expected": {
     "kvpAccuracy": {
-     "value": 2.6667,
+     "value": 0.125,
      "status": "Pass"
     },
     "kvpRepro": {
      "value": 0,
      "status": "Pass"
     },
-    "timerRepro": {
-     "value": 0.0792,
-     "status": "Pass"
-    },
-    "timerAccuracy": {
-     "value": 4.6,
-     "status": "Pass"
-    },
     "hvl": {
-     "value": 0.34,
+     "value": 1.39,
      "status": "Pass"
     },
-    "linearity": {
-     "value": 1.729,
+    "ctdiw": {
+     "value": 3.60992,
+     "status": "Recorded"
+    },
+    "ctdiwChange": {
+     "value": 0.1129,
      "status": "Pass"
     },
-    "exposureRepro": {
-     "value": 0.2009,
+    "monitorUniformity": {
+     "value": 12.2016,
+     "status": "Pass"
+    },
+    "monitorVisual": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "collimation": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "maxDose": {
+     "value": 10.4167,
+     "status": "Pass"
+    },
+    "doseRepro": {
+     "value": 0.0554,
+     "status": "Pass"
+    },
+    "snr": {
+     "value": 32.59,
+     "status": "Pass"
+    },
+    "homogeneity": {
+     "value": 0.0126,
+     "status": "Pass"
+    },
+    "contrast": {
+     "value": 11.76,
+     "status": "Pass"
+    },
+    "spatialRes": {
+     "value": 1.69,
+     "status": "Pass"
+    },
+    "positionAid": {
+     "value": 0.31,
+     "status": "Pass"
+    },
+    "distanceAccuracy": {
+     "value": 0.075,
      "status": "Pass"
     }
    }
   },
   {
-   "case": "dental-shared-cbct-from-midmark-sample",
+   "case": "dental-cbct-syn-everything-fails",
    "suite": "dental-cbct.olympus-suite.json",
-   "make": "Progeny",
-   "model": "Preva Mobile",
-   "unit": {
-    "selectableTimer": "Yes",
-    "selectableMas": "Yes"
-   },
+   "make": "Carestream",
+   "model": "CS 8100 3D",
    "cells": {
-    "technique.mas": 5,
-    "linearity.kvp": 65
+    "generator.tkv": 80,
+    "generator.tma": 5,
+    "generator.ttime": 15,
+    "generator.tdap": 1301,
+    "beam.kvp": 80,
+    "beam.hvl": 2.5,
+    "dose.pkv": 84,
+    "dose.pma": 6.3,
+    "dose.pscan": 15,
+    "dose.pdap": 714,
+    "dose.voxel": 150,
+    "dose.last": 3.0,
+    "collimation.width": 118.3,
+    "collimation.height": 81.2,
+    "collimation.ckv": 60,
+    "collimation.cma": 2,
+    "collimation.ctime": 2,
+    "quality.snr": 8,
+    "quality.hom": 0.0126,
+    "quality.con": 2.5,
+    "quality.sr10": 0.8,
+    "quality.sr50": 0.92,
+    "quality.aid": 16.5,
+    "quality.distMm": 41.5,
+    "quality.distUm": 150.11
    },
    "tables": {
-    "technique.kvp.set": [
-     60,
-     65,
-     70,
-     70
+    "generator.kvp.set": [
+     80
     ],
-    "technique.kvp.m1": [
-     61.4,
-     65.8,
-     70.7,
-     70.7
+    "generator.kvp.m1": [
+     71.9
     ],
-    "technique.kvp.m2": [
-     null,
-     65.8,
-     null,
-     null
+    "generator.kvp.m2": [
+     72.0
     ],
-    "technique.kvp.m3": [
-     null,
-     65.8,
-     null,
-     null
+    "generator.kvp.m3": [
+     71.9
     ],
-    "technique.kvp.m4": [
-     null,
-     65.9,
-     null,
-     null
+    "dose.readings.iso": [
+     442.5,
+     442.1,
+     441.8
     ],
-    "technique.time.set": [
-     250,
-     500,
-     1000,
-     2000
+    "dose.readings.top": [
+     402,
+     401.3,
+     400.7
     ],
-    "technique.time.m1": [
-     250.9,
-     501.7,
-     1004,
-     2009
+    "display.patches.lum": [
+     150,
+     177,
+     180,
+     198,
+     200
     ],
-    "technique.time.m2": [
-     null,
-     null,
-     1004,
-     null
+    "display.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Fail",
+     "Pass"
     ],
-    "technique.time.m3": [
-     null,
-     null,
-     1004,
-     null
+    "collimation.check.answer": [
+     "Fail"
     ],
-    "technique.time.m4": [
-     null,
-     null,
-     1005,
-     null
-    ],
-    "technique.hvl.kvp": [
-     60,
-     65,
-     70,
-     70
-    ],
-    "technique.hvl.hvl": [
-     2,
-     2.15,
-     2.3,
-     2.29
-    ],
-    "technique.repro.mr": [
-     894.8,
-     894.7,
-     894.3,
-     894.7
-    ],
-    "linearity.steps.mas": [
-     2.5,
-     5,
-     10,
-     12,
-     14,
-     null,
-     null,
-     null,
-     null,
-     null
-    ],
-    "linearity.steps.mr": [
-     457.5,
-     894.625,
-     1774,
-     2146,
-     2532,
-     null,
-     null,
-     null,
-     null,
-     null
+    "receptor.doses.dose": [
+     12.4,
+     12.5,
+     12.6
     ]
    },
    "expected": {
     "kvpAccuracy": {
-     "value": 2.3333,
-     "status": "Pass"
+     "value": 10.0833,
+     "status": "Fail"
     },
     "kvpRepro": {
-     "value": 0.0658,
-     "status": "Pass"
-    },
-    "timerRepro": {
-     "value": 0.0431,
-     "status": "Pass"
-    },
-    "timerAccuracy": {
-     "value": 0.45,
+     "value": 0.0803,
      "status": "Pass"
     },
     "hvl": {
-     "value": 0.49,
+     "value": -0.4,
+     "status": "Fail"
+    },
+    "ctdiwChange": {
+     "value": 20.3307,
+     "status": "Fail"
+    },
+    "monitorUniformity": {
+     "value": 28.5714,
+     "status": "Fail"
+    },
+    "monitorVisual": {
+     "value": 1,
+     "status": "Fail"
+    },
+    "collimation": {
+     "value": 1,
+     "status": "Fail"
+    },
+    "maxDose": {
+     "value": 12.5,
+     "status": "Fail"
+    },
+    "doseRepro": {
+     "value": 0.8,
      "status": "Pass"
     },
-    "linearity": {
-     "value": 1.778,
+    "snr": {
+     "value": 8,
+     "status": "Fail"
+    },
+    "contrast": {
+     "value": 2.5,
+     "status": "Fail"
+    },
+    "spatialRes": {
+     "value": 0.8,
+     "status": "Fail"
+    },
+    "positionAid": {
+     "value": 6.5,
+     "status": "Fail"
+    },
+    "distanceAccuracy": {
+     "value": 3.75,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-cbct-cs8100-2020: every limit missed (hvl 2.5 at 80 kV passes the Excel's 2.3 and fails 21 CFR 1020.30(m)(1)'s 2.9)"
+  },
+  {
+   "case": "dental-cbct-untouched",
+   "suite": "dental-cbct.olympus-suite.json",
+   "make": "Carestream",
+   "model": "CS 8100 3D",
+   "tables": {},
+   "expected": {
+    "kvpAccuracy": {
+     "status": "Incomplete"
+    },
+    "hvl": {
+     "status": "Incomplete"
+    },
+    "ctdiwChange": {
+     "status": "Incomplete"
+    },
+    "monitorUniformity": {
+     "status": "Incomplete"
+    },
+    "monitorVisual": {
+     "status": "Incomplete"
+    },
+    "collimation": {
+     "status": "Incomplete"
+    },
+    "maxDose": {
+     "status": "Incomplete"
+    },
+    "snr": {
+     "status": "Incomplete"
+    },
+    "distanceAccuracy": {
+     "status": "Incomplete"
+    }
+   }
+  },
+  {
+   "case": "dental-cbct-icat-flx-2019",
+   "suite": "dental-cbct.olympus-suite.json",
+   "make": "iCAT",
+   "model": "FLX",
+   "cells": {
+    "dose.pkv": 120,
+    "dose.pma": 5,
+    "dose.pscan": 26.9,
+    "dose.pdap": 797.4,
+    "dose.voxel": 200,
+    "dose.last": 3.065,
+    "icat.resNow": 3,
+    "icat.resPrev": 3
+   },
+   "tables": {
+    "dose.readings.iso": [
+     344.5,
+     343.3,
+     343.8
+    ],
+    "dose.readings.top": [
+     337.8,
+     337.3,
+     337.1
+    ],
+    "icat.ctnum.hu": [
+     -115,
+     116,
+     947,
+     -999,
+     28
+    ],
+    "icat.unif.ct": [
+     28,
+     8,
+     10,
+     8,
+     7
+    ],
+    "icat.artifacts.present": [
+     "No",
+     "No",
+     "No"
+    ],
+    "icat.artifacts.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "icat.judge.answer": [
+     "Pass",
+     "Pass"
+    ]
+   },
+   "notPerformed": [
+    "kvpAccuracy",
+    "kvpRepro",
+    "hvl",
+    "collimation",
+    "monitorUniformity",
+    "monitorVisual"
+   ],
+   "expected": {
+    "resolutionChange": {
+     "value": 0,
      "status": "Pass"
     },
-    "exposureRepro": {
-     "value": 0.0215,
+    "ctNumber": {
+     "status": "Pass"
+    },
+    "ctUniformity": {
+     "status": "Pass"
+    },
+    "artifacts": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "ctdiw": {
+     "value": 2.954,
+     "status": "Recorded"
+    },
+    "ctdiwChange": {
+     "value": 3.617,
      "status": "Pass"
     }
    }
+  },
+  {
+   "case": "dental-cbct-icat-syn-fails",
+   "suite": "dental-cbct.olympus-suite.json",
+   "make": "iCAT",
+   "model": "FLX",
+   "cells": {
+    "dose.pkv": 120,
+    "dose.pma": 5,
+    "dose.pscan": 26.9,
+    "dose.pdap": 797.4,
+    "dose.voxel": 200,
+    "dose.last": 3.065,
+    "icat.resNow": 2,
+    "icat.resPrev": 3
+   },
+   "tables": {
+    "dose.readings.iso": [
+     344.5,
+     343.3,
+     343.8
+    ],
+    "dose.readings.top": [
+     337.8,
+     337.3,
+     337.1
+    ],
+    "icat.ctnum.hu": [
+     -115,
+     116,
+     947,
+     -999,
+     28
+    ],
+    "icat.unif.ct": [
+     28,
+     8,
+     10,
+     8,
+     7
+    ],
+    "icat.artifacts.present": [
+     "No",
+     "Yes",
+     "No"
+    ],
+    "icat.artifacts.answer": [
+     "Pass",
+     "Fail",
+     "Pass"
+    ],
+    "icat.judge.answer": [
+     "Fail",
+     "Fail"
+    ]
+   },
+   "notPerformed": [
+    "kvpAccuracy",
+    "kvpRepro",
+    "hvl",
+    "collimation",
+    "monitorUniformity",
+    "monitorVisual"
+   ],
+   "expected": {
+    "resolutionChange": {
+     "value": -1,
+     "status": "Fail"
+    },
+    "ctNumber": {
+     "status": "Fail"
+    },
+    "ctUniformity": {
+     "status": "Fail"
+    },
+    "artifacts": {
+     "value": 1,
+     "status": "Fail"
+    }
+   },
+   "synthetic": "synthetic, from dental-cbct-icat-flx-2019: resolution a group lower, an artifact seen, the physicist fails the CT numbers"
   }
  ]
 }

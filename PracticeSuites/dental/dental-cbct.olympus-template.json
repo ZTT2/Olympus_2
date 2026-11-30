@@ -4,12 +4,12 @@
   "template": {
     "name": "Dental (CBCT)",
     "scope": "Dental (CBCT)",
-    "description": "Matches the practice's dental Excel report pages (Dexcowin V2, KaVo V1, MidmarkProgeny V1)."
+    "description": "Matches the practice's completed CBCT annual workbooks (Carestream CS 8100 3D, iCAT FLX)."
   },
   "version": {
     "state": "draft",
-    "changeNote": "From the practice's dental Excel templates.",
-    "contentHash": "812a8a31e7ce392d68c46e4ba1c16dc9d2cfd77c964d40e330c76ef9e8fd27f3"
+    "changeNote": "From the practice's completed CBCT workbooks.",
+    "contentHash": "b09b2dfd21bee6b1529c32752b6ca1288c6b8bab52d1a694de7462672e50fdf7"
   },
   "layout": {
     "page": {
@@ -287,7 +287,7 @@
               "type": "text",
               "id": "b20",
               "props": {
-                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "text": "The following performance testing and reviews were performed in accordance with manufacturer specific requirements for acceptance testing and image quality testing, applicable state regulations and 21 CFR 1020, with AAPM Report 175 and NCRP Report 177 as references.",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -398,7 +398,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": null,
+        "when": "{test.kvpAccuracy.performed} or {test.kvpRepro.performed}",
         "tags": [],
         "children": null
       },
@@ -406,144 +406,49 @@
         "type": "pageData",
         "id": "b29",
         "props": {
-          "page": "technique",
-          "table": "kvp",
-          "columns": [
-            "set | Indicated kVp",
-            "m1 | 1",
-            "m2 | 2",
-            "m3 | 3",
-            "m4 | 4",
-            "avg | Mean",
-            "err | % Error | %"
+          "page": "generator",
+          "table": "",
+          "cells": [
+            "tkv | kV | kV",
+            "tma | mA | mA",
+            "ttime | Scan Time | s",
+            "tdap | Dose | mGy-cm²"
           ],
-          "group": [
-            " | 1",
-            "Measured Voltage (kV) | 4",
-            " | 2"
-          ],
-          "skipUnusedRows": true
+          "cellLayout": "row"
         },
-        "when": null,
+        "when": "{test.kvpAccuracy.performed} or {test.kvpRepro.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "dataChart",
+        "type": "pageData",
         "id": "b30",
         "props": {
-          "title": "kVp Accuracy",
-          "kind": "scatter",
-          "series": [
-            "% Error | {data.technique.kvp.set} | {data.technique.kvp.err} | dashed"
-          ],
-          "height": 105,
-          "xLabel": "kVp",
-          "yLabel": "% Error",
-          "yMin": -10,
-          "yMax": 10
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b31",
-        "props": {
-          "text": "Timer Accuracy and Reproducibility",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.timerAccuracy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b32",
-        "props": {
-          "text": "Timer Reproducibility",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.timerRepro.performed} and not {test.timerAccuracy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b33",
-        "props": {
-          "page": "technique",
-          "table": "time",
+          "page": "generator",
+          "table": "kvp",
           "columns": [
-            "set | Indicated Time (ms)",
+            "set | Nominal kVp",
             "m1 | 1",
             "m2 | 2",
             "m3 | 3",
-            "m4 | 4",
             "avg | Mean",
-            "err | % Error | %"
+            "err | % Error | %",
+            "cv | COV | %"
           ],
           "group": [
             " | 1",
-            "Measured Exposure Time (ms) | 4",
+            "Measured Voltage (kV) | 3",
             " | 2"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.timerAccuracy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b34",
-        "props": {
-          "page": "technique",
-          "table": "time",
-          "columns": [
-            "m1 | 1",
-            "m2 | 2",
-            "m3 | 3",
-            "m4 | 4",
-            "avg | Mean"
-          ],
-          "group": [
-            "Measured Exposure Time (ms) | 4",
-            " | 1"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.timerRepro.performed} and not {test.timerAccuracy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "dataChart",
-        "id": "b35",
-        "props": {
-          "title": "Timer Accuracy",
-          "kind": "scatter",
-          "series": [
-            "% Error | {data.technique.time.set} | {data.technique.time.err} | dashed"
-          ],
-          "height": 105,
-          "xLabel": "Time (ms)",
-          "yLabel": "% Error",
-          "yMin": -10,
-          "yMax": 10
-        },
-        "when": "{test.timerAccuracy.performed}",
+        "when": "{test.kvpAccuracy.performed} or {test.kvpRepro.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b36",
+        "id": "b31",
         "props": {
           "title": "",
           "columns": [
@@ -557,69 +462,44 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b37",
-        "props": {},
-        "when": null,
+        "when": "{test.kvpAccuracy.performed} or {test.kvpRepro.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b38",
+        "id": "b32",
         "props": {
           "text": "Half-Value Layer (Beam Quality)",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": null,
+        "when": "{test.hvl.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b39",
+        "id": "b33",
         "props": {
-          "page": "technique",
-          "table": "hvl",
-          "columns": [
-            "kvp | kVp",
-            "hvl | Measured HVL (mm Al)",
-            "req | Pass Criteria (mm Al)"
+          "page": "beam",
+          "table": "",
+          "cells": [
+            "kvp | kVp | kV",
+            "hvl | Unfors X2 HVL (mm Al)",
+            "req | Pass Criteria (mm Al)",
+            "margin | Margin (mm Al)"
           ],
-          "skipUnusedRows": true
+          "cellLayout": "row"
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "dataChart",
-        "id": "b40",
-        "props": {
-          "title": "HVL vs. kVp",
-          "kind": "line",
-          "series": [
-            "Measured HVL | {data.technique.hvl.kvp} | {data.technique.hvl.hvl} | dashed",
-            "Minimum Allowed | {data.technique.hvl.kvp} | {data.technique.hvl.req} | dashed"
-          ],
-          "height": 105,
-          "xLabel": "kVp",
-          "yLabel": "mm Al"
-        },
-        "when": null,
+        "when": "{test.hvl.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b41",
+        "id": "b34",
         "props": {
           "title": "",
           "columns": [
@@ -633,117 +513,58 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b42",
-        "props": {},
-        "when": null,
+        "when": "{test.hvl.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b43",
+        "id": "b35",
         "props": {
-          "text": "Exposure Linearity",
+          "text": "Dose at the Receptor",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.linearity.performed}",
+        "when": "{unit.brand} = \"Carestream\"",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b36",
         "props": {
-          "page": "linearity",
-          "table": "steps",
+          "page": "receptor",
+          "table": "doses",
           "columns": [
-            "#row | Focal Spot",
-            "mas | mAs",
-            "mr | Measured Exposure (mR)",
-            "mrPerMas | mR/mAs"
+            "#row | Exposure",
+            "dose | Dose | mGy"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.linearity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "dataChart",
-        "id": "b45",
-        "props": {
-          "title": "Exposure Linearity",
-          "kind": "scatter",
-          "series": [
-            "mR/mAs | {data.linearity.steps.mas} | {data.linearity.steps.mrPerMas} | points"
-          ],
-          "height": 105,
-          "xLabel": "mAs",
-          "yLabel": "mR/mAs",
-          "lines": [
-            "Allowable Range | 1.1 * mean({data.linearity.steps.mrPerMas}) | dashed",
-            "Allowable Range | 0.9 * mean({data.linearity.steps.mrPerMas}) | dashed"
-          ]
-        },
-        "when": "{test.linearity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b46",
-        "props": {
-          "text": "Exposure Reproducibility",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": null,
+        "when": "{unit.brand} = \"Carestream\"",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b47",
+        "id": "b37",
         "props": {
-          "page": "technique",
+          "page": "receptor",
           "table": "",
           "cells": [
-            "mas | mAs | mAs"
+            "mean | Mean Dose | mGy",
+            "cov | COV | %"
           ],
           "cellLayout": "row"
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b48",
-        "props": {
-          "page": "technique",
-          "table": "repro",
-          "columns": [
-            "#row | Exposure No.",
-            "mr | Measured Exposure (mR)"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": null,
+        "when": "{unit.brand} = \"Carestream\"",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b49",
+        "id": "b38",
         "props": {
           "title": "",
           "columns": [
@@ -753,7 +574,103 @@
             "status"
           ],
           "filter": "section",
-          "section": "Output",
+          "section": "Dose",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b39",
+        "props": {},
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b40",
+        "props": {
+          "text": "CT Dose (CTDIw)",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b41",
+        "props": {
+          "page": "dose",
+          "table": "",
+          "cells": [
+            "pkv | kV | kV",
+            "pma | mA | mA",
+            "pscan | Scan Time | s",
+            "pdap | Dose | mGy-cm²",
+            "voxel | Voxel Size | µm"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b42",
+        "props": {
+          "page": "dose",
+          "table": "readings",
+          "columns": [
+            "#row | Measurement",
+            "iso | At Isocenter | mR",
+            "top | At 12 o'clock | mR"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b43",
+        "props": {
+          "page": "dose",
+          "table": "",
+          "cells": [
+            "isoMean | Isocenter Mean | mR",
+            "topMean | 12 o'clock Mean | mR",
+            "ctdiw | CTDIw (Current) | mGy",
+            "last | CTDIw (Last Year) | mGy",
+            "change | Percent Difference | %"
+          ],
+          "cellLayout": "row"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b44",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "CT dose",
           "groupBySection": false,
           "testColor": "accent"
         },
@@ -762,8 +679,328 @@
         "children": null
       },
       {
-        "type": "pageBreak",
+        "type": "heading",
+        "id": "b45",
+        "props": {
+          "text": "Image Quality Testing",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b46",
+        "props": {
+          "page": "quality",
+          "table": "",
+          "cells": [
+            "snr | SNR",
+            "hom | Homogeneity",
+            "con | Contrast Value",
+            "sr10 | Resolution at 0.1 | lp/mm",
+            "sr50 | Resolution at 0.5 | lp/mm"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b47",
+        "props": {
+          "page": "quality",
+          "table": "",
+          "cells": [
+            "aid | Position Aid (mm)",
+            "aidDev | Deviation from 10 mm",
+            "distMm | Distance (mm)",
+            "distUm | Distance (µm)"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b48",
+        "props": {
+          "text": "Image Quality Testing",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b49",
+        "props": {
+          "page": "icat",
+          "table": "",
+          "cells": [
+            "resNow | Observed Resolution (Group)",
+            "resPrev | Previous Year (Group)",
+            "resChange | Change"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
         "id": "b50",
+        "props": {
+          "page": "icat",
+          "table": "ctnum",
+          "columns": [
+            "#row | Material",
+            "lo | Reference From (HU)",
+            "hi | Reference To (HU)",
+            "hu | CT #",
+            "fromRef | Outside Reference By (HU)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b51",
+        "props": {
+          "page": "icat",
+          "table": "unif",
+          "columns": [
+            "#row | Position",
+            "ct | Mean CT Number",
+            "var | Variance from Center",
+            "over | Beyond ± 10 HU By"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b52",
+        "props": {
+          "page": "icat",
+          "table": "artifacts",
+          "columns": [
+            "#row | Artifact",
+            "present | Present?",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b53",
+        "props": {
+          "page": "icat",
+          "table": "judge",
+          "columns": [
+            "#row | Test",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b54",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Image quality",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{unit.brand} = \"Carestream\" or {unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b55",
+        "props": {
+          "text": "Acquisition Display",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.monitorUniformity.performed} or {test.monitorVisual.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b56",
+        "props": {
+          "page": "display",
+          "table": "patches",
+          "columns": [
+            "#row | Pattern",
+            "lum | Measured Luminance | cd/m²"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.monitorUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b57",
+        "props": {
+          "page": "display",
+          "table": "",
+          "cells": [
+            "lmax | Lmax | cd/m²",
+            "lmin | Lmin | cd/m²",
+            "dev | % Deviation | %"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{test.monitorUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b58",
+        "props": {
+          "page": "display",
+          "table": "visual",
+          "columns": [
+            "#row | Visual Assessment",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.monitorVisual.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b59",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Acquisition display",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.monitorUniformity.performed} or {test.monitorVisual.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b60",
+        "props": {
+          "text": "X-Ray Beam Collimation",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.collimation.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b61",
+        "props": {
+          "page": "collimation",
+          "table": "",
+          "cells": [
+            "width | Width (mm)",
+            "height | Height (mm)",
+            "ckv | kV | kV",
+            "cma | mA | mA",
+            "ctime | Scan Time | s"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{test.collimation.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b62",
+        "props": {
+          "page": "collimation",
+          "table": "check",
+          "columns": [
+            "#row | Check",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.collimation.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b63",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Beam collimation",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.collimation.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b64",
         "props": {},
         "when": null,
         "tags": [],
@@ -771,7 +1008,7 @@
       },
       {
         "type": "text",
-        "id": "b51",
+        "id": "b65",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -785,7 +1022,7 @@
       },
       {
         "type": "columns",
-        "id": "b57",
+        "id": "b71",
         "props": {
           "widths": [
             3,
@@ -798,7 +1035,7 @@
           [
             {
               "type": "heading",
-              "id": "b52",
+              "id": "b66",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -811,7 +1048,7 @@
             },
             {
               "type": "text",
-              "id": "b53",
+              "id": "b67",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -823,7 +1060,7 @@
             },
             {
               "type": "spacer",
-              "id": "b54",
+              "id": "b68",
               "props": {
                 "height": 14
               },
@@ -833,7 +1070,7 @@
             },
             {
               "type": "text",
-              "id": "b55",
+              "id": "b69",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -847,7 +1084,7 @@
           [
             {
               "type": "image",
-              "id": "b56",
+              "id": "b70",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -863,7 +1100,7 @@
       },
       {
         "type": "spacer",
-        "id": "b58",
+        "id": "b72",
         "props": {
           "height": 6
         },
@@ -873,7 +1110,7 @@
       },
       {
         "type": "text",
-        "id": "b59",
+        "id": "b73",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -887,7 +1124,7 @@
       },
       {
         "type": "columns",
-        "id": "b64",
+        "id": "b78",
         "props": {
           "widths": [
             3,
@@ -900,7 +1137,7 @@
           [
             {
               "type": "text",
-              "id": "b60",
+              "id": "b74",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -912,7 +1149,7 @@
             },
             {
               "type": "spacer",
-              "id": "b61",
+              "id": "b75",
               "props": {
                 "height": 14
               },
@@ -922,7 +1159,7 @@
             },
             {
               "type": "text",
-              "id": "b62",
+              "id": "b76",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -936,7 +1173,7 @@
           [
             {
               "type": "image",
-              "id": "b63",
+              "id": "b77",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -952,7 +1189,7 @@
       },
       {
         "type": "spacer",
-        "id": "b65",
+        "id": "b79",
         "props": {
           "height": 10
         },
@@ -962,7 +1199,7 @@
       },
       {
         "type": "image",
-        "id": "b66",
+        "id": "b80",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,
