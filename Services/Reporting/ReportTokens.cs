@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 
 namespace Olympus_2.Services.Reporting;
@@ -99,13 +100,16 @@ public static class ReportTokens
             if (match.Value is PageNumberToken or PageCountToken) return match.Value;
 
             var name = match.Groups[1].Value;
-            if (!Values.TryGetValue(name, out var get))
+            string? raw;
+            if (Values.TryGetValue(name, out var get)) raw = get(context);
+            else if (UnitAttributeText(name, context) is { } attribute) raw = attribute;
+            else
             {
                 anyDropped |= inSegment;
                 return match.Value;
             }
 
-            var value = get(context) ?? string.Empty;
+            var value = raw ?? string.Empty;
             if (inSegment && CountTokens.Contains(name) && value == "0") value = string.Empty;
             if (string.IsNullOrWhiteSpace(value)) anyDropped |= inSegment;
             return value;
@@ -168,6 +172,19 @@ public static class ReportTokens
             ["user.credentials"] = c => c.UserCredentials,
             ["now"] = c => c.Now.ToString("g", CultureInfo.CurrentCulture),
         };
+
+    /// <summary>
+    /// The text of a unit attribute for a <c>{unit.key}</c> token that is not one of the fixed unit tokens (for example an accreditation
+    /// number a modality's summary page prints); empty when the unit has no value. Null when the token is not a unit attribute token.
+    /// </summary>
+    private static string? UnitAttributeText(string token, ReportContext context)
+    {
+        if (!ReportTokenNames.IsUnitAttribute(token)) return null;
+        if (!ReportPageData.UnitValues(context).TryGetValue(token[5..], out var attribute) || attribute.Value is not { } value) return string.Empty;
+        if (value.IsText) return value.Text;
+        if (value.IsBoolean) return value.Boolean ? "Yes" : "No";
+        return value.IsNumber ? value.Number.ToString("G", CultureInfo.InvariantCulture) : string.Empty;
+    }
 
     private static string Count(ReportContext context, Func<Olympus_2.Models.Testing.TestResult, bool> match) =>
         context.Session.Results.Count(match).ToString(CultureInfo.CurrentCulture);

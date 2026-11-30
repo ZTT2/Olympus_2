@@ -14,7 +14,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
 | `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
 | `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
-| `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests, Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
+| `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests (+ a Lunar iDXA layer), Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
 | `cabinet/` | Radiographic Cabinet V6 Jan 2026 (Faxitron BioVision, the base), Cabinet Brevera V1 Jan 2026 (layer), Baggage Scanner V1 Aug 2026 (selected by the Cabinet use field) | X-Ray (Cabinet) — 9 tests, 7 input pages, a Hologic Brevera layer | Cabinet X-Ray (one template for every cabinet) |
 | `dental/` | Dental Dexcowin V2 (Jun 2026), KaVo V1 and MidmarkProgeny V1 (Aug 2026) | Dental (Intraoral), (Panoramic) and (CBCT): the same 8 tests and 2 input pages each, make layers for Dexcowin and Progeny / Midmark | Dental (Intraoral), (Panoramic), (CBCT): one template per modality, same pages |
 | `stereo/` | Stereo: Hologic Affirm Upright V10 (Jan 2026), Hologic Affirm Prone Biopsy V1 (Feb 2025), GE Serena V3 (Jan 2026) | Mammography (Stereotactic) — 71 tests, 20 input pages, with Hologic Prone and GE layers | Stereotactic |
@@ -160,23 +160,36 @@ Per-transducer (for-each) tests exist in the app, but a for-each test cannot own
 tables, so the suite uses one test per measurement over a 12-row table. Row n of the "Transducer tests" table is transducer n of the
 "Transducer inventory" table (a table holds at most 20 columns). The result is the worst transducer.
 
+**Answers have no default.** Every Pass / Yes / None answer column starts empty (the Excel starts a new workbook with Pass or Yes everywhere). A transducer
+test works over the rows that have readings; a used row with a missing answer, or a page with no transducer rows at all, leaves the test Incomplete, so an untouched
+session is Incomplete, never Pass (a unit test pins it). The transducer inventory counts a row as used when its thermal or mechanical index is entered.
+
+**USAP number.** The summary panel prints `{unit.usapNumber}` under the Excel's "USAP No." row: a new Ultrasound reference field `ACR USAP number` (`usapNumber`, text, optional)
+that the physicist fills in on the unit. The summary statement is the Excel's own ("... in accordance with American College of Radiology (ACR) Ultrasound Accreditation Program Testing Instructions."),
+not the generic regulatory sentence. (Shared change: report text tokens `{unit.<field>}` now print a unit's reference-field value; before, only the fixed unit tokens did.)
+Phantom model and serial number (the Excel's two other panel rows) are not printed: the phantom is not a unit field.
+
 Where the suite deliberately differs from the Excel (the template types most Pass/Fail cells by hand):
 
 | Test | Excel behaviour | Suite |
 |---|---|---|
 | Summary Pass/Fail cells (mechanical inspection, transducer evaluation, uniformity, geometric accuracy, contrast, monitor, QC review) | Typed in by the physicist | Calculated: mechanical and QC review count items marked Fail; transducer evaluation counts transducers marked Fail; contrast counts Not seen answers |
-| Geometric accuracy | Horizontal error is checked one-sided (`ABS(M<=5%)`): -10 % passes; some transducer blocks read the wrong cells (block 3 prints block 2's thermal index, the last block's vertical error reads another block) | Largest absolute horizontal or vertical error ≤ 5 % |
+| Mechanical inspection of each transducer | Printed per transducer, judged by nothing | A transducer marked Fail for its mechanical inspection fails the Transducer Evaluation test (ACR requires the physical and mechanical inspection of every transducer) |
+| Geometric accuracy | Horizontal error is checked one-sided (`ABS(M<=5%)`): -10 % passes. Several transducer blocks read the wrong cells: block 3 prints block 2's thermal index (`AR48`), and the vertical error of blocks 7 to 12 reads other blocks' rows (`AE155 = ...S131`, `AE178 = ...S151`, `AE203 = ...S179`, `AE225 = ...S198`, `AE251 = ...S227`, `AE273 = ...S246`; their Pass/Fail cells test `M227` and `M246`) | Largest absolute horizontal or vertical error ≤ 5 % (`geoLimit`), checked on the error rounded to 2 decimals so that exactly 5 % passes (4.2 against 4.0 is 5.000000000000004 in floating point; a unit test pins it). The per-transducer column prints Yes / No (within the limit) |
+| Resolution & Contrast Pass/Fail column (Data Page `BW`) | A second typed per-transducer "Overall" (Philips Room 1: Inventory = Fail, `BW32` = Pass) | The suite keeps one typed result per transducer (Inventory Pass / Fail). The report's column prints Yes / No for "all targets observed" (1 mm targets and the grayscale targets), which is what Contrast Resolution judges |
 | Uniformity and artifacts | Typed | Fails when any transducer's uniformity is Fail or its artifacts are Significant |
-| System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | Informational (smallest depth of penetration; mean cyst diameter) |
-| Depth of penetration | Text such as "16+" | A number in cm (enter 16 for 16+) |
-| Image display | Luminance max >= 90, min <= 1.2 Cd/m2, uniformity deviation <= 30 % (kept) and typed visual checks | One test counts the failed checks |
+| System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | Informational (smallest depth of penetration; mean cyst diameter); the summary shows "Recorded" where the Excel shows Pass |
+| Depth of penetration | Text such as "16+" | A number in cm (enter 16 for 16+); no baseline comparison (the Excel has none) |
+| Image display | Luminance max >= 90, min <= 1.2 Cd/m2 and uniformity deviation <= 30 % (kept) and typed visual checks | One test counts the failed checks. Max / Min luminance, Lmax / Lmin and the % deviation are page cells the report prints (calculated, as the Excel's Monitor sheet); the Pass / Fail cells print Yes / No |
+| Image display layout | One sheet: SMPTE table with the chart beside it | One page: table and chart side by side, visual assessment beside the uniformity table. The chart is a line through the points; the Excel's Max / Min rows are table rows here too, not chart lines |
+| Mechanical inspection comments | A Comments column per component | Printed as a Comments column |
+| Column result prints | "Pass" / "Fail" text | A calculated column can only print Yes / No (a formula cannot return text), so the geometric and R&C result columns print Yes / No under a "Within Limit" / "All Targets Observed" header |
 
 Gaps against the Excel: the Excel prints a block per transducer, the report prints one table per group of columns with a row per transducer
 (a page data block cannot print one row at a time); the transducer model is printed in the first table only, later tables are keyed by
-transducer number; Max/Min luminance are drawn as lines on the luminance response curve and the luminance-uniformity % deviation is
-not printed (a table row with only calculated values counts as unused); the Pass/Fail printed per transducer is its overall result from the
-inventory table; USAP number, phantom model and phantom serial number (summary panel) and the monitor password note are not printed;
-per-section Comments boxes are not printed (use the report notes).
+transducer number; the Pass/Fail printed per transducer in the inventory is its overall result; the monitor password note and the per-transducer
+Comments boxes are not printed (the inventory prints the Comments column; use the report notes). The summary's Transducer Evaluation sub-rows are not indented and the
+instruments panel lists the session's instruments (the Excel prints one fixed instrument line): both are the shared summary page.
 
 ## Mammography (`mammo/`): design and differences from the Excel
 
@@ -371,26 +384,38 @@ and the report hides that section.
 operator station is more than 1 m from the scanner). It is the suite's Radiation Scatter Measurements test. The separate "Mammo DEXA Shielding Design Template" (Shielding, marked Do Not Use) is a shielding
 design calculation, not a survey, and is not built here.
 
+**Answers have no default.** The QA, calibration, composition, uniformity, body composition and scatter answers start empty: an untouched session is Incomplete, not Pass (a unit test pins it for both makes).
+
 **Golden cases** (`Fixtures/practice-dexa-golden.json`): the data resources hold two completed DEXA workbooks (a GE/Lunar and a Hologic Horizon survey, both 2021, in the state registration form that predates the current
-templates) and no completed workbooks or PDFs of the V5/V6 templates, so the cases are those two reports plus the sample values stored in the templates and their previous versions: `dexa-ge-01` (GE V5 sample, same in V3/V4), `dexa-ge-02` (completed GE/Lunar),
-`dexa-ge-03` (GE V1 sample: scatter only), `dexa-hologic-01` (completed Hologic Horizon), `dexa-hologic-02` (Hologic V6 sample: scatter only; same in V4/V5). The old Illinois form reports the Lunar tissue results as fractions (0.615 fat) and has no limits: they are entered x100 against the V5 limits.
-The V6 template holds no trend readings and no DEXA results, so those tests are not compared in `dexa-hologic-02`; the BMD change, the N/A plot and the failing paths are covered by unit tests.
+templates) and no completed workbooks or PDFs of the V5/V6 templates, so the cases are those two reports plus the sample values stored in the templates and their previous versions: `dexa-ge-01` (GE V5 sample, same in V3/V4; its 25.3 mR/hr scatter rate is a template placeholder, not a measurement), `dexa-ge-02` (completed GE/Lunar),
+`dexa-ge-03` (GE V1 sample: scatter only), `dexa-hologic-01` (completed Hologic Horizon), `dexa-hologic-02` (Hologic V6 sample: scatter only; same in V4/V5). Three cases are marked SYNTHETIC (one real case with one reading changed, to exercise a Fail): `dexa-ge-04` (a chamber 0.040 g/cm² from its expected BMD), `dexa-ge-05` (a Lunar iDXA with the operator station within 2 m), `dexa-hologic-03` (a phantom BMD 2.48 % above the reference mean).
+The old Illinois form reports the Lunar tissue results as fractions (0.615 fat) and has no limits: they are entered x100 against the V5 limits.
+The V6 template holds no trend readings and no DEXA results, so those tests are not compared in `dexa-hologic-02`. **Open:** no completed V5 or V6 report exists in the data resources; the DEXA suite stays unverified against current real reports until one is collected.
+
+### Limits the suite adds (not in the Excel) and where they come from
+
+| Limit | Source |
+|---|---|
+| Hologic BMD change: phantom BMD within ±1.5 % of the **reference mean** of the BMD control plot (`trendLimit`) | Hologic's own control-plot tolerance, printed on the same sheet (`Test Results!U3 "< ±1.5%"`, `U4 = IF(ABS((K4-P4)/P4)>0.015,"Fail","Pass")`, where P4 is the reference mean) and on the practice's 2021 Hologic form; ANZBMS DXA guide appendix 7 ("within the manufacturer's limits of ± 1.5% of mean BMD"). The change from the plot mean (the Excel's "baseline", cell A19) is still printed beside it |
+| Hologic trend: plot mean within ±1.5 % of the reference mean | Same limit, applied to each control plot (BMD, BMC, Area) |
+| GE DEXA Results: the BMD of each calibration block chamber (High, Medium, Low) within 0.030 g/cm² of its expected value (`geChamberTolerance`; nominal expected 1.500, 1.000, 0.500 g/cm² in `chamberHigh`, `chamberMedium`, `chamberLow`) | GE Lunar enCORE user manual, Daily Quality Assurance, "Precision and Accuracy": "the BMD for each chamber is measured and checked that it is within 0.030 g/cm2 of its expected value" (expected values approximately 0.500, 1.000 and 1.500 g/cm²). Verified in a web copy of the manual (pdfcoffee.com "enCORE PDF"; the revision of that copy is not stated; the v17 manual lists the same QA sections). The suite replaces the earlier ±1.5 % deviation, which is a Hologic convention (a Medium-chamber deviation of 2 % passes GE QA) |
+| Operator station distance: 1 m (Prodigy and other GE models, Hologic), 2 m (GE Lunar iDXA layer) | GE Lunar enCORE user manual (v17 copy), Safety, Operator Safety: Prodigy "at least 3 feet (1 meter) away from the center of the scanner"; iDXA "at least 6 feet (2 meters)" |
 
 ### Where the DEXA suite differs from the Excel
 
 | Item | Excel behaviour | Suite |
 |---|---|---|
-| Summary Pass / Fail for DEXA Results Summary (GE), BMD Change (Hologic) | Typed Pass; no criterion in the template | GE: deviation of the BMD Medium phantom within ±1.5 %; Hologic: BMD vs. the baseline (the BMD plot mean) within ±1.5 %. The limit is the Hologic control-plot tolerance printed on the same sheet; both added limits are the suite's, not the Excel's. The Hologic DEXA Results Summary row is informational (total BMD) |
-| Hologic trend | The `< ±1.5%` column is computed but the summary Trend row uses only the typed Pass / Fail (`AE4:AI6`), so a plot 5 % off can pass | A plot fails when it is marked Fail or its plot mean differs from the reference mean by more than 1.5 %; N/A rows are left out |
-| Hologic BMD change vs. baseline (V5) | The V5 "previous" is the hard-coded 0.888 in the formula; the baseline reads the BMD plot mean | "Previous" is a reading; baseline is the BMD plot mean (V6) |
+| Summary Pass / Fail for DEXA Results Summary (GE), BMD Change (Hologic) | Typed Pass; no criterion in the template | GE: each calibration chamber within 0.030 g/cm² of its expected BMD (the worst deviation is the result; the phantom scan values and the Medium chamber deviation % are recorded); Hologic: BMD vs. the reference mean within ±1.5 %. Both are the suite's, not the Excel's (see the limits table). The Hologic DEXA Results Summary row is informational (total BMD) |
+| Hologic trend | The `< ±1.5%` column is computed but the summary Trend row uses only the typed Pass / Fail (`AE4:AI6`), so a plot 5 % off can pass | A plot fails when it is marked Fail or its plot mean differs from the reference mean by more than 1.5 %; N/A rows are left out. The CV is recorded, not judged (no vendor CV limit is in the template) |
+| Hologic BMD change vs. baseline (V5) | The V5 "previous" is the hard-coded 0.888 in the formula; the baseline reads the BMD plot mean | "Previous" is a reading; the plot-mean baseline is printed as in V6 and the test judges the reference mean |
 | Composition calibration (GE) | QC result typed; limits and mean printed | Fails when a mean is outside its lower/upper limits or the result is Fail |
-| BMD calibration, QA summary, body composition calibration, radiographic uniformity | Typed Pass / Fail (the system's own QC result) | Answers per row (Pass, Fail, N/A); any Fail fails the test; the numbers are recorded, not judged |
-| Scatter | Typed Pass; no limit on the rate (the GE sample reads 25.3 mR/hr and passes) | Fails when the operator station is within 1 m; the rate is printed but not judged |
+| BMD calibration, QA summary, body composition calibration, radiographic uniformity | Typed Pass / Fail (the system's own QC result); the GE QA summary (`S19`), BMD calibration (`S21`) and composition (`S22`) summaries fail on any N/A (`IF(AND(O4="Pass",...),"Pass","Fail")`) | Answers per row (Pass, Fail, N/A); any Fail fails the test and an N/A is allowed (the suite lets a check that the unit does not have be N/A); the Mean and COV numbers are recorded |
+| Scatter | Typed Pass; no limit on the rate (the GE sample reads 25.3 mR/hr and passes) | Fails when the operator station is within the operator distance (1 m; 2 m for a Lunar iDXA). The rate (measured at 1 m from the phantom) is recorded, not judged: GE publishes no operator-position scatter limit (only leakage < 0.4 mR/hr at 1 m, and an example of 0.18 mR/hr at 2 m for the iDXA) and Hologic's is a different distance (scatter < 0.01 mGy/h, about 1.1 mR/h, at 2 m from the centre of the beam or table, MAN-11124 section 4). **Open:** the physicist may set a site limit |
 | "Starup Status" | Typo | "Startup Status" |
 | Percentages | Stored as fractions formatted as % | Entered in % (0.95, not 0.0095) |
 | Trend and calibration "< ±1.5%" / Pass columns | Text Pass / Fail | The trend table prints the calculated difference in %; Pass / Fail is the typed answer |
 
-Gaps against the Excel: per-section Comments boxes are not printed (use the report notes); the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample).
+Gaps against the Excel: per-section Comments boxes are not printed (use the report notes); the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample), so the Medium and Low COV cells print as blanks.
 ## Cabinet X-ray (`cabinet/`)
 
 The three Excel templates have no macros and no Data Entry sheet: the only switches are hand-made. The Brevera template hides the tube

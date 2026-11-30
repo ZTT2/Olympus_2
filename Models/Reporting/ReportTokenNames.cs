@@ -39,6 +39,7 @@ public static class ReportTokenNames
         {
             var name = m.Groups[1].Value;
             if (All.Contains(name, StringComparer.Ordinal)) continue;
+            if (IsUnitAttribute(name)) continue;
             string? best = null;
             var bestDistance = int.MaxValue;
             foreach (var known in All)
@@ -52,6 +53,11 @@ public static class ReportTokenNames
 
         return result;
     }
+
+    /// <summary>True for <c>unit.key</c> where key is a reference model field of some modality (such as an accreditation number the summary page prints).</summary>
+    public static bool IsUnitAttribute(string name) =>
+        name.StartsWith("unit.", StringComparison.Ordinal) && name.Length > 5
+        && ModalityGroup.All.Any(g => ReferenceModelSchema.AllFieldsFor(g.Name).Any(f => string.Equals(f.Key, name[5..], StringComparison.Ordinal)));
 
     private static int Distance(string a, string b)
     {

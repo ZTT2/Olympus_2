@@ -23,7 +23,31 @@
         "id": "trendLimit",
         "value": 1.5,
         "unit": "%",
-        "label": "Control plot and BMD change tolerance"
+        "label": "Hologic control plot and BMD change tolerance"
+      },
+      {
+        "id": "geChamberTolerance",
+        "value": 0.03,
+        "unit": "g/cm²",
+        "label": "GE daily QA: calibration block chamber BMD tolerance from its expected value"
+      },
+      {
+        "id": "chamberHigh",
+        "value": 1.5,
+        "unit": "g/cm²",
+        "label": "GE calibration block: nominal expected BMD of the High chamber"
+      },
+      {
+        "id": "chamberMedium",
+        "value": 1,
+        "unit": "g/cm²",
+        "label": "GE calibration block: nominal expected BMD of the Medium chamber"
+      },
+      {
+        "id": "chamberLow",
+        "value": 0.5,
+        "unit": "g/cm²",
+        "label": "GE calibration block: nominal expected BMD of the Low chamber"
       }
     ],
     "pages": [
@@ -87,14 +111,11 @@
               },
               {
                 "id": "operator",
-                "label": "Operator station > 1 m from scanner",
+                "label": "Operator station beyond the required distance from the scanner",
                 "kind": "choice",
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               }
             ]
@@ -127,19 +148,19 @@
         "section": "Radiation Scatter Measurements",
         "inputs": [],
         "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
-        "resultUnit": "operator stations within 1 m",
+        "resultUnit": "operator stations too close",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
-        "reference": "State radiation protection regulations; NCRP Report 147",
+        "criteria": "Operator station at least 1 m from the scanner (2 m for the GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturers publish no operator-position limit that applies at 1 m",
+        "reference": "GE Lunar enCORE user manual, Operator Safety (Prodigy: 1 m, iDXA: 2 m from the centre of the scanner); Hologic QDR Technical Specifications MAN-11124 (scatter < 0.01 mGy/h at 2 m, Horizon)",
         "walkthrough": {
-          "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+          "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs, and check the operator's distance from the scanner.",
           "steps": [
             "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
             "Record the highest rate measured at 1 m, in mR/hr.",
-            "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+            "Confirm the operator station is at least the operator distance from the scanner: 1 m, or 2 m for a GE Lunar iDXA (Yes or No). No fails the test."
           ]
         }
       }
@@ -147,7 +168,7 @@
     "overrides": [
       {
         "make": "GE",
-        "note": "GE (Lunar): QA summary, BMD and composition calibration; the DEXA results test judges the BMD deviation",
+        "note": "GE (Lunar): QA summary, BMD and composition calibration; the DEXA results test judges each calibration chamber against the GE daily QA tolerance",
         "ops": [
           {
             "op": "remove",
@@ -186,13 +207,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass"
                       ]
                     },
                     {
@@ -273,12 +287,15 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass"
                       ]
+                    },
+                    {
+                      "id": "dev",
+                      "label": "Deviation from expected",
+                      "kind": "calculated",
+                      "formula": "round({avg} - cases({const.chamberHigh} \"if\" {row.n} = 1, {const.chamberMedium} \"if\" {row.n} = 2, {const.chamberLow} \"otherwise\"), 4)",
+                      "decimals": 3,
+                      "unit": "g/cm²"
                     }
                   ]
                 }
@@ -330,11 +347,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass"
                       ]
                     },
                     {
@@ -383,21 +395,21 @@
               "name": "DEXA Results Summary",
               "section": "DEXA Results Summary",
               "inputs": [],
-              "formula": "{data.geMedium.deviation}",
-              "resultUnit": "%",
-              "decimals": 2,
+              "formula": "max(max({data.geCal.rows.dev}), -min({data.geCal.rows.dev}))",
+              "resultUnit": "g/cm²",
+              "decimals": 3,
               "limits": {
-                "min": "-1.5",
-                "max": "1.5"
+                "max": "{const.geChamberTolerance}"
               },
-              "criteria": "Deviation of the BMD of the QC phantom (BMD Medium, 3.000 mA) within ±1.5 % (added by the suite: the Excel types Pass)",
-              "reference": "GE Lunar manufacturer QC and calibration procedures",
+              "criteria": "BMD of each calibration block chamber (High, Medium, Low) within 0.030 g/cm² of its expected value (GE daily quality assurance); the phantom scan results and the Medium chamber deviation % are recorded",
+              "reference": "GE Lunar enCORE user manual, Daily Quality Assurance (Precision and Accuracy): the BMD of each calibration block chamber within 0.030 g/cm² of its expected value",
               "walkthrough": {
-                "purpose": "Record the phantom scan results and the deviation of the phantom BMD.",
+                "purpose": "Record the phantom scan results and check each calibration block chamber against its expected BMD.",
                 "steps": [
                   "Scan the manufacturer's QC phantom as for the daily QC.",
                   "Enter the total area, BMC and BMD of the scan.",
-                  "Enter the BMD Medium (3.000 mA) and the deviation % reported by the QC trend."
+                  "Enter the BMD Medium (3.000 mA) and the deviation % reported by the QC trend (recorded).",
+                  "On the BMD Calibration page enter the mean BMD of the High, Medium and Low chambers. The deviation of each chamber from its nominal expected value (1.500, 1.000 and 0.500 g/cm²) is calculated; the largest must not exceed 0.030 g/cm²."
                 ]
               }
             }
@@ -415,7 +427,7 @@
               "limits": {
                 "max": "0"
               },
-              "criteria": "BMD High, Medium and Low calibration results Pass (as reported by the system)",
+              "criteria": "BMD High, Medium and Low calibration results Pass (as reported by the system); the Mean and COV are recorded",
               "reference": "GE Lunar manufacturer QC and calibration procedures",
               "walkthrough": {
                 "purpose": "Record the BMD calibration (secondary calibration) results.",
@@ -460,21 +472,50 @@
               "section": "Radiation Scatter Measurements",
               "inputs": [],
               "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
-              "resultUnit": "operator stations within 1 m",
+              "resultUnit": "operator stations too close",
               "decimals": 0,
               "limits": {
                 "max": "0"
               },
-              "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
-              "reference": "State radiation protection regulations; NCRP Report 147",
+              "criteria": "Operator station at least 1 m from the scanner (2 m for the GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturers publish no operator-position limit that applies at 1 m",
+              "reference": "GE Lunar enCORE user manual, Operator Safety (Prodigy: 1 m, iDXA: 2 m from the centre of the scanner); Hologic QDR Technical Specifications MAN-11124 (scatter < 0.01 mGy/h at 2 m, Horizon)",
               "walkthrough": {
-                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs, and check the operator's distance from the scanner.",
                 "steps": [
                   "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
                   "Record the highest rate measured at 1 m, in mR/hr.",
-                  "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+                  "Confirm the operator station is at least the operator distance from the scanner: 1 m, or 2 m for a GE Lunar iDXA (Yes or No). No fails the test."
                 ]
               }
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Lunar iDXA",
+        "note": "GE Lunar iDXA: the operator stays at least 2 m from the scanner",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "scatter",
+            "set": {
+              "tables": {
+                "rows": {
+                  "columns": {
+                    "operator": {
+                      "label": "Operator station beyond the required distance from the scanner (2 m)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "geScatter",
+            "set": {
+              "criteria": "Operator station at least 2 m from the scanner (GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturer publishes no operator-position limit that applies at 1 m"
             }
           }
         ]
@@ -547,11 +588,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass"
                       ]
                     },
                     {
@@ -580,9 +616,17 @@
                 },
                 {
                   "id": "vsBaseline",
-                  "label": "BMD change vs. baseline",
+                  "label": "BMD change vs. baseline (plot mean)",
                   "kind": "calculated",
                   "formula": "({data.results.total.bmd.1} - {data.hTrend.plots.plotMean.1}) / {data.hTrend.plots.plotMean.1} times 100",
+                  "decimals": 2,
+                  "unit": "%"
+                },
+                {
+                  "id": "vsReference",
+                  "label": "BMD change vs. reference mean",
+                  "kind": "calculated",
+                  "formula": "({data.results.total.bmd.1} - {data.hTrend.plots.refMean.1}) / {data.hTrend.plots.refMean.1} times 100",
                   "decimals": 2,
                   "unit": "%"
                 },
@@ -623,9 +667,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass"
                       ]
                     },
                     {
@@ -676,9 +717,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ],
-                      "defaults": [
-                        "Pass"
                       ]
                     }
                   ]
@@ -699,7 +737,7 @@
               "limits": {
                 "max": "0"
               },
-              "criteria": "Plot mean within ±1.5 % of the reference mean and no plot marked Fail (BMD, BMC, Area; N/A rows are left out)",
+              "criteria": "Plot mean within ±1.5 % of the reference mean and no plot marked Fail (BMD, BMC, Area; N/A rows are left out); the CV is recorded, not judged",
               "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
               "walkthrough": {
                 "purpose": "Review the phantom control plots (trend) of BMD, BMC and area.",
@@ -739,21 +777,21 @@
               "name": "BMD Change",
               "section": "BMD Change",
               "inputs": [],
-              "formula": "{data.hChange.vsBaseline}",
+              "formula": "{data.hChange.vsReference}",
               "resultUnit": "%",
               "decimals": 2,
               "limits": {
-                "min": "-1.5",
-                "max": "1.5"
+                "min": "-{const.trendLimit}",
+                "max": "{const.trendLimit}"
               },
-              "criteria": "BMD of the phantom scan within ±1.5 % of the baseline (the BMD plot mean); the change from the previous survey is recorded (added by the suite: the Excel types Pass)",
+              "criteria": "BMD of the phantom scan within ±1.5 % of the reference mean of the BMD control plot (Hologic's control-plot tolerance); the change from the plot mean (baseline) and from the previous survey is recorded (added by the suite: the Excel types Pass)",
               "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
               "walkthrough": {
-                "purpose": "Compare the phantom BMD with the baseline and with the previous survey.",
+                "purpose": "Compare the phantom BMD with the control plot's reference mean, its plot mean and the previous survey.",
                 "steps": [
-                  "Use the total BMD entered in the DEXA Results Summary and the BMD plot mean (baseline) of the trend.",
-                  "Enter the BMD of the previous survey. The change vs. baseline and vs. previous is calculated.",
-                  "The test fails when the change vs. baseline is outside ±1.5 %."
+                  "Use the total BMD entered in the DEXA Results Summary and the BMD row of the trend (plot mean and reference mean).",
+                  "Enter the BMD of the previous survey. The change vs. the reference mean, vs. the plot mean (baseline) and vs. previous is calculated.",
+                  "The test fails when the change vs. the reference mean is outside ±1.5 %."
                 ]
               }
             }
@@ -815,19 +853,19 @@
               "section": "Radiation Scatter Measurements",
               "inputs": [],
               "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
-              "resultUnit": "operator stations within 1 m",
+              "resultUnit": "operator stations too close",
               "decimals": 0,
               "limits": {
                 "max": "0"
               },
-              "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
-              "reference": "State radiation protection regulations; NCRP Report 147",
+              "criteria": "Operator station at least 1 m from the scanner (2 m for the GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturers publish no operator-position limit that applies at 1 m",
+              "reference": "GE Lunar enCORE user manual, Operator Safety (Prodigy: 1 m, iDXA: 2 m from the centre of the scanner); Hologic QDR Technical Specifications MAN-11124 (scatter < 0.01 mGy/h at 2 m, Horizon)",
               "walkthrough": {
-                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs, and check the operator's distance from the scanner.",
                 "steps": [
                   "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
                   "Record the highest rate measured at 1 m, in mR/hr.",
-                  "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+                  "Confirm the operator station is at least the operator distance from the scanner: 1 m, or 2 m for a GE Lunar iDXA (Yes or No). No fails the test."
                 ]
               }
             }

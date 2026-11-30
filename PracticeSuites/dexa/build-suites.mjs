@@ -42,19 +42,20 @@ const resultsPage = { id: "results", name: "DEXA Results Summary", tables: [
 ] };
 const scatterPage = { id: "scatter", name: "Radiation Scatter Measurements", tables: [
   { id: "rows", label: "Radiation scatter measurements (measured during the daily QC scan)", rowLabel: "Location", rows: fixed(["1 m from phantom"]),
-    columns: [reading("rate", "Highest measured rate", "mR/hr"), choice("operator", "Operator station > 1 m from scanner", YN, ["Yes"])] },
+    columns: [reading("rate", "Highest measured rate", "mR/hr"), choice("operator", "Operator station beyond the required distance from the scanner", YN)] },
 ] };
 
 // ---- shared tests (ids differ per layer so each layer lists its tests in the Excel's order) ----
 const SCATTER = "Radiation Scatter Measurements";
+const OPERATOR_1M = "Operator station at least 1 m from the scanner";
 const scatterTest = (id) => test(id, SCATTER, SCATTER, fails("scatter", "rows", 1, "operator", "No"), {
-  unit: "operator stations within 1 m", decimals: 0, max: 0,
-  criteria: "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
-  reference: "State radiation protection regulations; NCRP Report 147",
-  walk: walk("Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.", [
+  unit: "operator stations too close", decimals: 0, max: 0,
+  criteria: `${OPERATOR_1M} (2 m for the GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturers publish no operator-position limit that applies at 1 m`,
+  reference: "GE Lunar enCORE user manual, Operator Safety (Prodigy: 1 m, iDXA: 2 m from the centre of the scanner); Hologic QDR Technical Specifications MAN-11124 (scatter < 0.01 mGy/h at 2 m, Horizon)",
+  walk: walk("Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs, and check the operator's distance from the scanner.", [
     "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
     "Record the highest rate measured at 1 m, in mR/hr.",
-    "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."]) });
+    "Confirm the operator station is at least the operator distance from the scanner: 1 m, or 2 m for a GE Lunar iDXA (Yes or No). No fails the test."]) });
 const RESULTS = "DEXA Results Summary";
 const PHANTOM_STEP = "Scan the manufacturer's QC phantom as for the daily QC.";
 
@@ -71,19 +72,21 @@ const QA = ["Startup Status", "Mechanical Tests", "X-Ray / Detector Status", "Ca
 const CAL = ["BMD High", "BMD Medium", "BMD Low"];
 const COMP = ["Fat", "Normal", "Lean"];
 const GEREF = "GE Lunar manufacturer QC and calibration procedures";
+const GEQA = "GE Lunar enCORE user manual, Daily Quality Assurance (Precision and Accuracy): the BMD of each calibration block chamber within 0.030 g/cm² of its expected value";
 const gePages = [
   { id: "geQa", name: "Quality Assurance Summary", tables: [
     { id: "items", label: "Quality assurance summary", rowLabel: "Test description", rows: fixed(QA),
-      columns: [choice("answer", "Pass / Fail", PFN, same(QA.length, "Pass")), findings(QA.length)] }] },
+      columns: [choice("answer", "Pass / Fail", PFN), findings(QA.length)] }] },
   { id: "geMedium", name: "BMD Medium", cells: [
     reading("bmdMedium", "BMD Medium (3.000 mA)", "g/cm²"), reading("deviation", "Deviation", "%")], tables: [] },
   { id: "geCal", name: "BMD Calibration", tables: [
     { id: "rows", label: "BMD calibration", rowLabel: "Test", rows: fixed(CAL),
-      columns: [reading("avg", "Mean", "g/cm²"), reading("covPct", "COV", "%"), choice("result", "Pass / Fail", PFN, same(3, "Pass"))] }] },
+      columns: [reading("avg", "Mean", "g/cm²"), reading("covPct", "COV", "%"), choice("result", "Pass / Fail", PFN),
+        calc("dev", "Deviation from expected", 'round({avg} - cases({const.chamberHigh} "if" {row.n} = 1, {const.chamberMedium} "if" {row.n} = 2, {const.chamberLow} "otherwise"), 4)', "g/cm²", 3)] }] },
   { id: "geComp", name: "Composition Calibration", tables: [
     { id: "rows", label: "Composition calibration (tissue reference values)", rowLabel: "Test", rows: fixed(COMP),
       columns: [reading("lower", "Lower limit", "%"), reading("avg", "Mean", "%"), reading("upper", "Upper limit", "%"),
-        choice("qc", "QC result", PFN, same(3, "Pass")),
+        choice("qc", "QC result", PFN),
         calc("outside", "Outside the limits (1 = yes)", 'cases(1 "if" {avg} < {lower} or {avg} > {upper}, 0 "otherwise")', null, 0)] }] },
 ];
 const geTests = [
@@ -95,13 +98,14 @@ const geTests = [
       "Review the x-ray and detector status and the calibration status in the system's QC and service screens.",
       "Review the phantom (daily QC) status.",
       "Choose Pass, Fail or N/A for each line. Any Fail fails the test."]) }),
-  test("geResults", RESULTS, RESULTS, "{data.geMedium.deviation}", { unit: "%", min: -1.5, max: 1.5, decimals: 2,
-    criteria: "Deviation of the BMD of the QC phantom (BMD Medium, 3.000 mA) within ±1.5 % (added by the suite: the Excel types Pass)", reference: GEREF,
-    walk: walk("Record the phantom scan results and the deviation of the phantom BMD.", [
+  test("geResults", RESULTS, RESULTS, "max(max({data.geCal.rows.dev}), -min({data.geCal.rows.dev}))", { unit: "g/cm²", max: "{const.geChamberTolerance}", decimals: 3,
+    criteria: "BMD of each calibration block chamber (High, Medium, Low) within 0.030 g/cm² of its expected value (GE daily quality assurance); the phantom scan results and the Medium chamber deviation % are recorded", reference: GEQA,
+    walk: walk("Record the phantom scan results and check each calibration block chamber against its expected BMD.", [
       PHANTOM_STEP, "Enter the total area, BMC and BMD of the scan.",
-      "Enter the BMD Medium (3.000 mA) and the deviation % reported by the QC trend."]) }),
+      "Enter the BMD Medium (3.000 mA) and the deviation % reported by the QC trend (recorded).",
+      "On the BMD Calibration page enter the mean BMD of the High, Medium and Low chambers. The deviation of each chamber from its nominal expected value (1.500, 1.000 and 0.500 g/cm²) is calculated; the largest must not exceed 0.030 g/cm²."]) }),
   test("geBmdCal", "BMD Calibration", "BMD Calibration", fails("geCal", "rows", 3, "result"), {
-    unit: "failed standards", decimals: 0, max: 0, criteria: "BMD High, Medium and Low calibration results Pass (as reported by the system)", reference: GEREF,
+    unit: "failed standards", decimals: 0, max: 0, criteria: "BMD High, Medium and Low calibration results Pass (as reported by the system); the Mean and COV are recorded", reference: GEREF,
     walk: walk("Record the BMD calibration (secondary calibration) results.", [
       "Run or open the BMD calibration check with the calibration standards.", "Enter the mean BMD and the COV of each of the High, Medium and Low standards.",
       "Choose Pass, Fail or N/A for each. Any Fail fails the test."]) }),
@@ -112,9 +116,16 @@ const geTests = [
       "Choose the system's QC result. The test fails if a mean is outside its limits or a result is Fail."]) }),
   scatterTest("geScatter"),
 ];
-const geLayer = { make: "GE", note: "GE (Lunar): QA summary, BMD and composition calibration; the DEXA results test judges the BMD deviation",
+const geLayer = { make: "GE", note: "GE (Lunar): QA summary, BMD and composition calibration; the DEXA results test judges each calibration chamber against the GE daily QA tolerance",
   ops: [{ op: "remove", id: "dexaResults" }, { op: "remove", id: "scatter" },
     ...gePages.map((p) => ({ op: "addPage", page: p })), ...geTests.map((t) => ({ op: "add", test: t }))] };
+
+// The GE Lunar iDXA (fan beam) asks the operator to stay 2 m from the scanner (the Prodigy: 1 m).
+const idxaLayer = { make: "GE", model: "Lunar iDXA", note: "GE Lunar iDXA: the operator stays at least 2 m from the scanner",
+  ops: [
+    { op: "patchPage", id: "scatter", set: { tables: { rows: { columns: { operator: { label: "Operator station beyond the required distance from the scanner (2 m)" } } } } } },
+    { op: "patch", id: "geScatter", set: {
+      criteria: "Operator station at least 2 m from the scanner (GE Lunar iDXA). The highest rate measured at 1 m from the phantom is recorded, not judged: the manufacturer publishes no operator-position limit that applies at 1 m" } }] };
 
 // ---- Hologic layer: DEXA Hologic V6 Feb 2026 ----
 const PLOTS = ["BMD", "BMC", "Area"];
@@ -124,22 +135,23 @@ const hPages = [
     { id: "plots", label: "Trend summary (control plots)", rowLabel: "Control plot", rows: fixed(PLOTS),
       columns: [reading("points", "No. of points"), reading("plotMean", "Plot mean"), reading("refMean", "Ref. mean"),
         calc("diff", "Plot mean vs ref. mean", "abs(({plotMean} - {refMean}) / {refMean}) times 100", "%", 2),
-        reading("cv", "CV", "%"), choice("answer", "Pass / Fail", PFN, same(3, "Pass")),
+        reading("cv", "CV", "%"), choice("answer", "Pass / Fail", PFN),
         calc("bad", "Failed (1 = yes)", 'cases(0 "if" {answer} = "N/A", 1 "if" {answer} = "Fail", 1 "if" {diff} > {const.trendLimit}, 0 "otherwise")', null, 0)] }] },
   { id: "hChange", name: "BMD Change", cells: [
     reading("previous", "Previous BMD", "g/cm²"),
-    calc("vsBaseline", "BMD change vs. baseline", "({data.results.total.bmd.1} - {data.hTrend.plots.plotMean.1}) / {data.hTrend.plots.plotMean.1} times 100", "%", 2),
+    calc("vsBaseline", "BMD change vs. baseline (plot mean)", "({data.results.total.bmd.1} - {data.hTrend.plots.plotMean.1}) / {data.hTrend.plots.plotMean.1} times 100", "%", 2),
+    calc("vsReference", "BMD change vs. reference mean", "({data.results.total.bmd.1} - {data.hTrend.plots.refMean.1}) / {data.hTrend.plots.refMean.1} times 100", "%", 2),
     calc("vsPrevious", "BMD change vs. previous", "({data.results.total.bmd.1} - {data.hChange.previous}) / {data.hChange.previous} times 100", "%", 2)], tables: [] },
   { id: "hBody", name: "Body Composition Calibration", tables: [
     { id: "result", label: "Body composition calibration", rowLabel: "Test", rows: fixed(["Result"]),
-      columns: [choice("answer", "Result", PFN, ["Pass"]), findings(1)] }] },
+      columns: [choice("answer", "Result", PFN), findings(1)] }] },
   { id: "hUniformity", name: "Radiographic Uniformity", tables: [
     { id: "sd", label: "Radiographic uniformity", rowLabel: "Test", rows: fixed(["Global SD"]),
-      columns: [reading("high", "High air", null), reading("low", "Low air", null), choice("answer", "Result", PFN, ["Pass"])] }] },
+      columns: [reading("high", "High air", null), reading("low", "Low air", null), choice("answer", "Result", PFN)] }] },
 ];
 const hTests = [
   test("hTrend", "Trend Summary", "Trend Summary", "max({data.hTrend.plots.bad})", { unit: "failed plots", decimals: 0, max: 0,
-    criteria: "Plot mean within ±1.5 % of the reference mean and no plot marked Fail (BMD, BMC, Area; N/A rows are left out)", reference: HREF,
+    criteria: "Plot mean within ±1.5 % of the reference mean and no plot marked Fail (BMD, BMC, Area; N/A rows are left out); the CV is recorded, not judged", reference: HREF,
     walk: walk("Review the phantom control plots (trend) of BMD, BMC and area.", [
       "Run the daily QC phantom scan history report (the control plots) and note the number of points, plot mean and reference mean of BMD, BMC and Area.",
       "Enter the CV of each plot and choose Pass, Fail or N/A for each. The percent difference of the plot mean from the reference mean is calculated.",
@@ -147,12 +159,12 @@ const hTests = [
   test("hResults", RESULTS, RESULTS, "{data.results.total.bmd.1}", { kind: "informational", unit: "g/cm²", decimals: 3,
     criteria: "Informational: total BMD of the phantom scan (judged in BMD Change)",
     walk: walk("Record the phantom scan results.", [PHANTOM_STEP, "Enter the total area, BMC and BMD of the scan."]) }),
-  test("hChange", "BMD Change", "BMD Change", "{data.hChange.vsBaseline}", { unit: "%", min: -1.5, max: 1.5, decimals: 2,
-    criteria: "BMD of the phantom scan within ±1.5 % of the baseline (the BMD plot mean); the change from the previous survey is recorded (added by the suite: the Excel types Pass)", reference: HREF,
-    walk: walk("Compare the phantom BMD with the baseline and with the previous survey.", [
-      "Use the total BMD entered in the DEXA Results Summary and the BMD plot mean (baseline) of the trend.",
-      "Enter the BMD of the previous survey. The change vs. baseline and vs. previous is calculated.",
-      "The test fails when the change vs. baseline is outside ±1.5 %."]) }),
+  test("hChange", "BMD Change", "BMD Change", "{data.hChange.vsReference}", { unit: "%", min: "-{const.trendLimit}", max: "{const.trendLimit}", decimals: 2,
+    criteria: "BMD of the phantom scan within ±1.5 % of the reference mean of the BMD control plot (Hologic's control-plot tolerance); the change from the plot mean (baseline) and from the previous survey is recorded (added by the suite: the Excel types Pass)", reference: HREF,
+    walk: walk("Compare the phantom BMD with the control plot's reference mean, its plot mean and the previous survey.", [
+      "Use the total BMD entered in the DEXA Results Summary and the BMD row of the trend (plot mean and reference mean).",
+      "Enter the BMD of the previous survey. The change vs. the reference mean, vs. the plot mean (baseline) and vs. previous is calculated.",
+      "The test fails when the change vs. the reference mean is outside ±1.5 %."]) }),
   test("hBody", "Body Composition Calibration", "Body Composition Calibration", fails("hBody", "result", 1), { unit: "failed", decimals: 0, max: 0,
     criteria: "Body composition calibration result Pass (as reported by the system)", reference: HREF,
     walk: walk("Record the body composition calibration result.", ["Open the body composition calibration result of the daily QC.", "Choose Pass, Fail or N/A."]) }),
@@ -171,5 +183,7 @@ writeSuite({ dir: here, file: "dexa.olympus-suite.json", modality: "Bone Densito
   changeNote: "From the practice's DEXA templates: GE V5 (Jul 2026) and Hologic V6 (Feb 2026).",
   definition: { equipment: ["Calibrated survey / scatter meter (R/F probe)", "Manufacturer's QC phantom", "Manufacturer's calibration standards (GE: BMD and tissue)"],
     generalNotes: ["Built from the practice's DEXA templates GE V5 (Jul 2026) and Hologic V6 (Feb 2026). The templates have no macros; the pass/fail results the system's own QC reports are entered as answers."],
-    constants: constants([["trendLimit", 1.5, "%", "Control plot and BMD change tolerance"]]),
-    pages: [resultsPage, scatterPage], tests: baseTests, overrides: [geLayer, hologicLayer] } });
+    constants: constants([["trendLimit", 1.5, "%", "Hologic control plot and BMD change tolerance"], ["geChamberTolerance", 0.03, "g/cm²", "GE daily QA: calibration block chamber BMD tolerance from its expected value"],
+      ["chamberHigh", 1.5, "g/cm²", "GE calibration block: nominal expected BMD of the High chamber"], ["chamberMedium", 1.0, "g/cm²", "GE calibration block: nominal expected BMD of the Medium chamber"],
+      ["chamberLow", 0.5, "g/cm²", "GE calibration block: nominal expected BMD of the Low chamber"]]),
+    pages: [resultsPage, scatterPage], tests: baseTests, overrides: [geLayer, idxaLayer, hologicLayer] } });

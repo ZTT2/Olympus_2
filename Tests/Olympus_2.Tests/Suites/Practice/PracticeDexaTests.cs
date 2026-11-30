@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Olympus_2.Data;
+using Olympus_2.Models.Testing;
 
 namespace Olympus_2.Tests.Suites.Practice;
 
@@ -56,10 +57,40 @@ public class PracticeDexaTests
     }
 
     [Fact]
-    public void A_phantom_BMD_deviation_over_1_5_percent_fails_the_GE_results()
+    public void A_calibration_chamber_more_than_0_030_from_its_expected_BMD_fails_the_GE_results()
     {
-        var run = Change("dexa-ge-01", n => n["cells"]!["geMedium.deviation"] = -1.8, """{ "geResults": { "status": "Fail" } }""");
+        // GE daily QA: the BMD of each chamber within 0.030 g/cm² of its expected value (1.500, 1.000, 0.500).
+        var fail = Change("dexa-ge-01", n => n["tables"]!["geCal.rows.avg"]![1] = 1.031, """{ "geResults": { "status": "Fail", "value": 0.031 } }""");
+        Assert.Empty(PracticeHarness.Compare(fail));
+        // Exactly 0.030 passes, whichever way the floating point falls (1.53 - 1.5 = 0.030000000000000027).
+        var edge = Change("dexa-ge-01", n => n["tables"]!["geCal.rows.avg"]![0] = 1.53, """{ "geResults": { "status": "Pass", "value": 0.03 } }""");
+        Assert.Empty(PracticeHarness.Compare(edge));
+        // A 2 % deviation of the Medium chamber (0.020 g/cm²) is within GE's tolerance; the old ±1.5 % limit would have failed it.
+        var two = Change("dexa-ge-01", n => n["tables"]!["geCal.rows.avg"]![1] = 1.02, """{ "geResults": { "status": "Pass", "value": 0.02 } }""");
+        Assert.Empty(PracticeHarness.Compare(two));
+    }
+
+    [Fact]
+    public void An_operator_station_within_2_m_of_a_GE_Lunar_iDXA_fails_and_the_criterion_names_the_distance()
+    {
+        var run = Change("dexa-ge-05", _ => { }, """{ "geScatter": { "status": "Fail", "value": 1 } }""");
         Assert.Empty(PracticeHarness.Compare(run));
+        Assert.Contains("2 m", run.Suite.TestList.Single(t => t.Id == "geScatter").Criteria);
+        var prodigy = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, "dexa-ge-01"));
+        Assert.DoesNotContain("Operator station at least 2 m", prodigy.Suite.TestList.Single(t => t.Id == "geScatter").Criteria);
+    }
+
+    [Theory]
+    [InlineData("dexa-ge-01")]
+    [InlineData("dexa-hologic-01")]
+    public void An_untouched_session_is_not_a_Pass(string caseId)
+    {
+        // No answer defaults to Pass: with nothing entered no test is Pass or Fail.
+        var source = PracticeHarness.Case(Folder, caseId);
+        using var doc = JsonDocument.Parse($$"""{ "case": "empty", "suite": "dexa.olympus-suite.json", "make": "{{source.GetProperty("make").GetString()}}", "model": "{{source.GetProperty("model").GetString()}}", "tables": {}, "expected": {} }""");
+        var run = PracticeHarness.Evaluate(Folder, doc.RootElement);
+        foreach (var (id, result) in run.Results)
+            Assert.True(result.Evaluation.Status != TestStatus.Pass && result.Evaluation.Status != TestStatus.Fail, $"{id} is {result.Evaluation.Status} on an empty session");
     }
 
     [Fact]
@@ -96,23 +127,28 @@ public class PracticeDexaTests
     }
 
     [Fact]
-    public void The_BMD_change_is_judged_against_the_baseline_and_recorded_against_the_previous_survey()
+    public void The_BMD_change_is_judged_against_the_reference_mean_and_recorded_against_the_previous_survey()
     {
-        var pass = Change("dexa-hologic-01", n =>
+        // BMD reference mean 0.888, plot mean 0.886: 0.901 is 1.464 % above the reference mean (Pass) but 1.693 % above the plot mean.
+        static void Scan(JsonNode n, string bmd)
         {
-            n["tables"]!["results.total.bmd"] = JsonNode.Parse("[0.890]");
+            n["tables"]!["results.total.bmd"] = JsonNode.Parse($"[{bmd}]");
             n["tables"]!["results.total.area"] = JsonNode.Parse("[54.4]");
             n["tables"]!["results.total.bmc"] = JsonNode.Parse("[48.3]");
             n["cells"] = JsonNode.Parse("""{ "hChange.previous": 0.888 }""");
-        }, """{ "hChange": { "status": "Pass", "value": 0.4515 }, "hResults": { "value": 0.89 } }""");   // (0.890 - 0.886) / 0.886
+        }
+        var pass = Change("dexa-hologic-01", n => Scan(n, "0.901"), """{ "hChange": { "status": "Pass", "value": 1.464 }, "hResults": { "value": 0.901 } }""");
         Assert.Empty(PracticeHarness.Compare(pass));
-        var fail = Change("dexa-hologic-01", n => n["tables"]!["results.total.bmd"] = JsonNode.Parse("[0.910]"), """{ "hChange": { "status": "Fail" } }""");
+        var fail = Change("dexa-hologic-01", n => Scan(n, "0.902"), """{ "hChange": { "status": "Fail", "value": 1.5766 } }""");
         Assert.Empty(PracticeHarness.Compare(fail));
+        var low = Change("dexa-hologic-01", n => Scan(n, "0.874"), """{ "hChange": { "status": "Fail", "value": -1.5766 } }""");
+        Assert.Empty(PracticeHarness.Compare(low));
     }
 
-    private static (List<string> Pages, string Text) Render(string caseId, string template, Action<JsonNode>? edit = null, string[]? notPerformed = null)
+    private static (List<string> Pages, string Text) Render(string caseId, string template, Action<JsonNode>? edit = null, string[]? notPerformed = null, string? sampleName = null)
     {
         var node = JsonNode.Parse(PracticeHarness.Case(Folder, caseId).GetRawText())!;
+        if (sampleName is not null) node["case"] = sampleName;      // the sample PDF is written under the case name
         edit?.Invoke(node);
         if (notPerformed is not null) node["notPerformed"] = new JsonArray(notPerformed.Select(id => (JsonNode)id).ToArray());
         var run = PracticeHarness.Evaluate(Folder, JsonDocument.Parse(node.ToJsonString()).RootElement);
@@ -149,7 +185,7 @@ public class PracticeDexaTests
         // The name also appears on the summary page, so the sections' own pages (after the summary) are compared.
         static string Sections(List<string> pages) => string.Join("\n", pages.Skip(2).Take(pages.Count - 3));
         var on = Sections(Render("dexa-ge-01", GeTemplate).Pages);
-        var (pages, _) = Render("dexa-ge-01", GeTemplate, notPerformed: ["geComp"]);
+        var (pages, _) = Render("dexa-ge-01", GeTemplate, notPerformed: ["geComp"], sampleName: "dexa-ge-01-no-composition");
         AssertFrame(pages);
         var off = Sections(pages);
         Assert.Contains("Composition Calibration", on);
@@ -170,7 +206,7 @@ public class PracticeDexaTests
         AssertFrame(pages);
         foreach (var heading in new[] { "Trend Summary", "DEXA Results Summary", "BMD Change", "Body Composition Calibration", "Radiographic Uniformity", "Radiation Scatter Measurements" })
             Assert.Contains(heading, text);
-        foreach (var row in new[] { "Control Plot", "BMC", "Area", "Global SD", "High Air", "Low Air", "vs. Baseline", "vs. Previous", "1 m from phantom" })
+        foreach (var row in new[] { "Control Plot", "BMC", "Area", "Global SD", "High Air", "Low Air", "vs. Reference Mean", "vs. Baseline", "vs. Previous", "1 m from phantom" })
             Assert.Contains(row, text);
         Assert.Contains("48.242", text);
         Assert.DoesNotContain("BMD Calibration", text);

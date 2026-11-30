@@ -181,6 +181,7 @@ public static partial class ReferenceModelSchema
         new("modes", "Imaging modes", "Imaging", ReferenceFieldKind.List, Choices: new[] { "B", "M", "Colour", "Power", "PW", "CW" }) { Tier = ReferenceFieldTier.Core, Why = "Whether Doppler tests apply." },
         new("elastography", "Elastography", "Imaging", ReferenceFieldKind.List, Choices: new[] { "Strain", "Point shear wave", "2D shear wave" }) { Tier = ReferenceFieldTier.Recommended, Why = "Elastography phantom tests. Installed methods are on the unit." },
         new("contrast", "Contrast imaging", "Imaging", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Optional, Why = "CEUS QC." },
+        new("usapNumber", "ACR USAP number", "Accreditation", ReferenceFieldKind.Text, Hint: "the system's ACR Ultrasound Accreditation Program number") { Tier = ReferenceFieldTier.Optional, Why = "Printed on the summary page of the ultrasound report." },
     };
 
     private static readonly ReferenceField[] TransducerFields =
