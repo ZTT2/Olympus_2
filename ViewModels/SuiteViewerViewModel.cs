@@ -234,11 +234,11 @@ public sealed class SuiteViewerTest
         var maxText = limits.Max?.Trim();
         var minLiteral = TryLiteral(minText, out var min);
         var maxLiteral = TryLiteral(maxText, out var max);
-        if (minLiteral && maxLiteral) return TestFormat.Limits(min, max, test.Decimals, test.ResultUnit);
+        if (minLiteral && maxLiteral) return TestFormat.Limits(min, max, test.Decimals, test.ResultUnit, false, limits.MinExclusive, limits.MaxExclusive);
 
         var parts = new List<string>();
-        if (!string.IsNullOrEmpty(minText)) parts.Add($"minimum {minText}");
-        if (!string.IsNullOrEmpty(maxText)) parts.Add($"maximum {maxText}");
+        if (!string.IsNullOrEmpty(minText)) parts.Add($"{(limits.MinExclusive ? "above" : "minimum")} {minText}");
+        if (!string.IsNullOrEmpty(maxText)) parts.Add($"{(limits.MaxExclusive ? "below" : "maximum")} {maxText}");
         return string.Join(" · ", parts);
     }
 

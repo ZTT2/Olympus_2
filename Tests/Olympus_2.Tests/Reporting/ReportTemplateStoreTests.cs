@@ -95,7 +95,7 @@ public sealed class ReportTemplateStoreTests : AdminDatabaseTests
     [Fact]
     public void A_validation_error_stops_publishing_and_writes_nothing()
     {
-        var (_, draft) = NewDraft("Bad token", "{unit.serialNo}");
+        var (_, draft) = NewDraft("Bad token", "{unit.serial_no}");
         var result = ReportTemplateManager.Publish(draft.Id, "Try");
         Assert.False(result.Published);
         Assert.Contains(result.Problems, p => p.Code == "R602");

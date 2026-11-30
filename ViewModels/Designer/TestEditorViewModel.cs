@@ -515,6 +515,12 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>The maximum limit formula.</summary>
     public string LimitMax { get => Test.Limits?.Max ?? string.Empty; set => Set(LimitMax, value, v => Limits().Max = Blank(v)); }
 
+    /// <summary>True when the result must be strictly above the minimum (the report prints "&gt; min").</summary>
+    public bool LimitMinExclusive { get => Test.Limits?.MinExclusive == true; set => Set(LimitMinExclusive, value, v => Limits().MinExclusive = v); }
+
+    /// <summary>True when the result must be strictly below the maximum (the report prints "&lt; max").</summary>
+    public bool LimitMaxExclusive { get => Test.Limits?.MaxExclusive == true; set => Set(LimitMaxExclusive, value, v => Limits().MaxExclusive = v); }
+
     /// <summary>The pass condition (a yes or no formula).</summary>
     public string LimitPass { get => Test.Limits?.Pass ?? string.Empty; set => Set(LimitPass, value, v => Limits().Pass = Blank(v)); }
 
@@ -589,7 +595,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 
     /// <summary>True when a base exists and any limit differs from it.</summary>
     public bool IsLimitsChanged => BaseTest != null &&
-        (LimitMin != BaseLimitMin || LimitMax != BaseLimitMax || LimitPass != BaseLimitPass);
+        (LimitMin != BaseLimitMin || LimitMax != BaseLimitMax || LimitPass != BaseLimitPass
+         || LimitMinExclusive != (BaseTest.Limits?.MinExclusive == true) || LimitMaxExclusive != (BaseTest.Limits?.MaxExclusive == true));
 
     /// <summary>True when a base exists and any compared field differs from it.</summary>
     public bool IsChanged => BaseTest != null &&

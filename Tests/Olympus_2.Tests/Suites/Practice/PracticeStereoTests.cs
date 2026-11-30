@@ -86,7 +86,7 @@ public class PracticeStereoTests
             Assert.Contains(heading, text);
         Assert.DoesNotContain("AOP and SNR Check", text);                // GE sections stay out
         Assert.DoesNotContain("Flat Field and Detector Calibration Update", text);
-        Assert.Matches(@"Hardcopy Output Quality Test\s+Not", text);     // no DICOM printer: the hardcopy QC task is Not performed
+        Assert.Matches(@"Hardcopy Output Quality Test\s+N/A", text);     // no DICOM printer: the hardcopy QC task is Not performed
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class PracticeStereoTests
         Assert.Contains("Automatic Exposure Control (AEC) Function Performance", text);
         Assert.Contains("Tomosynthesis Option", text);
         Assert.DoesNotContain("Contrast Enhanced Digital Mammography (CEDM) Option", text);
-        Assert.Matches(@"Total Average Glandular Dose \(CEDM\)\s+Not", text);
+        Assert.Matches(@"Total Average Glandular Dose \(CEDM\)\s+N/A", text);
     }
 
     [Fact]

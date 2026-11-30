@@ -31,7 +31,8 @@ public class LayoutBlocksTests
     private static IReadOnlyDictionary<string, IBlockRenderer> Renderers() =>
         LayoutBlocks.All.Concat(new IBlockRenderer[]
         {
-            new TextRenderer("a", "ALPHA-TEXT"), new TextRenderer("b", "BRAVO-TEXT"), new TextRenderer("c", "CHARLIE-TEXT"),
+            new TextRenderer("a", "ALPHA-TEXT"), new TextRenderer("b", "BRAVO-TEXT"), new TextRenderer("c", "CHARLIE-TEXT"), new TextRenderer("heading", "HEADING-TEXT"),
+            BlockRenderers.ByType["pageBreak"],
             new ThrowRenderer()
         }).ToDictionary(r => r.Type);
 
@@ -79,6 +80,33 @@ public class LayoutBlocksTests
         var b = text.IndexOf("BRAVO-TEXT", StringComparison.Ordinal);
         var c = text.IndexOf("CHARLIE-TEXT", StringComparison.Ordinal);
         Assert.True(a >= 0 && b > a && c > b);
+    }
+
+    private static ReportBlock Hidden(string type, string id)
+    {
+        var block = T(type, id);
+        block.When = "1 = 2";
+        return block;
+    }
+
+    // Regression: a kept-together section (heading to page break) that ended in a columns block whose children were all left
+    // out lost every block of the section from the PDF (seen on the C-arm template's radiographic ESE charts).
+    [Fact]
+    public void A_section_ending_in_a_columns_block_whose_children_are_all_hidden_still_prints()
+    {
+        var hidden = Columns("[1,1,1]", "c1", new[] { Hidden("b", "x1") }, new[] { Hidden("b", "x2") }, new[] { Hidden("b", "x3") });
+        var text = Render(T("heading", "h1"), null, null, T("a", "a1"), hidden, T("pageBreak", "pb"), T("c", "c1"));
+        Assert.Contains("HEADING-TEXT", text);
+        Assert.Contains("ALPHA-TEXT", text);
+        Assert.Contains("CHARLIE-TEXT", text);
+    }
+
+    [Fact]
+    public void A_columns_block_whose_children_are_all_hidden_is_left_out()
+    {
+        var context = ReportTestContext.Sample();
+        Assert.True(ReportRenderer.LeftOut(Columns("[1,1]", "c1", new[] { Hidden("b", "x1") }, new[] { Hidden("b", "x2") }), context));
+        Assert.False(ReportRenderer.LeftOut(Columns("[1,1]", "c2", new[] { Hidden("b", "x3") }, new[] { T("b", "x4") }), context));
     }
 
     [Fact]

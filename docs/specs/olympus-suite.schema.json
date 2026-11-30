@@ -130,7 +130,9 @@
       "properties": {
         "min": { "type": "string", "description": "A numeric formula string." },
         "max": { "type": "string", "description": "A numeric formula string." },
-        "pass": { "type": "string", "description": "A boolean formula string. Not with min or max." }
+        "pass": { "type": "string", "description": "A boolean formula string. Not with min or max." },
+        "minExclusive": { "type": "boolean", "default": false, "description": "Strict minimum: a result equal to min fails; prints \"> min\". Needs min." },
+        "maxExclusive": { "type": "boolean", "default": false, "description": "Strict maximum: a result equal to max fails; prints \"< max\". Needs max." }
       },
       "if": { "required": [ "pass" ] },
       "then": { "not": { "anyOf": [ { "required": [ "min" ] }, { "required": [ "max" ] } ] } }

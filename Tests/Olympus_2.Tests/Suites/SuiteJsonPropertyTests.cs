@@ -24,7 +24,7 @@ public class SuiteJsonPropertyTests
         ["constant"] = new[] { "id", "value", "unit", "label", "symbol" },
         ["test"] = new[] { "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit", "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds", "forEach" },
         ["input"] = new[] { "id", "label", "unit", "nominal", "readings", "symbol", "dicom" },
-        ["limits"] = new[] { "min", "max", "pass" },
+        ["limits"] = new[] { "min", "max", "pass", "minExclusive", "maxExclusive" },
         ["walkthrough"] = new[] { "purpose", "equipment", "steps", "notes", "manufacturerNotes" },
         ["manufacturerNote"] = new[] { "make", "model", "note" },
         ["sample"] = new[] { "spread", "bias", "absolute", "scale", "style" },

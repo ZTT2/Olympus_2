@@ -198,6 +198,8 @@ public static partial class SuiteJson
             Put(n, "min", l.Min);
             Put(n, "max", l.Max);
             Put(n, "pass", l.Pass);
+            if (l.MinExclusive && l.Min is not null) n["minExclusive"] = true;
+            if (l.MaxExclusive && l.Max is not null) n["maxExclusive"] = true;
             if (n.Count > 0) o["limits"] = n;
         }
 
@@ -621,8 +623,11 @@ public static partial class SuiteJson
             if (Obj(t, path, "limits", false) is { } l)
             {
                 var p = path + ".limits";
-                Known(l, p, "min", "max", "pass");
-                var limits = new SuiteLimits { Min = Str(l, p, "min", false), Max = Str(l, p, "max", false), Pass = Str(l, p, "pass", false) };
+                Known(l, p, "min", "max", "pass", "minExclusive", "maxExclusive");
+                var limits = new SuiteLimits { Min = Str(l, p, "min", false), Max = Str(l, p, "max", false), Pass = Str(l, p, "pass", false),
+                    MinExclusive = Bool(l, p, "minExclusive") ?? false, MaxExclusive = Bool(l, p, "maxExclusive") ?? false };
+                if (limits.MinExclusive && limits.Min is null) Error(p + ".minExclusive", "Needs a min.");
+                if (limits.MaxExclusive && limits.Max is null) Error(p + ".maxExclusive", "Needs a max.");
                 if (checklist) Error(p, "A checklist test has no limits.");
                 if (limits.Pass is not null && (limits.Min is not null || limits.Max is not null))
                     Error(p + ".pass", "Cannot be combined with min or max.");

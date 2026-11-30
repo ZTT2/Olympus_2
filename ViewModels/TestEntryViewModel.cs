@@ -134,7 +134,8 @@ public partial class TestEntryViewModel : ObservableObject
         get
         {
             if (SuiteResult is { } result && (result.LimitMin is not null || result.LimitMax is not null))
-                return TestFormat.Limits(result.LimitMin, result.LimitMax, Definition.Decimals, Definition.ResultUnit, IsChecklist);
+                return TestFormat.Limits(result.LimitMin, result.LimitMax, Definition.Decimals, Definition.ResultUnit, IsChecklist,
+                    result.LimitMinExclusive, result.LimitMaxExclusive);
             if (!string.IsNullOrWhiteSpace(SuiteTest?.Limits?.Pass) && !string.IsNullOrWhiteSpace(Criteria)) return Criteria;
             return IsInformational ? string.Empty : Definition.LimitText;
         }
@@ -242,6 +243,8 @@ public partial class TestEntryViewModel : ObservableObject
                 Status = suiteResult.Evaluation.Status,
                 LimitMin = suiteResult.LimitMin,
                 LimitMax = suiteResult.LimitMax,
+                LimitMinExclusive = suiteResult.LimitMinExclusive,
+                LimitMaxExclusive = suiteResult.LimitMaxExclusive,
                 Notes = Notes.NullIfBlank(),
                 Inputs = Values()
             };

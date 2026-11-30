@@ -496,14 +496,14 @@ public sealed class TemplateDraftTests : AdminDatabaseTests
     public void Publishing_is_refused_while_the_layout_has_an_error()
     {
         var broken = Layout();
-        broken.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serialNo}" } });
+        broken.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serial_no}" } });
         var (_, draft) = NewDraft("Broken", "Any", broken);
 
         var vm = NewPublishDialog(draft.Id);
         vm.ChangeNote = "A note";
 
         Assert.True(vm.HasErrors);
-        Assert.Contains(vm.Errors, e => e.StartsWith("R602 b2:") && e.Contains("unit.serialNo"));
+        Assert.Contains(vm.Errors, e => e.StartsWith("R602 b2:") && e.Contains("unit.serial_no"));
         Assert.False(vm.CanPublish);
         Assert.False(vm.PublishCommand.CanExecute(null));
         var direct = ReportTemplateManager.Publish(draft.Id, "A note");
@@ -748,7 +748,7 @@ public sealed class TemplateDraftTests : AdminDatabaseTests
         var (template, firstId) = NewPublished("Dialog template", "Hello");
         var draft = ReportTemplateManager.CreateDraft(template.Id, firstId);
         var changed = Copy(Layout("Reworded"));
-        changed.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serialNo}" } });
+        changed.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serial_no}" } });
         ReportTemplateManager.SaveDraft(draft.Id, changed);
         var vm = NewPublishDialog(draft.Id);
         var view = new PublishTemplateView { DataContext = vm };

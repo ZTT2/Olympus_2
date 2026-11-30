@@ -138,7 +138,8 @@ An input page holds page cells and tables. A test reads a page through formula v
 | `{row.<stat>}` / `{row.n}` | A statistic or row position inside a calculated column only |
 
 A used row has a stored reading that differs from its default, or has no default.
-A choice or text entry never makes a row used. A list skips unused row positions.
+In a table with a reading column, a choice or text entry never makes a row used. A table with no reading column
+(a checklist of choices or notes) uses a row when any of its choice or text cells has an entry. A list skips unused row positions.
 An indexed cell never skips a gap. `count` counts rows or `statColumns`, without reading their values.
 It never raises E315 or E317. It still raises E316 when the table has no used row.
 
@@ -146,6 +147,9 @@ The row statistics are mean (also average), sd, cov, min, max, count, sum, media
 SD needs two values. CV needs two values and a nonzero mean.
 Calculated values keep full precision. Their decimals affect display only.
 An unread calculated value stays blank. Yes/no calculated cells calculate for display even without formula readers.
+A calculated column or cell may also give **text**: a `cases(…)` whose every value is a text literal, for a per-row verdict.
+It calculates for display like a yes/no cell, prints as the text, and no formula can read it (F223). A test's result stays a number.
+For example, a column `verdict` with the formula `cases("Pass" "if" abs({err}) <= 5, "Fail" "otherwise")`.
 
 Compare a choice cell with a text literal using `=` or `!=`.
 The comparison trims text, collapses spaces and ignores case. A stored choice uses its stored text;
@@ -323,12 +327,17 @@ The formula never crashes the app and never silently returns 0.
 ## 5. Limits
 
 Each test has an optional minimum and maximum. Either may be a number or a formula; a result on
-the boundary passes. Formulas let limits depend on the target or the unit:
+the boundary passes unless the limit is strict (below). Formulas let limits depend on the target or the unit:
 
 ```
 min: -0.1 times {kvp80.target}      max: 0.1 times {kvp80.target}
 max: cases(3 "if" {unit.maxKvp} > 125, 2.5 "otherwise")
 ```
+
+A **strict** limit fails a result that equals it. Set `minExclusive: true` and/or `maxExclusive: true` beside `min`/`max` in the
+suite file (in the designer: the "Strict" boxes under the limits). The report then prints `> 250` or `< 10 %` instead of `≥`/`≤`,
+and a range with a strict end prints both ends (`> 1.00 and < 2.00`). A strict flag without its limit is an error in the suite file.
+For example `"limits": { "max": "250", "maxExclusive": true }` passes 249.9, fails 250 and prints "< 250.00".
 
 The designer's "within ± % of target" quick-fill writes the first pair for you. Results are
 rounded to the test's decimals before comparison, with a half going to the even digit, the same

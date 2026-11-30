@@ -152,15 +152,15 @@ public sealed class ReportTokensTests
     public void An_unknown_token_stays_literal_and_drops_a_segment_that_holds_it()
     {
         var context = ReportTestContext.Sample();
-        Assert.Equal("{unit.serialNo}", ReportTokens.Expand("{unit.serialNo}", context));
-        Assert.Equal("Serial", ReportTokens.Expand("Serial[[ {unit.serialNo}]]", context));
+        Assert.Equal("{site.serial}", ReportTokens.Expand("{site.serial}", context));
+        Assert.Equal("Serial", ReportTokens.Expand("Serial[[ {site.serial}]]", context));
     }
 
     [Fact]
     public void An_unknown_token_suggests_the_closest_known_name()
     {
-        var unknown = ReportTokenNames.UnknownTokens("{unit.serialNo}").Single();
-        Assert.Equal("unit.serialNo", unknown.Token);
+        var unknown = ReportTokenNames.UnknownTokens("{unit.serial_no}").Single();
+        Assert.Equal("unit.serial_no", unknown.Token);
         Assert.Equal("unit.serial", unknown.Suggestion);
     }
 
