@@ -1,0 +1,1112 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Fluoroscopy (Cath Lab)",
+    "name": "Fluoroscopic",
+    "description": "Annual fluoroscopic performance evaluation"
+  },
+  "version": {
+    "changeNote": "From the practice's Fluoroscopic template V11 (Aug 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "Unfors RaySafe X2 with R/F sensor",
+      "7 in x 7 in Al blocks (patient phantom)",
+      "10 in x 12 in Pb sheet, 1.58 mm",
+      "Resolution mesh and low-contrast test objects"
+    ],
+    "generalNotes": [
+      "Built from the practice's Fluoroscopic template V11 (Aug 2026) and the O-Arm template V3."
+    ],
+    "constants": [],
+    "pages": [
+      {
+        "id": "checklists",
+        "name": "Checklists",
+        "tables": [
+          {
+            "id": "general",
+            "label": "General fluoroscopic requirements checklist",
+            "rowLabel": "Description",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Lead aprons, tower shields, and/or other adequate PPE is available for fluoroscopy users",
+                "Field Size visually verified to be ≤ 5 cm x 5 cm at max SID",
+                "Minimum Field Size at max SID is ≤ 5 cm x 5 cm",
+                "Dead man switch",
+                "HLC Separate control",
+                "HLC Audible Signal",
+                "Maximum exposure rate posting is present and up-to-date",
+                "Potential and Current Indicator Present",
+                "Exposure rate or Dose rate indicator present",
+                "Cumulative fluoroscopy timer is present"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "physical",
+            "label": "Physical and mechanical checklist",
+            "rowLabel": "Checklist item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Tube housing inspected for damage",
+                "Tube housing intact and adequately secured",
+                "Cables inspected for damage",
+                "Cables secured and void of fraying or exposed wiring",
+                "All switches functioning correctly",
+                "No errors noted when powering the system on/off",
+                "Collimator visually inspected for damage",
+                "Collimator controls functioning correctly",
+                "Field size indicators present",
+                "Light-field free of visual artifacts",
+                "C-Arm controls functioning as designed",
+                "C-Arm motions performed as designed",
+                "Angle indicators were accurate",
+                "Table is free of damage",
+                "Table is capable of supporting patient loads",
+                "Table motion is adequate for the system"
+              ]
+            },
+            "columns": [
+              {
+                "id": "category",
+                "label": "Category",
+                "kind": "choice",
+                "items": [
+                  "X-Ray Tube Housing",
+                  "Cables",
+                  "Switches",
+                  "Collimators",
+                  "C-Arm Controls & Motions",
+                  "Angle Indicators",
+                  "Table"
+                ],
+                "defaults": [
+                  "X-Ray Tube Housing",
+                  "X-Ray Tube Housing",
+                  "Cables",
+                  "Cables",
+                  "Switches",
+                  "Switches",
+                  "Collimators",
+                  "Collimators",
+                  "Collimators",
+                  "Collimators",
+                  "C-Arm Controls & Motions",
+                  "C-Arm Controls & Motions",
+                  "Angle Indicators",
+                  "Table",
+                  "Table",
+                  "Table"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generator",
+        "name": "kVp, HVL and Output",
+        "tables": [
+          {
+            "id": "stations",
+            "label": "kVp accuracy",
+            "rowLabel": "Indicated kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "50 kV",
+                "60 kV",
+                "70 kV",
+                "80 kV",
+                "90 kV",
+                "100 kV",
+                "110 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100,
+                  110,
+                  120
+                ]
+              },
+              {
+                "id": "meas",
+                "label": "Unfors kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({meas} - {set}) / {set} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "output",
+            "label": "Tube output",
+            "rowLabel": "Indicated kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "50 kV",
+                "60 kV",
+                "70 kV",
+                "80 kV",
+                "90 kV",
+                "100 kV",
+                "110 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100,
+                  110,
+                  120
+                ]
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "rate",
+                "label": "Output rate",
+                "kind": "reading",
+                "unit": "mR/min"
+              },
+              {
+                "id": "rpm",
+                "label": "(mR/min)/mA",
+                "kind": "calculated",
+                "formula": "{rate} / {cur}",
+                "decimals": 2,
+                "unit": "(mR/min)/mA"
+              }
+            ]
+          },
+          {
+            "id": "hvl",
+            "label": "Half-value layer",
+            "rowLabel": "Indicated kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "50 kV",
+                "60 kV",
+                "70 kV",
+                "80 kV",
+                "90 kV",
+                "100 kV",
+                "110 kV",
+                "120 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "set",
+                "label": "Indicated kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100,
+                  110,
+                  120
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "req",
+                "label": "Minimum HVL",
+                "kind": "calculated",
+                "formula": "cases(0.3 \"if\" {set} < 40, 0.4 \"if\" {set} < 50, 0.5 \"if\" {set} < 51, 1.3 \"if\" {set} < 60, 1.5 \"if\" {set} < 70, 1.8 \"if\" {set} < 71, 2.5 \"if\" {set} < 80, 2.9 \"if\" {set} < 90, 3.2 \"if\" {set} < 100, 3.6 \"if\" {set} < 110, 3.9 \"if\" {set} < 120, 4.3 \"otherwise\")",
+                "decimals": 2,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {req}",
+                "decimals": 2,
+                "unit": "mm Al"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dose",
+        "name": "Entrance Skin Exposure",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Measurement setup",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "protocol",
+                "label": "Site protocol",
+                "kind": "text"
+              },
+              {
+                "id": "irp",
+                "label": "IRP",
+                "kind": "text"
+              },
+              {
+                "id": "frameRate",
+                "label": "Frame rate",
+                "kind": "text"
+              },
+              {
+                "id": "fps",
+                "label": "Pulse rate",
+                "kind": "reading",
+                "unit": "fps"
+              }
+            ]
+          },
+          {
+            "id": "rates",
+            "label": "Dose rate accuracy at the IRP",
+            "rowLabel": "Row",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              },
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "meas",
+                "label": "Measured",
+                "kind": "reading",
+                "unit": "mGy/min"
+              },
+              {
+                "id": "disp",
+                "label": "Displayed",
+                "kind": "reading",
+                "unit": "mGy/min"
+              },
+              {
+                "id": "err",
+                "label": "% Error",
+                "kind": "calculated",
+                "formula": "({disp} - {meas}) / {disp} times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "maxRate",
+        "name": "Maximum Exposure Rate",
+        "tables": [
+          {
+            "id": "rates",
+            "label": "Maximum exposure rate",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Normal",
+                "HLC/Boost"
+              ]
+            },
+            "columns": [
+              {
+                "id": "disp",
+                "label": "Displayed",
+                "kind": "reading",
+                "unit": "mGy/min"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "meas",
+                "label": "Measured max rate",
+                "kind": "reading",
+                "unit": "R/min"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "imageQuality",
+        "name": "Image Quality",
+        "tables": [
+          {
+            "id": "highContrast",
+            "label": "High contrast resolution",
+            "rowLabel": "Row",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "mesh",
+                "label": "Observed mesh",
+                "kind": "reading",
+                "unit": "mesh"
+              }
+            ]
+          },
+          {
+            "id": "lowContrast",
+            "label": "Low contrast resolution",
+            "rowLabel": "Row",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "contrast",
+                "label": "Contrast",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "target",
+                "label": "Smallest visible target",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "artifacts",
+            "label": "Artifact and qualitative evaluation",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Artifacts visible in Field-of-View?",
+                "Any warping or bending of test patterns?",
+                "Overall System Image Quality"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Answer",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "No",
+                  "No",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "history",
+            "label": "Image quality history",
+            "rowLabel": "Row",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            },
+            "columns": [
+              {
+                "id": "year",
+                "label": "Year",
+                "kind": "reading"
+              },
+              {
+                "id": "high",
+                "label": "High contrast (max mesh)",
+                "kind": "reading",
+                "unit": "mesh"
+              },
+              {
+                "id": "low",
+                "label": "Low contrast (smallest target)",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "iq3dHigh",
+        "name": "Image Quality 3D: High Contrast",
+        "test": "hcIq3d",
+        "tables": [
+          {
+            "id": "highContrast",
+            "label": "High contrast resolution, 3D",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "3D"
+              ]
+            },
+            "columns": [
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "group",
+                "label": "Observed line pair group",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "iq3dLow",
+        "name": "Image Quality 3D: Low Contrast",
+        "test": "lcIq3d",
+        "tables": [
+          {
+            "id": "lowContrast",
+            "label": "Low contrast resolution, 3D",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "3D"
+              ]
+            },
+            "columns": [
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "distinguishable",
+                "label": "All targets distinguishable?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "iq3dArtifacts",
+        "name": "Image Quality 3D: Artifacts",
+        "test": "artifact3d",
+        "tables": [
+          {
+            "id": "artifacts",
+            "label": "Artifact and qualitative evaluation, 3D",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Is the image uniform?",
+                "Are there any rings, streaks, ghosts or shading?",
+                "Overall System Image Quality"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Answer",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Yes",
+                  "No",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "generalChecklist",
+        "name": "General Fluoroscopy Checklist",
+        "section": "Checklists",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.checklists.general.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.general.answer.10} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No item marked Fail (N/A allowed)",
+        "reference": "21 CFR 1020.32; state regulations",
+        "walkthrough": {
+          "purpose": "Confirm the regulatory fluoroscopic features and safety equipment are present and working.",
+          "steps": [
+            "Walk through each item with the user.",
+            "Choose Pass, Fail or N/A (for example HLC items on a unit without a high-level control).",
+            "Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "physicalChecklist",
+        "name": "Physical and Mechanical Checklist",
+        "section": "Checklists",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.checklists.physical.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.14} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.15} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.checklists.physical.answer.16} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No item marked Fail (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Inspect the unit's housings, cables, switches, collimator, motions, angle indicators and table.",
+          "steps": [
+            "Check each item by eye and by operating the control.",
+            "Choose Pass, Fail or N/A (for example Table items on a mobile C-arm).",
+            "Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "kvpAccuracy",
+        "name": "kVp Accuracy",
+        "section": "Generator",
+        "inputs": [],
+        "formula": "max(max({data.generator.stations.err}), -min({data.generator.stations.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Error ≤ 5% at every station",
+        "reference": "AAPM Report 272; state regulations",
+        "walkthrough": {
+          "purpose": "Compare the measured kVp with the indicated kVp across the clinical range.",
+          "steps": [
+            "Place the Unfors X2 R/F sensor in the beam on the table or at the image receptor, centred, with the field collimated just past the sensor.",
+            "Use a manual technique or lock the kVp (deselect ABC) at each station.",
+            "Enter the indicated kVp, the Unfors kVp, the output rate (mR/min) and the tube current (mA) of each exposure.",
+            "The worst absolute error is the result."
+          ]
+        }
+      },
+      {
+        "id": "hvl",
+        "name": "Half Value Layer (HVL)",
+        "section": "Beam quality",
+        "inputs": [],
+        "formula": "min({data.generator.hvl.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "HVL ≥ the minimum at each kVp",
+        "reference": "21 CFR 1020.30(m)",
+        "walkthrough": {
+          "purpose": "Check the beam quality against the 21 CFR 1020.30(m) minimum for each kVp.",
+          "steps": [
+            "Use the same stations as the kVp test.",
+            "Enter the HVL the X2 reports for each exposure.",
+            "The minimum HVL for each indicated kVp is calculated; the smallest margin is the result."
+          ]
+        }
+      },
+      {
+        "id": "kvpVsOutput",
+        "name": "kVp vs. (mR/min)/mA",
+        "section": "Generator",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "linfit({data.generator.output.set}, {data.generator.output.rpm})_1",
+        "resultUnit": "(mR/min)/mA per kV",
+        "decimals": 4,
+        "criteria": "Informational: slope of the output rate per tube current against kVp",
+        "walkthrough": {
+          "purpose": "Record how the output per tube current changes with kVp.",
+          "steps": [
+            "The output rate and tube current come from the kVp stations.",
+            "The slope is informational."
+          ]
+        }
+      },
+      {
+        "id": "ese",
+        "name": "Entrance Skin Exposure",
+        "section": "Dose rate",
+        "inputs": [],
+        "formula": "max(max({data.dose.rates.err}), -min({data.dose.rates.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "35"
+        },
+        "applies": "{unit.rateDisplay}",
+        "criteria": "Displayed rate within 35 % of the measured rate in every mode",
+        "reference": "21 CFR 1020.32(h); AAPM Report 272",
+        "walkthrough": {
+          "purpose": "Check that the displayed dose rate agrees with the measured rate at the interventional reference point.",
+          "steps": [
+            "Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.",
+            "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.",
+            "Leave rows empty for modes the unit does not have (the Cine row, for example)."
+          ]
+        }
+      },
+      {
+        "id": "maxRate",
+        "name": "Maximum Exposure Rate",
+        "section": "Maximum exposure rate",
+        "inputs": [],
+        "formula": "{data.maxRate.rates.meas.1}",
+        "resultUnit": "R/min",
+        "decimals": 3,
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "Max rate ≤ 10 R/min",
+        "reference": "21 CFR 1020.32(d)",
+        "walkthrough": {
+          "purpose": "Measure the maximum exposure rate with the Pb sheet over the receptor.",
+          "steps": [
+            "Cover the receptor with the 10 in x 12 in (1.58 mm) Pb sheet so the unit runs at its maximum technique.",
+            "Enter the displayed rate, kVp, tube current and the maximum measured rate in R/min."
+          ]
+        }
+      },
+      {
+        "id": "maxRateHlc",
+        "name": "Maximum Exposure Rate (Boost/HLC)",
+        "section": "Maximum exposure rate",
+        "inputs": [],
+        "formula": "{data.maxRate.rates.meas.2}",
+        "resultUnit": "R/min",
+        "decimals": 3,
+        "limits": {
+          "max": "20"
+        },
+        "applies": "{unit.hlc}",
+        "criteria": "Max rate with the high-level control ≤ 20 R/min",
+        "reference": "21 CFR 1020.32(e)",
+        "walkthrough": {
+          "purpose": "Measure the maximum exposure rate with the high-level control (boost) active.",
+          "steps": [
+            "Repeat the maximum rate measurement with the high-level control held.",
+            "Enter the displayed rate, kVp, tube current and the maximum measured rate in R/min."
+          ]
+        }
+      },
+      {
+        "id": "hcIq",
+        "name": "High Contrast Image Quality",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "min({data.imageQuality.highContrast.mesh})",
+        "resultUnit": "mesh",
+        "decimals": 0,
+        "limits": {
+          "min": "24"
+        },
+        "criteria": "Observed mesh ≥ 24 in every mode",
+        "walkthrough": {
+          "purpose": "Image the resolution mesh and record the finest mesh seen in each field.",
+          "steps": [
+            "Image the mesh in the Normal mode at each field size.",
+            "Enter the technique and the maximum observed mesh (wires per inch)."
+          ]
+        }
+      },
+      {
+        "id": "lcIq",
+        "name": "Low Contrast Image Quality",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "max({data.imageQuality.lowContrast.target})",
+        "resultUnit": "mm",
+        "decimals": 1,
+        "limits": {
+          "max": "3.1"
+        },
+        "criteria": "Smallest visible target ≤ 3.1 mm in every mode",
+        "walkthrough": {
+          "purpose": "Image the low-contrast object and record the smallest target seen.",
+          "steps": [
+            "Image the low-contrast test object at the listed contrast.",
+            "Enter the technique and the smallest visible target in mm."
+          ]
+        }
+      },
+      {
+        "id": "hcIq3d",
+        "name": "High Contrast Image Quality - 3D",
+        "section": "Image quality 3D",
+        "inputs": [],
+        "formula": "{data.iq3dHigh.highContrast.group.1}",
+        "resultUnit": "line pair group",
+        "decimals": 0,
+        "limits": {
+          "min": "10"
+        },
+        "when": "{unit.cbct}",
+        "criteria": "Observed line pair group ≥ 10",
+        "walkthrough": {
+          "purpose": "Scan the Gammex 464 at isocenter and record the line pair group.",
+          "steps": [
+            "Place the Gammex 464 at isocenter and acquire a standard 3D scan.",
+            "Enter the technique and the highest line pair group resolved."
+          ]
+        }
+      },
+      {
+        "id": "lcIq3d",
+        "name": "Low Contrast Image Quality - 3D",
+        "section": "Image quality 3D",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.iq3dLow.lowContrast.distinguishable.1} = \"Yes\", 0 \"otherwise\")",
+        "decimals": 0,
+        "limits": {
+          "min": "1"
+        },
+        "when": "{unit.cbct}",
+        "criteria": "All targets (acrylic, air, bone, poly) distinguishable from background",
+        "walkthrough": {
+          "purpose": "Check the low-contrast targets in the 3D scan.",
+          "steps": [
+            "In the same scan check whether the acrylic, air, bone and poly targets are distinguishable from the background.",
+            "Answer Yes or No."
+          ]
+        }
+      },
+      {
+        "id": "artifact3d",
+        "name": "Artifact Evaluation - 3D",
+        "section": "Image quality 3D",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.iq3dArtifacts.artifacts.answer.3} = \"Pass\", 0 \"otherwise\")",
+        "decimals": 0,
+        "limits": {
+          "min": "1"
+        },
+        "when": "{unit.cbct}",
+        "criteria": "Overall 3D image quality is Pass",
+        "walkthrough": {
+          "purpose": "Review the 3D scan for artifacts.",
+          "steps": [
+            "Answer whether the image is uniform and whether rings, streaks, ghosts or shading are visible.",
+            "Mark the overall 3D image quality Pass or Fail."
+          ]
+        }
+      }
+    ],
+    "overrides": []
+  }
+}

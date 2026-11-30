@@ -7,6 +7,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | Folder | Excel template | Suites | Report templates |
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
+| `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
 
 ## Use them
 
@@ -74,3 +75,31 @@ reproduce the Excel's numbers and pass/fail, except for these template faults, w
 Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
 (1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
 fit with inverse square from 28 in and 0.0087 mGy/mR.
+
+## Fluoroscopy (`fluoro/`)
+
+Capability fields (Excel macros: the V11 template has none beyond a copy-from-previous-report macro; its Yes/No cells become fields):
+
+| Excel cell | Reference field | Tests that become N/A / dropped | Report sections hidden |
+|---|---|---|---|
+| HLC rows N/A (Max Rate row 2, checklist) | High-level control (`hlc`, existing) | Maximum Exposure Rate (Boost/HLC) | HLC notification chart |
+| Data Entry "System displays exposure rate?" | Displays dose rate (`rateDisplay`, new) | Entrance Skin Exposure | ESE page |
+| Cine row N/A | Cine / record mode (`cine`, new) | — | Cine notification chart |
+| O-arm 3D sheet | 3D / cone-beam CT (`cbct`, existing) | 3D image quality tests are left out when No | Image Quality - 3D |
+
+Where the suite deliberately differs from the Excel:
+
+| Test | Excel behaviour | Suite |
+|---|---|---|
+| kVp accuracy | Error divided by the measured kVp | Divided by the indicated kVp |
+| Physical and Mechanical Checklist | Summary omits items 10-12 (light field, C-arm controls and motions) and one item has no ="Fail" | All 16 items count |
+| Exposure Rate Accuracy at IRP | Summary row is a copy of the HVL check | Left out: the Entrance Skin Exposure test is the displayed-vs-measured comparison at the IRP |
+| kVp vs. (mR/min)/mA, Mini and V11 | Hard-coded Pass | Informational slope |
+| Minimum HVL (Mini) | Table steps at 49/50 kV | CFR 1020.30(m) steps at 50/51 kV, as V11 |
+| Low contrast row 2 | Gated on row 1's cell | Each row on its own readings |
+| Dose-rate units | Choosable (mGy/min, uGy/min, mR/min) | Fixed mGy/min |
+
+Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); per-section Comments boxes are not
+printed (use the report notes); merged category cells in the physical checklist repeat per row; the Cine row prints only when it has readings;
+the Radiographic O-Arm V1 template is a separate radiographic evaluation (completed Medtronic O-arm reports are fluoroscopy only),
+so it is not folded in. Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.

@@ -1,0 +1,7188 @@
+{
+ "source": "Completed 2026 fluoroscopic reports (Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 templates); readings and the Excel's own results only, no site or serial data.",
+ "cases": [
+  {
+   "case": "fl-room-01",
+   "suite": "fluoro-room.olympus-suite.json",
+   "make": "Siemens",
+   "model": "Luminos Agile",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     68,
+     75,
+     86,
+     95,
+     null,
+     null,
+     null,
+     111
+    ],
+    "generator.stations.meas": [
+     67.1,
+     73.4,
+     84.2,
+     92.9,
+     null,
+     null,
+     null,
+     110.8
+    ],
+    "generator.output.set": [
+     68,
+     75,
+     86,
+     95,
+     null,
+     null,
+     null,
+     111
+    ],
+    "generator.output.rate": [
+     108.2,
+     408.3,
+     841.7,
+     2107,
+     null,
+     null,
+     null,
+     4021
+    ],
+    "generator.output.cur": [
+     6,
+     17,
+     30,
+     55,
+     null,
+     null,
+     null,
+     67
+    ],
+    "generator.hvl.set": [
+     68,
+     75,
+     86,
+     95,
+     null,
+     null,
+     null,
+     111
+    ],
+    "generator.hvl.hvl": [
+     4.2,
+     5.1,
+     5.7,
+     6.2,
+     null,
+     null,
+     null,
+     7.2
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulse 7.5/s",
+     null,
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Mag 0",
+     "Mag 1",
+     "Mag 2",
+     "Mag 3",
+     "Mag 0",
+     null,
+     null,
+     "Mag 0"
+    ],
+    "dose.rates.kvp": [
+     73,
+     73,
+     73,
+     74,
+     73,
+     null,
+     null,
+     69
+    ],
+    "dose.rates.cur": [
+     13.2,
+     17.1,
+     21.4,
+     31.1,
+     15.2,
+     null,
+     null,
+     5.7
+    ],
+    "dose.rates.meas": [
+     2.111,
+     3.245,
+     4.121,
+     7.994,
+     1.273,
+     null,
+     null,
+     1.012
+    ],
+    "dose.rates.disp": [
+     2,
+     3,
+     4,
+     8,
+     1,
+     null,
+     null,
+     1
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     33.5,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     66.8,
+     null
+    ],
+    "maxRate.rates.meas": [
+     4.102,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Mag 0",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     60,
+     60,
+     61
+    ],
+    "imageQuality.highContrast.cur": [
+     5.3,
+     5.3,
+     5.3
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Mag 0",
+     "Mag 0"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     68,
+     74
+    ],
+    "imageQuality.lowContrast.cur": [
+     5.6,
+     13.1
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-room-02",
+   "suite": "fluoro-room.olympus-suite.json",
+   "make": "Siemens",
+   "model": "Luminos Q.namix T",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     54.5,
+     73.5,
+     84.1,
+     null,
+     null,
+     null,
+     null,
+     124.4
+    ],
+    "generator.stations.meas": [
+     52.7,
+     71.7,
+     84.2,
+     null,
+     null,
+     null,
+     null,
+     125.1
+    ],
+    "generator.output.set": [
+     54.5,
+     73.5,
+     84.1,
+     null,
+     null,
+     null,
+     null,
+     124.4
+    ],
+    "generator.output.rate": [
+     34,
+     145.7,
+     374.6,
+     null,
+     null,
+     null,
+     null,
+     4300
+    ],
+    "generator.output.cur": [
+     4,
+     4,
+     4,
+     null,
+     null,
+     null,
+     null,
+     4
+    ],
+    "generator.hvl.set": [
+     54.5,
+     73.5,
+     84.1,
+     null,
+     null,
+     null,
+     null,
+     124.4
+    ],
+    "generator.hvl.hvl": [
+     3.11,
+     4.17,
+     4.82,
+     null,
+     null,
+     null,
+     null,
+     6.29
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (4 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "F43",
+     "F30",
+     "F15",
+     "F43",
+     "F43",
+     "F43",
+     null,
+     "F43"
+    ],
+    "dose.rates.kvp": [
+     84,
+     84,
+     85,
+     84,
+     89,
+     77,
+     null,
+     76
+    ],
+    "dose.rates.cur": [
+     29,
+     52,
+     107,
+     60,
+     5.2,
+     120,
+     null,
+     4
+    ],
+    "dose.rates.meas": [
+     3.731,
+     5.913,
+     11.29,
+     1.79,
+     1.4,
+     4.125,
+     null,
+     0.993
+    ],
+    "dose.rates.disp": [
+     3.9,
+     6.1,
+     12,
+     1.8,
+     1.5,
+     4,
+     null,
+     1.5
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     31,
+     61
+    ],
+    "maxRate.rates.kvp": [
+     95,
+     125
+    ],
+    "maxRate.rates.cur": [
+     79,
+     56
+    ],
+    "maxRate.rates.meas": [
+     4.384,
+     7.74
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "F43",
+     "F30",
+     "F15"
+    ],
+    "imageQuality.highContrast.kvp": [
+     84.1,
+     84.3,
+     84.5
+    ],
+    "imageQuality.highContrast.cur": [
+     43.3,
+     73.8,
+     97.1
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "F43",
+     "F43"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     76,
+     84
+    ],
+    "imageQuality.lowContrast.cur": [
+     4,
+     29
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     null,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     null,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     null,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-room-03",
+   "suite": "fluoro-room.olympus-suite.json",
+   "make": "Dornier",
+   "model": "Opus II Genesis",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     55,
+     67,
+     95,
+     null,
+     null,
+     null,
+     null,
+     125
+    ],
+    "generator.stations.meas": [
+     54.9,
+     65.8,
+     96.1,
+     null,
+     null,
+     null,
+     null,
+     122.5
+    ],
+    "generator.output.set": [
+     55,
+     67,
+     95,
+     null,
+     null,
+     null,
+     null,
+     125
+    ],
+    "generator.output.rate": [
+     1019.4,
+     1831,
+     3312,
+     null,
+     null,
+     null,
+     null,
+     7812
+    ],
+    "generator.output.cur": [
+     6,
+     6,
+     6,
+     null,
+     null,
+     null,
+     null,
+     7
+    ],
+    "generator.hvl.set": [
+     55,
+     67,
+     95,
+     null,
+     null,
+     null,
+     null,
+     125
+    ],
+    "generator.hvl.hvl": [
+     2.45,
+     3.11,
+     4.92,
+     null,
+     null,
+     null,
+     null,
+     5.55
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed",
+     null,
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Zoom 0",
+     "Zoom 1",
+     "Zoom 2",
+     "Zoom 3",
+     "Zoom 0",
+     null,
+     null,
+     "Zoom 0"
+    ],
+    "dose.rates.kvp": [
+     67,
+     80,
+     70,
+     70,
+     78,
+     null,
+     null,
+     54
+    ],
+    "dose.rates.cur": [
+     6,
+     6,
+     6,
+     6,
+     1.5,
+     null,
+     null,
+     6
+    ],
+    "dose.rates.meas": [
+     16.576,
+     16.812,
+     18.611,
+     18.769,
+     15.989,
+     null,
+     null,
+     9.112
+    ],
+    "dose.rates.disp": [
+     19.1,
+     20.3,
+     22.5,
+     22.8,
+     18.4,
+     null,
+     null,
+     9.61
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     82.3,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     125,
+     null
+    ],
+    "maxRate.rates.cur": [
+     7,
+     null
+    ],
+    "maxRate.rates.meas": [
+     7.899,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Zoom 0",
+     "Zoom 1",
+     "Zoom 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     40,
+     40,
+     40
+    ],
+    "imageQuality.highContrast.cur": [
+     5.5,
+     5.5,
+     5.5
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     35,
+     40
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Zoom 0",
+     "Zoom 0"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     55,
+     66
+    ],
+    "imageQuality.lowContrast.cur": [
+     5.5,
+     6
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     40,
+     40,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-01",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "GE",
+   "model": "OEC Elite",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     50,
+     59.2,
+     68.6,
+     79,
+     89.4,
+     99.7,
+     109.4,
+     118.8
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     343.7,
+     670.9,
+     1131,
+     1607,
+     2169,
+     2781,
+     3447,
+     4153
+    ],
+    "generator.output.cur": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     3.03,
+     3.69,
+     4.31,
+     4.89,
+     5.43,
+     5.9,
+     6.35,
+     6.74
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (8 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     70,
+     72,
+     73,
+     69,
+     70,
+     69,
+     null,
+     61
+    ],
+    "dose.rates.cur": [
+     1.7,
+     2.7,
+     3.8,
+     4.6,
+     0.74,
+     3.1,
+     null,
+     1.2
+    ],
+    "dose.rates.meas": [
+     4.176,
+     7.183,
+     10.47,
+     2.664,
+     1.839,
+     7.514,
+     null,
+     2.066
+    ],
+    "dose.rates.disp": [
+     4.46,
+     7.64,
+     11.3,
+     2.86,
+     1.94,
+     7.99,
+     null,
+     2.18
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     80.9,
+     157
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     120
+    ],
+    "maxRate.rates.cur": [
+     8.9,
+     17
+    ],
+    "maxRate.rates.meas": [
+     9.02,
+     17.45
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     48,
+     49,
+     49
+    ],
+    "imageQuality.highContrast.cur": [
+     0.55,
+     0.74,
+     1.1
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     69,
+     59
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.6,
+     1.1
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-02",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "GE",
+   "model": "OEC Elite",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     49.5,
+     59.3,
+     68.7,
+     79,
+     89.8,
+     99.9,
+     109.7,
+     119.6
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     549.6,
+     961.3,
+     1.431,
+     1635,
+     2661,
+     3356,
+     4120,
+     4917
+    ],
+    "generator.output.cur": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     2.78,
+     3.44,
+     4,
+     4.56,
+     5.1,
+     5.58,
+     6.01,
+     6.4
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (8 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     48,
+     59,
+     64,
+     50,
+     52,
+     52,
+     null,
+     48
+    ],
+    "dose.rates.cur": [
+     0.46,
+     1.46,
+     2.56,
+     0.49,
+     0.28,
+     1.12,
+     null,
+     0.46
+    ],
+    "dose.rates.meas": [
+     0.508,
+     2.896,
+     5.987,
+     0.1275,
+     0.4714,
+     1.508,
+     null,
+     0.562
+    ],
+    "dose.rates.disp": [
+     0.44,
+     2.97,
+     6.34,
+     0.1,
+     0.38,
+     1.44,
+     null,
+     0.44
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     89.65,
+     168.01
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     120
+    ],
+    "maxRate.rates.cur": [
+     7.89,
+     15
+    ],
+    "maxRate.rates.meas": [
+     9.759,
+     18.21
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     41,
+     43,
+     44
+    ],
+    "imageQuality.highContrast.cur": [
+     0.32,
+     0.48,
+     0.75
+    ],
+    "imageQuality.highContrast.mesh": [
+     40,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     48,
+     49
+    ],
+    "imageQuality.lowContrast.cur": [
+     0.46,
+     0.6
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-03",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "GE",
+   "model": "OEC 9900 Elite",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "No",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     49.5,
+     59.4,
+     69.5,
+     80.6,
+     91.8,
+     102.8,
+     113.3,
+     123.5
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     423.3,
+     750.2,
+     1156,
+     1647,
+     2232,
+     2862,
+     3560,
+     4315
+    ],
+    "generator.output.cur": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     2.87,
+     3.57,
+     4.19,
+     4.81,
+     5.39,
+     5.91,
+     6.38,
+     6.8
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (8 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     73,
+     81,
+     84,
+     75,
+     77,
+     72,
+     null,
+     64
+    ],
+    "dose.rates.cur": [
+     2.43,
+     4.31,
+     6,
+     2.6,
+     0.92,
+     4.6,
+     null,
+     1.7
+    ],
+    "dose.rates.meas": [
+     7.943,
+     16.86,
+     27.55,
+     1.734,
+     3.391,
+     14.11,
+     null,
+     3.441
+    ],
+    "dose.rates.disp": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     null,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     120
+    ],
+    "maxRate.rates.cur": [
+     10,
+     20
+    ],
+    "maxRate.rates.meas": [
+     9.79,
+     19.57
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     49,
+     52,
+     52
+    ],
+    "imageQuality.highContrast.cur": [
+     0.49,
+     0.79,
+     1
+    ],
+    "imageQuality.highContrast.mesh": [
+     40,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     64,
+     73
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.7,
+     2.43
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Fail",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Fail"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "N/A"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-04",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "Philips",
+   "model": "BV Pulsera",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     49.2,
+     58.3,
+     67.6,
+     78.5,
+     89.2,
+     99.9,
+     110.3,
+     119.9
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     116.8,
+     760.3,
+     2041,
+     2785,
+     3445,
+     4092,
+     4722,
+     5293
+    ],
+    "generator.output.cur": [
+     1.47,
+     4.92,
+     8.18,
+     7.5,
+     6.67,
+     6,
+     4,
+     5
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     3.21,
+     3.93,
+     4.59,
+     5.23,
+     5.85,
+     6.36,
+     6.84,
+     7.25
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (8 PPS)",
+     "1/4 Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     56,
+     60,
+     62,
+     61,
+     51,
+     56,
+     null,
+     52
+    ],
+    "dose.rates.cur": [
+     3.4,
+     4.76,
+     5.81,
+     1.09,
+     0.563,
+     8.45,
+     null,
+     1.85
+    ],
+    "dose.rates.meas": [
+     3.78,
+     6.565,
+     9.677,
+     1.714,
+     0.9664,
+     10.29,
+     null,
+     1.415
+    ],
+    "dose.rates.disp": [
+     3.72,
+     6.36,
+     9.12,
+     1.578,
+     0.828,
+     9.36,
+     null,
+     1.536
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     43.56,
+     104.4
+    ],
+    "maxRate.rates.kvp": [
+     120.4,
+     120
+    ],
+    "maxRate.rates.cur": [
+     5,
+     12
+    ],
+    "maxRate.rates.meas": [
+     5.297,
+     12.57
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     45,
+     46,
+     47
+    ],
+    "imageQuality.highContrast.cur": [
+     0.646,
+     0.787,
+     0.907
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     52,
+     56
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.85,
+     3.4
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-05",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "Philips",
+   "model": "Zenition 70",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     48,
+     57,
+     65.6,
+     75.1,
+     85.2,
+     95.4,
+     105.1,
+     115.5
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     72.4,
+     359.3,
+     1196,
+     1726,
+     2358,
+     3036,
+     3806,
+     4677
+    ],
+    "generator.output.cur": [
+     0.587,
+     1.65,
+     3.65,
+     3.74,
+     3.83,
+     3.91,
+     4,
+     4
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     2.5,
+     3.07,
+     3.61,
+     4.14,
+     4.63,
+     5.09,
+     5.52,
+     5.88
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (4 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     67,
+     70,
+     73,
+     66,
+     67,
+     66,
+     null,
+     58
+    ],
+    "dose.rates.cur": [
+     2.94,
+     3.57,
+     3.68,
+     1.4,
+     1.8,
+     9.38,
+     null,
+     1.42
+    ],
+    "dose.rates.meas": [
+     6.857,
+     9.75,
+     11.11,
+     3.354,
+     4.235,
+     22.35,
+     null,
+     2.381
+    ],
+    "dose.rates.disp": [
+     7.38,
+     10.5,
+     12.1,
+     3.47,
+     4.3,
+     22.5,
+     null,
+     2.52
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     66.1,
+     131
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     120
+    ],
+    "maxRate.rates.cur": [
+     6.67,
+     13.3
+    ],
+    "maxRate.rates.meas": [
+     7.761,
+     15.56
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     49,
+     54,
+     53
+    ],
+    "imageQuality.highContrast.cur": [
+     0.515,
+     0.947,
+     0.88
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     58,
+     66
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.37,
+     2.91
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Fail"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-carm-06",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "Philips",
+   "model": "Zenition 70",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     49.8,
+     58,
+     70.6,
+     80.5,
+     90.5,
+     101.4,
+     112.1,
+     120
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     77.6,
+     376.3,
+     1294,
+     1904,
+     2526,
+     3324,
+     4117,
+     4991
+    ],
+    "generator.output.cur": [
+     0.587,
+     1.65,
+     3.65,
+     3.74,
+     3.83,
+     3.91,
+     4,
+     4
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     2.49,
+     3.17,
+     3.79,
+     4.33,
+     4.83,
+     5.29,
+     5.7,
+     6.08
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Pulsed (4 PPS)",
+     "Low Dose",
+     "HLC/Boost",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Normal"
+    ],
+    "dose.rates.kvp": [
+     66,
+     69,
+     70,
+     66,
+     66,
+     66,
+     null,
+     58
+    ],
+    "dose.rates.cur": [
+     2.73,
+     3.42,
+     3.66,
+     1.38,
+     1.68,
+     9.31,
+     null,
+     1.43
+    ],
+    "dose.rates.meas": [
+     7.416,
+     10.95,
+     12.61,
+     3.913,
+     4.503,
+     26.3,
+     null,
+     2.767
+    ],
+    "dose.rates.disp": [
+     7.3,
+     10.7,
+     12.3,
+     3.72,
+     4.16,
+     24.4,
+     null,
+     2.81
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     47.3,
+     144
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     120
+    ],
+    "maxRate.rates.cur": [
+     6.67,
+     13.3
+    ],
+    "maxRate.rates.meas": [
+     7.886,
+     16.47
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag 1",
+     "Mag 2"
+    ],
+    "imageQuality.highContrast.kvp": [
+     50,
+     54,
+     54
+    ],
+    "imageQuality.highContrast.cur": [
+     0.525,
+     0.961,
+     0.992
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     58,
+     66
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.43,
+     2.74
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-oarm-01",
+   "suite": "fluoro-c-arm.olympus-suite.json",
+   "make": "Medtronic",
+   "model": "O-Arm O2",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.stations.meas": [
+     50.1,
+     59.8,
+     69.9,
+     80.2,
+     90.5,
+     101.2,
+     110.3,
+     121.1
+    ],
+    "generator.output.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.output.rate": [
+     804.5,
+     1496,
+     2281,
+     3325,
+     4420,
+     5684,
+     7231,
+     9001
+    ],
+    "generator.output.cur": [
+     9.3,
+     9.6,
+     9.9,
+     10.2,
+     10.6,
+     11,
+     11.5,
+     11.9
+    ],
+    "generator.hvl.set": [
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120
+    ],
+    "generator.hvl.hvl": [
+     2.49,
+     3.07,
+     3.51,
+     4.06,
+     4.51,
+     4.98,
+     5.26,
+     5.63
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     null,
+     null,
+     "Low Dose",
+     null,
+     "High Dose",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     null,
+     null,
+     "Adult",
+     null,
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "Normal",
+     null,
+     null,
+     "Normal",
+     null,
+     "Normal",
+     null,
+     "No Grid"
+    ],
+    "dose.rates.kvp": [
+     62,
+     null,
+     null,
+     61,
+     null,
+     64,
+     null,
+     52
+    ],
+    "dose.rates.cur": [
+     9.2,
+     null,
+     null,
+     9.2,
+     null,
+     17.8,
+     null,
+     8.5
+    ],
+    "dose.rates.meas": [
+     29.877,
+     null,
+     null,
+     19.475,
+     null,
+     72.213,
+     null,
+     20.393
+    ],
+    "dose.rates.disp": [
+     28,
+     null,
+     null,
+     18,
+     null,
+     65,
+     null,
+     21
+    ],
+    "dose.setup.protocol": [
+     "None"
+    ],
+    "dose.setup.irp": [
+     "15 cm Tube side of Isocenter"
+    ],
+    "dose.setup.frameRate": [
+     "30"
+    ],
+    "dose.setup.fps": [
+     30
+    ],
+    "maxRate.rates.disp": [
+     220,
+     449
+    ],
+    "maxRate.rates.kvp": [
+     125,
+     125
+    ],
+    "maxRate.rates.cur": [
+     12.1,
+     22.2
+    ],
+    "maxRate.rates.meas": [
+     9.518,
+     19.066
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal (Isocenter)",
+     null,
+     null
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     null,
+     null
+    ],
+    "imageQuality.highContrast.kvp": [
+     51,
+     null,
+     null
+    ],
+    "imageQuality.highContrast.cur": [
+     9.2,
+     null,
+     null
+    ],
+    "imageQuality.highContrast.mesh": [
+     24,
+     null,
+     null
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal (Detector)",
+     "Normal (Detector)"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     51,
+     63
+    ],
+    "imageQuality.lowContrast.cur": [
+     9.2,
+     9.4
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     24,
+     24,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    },
+    "artifactEval": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-01",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Allura Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     58,
+     62,
+     72,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     56.8,
+     64.2,
+     70.9,
+     null,
+     null,
+     null,
+     null,
+     122.2
+    ],
+    "generator.output.set": [
+     58,
+     62,
+     72,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     108.8,
+     247.4,
+     685.4,
+     null,
+     null,
+     null,
+     null,
+     6776
+    ],
+    "generator.output.cur": [
+     2.8,
+     4.3,
+     9.5,
+     null,
+     null,
+     null,
+     null,
+     16
+    ],
+    "generator.hvl.set": [
+     58,
+     62,
+     72,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     5.1,
+     5.65,
+     6.54,
+     null,
+     null,
+     null,
+     null,
+     9.27
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     "HLC/Boost",
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     "Adult",
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "19\"",
+     "13\"",
+     "7\"",
+     null,
+     null,
+     "19\"",
+     "19\"",
+     "19\""
+    ],
+    "dose.rates.kvp": [
+     62,
+     66,
+     72,
+     null,
+     null,
+     62,
+     63,
+     58
+    ],
+    "dose.rates.cur": [
+     4.2,
+     6.5,
+     9.5,
+     null,
+     null,
+     199,
+     224,
+     2.8
+    ],
+    "dose.rates.meas": [
+     2.17,
+     4.095,
+     8.792,
+     null,
+     null,
+     18.46,
+     58.43,
+     0.9552
+    ],
+    "dose.rates.disp": [
+     1.93,
+     4.03,
+     8.33,
+     null,
+     null,
+     17.1,
+     52.3,
+     0.9
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     54.5,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     16.2,
+     null
+    ],
+    "maxRate.rates.meas": [
+     6.776,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "19\"",
+     "13\"",
+     "7\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     48,
+     51,
+     54
+    ],
+    "imageQuality.highContrast.cur": [
+     2.1,
+     2.3,
+     2.5
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "19\"",
+     "19\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     57,
+     64
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.8,
+     4.2
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-02",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Allura Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     60,
+     66,
+     80,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     59.1,
+     64.3,
+     80.7,
+     null,
+     null,
+     null,
+     null,
+     120.4
+    ],
+    "generator.output.set": [
+     60,
+     66,
+     80,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     177.4,
+     643,
+     4838,
+     null,
+     null,
+     null,
+     null,
+     5624
+    ],
+    "generator.output.cur": [
+     3.1,
+     7.3,
+     23.9,
+     null,
+     null,
+     null,
+     null,
+     7.7
+    ],
+    "generator.hvl.set": [
+     60,
+     66,
+     80,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     5.42,
+     5.98,
+     7.3,
+     null,
+     null,
+     null,
+     null,
+     9.49
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     "Cine",
+     "Roadmap",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     "Adult",
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "19\"",
+     "13\"",
+     "7\"",
+     null,
+     null,
+     "19\"",
+     "19\"",
+     "19\""
+    ],
+    "dose.rates.kvp": [
+     66,
+     67,
+     69,
+     null,
+     null,
+     67,
+     66,
+     60
+    ],
+    "dose.rates.cur": [
+     7.3,
+     8.6,
+     10.4,
+     null,
+     null,
+     471,
+     403,
+     3.1
+    ],
+    "dose.rates.meas": [
+     5.61,
+     7.219,
+     9.638,
+     null,
+     null,
+     24.98,
+     66.94,
+     1.56
+    ],
+    "dose.rates.disp": [
+     5.32,
+     6.85,
+     9.18,
+     null,
+     null,
+     25.5,
+     63.5,
+     1.42
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     11.2,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     7.7,
+     null
+    ],
+    "maxRate.rates.meas": [
+     5.2,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "19\"",
+     "13\"",
+     "7\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     51,
+     53,
+     68
+    ],
+    "imageQuality.highContrast.cur": [
+     2.4,
+     2.6,
+     3.2
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "19\"",
+     "19\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     62,
+     66
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.8,
+     6.8
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-03",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Allura Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     65,
+     71,
+     81,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     64.2,
+     70.7,
+     80,
+     null,
+     null,
+     null,
+     null,
+     121.9
+    ],
+    "generator.output.set": [
+     65,
+     71,
+     81,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     347.766636,
+     893.003646,
+     983.7,
+     null,
+     null,
+     null,
+     null,
+     2556
+    ],
+    "generator.output.cur": [
+     4.4,
+     7.5,
+     10.9,
+     null,
+     null,
+     null,
+     null,
+     7.2
+    ],
+    "generator.hvl.set": [
+     65,
+     71,
+     81,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     5.96,
+     6.57,
+     7.17,
+     null,
+     null,
+     null,
+     null,
+     9.57
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     null,
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     null,
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "10\"",
+     "8\"",
+     "6\"",
+     null,
+     null,
+     null,
+     "10\"",
+     "10\""
+    ],
+    "dose.rates.kvp": [
+     67,
+     69,
+     71,
+     null,
+     null,
+     null,
+     69,
+     65
+    ],
+    "dose.rates.cur": [
+     5.1,
+     6.4,
+     7.5,
+     null,
+     null,
+     null,
+     492,
+     4.4
+    ],
+    "dose.rates.meas": [
+     3.966,
+     5.904,
+     7.837,
+     null,
+     null,
+     null,
+     98.96,
+     3.052
+    ],
+    "dose.rates.disp": [
+     3.91,
+     5.77,
+     7.76,
+     null,
+     null,
+     null,
+     95.6,
+     3.07
+    ],
+    "dose.setup.protocol": [
+     "Cardiac - L Coronary"
+    ],
+    "dose.setup.irp": [
+     "60cm from Source"
+    ],
+    "dose.setup.frameRate": [
+     "15"
+    ],
+    "dose.setup.fps": [
+     15
+    ],
+    "maxRate.rates.disp": [
+     45.5,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     7.2,
+     null
+    ],
+    "maxRate.rates.meas": [
+     2.551,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "10\"",
+     "8\"",
+     "6\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     50,
+     52,
+     53
+    ],
+    "imageQuality.highContrast.cur": [
+     1.3,
+     1.4,
+     1.5
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "10\"",
+     "10\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     61,
+     65
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.7,
+     5.7
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-04",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Allura Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     63,
+     67,
+     69,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     62.2,
+     66.3,
+     67.8,
+     null,
+     null,
+     null,
+     null,
+     121.6
+    ],
+    "generator.output.set": [
+     63,
+     67,
+     69,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     146.118721,
+     354,
+     434.360731,
+     null,
+     null,
+     null,
+     null,
+     2340
+    ],
+    "generator.output.cur": [
+     2.4,
+     4.2,
+     4.8,
+     null,
+     null,
+     null,
+     null,
+     9.2
+    ],
+    "generator.hvl.set": [
+     63,
+     67,
+     69,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     5.76,
+     6.23,
+     6.35,
+     null,
+     null,
+     null,
+     null,
+     9.62
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     null,
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     null,
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "10\"",
+     "8\"",
+     "6\"",
+     null,
+     null,
+     null,
+     "10\"",
+     "10\""
+    ],
+    "dose.rates.kvp": [
+     67,
+     69,
+     70,
+     null,
+     null,
+     null,
+     67,
+     63
+    ],
+    "dose.rates.cur": [
+     4.2,
+     4.8,
+     5.4,
+     null,
+     null,
+     null,
+     294,
+     2.4
+    ],
+    "dose.rates.meas": [
+     3.13,
+     3.805,
+     4.546,
+     null,
+     null,
+     null,
+     58.43,
+     1.28
+    ],
+    "dose.rates.disp": [
+     3.29,
+     4,
+     4.76,
+     null,
+     null,
+     null,
+     63.5,
+     1.38
+    ],
+    "dose.setup.protocol": [
+     "Cardiac - L Coronary"
+    ],
+    "dose.setup.irp": [
+     "60cm from Source"
+    ],
+    "dose.setup.frameRate": [
+     "15"
+    ],
+    "dose.setup.fps": [
+     15
+    ],
+    "maxRate.rates.disp": [
+     55.9,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     9.2,
+     null
+    ],
+    "maxRate.rates.meas": [
+     2.27,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "10\"",
+     "8\"",
+     "6\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     52,
+     54,
+     55
+    ],
+    "imageQuality.highContrast.cur": [
+     1.1,
+     1.2,
+     1.2
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "10\"",
+     "10\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     63,
+     70
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.5,
+     5.4
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-05",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Allura XPER FD",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "No",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     56,
+     68,
+     88,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     57.2,
+     66.6,
+     86.4,
+     null,
+     null,
+     null,
+     null,
+     120.3
+    ],
+    "generator.output.set": [
+     56,
+     68,
+     88,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     5.56,
+     136.8,
+     229,
+     null,
+     null,
+     null,
+     null,
+     467
+    ],
+    "generator.output.cur": [
+     0.1,
+     1.4,
+     1.9,
+     null,
+     null,
+     null,
+     null,
+     1.4
+    ],
+    "generator.hvl.set": [
+     56,
+     68,
+     88,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     4.94,
+     6.06,
+     8.61,
+     null,
+     null,
+     null,
+     null,
+     10.8
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     "HLC",
+     null,
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     "Adult",
+     null,
+     "Child"
+    ],
+    "dose.rates.field": [
+     "10\"",
+     "8\"",
+     "6\"",
+     null,
+     null,
+     "10\"",
+     null,
+     "10\""
+    ],
+    "dose.rates.kvp": [
+     66,
+     69,
+     70,
+     null,
+     null,
+     67,
+     null,
+     64
+    ],
+    "dose.rates.cur": [
+     1.4,
+     1.6,
+     1.8,
+     null,
+     null,
+     424,
+     null,
+     0.8
+    ],
+    "dose.rates.meas": [
+     1.208,
+     1.549,
+     1.259,
+     null,
+     null,
+     16.5,
+     null,
+     0.418
+    ],
+    "dose.rates.disp": [
+     1.07,
+     1.38,
+     1.65,
+     null,
+     null,
+     22.3,
+     null,
+     0.48
+    ],
+    "dose.setup.protocol": [
+     "Cardiac - L Coronary"
+    ],
+    "dose.setup.irp": [
+     "60cm from Source"
+    ],
+    "dose.setup.frameRate": [
+     "15"
+    ],
+    "dose.setup.fps": [
+     15
+    ],
+    "maxRate.rates.disp": [
+     8.51,
+     369
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     125
+    ],
+    "maxRate.rates.cur": [
+     1.4,
+     600
+    ],
+    "maxRate.rates.meas": [
+     0.539,
+     19.82
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "10\"",
+     "8\"",
+     "6\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     52,
+     55,
+     56
+    ],
+    "imageQuality.highContrast.cur": [
+     0.6,
+     1.4,
+     1.4
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "10\"",
+     "10\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     64,
+     66
+    ],
+    "imageQuality.lowContrast.cur": [
+     0.8,
+     1.4
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-06",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Azurion Clarity IQ",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     54,
+     63,
+     74,
+     98,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     54.1,
+     62.5,
+     73.6,
+     98,
+     null,
+     null,
+     null,
+     120.8
+    ],
+    "generator.output.set": [
+     54,
+     63,
+     74,
+     98,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     28.06,
+     116.8,
+     558.5,
+     2864,
+     null,
+     null,
+     null,
+     4459
+    ],
+    "generator.output.cur": [
+     1.3,
+     2.5,
+     5.4,
+     9.4,
+     null,
+     null,
+     null,
+     7.8
+    ],
+    "generator.hvl.set": [
+     54,
+     63,
+     74,
+     98,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     4.91,
+     5.84,
+     6.77,
+     8.46,
+     null,
+     null,
+     null,
+     9.56
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Cine Normal",
+     "Cine High",
+     "Low"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "19\"",
+     "14.4\"",
+     "10.5\"",
+     "8\"",
+     "6\"",
+     "19\"",
+     "19\"",
+     "19\""
+    ],
+    "dose.rates.kvp": [
+     63,
+     66,
+     67,
+     68,
+     70,
+     62,
+     63,
+     57
+    ],
+    "dose.rates.cur": [
+     2.5,
+     3.2,
+     3.5,
+     3.7,
+     4.2,
+     190,
+     215,
+     1.4
+    ],
+    "dose.rates.meas": [
+     1.02,
+     1.502,
+     1.816,
+     2.002,
+     2.513,
+     13.2,
+     77.53,
+     0.39
+    ],
+    "dose.rates.disp": [
+     1.3,
+     1.93,
+     2.34,
+     2.58,
+     3.23,
+     16.9,
+     90.7,
+     0.45
+    ],
+    "dose.setup.protocol": [
+     "Cardiac - L Coronary"
+    ],
+    "dose.setup.irp": [
+     "60cm from Source"
+    ],
+    "dose.setup.frameRate": [
+     "15"
+    ],
+    "dose.setup.fps": [
+     15
+    ],
+    "maxRate.rates.disp": [
+     42,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     7.2,
+     null
+    ],
+    "maxRate.rates.meas": [
+     4.459,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "19\"",
+     "14.4\"",
+     "10.5\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     48,
+     50,
+     52
+    ],
+    "imageQuality.highContrast.cur": [
+     10,
+     1.1,
+     1.2
+    ],
+    "imageQuality.highContrast.mesh": [
+     40,
+     40,
+     50
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "19\"",
+     "10\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     57,
+     65
+    ],
+    "imageQuality.lowContrast.cur": [
+     1.6,
+     3
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-07",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Azurion FlexArm ClarityIQ",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     57,
+     64,
+     75,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     55.9,
+     62.5,
+     74.5,
+     null,
+     null,
+     null,
+     null,
+     118.5
+    ],
+    "generator.output.set": [
+     57,
+     64,
+     75,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     97.04,
+     272.5,
+     1027,
+     null,
+     null,
+     null,
+     null,
+     4670
+    ],
+    "generator.output.cur": [
+     2.8,
+     4.2,
+     7.9,
+     null,
+     null,
+     null,
+     null,
+     7.1
+    ],
+    "generator.hvl.set": [
+     57,
+     64,
+     75,
+     null,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     4.98,
+     5.81,
+     6.8,
+     null,
+     null,
+     null,
+     null,
+     10.8
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     null,
+     null,
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     null,
+     null,
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "10\"",
+     "13\"",
+     "7\"",
+     null,
+     null,
+     null,
+     "10\"",
+     "10\""
+    ],
+    "dose.rates.kvp": [
+     64,
+     66,
+     69,
+     null,
+     null,
+     null,
+     68,
+     57
+    ],
+    "dose.rates.cur": [
+     4.2,
+     5.3,
+     6,
+     null,
+     null,
+     null,
+     520,
+     2.8
+    ],
+    "dose.rates.meas": [
+     2.386,
+     3.775,
+     4.698,
+     null,
+     null,
+     null,
+     23.71,
+     0.853
+    ],
+    "dose.rates.disp": [
+     2.19,
+     3.42,
+     4.3,
+     null,
+     null,
+     null,
+     20.8,
+     0.8
+    ],
+    "dose.setup.protocol": [
+     "Cardiac 15fps Fluoro -- Left Coronary"
+    ],
+    "dose.setup.irp": [
+     "60cm from Source"
+    ],
+    "dose.setup.frameRate": [
+     "15"
+    ],
+    "dose.setup.fps": [
+     15
+    ],
+    "maxRate.rates.disp": [
+     140,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     14.6,
+     null
+    ],
+    "maxRate.rates.meas": [
+     8.4,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "10\"",
+     "13\"",
+     "7\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     47,
+     50,
+     52
+    ],
+    "imageQuality.highContrast.cur": [
+     2,
+     2.2,
+     2.4
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "10\"",
+     "19\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     57,
+     64
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.8,
+     4.2
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-08",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Azurion ClarityIQ",
+   "unit": {
+    "hlc": "Yes",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     60,
+     64,
+     71,
+     83,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     61.7,
+     64.3,
+     70.4,
+     83.7,
+     null,
+     null,
+     null,
+     124.8
+    ],
+    "generator.output.set": [
+     60,
+     64,
+     71,
+     83,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     30.3,
+     175.1,
+     539.5,
+     1574,
+     null,
+     null,
+     null,
+     3779
+    ],
+    "generator.output.cur": [
+     0.7,
+     3,
+     6,
+     9.2,
+     null,
+     null,
+     null,
+     6.2
+    ],
+    "generator.hvl.set": [
+     60,
+     64,
+     71,
+     83,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     5.12,
+     5.46,
+     6.09,
+     6.98,
+     null,
+     null,
+     null,
+     8.89
+    ],
+    "dose.rates.mode": [
+     "N 15fps",
+     "N 15fps",
+     "N 15fps",
+     null,
+     "L 15fps",
+     "HLC/Boost",
+     "Cine",
+     "N 15fps"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Adult",
+     "Adult",
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "19\"",
+     "13\"",
+     "6\"",
+     null,
+     "19\"",
+     "19\"",
+     "19\"",
+     "19\""
+    ],
+    "dose.rates.kvp": [
+     71,
+     72,
+     68,
+     null,
+     82,
+     69,
+     74,
+     67
+    ],
+    "dose.rates.cur": [
+     6,
+     6.78,
+     518,
+     null,
+     1.9,
+     561,
+     285,
+     4.7
+    ],
+    "dose.rates.meas": [
+     4.719,
+     5.34,
+     8.393,
+     null,
+     2.68,
+     27.19,
+     111.7,
+     2.689
+    ],
+    "dose.rates.disp": [
+     4.9,
+     5.7,
+     9.43,
+     null,
+     2.94,
+     30,
+     125,
+     3.06
+    ],
+    "dose.setup.protocol": [
+     "EP Mapping"
+    ],
+    "dose.setup.irp": [
+     "60cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     33.3,
+     141
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     88
+    ],
+    "maxRate.rates.cur": [
+     6.2,
+     634
+    ],
+    "maxRate.rates.meas": [
+     3.779,
+     16.05
+    ],
+    "imageQuality.highContrast.mode": [
+     "N 15fps",
+     "N 15fps",
+     "N 15fps"
+    ],
+    "imageQuality.highContrast.field": [
+     "19\"",
+     "13\"",
+     "6\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     690,
+     60,
+     61
+    ],
+    "imageQuality.highContrast.cur": [
+     0.6,
+     0.7,
+     1.3
+    ],
+    "imageQuality.highContrast.mesh": [
+     50,
+     50,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "N 15fps",
+     "N 15fps"
+    ],
+    "imageQuality.lowContrast.field": [
+     "19\"",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     63,
+     69
+    ],
+    "imageQuality.lowContrast.cur": [
+     2.1,
+     5
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2026,
+     null,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     null,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     null,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-09",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Azurion Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     56,
+     65,
+     71,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     56.2,
+     65.1,
+     71.4,
+     84.1,
+     null,
+     null,
+     null,
+     119.8
+    ],
+    "generator.output.set": [
+     56,
+     65,
+     71,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     10.5,
+     54.1,
+     171.4,
+     602.6,
+     null,
+     null,
+     null,
+     1205
+    ],
+    "generator.output.cur": [
+     0.5,
+     1,
+     2,
+     3,
+     null,
+     null,
+     null,
+     3
+    ],
+    "generator.hvl.set": [
+     56,
+     65,
+     71,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     4.51,
+     5.56,
+     6.36,
+     7.3,
+     null,
+     null,
+     null,
+     9.3
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "19\"",
+     "14.4\"",
+     "10.5\"",
+     "8\"",
+     "6\"",
+     null,
+     "19\"",
+     "19\""
+    ],
+    "dose.rates.kvp": [
+     71,
+     73,
+     73,
+     75,
+     77,
+     null,
+     76,
+     64
+    ],
+    "dose.rates.cur": [
+     1.5,
+     1.7,
+     1.8,
+     2.1,
+     2.5,
+     null,
+     27,
+     0.8
+    ],
+    "dose.rates.meas": [
+     1.544,
+     1.721,
+     1.96,
+     2.431,
+     2.914,
+     null,
+     39.855,
+     0.475
+    ],
+    "dose.rates.disp": [
+     1.28,
+     1.58,
+     1.8,
+     2.2,
+     2.51,
+     null,
+     35.1,
+     0.45
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     46.1,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     7.2,
+     null
+    ],
+    "maxRate.rates.meas": [
+     2.615,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "19\"",
+     "14.4\"",
+     "10.5\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     57,
+     59,
+     61
+    ],
+    "imageQuality.highContrast.cur": [
+     0.3,
+     0.3,
+     0.4
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     40,
+     40
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "19\"",
+     "19\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     63,
+     70
+    ],
+    "imageQuality.lowContrast.cur": [
+     0.8,
+     1.4
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-cath-10",
+   "suite": "fluoro-cath-lab.olympus-suite.json",
+   "make": "Philips",
+   "model": "Azurion Clarity",
+   "unit": {
+    "hlc": "No",
+    "rateDisplay": "Yes",
+    "cine": "Yes",
+    "cbct": "No"
+   },
+   "tables": {
+    "generator.stations.set": [
+     55,
+     65,
+     70,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.stations.meas": [
+     55.4,
+     64.2,
+     69.4,
+     83.7,
+     null,
+     null,
+     null,
+     120.3
+    ],
+    "generator.output.set": [
+     55,
+     65,
+     70,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.output.rate": [
+     9.6,
+     62.1,
+     302.4,
+     905.3,
+     null,
+     null,
+     null,
+     3107
+    ],
+    "generator.output.cur": [
+     0.5,
+     1,
+     3,
+     4,
+     null,
+     null,
+     null,
+     6
+    ],
+    "generator.hvl.set": [
+     55,
+     65,
+     70,
+     84,
+     null,
+     null,
+     null,
+     120
+    ],
+    "generator.hvl.hvl": [
+     4.53,
+     5.52,
+     6.35,
+     7.4,
+     null,
+     null,
+     null,
+     9.15
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     "Normal",
+     null,
+     "Cine",
+     "Normal"
+    ],
+    "dose.rates.phantom": [
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     "Adult",
+     null,
+     "Adult",
+     "Child"
+    ],
+    "dose.rates.field": [
+     "15.2\"",
+     "13\"",
+     "10.5\"",
+     "8\"",
+     "6\"",
+     null,
+     "15.2\"",
+     "15.2\""
+    ],
+    "dose.rates.kvp": [
+     71,
+     72,
+     73,
+     73,
+     73,
+     null,
+     78,
+     69
+    ],
+    "dose.rates.cur": [
+     1.8,
+     3.4,
+     3.4,
+     3.4,
+     3.4,
+     null,
+     25,
+     1.2
+    ],
+    "dose.rates.meas": [
+     1.641,
+     9.891,
+     10.433,
+     10.512,
+     10.487,
+     null,
+     641.4,
+     1.311
+    ],
+    "dose.rates.disp": [
+     1.69,
+     10.2,
+     10.6,
+     10.6,
+     10.6,
+     null,
+     650,
+     1.44
+    ],
+    "dose.setup.protocol": [
+     "General"
+    ],
+    "dose.setup.irp": [
+     "30 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "Continuous"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     96.6,
+     null
+    ],
+    "maxRate.rates.kvp": [
+     120,
+     null
+    ],
+    "maxRate.rates.cur": [
+     8.6,
+     null
+    ],
+    "maxRate.rates.meas": [
+     4.323,
+     null
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "15.2\"",
+     "13\"",
+     "10.5\""
+    ],
+    "imageQuality.highContrast.kvp": [
+     58,
+     58,
+     61
+    ],
+    "imageQuality.highContrast.cur": [
+     0.3,
+     0.3,
+     0.4
+    ],
+    "imageQuality.highContrast.mesh": [
+     35,
+     40,
+     40
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "15.2\"",
+     "15.2\""
+    ],
+    "imageQuality.lowContrast.kvp": [
+     63,
+     70
+    ],
+    "imageQuality.lowContrast.cur": [
+     0.9,
+     1.6
+    ],
+    "imageQuality.lowContrast.contrast": [
+     4.0,
+     2.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "maxRateHlc": {
+     "status": "N/A"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-mini-01",
+   "suite": "fluoro-mini-c-arm.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Fluoroscan Insight",
+   "unit": {
+    "rateDisplay": "Yes"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.stations.meas": [
+     49.1,
+     55.2,
+     60.3,
+     65.2,
+     70.4,
+     74.1,
+     null,
+     null
+    ],
+    "generator.output.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.output.rate": [
+     0.531,
+     0.722,
+     1.12,
+     1.498,
+     1.836,
+     2.241,
+     null,
+     null
+    ],
+    "generator.output.cur": [
+     58,
+     66,
+     77,
+     87,
+     99,
+     99,
+     null,
+     null
+    ],
+    "generator.hvl.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.hvl.hvl": [
+     2.03,
+     2.3,
+     2.52,
+     2.71,
+     2.92,
+     3.13,
+     null,
+     null
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Low Dose",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.phantom": [
+     "Child",
+     "Child",
+     "Child",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag",
+     "Normal",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.kvp": [
+     64,
+     64,
+     64,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.cur": [
+     99,
+     99,
+     99,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.raw": [
+     1.475,
+     1.479,
+     1.461,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.disp": [
+     1.4642,
+     1.4642,
+     1.4642,
+     null,
+     null,
+     null
+    ],
+    "dose.setup.protocol": [
+     "None"
+    ],
+    "dose.setup.irp": [
+     "2.5 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "N/A"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     1.5416
+    ],
+    "maxRate.rates.kvp": [
+     75
+    ],
+    "maxRate.rates.cur": [
+     99
+    ],
+    "maxRate.rates.meas": [
+     2.241
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.highContrast.kvp": [
+     50,
+     50
+    ],
+    "imageQuality.highContrast.cur": [
+     65,
+     65
+    ],
+    "imageQuality.highContrast.mesh": [
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     65,
+     65
+    ],
+    "imageQuality.lowContrast.cur": [
+     99,
+     99
+    ],
+    "imageQuality.lowContrast.contrast": [
+     2.0,
+     4.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-mini-02",
+   "suite": "fluoro-mini-c-arm.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Fluoroscan Insight",
+   "unit": {
+    "rateDisplay": "Yes"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     75
+    ],
+    "generator.stations.meas": [
+     49.2,
+     54.5,
+     59.8,
+     64.7,
+     69.3,
+     74.1,
+     null,
+     74.1
+    ],
+    "generator.output.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     75
+    ],
+    "generator.output.rate": [
+     0.521,
+     0.735,
+     1.026,
+     1.521,
+     1.852,
+     2.114,
+     null,
+     2.114
+    ],
+    "generator.output.cur": [
+     58,
+     66,
+     77,
+     87,
+     99,
+     100,
+     null,
+     100
+    ],
+    "generator.hvl.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     75
+    ],
+    "generator.hvl.hvl": [
+     2.03,
+     2.3,
+     2.52,
+     2.71,
+     2.92,
+     3.13,
+     null,
+     3.13
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Low Dose",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.phantom": [
+     "Child",
+     "Child",
+     "Child",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag",
+     "Normal",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.kvp": [
+     65,
+     65,
+     65,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.cur": [
+     100,
+     100,
+     100,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.raw": [
+     1.478,
+     1.503,
+     1.486,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.disp": [
+     1.5416,
+     1.5416,
+     1.5416,
+     null,
+     null,
+     null
+    ],
+    "dose.setup.protocol": [
+     "None"
+    ],
+    "dose.setup.irp": [
+     "2.5 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "N/A"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     1.5416
+    ],
+    "maxRate.rates.kvp": [
+     75
+    ],
+    "maxRate.rates.cur": [
+     100
+    ],
+    "maxRate.rates.meas": [
+     2.114
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.highContrast.kvp": [
+     50,
+     50
+    ],
+    "imageQuality.highContrast.cur": [
+     65,
+     65
+    ],
+    "imageQuality.highContrast.mesh": [
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     65,
+     65
+    ],
+    "imageQuality.lowContrast.cur": [
+     0.1,
+     0.1
+    ],
+    "imageQuality.lowContrast.contrast": [
+     2.0,
+     4.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "Yes",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     50,
+     50,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "fl-mini-03",
+   "suite": "fluoro-mini-c-arm.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Fluoroscan Insight",
+   "unit": {
+    "rateDisplay": "Yes"
+   },
+   "tables": {
+    "generator.stations.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.stations.meas": [
+     49.8,
+     55.4,
+     60.1,
+     65.1,
+     69.8,
+     74.5,
+     null,
+     null
+    ],
+    "generator.output.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.output.rate": [
+     0.623,
+     0.841,
+     1.049,
+     1.523,
+     1.849,
+     2.243,
+     null,
+     null
+    ],
+    "generator.output.cur": [
+     58,
+     66,
+     77,
+     87,
+     99,
+     99,
+     null,
+     null
+    ],
+    "generator.hvl.set": [
+     50,
+     55,
+     60,
+     65,
+     70,
+     75,
+     null,
+     null
+    ],
+    "generator.hvl.hvl": [
+     2.05,
+     2.35,
+     2.55,
+     2.8,
+     3.01,
+     3.16,
+     null,
+     null
+    ],
+    "dose.rates.mode": [
+     "Normal",
+     "Normal",
+     "Low Dose",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.phantom": [
+     "Child",
+     "Child",
+     "Child",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.field": [
+     "Normal",
+     "Mag",
+     "Normal",
+     null,
+     null,
+     null
+    ],
+    "dose.rates.kvp": [
+     65,
+     65,
+     65,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.cur": [
+     99,
+     99,
+     99,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.raw": [
+     1.482,
+     1.464,
+     1.457,
+     null,
+     null,
+     null
+    ],
+    "dose.rates.disp": [
+     1.4286,
+     1.4286,
+     1.4286,
+     null,
+     null,
+     null
+    ],
+    "dose.setup.protocol": [
+     "None"
+    ],
+    "dose.setup.irp": [
+     "2.5 cm from II"
+    ],
+    "dose.setup.frameRate": [
+     "N/A"
+    ],
+    "dose.setup.fps": [
+     null
+    ],
+    "maxRate.rates.disp": [
+     1.5416
+    ],
+    "maxRate.rates.kvp": [
+     75
+    ],
+    "maxRate.rates.cur": [
+     100
+    ],
+    "maxRate.rates.meas": [
+     2.243
+    ],
+    "imageQuality.highContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.highContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.highContrast.kvp": [
+     50,
+     50
+    ],
+    "imageQuality.highContrast.cur": [
+     65,
+     65
+    ],
+    "imageQuality.highContrast.mesh": [
+     60,
+     60
+    ],
+    "imageQuality.lowContrast.mode": [
+     "Normal",
+     "Normal"
+    ],
+    "imageQuality.lowContrast.field": [
+     "Normal",
+     "Mag"
+    ],
+    "imageQuality.lowContrast.kvp": [
+     65,
+     65
+    ],
+    "imageQuality.lowContrast.cur": [
+     100,
+     100
+    ],
+    "imageQuality.lowContrast.contrast": [
+     2.0,
+     4.0
+    ],
+    "imageQuality.lowContrast.target": [
+     1.6,
+     1.6
+    ],
+    "imageQuality.artifacts.answer": [
+     "No",
+     "No",
+     "Pass"
+    ],
+    "imageQuality.history.year": [
+     2025,
+     2026,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.high": [
+     60,
+     60,
+     null,
+     null,
+     null
+    ],
+    "imageQuality.history.low": [
+     1.6,
+     1.6,
+     null,
+     null,
+     null
+    ],
+    "checklists.general.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "checklists.physical.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ]
+   },
+   "expected": {
+    "generalChecklist": {
+     "status": "Pass"
+    },
+    "physicalChecklist": {
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "status": "Pass"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "ese": {
+     "status": "Pass"
+    },
+    "maxRate": {
+     "status": "Pass"
+    },
+    "hcIq": {
+     "status": "Pass"
+    },
+    "lcIq": {
+     "status": "Pass"
+    }
+   }
+  }
+ ]
+}
