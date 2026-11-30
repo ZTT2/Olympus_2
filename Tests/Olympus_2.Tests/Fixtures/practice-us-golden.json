@@ -1,0 +1,2056 @@
+{
+ "source": "Completed 2026 ultrasound reports (Ultrasound templates V4/V5); readings and the Excel's own results only, no site or serial data. Depth of penetration entered as 16+ is entered as 16.",
+ "cases": [
+  {
+   "case": "us-ge-01",
+   "suite": "ultrasound.olympus-suite.json",
+   "make": "GE",
+   "model": "LOGIQ E9",
+   "tables": {
+    "transducers.inventory.model": [
+     "9L-D",
+     "M5S-D",
+     "C1-5",
+     "ML6-15-D",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.array": [
+     "Linear",
+     "Linear",
+     "Curvelinear",
+     "Linear",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.setting": [
+     "Abdomen",
+     "Abdomen",
+     "Abdomen",
+     "Abdomen",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.serial": [
+     "SN1",
+     "SN2",
+     "SN3",
+     "SN4",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.freq": [
+     "6",
+     "3.5",
+     "4",
+     "15",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.gain": [
+     "44",
+     "53",
+     "60",
+     "28",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.ti": [
+     1.5,
+     0.9,
+     1.4,
+     0.3,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.mi": [
+     1.2,
+     1.3,
+     0.9,
+     0.7,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizT": [
+     4,
+     4,
+     4,
+     2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizM": [
+     4.1,
+     4.2,
+     3.8,
+     1.9,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertT": [
+     3,
+     7,
+     8,
+     4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertM": [
+     2.9,
+     7,
+     7.9,
+     3.9,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.dop": [
+     10,
+     16.0,
+     16.0,
+     12,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.axial": [
+     7.6,
+     7.4,
+     6.6,
+     7.6,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.lateral": [
+     7.7,
+     7,
+     6.3,
+     7.4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.targets": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.grayscale": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.uniformity": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.artifacts": [
+     "None",
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.mech": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.ringDown": [
+     0.6,
+     0.9,
+     0.6,
+     0.4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.overall": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.comments": [
+     "None",
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inspection.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "review.evaluated.answer": [
+     "Yes"
+    ],
+    "review.qc.answer": [
+     "Pass"
+    ],
+    "monitor.steps.step": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "monitor.steps.lum": [
+     0.217,
+     1.11,
+     3.71,
+     4.98,
+     8.44,
+     17.2,
+     30.6,
+     48.3,
+     77.5,
+     116,
+     143
+    ],
+    "monitor.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "monitor.uniformity.lum": [
+     62.4,
+     63.1,
+     63.1,
+     61.5,
+     66.1
+    ]
+   },
+   "expected": {
+    "mechanical": {
+     "status": "Pass"
+    },
+    "transducerEval": {
+     "status": "Pass"
+    },
+    "allEvaluated": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 5.0
+    },
+    "contrast": {
+     "status": "Pass"
+    },
+    "monitor": {
+     "status": "Pass"
+    },
+    "qcReview": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "us-philips-01",
+   "suite": "ultrasound.olympus-suite.json",
+   "make": "Philips",
+   "model": "EPIQ Elite",
+   "tables": {
+    "transducers.inventory.model": [
+     "C5-1",
+     "eL18-4",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.array": [
+     "Curvelinear",
+     "Linear Array",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.setting": [
+     "Abd",
+     "Superficial",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.serial": [
+     "SN1",
+     "SN2",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.freq": [
+     "--",
+     "--",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.gain": [
+     "--",
+     "--",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.ti": [
+     0.4,
+     0.1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.mi": [
+     1.1,
+     0.6,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizT": [
+     8,
+     4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizM": [
+     8.24,
+     4.2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertT": [
+     15,
+     6,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertM": [
+     15,
+     6.05,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.dop": [
+     16.0,
+     8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.axial": [
+     7.2,
+     7.8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.lateral": [
+     6.8,
+     6.8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.targets": [
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.grayscale": [
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.uniformity": [
+     "Pass",
+     "Fail",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.artifacts": [
+     "None",
+     "Significant",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.mech": [
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.ringDown": [
+     0.6,
+     0.4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.overall": [
+     "Pass",
+     "Fail",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.comments": [
+     "None",
+     "Significant artifacts present",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inspection.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "review.evaluated.answer": [
+     "Yes"
+    ],
+    "review.qc.answer": [
+     "Pass"
+    ],
+    "monitor.steps.step": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "monitor.steps.lum": [
+     0.269,
+     1.26,
+     3.27,
+     6.83,
+     12.5,
+     21.3,
+     33.9,
+     50.4,
+     76.6,
+     109,
+     153
+    ],
+    "monitor.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "monitor.uniformity.lum": [
+     66,
+     69.3,
+     69.8,
+     72.4,
+     73.5
+    ]
+   },
+   "expected": {
+    "mechanical": {
+     "status": "Pass"
+    },
+    "transducerEval": {
+     "status": "Pass"
+    },
+    "allEvaluated": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Fail"
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 5.0
+    },
+    "contrast": {
+     "status": "Pass"
+    },
+    "monitor": {
+     "status": "Pass"
+    },
+    "qcReview": {
+     "status": "Pass"
+    }
+   },
+   "skip": {
+    "transducerEval": "The Excel Summary says Pass although the Inventory marks the eL18-4 Fail (typed in by hand); the suite follows the transducer's own Pass/Fail."
+   }
+  },
+  {
+   "case": "us-philips-02",
+   "suite": "ultrasound.olympus-suite.json",
+   "make": "Philips",
+   "model": "EPIQ Elite",
+   "tables": {
+    "transducers.inventory.model": [
+     "C5-1",
+     "eL18-4",
+     "L12-3",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.array": [
+     "Curvelinear",
+     "Linear Array",
+     "Linear Array",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.setting": [
+     "Renal 1",
+     "PAMC Thyroid",
+     "PAMC Upper",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.serial": [
+     "SN1",
+     "SN2",
+     "SN3",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.freq": [
+     "5",
+     "5.1",
+     "3",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.gain": [
+     "--",
+     "--",
+     "--",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.ti": [
+     0.3,
+     0.2,
+     0.3,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.mi": [
+     1.3,
+     0.9,
+     1.3,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizT": [
+     6,
+     4,
+     2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizM": [
+     6.13,
+     4.16,
+     2.04,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertT": [
+     10,
+     6,
+     8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertM": [
+     9.94,
+     5.96,
+     7.95,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.dop": [
+     16.0,
+     8,
+     10,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.axial": [
+     7.4,
+     8,
+     7.8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.lateral": [
+     7.1,
+     7.5,
+     7,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.targets": [
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.grayscale": [
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.uniformity": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.artifacts": [
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.mech": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.ringDown": [
+     0.6,
+     0.1,
+     0.2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.overall": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.comments": [
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inspection.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "review.evaluated.answer": [
+     "Yes"
+    ],
+    "review.qc.answer": [
+     "Pass"
+    ],
+    "monitor.steps.step": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "monitor.steps.lum": [
+     0.251,
+     1.28,
+     3.87,
+     5.73,
+     8.91,
+     17.2,
+     29.4,
+     47.7,
+     75.6,
+     118,
+     141
+    ],
+    "monitor.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "monitor.uniformity.lum": [
+     62.4,
+     63.1,
+     63.1,
+     61.5,
+     66.1
+    ]
+   },
+   "expected": {
+    "mechanical": {
+     "status": "Pass"
+    },
+    "transducerEval": {
+     "status": "Pass"
+    },
+    "allEvaluated": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 4.0
+    },
+    "contrast": {
+     "status": "Pass"
+    },
+    "monitor": {
+     "status": "Pass"
+    },
+    "qcReview": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "us-philips-03",
+   "suite": "ultrasound.olympus-suite.json",
+   "make": "Philips",
+   "model": "EPIQ Elite",
+   "tables": {
+    "transducers.inventory.model": [
+     "L12-3",
+     "eL18-4",
+     "C5-1",
+     "mC12-3",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.array": [
+     "Linear Array",
+     "Linear Array",
+     "Curvelinear",
+     "Curvelinear",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.setting": [
+     "PAMC TCD",
+     "PAMC Thyroid",
+     "PAMC AO",
+     "PAMC Neo Head",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.serial": [
+     "SN1",
+     "SN2",
+     "SN3",
+     "SN4",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.freq": [
+     "5.2",
+     "5.1",
+     "2.8",
+     "3.7",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.gain": [
+     "--",
+     "--",
+     "--",
+     "--",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.ti": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.mi": [
+     1.3,
+     0.9,
+     1.3,
+     0.5,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizT": [
+     2,
+     2,
+     4,
+     6,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizM": [
+     2.05,
+     2.05,
+     4.1,
+     6.04,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertT": [
+     3,
+     3,
+     3,
+     3,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertM": [
+     3,
+     3.02,
+     3.02,
+     6.02,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.dop": [
+     10,
+     8,
+     16.0,
+     15,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.axial": [
+     8.1,
+     8,
+     7.9,
+     7.2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.lateral": [
+     7.2,
+     7.5,
+     7.1,
+     7,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.targets": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.grayscale": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.uniformity": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.artifacts": [
+     "None",
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.mech": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.ringDown": [
+     0.6,
+     0.3,
+     0.2,
+     0.4,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.overall": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.comments": [
+     "None",
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inspection.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "review.evaluated.answer": [
+     "Yes"
+    ],
+    "review.qc.answer": [
+     "Pass"
+    ],
+    "monitor.steps.step": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "monitor.steps.lum": [
+     0.225,
+     1.29,
+     3.88,
+     5.74,
+     8.99,
+     15.14,
+     28.1,
+     44.8,
+     73,
+     109,
+     148
+    ],
+    "monitor.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "monitor.uniformity.lum": [
+     65.7,
+     66.2,
+     64,
+     63,
+     64.5
+    ]
+   },
+   "expected": {
+    "mechanical": {
+     "status": "Pass"
+    },
+    "transducerEval": {
+     "status": "Pass"
+    },
+    "allEvaluated": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 100.6667
+    },
+    "contrast": {
+     "status": "Pass"
+    },
+    "monitor": {
+     "status": "Pass"
+    },
+    "qcReview": {
+     "status": "Pass"
+    }
+   },
+   "skip": {
+    "geometric": "mC12-3 vertical target is typed as 3 cm with 6.02 measured (a 101 % error); the Excel Summary is typed Pass."
+   }
+  },
+  {
+   "case": "us-philips-04",
+   "suite": "ultrasound.olympus-suite.json",
+   "make": "Philips",
+   "model": "EPIQ Elite",
+   "tables": {
+    "transducers.inventory.model": [
+     "L12-3 ERGO",
+     "eL18-4",
+     "C5-1",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.array": [
+     "Linear Array",
+     "Linear Array",
+     "Curvelinear",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.setting": [
+     "PAMC Ped Abd",
+     "PAMC Thyroid",
+     "PAMC Abdomen",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.serial": [
+     "SN1",
+     "SN2",
+     "SN3",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.freq": [
+     "7.7",
+     "5.1",
+     "2.5",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.gain": [
+     "--",
+     "--",
+     "--",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.ti": [
+     0.3,
+     0.2,
+     0.3,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.mi": [
+     1.2,
+     0.9,
+     1.1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizT": [
+     2,
+     2,
+     8,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.horizM": [
+     2,
+     1.9,
+     8.1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertT": [
+     3,
+     3,
+     13,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.vertM": [
+     3,
+     3,
+     13.1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.dop": [
+     10,
+     8,
+     16.0,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.axial": [
+     7.7,
+     7.6,
+     7.7,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.lateral": [
+     7.5,
+     7.3,
+     7,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.targets": [
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.grayscale": [
+     "Yes",
+     "Yes",
+     "Yes",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.uniformity": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.artifacts": [
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.mech": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.eval.ringDown": [
+     0.2,
+     0.3,
+     0.6,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.overall": [
+     "Pass",
+     "Pass",
+     "Pass",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "transducers.inventory.comments": [
+     "None",
+     "None",
+     "None",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inspection.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "review.evaluated.answer": [
+     "Yes"
+    ],
+    "review.qc.answer": [
+     "Pass"
+    ],
+    "monitor.steps.step": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "monitor.steps.lum": [
+     0.238,
+     1.11,
+     3.76,
+     7.98,
+     13.1,
+     19.5,
+     29.4,
+     47.2,
+     76,
+     119,
+     151
+    ],
+    "monitor.visual.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "monitor.uniformity.lum": [
+     62.4,
+     63.1,
+     63.1,
+     61.5,
+     66.1
+    ]
+   },
+   "expected": {
+    "mechanical": {
+     "status": "Pass"
+    },
+    "transducerEval": {
+     "status": "Pass"
+    },
+    "allEvaluated": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 5.0
+    },
+    "contrast": {
+     "status": "Pass"
+    },
+    "monitor": {
+     "status": "Pass"
+    },
+    "qcReview": {
+     "status": "Pass"
+    }
+   }
+  }
+ ]
+}

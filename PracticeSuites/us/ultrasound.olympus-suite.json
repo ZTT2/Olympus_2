@@ -1,0 +1,801 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Ultrasound",
+    "name": "Ultrasound",
+    "description": "Annual ultrasound physics evaluation (ACR Ultrasound Accreditation Program tests, per transducer)"
+  },
+  "version": {
+    "changeNote": "From the practice's Ultrasound template V5 (Aug 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "Multipurpose ultrasound phantom (ATS Model 539)",
+      "Calibrated photometer (luminance meter)",
+      "SMPTE test pattern",
+      "Ultrasound gel"
+    ],
+    "generalNotes": [
+      "Built from the practice's Ultrasound template V5 (Aug 2026). The transducer table has 12 fixed rows, as the template does; unused rows are left empty."
+    ],
+    "constants": [],
+    "pages": [
+      {
+        "id": "inspection",
+        "name": "System Inspection",
+        "tables": [
+          {
+            "id": "items",
+            "label": "Ultrasound system mechanical inspection",
+            "rowLabel": "System component",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Power Cord",
+                "Controls",
+                "Wheels and Wheel Locks",
+                "Scanner Housing"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comment",
+                "label": "Comment",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "transducers",
+        "name": "Transducers",
+        "tables": [
+          {
+            "id": "inventory",
+            "label": "Transducer inventory (one row per transducer)",
+            "rowLabel": "Transducer",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "model",
+                "label": "Transducer model",
+                "kind": "text"
+              },
+              {
+                "id": "array",
+                "label": "Array type",
+                "kind": "text"
+              },
+              {
+                "id": "serial",
+                "label": "Serial No.",
+                "kind": "text"
+              },
+              {
+                "id": "setting",
+                "label": "Exam setting",
+                "kind": "text"
+              },
+              {
+                "id": "freq",
+                "label": "Default frequency",
+                "kind": "text"
+              },
+              {
+                "id": "gain",
+                "label": "Gain",
+                "kind": "text"
+              },
+              {
+                "id": "ti",
+                "label": "Thermal index",
+                "kind": "reading"
+              },
+              {
+                "id": "mi",
+                "label": "Mechanical index",
+                "kind": "reading"
+              },
+              {
+                "id": "overall",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "eval",
+            "label": "Transducer tests (row n is transducer n above)",
+            "rowLabel": "Transducer",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "uniformity",
+                "label": "Uniformity",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "artifacts",
+                "label": "Artifacts observed",
+                "kind": "choice",
+                "items": [
+                  "None",
+                  "Minor",
+                  "Significant"
+                ],
+                "defaults": [
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None",
+                  "None"
+                ]
+              },
+              {
+                "id": "mech",
+                "label": "Mechanical inspection",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "dop",
+                "label": "Depth of penetration",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "ringDown",
+                "label": "Ring down",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "horizT",
+                "label": "Horizontal target",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "horizM",
+                "label": "Horizontal measured",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "vertT",
+                "label": "Vertical target",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "vertM",
+                "label": "Vertical measured",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "errH",
+                "label": "Horizontal error",
+                "kind": "calculated",
+                "formula": "({horizM} - {horizT}) / {horizT} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "errV",
+                "label": "Vertical error",
+                "kind": "calculated",
+                "formula": "({vertM} - {vertT}) / {vertT} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "axial",
+                "label": "Vertical (axial) cyst diameter",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "lateral",
+                "label": "Horizontal (lateral) cyst diameter",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "targets",
+                "label": "1 mm targets observed?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes"
+                ]
+              },
+              {
+                "id": "grayscale",
+                "label": "-6, -3, 3, 6 dB targets observed?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "name": "Review",
+        "tables": [
+          {
+            "id": "evaluated",
+            "label": "Transducer coverage",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "All clinically used transducers evaluated?"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Answer",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "qc",
+            "label": "Quality control review",
+            "rowLabel": "Review",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Quality Control Review"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comment",
+                "label": "Comment",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor",
+        "name": "Image Display",
+        "tables": [
+          {
+            "id": "steps",
+            "label": "SMPTE luminance steps",
+            "rowLabel": "SMPTE step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "SMPTE step",
+                "kind": "reading",
+                "unit": "%",
+                "defaults": [
+                  0,
+                  10,
+                  20,
+                  30,
+                  40,
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100
+                ]
+              },
+              {
+                "id": "lum",
+                "label": "Measured luminance",
+                "kind": "reading",
+                "unit": "Cd/m²"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% Patch Visible",
+                "5% Patch Visible",
+                "Distortion Acceptable",
+                "Tearing or Blurring",
+                "Focus Acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured luminance",
+                "kind": "reading",
+                "unit": "Cd/m²"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "mechanical",
+        "name": "Ultrasound System Mechanical Inspection",
+        "section": "Mechanical inspection",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.inspection.items.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.inspection.items.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.inspection.items.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.inspection.items.answer.4} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No item marked Fail (N/A allowed)",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Inspect the ultrasound system for physical damage and wear.",
+          "steps": [
+            "Check the power cord and plug for cracks, discoloration or damage.",
+            "Check the controls for dirty or broken switches and knobs and burned out lights.",
+            "Check that the wheels turn freely and the wheel locks hold.",
+            "Check the scanner housing for dents or other damage.",
+            "Choose Pass, Fail or N/A for each component. Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "transducerEval",
+        "name": "Transducer Evaluation",
+        "section": "Transducers",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.transducers.inventory.overall.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.12} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed transducers",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every transducer evaluated Pass overall",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Record the overall result of each transducer tested.",
+          "steps": [
+            "Add one row per transducer on the Transducers page: model, array type, serial number, exam setting, indices and gain.",
+            "Fill in the tests below for that transducer.",
+            "Mark the transducer Pass or Fail overall. Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "allEvaluated",
+        "name": "All clinically used transducers evaluated?",
+        "section": "Transducers",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.review.evaluated.answer.1} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Answer Yes",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Confirm every transducer the site uses clinically was evaluated.",
+          "steps": [
+            "Compare the transducers tested with the site's list of clinically used transducers.",
+            "Answer Yes or No on the Review page."
+          ]
+        }
+      },
+      {
+        "id": "uniformity",
+        "name": "Uniformity and Artifact Evaluation",
+        "section": "Transducers",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.transducers.eval.uniformity.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.1} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.2} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.3} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.4} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.5} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.6} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.7} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.8} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.9} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.10} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.11} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.12} = \"Significant\", 0 \"otherwise\")",
+        "resultUnit": "failures",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Uniformity Pass and no significant artifacts for every transducer",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Scan the uniform region of the phantom with each transducer and look for artifacts.",
+          "steps": [
+            "Multipurpose ultrasound phantom (ATS Model 539) on the scan head with gel; use the transducer's default exam preset.",
+            "Judge the uniformity of the image Pass or Fail.",
+            "Record the artifacts seen (None, Minor, Significant), for example drop-outs under the transducer face. Significant artifacts fail the test."
+          ]
+        }
+      },
+      {
+        "id": "sensitivity",
+        "name": "System Sensitivity",
+        "section": "Transducers",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "min({data.transducers.eval.dop})",
+        "resultUnit": "cm",
+        "decimals": 1,
+        "criteria": "Informational: smallest depth of penetration of the transducers (a 16+ cm reading is entered as 16)",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Measure the depth of penetration of each transducer.",
+          "steps": [
+            "Scan the uniform region of the phantom at the default setting.",
+            "Record the greatest depth at which the speckle is still visible, in cm (enter 16 for a 16+ cm reading).",
+            "Record the ring down (dead zone) in mm."
+          ]
+        }
+      },
+      {
+        "id": "geometric",
+        "name": "Geometric Accuracy",
+        "section": "Transducers",
+        "inputs": [],
+        "formula": "max(max({data.transducers.eval.errH}), -min({data.transducers.eval.errH}), max({data.transducers.eval.errV}), -min({data.transducers.eval.errV}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Horizontal and vertical distance error within ±5 % for every transducer",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Measure vertical and horizontal distances on the wire targets.",
+          "steps": [
+            "Scan the vertical and horizontal pin groups of the phantom.",
+            "Enter the known (target) and measured distances for each axis in cm.",
+            "The percent error of each axis is calculated; the largest absolute error is the result."
+          ]
+        }
+      },
+      {
+        "id": "contrast",
+        "name": "Contrast Resolution",
+        "section": "Transducers",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.transducers.eval.targets.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.9} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.10} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.11} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.12} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.9} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.10} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.11} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.12} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "targets not seen",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "1 mm targets and -6, -3, 3, 6 dB targets observed for every transducer",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Check that the 1 mm targets and the grayscale (-6, -3, +3, +6 dB) targets are visible.",
+          "steps": [
+            "Scan the targets with each transducer where the phantom allows.",
+            "Answer Yes or No for the 1 mm targets and for the grayscale targets.",
+            "Each No fails the test."
+          ]
+        }
+      },
+      {
+        "id": "spatialResolution",
+        "name": "Spatial Resolution",
+        "section": "Transducers",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "mean({data.transducers.eval.axial}, {data.transducers.eval.lateral})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "criteria": "Informational: mean measured cyst diameter (vertical and horizontal) of the transducers",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Measure the cyst diameters in the phantom image.",
+          "steps": [
+            "Measure the vertical and horizontal diameter of a cyst target with the calipers.",
+            "Enter both in mm; the mean is recorded."
+          ]
+        }
+      },
+      {
+        "id": "monitor",
+        "name": "Image Display Performance (Monitor)",
+        "section": "Image display",
+        "inputs": [],
+        "formula": "cases(1 \"if\" max({data.monitor.steps.lum}) < 90, 0 \"otherwise\") + cases(1 \"if\" min({data.monitor.steps.lum}) > 1.2, 0 \"otherwise\") + cases(1 \"if\" 2 times (max({data.monitor.uniformity.lum}) - min({data.monitor.uniformity.lum})) / (max({data.monitor.uniformity.lum}) + min({data.monitor.uniformity.lum})) times 100 > 30, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed checks",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Max luminance ≥ 90 Cd/m², min luminance ≤ 1.2 Cd/m², luminance deviation ≤ 30 %, every visual check Pass",
+        "reference": "AAPM TG18; ACR Ultrasound Accreditation Program",
+        "walkthrough": {
+          "purpose": "Evaluate the system's display with the SMPTE pattern.",
+          "steps": [
+            "Display the SMPTE pattern and measure the luminance of each step with the photometer.",
+            "Check the 95 % and 5 % patches, distortion, tearing or blurring and focus, and mark each Pass or Fail.",
+            "Measure the luminance of the four corners and the centre of a uniform pattern.",
+            "The test fails when the maximum luminance is below 90 Cd/m², the minimum is above 1.2 Cd/m², the uniformity deviation exceeds 30 % or a visual check fails."
+          ]
+        }
+      },
+      {
+        "id": "qcReview",
+        "name": "Quality Control Review",
+        "section": "Quality control",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.review.qc.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Quality control programme reviewed: not marked Fail",
+        "reference": "ACR Ultrasound Accreditation Program testing instructions",
+        "walkthrough": {
+          "purpose": "Review the site's ultrasound quality control records.",
+          "steps": [
+            "Review the site's QC log for the system with the QC technologist.",
+            "Choose Pass, Fail or N/A on the Review page."
+          ]
+        }
+      }
+    ],
+    "overrides": []
+  }
+}

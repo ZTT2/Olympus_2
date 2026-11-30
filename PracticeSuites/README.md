@@ -9,6 +9,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
 | `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
+| `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 
 ## Use them
 
@@ -132,3 +133,33 @@ in the suite or the report.
 Renderer and formula gaps found: report blocks cannot print page cells; calculated page cells cannot be text; test formulas cannot compare
 text from calculated cells; a table cannot hold more than 20 columns; the golden harness did not store the unit attributes on the session, so
 page columns reading `{unit.x}` showed an error code in rendered samples (fixed in `PracticeHarness.Render`).
+
+## Ultrasound (`us/`)
+
+The V5 template has no capability switches. Its Yes/No cells are only data-entry lists, and the macro that hides the unused transducer
+blocks and inventory rows is not stored in the template. The one "switch" is the number of transducers tested: the suite's transducer
+tables have 12 fixed rows (the template's maximum, Data Page rows 31-42) and the report prints only the rows that have readings.
+No capability field is added. The template has no Doppler, elastography or contrast-imaging sections, so the reference model's `modes`,
+`elastography` and `contrast` fields do not apply yet.
+
+Per-transducer (for-each) tests exist in the app, but a for-each test cannot own an input page (S426) and the report needs the Excel's
+tables, so the suite uses one test per measurement over a 12-row table. Row n of the "Transducer tests" table is transducer n of the
+"Transducer inventory" table (a table holds at most 20 columns). The result is the worst transducer.
+
+Where the suite deliberately differs from the Excel (the template types most Pass/Fail cells by hand):
+
+| Test | Excel behaviour | Suite |
+|---|---|---|
+| Summary Pass/Fail cells (mechanical inspection, transducer evaluation, uniformity, geometric accuracy, contrast, monitor, QC review) | Typed in by the physicist | Calculated: mechanical and QC review count items marked Fail; transducer evaluation counts transducers marked Fail; contrast counts Not seen answers |
+| Geometric accuracy | Horizontal error is checked one-sided (`ABS(M<=5%)`): -10 % passes; some transducer blocks read the wrong cells (block 3 prints block 2's thermal index, the last block's vertical error reads another block) | Largest absolute horizontal or vertical error ≤ 5 % |
+| Uniformity and artifacts | Typed | Fails when any transducer's uniformity is Fail or its artifacts are Significant |
+| System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | Informational (smallest depth of penetration; mean cyst diameter) |
+| Depth of penetration | Text such as "16+" | A number in cm (enter 16 for 16+) |
+| Image display | Luminance max >= 90, min <= 1.2 Cd/m2, uniformity deviation <= 30 % (kept) and typed visual checks | One test counts the failed checks |
+
+Gaps against the Excel: the Excel prints a block per transducer, the report prints one table per group of columns with a row per transducer
+(a page data block cannot print one row at a time); the transducer model is printed in the first table only, later tables are keyed by
+transducer number; Max/Min luminance are drawn as lines on the luminance response curve and the luminance-uniformity % deviation is
+not printed (a table row with only calculated values counts as unused); the Pass/Fail printed per transducer is its overall result from the
+inventory table; USAP number, phantom model and phantom serial number (summary panel) and the monitor password note are not printed;
+per-section Comments boxes are not printed (use the report notes).
