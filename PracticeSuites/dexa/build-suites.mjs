@@ -13,8 +13,6 @@ import { reading, calc, choice, fixed, writeSuite, constants } from "../common/s
 const here = dirname(fileURLToPath(import.meta.url));
 const PFN = ["Pass", "Fail", "N/A"], YN = ["Yes", "No"];
 const same = (n, v) => Array(n).fill(v);
-// A table needs a reading column: choice-only tables carry a count of findings noted (not printed).
-const findings = (n) => reading("findings", "Findings noted", "", same(n, 0));
 const fails = (page, table, n, col = "answer", value = "Fail") => Array.from({ length: n }, (_, i) =>
   `cases(1 "if" {data.${page}.${table}.${col}.${i + 1}} = "${value}", 0 "otherwise")`).join(" + ");
 
@@ -76,7 +74,7 @@ const GEQA = "GE Lunar enCORE user manual, Daily Quality Assurance (Precision an
 const gePages = [
   { id: "geQa", name: "Quality Assurance Summary", tables: [
     { id: "items", label: "Quality assurance summary", rowLabel: "Test description", rows: fixed(QA),
-      columns: [choice("answer", "Pass / Fail", PFN), findings(QA.length)] }] },
+      columns: [choice("answer", "Pass / Fail", PFN)] }] },
   { id: "geMedium", name: "BMD Medium", cells: [
     reading("bmdMedium", "BMD Medium (3.000 mA)", "g/cm²"), reading("deviation", "Deviation", "%")], tables: [] },
   { id: "geCal", name: "BMD Calibration", tables: [
@@ -136,7 +134,9 @@ const hPages = [
       columns: [reading("points", "No. of points"), reading("plotMean", "Plot mean"), reading("refMean", "Ref. mean"),
         calc("diff", "Plot mean vs ref. mean", "abs(({plotMean} - {refMean}) / {refMean}) times 100", "%", 2),
         reading("cv", "CV", "%"), choice("answer", "Pass / Fail", PFN),
-        calc("bad", "Failed (1 = yes)", 'cases(0 "if" {answer} = "N/A", 1 "if" {answer} = "Fail", 1 "if" {diff} > {const.trendLimit}, 0 "otherwise")', null, 0)] }] },
+        calc("bad", "Failed (1 = yes)", 'cases(0 "if" {answer} = "N/A", 1 "if" {answer} = "Fail", 1 "if" {diff} > {const.trendLimit}, 0 "otherwise")', null, 0),
+        // The Excel's "< ±1.5 %" column, as text: the plot mean against the reference mean.
+        calc("within", "Within the limit", 'cases("Pass" "if" {diff} <= {const.trendLimit}, "Fail" "otherwise")', null, 0)] }] },
   { id: "hChange", name: "BMD Change", cells: [
     reading("previous", "Previous BMD", "g/cm²"),
     calc("vsBaseline", "BMD change vs. baseline (plot mean)", "({data.results.total.bmd.1} - {data.hTrend.plots.plotMean.1}) / {data.hTrend.plots.plotMean.1} times 100", "%", 2),
@@ -144,7 +144,7 @@ const hPages = [
     calc("vsPrevious", "BMD change vs. previous", "({data.results.total.bmd.1} - {data.hChange.previous}) / {data.hChange.previous} times 100", "%", 2)], tables: [] },
   { id: "hBody", name: "Body Composition Calibration", tables: [
     { id: "result", label: "Body composition calibration", rowLabel: "Test", rows: fixed(["Result"]),
-      columns: [choice("answer", "Result", PFN), findings(1)] }] },
+      columns: [choice("answer", "Result", PFN)] }] },
   { id: "hUniformity", name: "Radiographic Uniformity", tables: [
     { id: "sd", label: "Radiographic uniformity", rowLabel: "Test", rows: fixed(["Global SD"]),
       columns: [reading("high", "High air", null), reading("low", "Low air", null), choice("answer", "Result", PFN)] }] },

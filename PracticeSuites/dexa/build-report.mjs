@@ -45,7 +45,7 @@ const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (whe
   const k = reportKit({ dir: here, title: TITLE });
   const body = [...k.front(),
     ...section(k, "hTrend", "Trend Summary", (when) => [
-      k.pageData("hTrend", "plots", ["#row | Control Plot", "points | No. of Points", "plotMean | Plot Mean", "refMean | Ref. Mean", "diff | Plot vs Ref. (%)", "cv | CV (%)", "answer | Pass/Fail"], [], when, full)]),
+      k.pageData("hTrend", "plots", ["#row | Control Plot", "points | No. of Points", "plotMean | Plot Mean", "refMean | Ref. Mean", "diff | Plot vs Ref. (%)", "within | Within Limit", "cv | CV (%)", "answer | Pass/Fail"], [], when, full)]),
     ...section(k, "hResults", "DEXA Results Summary", (when) => [
       k.pageData("results", "total", ["#row | Region", "area | Area (cm2)", "bmc | BMC (g)", "bmd | BMD (g/cm2)"], [], when, full)]),
     ...section(k, "hChange", "BMD Change", (when) => [

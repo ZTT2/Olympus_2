@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's DEXA Hologic template V6.",
-    "contentHash": "d6fcfcd23fdc4360293719b95283214b3c2ce6c839f3ff52b67ecc75a48e5e49"
+    "contentHash": "14ce721a4e2f541013b5d99208c73d7209604793fce0f54d5bac3673be5a9b1d"
   },
   "layout": {
     "page": {
@@ -414,6 +414,7 @@
             "plotMean | Plot Mean",
             "refMean | Ref. Mean",
             "diff | Plot vs Ref. (%)",
+            "within | Within Limit",
             "cv | CV (%)",
             "answer | Pass/Fail"
           ],

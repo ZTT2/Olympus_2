@@ -34,8 +34,10 @@ const PHYSICAL = [
 ];
 const CATEGORIES = [...new Set(PHYSICAL.map((p) => p[0]))];
 const ANSWERS = ["Pass", "Fail", "N/A"];
-// A table needs a reading column; the choice-only tables (checklists, artifact questions) carry a count of findings noted.
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));
+// A section's Comments box: a one-row table with a text column, printed by the report's "notes" block (page item <page>.<id>.text).
+const commentsTable = (id) => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
+// A per-row verdict printed as text (the numeric column beside it is what the tests read).
+const verdict = (id, label, cond) => calc(id, label, `cases("Pass" "if" ${cond}, "Fail" "otherwise")`, "", 0);
 // No answer is a default: an untouched checklist is Incomplete, not Pass. Where the Excel defaults items to N/A for a unit type
 // (the Table items on a C-arm, the high-level control items on a mini C-arm) the suite does the same.
 const NA_ITEMS = { carm: ["Table"], mini: ["HLC"] };
@@ -45,10 +47,11 @@ const defaultAnswers = (kind, rows) => {
 };
 const checklistPage = (kind) => ({ id: "checklists", name: "Checklists", tables: [
   { id: "general", label: "General fluoroscopic requirements checklist", rowLabel: "Description", rows: fixed(GENERAL),
-    columns: [choice("answer", "Pass / Fail", ANSWERS, defaultAnswers(kind, GENERAL)), findings(GENERAL.length)] },
+    columns: [choice("answer", "Pass / Fail", ANSWERS, defaultAnswers(kind, GENERAL))] },
   { id: "physical", label: "Physical and mechanical checklist", rowLabel: "Checklist item", rows: fixed(PHYSICAL.map((p) => p[1])),
     columns: [choice("category", "Category", CATEGORIES, PHYSICAL.map((p) => p[0])),
-      choice("answer", "Pass / Fail", ANSWERS, defaultAnswers(kind, PHYSICAL.map((p) => p[0]))), findings(PHYSICAL.length)] },
+      choice("answer", "Pass / Fail", ANSWERS, defaultAnswers(kind, PHYSICAL.map((p) => p[0])))] },
+  commentsTable("commentsGeneral"), commentsTable("commentsPhysical"),
 ] });
 // The high-level-control items are not asked of a unit without one (the Excel ties them to the HLC row).
 const HLC_ITEMS = [5, 6];
@@ -87,48 +90,59 @@ const pages = (kind) => {
   // The mini C-arm's Unfors and displayed rates are in mGy/min; the Unfors reading is scaled from 40 cm to the 42.5 cm IRP.
   const err = calc("err", "% Error", mini ? "({disp} - {irp}) / {irp} times 100" : "({disp} - {meas}) / {meas} times 100", "%", 2);
   const judged = calc("judged", "% Error (≥ 6 mGy/min)", 'cases({err} "if" {meas} >= 6, 0 "otherwise")', "%", 2);
+  // Printed per row, as the Excel does; a row below 6 mGy/min is not judged.
+  const rowVerdict = calc("ok", "Pass / Fail", 'cases("N/A" "if" {meas} < 6, "Pass" "if" abs({err}) <= 35, "Fail" "otherwise")', "", 0);
   const rateColumns = mini
     ? [...modeCols, reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]),
        reading("raw", "Unfors reading", rateUnit), reading("disp", "Displayed", rateUnit),
        calc("irp", "Unfors (at IRP)", "{raw} times ({const.irpDistance} / {const.probeDistance})^2", rateUnit, 2),
-       calc("meas", "Measured (at IRP)", "{irp}", rateUnit, 2), err, judged]
+       calc("meas", "Measured (at IRP)", "{irp}", rateUnit, 2), err, judged, rowVerdict]
     : [...modeCols, reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]),
-       reading("meas", "Measured", rateUnit), reading("disp", "Displayed", rateUnit), err, judged];
+       reading("meas", "Measured", rateUnit), reading("disp", "Displayed", rateUnit), err, judged, rowVerdict];
   const out = [
     checklistPage(kind),
     { id: "generator", name: "kVp, HVL and Output", tables: [
       { id: "stations", label: "kVp accuracy", rowLabel: "Indicated kVp", rows: fixed(kv.map((v) => `${v} kV`)),
         columns: [reading("set", "Indicated kVp", "kV", kv), reading("meas", "Unfors kVp", "kV"),
-          calc("err", "% Error", "({meas} - {set}) / {set} times 100", "%", 2)] },
+          calc("err", "% Error", "({meas} - {set}) / {set} times 100", "%", 2), verdict("ok", "Pass / Fail", "abs({err}) <= 5")] },
+      commentsTable("commentsKvp"),
       { id: "output", label: "Tube output", rowLabel: "Indicated kVp", rows: fixed(kv.map((v) => `${v} kV`)),
         columns: [reading("set", "Indicated kVp", "kV", kv), reading("cur", "Tube current", cur[1]), reading("rate", "Output rate", "mR/min"),
           calc("rpm", `(mR/min)/${cur[1]}`, "{rate} / {cur}", mini ? "(mR/min)/µA" : "(mR/min)/mA", mini ? 4 : 2)] },
       { id: "hvl", label: "Half-value layer", rowLabel: "Indicated kVp", rows: fixed(kv.map((v) => `${v} kV`)),
         columns: [reading("set", "Indicated kVp", "kV", kv), reading("hvl", "HVL", "mm Al"),
-          calc("req", "Minimum HVL", hvlReq("{set}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
+          calc("req", "Minimum HVL", hvlReq("{set}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2),
+          verdict("ok", "Pass / Fail", "{margin} >= 0")] },
+      commentsTable("commentsHvl"),
     ] },
     { id: "dose", name: "Entrance Skin Exposure", tables: [
       { id: "setup", label: "Measurement setup", rowLabel: "", rows: fixed(["Setup"]),
         columns: [withDefaults(textCol("protocol", "Site protocol"), [mini ? "None" : "General"]),
           withDefaults(textCol("irp", "IRP"), [mini ? "2.5 cm from II" : "30 cm from II"]),
-          withDefaults(textCol("frameRate", "Frame rate"), [mini ? "N/A" : "Continuous"]), reading("fps", "Pulse rate", "fps")] },
+          withDefaults(textCol("frameRate", "Frame rate"), [mini ? "N/A" : "Continuous"]), textCol("fps", "Pulse rate")] },
       { id: "rates", label: "Dose rate accuracy at the IRP (rows 1 Normal, 6 HLC/Boost and 7 Cine feed the report's charts)", rowLabel: "Row",
         rows: fixed(rows.labels.map((l, i) => `${i + 1} ${l}`)), columns: rateColumns },
+      ...(mini ? [] : [commentsTable("comments")]),   // the Mini C-Arm template has no Comments box on its ESE sheet
     ] },
     { id: "maxRate", name: "Maximum Exposure Rate", tables: [
       { id: "rates", label: "Maximum exposure rate", rowLabel: "Mode", rows: fixed(mini ? ["Normal"] : ["Normal", "HLC/Boost"]),
         columns: [reading("disp", "Displayed", "mGy/min"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]), reading("meas", "Measured max rate", "R/min"),
+          calc("limit", "Pass criteria", 'cases(10 "if" {row.n} = 1, 20 "otherwise")', "R/min", 0),
+          calc("ok", "Pass / Fail", 'cases("Pass" "if" {meas} <= {limit}, "Fail" "otherwise")', "", 0),
           ...(mini ? [calc("measGy", "Measured max rate", "{meas} times 1000 times {const.mrToMgy}", "mGy/min", 2)] : [])] },
+      commentsTable("comments"),
     ] },
     { id: "imageQuality", name: "Image Quality", tables: [
       { id: "highContrast", label: "High contrast resolution", rowLabel: "Row", rows: fixed(["1", "2", "3"]),
-        columns: [textCol("mode", "Mode"), textCol("field", "Field"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]), reading("mesh", "Observed mesh", "mesh")] },
+        columns: [textCol("mode", "Mode"), textCol("field", "Field"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]), reading("mesh", "Observed mesh", "mesh"),
+          verdict("ok", "Pass / Fail", "{mesh} >= 24")] },
       { id: "lowContrast", label: "Low contrast resolution", rowLabel: "Row", rows: fixed(["1", "2"]),
         columns: [textCol("mode", "Mode"), textCol("field", "Field"), reading("kvp", "kVp", "kV"), reading("cur", "Tube current", cur[0]),
-          reading("contrast", "Contrast", "%"), reading("target", "Smallest visible target", "mm")] },
+          reading("contrast", "Contrast", "%"), reading("target", "Smallest visible target", "mm"), verdict("ok", "Pass / Fail", "{target} <= 3.1")] },
       { id: "artifacts", label: "Artifact and qualitative evaluation", rowLabel: "Question",
         rows: fixed(["Artifacts visible in Field-of-View?", "Any warping or bending of test patterns?", "Overall System Image Quality"]),
-        columns: [choice("answer", "Answer", ["Yes", "No", "Pass", "Fail"]), findings(3)] },
+        columns: [choice("answer", "Answer", ["Yes", "No", "Pass", "Fail"])] },
+      commentsTable("comments"),
       { id: "history", label: "Image quality history", rowLabel: "Row", rows: fixed(["1", "2", "3", "4", "5"]),
         columns: [reading("year", "Year"), reading("high", "High contrast (max mesh)", "mesh"), reading("low", "Low contrast (smallest target)", "mm")] },
     ] },
@@ -145,8 +159,10 @@ const pages = (kind) => {
     { id: "iq3dArtifacts", name: "Image Quality 3D: Artifacts", test: "artifact3d", tables: [
       { id: "artifacts", label: "Artifact and qualitative evaluation, 3D", rowLabel: "Question",
         rows: fixed(["Is the image uniform?", "Are there any rings, streaks, ghosts or shading?", "Overall System Image Quality"]),
-        columns: [choice("answer", "Answer", ["Yes", "No", "Pass", "Fail"]), findings(3)] }] },
+        columns: [choice("answer", "Answer", ["Yes", "No", "Pass", "Fail"])] },
+      commentsTable("comments")] },
     ...radiographicPages());
+
   return out;
 };
 

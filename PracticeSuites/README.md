@@ -130,11 +130,18 @@ The Radiographic O-Arm V1 template's HVL minimums come from the dental column of
 
 Other differences, from reading the V11, Mini V6 and O-Arm sheets: the Mini and O-Arm summaries have typed values, and the Excel's Max Rate phantom on the O-Arm is 10x10 Pb with R/min displayed; the Mini has eight kV stations (the Excel six); the Mini ESE prints the raw rate for rows 2 and 3; some summary rows in the Excel link to the wrong cell; the radiographic ESE lumbar formula lacks the SDD factor (no numeric effect at 28 in); the radiographic template's kVp checks are one-sided (not reproduced); the radiographic image-quality row is not tested separately; the hidden collimator sheet is skipped.
 
-Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); per-section Comments boxes are not
-printed (use the report notes); merged category cells in the physical checklist repeat per row; the Cine row prints only when it has readings;
-there are no per-row Pass/Fail or Pass-criteria text columns (calculated text columns are not supported) and no mA column on the kVp table;
-the body outline sits on the notification page; image-quality history years print as 2025.0; "Not performed" wraps in the summary.
-Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.
+Cleanup (engine features): the checklist, artifact and 3D artifact tables are choice-only (the spare "Findings noted" column is gone; a row is used when
+an answer is entered) and the setup table's pulse rate is a text column. The kVp, HVL, ESE, maximum exposure rate and high and low contrast tables print the
+Excel's per-row **Pass / Fail** as text (a `cases("Pass" ...)` calculated column; the numeric columns the tests read are not printed). A mini C-arm ESE row below
+6 mGy/min prints N/A, as it is not judged. The maximum rate table prints the Pass Criteria (10 R/min Normal, 20 R/min HLC/Boost). Each section of the V11 and O-Arm
+sheets that has a Comments box (the two checklists, kVp, HVL, ESE, maximum rate, image quality, 3D image quality) has a one-row `comments` text table on its input page and
+a `notes` block (`source: "page"`) that prints it when filled; the Mini C-Arm template has none on its ESE sheet, so none there. The mini ESE headers are shortened
+(units in a caption) so they do not wrap mid-word. Image-quality history years print as whole numbers (automatic).
+
+Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); merged category cells in the physical checklist repeat per row; the Cine row
+prints only when it has readings; the Excel's "Pass Criteria" text column for kVp (± 5 %), ESE (± 35 %) and image quality is not printed (the limits are in the results table); no
+mA column on the kVp table; the body outline sits on the notification page; "Not performed" wraps in the summary; the Radiographic O-Arm sections have no comments boxes or
+per-row Pass / Fail.
 
 ## MRI (`mri/`)
 
@@ -451,12 +458,16 @@ Report differences from the Excel's 21 printed pages (the report prints about 20
 (geometry, kVp list, dose reduction options are text), the CT number linearity chart (needs the linear attenuation coefficient), the
 shielding floor plan picture, the Technologist QC review dates and per-item comments, the Technologist QC test frequency and action-limit
 columns (the suite needs a text-only table, which the validator does not allow), the artifact Present? and Description columns (the
-description goes in the checklist notes), the Compliance Yes/No answers (a checklist prints Pass or Fail), the per-row Pass/Fail and
-"within 5 HU" columns of the phantom tables, the three-group summary list (the summary kit prints one list), the 4 by 6 protocol review grid
+description goes in the checklist notes), the Compliance Yes/No answers (a checklist prints Pass or Fail), the three-group summary list (the summary kit prints one list), the 4 by 6 protocol review grid
 (24 one-line rows), the ACR Data Sheet protocol rows (mAs calculated, IEC pitch, notification value, name of the person providing the data),
-CTAP No. and Phantom Serial No. in the summary panel (they are not unit fields), the italic method notes, the per-section Comments boxes (the
-summary page Comments carry them), and the chart series of the Excel (the benchmarking charts show this scanner's values only, the luminance
-curve is points). Empty text cells print as grey bars. Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1,
+CTAP No. and Phantom Serial No. in the summary panel (they are not unit fields), the italic method notes, and the chart series of the Excel (the displayed benchmarking chart shows this scanner's values against the ACR DIR mean without exam labels,
+the luminance curve is points).
+Cleanup (engine features): the phantom tables print the Excel's per-row **Pass / Fail** as text (image thickness, uniformity "Within 5 HU", low contrast, spatial resolution,
+CT number accuracy and kVp dependency "Within ACR Values", distance, beam width); every Comments box of the Excel's Phantom, QC, Monitor, Compliance and Shielding sheets
+is a text entry (the Monitor and Shielding pages have a `comments` table, the other sections are columns of the one-row `comments.sections` table on the "Section Comments" page,
+since a page holds at most 10 tables) printed under the section when filled. The low contrast chart and the measured benchmarking chart (Adult / Pediatric, head against
+body phantom) are grouped bars with category labels. Chart categories are by position and unused rows are skipped, so a grouped chart is only used where the rows are normally all
+filled; the displayed benchmarking chart (eight exams, often partly filled) is left ungrouped for that reason. Empty text cells print as grey bars. Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1,
 actual distance 100 mm, SMPTE step values) are column defaults. The unused `smallBodyPhantom` unit field has been removed (a stored value stays readable as a retired key).
 
 ## Bone Densitometry (`dexa/`)
@@ -509,7 +520,9 @@ The V6 template holds no trend readings and no DEXA results, so those tests are 
 | Percentages | Stored as fractions formatted as % | Entered in % (0.95, not 0.0095) |
 | Trend and calibration "< ±1.5%" / Pass columns | Text Pass / Fail | The trend table prints the calculated difference in %; Pass / Fail is the typed answer |
 
-Gaps against the Excel: per-section Comments boxes are not printed (use the report notes); the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample), so the Medium and Low COV cells print as blanks.
+Cleanup: the choice-only tables (GE QA summary, Hologic body composition calibration) no longer carry a spare "Findings noted" column, and the Hologic trend table prints the Excel's "< ±1.5 %" column as a Pass / Fail text ("Within Limit"). Neither Test Results sheet has a Comments box (only the Summary, which the kit prints).
+
+Gaps against the Excel: the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample), so the Medium and Low COV cells print as blanks.
 ## Cabinet X-ray (`cabinet/`)
 
 The three Excel templates have no macros and no Data Entry sheet: the only switches are hand-made. The Brevera template hides the tube
@@ -544,7 +557,9 @@ templates (V6 Faxitron, V3 2023 Faxitron, Brevera V1, Baggage V1), an untouched 
 | Baggage survey picture | Readings typed over the picture | The picture's printed "0.02" values are blanked; readings are in the table below it (likewise the Faxitron and Brevera pictures, whose readings were text boxes) |
 | Survey meter and background | Typed on the survey sheet | The Survey meter is a text column; the Excel's meter is also an instrument on the summary |
 
-Gaps against the Excel: the cleaning and survey Comments boxes are not printed (the session notes carry them); per-section results tables are left off
+Cleanup: the cleaning, maintenance, lights, uniformity and gain tables are choice-only (no spare "Findings noted" column); the cleaning section has its Comments box (a one-row `cleaning.comments` text table); the phantom ROIs and the survey rows print a per-row Pass / Fail as text (the survey also prints its criterion, 0.3 or 0.1 mR/hr); the Excel has no survey Comments box.
+
+Gaps against the Excel: per-section results tables are left off
 the cleaning, lights and conditioning sections so the page matches the Excel's; 21 CFR 1020.40 interlock, warning-label and conveyor checks are not in any
 of the three templates, so the suite has no such tests (the conveyor and interlocks reference fields exist for when they are added); layers match a
 make and model only, so a layer for Brevera is a layer and a baggage scanner uses the Cabinet use field.
@@ -595,8 +610,9 @@ Intraoral:
 | Linearity rows | mR column links to station mR cells and mAs to mA × time | Entered directly |
 | Exposure reproducibility mAs and kVp | Calculated from the technique cells | mAs entered (page cell); the kVp is not repeated |
 | Wall / Table AEC, light field, alignment, brightness, ESE rows | Typed or gated "N/A" | Not listed: no such tests for dental units (the 2015 Swedish form's bitewing ESE against NCRP 172 DRLs is not in the three templates) |
-| Credentials page; Comments boxes | Hidden in KaVo and Midmark; "None" comment boxes printed | Always printed (shared kit); comment boxes not printed (session notes carry them) |
-| Per-row Pass / Fail | Typed beside each row | Not printed: a calculated column cannot return text (engine gap, F212). The margin and numeric columns are printed and the Test / Result / Limits / Status table gives the verdict |
+| Credentials page | Hidden in KaVo and Midmark | Always printed (shared kit) |
+| Comments boxes | A box after the kVp, timer, HVL and exposure reproducibility sections and after linearity ("None" printed when empty) | A one-row text table per section (`technique.commentsKvp`, `commentsTime`, `commentsHvl`, `commentsRepro`, `linearity.comments`); the box prints only when filled |
+| Per-row Pass / Fail | Typed beside each row | Printed as text beside the kVp, timer and HVL rows (the same limits as the tests: the Dexcowin layer patches the kVp column to 5 %). The Excel's exposure variability check is a Pass / Fail answer; its spare "Findings noted" column is gone |
 
 Panoramic (Alaska form):
 
@@ -632,7 +648,10 @@ with every limit missed, an iCAT with a lower resolution group, an artifact and 
 (an older layout with a mistyped 50.87 kV reading) and the 2015 to 2020 Swedish Health Services workbooks (a different form: ±10 % kV, linearity ratio and a bitewing ESE). `tools/extend-golden.py`
 extends the fixture (idempotent); `tools/extract-golden.py` rebuilds the original cases.
 
-Gaps: the Excel's per-row Pass / Fail text columns are not printed (an engine limit); iCAT-only and Carestream-only tests appear on the summary as Not performed for the other make;
+Cleanup: the panoramic kVp, timer and HVL tables print per-row Pass / Fail as the intraoral ones do; the checklist, filtration, program, CBCT visual, collimation, artifact and judgement tables are
+choice or text only (no spare "Findings noted" column). The panoramic and CBCT forms have no Comments boxes (they are not Excel templates).
+
+Gaps: iCAT-only and Carestream-only tests appear on the summary as Not performed for the other make;
 the panoramic kV, timer, HVL, reproducibility and dose tests have no completed report: their golden cases are synthetic (`dental-pano-syn-pass`, `-limits-missed`, `-fixed-time`, derived from the real Alaska case); 21 CFR 1020.31 (radiographic) and 1020.33 (CT) are not tested beyond the HVL.
 
 ## Stereotactic breast biopsy (`stereo/`)

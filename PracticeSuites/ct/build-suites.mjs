@@ -72,6 +72,10 @@ const acrdata = { id: "acrdata", name: "ACR Data Sheet", tables: [
 const unifRows = ["Center of Field", "3 o'clock", "6 o'clock", "9 o'clock", "12 o'clock"];
 const techniques = ["Adult Head", "Adult Abdomen", "Pediatric Head", "Pediatric Abdomen"];
 const mats = [["water", "Water", "water"], ["poly", "Polyethylene", "poly"], ["acrylic", "Acrylic", "acrylic"], ["teflon", "Teflon", "teflon"], ["air", "Air", "air"]];
+// A section's Comments box: a one-row table with a text column, printed by the report's "notes" block (page item <page>.<id>.text).
+const commentsTable = (id) => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
+// A per-row verdict printed as text (the numeric columns beside it are what the tests read).
+const verdict = (cond, id = "ok", label = "Pass / Fail") => calc(id, label, `cases("Pass" "if" ${cond}, "Fail" "otherwise")`, "", 0);
 const inRange = (c, k) => `{${c}} >= {const.${k}Min} and {${c}} <= {const.${k}Max}`;
 
 // The ACR acceptable CT numbers, printed under the accuracy table; not editable (they come from the constants the test uses).
@@ -79,30 +83,34 @@ const ctLimitCells = mats.flatMap(([id, label, k]) => [calc(id + "Min", label + 
 const phantom = { id: "phantom", name: "Phantom Tests", cells: ctLimitCells, tables: [
   { id: "thickness", label: "Image thickness", rowLabel: "Slice", rows: fixed(["Slice 1", "Slice 2", "Slice 3"]), columns: [
     reading("sel", "Selected Scan Width", "mm", [2.5, 5, 7.5]), reading("meas", "Measured Scan Width", "mm"),
-    calc("err", "Error", "abs({meas} - {sel})", "mm", 2)] },
+    calc("err", "Error", "abs({meas} - {sel})", "mm", 2), verdict("{err} <= {const.thicknessTol}")] },
   { id: "uniformity", label: "CT number uniformity", rowLabel: "Position", rows: fixed(unifRows), columns: [
     reading("avg", "Mean CT Number", "HU"),
-    calc("var", "Variance", `cases(abs({avg} - ${ref("phantom", "uniformity", "avg", 1)}) "if" {row.n} > 1, 0 "otherwise")`, "HU", 2)] },
+    calc("var", "Variance", `cases(abs({avg} - ${ref("phantom", "uniformity", "avg", 1)}) "if" {row.n} > 1, 0 "otherwise")`, "HU", 2),
+    calc("ok", "Within 5 HU", 'cases("N/A" "if" {row.n} = 1, "Pass" "if" {var} <= {const.uniformityTol}, "Fail" "otherwise")', "", 0)] },
   { id: "contrast", label: "Low contrast performance", rowLabel: "Technique", rows: fixed(techniques), columns: [
     reading("obj", "25 mm Object Mean CT No.", "HU"), reading("bkg", "Background Mean CT No.", "HU"), reading("bsd", "Background Standard Deviation", "HU"),
     calc("crit", "Pass Criteria", 'cases({const.cnrAdultHead} "if" {row.n} = 1, {const.cnrAdultAbd} "if" {row.n} = 2, {const.cnrPedHead} "if" {row.n} = 3, {const.cnrPedAbd} "otherwise")', "", 1),
-    calc("cnr", "Measured CNR", "abs({obj} - {bkg}) / {bsd}", "", 2), calc("margin", "Margin", "{cnr} - {crit}", "", 2)] },
+    calc("cnr", "Measured CNR", "abs({obj} - {bkg}) / {bsd}", "", 2), calc("margin", "Margin", "{cnr} - {crit}", "", 2), verdict("{margin} >= 0")] },
   { id: "resolution", label: "High contrast (spatial) resolution", rowLabel: "Technique", rows: fixed(["Adult Abdomen", "High Resolution Chest"]), columns: [
     reading("lp", "Measured Resolution", "lp/cm"), calc("crit", "Pass Criteria", 'cases({const.resAbdomen} "if" {row.n} = 1, {const.resChest} "otherwise")', "lp/cm", 0),
-    calc("margin", "Margin", "{lp} - {crit}", "lp/cm", 1)] },
+    calc("margin", "Margin", "{lp} - {crit}", "lp/cm", 1), verdict("{margin} >= 0")] },
   { id: "ctNumbers", label: "CT number accuracy (calibration)", rowLabel: "Technique", rows: fixed(techniques), columns: [
     ...mats.map(([id, label]) => reading(id, label, "HU")),
-    calc("bad", "Failed (1 = yes)", `cases(0 "if" ${inRange("water", "water")} and ${inRange("air", "air")} and ({row.n} != 2 or (${["poly", "acrylic", "teflon"].map((k) => inRange(k, k)).join(" and ")})), 1 "otherwise")`, "", 0)] },
+    calc("bad", "Failed (1 = yes)", `cases(0 "if" ${inRange("water", "water")} and ${inRange("air", "air")} and ({row.n} != 2 or (${["poly", "acrylic", "teflon"].map((k) => inRange(k, k)).join(" and ")})), 1 "otherwise")`, "", 0),
+    verdict("{bad} = 0", "ok", "Within ACR values")] },
   { id: "ctKvp", label: "CT number dependency on kVp", rowLabel: "Measurement", rows: fixed(["1", "2", "3", "4", "5"]), columns: [
     reading("kvp", "kVp", "kV"), textCol("technique", "Technique"), reading("water", "Water CT Number", "HU"),
-    calc("bad", "Failed (1 = yes)", 'cases(0 "if" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 "otherwise")', "", 0)] },
+    calc("bad", "Failed (1 = yes)", 'cases(0 "if" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 "otherwise")', "", 0),
+    verdict("{bad} = 0", "ok", "Within ACR values")] },
   { id: "distance", label: "Distance measurement accuracy", rowLabel: "", rows: fixed(["Pins"]), columns: [
     reading("actual", "Actual Distance", "mm", [100]), reading("meas", "Measured Distance", "mm"),
-    calc("err", "Measurement Error", "{meas} - {actual}", "mm", 2), calc("pct", "Percent Variance", "(1 - {actual} / {meas}) times 100", "%", 2)] },
+    calc("err", "Measurement Error", "{meas} - {actual}", "mm", 2), calc("pct", "Percent Variance", "(1 - {actual} / {meas}) times 100", "%", 2),
+    verdict("abs({err}) <= {const.distanceTol}")] },
   { id: "beam", label: "Radiation beam width", rowLabel: "Configuration", rows: fixed(["1", "2", "3", "4"]), columns: [
     reading("chan", "Channels (N)"), reading("t", "Channel Width (T)", "mm"), calc("nominal", "Nominal Beam Width (N x T)", "{chan} times {t}", "mm", 1),
     reading("meas", "Measured Width", "mm"), calc("diff", "Difference", "{meas} - {nominal}", "mm", 1), calc("pct", "Percent Error", "{diff} / {nominal} times 100", "%", 1),
-    calc("margin", "Within Limit By", 'cases({const.beamRel} times {nominal} "if" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} "otherwise") - abs({diff})', "mm", 1)] }
+    calc("margin", "Within Limit By", 'cases({const.beamRel} times {nominal} "if" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} "otherwise") - abs({diff})', "mm", 1), verdict("{margin} >= 0")] },
 ] };
 
 // Dosimetry: head phantom (adult, pediatric) and body phantom (adult, pediatric): a setup table (how each protocol was measured; the
@@ -159,6 +167,7 @@ const monitor = { id: "monitor", name: "Video Display", cells: [
     columns: [reading("step", "Step", "%", [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]), reading("lum", "Measured Luminance", "cd/m2")] },
   { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Upper Left", "Upper Right", "Lower Left", "Lower Right", "Center"]),
     columns: [reading("lum", "Measured Luminance", "cd/m2")] },
+  commentsTable("comments"),
 ] };
 
 const shielding = { id: "shielding", name: "Shielding and Scatter", tables: [
@@ -166,6 +175,15 @@ const shielding = { id: "shielding", name: "Shielding and Scatter", tables: [
     reading("kvp", "kVp", "kV"), reading("mas", "mAs", "mAs"), reading("collimation", "Collimation", "mm"), choice("phantom", "Phantom", ["32 cm", "16 cm", "None"], ["32 cm"]), textCol("probe", "Detection Equipment")] },
   { id: "locations", label: "Scatter measurements", rows: { mode: "open", start: 6, maxRows: 16 }, columns: [
     textCol("location", "Location"), choice("status", "Shielding Status", ["Shielded", "Unshielded"]), reading("rate", "Rate", "mR/hr"), reading("exposure", "Exposure per Scan", "µR")] },
+  commentsTable("comments"),
+] };
+// The comments of the phantom-test and checklist sections: one row, a text column per section (a page holds at most 10 tables).
+const sectionComments = { id: "comments", name: "Section Comments", tables: [
+  { id: "sections", label: "Section comments", rowLabel: "", rows: fixed(["Comments"]), columns: [
+    textCol("alignment", "Scout and alignment light"), textCol("thickness", "Image thickness"), textCol("tableTravel", "Table travel"),
+    textCol("uniformity", "CT number uniformity"), textCol("contrast", "Low contrast performance"), textCol("resolution", "Spatial resolution"),
+    textCol("artifacts", "Artifacts"), textCol("ctNumbers", "CT number accuracy"), textCol("distance", "Distance accuracy"), textCol("beam", "Beam width"),
+    textCol("qc", "Technologist QC"), textCol("compliance", "Regulatory compliance")] },
 ] };
 
 const examNames = ["Head and Brain WO Contrast", "Neck With Contrast", "C Spine WO Contrast", "Chest WO Contrast", "Chest W Contrast", "Abdomen & Pelvis WO Contrast", "Abdomen & Pelvis W Contrast", "CAP W Contrast"];
@@ -179,7 +197,8 @@ const benchmark = { id: "benchmark", name: "Dose Benchmarking", tables: [
     reading("dirMean", "ACR DIR Mean", "mGy", [48.6, 13, 26, 3]), reading("dir75", "ACR DIR 75th Percentile", "mGy", [55.3, 17, 33, 4])] },
 ] };
 
-const pages = [protocols, acrdata, phantom, dosimetry, monitor, shielding, benchmark];
+const pages = [protocols, acrdata, phantom, dosimetry, monitor, shielding, benchmark, sectionComments];
+
 
 // ---------------------------------------------------------------- tests
 const test = (id, name, section, formula, o = {}) => {

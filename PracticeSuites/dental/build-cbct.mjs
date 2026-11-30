@@ -11,7 +11,6 @@ import { hvlMinimum, HVL_TEXT } from "./hvl.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PF = ["Pass", "Fail", "N/A"], YN = ["Yes", "No"];
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));   // a table needs a reading column (engine gap)
 const carestream = '{unit.brand} = "Carestream"';
 const icat = '{unit.brand} = "iCAT" or {unit.brand} = "i-CAT" or {unit.brand} = "Imaging Sciences"';
 
@@ -45,10 +44,10 @@ const pages = [
     tables: [
       { id: "patches", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Top Left", "Top Right", "Bottom Left", "Bottom Right", "Center"]), columns: [reading("lum", "Measured Luminance", "cd/m²")] },
       { id: "visual", label: "Visual assessment (SMPTE pattern)", rowLabel: "Check", rows: fixed(["95% patch visible", "5% patch visible", "Distortion acceptable", "Tearing or blurring absent", "Focus acceptable"]),
-        columns: [choice("answer", "Pass / Fail", PF), findings(5)] }] },
+        columns: [choice("answer", "Pass / Fail", PF)] }] },
   { id: "collimation", name: "Beam Collimation",
     cells: [reading("width", "Beam width", "mm"), reading("height", "Beam height", "mm"), reading("ckv", "kV", "kV"), reading("cma", "mA", "mA"), reading("ctime", "Scan time", "s")],
-    tables: [{ id: "check", label: "Beam collimation", rowLabel: "Check", rows: fixed(["X-ray beam matches the selected field of view and stays within the receptor"]), columns: [choice("answer", "Pass / Fail", PF), findings(1)] }] },
+    tables: [{ id: "check", label: "Beam collimation", rowLabel: "Check", rows: fixed(["X-ray beam matches the selected field of view and stays within the receptor"]), columns: [choice("answer", "Pass / Fail", PF)] }] },
   // ---- Carestream CS 8100 3D (the manufacturer's own limits) ----
   { id: "receptor", name: "Dose at the Receptor",
     cells: [calc("mean", "Mean dose", "mean({data.receptor.doses.dose})", "mGy", 2), calc("cov", "COV", "sd({data.receptor.doses.dose}) / mean({data.receptor.doses.dose}) times 100", "%", 3)],
@@ -70,9 +69,9 @@ const pages = [
         columns: [reading("ct", "Mean CT number", "HU"), calc("var", "Variance from center", "abs({ct} - {data.icat.unif.ct.1})", "HU", 0),
           calc("over", "Beyond ± 10 HU by", "max({var} - 10, 0)", "HU", 0)] },
       { id: "artifacts", label: "Artifact evaluation", rowLabel: "Artifact", rows: fixed(["Streak artifacts", "Ring artifacts", "Other artifacts"]),
-        columns: [choice("present", "Present?", YN), choice("answer", "Pass / Fail", PF), findings(3)] },
+        columns: [choice("present", "Present?", YN), choice("answer", "Pass / Fail", PF)] },
       { id: "judge", label: "Physicist's judgement (the manufacturer gives no criteria)", rowLabel: "Test", rows: fixed(["CT number accuracy", "CT number uniformity"]),
-        columns: [choice("answer", "Pass / Fail", PF), findings(2)] },
+        columns: [choice("answer", "Pass / Fail", PF)] },
     ] },
 ];
 

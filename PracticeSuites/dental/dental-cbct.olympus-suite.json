@@ -337,18 +337,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           }
@@ -409,14 +397,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -686,16 +666,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -719,15 +689,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0
                 ]
               }
             ]

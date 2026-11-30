@@ -59,15 +59,6 @@
                   "Yes",
                   "No"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -103,16 +94,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -144,16 +143,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -180,18 +169,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
                 ]
               }
             ]
@@ -372,6 +349,13 @@
                 "formula": "abs({snr} - mean({data.phantom.roi.snr})) / (({snr} + mean({data.phantom.roi.snr})) / 2) times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {meanDiff} <= 5 and {snrDiff} <= 10, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           }
@@ -458,17 +442,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           }
@@ -497,14 +470,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -629,6 +594,13 @@
                 "formula": "{rate} / {limit} times 100",
                 "decimals": 0,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {pct} <= 100, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           }

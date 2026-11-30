@@ -54,23 +54,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -141,29 +124,42 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "commentsGeneral",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "commentsPhysical",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -220,6 +216,31 @@
                 "formula": "({meas} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= 5, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "commentsKvp",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           },
@@ -334,6 +355,31 @@
                 "formula": "{hvl} - {req}",
                 "decimals": 2,
                 "unit": "mm Al"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "commentsHvl",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -381,8 +427,7 @@
               {
                 "id": "fps",
                 "label": "Pulse rate",
-                "kind": "reading",
-                "unit": "fps"
+                "kind": "text"
               }
             ]
           },
@@ -488,6 +533,31 @@
                 "formula": "cases({err} \"if\" {meas} >= 6, 0 \"otherwise\")",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"N/A\" \"if\" {meas} < 6, \"Pass\" \"if\" abs({err}) <= 35, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -532,6 +602,39 @@
                 "label": "Measured max rate",
                 "kind": "reading",
                 "unit": "R/min"
+              },
+              {
+                "id": "limit",
+                "label": "Pass criteria",
+                "kind": "calculated",
+                "formula": "cases(10 \"if\" {row.n} = 1, 20 \"otherwise\")",
+                "decimals": 0,
+                "unit": "R/min"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {meas} <= {limit}, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -581,6 +684,13 @@
                 "label": "Observed mesh",
                 "kind": "reading",
                 "unit": "mesh"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {mesh} >= 24, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -629,6 +739,13 @@
                 "label": "Smallest visible target",
                 "kind": "reading",
                 "unit": "mm"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {target} <= 3.1, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -655,16 +772,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           },

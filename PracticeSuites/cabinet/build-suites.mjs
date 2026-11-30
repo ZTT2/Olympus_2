@@ -14,8 +14,10 @@ const notBaggage = `{unit.cabinetUse} != "${BAGGAGE}"`;
 // keeps "Brevera Breast Biopsy System" and the like on the same path as the layer, which matches the make.
 const notBrevera = `{unit.brand} != "Hologic"`;
 const PF = ["Pass", "Fail", "N/A"], YN = ["Yes", "No"];
-// A table needs a reading column; the answer-only tables carry a count of findings noted (an engine gap, see the README).
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));
+// A section's Comments box: a one-row table with a text column, printed by the report's "notes" block (page item <page>.<id>.text).
+const commentsTable = (id) => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
+// A per-row verdict printed as text (the numeric columns beside it are what the tests read).
+const verdict = (cond, id = "ok", label = "Pass / Fail") => calc(id, label, `cases("Pass" "if" ${cond}, "Fail" "otherwise")`, "", 0);
 
 // No answer column has a default: an untouched page is Incomplete, never Pass (the orchestrator's decision for every modality).
 // The Excel lists the lights in one table; a baggage scanner has only Power, X-Ray On and Stop, so those three are one table
@@ -29,18 +31,19 @@ const NOTES = ["Cabinet housing was inspected for damage.  The cabinet housing a
 // Where the survey picture of each cabinet puts a reading (the Faxitron picture, the Brevera picture and the baggage scanner picture).
 const POINTS = ["Top", "Control Panel", "Door", "Front", "Back", "Left Side", "Right Side", "Entrance", "Exit", "Bottom"];
 
-const ANSWER = (n) => [choice("answer", "Pass / Fail", PF), findings(n)];
+const ANSWER = () => [choice("answer", "Pass / Fail", PF)];
 
 const pages = [
   { id: "cleaning", name: "Cleaning and Maintenance", tables: [
     { id: "cleaned", label: "System cleaning", rowLabel: "Evaluation", rows: fixed(["Were all system surfaces cleaned?", "Was the X-Ray chamber interior floor cleaned?"]),
-      columns: [choice("answer", "Yes / No", YN), findings(2)] },
+      columns: [choice("answer", "Yes / No", YN)] },
     { id: "maintenance", label: "System maintenance", rowLabel: "System", rows: fixed(SYSTEMS),
-      columns: [{ ...textCol("notes", "Notes"), defaults: NOTES }, ...ANSWER(3)] },
+      columns: [{ ...textCol("notes", "Notes"), defaults: NOTES }, ...ANSWER()] },
+    commentsTable("comments"),
   ] },
   { id: "lights", name: "Indicator Lights", tables: [
-    { id: "lights", label: "Indicator light testing", rowLabel: "Light", rows: fixed(COMMON_LIGHTS), columns: ANSWER(3) },
-    { id: "others", label: "Other indicator lights (not on a baggage scanner)", rowLabel: "Light", rows: fixed(OTHER_LIGHTS), columns: ANSWER(5) },
+    { id: "lights", label: "Indicator light testing", rowLabel: "Light", rows: fixed(COMMON_LIGHTS), columns: ANSWER() },
+    { id: "others", label: "Other indicator lights (not on a baggage scanner)", rowLabel: "Light", rows: fixed(OTHER_LIGHTS), columns: ANSWER() },
   ] },
   { id: "conditioning", name: "X-Ray Tube Conditioning", tables: [
     { id: "steps", label: "X-ray tube conditioning", rowLabel: "Step", rows: fixed(["1", "2", "3", "4", "5"]),
@@ -55,16 +58,17 @@ const pages = [
       columns: [reading("roiMean", "Mean ROI"), reading("roiSd", "STD ROI"),
         calc("snr", "SNR", "{roiMean} / {roiSd}", "", 2),
         calc("meanDiff", "Mean % Difference", "abs({roiMean} - mean({data.phantom.roi.roiMean})) / (({roiMean} + mean({data.phantom.roi.roiMean})) / 2) times 100", "%", 2),
-        calc("snrDiff", "SNR % Difference", "abs({snr} - mean({data.phantom.roi.snr})) / (({snr} + mean({data.phantom.roi.snr})) / 2) times 100", "%", 2)] },
+        calc("snrDiff", "SNR % Difference", "abs({snr} - mean({data.phantom.roi.snr})) / (({snr} + mean({data.phantom.roi.snr})) / 2) times 100", "%", 2),
+        verdict("{meanDiff} <= 5 and {snrDiff} <= 10")] },
   ] },
   { id: "uniformity", name: "Field-of-View Uniformity", tables: [
     { id: "setup", label: "Technique", rowLabel: "", rows: fixed(["Setup"]), columns: [textCol("mode", "Mode"), reading("kvp", "kVp", "kV"), reading("time", "Time", "s")] },
     { id: "blocks", label: "Uniformity test", rowLabel: "Exposure", rows: fixed(["Manual Exposure", "Manual Exposure", "Auto Exposure", "Auto Exposure"]),
       columns: [choice("block", "Block", ["Without", "With"], ["Without", "With", "Without", "With"]), choice("artifacts", "Artifacts Observed?", YN),
-        choice("answer", "Pass / Fail", PF), findings(4)] },
+        choice("answer", "Pass / Fail", PF)] },
   ] },
   { id: "gain", name: "Gain Calibration", tables: [
-    { id: "result", label: "Gain calibration (Hologic Brevera)", rowLabel: "Result", rows: fixed(["Gain calibration"]), columns: [choice("answer", "Result", PF), findings(1)] }] },
+    { id: "result", label: "Gain calibration (Hologic Brevera)", rowLabel: "Result", rows: fixed(["Gain calibration"]), columns: [choice("answer", "Result", PF)] }] },
   { id: "survey", name: "Radiation Survey", tables: [
     { id: "setup", label: "Survey setup", rowLabel: "", rows: fixed(["Setup"]),
       columns: [textCol("phantom", "Phantom"), textCol("meter", "Survey Meter"), reading("kvp", "kV", "kV"), reading("ma", "mA", "mA"), reading("time", "Time", "s"),
@@ -72,7 +76,8 @@ const pages = [
     { id: "points", label: "Exposure rate at the accessible surfaces", rowLabel: "Location", rows: fixed(POINTS),
       columns: [reading("rate", "Measured", "mR/hr"), choice("dist", "Distance from surface", ["5 cm", "10 cm"], Array(10).fill("5 cm")),
         calc("limit", "Limit", 'cases({const.limit5} "if" {dist} = "5 cm", {const.limit10} "otherwise")', "mR/hr", 2),
-        calc("pct", "% of Limit", "{rate} / {limit} times 100", "%", 0)] },
+        calc("pct", "% of Limit", "{rate} / {limit} times 100", "%", 0), verdict("{pct} <= 100")] },
+
   ] },
 ];
 

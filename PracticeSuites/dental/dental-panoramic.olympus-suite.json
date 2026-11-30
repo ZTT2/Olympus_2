@@ -52,22 +52,6 @@
                   "No",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -90,14 +74,6 @@
                   "Below 50 kVp (at least 0.5 mm Al)",
                   "50 through 70 kVp (at least 1.5 mm Al)",
                   "Above 70 kVp (at least 2.5 mm Al)"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -123,14 +99,6 @@
                 "id": "name",
                 "label": "Program",
                 "kind": "text"
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -314,6 +282,13 @@
                 "formula": "({avg} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= 10, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -382,6 +357,13 @@
                 "formula": "({avg} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= 10, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -432,6 +414,13 @@
                 "formula": "{hvl} - {req}",
                 "decimals": 2,
                 "unit": "mm Al"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },

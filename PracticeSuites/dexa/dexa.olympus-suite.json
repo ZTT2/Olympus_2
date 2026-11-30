@@ -208,18 +208,6 @@
                         "Fail",
                         "N/A"
                       ]
-                    },
-                    {
-                      "id": "findings",
-                      "label": "Findings noted",
-                      "kind": "reading",
-                      "defaults": [
-                        0,
-                        0,
-                        0,
-                        0,
-                        0
-                      ]
                     }
                   ]
                 }
@@ -596,6 +584,13 @@
                       "kind": "calculated",
                       "formula": "cases(0 \"if\" {answer} = \"N/A\", 1 \"if\" {answer} = \"Fail\", 1 \"if\" {diff} > {const.trendLimit}, 0 \"otherwise\")",
                       "decimals": 0
+                    },
+                    {
+                      "id": "within",
+                      "label": "Within the limit",
+                      "kind": "calculated",
+                      "formula": "cases(\"Pass\" \"if\" {diff} <= {const.trendLimit}, \"Fail\" \"otherwise\")",
+                      "decimals": 0
                     }
                   ]
                 }
@@ -667,14 +662,6 @@
                         "Pass",
                         "Fail",
                         "N/A"
-                      ]
-                    },
-                    {
-                      "id": "findings",
-                      "label": "Findings noted",
-                      "kind": "reading",
-                      "defaults": [
-                        0
                       ]
                     }
                   ]

@@ -708,6 +708,13 @@
                 "formula": "abs({meas} - {sel})",
                 "decimals": 2,
                 "unit": "mm"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {err} <= {const.thicknessTol}, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -739,6 +746,13 @@
                 "formula": "cases(abs({avg} - {data.phantom.uniformity.avg.1}) \"if\" {row.n} > 1, 0 \"otherwise\")",
                 "decimals": 2,
                 "unit": "HU"
+              },
+              {
+                "id": "ok",
+                "label": "Within 5 HU",
+                "kind": "calculated",
+                "formula": "cases(\"N/A\" \"if\" {row.n} = 1, \"Pass\" \"if\" {var} <= {const.uniformityTol}, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -794,6 +808,13 @@
                 "kind": "calculated",
                 "formula": "{cnr} - {crit}",
                 "decimals": 2
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -830,6 +851,13 @@
                 "formula": "{lp} - {crit}",
                 "decimals": 1,
                 "unit": "lp/cm"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -883,6 +911,13 @@
                 "kind": "calculated",
                 "formula": "cases(0 \"if\" {water} >= {const.waterMin} and {water} <= {const.waterMax} and {air} >= {const.airMin} and {air} <= {const.airMax} and ({row.n} != 2 or ({poly} >= {const.polyMin} and {poly} <= {const.polyMax} and {acrylic} >= {const.acrylicMin} and {acrylic} <= {const.acrylicMax} and {teflon} >= {const.teflonMin} and {teflon} <= {const.teflonMax})), 1 \"otherwise\")",
                 "decimals": 0
+              },
+              {
+                "id": "ok",
+                "label": "Within ACR values",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {bad} = 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -923,6 +958,13 @@
                 "label": "Failed (1 = yes)",
                 "kind": "calculated",
                 "formula": "cases(0 \"if\" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "ok",
+                "label": "Within ACR values",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {bad} = 0, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -968,6 +1010,13 @@
                 "formula": "(1 - {actual} / {meas}) times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= {const.distanceTol}, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -1033,6 +1082,13 @@
                 "formula": "cases({const.beamRel} times {nominal} \"if\" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} \"otherwise\") - abs({diff})",
                 "decimals": 1,
                 "unit": "mm"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           }
@@ -1567,6 +1623,24 @@
                 "unit": "cd/m2"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -1657,6 +1731,24 @@
                 "label": "Exposure per Scan",
                 "kind": "reading",
                 "unit": "µR"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1817,6 +1909,85 @@
                   33,
                   4
                 ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "comments",
+        "name": "Section Comments",
+        "tables": [
+          {
+            "id": "sections",
+            "label": "Section comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "alignment",
+                "label": "Scout and alignment light",
+                "kind": "text"
+              },
+              {
+                "id": "thickness",
+                "label": "Image thickness",
+                "kind": "text"
+              },
+              {
+                "id": "tableTravel",
+                "label": "Table travel",
+                "kind": "text"
+              },
+              {
+                "id": "uniformity",
+                "label": "CT number uniformity",
+                "kind": "text"
+              },
+              {
+                "id": "contrast",
+                "label": "Low contrast performance",
+                "kind": "text"
+              },
+              {
+                "id": "resolution",
+                "label": "Spatial resolution",
+                "kind": "text"
+              },
+              {
+                "id": "artifacts",
+                "label": "Artifacts",
+                "kind": "text"
+              },
+              {
+                "id": "ctNumbers",
+                "label": "CT number accuracy",
+                "kind": "text"
+              },
+              {
+                "id": "distance",
+                "label": "Distance accuracy",
+                "kind": "text"
+              },
+              {
+                "id": "beam",
+                "label": "Beam width",
+                "kind": "text"
+              },
+              {
+                "id": "qc",
+                "label": "Technologist QC",
+                "kind": "text"
+              },
+              {
+                "id": "compliance",
+                "label": "Regulatory compliance",
+                "kind": "text"
               }
             ]
           }

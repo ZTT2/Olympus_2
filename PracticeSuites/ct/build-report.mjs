@@ -18,6 +18,8 @@ const pageCells = (page, cells, when = null, extra = {}) => k.pageCells(page, ce
 
 const make = (m) => `{unit.brand} = "${m}"`;
 const note = (t, when) => block("text", { text: t, style: "caption" }, when);
+/** A section's Comments box (the one-row comments table on the section's input page); nothing prints when it is empty. */
+const comments = (item) => block("notes", { title: "Comments", source: "page", pageItem: item, style: "practice", hideWhenEmpty: true });
 /** The reviewed items of a checklist test, as the Excel's Pass / Fail rows. */
 const judged = (section, when = null, title = "") =>
   block("readings", { title, sections: [section], groupBySection: false, showTargets: false, showCriteria: false, showNotes: true,
@@ -61,43 +63,54 @@ const mid = [
   heading("Scout Prescription and Alignment Light Accuracy", 2, performed("scoutAccuracy", "alignmentLight")),
   note("Philips: the alignment evaluation covers the internal alignment light only.", make("Philips")),
   judged("Alignment", performed("scoutAccuracy", "alignmentLight")),
+  comments("comments.sections.alignment"),
   heading("Image Thickness", 2, performed("imageThickness")),
   text("Reconstructed image thicknesses should be accurate to ± 1.5 mm. Measured image thicknesses are the average of two measurements.", "caption", {}, ),
-  pageData("phantom", "thickness", ["#row | Slice", "sel | Selected Scan Width | mm", "meas | Measured Scan Width | mm", "err | Error | mm"], [], performed("imageThickness")),
+  pageData("phantom", "thickness", ["#row | Slice", "sel | Selected Scan Width | mm", "meas | Measured Scan Width | mm", "err | Error | mm", "ok | Pass / Fail"], [], performed("imageThickness")),
   results("Image Thickness", performed("imageThickness")),
+  comments("comments.sections.thickness"),
   heading("Table Travel Accuracy", 2, performed("tableTravel")),
   judged("Table Travel", performed("tableTravel")),
+  comments("comments.sections.tableTravel"),
   heading("CT Number Uniformity", 2, performed("uniformity")),
-  pageData("phantom", "uniformity", ["#row | Position", "avg | Mean CT Number | HU", "var | Variance | HU"], [], performed("uniformity")),
+  pageData("phantom", "uniformity", ["#row | Position", "avg | Mean CT Number | HU", "var | Variance | HU", "ok | Within 5 HU"], [], performed("uniformity")),
   results("CT Number Uniformity", performed("uniformity")),
+  comments("comments.sections.uniformity"),
   // Low contrast, spatial resolution, artifacts
   heading("Low Contrast Performance", 2, performed("lowContrast")),
   pageData("phantom", "contrast", ["#row | Technique", "obj | 25 mm Object Mean CT No. | HU", "bkg | Background Mean CT No. | HU", "bsd | Background Standard Deviation | HU",
-    "crit | Pass Criteria", "cnr | Measured CNR"], [], performed("lowContrast")),
+    "crit | Pass Criteria", "cnr | Measured CNR", "ok | Pass / Fail"], [], performed("lowContrast")),
   chart("Low Contrast Performance", "bar", ["Measured CNR | | {data.phantom.contrast.cnr}", "Pass Criteria | | {data.phantom.contrast.crit}"],
-    { yLabel: "CNR", height: 105 }, performed("lowContrast")),
+    { yLabel: "CNR", height: 105, grouped: true, categories: ["Adult Head", "Adult Abdomen", "Pediatric Head", "Pediatric Abdomen"] }, performed("lowContrast")),
+
   results("Low Contrast", performed("lowContrast")),
+  comments("comments.sections.contrast"),
   heading("High Contrast (Spatial) Resolution", 2, performed("spatialResolution")),
-  pageData("phantom", "resolution", ["#row | Technique", "lp | Measured Resolution | lp/cm", "crit | Pass Criteria | lp/cm"], [], performed("spatialResolution")),
+  pageData("phantom", "resolution", ["#row | Technique", "lp | Measured Resolution | lp/cm", "crit | Pass Criteria | lp/cm", "ok | Pass / Fail"], [], performed("spatialResolution")),
   results("Spatial Resolution", performed("spatialResolution")),
+  comments("comments.sections.resolution"),
   heading("Artifact Evaluation", 2, performed("artifacts")),
   judged("Artifacts", performed("artifacts")),
+  comments("comments.sections.artifacts"),
   // CT number accuracy, distance, beam width
   heading("CT Number Accuracy (Calibration)", 2, performed("ctNumbers")),
   pageCells("phantom", ["waterMin | Water Min | HU", "waterMax | Water Max | HU", "polyMin | Poly Min | HU", "polyMax | Poly Max | HU",
     "acrylicMin | Acrylic Min | HU", "acrylicMax | Acrylic Max | HU", "teflonMin | Teflon Min | HU", "teflonMax | Teflon Max | HU", "airMin | Air Min | HU", "airMax | Air Max | HU"],
     performed("ctNumbers"), { cellLayout: "row" }),
-  pageData("phantom", "ctNumbers", ["#row | Technique", "water | Water | HU", "poly | Polyethylene | HU", "acrylic | Acrylic | HU", "teflon | Teflon | HU", "air | Air | HU"], [], performed("ctNumbers")),
+  pageData("phantom", "ctNumbers", ["#row | Technique", "water | Water | HU", "poly | Polyethylene | HU", "acrylic | Acrylic | HU", "teflon | Teflon | HU", "air | Air | HU", "ok | Within ACR Values"], [], performed("ctNumbers")),
   heading("CT Number Dependency on kVp", 3, performed("ctNumbers")),
-  pageData("phantom", "ctKvp", ["kvp | kVp", "technique | Technique", "water | Water CT Number | HU"], [], performed("ctNumbers")),
+  pageData("phantom", "ctKvp", ["kvp | kVp", "technique | Technique", "water | Water CT Number | HU", "ok | Within ACR Values"], [], performed("ctNumbers")),
   results("CT Number Accuracy", performed("ctNumbers")),
+  comments("comments.sections.ctNumbers"),
   heading("Distance Measurement Accuracy", 2, performed("distance")),
-  pageData("phantom", "distance", ["actual | Actual Distance | mm", "meas | Measured Distance | mm", "err | Measurement Error | mm", "pct | Percent Variance | %"], [], performed("distance")),
+  pageData("phantom", "distance", ["actual | Actual Distance | mm", "meas | Measured Distance | mm", "err | Measurement Error | mm", "pct | Percent Variance | %", "ok | Pass / Fail"], [], performed("distance")),
   results("Distance Accuracy", performed("distance")),
+  comments("comments.sections.distance"),
   heading("Radiation Beam Width", 2, performed("beamWidth")),
   pageData("phantom", "beam", ["chan | Channels (N)", "t | Channel Width (T) | mm", "nominal | Nominal Beam Width (N x T) | mm", "meas | Measured Width | mm",
-    "diff | Difference | mm", "pct | Percent Error | %", "margin | Within 3 mm or 30% By | mm"], [], performed("beamWidth")),
+    "diff | Difference | mm", "pct | Percent Error | %", "margin | Within 3 mm or 30% By | mm", "ok | Pass / Fail"], [], performed("beamWidth")),
   results("Beam Width", performed("beamWidth")),
+  comments("comments.sections.beam"),
   // Dosimetry
   ...dosimetry("head", "Head Dosimetry (16 cm diameter PMMA phantom)"),
   ...dosimetry("body", "Body Dosimetry (PMMA body phantom)"),
@@ -105,6 +118,7 @@ const mid = [
   // Technologist QC
   heading("Technologist QC Evaluation", 2, performed(...qcTests)),
   judged("Technologist QC", performed(...qcTests)),
+  comments("comments.sections.qc"),
   // Video display
   heading("Video Display", 2, performed("display", "displayVisual")),
   pageData("monitor", "smpte", ["#row | SMPTE Step", "lum | Measured Luminance (Cd/m2)"], [], performed("display"), { skipUnusedRows: true }),
@@ -115,9 +129,11 @@ const mid = [
   pageData("monitor", "uniformity", ["#row | Pattern", "lum | Measured Luminance (Cd/m2)"], [], performed("display")),
   pageCells("monitor", ["ulmax | Lmax | Cd/m2", "ulmin | Lmin | Cd/m2", "dev | % Deviation | %"], performed("display"), { cellLayout: "row" }),
   results("Acquisition Display", performed("display")),
+  comments("monitor.comments.text"),
   // Regulatory compliance
   heading("Regulatory Compliance Assessment", 2, performed("compliance")),
   judged("Regulatory Compliance", performed("compliance")),
+  comments("comments.sections.compliance"),
   // Shielding and scatter
   heading("Radiation Shielding Verification and Scatter Measurements", 2, performed("shielding", "scatter")),
   text("Radiation shielding evaluation performed with a scatter probe. Two measurements were performed at each location with the probe positioned in front and behind "
@@ -125,6 +141,8 @@ const mid = [
   pageData("shielding", "technique", ["kvp | kVp", "mas | mAs", "collimation | Collimation | mm", "phantom | Phantom", "probe | Detection Equipment"], [], performed("shielding", "scatter")),
   pageData("shielding", "locations", ["#row | No.", "location | Location", "status | Shielding Status", "rate | Rate | mR/hr", "exposure | Exposure per Scan | µR"], [], performed("shielding", "scatter")),
   judged("Shielding and Scatter", performed("shielding", "scatter")),
+  comments("shielding.comments.text"),
+
   pageBreak(),
   // Benchmarking
   heading("Radiation Dose Benchmarking", 2, performed("benchmarking")),
@@ -137,12 +155,15 @@ const mid = [
   pageData("dosimetry", "body", ["#row | Protocol", "vol | This Scanner | mGy", "pctRef | % of ACR Reference Level | %"], [], performed("benchmarking")),
   pageData("benchmark", "phantoms", ["#row | Protocol", "ad | Achievable Dose | mGy", "drl | Diagnostic Reference Level | mGy", "dirMean | ACR DIR Mean | mGy", "dir75 | ACR DIR 75th Percentile | mGy"],
     [], performed("benchmarking"), { skipUnusedRows: false }),
-  chart("Measured CTDIvol Benchmarking", "bar", ["Head phantom | | {data.dosimetry.head.vol}", "Body phantom | | {data.dosimetry.body.vol}"], { yLabel: "mGy", height: 120 }, performed("benchmarking")),
+  chart("Measured CTDIvol Benchmarking", "bar", ["Head phantom | | {data.dosimetry.head.vol}", "Body phantom | | {data.dosimetry.body.vol}"],
+    { yLabel: "mGy", height: 120, grouped: true, categories: ["Adult", "Pediatric"] }, performed("benchmarking")),
   note("ACR reference levels (a value above one calls for review): adult head 75 mGy, adult abdomen 25 mGy, pediatric head 35 mGy, pediatric abdomen 7.5 mGy (32 cm phantom) or 15 mGy (16 cm phantom). ACR pass/fail limits: 80, 30, 40, and 10 or 20 mGy. Achievable Dose and Diagnostic Reference Level: Kanal KM et al., Radiology 2017; Goske MJ et al., Radiology 2013. ACR DIR: January to December 2022 data.", performed("benchmarking")),
   heading("Displayed Radiation Dosimetry Benchmarking", 2, performed("benchmarking")),
   pageData("benchmark", "exams", ["#row | Exam", "ctdi | This Scanner | mGy", "ad | Achievable Dose | mGy", "drl | Diagnostic Reference Level | mGy", "dirMean | ACR DIR Mean | mGy", "dir75 | ACR DIR 75th Percentile | mGy"],
     [], performed("benchmarking")),
-  chart("Displayed CTDIvol Benchmarking", "bar", ["This Scanner | | {data.benchmark.exams.ctdi}", "ACR DIR Mean | | {data.benchmark.exams.dirMean}"], { yLabel: "mGy", height: 120 }, performed("benchmarking")),
+  chart("Displayed CTDIvol Benchmarking", "bar", ["This Scanner | | {data.benchmark.exams.ctdi}", "ACR DIR Mean | | {data.benchmark.exams.dirMean}"], { yLabel: "mGy", height: 120 }
+
+, performed("benchmarking")),
   text("Representative mA and/or mAs values were used when tube current modulation was employed to more accurately reflect the CTDIvol typically encountered in the clinical setting.", "caption", {}),
   judged("Dose Benchmarking", performed("benchmarking")),
   pageBreak(),

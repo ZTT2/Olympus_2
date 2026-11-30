@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Panorex annual survey form.",
-    "contentHash": "8611b5038492e229f9a6df0f1bf0a42e0e854d942fa391ccacef4759e4f1890f"
+    "contentHash": "66a9faf2dbe3ae2e3902c19fec601e40231caf3257f904226375874f2c87d123"
   },
   "layout": {
     "page": {
@@ -546,12 +546,13 @@
             "m3 | 3",
             "m4 | 4",
             "avg | Mean",
-            "err | % Error | %"
+            "err | % Error | %",
+            "ok | Pass / Fail"
           ],
           "group": [
             " | 1",
             "Measured Voltage (kV) | 4",
-            " | 2"
+            " | 3"
           ],
           "skipUnusedRows": true
         },
@@ -632,12 +633,13 @@
             "m3 | 3",
             "m4 | 4",
             "avg | Mean",
-            "err | % Error | %"
+            "err | % Error | %",
+            "ok | Pass / Fail"
           ],
           "group": [
             " | 1",
             "Measured Exposure Time (s) | 4",
-            " | 2"
+            " | 3"
           ],
           "skipUnusedRows": true
         },
@@ -745,7 +747,8 @@
             "kvp | kVp",
             "hvl | Measured HVL (mm Al)",
             "req | Pass Criteria (mm Al)",
-            "margin | Margin (mm Al)"
+            "margin | Margin (mm Al)",
+            "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
         },

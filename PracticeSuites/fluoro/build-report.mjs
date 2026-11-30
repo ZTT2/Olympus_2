@@ -20,6 +20,8 @@ const build = (kind) => {
   const { block, text, heading, columns, pageData, chart, results, performed, pageBreak, image } = k;
   const cur = mini ? "µA" : "mA";
   const rateUnit = "mGy/min";
+  // A section's Comments box (from the one-row comments table on the section's input page); nothing prints when it is empty.
+  const comments = (item) => block("notes", { title: "Comments", source: "page", pageItem: item, style: "practice", hideWhenEmpty: true });
 
   // The Medtronic O-arm's radiographic mode (Radiographic O-Arm V1): printed only for units whose suite carries those tests.
   const radiographic = () => {
@@ -80,14 +82,17 @@ const build = (kind) => {
     // Checklists
     heading("General Fluoroscopic Requirements Checklist"),
     pageData("checklists", "general", ["#row | Description", "answer | Pass / Fail"], [], null, { skipUnusedRows: false }),
+    comments("checklists.commentsGeneral.text"),
     heading("Physical and Mechanical Checklist"),
     pageData("checklists", "physical", ["category | Category", "#row | Checklist Item", "answer | Pass / Fail"], [], null, { skipUnusedRows: false }),
+    comments("checklists.commentsPhysical.text"),
     results("Checklists"),
     pageBreak(),
     // kVp accuracy and output
     heading("kVp Accuracy"),
-    pageData("generator", "stations", ["set | kVp", "meas | Measured kVp", "err | % Error | %"]),
+    pageData("generator", "stations", ["set | kVp", "meas | Measured kVp", "err | % Error | %", "ok | Pass / Fail"]),
     results("Generator"),
+    comments("generator.commentsKvp.text"),
     // The Excel has one chart on this page (the output); the kVp errors are in the table and the result.
     heading(`kVp vs. (mR/min)/${cur}`),
     pageData("generator", "output", ["set | kVp", `cur | ${cur}`, "rate | Measured mR/min", "rpm | (mR/min)/" + cur]),
@@ -96,10 +101,11 @@ const build = (kind) => {
     pageBreak(),
     // HVL
     heading("Half-Value Layer (Beam Quality)"),
-    pageData("generator", "hvl", ["set | kVp", "hvl | HVL (mm Al)", "req | Pass Criteria (mm Al)"]),
+    pageData("generator", "hvl", ["set | kVp", "hvl | HVL (mm Al)", "req | Pass Criteria (mm Al)", "ok | Pass / Fail"]),
     chart("HVL vs. kVp", "line", ["Measured HVL | {data.generator.hvl.set} | {data.generator.hvl.hvl} | dashed",
       "Minimum Allowed | {data.generator.hvl.set} | {data.generator.hvl.req} | dashed"], { xLabel: "kVp", yLabel: "mm Al" }),
     results("Beam quality"),
+    comments("generator.commentsHvl.text"),
     pageBreak(),
     // ESE: the measured rates, chart and notification times print on every unit that has them; a unit with no dose-rate display
     // (no "ese" test) prints the table without the Displayed and % Error columns.
@@ -107,13 +113,17 @@ const build = (kind) => {
     columns([1, 1],
       [block("text", { text: "Phantom: 7\" x 7\" Al Blocks\nAdult thickness 4.5 cm; child thickness 2.25 cm", style: "body" }, performed("doseRates"))],
       [pageData("dose", "setup", ["protocol | Site Protocol", "irp | IRP", "frameRate | Frame Rate", "fps | Pulse Rate | fps"], [], performed("doseRates"), { skipUnusedRows: false })]),
+    ...(mini ? [block("text", { text: `Dose rates in ${rateUnit}; the Unfors reading is made at 40 cm and scaled to the 42.5 cm IRP.`, style: "caption" }, performed("doseRates"))] : []),
+
     pageData("dose", "rates", mini
-      ? ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `raw | Unfors at 40 cm ${rateUnit}`, `irp | Unfors at IRP ${rateUnit}`, `disp | Displayed ${rateUnit}`, "err | % Error | %"]
-      : ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `meas | Measured ${rateUnit}`, `disp | Displayed ${rateUnit}`, "err | % Error | %"],
+
+      ? ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, "raw | Unfors 40 cm", "irp | Unfors at IRP", "disp | Displayed", "err | % Error | %", "ok | Pass / Fail"]
+      : ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, `meas | Measured ${rateUnit}`, `disp | Displayed ${rateUnit}`, "err | % Error | %", "ok | Pass / Fail"],
       [], performed("ese")),
     pageData("dose", "rates", ["mode | Mode", "phantom | Phantom", "field | Field", "kvp | kVp", `cur | ${cur}`, mini ? `irp | Measured ${rateUnit}` : `meas | Measured ${rateUnit}`],
       [], `${performed("doseRates")} and not ${performed("ese")}`),
     results("Dose rate", performed("doseRates")),
+    ...(mini ? [] : [comments("dose.comments.text")]),
     chart("ESE Rate Comparison", "bar",
       [`Normal | | {data.dose.rates.${mini ? "irp" : "meas"}.1}`, ...(mini ? [] : [`HLC/Boost | | {data.dose.rates.meas.6}`, `Cine | | {data.dose.rates.meas.7}`])],
       { yLabel: rateUnit, height: 110 }, performed("doseRates")),
@@ -129,8 +139,10 @@ const build = (kind) => {
     // Maximum exposure rate
     heading("Maximum Exposure Rate"),
     text("Phantom details: 10\" x " + (mini ? "12\"" : "12\"") + " Pb, 1.58 mm", "body"),
-    pageData("maxRate", "rates", ["#row | Mode", "disp | Displayed mGy/min", "kvp | kVp", `cur | ${cur}`, "meas | Measured Max R/min", ...(mini ? ["measGy | Measured Max mGy/min"] : [])]),
+    pageData("maxRate", "rates", ["#row | Mode", "disp | Displayed mGy/min", "kvp | kVp", `cur | ${cur}`, "meas | Measured Max R/min", ...(mini ? ["measGy | Measured Max mGy/min"] : []),
+      "limit | Pass Criteria R/min", "ok | Pass / Fail"]),
     results("Maximum exposure rate"),
+    comments("maxRate.comments.text"),
     // The Excel draws 10 R/min over Normal and 20 R/min over HLC/Boost: two lines with a high-level control, one without.
     chart("Maximum Exposure Rate", "bar",
       [`Normal | | {data.maxRate.rates.meas.1}`, ...(mini ? [] : [`HLC/Boost | | {data.maxRate.rates.meas.2}`])],
@@ -142,12 +154,13 @@ const build = (kind) => {
     // Image quality
     heading("Image Quality"),
     heading("High Contrast Resolution", 3),
-    pageData("imageQuality", "highContrast", ["mode | Mode", "field | Field", "kvp | kVp", `cur | ${cur}`, "mesh | Observed Mesh"]),
+    pageData("imageQuality", "highContrast", ["mode | Mode", "field | Field", "kvp | kVp", `cur | ${cur}`, "mesh | Observed Mesh", "ok | Pass / Fail"]),
     heading("Low Contrast Resolution", 3),
-    pageData("imageQuality", "lowContrast", ["mode | Mode", "field | Field", "kvp | kVp", `cur | ${cur}`, "contrast | % Contrast | %", "target | Smallest Visible Target | mm"]),
+    pageData("imageQuality", "lowContrast", ["mode | Mode", "field | Field", "kvp | kVp", `cur | ${cur}`, "contrast | % Contrast | %", "target | Smallest Visible Target | mm", "ok | Pass / Fail"]),
     heading("Artifact and Qualitative Evaluation", 3),
     pageData("imageQuality", "artifacts", ["#row | Artifact and Qualitative Evaluation", "answer | "], [], null, { skipUnusedRows: false }),
     results("Image quality"),
+    comments("imageQuality.comments.text"),
     columns([1, 1],
       [chart("High Contrast Resolution", "scatter", ["Max Resolution | {data.imageQuality.history.year} | {data.imageQuality.history.high} | points"], { xLabel: "Year", yLabel: "Max Resolution (wires/inch)" })],
       [chart("Low Contrast Resolution", "scatter", ["Smallest Visible Target | {data.imageQuality.history.year} | {data.imageQuality.history.low} | points"], { xLabel: "Year", yLabel: "Smallest Visible Target (mm)" })]),
@@ -161,6 +174,8 @@ const build = (kind) => {
       heading("Artifact and Qualitative Evaluation", 3, performed("hcIq3d")),
       pageData("iq3dArtifacts", "artifacts", ["#row | Artifact and Qualitative Evaluation", "answer | "], [], performed("hcIq3d"), { skipUnusedRows: false }),
       results("Image quality 3D", performed("hcIq3d")),
+      comments("iq3dArtifacts.comments.text"),
+
       ...radiographic(),
     ]),
     ...k.back()];

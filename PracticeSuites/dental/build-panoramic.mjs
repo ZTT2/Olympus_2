@@ -11,7 +11,8 @@ import { reading, calc, choice, textCol, fixed, writeSuite, popCovPct, popSd, mi
 
 const here = dirname(fileURLToPath(import.meta.url));
 const YNA = ["Yes", "No", "N/A"];
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));   // a table needs a reading column (engine gap)
+// The Excel's per-row Pass / Fail column, printed as text (the numeric columns beside it are what the tests read).
+const verdict = (cond, id = "ok", label = "Pass / Fail") => calc(id, label, `cases("Pass" "if" ${cond}, "Fail" "otherwise")`, "", 0);
 
 // The form's items, numbered as the State of Alaska regulation (a) Dental Unit Evaluation; Yes = compliant. No answer has a default.
 const ITEMS = [
@@ -30,22 +31,22 @@ const FILTRATION = ["Below 50 kVp (at least 0.5 mm Al)", "50 through 70 kVp (at 
 // Panoramic stations: four kV settings (the second is the repeated one) and four exposure times in seconds, shortest first (the third is the repeated one).
 const KV = [60, 66, 70, 74], SECONDS = [5, 8, 13, 16];
 const rowMean = (repeatRow) => `cases(mean({m1}, {m2}, {m3}, {m4}) "if" ${repeatRow} = {row.n}, {m1} "otherwise")`;
-const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, labels) => ({
+const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, labels, limit) => ({
   id, label, rowLabel, rows: fixed(labels ?? sets.map((v) => `${v} ${setUnit}`)),
   columns: [reading("set", "Indicated", setUnit, sets),
     reading("m1", "1", unit), reading("m2", "2", unit), reading("m3", "3", unit), reading("m4", "4", unit),
     calc("avg", "Mean", rowMean(repeatRow), unit, 2),
-    calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2)],
+    calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2), verdict(`abs({err}) <= ${limit}`)],
 });
 const REPRO = "{data.technique.repro.mr}";
 
 const pages = [
   { id: "regulatory", name: "Dental Unit Evaluation", tables: [
-    { id: "items", label: "State regulations: dental unit evaluation", rowLabel: "Item", rows: fixed(ITEMS), columns: [choice("answer", "Yes / No / N/A", YNA), findings(ITEMS.length)] },
-    { id: "filtration", label: "Total filtration required for the unit", rowLabel: "", rows: fixed(["Equipment kVp range"]), columns: [choice("kvRange", "Equipment kVp range", FILTRATION), findings(1)] },
+    { id: "items", label: "State regulations: dental unit evaluation", rowLabel: "Item", rows: fixed(ITEMS), columns: [choice("answer", "Yes / No / N/A", YNA)] },
+    { id: "filtration", label: "Total filtration required for the unit", rowLabel: "", rows: fixed(["Equipment kVp range"]), columns: [choice("kvRange", "Equipment kVp range", FILTRATION)] },
   ] },
   { id: "exposure", name: "Exposure Values", tables: [
-    { id: "program", label: "Program", rowLabel: "", rows: fixed(["Program"]), columns: [textCol("name", "Program"), findings(1)] },
+    { id: "program", label: "Program", rowLabel: "", rows: fixed(["Program"]), columns: [textCol("name", "Program")] },
     { id: "settings", label: "Exposure values (measured at the detector surface)", rowLabel: "Setting", rows: fixed(["1", "2", "3", "4", "5"]),
       columns: [reading("kvp", "kVp", "kV"), reading("ma", "mA", "mA"), reading("time", "Time", "s"), reading("eak", "EAK", "mR"),
         calc("mas", "mAs", "{ma} times {time}", "mAs", 1)] },
@@ -56,11 +57,12 @@ const pages = [
       calc("kcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.kvp.m${j}.2}`)), "%", 2),
       calc("tcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.time.m${j}.3}`)), "%", 2)],
     tables: [
-    stationTable("kvp", "kVp accuracy and reproducibility", "Station", "kV", KV, "kV", 2, ["Station 1", "Station 2", "Station 3", "Station 4"]),
-    stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "s", SECONDS, "s", 3),
+    stationTable("kvp", "kVp accuracy and reproducibility", "Station", "kV", KV, "kV", 2, ["Station 1", "Station 2", "Station 3", "Station 4"], 10),
+    stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "s", SECONDS, "s", 3, undefined, 10),
     { id: "hvl", label: "Half-value layer", rowLabel: "Station", rows: fixed([1, 2, 3, 4].map((i) => `Station ${i}`)),
       columns: [reading("kvp", "kVp", "kV", KV), reading("hvl", "Measured HVL", "mm Al"),
-        calc("req", "Pass Criteria", minHvl("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
+        calc("req", "Pass Criteria", minHvl("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2), verdict("{margin} >= 0")] },
+
     { id: "repro", label: "Exposure reproducibility", rowLabel: "Exposure No.", rows: fixed(["1", "2", "3", "4"]),
       columns: [reading("mr", "Measured Exposure", "mR")] },
   ] },

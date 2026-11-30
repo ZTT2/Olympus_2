@@ -4,7 +4,7 @@
 // (build-panoramic.mjs, build-cbct.mjs); the three templates here are all intraoral forms. Vendor differences are make layers.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reading, calc, choice, fixed, popCovPct, popSd, writeSuite } from "../common/suite-kit.mjs";
+import { reading, calc, choice, textCol, fixed, popCovPct, popSd, writeSuite } from "../common/suite-kit.mjs";
 import { hvlMinimum, HVL_TEXT } from "./hvl.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,15 +27,17 @@ const MID = { kv: [60, 65, 70, 70], ms: [2000, 1000, 500, 250], mas: [2.5, 5, 10
 const SMALL_MAS = [25, 20, 10, 5, 2.5];
 const timerOrder = (ms) => [...ms].reverse();
 
-// A calculated column cannot return Pass / Fail text or a true/false value in this engine, so the Excel's per-row Pass / Fail column is not
-// built (see the README); the per-test results table under each section carries the verdict and the limit.
+// A section's Comments box: a one-row table with a text column, printed by the report's "notes" block (page item <page>.<id>.text).
+const commentsTable = (id) => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
+// The Excel's per-row Pass / Fail column, printed as text (the numeric columns beside it are what the tests read).
+const verdict = (cond, id = "ok", label = "Pass / Fail") => calc(id, label, `cases("Pass" "if" ${cond}, "Fail" "otherwise")`, "", 0);
 
-const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, labels) => ({
+const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, labels, limit) => ({
   id, label, rowLabel, rows: fixed(labels ?? sets.map((v) => `${v} ${setUnit}`)),
   columns: [reading("set", "Indicated", setUnit, sets),
     reading("m1", "1", unit), reading("m2", "2", unit), reading("m3", "3", unit), reading("m4", "4", unit),
     calc("avg", "Mean", rowMean(repeatRow), unit, 2),
-    calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2)],
+    calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2), verdict(`abs({err}) <= ${limit}`)],
 });
 
 // The dental (intraoral) column of 21 CFR 1020.30(m)(1) Table 1 (see hvl.mjs), interpolated.
@@ -49,15 +51,16 @@ const pages = [
       calc("kcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.kvp.m${j}.2}`)), "%", 2),
       calc("tcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.time.m${j}.3}`)), "%", 2)],
     tables: [
-    stationTable("kvp", "kVp accuracy and reproducibility", "Station", "kV", KAVO.kv, "kV", 2, ["Station 1", "Station 2", "Station 3", "Station 4"]),
-    stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "ms", timerOrder(KAVO.ms), "ms", 3),
+    stationTable("kvp", "kVp accuracy and reproducibility", "Station", "kV", KAVO.kv, "kV", 2, ["Station 1", "Station 2", "Station 3", "Station 4"], KVP_ERROR),
+    stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "ms", timerOrder(KAVO.ms), "ms", 3, undefined, TIMER_ERROR),
     { id: "hvl", label: "Half-value layer", rowLabel: "Station", rows: fixed([1, 2, 3, 4].map((i) => `Station ${i}`)),
       columns: [reading("kvp", "kVp", "kV", KAVO.kv), reading("hvl", "Measured HVL", "mm Al"),
-        calc("req", "Pass Criteria", hvlReq("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
+        calc("req", "Pass Criteria", hvlReq("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2), verdict("{margin} >= 0")] },
     { id: "repro", label: "Exposure reproducibility", rowLabel: "Exposure No.", rows: fixed(["1", "2", "3", "4"]),
       columns: [reading("mr", "Measured Exposure", "mR")] },
     { id: "variability", label: "Exposure variability", rowLabel: "Check", rows: fixed(["Exposures consistent across the techniques used"]),
-      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail", "N/A"]), reading("findings", "Findings noted", "", [0])] },
+      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail", "N/A"])] },
+    commentsTable("commentsKvp"), commentsTable("commentsTime"), commentsTable("commentsHvl"), commentsTable("commentsRepro"),
   ] },
   { id: "linearity", name: "Exposure Linearity",
     cells: [reading("kvp", "kVp setting", "kV"),
@@ -67,6 +70,7 @@ const pages = [
     tables: [
     { id: "steps", label: "Exposure linearity", rowLabel: "Focal spot", rows: fixed(["Large", "Large", "Large", "Large", "Large", "Small", "Small", "Small", "Small", "Small"]),
       columns: [reading("mas", "mAs", "mAs", [...KAVO.mas, ...SMALL_MAS]), reading("mr", "Measured Exposure", "mR"), calc("mrPerMas", "mR/mAs", "{mr} / {mas}", "mR/mAs", 2)] },
+    commentsTable("comments"),
   ] },
 ];
 
@@ -116,8 +120,8 @@ const walkthroughs = {
 for (const t of tests) { const [purpose, steps] = walkthroughs[t.id]; t.walkthrough = { purpose, steps }; }
 
 // ---- Vendor layers: the station defaults each template ships with (kV and time per station, linearity mAs steps) ----
-const patchDefaults = (d) => ({ op: "patchPage", id: "technique", set: { tables: {
-  kvp: { columns: { set: { defaults: d.kv } } },
+const patchDefaults = (d, kvpOkFormula) => ({ op: "patchPage", id: "technique", set: { tables: {
+  kvp: { columns: { set: { defaults: d.kv }, ...(kvpOkFormula && { ok: { formula: kvpOkFormula } }) } },
   time: { columns: { set: { defaults: timerOrder(d.ms) } }, rows: { labels: timerOrder(d.ms).map((v) => `${v} ms`) } },
   hvl: { columns: { kvp: { defaults: d.kv } } },
 } } });
@@ -126,8 +130,9 @@ const patchLinearity = (d) => ({ op: "patchPage", id: "linearity", set: { tables
 const dexcowinKvp = [
   { op: "patch", id: "kvpAccuracy", set: { limits: { max: String(KVP_ERROR_DEXCOWIN) }, criteria: kvpAccuracyCriteria(KVP_ERROR_DEXCOWIN) } },
 ];
+
 const overrides = [
-  { make: "Dexcowin", note: "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs; kVp error limit 5 % (its printed criterion).", ops: [patchDefaults(DEX), patchLinearity(DEX), ...dexcowinKvp] },
+  { make: "Dexcowin", note: "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs; kVp error limit 5 % (its printed criterion).", ops: [patchDefaults(DEX, `cases("Pass" "if" abs({err}) <= ${KVP_ERROR_DEXCOWIN}, "Fail" "otherwise")`), patchLinearity(DEX), ...dexcowinKvp] },
   ...["Progeny", "Midmark"].map((make) => ({ make, note: "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.", ops: [patchDefaults(MID), patchLinearity(MID)] })),
 ];
 

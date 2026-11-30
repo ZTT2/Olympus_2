@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's dental Excel templates.",
-    "contentHash": "db2cd1448cd72dfb28f0a3c87ace35c1b6fb949c55062ea060a9b2b7431cf5eb"
+    "contentHash": "b1277b4b8a796778d47fc7d80db8d1f2de3e577c912125098194bd8cc49107d2"
   },
   "layout": {
     "page": {
@@ -415,12 +415,13 @@
             "m3 | 3",
             "m4 | 4",
             "avg | Mean",
-            "err | % Error | %"
+            "err | % Error | %",
+            "ok | Pass / Fail"
           ],
           "group": [
             " | 1",
             "Measured Voltage (kV) | 4",
-            " | 2"
+            " | 3"
           ],
           "skipUnusedRows": true
         },
@@ -501,12 +502,13 @@
             "m3 | 3",
             "m4 | 4",
             "avg | Mean",
-            "err | % Error | %"
+            "err | % Error | %",
+            "ok | Pass / Fail"
           ],
           "group": [
             " | 1",
             "Measured Exposure Time (ms) | 4",
-            " | 2"
+            " | 3"
           ],
           "skipUnusedRows": true
         },
@@ -592,8 +594,36 @@
         "children": null
       },
       {
-        "type": "heading",
+        "type": "notes",
         "id": "b39",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "technique.commentsKvp.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b40",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "technique.commentsTime.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.timerRepro.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b41",
         "props": {
           "text": "Half-Value Layer (Beam Quality)",
           "level": 2,
@@ -606,7 +636,7 @@
       },
       {
         "type": "pageData",
-        "id": "b40",
+        "id": "b42",
         "props": {
           "page": "technique",
           "table": "hvl",
@@ -614,7 +644,8 @@
             "kvp | kVp",
             "hvl | Measured HVL (mm Al)",
             "req | Pass Criteria (mm Al)",
-            "margin | Margin (mm Al)"
+            "margin | Margin (mm Al)",
+            "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -624,7 +655,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b41",
+        "id": "b43",
         "props": {
           "title": "HVL vs. kVp",
           "kind": "line",
@@ -642,7 +673,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b42",
+        "id": "b44",
         "props": {
           "title": "",
           "columns": [
@@ -661,8 +692,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b45",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "technique.commentsHvl.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b43",
+        "id": "b46",
         "props": {
           "text": "Exposure Linearity",
           "level": 2,
@@ -675,7 +720,7 @@
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b47",
         "props": {
           "page": "linearity",
           "table": "",
@@ -690,7 +735,7 @@
       },
       {
         "type": "pageData",
-        "id": "b45",
+        "id": "b48",
         "props": {
           "page": "linearity",
           "table": "steps",
@@ -708,7 +753,7 @@
       },
       {
         "type": "pageData",
-        "id": "b46",
+        "id": "b49",
         "props": {
           "page": "linearity",
           "table": "",
@@ -728,7 +773,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b47",
+        "id": "b50",
         "props": {
           "title": "Exposure Linearity",
           "kind": "scatter",
@@ -748,8 +793,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b51",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "linearity.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.linearity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b48",
+        "id": "b52",
         "props": {
           "text": "Exposure Reproducibility",
           "level": 2,
@@ -762,7 +821,7 @@
       },
       {
         "type": "pageData",
-        "id": "b49",
+        "id": "b53",
         "props": {
           "page": "technique",
           "table": "",
@@ -779,7 +838,7 @@
       },
       {
         "type": "pageData",
-        "id": "b50",
+        "id": "b54",
         "props": {
           "page": "technique",
           "table": "repro",
@@ -795,7 +854,7 @@
       },
       {
         "type": "pageData",
-        "id": "b51",
+        "id": "b55",
         "props": {
           "page": "technique",
           "table": "",
@@ -812,7 +871,7 @@
       },
       {
         "type": "pageData",
-        "id": "b52",
+        "id": "b56",
         "props": {
           "page": "technique",
           "table": "variability",
@@ -828,7 +887,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b53",
+        "id": "b57",
         "props": {
           "title": "",
           "columns": [
@@ -847,8 +906,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b58",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "technique.commentsRepro.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
-        "id": "b54",
+        "id": "b59",
         "props": {},
         "when": null,
         "tags": [],
@@ -856,7 +929,7 @@
       },
       {
         "type": "text",
-        "id": "b55",
+        "id": "b60",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -870,7 +943,7 @@
       },
       {
         "type": "columns",
-        "id": "b61",
+        "id": "b66",
         "props": {
           "widths": [
             3,
@@ -883,7 +956,7 @@
           [
             {
               "type": "heading",
-              "id": "b56",
+              "id": "b61",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -896,7 +969,7 @@
             },
             {
               "type": "text",
-              "id": "b57",
+              "id": "b62",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -908,7 +981,7 @@
             },
             {
               "type": "spacer",
-              "id": "b58",
+              "id": "b63",
               "props": {
                 "height": 14
               },
@@ -918,7 +991,7 @@
             },
             {
               "type": "text",
-              "id": "b59",
+              "id": "b64",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -932,7 +1005,7 @@
           [
             {
               "type": "image",
-              "id": "b60",
+              "id": "b65",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -948,7 +1021,7 @@
       },
       {
         "type": "spacer",
-        "id": "b62",
+        "id": "b67",
         "props": {
           "height": 6
         },
@@ -958,7 +1031,7 @@
       },
       {
         "type": "text",
-        "id": "b63",
+        "id": "b68",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -972,7 +1045,7 @@
       },
       {
         "type": "columns",
-        "id": "b68",
+        "id": "b73",
         "props": {
           "widths": [
             3,
@@ -985,7 +1058,7 @@
           [
             {
               "type": "text",
-              "id": "b64",
+              "id": "b69",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -997,7 +1070,7 @@
             },
             {
               "type": "spacer",
-              "id": "b65",
+              "id": "b70",
               "props": {
                 "height": 14
               },
@@ -1007,7 +1080,7 @@
             },
             {
               "type": "text",
-              "id": "b66",
+              "id": "b71",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1021,7 +1094,7 @@
           [
             {
               "type": "image",
-              "id": "b67",
+              "id": "b72",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1037,7 +1110,7 @@
       },
       {
         "type": "spacer",
-        "id": "b69",
+        "id": "b74",
         "props": {
           "height": 10
         },
@@ -1047,7 +1120,7 @@
       },
       {
         "type": "image",
-        "id": "b70",
+        "id": "b75",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,
