@@ -83,10 +83,16 @@ internal static class PracticeHarness
 
     internal sealed record Run(JsonElement Case, ResolvedSuite Suite, Dictionary<string, SuiteTestResult> Results,
         Dictionary<string, PageEntries> Entries, Dictionary<string, UnitAttributeValue> Unit, ISet<string> NotPerformed,
-        IReadOnlyDictionary<string, PageSlots>? Pages = null);
+        IReadOnlyDictionary<string, PageSlots>? Pages = null, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>>? Answers = null);
 
-    /// <summary>Evaluates one case's readings with its suite, for its unit's make, model and fields.</summary>
-    internal static Run Evaluate(string folder, JsonElement c)
+    /// <summary>
+    /// Evaluates one case's readings with its suite, for its unit's make, model and fields. <paramref name="sampleAnswers"/> is for
+    /// the sample PDFs only: every checklist item and every empty Pass/Fail-style choice cell (in a used row, or any row of a
+    /// table that has only choice and text columns) is answered with the first of Pass / Yes / OK the column offers, as a
+    /// physicist filling in a clean survey would, so a sample shows a finished report instead of "Incomplete". The golden
+    /// comparisons never use it.
+    /// </summary>
+    internal static Run Evaluate(string folder, JsonElement c, bool sampleAnswers = false)
     {
         var definition = ReadSuite(folder, c.GetProperty("suite").GetString()!);
         var make = c.GetProperty("make").GetString()!;
@@ -109,13 +115,41 @@ internal static class PracticeHarness
 
         var resolved = SuiteResolver.Resolve(definition, make, model, unit);
         var entries = Entries(c);
+        if (sampleAnswers) FillSampleChoices(resolved, entries);
         var pages = resolved.Pages.ToDictionary(p => p.Id, p => PageSlots.From(p, entries.TryGetValue(p.Id, out var e) ? e : new PageEntries()),
             StringComparer.Ordinal);
         var marked = new HashSet<string>(c.TryGetProperty("notPerformed", out var np) ? np.EnumerateArray().Select(e => e.GetString()!) : [],
             StringComparer.Ordinal);
+        var answers = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal);
+        if (sampleAnswers)
+            foreach (var test in resolved.TestList.Where(t => t.IsChecklist))
+                answers[test.Id] = test.Inputs.ToDictionary(i => i.Id, _ => (string?)TestStatus.ItemPass, StringComparer.Ordinal);
         var results = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, definition.Constants,
-            new Dictionary<string, IReadOnlyDictionary<string, string?>>(), notPerformed: marked, unit: unit, pages: pages).ToDictionary(r => r.TestId);
-        return new Run(c, resolved, results, entries, unit, marked, pages);
+            answers, notPerformed: marked, unit: unit, pages: pages).ToDictionary(r => r.TestId);
+        return new Run(c, resolved, results, entries, unit, marked, pages, answers);
+    }
+
+    private static readonly string[] SampleChoices = ["Pass", "Yes", "OK", "Ok"];
+
+    private static void FillSampleChoices(ResolvedSuite suite, Dictionary<string, PageEntries> entries)
+    {
+        foreach (var page in suite.Pages)
+        {
+            var e = entries.TryGetValue(page.Id, out var found) ? found : entries[page.Id] = new PageEntries();
+            foreach (var table in page.Tables)
+            {
+                var choiceOnly = table.Columns.All(col => col.Kind is PageColumn.Choice or PageColumn.Text);
+                var rows = choiceOnly && table.Rows.Mode == PageRows.Fixed ? Enumerable.Range(1, table.Rows.Labels?.Count ?? 0)
+                    : e.Values.Keys.Where(k => k.Table == table.Id).Select(k => k.Row).Distinct().ToList();
+                foreach (var column in table.Columns.Where(col => col.Kind == PageColumn.Choice))
+                {
+                    if (SampleChoices.FirstOrDefault(v => column.Items?.Contains(v) == true) is not { } answer) continue;
+                    foreach (var row in rows)
+                        if (string.IsNullOrEmpty(e.TableCell(table.Id, column.Id, row)) && !(column.Defaults is { } d && row <= d.Count && d[row - 1] is not null))
+                            e.TableCell(table.Id, column.Id, row, answer);
+                }
+            }
+        }
     }
 
     /// <summary>Where the suite's results differ from the Excel's expected numbers and pass/fail (empty when they all match).</summary>
@@ -152,6 +186,9 @@ internal static class PracticeHarness
         string localId = "EQ-01", IReadOnlyList<SessionInstrument>? instruments = null, Action<TestSession>? prepare = null)
     {
         var read = ReadTemplate(folder, templateFile);
+        // The sample PDFs show a finished survey: checklists and Pass/Fail answers filled in (see Evaluate).
+        if (Environment.GetEnvironmentVariable("OLYMPUS_PRACTICE_PDF_DIR") is { Length: > 0 } && run.Answers is not { Count: > 0 })
+            run = Evaluate(folder, run.Case, sampleAnswers: true);
         var c = run.Case;
         var session = new TestSession { Id = 1, UnitId = 1, UnitType = modality, TestType = "Annual survey", Physicist = "Pat Physicist",
             TestDate = new DateTime(2026, 4, 22), ProtocolName = read.Name, ProtocolVersion = 1,
@@ -185,6 +222,8 @@ internal static class PracticeHarness
                 foreach (var ((table, column, row), value) in pageEntries.Values) result.Inputs[PageKeys.TableCell(page, table, column, row)] = value;
                 foreach (var (cell, value) in pageEntries.Cells) result.Inputs[PageKeys.Cell(page, cell)] = value;
             }
+            if (run.Answers?.TryGetValue(test.Id, out var answers) == true)
+                foreach (var (item, answer) in answers) result.Inputs[item] = answer;
             session.Results.Add(result);
         }
 
