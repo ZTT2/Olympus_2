@@ -10,6 +10,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
 | `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
+| `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 40 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
 
 ## Use them
 
@@ -53,6 +54,12 @@ numbered from the summary page. Montserrat ships with Olympus (`ReportFonts/`), 
 | N11 Small focal spot? | — (leave the small focal spot rows empty) | — | — |
 | N12 Linearity (mAs) control? | Selectable mAs (`selectableMas`) | Exposure linearity | Exposure Linearity |
 | N13 Timer control? | Selectable exposure time (`selectableTimer`) | Timer accuracy | Timer accuracy chart |
+| Hologic Data Entry: DBT | Digital breast tomosynthesis (`dbt`, Mammography room) | Tomosynthesis collimation, AEC, BEE/AGD, combo, phantom | Tomosynthesis sections |
+| Hologic Data Entry: CEDM | Contrast-enhanced mammography (`cedm`) | CEDM BEE/AGD | CEDM section |
+| Hologic Data Entry: SmartCurve | SmartCurve paddle (`smartCurve`) | SmartCurve paddle alignment | SmartCurve table |
+| Hologic Data Entry: magnification | Magnification mode (`magMode`) | Magnification AEC row | Magnification AEC table |
+| Hologic Data Entry: film printer | Film printer (`filmPrinter`) | Printer QC | — |
+| GE template revision (the V8 and V3 templates are different QC manuals) | GE QC manual (`qcManual`: `5845677-8EN Rev 5` or `5762778-8EN Rev 6`) | The tests that exist in only one manual (an unset field makes them Incomplete) | — |
 
 A test the physicist marks Not performed hides its report section the same way (e.g. a handheld with no
 collimator light).
@@ -163,3 +170,28 @@ transducer number; Max/Min luminance are drawn as lines on the luminance respons
 not printed (a table row with only calculated values counts as unused); the Pass/Fail printed per transducer is its overall result from the
 inventory table; USAP number, phantom model and phantom serial number (summary panel) and the monitor password note are not printed;
 per-section Comments boxes are not printed (use the report notes).
+
+## Mammography (`mammo/`): design and differences from the Excel
+
+One Mammography (Room) suite with Hologic as the base; the DBT, CEDM, SmartCurve, magnification and printer macro switches become capability fields (see above), so one suite covers every Hologic configuration.
+
+**Vendor layers.** Override layers patch, add and remove tests and pages by make and model: `Siemens` patches the Hologic base (it keeps the collimation, artifact, kVp, HVL, resolution and phantom pages, replaces some limits, removes the Hologic-only dose, AEC and SNR tests and adds the Siemens dose, AEC stability, SNR/CNR repeatability, uniformity and DBT tests); `GE` removes every Hologic test and page and adds the GE ones (collimation, CWC, artifacts, IQST, sub-system MTF, phantom, AOP/SNR, BEE/AGD, kVp, HVL, output, DBT, volume coverage, paddle deflection); `GE / SenoClaire` adds the MTD tests on top. The Rev 5 and Rev 6 GE manuals differ in a few tests, selected with the `qcManual` field and `when`. Because the report validator checks a template against one make's pages, there is one report template per vendor family (`mammography`, `mammography-siemens`, `mammography-ge`); each hides its DBT, CEDM and magnification sections with `when` on the capability fields and its Not-performed sections with `{test.<id>.performed}`.
+
+**Hologic Dimensions Upgrade V2 May 2025 (not built).** It is one customer's multi-room software-upgrade comparison (Post-Upgrade SNR Eval and Pre-Upgrade Accept Values sheets, many sites and rooms, engineer values), not an evaluation of one unit: it does not map to a suite or a test type, and its limits are simple (mAs and displayed dose of 2D and 3D at most 1.07 times the pre-upgrade values, CNR within 0.85 to 1.15 of the baseline). It holds site names, so it has no fixture. A software-upgrade acceptance would be a new test type with a before/after table if the practice wants it.
+
+**Golden cases** (`Tests/Olympus_2.Tests/Fixtures/practice-mammo-golden.json`): `mam-01` Hologic Selenia Dimensions (all macro switches on), `mam-02` the same readings with DBT, CEDM, magnification, SmartCurve and film printer off (the tests become N/A and the report hides those sections: a render test asserts it), `mam-sie-01` Siemens Revelation (the V2 template holds one completed survey), `mam-ge-01` GE Pristina, Rev 6 (the readings the V3 template holds: collimation, kVp, HVL). Not covered: SmartCurve on, GE Rev 5 and SenoClaire (their templates hold no current readings), Siemens DBT collimation, CEDM and combo (no readings in the workbook). Only one completed Hologic report exists in the data.
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Hologic AGD dose conversion factor | BILINTERP VBA extrapolates incorrectly (e.g. 287.92 where the table gives 277.92); some table typos | Correct bilinear interpolation over HVL and kVp (tables in `dcf-hologic.json`); the golden case carries the corrected values. The CEDM low-energy displayed-AGD error is 26.9 % (Fail) where the Excel shows Pass |
+| kVp and BEE COV | STDEV.S | Sample standard deviation (`sd`) |
+| Report layout | Excel print pages | Same sections, tables and headers; the Hologic Data Page (logins) is never copied; baseline/previous-visit layout and RWS detail are checklists only |
+| Siemens mAs COV | Uses the SNR column of the table | mAs and entrance air kerma, as the printed criterion says |
+| Siemens displayed AGD accuracy | Fails only a positive error | Absolute error ≤ 20 % |
+| Siemens g, c, s factors | Looked up in the Excel's tables | Entered as readings on the dose page (no table copied) |
+| Siemens CEDM, combo and magnification AEC | In the template | Not modelled (no readings to check against) |
+| Siemens HVL | Several stations | Conventional station only |
+| GE IQST and sub-system MTF | Results from vendor software | IQST entered as results, sub-system MTF computed from the ROI statistics; the Rev 5 limits are not checked against a completed case |
+| GE compression paddle chest wall | Fixed scale factors in the formula | `cwScale` and `cwLimit` suite constants |
+| Report: facility information page, Diagnostic Review Workstation pages | Printed after the summary and at the end | The summary page carries the facility panel; workstation QC is a checklist and the monitor tests belong to the Mammography (Monitor) report |
+| Report: charts and pictures | The Excel prints no charts for mammography; its pictures are the logo, cover and credentials images | Same pictures through the shared kit; no chart blocks |
