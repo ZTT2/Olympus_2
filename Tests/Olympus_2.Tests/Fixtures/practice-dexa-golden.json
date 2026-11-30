@@ -1,0 +1,288 @@
+{
+ "source": "The two completed bone densitometry surveys in the data resources (a GE/Lunar report and a Hologic Horizon report, 2021 forms) and the sample values stored in the GE V5/V3/V4/V1 and Hologic V6/V5/V4 templates; readings and the Excel's own results only, no site, serial or staff data.",
+ "cases": [
+  {
+   "case": "dexa-ge-01",
+   "suite": "dexa.olympus-suite.json",
+   "make": "GE",
+   "model": "Lunar Prodigy",
+   "cells": {
+    "geMedium.bmdMedium": 1.003,
+    "geMedium.deviation": 0.95
+   },
+   "tables": {
+    "geQa.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geCal.rows.avg": [
+     1.498,
+     0.998,
+     0.495
+    ],
+    "geCal.rows.covPct": [
+     0.23,
+     null,
+     null
+    ],
+    "geCal.rows.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "scatter.rows.rate": [
+     25.3
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "results.total.area": [
+     25.24
+    ],
+    "results.total.bmc": [
+     25.32
+    ],
+    "results.total.bmd": [
+     1.003
+    ],
+    "geComp.rows.lower": [
+     56.5,
+     31.9,
+     3.5
+    ],
+    "geComp.rows.avg": [
+     61,
+     36.8,
+     8
+    ],
+    "geComp.rows.upper": [
+     65.5,
+     41.6,
+     12.5
+    ],
+    "geComp.rows.qc": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "geQa": {
+     "status": "Pass"
+    },
+    "geResults": {
+     "status": "Pass"
+    },
+    "geBmdCal": {
+     "status": "Pass"
+    },
+    "geComp": {
+     "status": "Pass"
+    },
+    "geScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "GE V5 template sample (identical in V3 and V4)"
+  },
+  {
+   "case": "dexa-ge-02",
+   "suite": "dexa.olympus-suite.json",
+   "make": "GE",
+   "model": "Lunar",
+   "cells": {
+    "geMedium.bmdMedium": 0.996,
+    "geMedium.deviation": -0.12
+   },
+   "tables": {
+    "geQa.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geCal.rows.avg": [
+     1.496,
+     0.996,
+     0.504
+    ],
+    "geCal.rows.covPct": [
+     0.3,
+     0.4,
+     1.5
+    ],
+    "geCal.rows.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "scatter.rows.rate": [
+     0.02
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "geComp.rows.lower": [
+     56.5,
+     31.9,
+     3.5
+    ],
+    "geComp.rows.avg": [
+     61.5,
+     36.6,
+     7.4
+    ],
+    "geComp.rows.upper": [
+     65.5,
+     41.6,
+     12.5
+    ],
+    "geComp.rows.qc": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "geQa": {
+     "status": "Pass"
+    },
+    "geResults": {
+     "status": "Pass"
+    },
+    "geBmdCal": {
+     "status": "Pass"
+    },
+    "geComp": {
+     "status": "Pass"
+    },
+    "geScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "Completed GE/Lunar bone densitometry survey (2021 form). Its tissue results are reported as fractions (0.615, 0.366, 0.074) and are entered x100 against the V5 limits"
+  },
+  {
+   "case": "dexa-ge-03",
+   "suite": "dexa.olympus-suite.json",
+   "make": "GE",
+   "model": "Lunar",
+   "cells": {},
+   "tables": {
+    "scatter.rows.rate": [
+     0.24
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "geQa.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "geQa": {
+     "status": "Pass"
+    },
+    "geScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "GE V1 (May 2023) template sample: only the scatter reading is stored"
+  },
+  {
+   "case": "dexa-hologic-01",
+   "suite": "dexa.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Horizon",
+   "tables": {
+    "scatter.rows.rate": [
+     0.02
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "hBody.result.answer": [
+     "Pass"
+    ],
+    "hUniformity.sd.answer": [
+     "Pass"
+    ],
+    "hTrend.plots.points": [
+     192,
+     192,
+     192
+    ],
+    "hTrend.plots.plotMean": [
+     0.886,
+     48.242,
+     54.429
+    ],
+    "hTrend.plots.refMean": [
+     0.888,
+     48.221,
+     54.298
+    ],
+    "hTrend.plots.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "hUniformity.sd.high": [
+     0.81
+    ],
+    "hUniformity.sd.low": [
+     0.91
+    ]
+   },
+   "expected": {
+    "hUniformity": {
+     "status": "Pass"
+    },
+    "hScatter": {
+     "status": "Pass"
+    },
+    "hTrend": {
+     "status": "Pass"
+    }
+   },
+   "note": "Completed Hologic Horizon bone densitometry survey (2021 form: trend, uniformity, scatter)"
+  },
+  {
+   "case": "dexa-hologic-02",
+   "suite": "dexa.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Horizon W",
+   "tables": {
+    "scatter.rows.rate": [
+     0.39
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "hBody.result.answer": [
+     "Pass"
+    ],
+    "hUniformity.sd.answer": [
+     "Pass"
+    ]
+   },
+   "expected": {
+    "hUniformity": {
+     "status": "Pass"
+    },
+    "hScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "Hologic V6 template sample (V4 and V5 hold the same scatter reading); the trend rows hold Pass with no readings, so the trend test is not compared"
+  }
+ ]
+}

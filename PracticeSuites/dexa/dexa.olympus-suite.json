@@ -1,0 +1,839 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Bone Densitometry (DEXA)",
+    "name": "Bone Densitometry (DEXA)",
+    "description": "Annual bone densitometry (DEXA) physics evaluation: GE (Lunar) and Hologic QC review and radiation scatter"
+  },
+  "version": {
+    "changeNote": "From the practice's DEXA templates: GE V5 (Jul 2026) and Hologic V6 (Feb 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "Calibrated survey / scatter meter (R/F probe)",
+      "Manufacturer's QC phantom",
+      "Manufacturer's calibration standards (GE: BMD and tissue)"
+    ],
+    "generalNotes": [
+      "Built from the practice's DEXA templates GE V5 (Jul 2026) and Hologic V6 (Feb 2026). The templates have no macros; the pass/fail results the system's own QC reports are entered as answers."
+    ],
+    "constants": [
+      {
+        "id": "trendLimit",
+        "value": 1.5,
+        "unit": "%",
+        "label": "Control plot and BMD change tolerance"
+      }
+    ],
+    "pages": [
+      {
+        "id": "results",
+        "name": "DEXA Results Summary",
+        "tables": [
+          {
+            "id": "total",
+            "label": "DEXA results summary (phantom scan)",
+            "rowLabel": "Region",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Total"
+              ]
+            },
+            "columns": [
+              {
+                "id": "area",
+                "label": "Area",
+                "kind": "reading",
+                "unit": "cm²"
+              },
+              {
+                "id": "bmc",
+                "label": "BMC",
+                "kind": "reading",
+                "unit": "g"
+              },
+              {
+                "id": "bmd",
+                "label": "BMD",
+                "kind": "reading",
+                "unit": "g/cm²"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "scatter",
+        "name": "Radiation Scatter Measurements",
+        "tables": [
+          {
+            "id": "rows",
+            "label": "Radiation scatter measurements (measured during the daily QC scan)",
+            "rowLabel": "Location",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1 m from phantom"
+              ]
+            },
+            "columns": [
+              {
+                "id": "rate",
+                "label": "Highest measured rate",
+                "kind": "reading",
+                "unit": "mR/hr"
+              },
+              {
+                "id": "operator",
+                "label": "Operator station > 1 m from scanner",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "dexaResults",
+        "name": "DEXA Results Summary",
+        "section": "DEXA Results Summary",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.results.total.bmd.1}",
+        "resultUnit": "g/cm²",
+        "decimals": 3,
+        "criteria": "Informational: total BMD of the phantom scan (make layers add the manufacturer's criteria)",
+        "walkthrough": {
+          "purpose": "Record the phantom scan results.",
+          "steps": [
+            "Scan the manufacturer's QC phantom as for the daily QC.",
+            "Enter the total area, BMC and BMD of the scan."
+          ]
+        }
+      },
+      {
+        "id": "scatter",
+        "name": "Radiation Scatter Measurements",
+        "section": "Radiation Scatter Measurements",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "operator stations within 1 m",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
+        "reference": "State radiation protection regulations; NCRP Report 147",
+        "walkthrough": {
+          "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+          "steps": [
+            "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
+            "Record the highest rate measured at 1 m, in mR/hr.",
+            "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "GE",
+        "note": "GE (Lunar): QA summary, BMD and composition calibration; the DEXA results test judges the BMD deviation",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "dexaResults"
+          },
+          {
+            "op": "remove",
+            "id": "scatter"
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "geQa",
+              "name": "Quality Assurance Summary",
+              "tables": [
+                {
+                  "id": "items",
+                  "label": "Quality assurance summary",
+                  "rowLabel": "Test description",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "Startup Status",
+                      "Mechanical Tests",
+                      "X-Ray / Detector Status",
+                      "Calibration Status",
+                      "Phantom Status"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "answer",
+                      "label": "Pass / Fail",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass",
+                        "Pass",
+                        "Pass",
+                        "Pass",
+                        "Pass"
+                      ]
+                    },
+                    {
+                      "id": "findings",
+                      "label": "Findings noted",
+                      "kind": "reading",
+                      "defaults": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "geMedium",
+              "name": "BMD Medium",
+              "cells": [
+                {
+                  "id": "bmdMedium",
+                  "label": "BMD Medium (3.000 mA)",
+                  "kind": "reading",
+                  "unit": "g/cm²"
+                },
+                {
+                  "id": "deviation",
+                  "label": "Deviation",
+                  "kind": "reading",
+                  "unit": "%"
+                }
+              ],
+              "tables": []
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "geCal",
+              "name": "BMD Calibration",
+              "tables": [
+                {
+                  "id": "rows",
+                  "label": "BMD calibration",
+                  "rowLabel": "Test",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "BMD High",
+                      "BMD Medium",
+                      "BMD Low"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "avg",
+                      "label": "Mean",
+                      "kind": "reading",
+                      "unit": "g/cm²"
+                    },
+                    {
+                      "id": "covPct",
+                      "label": "COV",
+                      "kind": "reading",
+                      "unit": "%"
+                    },
+                    {
+                      "id": "result",
+                      "label": "Pass / Fail",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass",
+                        "Pass",
+                        "Pass"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "geComp",
+              "name": "Composition Calibration",
+              "tables": [
+                {
+                  "id": "rows",
+                  "label": "Composition calibration (tissue reference values)",
+                  "rowLabel": "Test",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "Fat",
+                      "Normal",
+                      "Lean"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "lower",
+                      "label": "Lower limit",
+                      "kind": "reading",
+                      "unit": "%"
+                    },
+                    {
+                      "id": "avg",
+                      "label": "Mean",
+                      "kind": "reading",
+                      "unit": "%"
+                    },
+                    {
+                      "id": "upper",
+                      "label": "Upper limit",
+                      "kind": "reading",
+                      "unit": "%"
+                    },
+                    {
+                      "id": "qc",
+                      "label": "QC result",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass",
+                        "Pass",
+                        "Pass"
+                      ]
+                    },
+                    {
+                      "id": "outside",
+                      "label": "Outside the limits (1 = yes)",
+                      "kind": "calculated",
+                      "formula": "cases(1 \"if\" {avg} < {lower} or {avg} > {upper}, 0 \"otherwise\")",
+                      "decimals": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "geQa",
+              "name": "Quality Assurance Summary",
+              "section": "Quality Assurance Summary",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.geQa.items.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geQa.items.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geQa.items.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geQa.items.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geQa.items.answer.5} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failed items",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "No item marked Fail (N/A allowed)",
+              "reference": "GE Lunar manufacturer QC and calibration procedures",
+              "walkthrough": {
+                "purpose": "Record the outcome of the system's own start-up, mechanical, x-ray and detector, calibration and phantom checks.",
+                "steps": [
+                  "Start the system and watch the start-up sequence; note any error message.",
+                  "Check the mechanical operation of the scan arm and table.",
+                  "Review the x-ray and detector status and the calibration status in the system's QC and service screens.",
+                  "Review the phantom (daily QC) status.",
+                  "Choose Pass, Fail or N/A for each line. Any Fail fails the test."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "geResults",
+              "name": "DEXA Results Summary",
+              "section": "DEXA Results Summary",
+              "inputs": [],
+              "formula": "{data.geMedium.deviation}",
+              "resultUnit": "%",
+              "decimals": 2,
+              "limits": {
+                "min": "-1.5",
+                "max": "1.5"
+              },
+              "criteria": "Deviation of the BMD of the QC phantom (BMD Medium, 3.000 mA) within ±1.5 % (added by the suite: the Excel types Pass)",
+              "reference": "GE Lunar manufacturer QC and calibration procedures",
+              "walkthrough": {
+                "purpose": "Record the phantom scan results and the deviation of the phantom BMD.",
+                "steps": [
+                  "Scan the manufacturer's QC phantom as for the daily QC.",
+                  "Enter the total area, BMC and BMD of the scan.",
+                  "Enter the BMD Medium (3.000 mA) and the deviation % reported by the QC trend."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "geBmdCal",
+              "name": "BMD Calibration",
+              "section": "BMD Calibration",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.geCal.rows.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geCal.rows.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geCal.rows.result.3} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failed standards",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "BMD High, Medium and Low calibration results Pass (as reported by the system)",
+              "reference": "GE Lunar manufacturer QC and calibration procedures",
+              "walkthrough": {
+                "purpose": "Record the BMD calibration (secondary calibration) results.",
+                "steps": [
+                  "Run or open the BMD calibration check with the calibration standards.",
+                  "Enter the mean BMD and the COV of each of the High, Medium and Low standards.",
+                  "Choose Pass, Fail or N/A for each. Any Fail fails the test."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "geComp",
+              "name": "Composition Calibration",
+              "section": "Composition Calibration",
+              "inputs": [],
+              "formula": "max({data.geComp.rows.outside}) + cases(1 \"if\" {data.geComp.rows.qc.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geComp.rows.qc.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geComp.rows.qc.3} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failures",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Fat, Normal and Lean tissue means within their lower and upper limits, and no QC result marked Fail",
+              "reference": "GE Lunar manufacturer QC and calibration procedures",
+              "walkthrough": {
+                "purpose": "Check the tissue composition calibration against the system's limits.",
+                "steps": [
+                  "Open the composition (tissue) calibration results.",
+                  "Enter the lower limit, mean and upper limit of Fat, Normal and Lean.",
+                  "Choose the system's QC result. The test fails if a mean is outside its limits or a result is Fail."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "geScatter",
+              "name": "Radiation Scatter Measurements",
+              "section": "Radiation Scatter Measurements",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
+              "resultUnit": "operator stations within 1 m",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
+              "reference": "State radiation protection regulations; NCRP Report 147",
+              "walkthrough": {
+                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+                "steps": [
+                  "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
+                  "Record the highest rate measured at 1 m, in mR/hr.",
+                  "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Hologic",
+        "note": "Hologic: control-plot trend, BMD change, body composition calibration, radiographic uniformity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "dexaResults"
+          },
+          {
+            "op": "remove",
+            "id": "scatter"
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "hTrend",
+              "name": "Trend Summary",
+              "tables": [
+                {
+                  "id": "plots",
+                  "label": "Trend summary (control plots)",
+                  "rowLabel": "Control plot",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "BMD",
+                      "BMC",
+                      "Area"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "points",
+                      "label": "No. of points",
+                      "kind": "reading"
+                    },
+                    {
+                      "id": "plotMean",
+                      "label": "Plot mean",
+                      "kind": "reading"
+                    },
+                    {
+                      "id": "refMean",
+                      "label": "Ref. mean",
+                      "kind": "reading"
+                    },
+                    {
+                      "id": "diff",
+                      "label": "Plot mean vs ref. mean",
+                      "kind": "calculated",
+                      "formula": "abs(({plotMean} - {refMean}) / {refMean}) times 100",
+                      "decimals": 2,
+                      "unit": "%"
+                    },
+                    {
+                      "id": "cv",
+                      "label": "CV",
+                      "kind": "reading",
+                      "unit": "%"
+                    },
+                    {
+                      "id": "answer",
+                      "label": "Pass / Fail",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass",
+                        "Pass",
+                        "Pass"
+                      ]
+                    },
+                    {
+                      "id": "bad",
+                      "label": "Failed (1 = yes)",
+                      "kind": "calculated",
+                      "formula": "cases(0 \"if\" {answer} = \"N/A\", 1 \"if\" {answer} = \"Fail\", 1 \"if\" {diff} > {const.trendLimit}, 0 \"otherwise\")",
+                      "decimals": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "hChange",
+              "name": "BMD Change",
+              "cells": [
+                {
+                  "id": "previous",
+                  "label": "Previous BMD",
+                  "kind": "reading",
+                  "unit": "g/cm²"
+                },
+                {
+                  "id": "vsBaseline",
+                  "label": "BMD change vs. baseline",
+                  "kind": "calculated",
+                  "formula": "({data.results.total.bmd.1} - {data.hTrend.plots.plotMean.1}) / {data.hTrend.plots.plotMean.1} times 100",
+                  "decimals": 2,
+                  "unit": "%"
+                },
+                {
+                  "id": "vsPrevious",
+                  "label": "BMD change vs. previous",
+                  "kind": "calculated",
+                  "formula": "({data.results.total.bmd.1} - {data.hChange.previous}) / {data.hChange.previous} times 100",
+                  "decimals": 2,
+                  "unit": "%"
+                }
+              ],
+              "tables": []
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "hBody",
+              "name": "Body Composition Calibration",
+              "tables": [
+                {
+                  "id": "result",
+                  "label": "Body composition calibration",
+                  "rowLabel": "Test",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "Result"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "answer",
+                      "label": "Result",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass"
+                      ]
+                    },
+                    {
+                      "id": "findings",
+                      "label": "Findings noted",
+                      "kind": "reading",
+                      "defaults": [
+                        0
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "addPage",
+            "page": {
+              "id": "hUniformity",
+              "name": "Radiographic Uniformity",
+              "tables": [
+                {
+                  "id": "sd",
+                  "label": "Radiographic uniformity",
+                  "rowLabel": "Test",
+                  "rows": {
+                    "mode": "fixed",
+                    "labels": [
+                      "Global SD"
+                    ]
+                  },
+                  "columns": [
+                    {
+                      "id": "high",
+                      "label": "High air",
+                      "kind": "reading"
+                    },
+                    {
+                      "id": "low",
+                      "label": "Low air",
+                      "kind": "reading"
+                    },
+                    {
+                      "id": "answer",
+                      "label": "Result",
+                      "kind": "choice",
+                      "items": [
+                        "Pass",
+                        "Fail",
+                        "N/A"
+                      ],
+                      "defaults": [
+                        "Pass"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hTrend",
+              "name": "Trend Summary",
+              "section": "Trend Summary",
+              "inputs": [],
+              "formula": "max({data.hTrend.plots.bad})",
+              "resultUnit": "failed plots",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Plot mean within ±1.5 % of the reference mean and no plot marked Fail (BMD, BMC, Area; N/A rows are left out)",
+              "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
+              "walkthrough": {
+                "purpose": "Review the phantom control plots (trend) of BMD, BMC and area.",
+                "steps": [
+                  "Run the daily QC phantom scan history report (the control plots) and note the number of points, plot mean and reference mean of BMD, BMC and Area.",
+                  "Enter the CV of each plot and choose Pass, Fail or N/A for each. The percent difference of the plot mean from the reference mean is calculated.",
+                  "The test fails when a plot is marked Fail or its plot mean differs from the reference mean by more than 1.5 %."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hResults",
+              "name": "DEXA Results Summary",
+              "section": "DEXA Results Summary",
+              "inputs": [],
+              "kind": "informational",
+              "formula": "{data.results.total.bmd.1}",
+              "resultUnit": "g/cm²",
+              "decimals": 3,
+              "criteria": "Informational: total BMD of the phantom scan (judged in BMD Change)",
+              "walkthrough": {
+                "purpose": "Record the phantom scan results.",
+                "steps": [
+                  "Scan the manufacturer's QC phantom as for the daily QC.",
+                  "Enter the total area, BMC and BMD of the scan."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hChange",
+              "name": "BMD Change",
+              "section": "BMD Change",
+              "inputs": [],
+              "formula": "{data.hChange.vsBaseline}",
+              "resultUnit": "%",
+              "decimals": 2,
+              "limits": {
+                "min": "-1.5",
+                "max": "1.5"
+              },
+              "criteria": "BMD of the phantom scan within ±1.5 % of the baseline (the BMD plot mean); the change from the previous survey is recorded (added by the suite: the Excel types Pass)",
+              "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
+              "walkthrough": {
+                "purpose": "Compare the phantom BMD with the baseline and with the previous survey.",
+                "steps": [
+                  "Use the total BMD entered in the DEXA Results Summary and the BMD plot mean (baseline) of the trend.",
+                  "Enter the BMD of the previous survey. The change vs. baseline and vs. previous is calculated.",
+                  "The test fails when the change vs. baseline is outside ±1.5 %."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hBody",
+              "name": "Body Composition Calibration",
+              "section": "Body Composition Calibration",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.hBody.result.answer.1} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failed",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Body composition calibration result Pass (as reported by the system)",
+              "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
+              "walkthrough": {
+                "purpose": "Record the body composition calibration result.",
+                "steps": [
+                  "Open the body composition calibration result of the daily QC.",
+                  "Choose Pass, Fail or N/A."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hUniformity",
+              "name": "Radiographic Uniformity",
+              "section": "Radiographic Uniformity",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.hUniformity.sd.answer.1} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failed",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Radiographic uniformity (global SD of the high and low air scans) Pass (as reported by the system)",
+              "reference": "Hologic QDR system QC (control plots, uniformity and body composition calibration)",
+              "walkthrough": {
+                "purpose": "Record the radiographic uniformity (air scan) result.",
+                "steps": [
+                  "Open the radiographic uniformity result of the daily QC.",
+                  "Enter the global SD of the high air and low air scans.",
+                  "Choose the system's result: Pass, Fail or N/A."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "hScatter",
+              "name": "Radiation Scatter Measurements",
+              "section": "Radiation Scatter Measurements",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.scatter.rows.operator.1} = \"No\", 0 \"otherwise\")",
+              "resultUnit": "operator stations within 1 m",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Operator station more than 1 m from the scanner (the highest measured rate at 1 m from the phantom is recorded)",
+              "reference": "State radiation protection regulations; NCRP Report 147",
+              "walkthrough": {
+                "purpose": "Measure the scattered radiation at 1 m from the phantom while the daily QC scan runs.",
+                "steps": [
+                  "Place the scatter probe 1 m from the phantom (a sphere around the scanned area) and start the daily QC scan; the scatter reading is taken during the QC scan.",
+                  "Record the highest rate measured at 1 m, in mR/hr.",
+                  "Confirm the operator station is more than 1 m from the scanner (Yes or No). No fails the test."
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -14,6 +14,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
 | `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
 | `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
+| `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests, Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
 
 ## Use them
 
@@ -324,3 +325,43 @@ Report differences from the Excel's 21 printed pages (the report prints about 22
 shielding floor plan picture, the Technologist QC review dates and per-item comments, and the per-section Comments boxes (the summary page
 Comments carry them). Each dosimetry sheet (one page per protocol in the Excel) is three compact tables per phantom with a row per protocol.
 Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1, actual distance 100 mm, SMPTE step values) are column defaults.
+
+## Bone Densitometry (`dexa/`)
+
+One suite, two make layers, two report templates. The GE V5 and Hologic V6 Excel templates have the same three sheets (Summary, Test Results,
+Credentials), but their Test Results are different forms: they share only the DEXA Results Summary table (total area, BMC, BMD of a phantom scan) and the
+Radiation Scatter Measurements table. So the base suite holds those two pages with a generic informational results test and the scatter test (any other
+make), and the **GE** (Lunar) and **Hologic** layers each remove those two tests and add their whole test list in the order of that Excel's summary page
+(so the summary and the testing order match). Each layer adds its own pages. A report template may only name pages of one make's resolved suite, so there is
+one template per make: `dexa-ge.olympus-template.json` (QA summary, DEXA results, BMD calibration, composition calibration, scatter) and
+`dexa-hologic.olympus-template.json` (trend, DEXA results, BMD change, body composition calibration, radiographic uniformity, scatter). Both are titled "DEXA Physics Evaluation".
+
+**Macro switches.** None. Both templates contain no VBA (olevba finds nothing). The only controls are Pass / Fail / N/A drop-downs (typed results), the physicist and instrument
+pickers on the Summary sheet (the kit's summary page covers them) and the Hologic "Pass/Fail/N/A" on each control plot. So no capability fields were added and the existing DEXA
+reference fields (`scannerType`, `scanModes`, ...) are not read by any test. A control plot or a result the survey did not use is marked N/A (trend rows) or the test Not performed,
+and the report hides that section.
+
+**Shielding / scatter survey.** Both templates end with *Radiation Scatter Measurements* (the highest rate in mR/hr at 1 m from the phantom, measured during the daily QC scan, and whether the
+operator station is more than 1 m from the scanner). It is the suite's Radiation Scatter Measurements test. The separate "Mammo DEXA Shielding Design Template" (Shielding, marked Do Not Use) is a shielding
+design calculation, not a survey, and is not built here.
+
+**Golden cases** (`Fixtures/practice-dexa-golden.json`): the data resources hold two completed DEXA workbooks (a GE/Lunar and a Hologic Horizon survey, both 2021, in the state registration form that predates the current
+templates) and no completed workbooks or PDFs of the V5/V6 templates, so the cases are those two reports plus the sample values stored in the templates and their previous versions: `dexa-ge-01` (GE V5 sample, same in V3/V4), `dexa-ge-02` (completed GE/Lunar),
+`dexa-ge-03` (GE V1 sample: scatter only), `dexa-hologic-01` (completed Hologic Horizon), `dexa-hologic-02` (Hologic V6 sample: scatter only; same in V4/V5). The old Illinois form reports the Lunar tissue results as fractions (0.615 fat) and has no limits: they are entered x100 against the V5 limits.
+The V6 template holds no trend readings and no DEXA results, so those tests are not compared in `dexa-hologic-02`; the BMD change, the N/A plot and the failing paths are covered by unit tests.
+
+### Where the DEXA suite differs from the Excel
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Summary Pass / Fail for DEXA Results Summary (GE), BMD Change (Hologic) | Typed Pass; no criterion in the template | GE: deviation of the BMD Medium phantom within ±1.5 %; Hologic: BMD vs. the baseline (the BMD plot mean) within ±1.5 %. The limit is the Hologic control-plot tolerance printed on the same sheet; both added limits are the suite's, not the Excel's. The Hologic DEXA Results Summary row is informational (total BMD) |
+| Hologic trend | The `< ±1.5%` column is computed but the summary Trend row uses only the typed Pass / Fail (`AE4:AI6`), so a plot 5 % off can pass | A plot fails when it is marked Fail or its plot mean differs from the reference mean by more than 1.5 %; N/A rows are left out |
+| Hologic BMD change vs. baseline (V5) | The V5 "previous" is the hard-coded 0.888 in the formula; the baseline reads the BMD plot mean | "Previous" is a reading; baseline is the BMD plot mean (V6) |
+| Composition calibration (GE) | QC result typed; limits and mean printed | Fails when a mean is outside its lower/upper limits or the result is Fail |
+| BMD calibration, QA summary, body composition calibration, radiographic uniformity | Typed Pass / Fail (the system's own QC result) | Answers per row (Pass, Fail, N/A); any Fail fails the test; the numbers are recorded, not judged |
+| Scatter | Typed Pass; no limit on the rate (the GE sample reads 25.3 mR/hr and passes) | Fails when the operator station is within 1 m; the rate is printed but not judged |
+| "Starup Status" | Typo | "Startup Status" |
+| Percentages | Stored as fractions formatted as % | Entered in % (0.95, not 0.0095) |
+| Trend and calibration "< ±1.5%" / Pass columns | Text Pass / Fail | The trend table prints the calculated difference in %; Pass / Fail is the typed answer |
+
+Gaps against the Excel: per-section Comments boxes are not printed (use the report notes); the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample).
