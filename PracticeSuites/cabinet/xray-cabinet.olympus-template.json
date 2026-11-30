@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic Cabinet V6, Brevera V1 and Baggage Scanner V1 Excel templates.",
-    "contentHash": "6069325e0f259639b15a0c5801b3a7fc27d88b7d7daa5133cb33568f02c07050"
+    "contentHash": "8274e604829b82c9ff774523c4643601e76378e5868a04d3c482d2c5e11eb2db"
   },
   "layout": {
     "page": {
@@ -287,7 +287,7 @@
               "type": "text",
               "id": "b20",
               "props": {
-                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the manufacturer's technical manual.",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -478,8 +478,24 @@
         "children": null
       },
       {
-        "type": "heading",
+        "type": "pageData",
         "id": "b34",
+        "props": {
+          "page": "lights",
+          "table": "others",
+          "columns": [
+            "#row | Light",
+            "answer | Pass/Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "not ({unit.cabinetUse} = \"Baggage / parcel inspection\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b35",
         "props": {
           "text": "X-Ray Tube Conditioning",
           "level": 2,
@@ -492,7 +508,7 @@
       },
       {
         "type": "pageData",
-        "id": "b35",
+        "id": "b36",
         "props": {
           "page": "conditioning",
           "table": "steps",
@@ -510,20 +526,20 @@
       },
       {
         "type": "heading",
-        "id": "b36",
+        "id": "b37",
         "props": {
           "text": "Gain Calibration",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.model} = \"Brevera\"",
+        "when": "{unit.brand} = \"Hologic\"",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b38",
         "props": {
           "page": "gain",
           "table": "result",
@@ -532,13 +548,13 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.model} = \"Brevera\"",
+        "when": "{unit.brand} = \"Hologic\"",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b38",
+        "id": "b39",
         "props": {},
         "when": "{test.phantomSnr.performed} or {test.uniformity.performed}",
         "tags": [],
@@ -546,7 +562,7 @@
       },
       {
         "type": "heading",
-        "id": "b39",
+        "id": "b40",
         "props": {
           "text": "ACR Wax Phantom Evaluation",
           "level": 2,
@@ -559,7 +575,7 @@
       },
       {
         "type": "pageData",
-        "id": "b40",
+        "id": "b41",
         "props": {
           "page": "phantom",
           "table": "setup",
@@ -576,7 +592,7 @@
       },
       {
         "type": "pageData",
-        "id": "b41",
+        "id": "b42",
         "props": {
           "page": "phantom",
           "table": "features",
@@ -593,7 +609,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b43",
         "props": {
           "page": "phantom",
           "table": "roi",
@@ -613,7 +629,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b43",
+        "id": "b44",
         "props": {
           "title": "",
           "columns": [
@@ -633,7 +649,7 @@
       },
       {
         "type": "heading",
-        "id": "b44",
+        "id": "b45",
         "props": {
           "text": "Field-of-View Uniformity Evaluation",
           "level": 2,
@@ -646,7 +662,7 @@
       },
       {
         "type": "pageData",
-        "id": "b45",
+        "id": "b46",
         "props": {
           "page": "uniformity",
           "table": "setup",
@@ -663,7 +679,7 @@
       },
       {
         "type": "pageData",
-        "id": "b46",
+        "id": "b47",
         "props": {
           "page": "uniformity",
           "table": "blocks",
@@ -681,7 +697,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b47",
+        "id": "b48",
         "props": {
           "title": "",
           "columns": [
@@ -701,7 +717,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b48",
+        "id": "b49",
         "props": {},
         "when": "{test.phantomSnr.performed} or {test.uniformity.performed}",
         "tags": [],
@@ -709,7 +725,7 @@
       },
       {
         "type": "heading",
-        "id": "b49",
+        "id": "b50",
         "props": {
           "text": "Radiation Survey",
           "level": 2,
@@ -722,7 +738,7 @@
       },
       {
         "type": "pageData",
-        "id": "b50",
+        "id": "b51",
         "props": {
           "page": "survey",
           "table": "setup",
@@ -741,7 +757,7 @@
       },
       {
         "type": "pageData",
-        "id": "b51",
+        "id": "b52",
         "props": {
           "page": "survey",
           "table": "setup",
@@ -760,31 +776,31 @@
       },
       {
         "type": "image",
-        "id": "b52",
+        "id": "b53",
         "props": {
           "image": "ReportTemplates/images/c8b1b2393b718dc13b2a4345416a1e47.png",
           "width": 360,
           "align": "center"
         },
-        "when": "not ({unit.cabinetUse} = \"Baggage / parcel inspection\") and not ({unit.model} = \"Brevera\")",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "image",
-        "id": "b53",
-        "props": {
-          "image": "ReportTemplates/images/dfe8816708e7e51dabc6873c85b74f21.png",
-          "width": 250,
-          "align": "center"
-        },
-        "when": "{unit.model} = \"Brevera\"",
+        "when": "not ({unit.cabinetUse} = \"Baggage / parcel inspection\") and not ({unit.brand} = \"Hologic\")",
         "tags": [],
         "children": null
       },
       {
         "type": "image",
         "id": "b54",
+        "props": {
+          "image": "ReportTemplates/images/dfe8816708e7e51dabc6873c85b74f21.png",
+          "width": 250,
+          "align": "center"
+        },
+        "when": "{unit.brand} = \"Hologic\"",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "image",
+        "id": "b55",
         "props": {
           "image": "ReportTemplates/images/2553bf91f46f9af1f33652a9fb0df165.png",
           "width": 300,
@@ -796,7 +812,7 @@
       },
       {
         "type": "pageData",
-        "id": "b55",
+        "id": "b56",
         "props": {
           "page": "survey",
           "table": "points",
@@ -813,7 +829,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b56",
+        "id": "b57",
         "props": {
           "title": "",
           "columns": [
@@ -833,7 +849,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b57",
+        "id": "b58",
         "props": {},
         "when": null,
         "tags": [],
@@ -841,7 +857,7 @@
       },
       {
         "type": "text",
-        "id": "b58",
+        "id": "b59",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -855,7 +871,7 @@
       },
       {
         "type": "columns",
-        "id": "b64",
+        "id": "b65",
         "props": {
           "widths": [
             3,
@@ -868,7 +884,7 @@
           [
             {
               "type": "heading",
-              "id": "b59",
+              "id": "b60",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -881,7 +897,7 @@
             },
             {
               "type": "text",
-              "id": "b60",
+              "id": "b61",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -893,7 +909,7 @@
             },
             {
               "type": "spacer",
-              "id": "b61",
+              "id": "b62",
               "props": {
                 "height": 14
               },
@@ -903,7 +919,7 @@
             },
             {
               "type": "text",
-              "id": "b62",
+              "id": "b63",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -917,7 +933,7 @@
           [
             {
               "type": "image",
-              "id": "b63",
+              "id": "b64",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -933,7 +949,7 @@
       },
       {
         "type": "spacer",
-        "id": "b65",
+        "id": "b66",
         "props": {
           "height": 6
         },
@@ -943,7 +959,7 @@
       },
       {
         "type": "text",
-        "id": "b66",
+        "id": "b67",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -957,7 +973,7 @@
       },
       {
         "type": "columns",
-        "id": "b71",
+        "id": "b72",
         "props": {
           "widths": [
             3,
@@ -970,7 +986,7 @@
           [
             {
               "type": "text",
-              "id": "b67",
+              "id": "b68",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -982,7 +998,7 @@
             },
             {
               "type": "spacer",
-              "id": "b68",
+              "id": "b69",
               "props": {
                 "height": 14
               },
@@ -992,7 +1008,7 @@
             },
             {
               "type": "text",
-              "id": "b69",
+              "id": "b70",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1006,7 +1022,7 @@
           [
             {
               "type": "image",
-              "id": "b70",
+              "id": "b71",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1022,7 +1038,7 @@
       },
       {
         "type": "spacer",
-        "id": "b72",
+        "id": "b73",
         "props": {
           "height": 10
         },
@@ -1032,7 +1048,7 @@
       },
       {
         "type": "image",
-        "id": "b73",
+        "id": "b74",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

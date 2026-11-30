@@ -1,5 +1,5 @@
 {
- "source": "No completed cabinet, specimen or baggage reports exist in the data resources. Cases cab-01 to cab-04 use the sample data saved in the practice's templates (Radiographic Cabinet V6 Jan 2026 for a Faxitron BioVision, Cabinet X-ray Template V3 Feb 2023 for the second Faxitron, Cabinet Brevera V1, Baggage Scanner V1 Aug 2026); the Excel's typed Pass/Fail and its ROI numbers are the expected results. Cases cab-05 to cab-07 are synthetic (named so): they exercise the failing side of the suite's limits, which the Excel never computes (its Pass/Fail is typed). No site, serial or staff data.",
+ "source": "No completed cabinet, specimen or baggage reports exist in the data resources. Cases cab-01 to cab-04 use the sample data saved in the practice's templates (Radiographic Cabinet V6 Jan 2026 for a Faxitron BioVision, Cabinet X-ray Template V3 Feb 2023 for the second Faxitron, Cabinet Brevera V1, Baggage Scanner V1 Aug 2026); the Excel's typed Pass/Fail and its ROI numbers are the expected results. The survey readings of cab-01 are in the order the template lists the locations; the V6 picture's text boxes carry no labels (drawing2.xml), so which reading belongs to which location is a guess that does not change the result (the maximum is used). Cases cab-05, cab-06, cab-07, cab-08 and cab-10 are synthetic (named so): they exercise the failing side of the suite's limits, which the Excel never computes (its Pass/Fail is typed). cab-09-untouched has no entries: every judged test must be Incomplete, never Pass. A baggage scanner's suite has no conditioning, phantom or uniformity tests at all. No site, serial or staff data.",
  "cases": [
   {
    "suite": "xray-cabinet.olympus-suite.json",
@@ -20,11 +20,6 @@
      "Pass"
     ],
     "lights.lights.answer": [
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
      "Pass",
      "Pass",
      "Pass"
@@ -96,6 +91,40 @@
      null,
      null,
      null
+    ],
+    "lights.others.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "uniformity.setup.mode": [
+     "Full Manual"
+    ],
+    "uniformity.setup.kvp": [
+     25
+    ],
+    "uniformity.setup.time": [
+     5
+    ],
+    "uniformity.blocks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "survey.setup.meter": [
+     "Ludlum 14C"
+    ],
+    "survey.setup.settings": [
+     "Gain Calibration Procedure"
+    ],
+    "survey.setup.kvp": [
+     25
+    ],
+    "survey.setup.time": [
+     5
     ]
    },
    "expected": {
@@ -150,11 +179,6 @@
      "Pass"
     ],
     "lights.lights.answer": [
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
      "Pass",
      "Pass",
      "Pass"
@@ -232,6 +256,28 @@
      null,
      null,
      null
+    ],
+    "lights.others.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "uniformity.setup.mode": [
+     "Full Manual"
+    ],
+    "uniformity.setup.kvp": [
+     25
+    ],
+    "uniformity.setup.time": [
+     5
+    ],
+    "uniformity.blocks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -288,11 +334,6 @@
     "lights.lights.answer": [
      "Pass",
      "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "N/A",
      "N/A"
     ],
     "gain.result.answer": [
@@ -312,6 +353,13 @@
      null,
      null,
      null
+    ],
+    "lights.others.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A"
     ]
    },
    "expected": {
@@ -367,13 +415,8 @@
     ],
     "lights.lights.answer": [
      "Pass",
-     "N/A",
-     "N/A",
-     "N/A",
-     "N/A",
      "Pass",
-     "Pass",
-     "N/A"
+     "Pass"
     ],
     "survey.setup.phantom": [
      "11\" x 11\" Lead"
@@ -410,21 +453,6 @@
     "lights": {
      "status": "Pass"
     },
-    "conditioning": {
-     "status": "N/A"
-    },
-    "phantomMeanDiff": {
-     "status": "N/A"
-    },
-    "phantomSnrDiff": {
-     "status": "N/A"
-    },
-    "phantomSnr": {
-     "status": "N/A"
-    },
-    "uniformity": {
-     "status": "N/A"
-    },
     "survey": {
      "status": "Pass"
     }
@@ -449,11 +477,6 @@
      "Pass"
     ],
     "lights.lights.answer": [
-     "Pass",
-     "Pass",
-     "Fail",
-     "Pass",
-     "Pass",
      "Pass",
      "Pass",
      "Pass"
@@ -514,6 +537,13 @@
      null,
      null,
      null
+    ],
+    "lights.others.answer": [
+     "Pass",
+     "Fail",
+     "Pass",
+     "Pass",
+     "Pass"
     ]
    },
    "expected": {
@@ -571,11 +601,6 @@
     "lights.lights.answer": [
      "Pass",
      "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
      "Pass"
     ],
     "survey.points.rate": [
@@ -607,9 +632,6 @@
     "survey": {
      "value": 120,
      "status": "Fail"
-    },
-    "conditioning": {
-     "status": "N/A"
     }
    }
   },
@@ -632,11 +654,6 @@
      "Pass"
     ],
     "lights.lights.answer": [
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
      "Pass",
      "Pass",
      "Pass"
@@ -670,6 +687,237 @@
     "survey": {
      "value": 90,
      "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-08-synthetic",
+   "make": "Faxitron",
+   "model": "BioVision",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "conditioning.steps.time": [
+     6.5,
+     6.5,
+     6.5,
+     6.5,
+     6.5
+    ],
+    "conditioning.steps.kvp": [
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "conditioning.steps.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "phantom.setup.mode": [
+     "Full Manual"
+    ],
+    "phantom.setup.kvp": [
+     25
+    ],
+    "phantom.setup.time": [
+     5
+    ],
+    "phantom.features.observed": [
+     4,
+     4,
+     4
+    ],
+    "phantom.roi.roiMean": [
+     4500,
+     5500,
+     4500,
+     5500
+    ],
+    "phantom.roi.roiSd": [
+     100,
+     50,
+     100,
+     50
+    ],
+    "uniformity.blocks.artifacts": [
+     "No",
+     "No",
+     "No",
+     "No"
+    ],
+    "survey.setup.phantom": [
+     "Specimen Wheel"
+    ],
+    "survey.points.rate": [
+     0.02,
+     0.02,
+     0.04,
+     0.01,
+     0.02,
+     0.01,
+     0.01,
+     null,
+     null,
+     null
+    ],
+    "lights.others.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "uniformity.setup.mode": [
+     "Full Manual"
+    ],
+    "uniformity.setup.kvp": [
+     25
+    ],
+    "uniformity.setup.time": [
+     5
+    ],
+    "uniformity.blocks.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "survey.setup.meter": [
+     "Ludlum 14C"
+    ],
+    "survey.setup.settings": [
+     "Gain Calibration Procedure"
+    ],
+    "survey.setup.kvp": [
+     25
+    ],
+    "survey.setup.time": [
+     5
+    ]
+   },
+   "expected": {
+    "phantomMeanDiff": {
+     "value": 10.5263,
+     "status": "Fail"
+    },
+    "phantomSnrDiff": {
+     "value": 53.0612,
+     "status": "Fail"
+    },
+    "phantomSnr": {
+     "value": 77.5,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-09-untouched",
+   "make": "Faxitron",
+   "model": "BioVision",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {},
+   "expected": {
+    "cleaning": {
+     "status": "Incomplete"
+    },
+    "maintenance": {
+     "status": "Incomplete"
+    },
+    "lights": {
+     "status": "Incomplete"
+    },
+    "conditioning": {
+     "status": "Incomplete"
+    },
+    "phantomMeanDiff": {
+     "status": "Incomplete"
+    },
+    "phantomSnr": {
+     "status": "Incomplete"
+    },
+    "uniformity": {
+     "status": "Incomplete"
+    },
+    "survey": {
+     "status": "Incomplete"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-10-synthetic-baggage-light-fails",
+   "make": "Smiths Heimann",
+   "model": "HS7555i",
+   "unit": {
+    "cabinetUse": "Baggage / parcel inspection"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Fail",
+     "Pass"
+    ],
+    "survey.setup.phantom": [
+     "11\" x 11\" Lead"
+    ],
+    "survey.setup.kvp": [
+     160
+    ],
+    "survey.setup.ma": [
+     1
+    ],
+    "survey.setup.bg": [
+     0.02
+    ],
+    "survey.points.rate": [
+     0.02,
+     0.02,
+     null,
+     null,
+     0.02,
+     null,
+     null,
+     0.02,
+     0.02,
+     0.02
+    ]
+   },
+   "expected": {
+    "lights": {
+     "status": "Fail"
     }
    }
   }

@@ -3,180 +3,148 @@
   "schemaVersion": 5,
   "suite": {
     "modality": "Dental (Panoramic)",
-    "name": "Dental Panoramic Annual Evaluation",
-    "description": "Annual dental x-ray generator and beam-quality evaluation"
+    "name": "Dental Panoramic Annual Survey",
+    "description": "Annual dental panoramic unit survey: state regulations checklist and exposure values"
   },
   "version": {
-    "changeNote": "From the practice's dental templates (Dexcowin V2 Jun 2026, KaVo V1 Aug 2026, MidmarkProgeny V1 Aug 2026)."
+    "changeNote": "From the practice's Panorex annual survey form (completed 2024 survey, Alaska Medical Center past reports)."
   },
   "definition": {
     "equipment": [
-      "Unfors RaySafe X2 with R/F sensor"
+      "Dosimeter with a detector-surface probe (RadCal / Unfors multi-sensor)"
     ],
     "generalNotes": [
-      "Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). The templates hold one test set, so the three dental suites share it."
+      "Built from the practice's dental radiographic units annual survey form (Panorex unit with digital sensor), seen in the completed 2024 survey. The form has no kVp, timer or HVL tests: it is the State of Alaska dental unit checklist and the exposure values per setting.",
+      "No answer has a default: with nothing entered the checklist test is Incomplete."
     ],
     "constants": [],
     "pages": [
       {
-        "id": "technique",
-        "name": "kV, Timer and Exposure Reproducibility",
-        "cells": [
-          {
-            "id": "mas",
-            "label": "Exposure reproducibility mAs",
-            "kind": "reading",
-            "unit": "mAs"
-          }
-        ],
+        "id": "regulatory",
+        "name": "Dental Unit Evaluation",
         "tables": [
           {
-            "id": "kvp",
-            "label": "kVp accuracy and reproducibility",
-            "rowLabel": "Station",
+            "id": "items",
+            "label": "State regulations: dental unit evaluation",
+            "rowLabel": "Item",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "Station 1",
-                "Station 2",
-                "Station 3",
-                "Station 4"
+                "(2)(A) The useful beam is not more than 7 cm at the surface of the skin.",
+                "(3) The cone or spacer frame gives a target-skin distance of not less than 18 cm (7 in) with the apparatus operating above 50 kVp.",
+                "(4) Total filtration in the useful beam meets the minimum for the unit's kVp range (below).",
+                "(5) A device terminates the exposure after a preset time or exposure.",
+                "(6) The exposure control switch is of the dead-man type.",
+                "(7) A protective barrier is provided for the operator, or the operator can stand at least 6 feet from the patient and the useful beam.",
+                "(8) Mechanical support of the tube head and cone maintains the exposure position without drift or vibration.",
+                "(10) Cephalometric installation: the radiographic field is restricted to the area of the image receptor.",
+                "(11) The control panel indicates tube voltage, tube current and exposure duration, and gives a clear visual or audible indication when x-rays are produced."
               ]
             },
             "columns": [
               {
-                "id": "set",
-                "label": "Indicated",
-                "kind": "reading",
-                "unit": "kV",
-                "defaults": [
-                  60,
-                  60,
-                  60,
-                  60
+                "id": "answer",
+                "label": "Yes / No / N/A",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "N/A"
                 ]
               },
               {
-                "id": "m1",
-                "label": "1",
+                "id": "findings",
+                "label": "Findings noted",
                 "kind": "reading",
-                "unit": "kV"
-              },
-              {
-                "id": "m2",
-                "label": "2",
-                "kind": "reading",
-                "unit": "kV"
-              },
-              {
-                "id": "m3",
-                "label": "3",
-                "kind": "reading",
-                "unit": "kV"
-              },
-              {
-                "id": "m4",
-                "label": "4",
-                "kind": "reading",
-                "unit": "kV"
-              },
-              {
-                "id": "avg",
-                "label": "Mean",
-                "kind": "calculated",
-                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
-                "decimals": 2,
-                "unit": "kV"
-              },
-              {
-                "id": "err",
-                "label": "% Error",
-                "kind": "calculated",
-                "formula": "({avg} - {set}) / {set} times 100",
-                "decimals": 2,
-                "unit": "%"
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
               }
             ]
           },
           {
-            "id": "time",
-            "label": "Timer accuracy and reproducibility",
-            "rowLabel": "Indicated time",
+            "id": "filtration",
+            "label": "Total filtration required for the unit",
+            "rowLabel": "",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "100 ms",
-                "250 ms",
-                "500 ms",
-                "1000 ms"
+                "Equipment kVp range"
               ]
             },
             "columns": [
               {
-                "id": "set",
-                "label": "Indicated",
-                "kind": "reading",
-                "unit": "ms",
-                "defaults": [
-                  100,
-                  250,
-                  500,
-                  1000
+                "id": "kvRange",
+                "label": "Equipment kVp range",
+                "kind": "choice",
+                "items": [
+                  "Below 50 kVp (at least 0.5 mm Al)",
+                  "50 through 70 kVp (at least 1.5 mm Al)",
+                  "Above 70 kVp (at least 2.5 mm Al)"
                 ]
               },
               {
-                "id": "m1",
-                "label": "1",
+                "id": "findings",
+                "label": "Findings noted",
                 "kind": "reading",
-                "unit": "ms"
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "exposure",
+        "name": "Exposure Values",
+        "tables": [
+          {
+            "id": "program",
+            "label": "Program",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Program"
+              ]
+            },
+            "columns": [
+              {
+                "id": "name",
+                "label": "Program",
+                "kind": "text"
               },
               {
-                "id": "m2",
-                "label": "2",
+                "id": "findings",
+                "label": "Findings noted",
                 "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "m3",
-                "label": "3",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "m4",
-                "label": "4",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "avg",
-                "label": "Mean",
-                "kind": "calculated",
-                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 3 = {row.n}, {m1} \"otherwise\")",
-                "decimals": 2,
-                "unit": "ms"
-              },
-              {
-                "id": "err",
-                "label": "% Error",
-                "kind": "calculated",
-                "formula": "({avg} - {set}) / {set} times 100",
-                "decimals": 2,
-                "unit": "%"
+                "defaults": [
+                  0
+                ]
               }
             ]
           },
           {
-            "id": "hvl",
-            "label": "Half-value layer",
-            "rowLabel": "Station",
+            "id": "settings",
+            "label": "Exposure values (measured at the detector surface)",
+            "rowLabel": "Setting",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "Station 1",
-                "Station 2",
-                "Station 3",
-                "Station 4"
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
               ]
             },
             "columns": [
@@ -184,125 +152,33 @@
                 "id": "kvp",
                 "label": "kVp",
                 "kind": "reading",
-                "unit": "kV",
-                "defaults": [
-                  60,
-                  60,
-                  60,
-                  60
-                ]
+                "unit": "kV"
               },
               {
-                "id": "hvl",
-                "label": "Measured HVL",
+                "id": "ma",
+                "label": "mA",
                 "kind": "reading",
-                "unit": "mm Al"
+                "unit": "mA"
               },
               {
-                "id": "req",
-                "label": "Pass Criteria",
-                "kind": "calculated",
-                "formula": "cases(3.2 \"if\" {kvp} >= 120, 2.7 \"if\" {kvp} >= 100, 2.3 \"if\" {kvp} >= 80, 1.8 \"if\" {kvp} >= 70, 1.3 \"otherwise\")",
-                "decimals": 2,
-                "unit": "mm Al"
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "s"
               },
               {
-                "id": "margin",
-                "label": "Margin",
-                "kind": "calculated",
-                "formula": "{hvl} - {req}",
-                "decimals": 2,
-                "unit": "mm Al"
-              }
-            ]
-          },
-          {
-            "id": "repro",
-            "label": "Exposure reproducibility",
-            "rowLabel": "Exposure No.",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "1",
-                "2",
-                "3",
-                "4"
-              ]
-            },
-            "columns": [
-              {
-                "id": "mr",
-                "label": "Measured Exposure",
+                "id": "eak",
+                "label": "EAK",
                 "kind": "reading",
                 "unit": "mR"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "linearity",
-        "name": "Exposure Linearity",
-        "cells": [
-          {
-            "id": "kvp",
-            "label": "kVp setting",
-            "kind": "reading",
-            "unit": "kV"
-          }
-        ],
-        "tables": [
-          {
-            "id": "steps",
-            "label": "Exposure linearity",
-            "rowLabel": "Focal spot",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "Large",
-                "Large",
-                "Large",
-                "Large",
-                "Large",
-                "Small",
-                "Small",
-                "Small",
-                "Small",
-                "Small"
-              ]
-            },
-            "columns": [
+              },
               {
                 "id": "mas",
                 "label": "mAs",
-                "kind": "reading",
-                "unit": "mAs",
-                "defaults": [
-                  0.125,
-                  0.25,
-                  0.625,
-                  1.25,
-                  2.5,
-                  25,
-                  20,
-                  10,
-                  5,
-                  2.5
-                ]
-              },
-              {
-                "id": "mr",
-                "label": "Measured Exposure",
-                "kind": "reading",
-                "unit": "mR"
-              },
-              {
-                "id": "mrPerMas",
-                "label": "mR/mAs",
                 "kind": "calculated",
-                "formula": "{mr} / {mas}",
-                "decimals": 2,
-                "unit": "mR/mAs"
+                "formula": "{ma} times {time}",
+                "decimals": 1,
+                "unit": "mAs"
               }
             ]
           }
@@ -311,428 +187,46 @@
     ],
     "tests": [
       {
-        "id": "kvpRepro",
-        "name": "kVp Reproducibility",
-        "section": "Generator",
+        "id": "regulatory",
+        "name": "Dental Unit Evaluation (State Regulations)",
+        "section": "Regulatory",
         "inputs": [],
-        "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
-        "resultUnit": "%",
-        "decimals": 2,
+        "formula": "cases(1 \"if\" {data.regulatory.items.answer.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.regulatory.items.answer.9} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "items not compliant",
+        "decimals": 0,
         "limits": {
-          "max": "5"
+          "max": "0"
         },
-        "criteria": "COV ≤ 5 % over the four exposures",
-        "reference": "AAPM Report 74; state regulations",
+        "criteria": "Every applicable item answered Yes (N/A for items the unit does not have)",
+        "reference": "State of Alaska radiation control regulations, dental unit evaluation (the practice's Panorex survey form)",
         "walkthrough": {
-          "purpose": "Measure the kV of four exposures at the second station.",
+          "purpose": "Go through the dental unit evaluation items of the state regulations.",
           "steps": [
-            "Place the X2 R/F sensor in the beam at the cone's distance, centred.",
-            "Make four exposures at the second station's kV and time and enter each measured kV in row Station 2, columns 1 to 4.",
-            "The COV of the four readings is the result."
+            "Answer each item Yes, No or N/A (for example the cone items are N/A on a panoramic unit with no cone, and the cephalometric item is N/A without a cephalometric arm); there is no default answer.",
+            "Choose the equipment kVp range in the filtration table: it sets the minimum total filtration the unit needs.",
+            "Note any item of non-compliance in the session notes."
           ]
         }
       },
       {
-        "id": "kvpAccuracy",
-        "name": "kVp Accuracy",
-        "section": "Generator",
+        "id": "exposureValues",
+        "name": "Exposure Values",
+        "section": "Exposure values",
         "inputs": [],
-        "formula": "max(max({data.technique.kvp.err}), -min({data.technique.kvp.err}))",
-        "resultUnit": "%",
+        "formula": "max({data.exposure.settings.eak})",
+        "kind": "informational",
+        "resultUnit": "mR",
         "decimals": 2,
-        "limits": {
-          "max": "5"
-        },
-        "criteria": "Error ≤ 5 % at every station",
-        "reference": "AAPM Report 74; state regulations",
+        "criteria": "Recorded per setting (no limit on the form); the values give the entrance exposure for any exam on this unit",
         "walkthrough": {
-          "purpose": "Check the measured kV against the indicated kV at each station.",
+          "purpose": "Record the exposure at the detector surface for each setting of the standard panoramic program.",
           "steps": [
-            "Place the X2 R/F sensor in the beam at the cone's distance, centred.",
-            "Expose once at the other stations and enter the measured kV in column 1.",
-            "Change the indicated kV when a station's kV differs from the default."
-          ]
-        }
-      },
-      {
-        "id": "timerRepro",
-        "name": "Timer Reproducibility",
-        "section": "Generator",
-        "inputs": [],
-        "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "5"
-        },
-        "criteria": "COV ≤ 5 %",
-        "reference": "AAPM Report 74; state regulations",
-        "walkthrough": {
-          "purpose": "Measure the exposure time of the four second-station exposures.",
-          "steps": [
-            "Read the exposure time of each exposure from the X2.",
-            "Enter them in row 3 (the second station's time), columns 1 to 4. The table lists the times shortest first, as the Excel prints them."
-          ]
-        }
-      },
-      {
-        "id": "timerAccuracy",
-        "name": "Timer Accuracy",
-        "section": "Generator",
-        "inputs": [],
-        "formula": "max(max({data.technique.time.err}), -min({data.technique.time.err}))",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "10"
-        },
-        "applies": "{unit.selectableTimer}",
-        "criteria": "Error ≤ 10 % at every station",
-        "reference": "AAPM Report 74; state regulations",
-        "walkthrough": {
-          "purpose": "Check measured against set exposure time at each station (only when the exposure time can be set).",
-          "steps": [
-            "Enter the measured time of each station beside its indicated time.",
-            "On a unit with no selectable exposure time this test shows Not applicable."
-          ]
-        }
-      },
-      {
-        "id": "hvl",
-        "name": "Half-Value Layer (HVL)",
-        "section": "Beam quality",
-        "inputs": [],
-        "formula": "min({data.technique.hvl.margin})",
-        "resultUnit": "mm Al",
-        "decimals": 2,
-        "limits": {
-          "min": "0"
-        },
-        "criteria": "HVL ≥ the minimum for the kVp (1.3 mm Al at 60 kVp, 1.8 at 70, 2.3 at 80, 2.7 at 100, 3.2 at 120)",
-        "reference": "21 CFR 1020.30(m)",
-        "walkthrough": {
-          "purpose": "Check the beam quality with the X2's HVL reading at each station.",
-          "steps": [
-            "Read the HVL from the X2 for each station exposure.",
-            "Enter it in the Half-value layer table; the minimum for the kVp is shown in Pass Criteria."
-          ]
-        }
-      },
-      {
-        "id": "linearity",
-        "name": "Exposure Linearity (mR/mAs) at Fixed kVp",
-        "section": "Output",
-        "inputs": [],
-        "formula": "max(max({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas}) - 1, 1 - min({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas})) times 100",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "10"
-        },
-        "applies": "{unit.selectableMas}",
-        "criteria": "Every mR/mAs within ± 10 % of the average",
-        "reference": "21 CFR 1020.31(c)",
-        "walkthrough": {
-          "purpose": "Check mR/mAs stays constant across mAs at a fixed kV.",
-          "steps": [
-            "Set one kV and step the mAs (by exposure time on a fixed-mA unit) as listed.",
-            "Enter the measured exposure for each step; leave the small focal spot rows empty when the unit has one focal spot."
-          ]
-        }
-      },
-      {
-        "id": "exposureVariability",
-        "name": "Exposure Variability",
-        "section": "Output",
-        "inputs": [
-          {
-            "id": "consistent",
-            "label": "Exposures consistent across techniques"
-          }
-        ],
-        "kind": "checklist",
-        "criteria": "Visual check of exposure consistency",
-        "walkthrough": {
-          "purpose": "Confirm exposures are consistent across the techniques used.",
-          "steps": [
-            "Review the station readings for any unexpected jumps or dropped exposures."
-          ]
-        }
-      },
-      {
-        "id": "exposureRepro",
-        "name": "Exposure Reproducibility",
-        "section": "Output",
-        "inputs": [],
-        "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr})) / mean({data.technique.repro.mr}) times 100",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "5"
-        },
-        "criteria": "COV ≤ 5 %",
-        "reference": "21 CFR 1020.31(b)",
-        "walkthrough": {
-          "purpose": "Check the four second-station exposures for output reproducibility.",
-          "steps": [
-            "Enter the four measured exposures in the Exposure reproducibility table and the mAs used."
+            "Place the dosimeter at the detector surface and expose each program setting.",
+            "Enter the kVp, mA, time and measured exposure (mR) of each setting."
           ]
         }
       }
     ],
-    "overrides": [
-      {
-        "make": "Dexcowin",
-        "note": "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        70,
-                        70,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        50,
-                        100,
-                        500,
-                        1000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "50 ms",
-                      "100 ms",
-                      "500 ms",
-                      "1000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        70,
-                        70,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        0.085,
-                        0.17,
-                        0.425,
-                        0.85,
-                        1.7,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      {
-        "make": "Progeny",
-        "note": "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        250,
-                        500,
-                        1000,
-                        2000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "250 ms",
-                      "500 ms",
-                      "1000 ms",
-                      "2000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        2.5,
-                        5,
-                        10,
-                        12,
-                        14,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      {
-        "make": "Midmark",
-        "note": "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        250,
-                        500,
-                        1000,
-                        2000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "250 ms",
-                      "500 ms",
-                      "1000 ms",
-                      "2000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        2.5,
-                        5,
-                        10,
-                        12,
-                        14,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ]
+    "overrides": []
   }
 }

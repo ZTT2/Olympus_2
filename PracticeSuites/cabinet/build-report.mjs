@@ -12,16 +12,22 @@ const k = reportKit({ dir: here, title: "Radiographic Physics Evaluation" });
 const { block, heading, spacer, columns, pageData, results, performed, pageBreak, image } = k;
 
 const baggage = '{unit.cabinetUse} = "Baggage / parcel inspection"';
-const brevera = '{unit.model} = "Brevera"';
+const brevera = '{unit.brand} = "Hologic"';      // the suite's Hologic layer: the Brevera is the only Hologic cabinet
 const faxitron = `not (${baggage}) and not (${brevera})`;
 
-const body = [...k.front(),
+// The Excel's own wording, with the "BioVision Technical Manual" of the Faxitron workbook made the unit's manual (the Brevera and
+// baggage workbooks repeat it by mistake).
+const STATEMENT = "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
+  + "agencies as well as recommendations from the manufacturer's technical manual.";
+
+const body = [...k.front({ statement: STATEMENT }),
   heading("System Cleaning"),
   pageData("cleaning", "cleaned", ["#row | Evaluation", "answer | Yes/No"], [], null, { skipUnusedRows: false }),
   heading("System Maintenance"),
   pageData("cleaning", "maintenance", ["#row | System", "notes | Notes", "answer | Pass/Fail"], [], null, { skipUnusedRows: false }),
   heading("Indicator Light Testing"),
   pageData("lights", "lights", ["#row | Light", "answer | Pass/Fail"], [], null, { skipUnusedRows: false }),
+  pageData("lights", "others", ["#row | Light", "answer | Pass/Fail"], [], `not (${baggage})`, { skipUnusedRows: false }),
   heading("X-Ray Tube Conditioning", 2, performed("conditioning")),
   pageData("conditioning", "steps", ["time | Exposure Time | s", "avg | Image Averaging", "kvp | kV | kV", "answer | Pass/Fail"], [], performed("conditioning")),
   heading("Gain Calibration", 2, brevera),

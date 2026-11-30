@@ -4,29 +4,58 @@
   "suite": {
     "modality": "Dental (CBCT)",
     "name": "Dental CBCT Annual Evaluation",
-    "description": "Annual dental x-ray generator and beam-quality evaluation"
+    "description": "Annual dental cone beam CT evaluation: generator, beam quality, CT dose, display, collimation and the manufacturer's image quality tests"
   },
   "version": {
-    "changeNote": "From the practice's dental templates (Dexcowin V2 Jun 2026, KaVo V1 Aug 2026, MidmarkProgeny V1 Aug 2026)."
+    "changeNote": "From the practice's completed CBCT workbooks (Carestream CS 8100 3D 2020, iCAT FLX 2019)."
   },
   "definition": {
     "equipment": [
-      "Unfors RaySafe X2 with R/F sensor"
+      "Unfors RaySafe X2 (kV, HVL)",
+      "100 mm pencil ion chamber with the 16 cm CT phantom",
+      "Photometer",
+      "Manufacturer's image quality and line-pair phantoms"
     ],
     "generalNotes": [
-      "Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). The templates hold one test set, so the three dental suites share it."
+      "Built from the practice's two completed CBCT workbooks: Carestream CS 8100 3D (2020) and iCAT FLX (2019). The base tests (kV, HVL, CTDIw, display, collimation) apply to every CBCT; the Carestream and iCAT tests are gated on the make brand.",
+      "Other CBCT makes have no practice form: they get the base tests only."
     ],
-    "constants": [],
+    "constants": [
+      {
+        "id": "fFactor",
+        "value": 0.0087,
+        "unit": "mGy/mR",
+        "label": "100 mm pencil chamber: mR to mGy in air (8.7 mGy/R)"
+      }
+    ],
     "pages": [
       {
-        "id": "technique",
-        "name": "kV, Timer and Exposure Reproducibility",
+        "id": "generator",
+        "name": "kV and Technique",
         "cells": [
           {
-            "id": "mas",
-            "label": "Exposure reproducibility mAs",
+            "id": "tkv",
+            "label": "Test kV",
             "kind": "reading",
-            "unit": "mAs"
+            "unit": "kV"
+          },
+          {
+            "id": "tma",
+            "label": "Test mA",
+            "kind": "reading",
+            "unit": "mA"
+          },
+          {
+            "id": "ttime",
+            "label": "Scan time",
+            "kind": "reading",
+            "unit": "s"
+          },
+          {
+            "id": "tdap",
+            "label": "Dose (DAP)",
+            "kind": "reading",
+            "unit": "mGy-cm²"
           }
         ],
         "tables": [
@@ -38,23 +67,15 @@
               "mode": "fixed",
               "labels": [
                 "Station 1",
-                "Station 2",
-                "Station 3",
-                "Station 4"
+                "Station 2"
               ]
             },
             "columns": [
               {
                 "id": "set",
-                "label": "Indicated",
+                "label": "Nominal kVp",
                 "kind": "reading",
-                "unit": "kV",
-                "defaults": [
-                  60,
-                  60,
-                  60,
-                  60
-                ]
+                "unit": "kV"
               },
               {
                 "id": "m1",
@@ -75,16 +96,10 @@
                 "unit": "kV"
               },
               {
-                "id": "m4",
-                "label": "4",
-                "kind": "reading",
-                "unit": "kV"
-              },
-              {
                 "id": "avg",
                 "label": "Mean",
                 "kind": "calculated",
-                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 2 = {row.n}, {m1} \"otherwise\")",
+                "formula": "mean({m1}, {m2}, {m3})",
                 "decimals": 2,
                 "unit": "kV"
               },
@@ -95,144 +110,149 @@
                 "formula": "({avg} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "cv",
+                "label": "COV",
+                "kind": "calculated",
+                "formula": "sd({m1}, {m2}, {m3}) / {avg} times 100",
+                "decimals": 2,
+                "unit": "%"
               }
             ]
-          },
+          }
+        ]
+      },
+      {
+        "id": "beam",
+        "name": "Beam Quality",
+        "cells": [
           {
-            "id": "time",
-            "label": "Timer accuracy and reproducibility",
-            "rowLabel": "Indicated time",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "100 ms",
-                "250 ms",
-                "500 ms",
-                "1000 ms"
-              ]
-            },
-            "columns": [
-              {
-                "id": "set",
-                "label": "Indicated",
-                "kind": "reading",
-                "unit": "ms",
-                "defaults": [
-                  100,
-                  250,
-                  500,
-                  1000
-                ]
-              },
-              {
-                "id": "m1",
-                "label": "1",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "m2",
-                "label": "2",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "m3",
-                "label": "3",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "m4",
-                "label": "4",
-                "kind": "reading",
-                "unit": "ms"
-              },
-              {
-                "id": "avg",
-                "label": "Mean",
-                "kind": "calculated",
-                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" 3 = {row.n}, {m1} \"otherwise\")",
-                "decimals": 2,
-                "unit": "ms"
-              },
-              {
-                "id": "err",
-                "label": "% Error",
-                "kind": "calculated",
-                "formula": "({avg} - {set}) / {set} times 100",
-                "decimals": 2,
-                "unit": "%"
-              }
-            ]
+            "id": "kvp",
+            "label": "kVp",
+            "kind": "reading",
+            "unit": "kV"
           },
           {
             "id": "hvl",
-            "label": "Half-value layer",
-            "rowLabel": "Station",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "Station 1",
-                "Station 2",
-                "Station 3",
-                "Station 4"
-              ]
-            },
-            "columns": [
-              {
-                "id": "kvp",
-                "label": "kVp",
-                "kind": "reading",
-                "unit": "kV",
-                "defaults": [
-                  60,
-                  60,
-                  60,
-                  60
-                ]
-              },
-              {
-                "id": "hvl",
-                "label": "Measured HVL",
-                "kind": "reading",
-                "unit": "mm Al"
-              },
-              {
-                "id": "req",
-                "label": "Pass Criteria",
-                "kind": "calculated",
-                "formula": "cases(3.2 \"if\" {kvp} >= 120, 2.7 \"if\" {kvp} >= 100, 2.3 \"if\" {kvp} >= 80, 1.8 \"if\" {kvp} >= 70, 1.3 \"otherwise\")",
-                "decimals": 2,
-                "unit": "mm Al"
-              },
-              {
-                "id": "margin",
-                "label": "Margin",
-                "kind": "calculated",
-                "formula": "{hvl} - {req}",
-                "decimals": 2,
-                "unit": "mm Al"
-              }
-            ]
+            "label": "Unfors X2 HVL",
+            "kind": "reading",
+            "unit": "mm Al"
           },
           {
-            "id": "repro",
-            "label": "Exposure reproducibility",
-            "rowLabel": "Exposure No.",
+            "id": "req",
+            "label": "Pass Criteria",
+            "kind": "calculated",
+            "formula": "cases(0.3 \"if\" {data.beam.kvp} < 30, 0.3 + ({data.beam.kvp} - 30) times 0.01 \"if\" {data.beam.kvp} < 40, 0.4 + ({data.beam.kvp} - 40) times 0.01 \"if\" {data.beam.kvp} < 50, 0.5 + ({data.beam.kvp} - 50) times 0.8 \"if\" {data.beam.kvp} < 51, 1.3 + ({data.beam.kvp} - 51) times 0.022222 \"if\" {data.beam.kvp} < 60, 1.5 + ({data.beam.kvp} - 60) times 0.03 \"if\" {data.beam.kvp} < 70, 1.8 + ({data.beam.kvp} - 70) times 0.7 \"if\" {data.beam.kvp} < 71, 2.5 + ({data.beam.kvp} - 71) times 0.044444 \"if\" {data.beam.kvp} < 80, 2.9 + ({data.beam.kvp} - 80) times 0.03 \"if\" {data.beam.kvp} < 90, 3.2 + ({data.beam.kvp} - 90) times 0.04 \"if\" {data.beam.kvp} < 100, 3.6 + ({data.beam.kvp} - 100) times 0.03 \"if\" {data.beam.kvp} < 110, 3.9 + ({data.beam.kvp} - 110) times 0.04 \"if\" {data.beam.kvp} < 120, 4.3 + ({data.beam.kvp} - 120) times 0.04 \"if\" {data.beam.kvp} < 130, 4.7 + ({data.beam.kvp} - 130) times 0.03 \"if\" {data.beam.kvp} < 140, 5 + ({data.beam.kvp} - 140) times 0.04 \"if\" {data.beam.kvp} < 150, 5.4 \"otherwise\")",
+            "decimals": 2,
+            "unit": "mm Al"
+          },
+          {
+            "id": "margin",
+            "label": "Margin",
+            "kind": "calculated",
+            "formula": "{data.beam.hvl} - {data.beam.req}",
+            "decimals": 2,
+            "unit": "mm Al"
+          }
+        ]
+      },
+      {
+        "id": "dose",
+        "name": "CT Dose (CTDIw)",
+        "cells": [
+          {
+            "id": "pkv",
+            "label": "kV",
+            "kind": "reading",
+            "unit": "kV"
+          },
+          {
+            "id": "pma",
+            "label": "mA",
+            "kind": "reading",
+            "unit": "mA"
+          },
+          {
+            "id": "pscan",
+            "label": "Scan time",
+            "kind": "reading",
+            "unit": "s"
+          },
+          {
+            "id": "pdap",
+            "label": "Dose (DAP)",
+            "kind": "reading",
+            "unit": "mGy-cm²"
+          },
+          {
+            "id": "voxel",
+            "label": "Voxel size",
+            "kind": "reading",
+            "unit": "µm"
+          },
+          {
+            "id": "isoMean",
+            "label": "Isocenter mean",
+            "kind": "calculated",
+            "formula": "mean({data.dose.readings.iso})",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "topMean",
+            "label": "12 o'clock mean",
+            "kind": "calculated",
+            "formula": "mean({data.dose.readings.top})",
+            "decimals": 2,
+            "unit": "mR"
+          },
+          {
+            "id": "ctdiw",
+            "label": "CTDIw (current)",
+            "kind": "calculated",
+            "formula": "((2 / 3) times {data.dose.topMean} + (1 / 3) times {data.dose.isoMean}) times {const.fFactor}",
+            "decimals": 3,
+            "unit": "mGy"
+          },
+          {
+            "id": "last",
+            "label": "CTDIw (last year)",
+            "kind": "reading",
+            "unit": "mGy"
+          },
+          {
+            "id": "change",
+            "label": "Percent difference",
+            "kind": "calculated",
+            "formula": "({data.dose.ctdiw} - {data.dose.last}) / {data.dose.last} times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "readings",
+            "label": "Pencil chamber measurements (16 cm phantom)",
+            "rowLabel": "Exposure",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "1",
-                "2",
-                "3",
-                "4"
+                "mR 1",
+                "mR 2",
+                "mR 3"
               ]
             },
             "columns": [
               {
-                "id": "mr",
-                "label": "Measured Exposure",
+                "id": "iso",
+                "label": "Isocenter",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "top",
+                "label": "12 o'clock",
                 "kind": "reading",
                 "unit": "mR"
               }
@@ -241,68 +261,474 @@
         ]
       },
       {
-        "id": "linearity",
-        "name": "Exposure Linearity",
+        "id": "display",
+        "name": "Acquisition Display",
         "cells": [
           {
-            "id": "kvp",
-            "label": "kVp setting",
-            "kind": "reading",
-            "unit": "kV"
+            "id": "lmax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.display.patches.lum})",
+            "decimals": 1,
+            "unit": "cd/m²"
+          },
+          {
+            "id": "lmin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.display.patches.lum})",
+            "decimals": 1,
+            "unit": "cd/m²"
+          },
+          {
+            "id": "dev",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times (max({data.display.patches.lum}) - min({data.display.patches.lum})) / (max({data.display.patches.lum}) + min({data.display.patches.lum})) times 100",
+            "decimals": 1,
+            "unit": "%"
           }
         ],
         "tables": [
           {
-            "id": "steps",
-            "label": "Exposure linearity",
-            "rowLabel": "Focal spot",
+            "id": "patches",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "Large",
-                "Large",
-                "Large",
-                "Large",
-                "Large",
-                "Small",
-                "Small",
-                "Small",
-                "Small",
-                "Small"
+                "Top Left",
+                "Top Right",
+                "Bottom Left",
+                "Bottom Right",
+                "Center"
               ]
             },
             "columns": [
               {
-                "id": "mas",
-                "label": "mAs",
+                "id": "lum",
+                "label": "Measured Luminance",
                 "kind": "reading",
-                "unit": "mAs",
-                "defaults": [
-                  0.125,
-                  0.25,
-                  0.625,
-                  1.25,
-                  2.5,
-                  25,
-                  20,
-                  10,
-                  5,
-                  2.5
+                "unit": "cd/m²"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment (SMPTE pattern)",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% patch visible",
+                "5% patch visible",
+                "Distortion acceptable",
+                "Tearing or blurring absent",
+                "Focus acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
                 ]
               },
               {
-                "id": "mr",
-                "label": "Measured Exposure",
+                "id": "findings",
+                "label": "Findings noted",
                 "kind": "reading",
-                "unit": "mR"
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "collimation",
+        "name": "Beam Collimation",
+        "cells": [
+          {
+            "id": "width",
+            "label": "Beam width",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "height",
+            "label": "Beam height",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "ckv",
+            "label": "kV",
+            "kind": "reading",
+            "unit": "kV"
+          },
+          {
+            "id": "cma",
+            "label": "mA",
+            "kind": "reading",
+            "unit": "mA"
+          },
+          {
+            "id": "ctime",
+            "label": "Scan time",
+            "kind": "reading",
+            "unit": "s"
+          }
+        ],
+        "tables": [
+          {
+            "id": "check",
+            "label": "Beam collimation",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "X-ray beam matches the selected field of view and stays within the receptor"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ]
               },
               {
-                "id": "mrPerMas",
-                "label": "mR/mAs",
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "receptor",
+        "name": "Dose at the Receptor",
+        "cells": [
+          {
+            "id": "mean",
+            "label": "Mean dose",
+            "kind": "calculated",
+            "formula": "mean({data.receptor.doses.dose})",
+            "decimals": 2,
+            "unit": "mGy"
+          },
+          {
+            "id": "cov",
+            "label": "COV",
+            "kind": "calculated",
+            "formula": "sd({data.receptor.doses.dose}) / mean({data.receptor.doses.dose}) times 100",
+            "decimals": 3,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "doses",
+            "label": "Dose at the receptor, service-mode exposure",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dose",
+                "label": "Dose",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quality",
+        "name": "Image Quality (Carestream)",
+        "cells": [
+          {
+            "id": "snr",
+            "label": "SNR",
+            "kind": "reading"
+          },
+          {
+            "id": "hom",
+            "label": "Homogeneity",
+            "kind": "reading"
+          },
+          {
+            "id": "con",
+            "label": "Contrast value",
+            "kind": "reading"
+          },
+          {
+            "id": "sr10",
+            "label": "Spatial resolution at 0.1",
+            "kind": "reading",
+            "unit": "lp/mm"
+          },
+          {
+            "id": "sr50",
+            "label": "Spatial resolution at 0.5",
+            "kind": "reading",
+            "unit": "lp/mm"
+          },
+          {
+            "id": "aid",
+            "label": "Position aid: measured distance",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "distMm",
+            "label": "Distance accuracy (mm)",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "distUm",
+            "label": "Distance accuracy (µm)",
+            "kind": "reading",
+            "unit": "µm"
+          },
+          {
+            "id": "aidDev",
+            "label": "Position aid deviation from 10 mm",
+            "kind": "calculated",
+            "formula": "abs({data.quality.aid} - 10)",
+            "decimals": 2,
+            "unit": "mm"
+          },
+          {
+            "id": "distMmErr",
+            "label": "Distance error (mm)",
+            "kind": "calculated",
+            "formula": "abs({data.quality.distMm} - 40) / 40 times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "distUmErr",
+            "label": "Distance error (µm)",
+            "kind": "calculated",
+            "formula": "abs({data.quality.distUm} - 150) / 150 times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "icat",
+        "name": "Image Quality (iCAT)",
+        "cells": [
+          {
+            "id": "resNow",
+            "label": "Observed resolution",
+            "kind": "reading",
+            "unit": "group"
+          },
+          {
+            "id": "resPrev",
+            "label": "Previous year",
+            "kind": "reading",
+            "unit": "group"
+          },
+          {
+            "id": "resChange",
+            "label": "Change from previous year",
+            "kind": "calculated",
+            "formula": "{data.icat.resNow} - {data.icat.resPrev}",
+            "decimals": 0,
+            "unit": "groups"
+          }
+        ],
+        "tables": [
+          {
+            "id": "ctnum",
+            "label": "CT number accuracy (ACR values: for reference)",
+            "rowLabel": "Material",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Polyethylene",
+                "Acrylic",
+                "Teflon",
+                "Air",
+                "Water"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lo",
+                "label": "Reference from",
                 "kind": "calculated",
-                "formula": "{mr} / {mas}",
-                "decimals": 2,
-                "unit": "mR/mAs"
+                "formula": "cases(-107 \"if\" {row.n} = 1, 110 \"if\" {row.n} = 2, 850 \"if\" {row.n} = 3, -1005 \"if\" {row.n} = 4, -7 \"otherwise\")",
+                "decimals": 0,
+                "unit": "HU"
+              },
+              {
+                "id": "hi",
+                "label": "Reference to",
+                "kind": "calculated",
+                "formula": "cases(-84 \"if\" {row.n} = 1, 135 \"if\" {row.n} = 2, 970 \"if\" {row.n} = 3, -970 \"if\" {row.n} = 4, 7 \"otherwise\")",
+                "decimals": 0,
+                "unit": "HU"
+              },
+              {
+                "id": "hu",
+                "label": "CT #",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "fromRef",
+                "label": "Outside reference by",
+                "kind": "calculated",
+                "formula": "max(max({lo} - {hu}, {hu} - {hi}), 0)",
+                "decimals": 0,
+                "unit": "HU"
+              }
+            ]
+          },
+          {
+            "id": "unif",
+            "label": "CT number uniformity",
+            "rowLabel": "Position",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Center of field",
+                "3 o'clock",
+                "6 o'clock",
+                "9 o'clock",
+                "12 o'clock"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ct",
+                "label": "Mean CT number",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "var",
+                "label": "Variance from center",
+                "kind": "calculated",
+                "formula": "abs({ct} - {data.icat.unif.ct.1})",
+                "decimals": 0,
+                "unit": "HU"
+              },
+              {
+                "id": "over",
+                "label": "Beyond ± 10 HU by",
+                "kind": "calculated",
+                "formula": "max({var} - 10, 0)",
+                "decimals": 0,
+                "unit": "HU"
+              }
+            ]
+          },
+          {
+            "id": "artifacts",
+            "label": "Artifact evaluation",
+            "rowLabel": "Artifact",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Streak artifacts",
+                "Ring artifacts",
+                "Other artifacts"
+              ]
+            },
+            "columns": [
+              {
+                "id": "present",
+                "label": "Present?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "judge",
+            "label": "Physicist's judgement (the manufacturer gives no criteria)",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "CT number accuracy",
+                "CT number uniformity"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
               }
             ]
           }
@@ -311,89 +737,43 @@
     ],
     "tests": [
       {
-        "id": "kvpRepro",
-        "name": "kVp Reproducibility",
-        "section": "Generator",
-        "inputs": [],
-        "formula": "sd({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times sqrt((count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) - 1) / count({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2})) / mean({data.technique.kvp.m1.2}, {data.technique.kvp.m2.2}, {data.technique.kvp.m3.2}, {data.technique.kvp.m4.2}) times 100",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "5"
-        },
-        "criteria": "COV ≤ 5 % over the four exposures",
-        "reference": "AAPM Report 74; state regulations",
-        "walkthrough": {
-          "purpose": "Measure the kV of four exposures at the second station.",
-          "steps": [
-            "Place the X2 R/F sensor in the beam at the cone's distance, centred.",
-            "Make four exposures at the second station's kV and time and enter each measured kV in row Station 2, columns 1 to 4.",
-            "The COV of the four readings is the result."
-          ]
-        }
-      },
-      {
         "id": "kvpAccuracy",
         "name": "kVp Accuracy",
         "section": "Generator",
         "inputs": [],
-        "formula": "max(max({data.technique.kvp.err}), -min({data.technique.kvp.err}))",
+        "formula": "max(max({data.generator.kvp.err}), -min({data.generator.kvp.err}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "5"
         },
-        "criteria": "Error ≤ 5 % at every station",
-        "reference": "AAPM Report 74; state regulations",
+        "criteria": "Mean kVp within ± 5 % of the nominal (the CS 8100 3D manufacturer range: 76 to 84 kV at 80 kV)",
+        "reference": "AAPM Report 175; NCRP Report 177; state regulations",
         "walkthrough": {
-          "purpose": "Check the measured kV against the indicated kV at each station.",
+          "purpose": "Check the measured kV against the nominal kV.",
           "steps": [
-            "Place the X2 R/F sensor in the beam at the cone's distance, centred.",
-            "Expose once at the other stations and enter the measured kV in column 1.",
-            "Change the indicated kV when a station's kV differs from the default."
+            "Select the acceptance parameters in service mode.",
+            "Make three exposures at the nominal kV and enter the measured kV (non-invasive meter) in columns 1 to 3."
           ]
         }
       },
       {
-        "id": "timerRepro",
-        "name": "Timer Reproducibility",
+        "id": "kvpRepro",
+        "name": "kVp Reproducibility",
         "section": "Generator",
         "inputs": [],
-        "formula": "sd({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times sqrt((count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) - 1) / count({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3})) / mean({data.technique.time.m1.3}, {data.technique.time.m2.3}, {data.technique.time.m3.3}, {data.technique.time.m4.3}) times 100",
+        "formula": "max({data.generator.kvp.cv})",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
-          "max": "5"
+          "max": "1"
         },
-        "criteria": "COV ≤ 5 %",
-        "reference": "AAPM Report 74; state regulations",
+        "criteria": "COV ≤ 1 % over the exposures at a station (the workbook's printed criterion)",
+        "reference": "21 CFR 1020.31(b)",
         "walkthrough": {
-          "purpose": "Measure the exposure time of the four second-station exposures.",
+          "purpose": "Check the kV is reproducible across the exposures.",
           "steps": [
-            "Read the exposure time of each exposure from the X2.",
-            "Enter them in row 3 (the second station's time), columns 1 to 4. The table lists the times shortest first, as the Excel prints them."
-          ]
-        }
-      },
-      {
-        "id": "timerAccuracy",
-        "name": "Timer Accuracy",
-        "section": "Generator",
-        "inputs": [],
-        "formula": "max(max({data.technique.time.err}), -min({data.technique.time.err}))",
-        "resultUnit": "%",
-        "decimals": 2,
-        "limits": {
-          "max": "10"
-        },
-        "applies": "{unit.selectableTimer}",
-        "criteria": "Error ≤ 10 % at every station",
-        "reference": "AAPM Report 74; state regulations",
-        "walkthrough": {
-          "purpose": "Check measured against set exposure time at each station (only when the exposure time can be set).",
-          "steps": [
-            "Enter the measured time of each station beside its indicated time.",
-            "On a unit with no selectable exposure time this test shows Not applicable."
+            "Use the three readings entered for kVp accuracy; the COV is worked out."
           ]
         }
       },
@@ -402,337 +782,378 @@
         "name": "Half-Value Layer (HVL)",
         "section": "Beam quality",
         "inputs": [],
-        "formula": "min({data.technique.hvl.margin})",
+        "formula": "{data.beam.margin}",
         "resultUnit": "mm Al",
         "decimals": 2,
         "limits": {
           "min": "0"
         },
-        "criteria": "HVL ≥ the minimum for the kVp (1.3 mm Al at 60 kVp, 1.8 at 70, 2.3 at 80, 2.7 at 100, 3.2 at 120)",
-        "reference": "21 CFR 1020.30(m)",
+        "criteria": "HVL ≥ the 21 CFR 1020.30(m)(1) minimum for the kVp, \"all other systems\" column: 1.5 mm Al at 60 kVp, 1.8 at 70, 2.9 at 80, 3.2 at 90, 3.6 at 100, 4.3 at 120 (interpolated between rows)",
+        "reference": "21 CFR 1020.30(m)(1) Table 1",
         "walkthrough": {
-          "purpose": "Check the beam quality with the X2's HVL reading at each station.",
+          "purpose": "Record the beam's HVL with the Unfors X2.",
           "steps": [
-            "Read the HVL from the X2 for each station exposure.",
-            "Enter it in the Half-value layer table; the minimum for the kVp is shown in Pass Criteria."
+            "Measure the HVL at the kV entered for the test and enter it with the kV.",
+            "The minimum for the kV is shown in Pass Criteria."
           ]
         }
       },
       {
-        "id": "linearity",
-        "name": "Exposure Linearity (mR/mAs) at Fixed kVp",
-        "section": "Output",
+        "id": "ctdiw",
+        "name": "CTDIw",
+        "section": "CT dose",
         "inputs": [],
-        "formula": "max(max({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas}) - 1, 1 - min({data.linearity.steps.mrPerMas}) / mean({data.linearity.steps.mrPerMas})) times 100",
+        "formula": "{data.dose.ctdiw}",
+        "kind": "informational",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "criteria": "Recorded: (2/3 × 12 o'clock + 1/3 × isocenter) × 0.0087 mGy/mR, 16 cm phantom, 100 mm pencil chamber",
+        "reference": "AAPM Report 175; NCRP Report 177",
+        "walkthrough": {
+          "purpose": "Measure the CTDIw with the 100 mm pencil chamber in the 16 cm phantom.",
+          "steps": [
+            "Take three exposures with the chamber at the isocenter and three at the 12 o'clock position, and enter the mR readings.",
+            "Enter last year's CTDIw to get the year-to-year difference."
+          ]
+        }
+      },
+      {
+        "id": "ctdiwChange",
+        "name": "CTDIw Year-to-Year Change",
+        "section": "CT dose",
+        "inputs": [],
+        "formula": "abs({data.dose.change})",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "10"
         },
-        "applies": "{unit.selectableMas}",
-        "criteria": "Every mR/mAs within ± 10 % of the average",
-        "reference": "21 CFR 1020.31(c)",
+        "criteria": "Current CTDIw within 10 % of last year's (the iCAT workbook's printed criterion; the CS 8100 workbook records the difference)",
+        "reference": "AAPM Report 175; NCRP Report 177",
         "walkthrough": {
-          "purpose": "Check mR/mAs stays constant across mAs at a fixed kV.",
+          "purpose": "Compare this year's CTDIw with last year's.",
           "steps": [
-            "Set one kV and step the mAs (by exposure time on a fixed-mA unit) as listed.",
-            "Enter the measured exposure for each step; leave the small focal spot rows empty when the unit has one focal spot."
+            "Enter last year's CTDIw on the CT Dose page; with no previous value mark this test not performed."
           ]
         }
       },
       {
-        "id": "exposureVariability",
-        "name": "Exposure Variability",
-        "section": "Output",
-        "inputs": [
-          {
-            "id": "consistent",
-            "label": "Exposures consistent across techniques"
-          }
-        ],
-        "kind": "checklist",
-        "criteria": "Visual check of exposure consistency",
-        "walkthrough": {
-          "purpose": "Confirm exposures are consistent across the techniques used.",
-          "steps": [
-            "Review the station readings for any unexpected jumps or dropped exposures."
-          ]
-        }
-      },
-      {
-        "id": "exposureRepro",
-        "name": "Exposure Reproducibility",
-        "section": "Output",
+        "id": "monitorUniformity",
+        "name": "Acquisition Display Luminance Uniformity",
+        "section": "Acquisition display",
         "inputs": [],
-        "formula": "sd({data.technique.repro.mr}) times sqrt((count({data.technique.repro.mr}) - 1) / count({data.technique.repro.mr})) / mean({data.technique.repro.mr}) times 100",
+        "formula": "{data.display.dev}",
         "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "15"
+        },
+        "criteria": "% deviation of Lmax and Lmin < 15 %",
+        "reference": "AAPM TG-18",
+        "walkthrough": {
+          "purpose": "Measure the acquisition display luminance at five positions.",
+          "steps": [
+            "Display the test pattern and measure the luminance at each position with the photometer."
+          ]
+        }
+      },
+      {
+        "id": "monitorVisual",
+        "name": "Acquisition Display Visual Assessment",
+        "section": "Acquisition display",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.display.visual.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.display.visual.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.display.visual.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.display.visual.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.display.visual.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "95 % and 5 % patches visible; no distortion, tearing, blurring or focus problem",
+        "reference": "AAPM TG-18",
+        "walkthrough": {
+          "purpose": "Judge the SMPTE pattern on the acquisition display.",
+          "steps": [
+            "Check the 95 % and 5 % patches, distortion, tearing or blurring and focus; choose Pass or Fail for each. Mark both display tests not performed when the display is not reviewed on site."
+          ]
+        }
+      },
+      {
+        "id": "collimation",
+        "name": "X-Ray Beam Collimation",
+        "section": "Beam collimation",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.collimation.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Beam matches the selected field of view and stays within the receptor (width and height recorded)",
+        "reference": "AAPM Report 175; NCRP Report 177",
+        "walkthrough": {
+          "purpose": "Check the beam against the receptor.",
+          "steps": [
+            "Expose at the settings entered and measure the beam width and height at the receptor.",
+            "Choose Pass when the beam matches the selected field of view and stays within the receptor."
+          ]
+        }
+      },
+      {
+        "id": "maxDose",
+        "name": "Maximum Dose at the Receptor",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "{data.receptor.mean}",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "12"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "Average dose at the receptor < 12 mGy",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Measure the dose at the receptor in service mode.",
+          "steps": [
+            "Select the acceptance parameters in service mode and make three exposures at the preset value.",
+            "Enter the dose of each exposure in mGy."
+          ]
+        }
+      },
+      {
+        "id": "doseRepro",
+        "name": "Dose Reproducibility",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "{data.receptor.cov}",
+        "resultUnit": "%",
+        "decimals": 3,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "COV ≤ 5 %",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Check the dose is reproducible.",
+          "steps": [
+            "Use the three doses entered for the maximum dose."
+          ]
+        }
+      },
+      {
+        "id": "snr",
+        "name": "Signal-to-Noise Ratio (SNR)",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.quality.snr}",
+        "resultUnit": "",
+        "decimals": 2,
+        "limits": {
+          "min": "10"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "SNR ≥ 10",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Measure the SNR in the image quality phantom image.",
+          "steps": [
+            "Select the Image Quality test in service mode and analyze the image with the manufacturer's tool; enter the SNR."
+          ]
+        }
+      },
+      {
+        "id": "homogeneity",
+        "name": "Homogeneity",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.quality.hom}",
+        "resultUnit": "",
+        "decimals": 4,
+        "limits": {
+          "max": "0.1"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "Homogeneity ≤ 0.1",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Measure the homogeneity of the image quality phantom image.",
+          "steps": [
+            "Enter the homogeneity value from the manufacturer's analysis."
+          ]
+        }
+      },
+      {
+        "id": "contrast",
+        "name": "Contrast Checking",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.quality.con}",
+        "resultUnit": "",
+        "decimals": 2,
+        "limits": {
+          "min": "3"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "Contrast value ≥ 3",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Measure the contrast value of the image quality phantom image.",
+          "steps": [
+            "Enter the contrast value from the manufacturer's analysis."
+          ]
+        }
+      },
+      {
+        "id": "spatialRes",
+        "name": "Spatial Resolution",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.quality.sr10}",
+        "resultUnit": "lp/mm",
+        "decimals": 2,
+        "limits": {
+          "min": "1"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "Spatial resolution at 0.1 ≥ 1 lp/mm (the value at 0.5 is recorded)",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Measure the spatial resolution of the image quality phantom image.",
+          "steps": [
+            "Enter the resolution in lp/mm at 0.1 and at 0.5 from the manufacturer's analysis."
+          ]
+        }
+      },
+      {
+        "id": "positionAid",
+        "name": "Position Aid Checking",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.quality.aidDev}",
+        "resultUnit": "mm",
         "decimals": 2,
         "limits": {
           "max": "5"
         },
-        "criteria": "COV ≤ 5 %",
-        "reference": "21 CFR 1020.31(b)",
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "Measured distance 10 mm ± 5 mm (5 to 15 mm)",
+        "reference": "Manufacturer's specification",
         "walkthrough": {
-          "purpose": "Check the four second-station exposures for output reproducibility.",
+          "purpose": "Check the position aid.",
           "steps": [
-            "Enter the four measured exposures in the Exposure reproducibility table and the mAs used."
+            "Measure the distance on the position aid in the image and enter it in mm."
+          ]
+        }
+      },
+      {
+        "id": "distanceAccuracy",
+        "name": "Distance Measurement Accuracy",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "max({data.quality.distMmErr}, {data.quality.distUmErr})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "2.5"
+        },
+        "when": "{unit.brand} = \"Carestream\"",
+        "criteria": "40 mm within 39 to 41 mm and 150 µm within 146.25 to 153.75 µm (± 2.5 %)",
+        "reference": "Manufacturer's specification",
+        "walkthrough": {
+          "purpose": "Check distance measurement accuracy.",
+          "steps": [
+            "Measure the 40 mm and the 150 µm features in the image and enter both."
+          ]
+        }
+      },
+      {
+        "id": "resolutionChange",
+        "name": "Spatial Resolution (change from previous year)",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.icat.resChange}",
+        "resultUnit": "groups",
+        "decimals": 0,
+        "limits": {
+          "min": "0"
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "criteria": "Observed line-pair group no lower than last year's (the manufacturer gives no absolute criterion)",
+        "reference": "AAPM Report 175; NCRP Report 177",
+        "walkthrough": {
+          "purpose": "Compare the resolution with last year's.",
+          "steps": [
+            "Image the manufacturer's line-pair phantom in the QC protocol and enter the group observed and last year's group."
+          ]
+        }
+      },
+      {
+        "id": "ctNumber",
+        "name": "CT Number Accuracy",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.icat.judge.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "criteria": "Physicist's judgement; the ACR values are for reference only and do not apply to this system",
+        "reference": "ACR CT QC Manual (reference)",
+        "walkthrough": {
+          "purpose": "Measure the CT numbers of the QA materials.",
+          "steps": [
+            "Use TxStudio's HU tool on each material and enter the CT # (water from a water container, as the manufacturer recommends).",
+            "Compare with the ACR reference values shown and choose Pass or Fail for the CT number accuracy row in the judgement table."
+          ]
+        }
+      },
+      {
+        "id": "ctUniformity",
+        "name": "CT Number Uniformity",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.icat.judge.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "criteria": "Physicist's judgement; ± 10 HU of center is the reference (the manufacturer gives no criterion)",
+        "reference": "ACR CT QC Manual (reference)",
+        "walkthrough": {
+          "purpose": "Measure CT number uniformity.",
+          "steps": [
+            "Measure the mean CT number at the center and the four positions of the water or air QA material and enter them.",
+            "Choose Pass or Fail for the CT number uniformity row in the judgement table."
+          ]
+        }
+      },
+      {
+        "id": "artifacts",
+        "name": "Artifact Evaluation",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.icat.artifacts.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.icat.artifacts.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.icat.artifacts.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
+        "criteria": "No streak, ring or other artifacts that affect the image",
+        "reference": "ACR CT QC Manual (reference)",
+        "walkthrough": {
+          "purpose": "Look for artifacts in a uniform image.",
+          "steps": [
+            "Choose whether streak, ring and other artifacts are present and Pass or Fail for each."
           ]
         }
       }
     ],
-    "overrides": [
-      {
-        "make": "Dexcowin",
-        "note": "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        70,
-                        70,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        50,
-                        100,
-                        500,
-                        1000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "50 ms",
-                      "100 ms",
-                      "500 ms",
-                      "1000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        70,
-                        70,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        0.085,
-                        0.17,
-                        0.425,
-                        0.85,
-                        1.7,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      {
-        "make": "Progeny",
-        "note": "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        250,
-                        500,
-                        1000,
-                        2000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "250 ms",
-                      "500 ms",
-                      "1000 ms",
-                      "2000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        2.5,
-                        5,
-                        10,
-                        12,
-                        14,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      {
-        "make": "Midmark",
-        "note": "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "technique",
-            "set": {
-              "tables": {
-                "kvp": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                },
-                "time": {
-                  "columns": {
-                    "set": {
-                      "defaults": [
-                        250,
-                        500,
-                        1000,
-                        2000
-                      ]
-                    }
-                  },
-                  "rows": {
-                    "labels": [
-                      "250 ms",
-                      "500 ms",
-                      "1000 ms",
-                      "2000 ms"
-                    ]
-                  }
-                },
-                "hvl": {
-                  "columns": {
-                    "kvp": {
-                      "defaults": [
-                        60,
-                        65,
-                        70,
-                        70
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "linearity",
-            "set": {
-              "tables": {
-                "steps": {
-                  "columns": {
-                    "mas": {
-                      "defaults": [
-                        2.5,
-                        5,
-                        10,
-                        12,
-                        14,
-                        25,
-                        20,
-                        10,
-                        5,
-                        2.5
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ]
+    "overrides": []
   }
 }

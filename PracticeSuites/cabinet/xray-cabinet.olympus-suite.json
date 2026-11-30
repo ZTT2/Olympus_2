@@ -17,7 +17,8 @@
     ],
     "generalNotes": [
       "Built from the practice's Radiographic Cabinet V6 (Jan 2026), Cabinet Brevera V1 (Jan 2026) and Baggage Scanner V1 (Aug 2026) templates.",
-      "Baggage scanners are selected with the unit's Cabinet use field (Baggage / parcel inspection): tube conditioning, the phantom and the uniformity evaluation are Not performed."
+      "Baggage scanners are selected with the unit's Cabinet use field (Baggage / parcel inspection): tube conditioning, the phantom and the uniformity evaluation are left out of the suite (the Excel's summary has three rows).",
+      "No answer column has a default: with nothing entered a test is Incomplete."
     ],
     "constants": [
       {
@@ -57,10 +58,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes",
-                  "Yes"
                 ]
               },
               {
@@ -105,11 +102,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -138,12 +130,44 @@
               "mode": "fixed",
               "labels": [
                 "Power",
+                "X-Ray On",
+                "Stop"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "others",
+            "label": "Other indicator lights (not on a baggage scanner)",
+            "rowLabel": "Light",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
                 "Standby",
                 "Door Open",
                 "Ready",
                 "X-Ray",
-                "X-Ray On",
-                "Stop",
                 "Error"
               ]
             },
@@ -156,16 +180,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -173,9 +187,6 @@
                 "label": "Findings noted",
                 "kind": "reading",
                 "defaults": [
-                  0,
-                  0,
-                  0,
                   0,
                   0,
                   0,
@@ -245,13 +256,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -443,12 +447,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "No",
-                  "No",
-                  "No",
-                  "No"
                 ]
               },
               {
@@ -459,12 +457,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -505,9 +497,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -663,7 +652,7 @@
           "purpose": "Clean the system and record it.",
           "steps": [
             "Clean all surfaces and the chamber floor with isopropyl alcohol wipes.",
-            "Answer Yes or No for each item on the Cleaning and Maintenance page."
+            "Answer Yes or No for each item on the Cleaning and Maintenance page; there is no default answer."
           ]
         }
       },
@@ -694,19 +683,19 @@
         "name": "Indicator Light Testing",
         "section": "Indicator Lights",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.lights.lights.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.8} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.lights.lights.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.3} = \"Fail\", 0 \"otherwise\") + cases(0 \"if\" {unit.cabinetUse} = \"Baggage / parcel inspection\", cases(1 \"if\" {data.lights.others.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.others.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.others.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.others.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.others.answer.5} = \"Fail\", 0 \"otherwise\") \"otherwise\")",
         "resultUnit": "failed lights",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "criteria": "Every indicator light fitted works (N/A for lights the unit does not have)",
+        "criteria": "Every indicator light fitted works (N/A for a light the unit does not have; a baggage scanner has Power, X-Ray On and Stop)",
         "reference": "21 CFR 1020.40; state regulations",
         "walkthrough": {
           "purpose": "Check every indicator light the unit has.",
           "steps": [
             "Operate the unit and watch each light (power, standby, door open, ready, x-ray, x-ray on, stop, error).",
-            "Choose Pass or Fail; choose N/A for a light the unit does not have (a baggage scanner has Power, X-Ray On and Stop)."
+            "Choose Pass or Fail for each light; choose N/A for a light the unit does not have. A baggage scanner needs only the first table (Power, X-Ray On, Stop)."
           ]
         }
       },
@@ -715,19 +704,20 @@
         "name": "X-Ray Tube Conditioning",
         "section": "X-Ray Tube Conditioning",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.conditioning.steps.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(cases(1 \"if\" {data.conditioning.steps.answer.1} = \"Fail\", 0 \"otherwise\") \"if\" {data.conditioning.steps.rows} >= 1, 0 \"otherwise\") + cases(cases(1 \"if\" {data.conditioning.steps.answer.2} = \"Fail\", 0 \"otherwise\") \"if\" {data.conditioning.steps.rows} >= 2, 0 \"otherwise\") + cases(cases(1 \"if\" {data.conditioning.steps.answer.3} = \"Fail\", 0 \"otherwise\") \"if\" {data.conditioning.steps.rows} >= 3, 0 \"otherwise\") + cases(cases(1 \"if\" {data.conditioning.steps.answer.4} = \"Fail\", 0 \"otherwise\") \"if\" {data.conditioning.steps.rows} >= 4, 0 \"otherwise\") + cases(cases(1 \"if\" {data.conditioning.steps.answer.5} = \"Fail\", 0 \"otherwise\") \"if\" {data.conditioning.steps.rows} >= 5, 0 \"otherwise\")",
         "resultUnit": "failed steps",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "applies": "{unit.brand} != \"Hologic\"",
+        "when": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
         "criteria": "Every conditioning step completes without error",
         "walkthrough": {
           "purpose": "Condition the x-ray tube before imaging.",
           "steps": [
             "Run the unit's conditioning sequence at each kV step with the exposure time and image averaging shown.",
-            "Enter the time and kV of each step and choose Pass or Fail; leave unused steps empty."
+            "Enter the time and kV of each step you ran and choose Pass or Fail for it; leave unused steps empty."
           ]
         }
       },
@@ -742,7 +732,8 @@
         "limits": {
           "max": "5"
         },
-        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "applies": "{unit.brand} != \"Hologic\"",
+        "when": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
         "criteria": "Mean % difference ≤ 5 %",
         "walkthrough": {
           "purpose": "Image the ACR wax phantom and measure four ROIs.",
@@ -764,7 +755,8 @@
         "limits": {
           "max": "10"
         },
-        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "applies": "{unit.brand} != \"Hologic\"",
+        "when": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
         "criteria": "SNR % difference ≤ 10 %",
         "walkthrough": {
           "purpose": "Compare each ROI's SNR with the average SNR.",
@@ -784,7 +776,8 @@
         "limits": {
           "min": "50"
         },
-        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "applies": "{unit.brand} != \"Hologic\"",
+        "when": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
         "criteria": "Average SNR ≥ 50",
         "walkthrough": {
           "purpose": "Check the average SNR is at least 50.",
@@ -804,7 +797,8 @@
         "limits": {
           "max": "0"
         },
-        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "applies": "{unit.brand} != \"Hologic\"",
+        "when": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
         "criteria": "No artifacts that affect the image",
         "walkthrough": {
           "purpose": "Image a uniform field and look for artifacts.",
@@ -840,44 +834,8 @@
     "overrides": [
       {
         "make": "Hologic",
-        "model": "Brevera",
         "note": "Hologic Brevera: gain calibration replaces tube conditioning, the ACR wax phantom and uniformity",
         "ops": [
-          {
-            "op": "patch",
-            "id": "conditioning",
-            "set": {
-              "applies": "1 = 2"
-            }
-          },
-          {
-            "op": "patch",
-            "id": "phantomMeanDiff",
-            "set": {
-              "applies": "1 = 2"
-            }
-          },
-          {
-            "op": "patch",
-            "id": "phantomSnrDiff",
-            "set": {
-              "applies": "1 = 2"
-            }
-          },
-          {
-            "op": "patch",
-            "id": "phantomSnr",
-            "set": {
-              "applies": "1 = 2"
-            }
-          },
-          {
-            "op": "patch",
-            "id": "uniformity",
-            "set": {
-              "applies": "1 = 2"
-            }
-          },
           {
             "op": "add",
             "test": {

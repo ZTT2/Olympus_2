@@ -1,13 +1,19 @@
-// Builds the three Dental suites (Intraoral, Panoramic, CBCT) from the practice's dental Excel templates: Dental Dexcowin V2
-// (Jun 2026), Dental KaVo V1 (Aug 2026) and Dental MidmarkProgeny V1 (Aug 2026). Run: node build-suites.mjs
-// Writes dental-intraoral / dental-panoramic / dental-cbct .olympus-suite.json next to this file. The three share one definition
-// (the templates have no panoramic or CBCT content; see ../README.md); vendor differences are make layers.
+// Builds the Dental (Intraoral) suite from the practice's dental Excel templates: Dental Dexcowin V2 (Jun 2026), Dental KaVo V1
+// (Aug 2026) and Dental MidmarkProgeny V1 (Aug 2026). Run: node build-suites.mjs
+// Writes dental-intraoral.olympus-suite.json next to this file. The panoramic and CBCT suites have their own forms and builders
+// (build-panoramic.mjs, build-cbct.mjs); the three templates here are all intraoral forms. Vendor differences are make layers.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reading, calc, fixed, popCovPct, writeSuite } from "../common/suite-kit.mjs";
+import { reading, calc, choice, fixed, popCovPct, popSd, writeSuite } from "../common/suite-kit.mjs";
+import { hvlMinimum, HVL_TEXT } from "./hvl.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const worstAbs = (list) => `max(max(${list}), -min(${list}))`;
+
+// ---- Limits. The kVp accuracy limit is one number per template: the newest templates (KaVo V1, MidmarkProgeny V1, Aug 2026) print
+// "Error ≤ 10% & COV ≤ 5%" (their formula still tests 5 %); the Dexcowin V2 template (Jun 2026) prints "Error & COV ≤ 5%". The suite
+// follows each template's printed limit: the base (KaVo) is 10 %, the Dexcowin layer patches it to 5 %. To change a limit, change it here.
+const KVP_ERROR = 10, KVP_ERROR_DEXCOWIN = 5, KVP_COV = 5, TIMER_ERROR = 10, TIMER_COV = 5;
 
 // The repeated station (four exposures) averages m1..m4; the other stations take one reading.
 const rowMean = (repeatRow) => `cases(mean({m1}, {m2}, {m3}, {m4}) "if" ${repeatRow} = {row.n}, {m1} "otherwise")`;
@@ -21,6 +27,9 @@ const MID = { kv: [60, 65, 70, 70], ms: [2000, 1000, 500, 250], mas: [2.5, 5, 10
 const SMALL_MAS = [25, 20, 10, 5, 2.5];
 const timerOrder = (ms) => [...ms].reverse();
 
+// A calculated column cannot return Pass / Fail text or a true/false value in this engine, so the Excel's per-row Pass / Fail column is not
+// built (see the README); the per-test results table under each section carries the verdict and the limit.
+
 const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, labels) => ({
   id, label, rowLabel, rows: fixed(labels ?? sets.map((v) => `${v} ${setUnit}`)),
   columns: [reading("set", "Indicated", setUnit, sets),
@@ -29,12 +38,16 @@ const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow, label
     calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2)],
 });
 
-// The templates' own minimum-HVL table (Data Entry lookup: 60 kV 1.3, 70 kV 1.8, 80 kV 2.3, 100 kV 2.7, 120 kV 3.2 mm Al).
-const hvlReq = (kv) => `cases(3.2 "if" ${kv} >= 120, 2.7 "if" ${kv} >= 100, 2.3 "if" ${kv} >= 80, 1.8 "if" ${kv} >= 70, 1.3 "otherwise")`;
+// The dental (intraoral) column of 21 CFR 1020.30(m)(1) Table 1 (see hvl.mjs), interpolated.
+const hvlReq = (kv) => hvlMinimum(kv, "dentalIntraoral");
 
+const REPRO = "{data.technique.repro.mr}";
 const pages = [
   { id: "technique", name: "kV, Timer and Exposure Reproducibility",
-    cells: [reading("mas", "Exposure reproducibility mAs", "mAs")],
+    cells: [reading("mas", "Exposure reproducibility mAs", "mAs"), reading("rkvp", "Exposure reproducibility kVp", "kV"), reading("rms", "Exposure reproducibility time", "ms"),
+      calc("ravg", "Average", `mean(${REPRO})`, "mR", 2), calc("rsd", "SD", popSd(REPRO), "mR", 2), calc("rcov", "COV", popCovPct(REPRO), "%", 2),
+      calc("kcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.kvp.m${j}.2}`)), "%", 2),
+      calc("tcov", "COV at the repeated station", popCovPct(...[1, 2, 3, 4].map((j) => `{data.technique.time.m${j}.3}`)), "%", 2)],
     tables: [
     stationTable("kvp", "kVp accuracy and reproducibility", "Station", "kV", KAVO.kv, "kV", 2, ["Station 1", "Station 2", "Station 3", "Station 4"]),
     stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "ms", timerOrder(KAVO.ms), "ms", 3),
@@ -43,8 +56,15 @@ const pages = [
         calc("req", "Pass Criteria", hvlReq("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
     { id: "repro", label: "Exposure reproducibility", rowLabel: "Exposure No.", rows: fixed(["1", "2", "3", "4"]),
       columns: [reading("mr", "Measured Exposure", "mR")] },
+    { id: "variability", label: "Exposure variability", rowLabel: "Check", rows: fixed(["Exposures consistent across the techniques used"]),
+      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail", "N/A"]), reading("findings", "Findings noted", "", [0])] },
   ] },
-  { id: "linearity", name: "Exposure Linearity", cells: [reading("kvp", "kVp setting", "kV")], tables: [
+  { id: "linearity", name: "Exposure Linearity",
+    cells: [reading("kvp", "kVp setting", "kV"),
+      calc("n", "No. of mAs stations", "count({data.linearity.steps.mrPerMas})", "", 0), calc("avg", "Average mR/mAs", "mean({data.linearity.steps.mrPerMas})", "mR/mAs", 2),
+      calc("lo", "Lowest mR/mAs", "min({data.linearity.steps.mrPerMas})", "mR/mAs", 2), calc("hi", "Highest mR/mAs", "max({data.linearity.steps.mrPerMas})", "mR/mAs", 2),
+      calc("allowLo", "Allowable minimum", "0.9 times mean({data.linearity.steps.mrPerMas})", "mR/mAs", 2), calc("allowHi", "Allowable maximum", "1.1 times mean({data.linearity.steps.mrPerMas})", "mR/mAs", 2)],
+    tables: [
     { id: "steps", label: "Exposure linearity", rowLabel: "Focal spot", rows: fixed(["Large", "Large", "Large", "Large", "Large", "Small", "Small", "Small", "Small", "Small"]),
       columns: [reading("mas", "mAs", "mAs", [...KAVO.mas, ...SMALL_MAS]), reading("mr", "Measured Exposure", "mR"), calc("mrPerMas", "mR/mAs", "{mr} / {mas}", "mR/mAs", 2)] },
   ] },
@@ -56,29 +76,29 @@ const lin = (a) => `max(max(${a}) / mean(${a}) - 1, 1 - min(${a}) / mean(${a})) 
 
 const test = (id, name, section, formula, o = {}) => {
   const t = { id, name, section, inputs: [] };
-  if (o.kind) t.kind = o.kind;
-  if (formula) t.formula = formula;
+  if (o.formula !== undefined) t.formula = o.formula; else if (formula) t.formula = formula;
   if (o.unit) t.resultUnit = o.unit;
-  if (o.kind !== "checklist") t.decimals = o.decimals ?? 2;
+  t.decimals = o.decimals ?? 2;
   const limits = {};
   if (o.min != null) limits.min = String(o.min);
   if (o.max != null) limits.max = String(o.max);
   if (Object.keys(limits).length) t.limits = limits;
   for (const k of ["applies", "criteria", "reference"]) if (o[k]) t[k] = o[k];
-  if (o.kind === "checklist") t.inputs = [{ id: "consistent", label: "Exposures consistent across techniques" }];
   return t;
 };
-const AAPM = "AAPM Report 74; state regulations";
+// Dental references: AAPM Report 175 (Acceptance Testing and Quality Control of Dental Imaging Equipment) and NCRP Report 177.
+const DENTAL = "AAPM Report 175; NCRP Report 177; state regulations";
+const kvpAccuracyCriteria = (e) => `Error ≤ ${e} % at every station (the template's printed criterion)`;
 const tests = [
-  test("kvpRepro", "kVp Reproducibility", "Generator", popCovPct(...at(K, 2)), { unit: "%", max: 5, criteria: "COV ≤ 5 % over the four exposures", reference: AAPM }),
-  test("kvpAccuracy", "kVp Accuracy", "Generator", worstAbs(`${K}.err}`), { unit: "%", max: 5, criteria: "Error ≤ 5 % at every station", reference: AAPM }),
-  test("timerRepro", "Timer Reproducibility", "Generator", popCovPct(...at(T, 3)), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: AAPM }),
-  test("timerAccuracy", "Timer Accuracy", "Generator", worstAbs(`${T}.err}`), { unit: "%", max: 10, applies: "{unit.selectableTimer}", criteria: "Error ≤ 10 % at every station", reference: AAPM }),
-  test("hvl", "Half-Value Layer (HVL)", "Beam quality", "min({data.technique.hvl.margin})", { unit: "mm Al", min: 0, criteria: "HVL ≥ the minimum for the kVp (1.3 mm Al at 60 kVp, 1.8 at 70, 2.3 at 80, 2.7 at 100, 3.2 at 120)", reference: "21 CFR 1020.30(m)" }),
+  test("kvpRepro", "kVp Reproducibility", "Generator", popCovPct(...at(K, 2)), { unit: "%", max: KVP_COV, criteria: `COV ≤ ${KVP_COV} % over the four exposures`, reference: "21 CFR 1020.31(b); " + DENTAL }),
+  test("kvpAccuracy", "kVp Accuracy", "Generator", worstAbs(`${K}.err}`), { unit: "%", max: KVP_ERROR, criteria: kvpAccuracyCriteria(KVP_ERROR), reference: DENTAL }),
+  test("timerRepro", "Timer Reproducibility", "Generator", popCovPct(...at(T, 3)), { unit: "%", max: TIMER_COV, criteria: `COV ≤ ${TIMER_COV} %`, reference: DENTAL }),
+  test("timerAccuracy", "Timer Accuracy", "Generator", worstAbs(`${T}.err}`), { unit: "%", max: TIMER_ERROR, applies: "{unit.selectableTimer}", criteria: `Error ≤ ${TIMER_ERROR} % at every station`, reference: DENTAL }),
+  test("hvl", "Half-Value Layer (HVL)", "Beam quality", "min({data.technique.hvl.margin})", { unit: "mm Al", min: 0, criteria: `HVL ≥ the 21 CFR 1020.30(m)(1) minimum for the kVp, dental (intraoral) column: ${HVL_TEXT.dentalIntraoral}`, reference: "21 CFR 1020.30(m)(1) Table 1" }),
   test("linearity", "Exposure Linearity (mR/mAs) at Fixed kVp", "Output", lin("{data.linearity.steps.mrPerMas}"),
-    { unit: "%", max: 10, applies: "{unit.selectableMas}", criteria: "Every mR/mAs within ± 10 % of the average", reference: "21 CFR 1020.31(c)" }),
-  test("exposureVariability", "Exposure Variability", "Output", null, { kind: "checklist", criteria: "Visual check of exposure consistency" }),
-  test("exposureRepro", "Exposure Reproducibility", "Output", popCovPct(`${R}.mr}`), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: "21 CFR 1020.31(b)" }),
+    { unit: "%", max: 10, applies: "{unit.selectableMas}", criteria: "Every mR/mAs within ± 10 % of the average", reference: "21 CFR 1020.31(c); " + DENTAL }),
+  test("exposureVariability", "Exposure Variability", "Output", 'cases(1 "if" {data.technique.variability.answer.1} = "Fail", 0 "otherwise")', { unit: "failed", decimals: 0, max: 0, criteria: "Visual check of exposure consistency" }),
+  test("exposureRepro", "Exposure Reproducibility", "Output", popCovPct(`${R}.mr}`), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: "21 CFR 1020.31(b); " + DENTAL }),
 ];
 
 // Walkthroughs: the practice's measurement routine from the templates' X2 technique sheet.
@@ -90,8 +110,8 @@ const walkthroughs = {
   timerAccuracy: ["Check measured against set exposure time at each station (only when the exposure time can be set).", ["Enter the measured time of each station beside its indicated time.", "On a unit with no selectable exposure time this test shows Not applicable."]],
   hvl: ["Check the beam quality with the X2's HVL reading at each station.", ["Read the HVL from the X2 for each station exposure.", "Enter it in the Half-value layer table; the minimum for the kVp is shown in Pass Criteria."]],
   linearity: ["Check mR/mAs stays constant across mAs at a fixed kV.", ["Set one kV and step the mAs (by exposure time on a fixed-mA unit) as listed.", "Enter the measured exposure for each step; leave the small focal spot rows empty when the unit has one focal spot."]],
-  exposureVariability: ["Confirm exposures are consistent across the techniques used.", ["Review the station readings for any unexpected jumps or dropped exposures."]],
-  exposureRepro: ["Check the four second-station exposures for output reproducibility.", ["Enter the four measured exposures in the Exposure reproducibility table and the mAs used."]],
+  exposureVariability: ["Confirm exposures are consistent across the techniques used.", ["Review the station readings for any unexpected jumps or dropped exposures.", "Choose Pass or Fail in the Exposure variability table; there is no default answer."]],
+  exposureRepro: ["Check the four second-station exposures for output reproducibility.", ["Enter the four measured exposures in the Exposure reproducibility table, with the mAs, kVp and time used."]],
 };
 for (const t of tests) { const [purpose, steps] = walkthroughs[t.id]; t.walkthrough = { purpose, steps }; }
 
@@ -102,17 +122,19 @@ const patchDefaults = (d) => ({ op: "patchPage", id: "technique", set: { tables:
   hvl: { columns: { kvp: { defaults: d.kv } } },
 } } });
 const patchLinearity = (d) => ({ op: "patchPage", id: "linearity", set: { tables: { steps: { columns: { mas: { defaults: [...d.mas, ...SMALL_MAS] } } } } } });
+// The Dexcowin template prints the 5 % criterion: the test limit and its criteria text follow.
+const dexcowinKvp = [
+  { op: "patch", id: "kvpAccuracy", set: { limits: { max: String(KVP_ERROR_DEXCOWIN) }, criteria: kvpAccuracyCriteria(KVP_ERROR_DEXCOWIN) } },
+];
 const overrides = [
-  { make: "Dexcowin", note: "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs.", ops: [patchDefaults(DEX), patchLinearity(DEX)] },
+  { make: "Dexcowin", note: "Dexcowin template (Cocoon DX-7017): 70 kV at every station; 1000, 500, 100 and 50 ms; linearity from 0.085 to 1.7 mAs; kVp error limit 5 % (its printed criterion).", ops: [patchDefaults(DEX), patchLinearity(DEX), ...dexcowinKvp] },
   ...["Progeny", "Midmark"].map((make) => ({ make, note: "Midmark / Progeny template (Preva): 60, 65, 70 and 70 kV; 2000, 1000, 500 and 250 ms; linearity 2.5 to 14 mAs.", ops: [patchDefaults(MID), patchLinearity(MID)] })),
 ];
 
-const write = (file, modality, name) => writeSuite({ dir: here, file, modality, name, description: "Annual dental x-ray generator and beam-quality evaluation",
+writeSuite({ dir: here, file: "dental-intraoral.olympus-suite.json", modality: "Dental (Intraoral)", name: "Dental Intraoral Annual Evaluation", description: "Annual dental intraoral x-ray generator and beam-quality evaluation",
   changeNote: "From the practice's dental templates (Dexcowin V2 Jun 2026, KaVo V1 Aug 2026, MidmarkProgeny V1 Aug 2026).",
   definition: {
     equipment: ["Unfors RaySafe X2 with R/F sensor"],
-    generalNotes: ["Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). The templates hold one test set, so the three dental suites share it."],
+    generalNotes: ["Built from the practice's dental templates: Dexcowin V2 (Jun 2026), KaVo V1 (Aug 2026), MidmarkProgeny V1 (Aug 2026). All three are intraoral forms; panoramic and CBCT have their own suites.",
+      "The minimum HVL is the dental (intraoral) column of 21 CFR 1020.30(m)(1) Table 1, interpolated. The kVp accuracy limit follows each template's printed criterion (10 % KaVo and Midmark / Progeny, 5 % Dexcowin)."],
     constants: [], pages, tests, overrides } });
-write("dental-intraoral.olympus-suite.json", "Dental (Intraoral)", "Dental Intraoral Annual Evaluation");
-write("dental-panoramic.olympus-suite.json", "Dental (Panoramic)", "Dental Panoramic Annual Evaluation");
-write("dental-cbct.olympus-suite.json", "Dental (CBCT)", "Dental CBCT Annual Evaluation");
