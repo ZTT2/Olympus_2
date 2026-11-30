@@ -1,5 +1,5 @@
 {
- "source": "The two completed bone densitometry surveys in the data resources (a GE/Lunar report and a Hologic Horizon report, 2021 forms) and the sample values stored in the GE V5/V3/V4/V1 and Hologic V6/V5/V4 templates; readings and the Excel's own results only, no site, serial or staff data.",
+ "source": "The two completed bone densitometry surveys in the data resources (a GE/Lunar report and a Hologic Horizon report, 2021 forms) and the sample values stored in the GE V5/V3/V4/V1 and Hologic V6/V5/V4 templates; readings and the Excel's own results only, no site, serial or staff data. Cases marked SYNTHETIC are derived from a real case with one reading changed, to exercise a Fail.",
  "cases": [
   {
    "case": "dexa-ge-01",
@@ -74,7 +74,8 @@
      "status": "Pass"
     },
     "geResults": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.005
     },
     "geBmdCal": {
      "status": "Pass"
@@ -86,7 +87,7 @@
      "status": "Pass"
     }
    },
-   "note": "GE V5 template sample (identical in V3 and V4)"
+   "note": "GE V5 template sample (identical in V3 and V4). The 25.3 mR/hr scatter rate is a placeholder the template holds, not a measurement (GE's leakage specification is < 0.4 mR/hr at 1 m); the Excel types Pass for the results, the suite judges each chamber against 0.030 g/cm² of its nominal expected BMD"
   },
   {
    "case": "dexa-ge-02",
@@ -152,7 +153,8 @@
      "status": "Pass"
     },
     "geResults": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.004
     },
     "geBmdCal": {
      "status": "Pass"
@@ -250,7 +252,8 @@
      "status": "Pass"
     },
     "hTrend": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     }
    },
    "note": "Completed Hologic Horizon bone densitometry survey (2021 form: trend, uniformity, scatter)"
@@ -283,6 +286,243 @@
     }
    },
    "note": "Hologic V6 template sample (V4 and V5 hold the same scatter reading); the trend rows hold Pass with no readings, so the trend test is not compared"
+  },
+  {
+   "case": "dexa-ge-04",
+   "suite": "dexa.olympus-suite.json",
+   "make": "GE",
+   "model": "Lunar Prodigy",
+   "cells": {
+    "geMedium.bmdMedium": 1.003,
+    "geMedium.deviation": 0.95
+   },
+   "tables": {
+    "geQa.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geCal.rows.avg": [
+     1.54,
+     0.998,
+     0.495
+    ],
+    "geCal.rows.covPct": [
+     0.23,
+     null,
+     null
+    ],
+    "geCal.rows.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "scatter.rows.rate": [
+     25.3
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "results.total.area": [
+     25.24
+    ],
+    "results.total.bmc": [
+     25.32
+    ],
+    "results.total.bmd": [
+     1.003
+    ],
+    "geComp.rows.lower": [
+     56.5,
+     31.9,
+     3.5
+    ],
+    "geComp.rows.avg": [
+     61,
+     36.8,
+     8
+    ],
+    "geComp.rows.upper": [
+     65.5,
+     41.6,
+     12.5
+    ],
+    "geComp.rows.qc": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "geResults": {
+     "status": "Fail",
+     "value": 0.04
+    },
+    "geBmdCal": {
+     "status": "Pass"
+    },
+    "geScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "SYNTHETIC, derived from dexa-ge-01: the BMD High chamber reads 1.540 instead of 1.498 g/cm² (0.040 from its expected 1.500; the typed calibration result stays Pass)"
+  },
+  {
+   "case": "dexa-ge-05",
+   "suite": "dexa.olympus-suite.json",
+   "make": "GE",
+   "model": "Lunar iDXA",
+   "cells": {
+    "geMedium.bmdMedium": 1.003,
+    "geMedium.deviation": 0.95
+   },
+   "tables": {
+    "geQa.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "geCal.rows.avg": [
+     1.498,
+     0.998,
+     0.495
+    ],
+    "geCal.rows.covPct": [
+     0.23,
+     null,
+     null
+    ],
+    "geCal.rows.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "scatter.rows.rate": [
+     25.3
+    ],
+    "scatter.rows.operator": [
+     "No"
+    ],
+    "results.total.area": [
+     25.24
+    ],
+    "results.total.bmc": [
+     25.32
+    ],
+    "results.total.bmd": [
+     1.003
+    ],
+    "geComp.rows.lower": [
+     56.5,
+     31.9,
+     3.5
+    ],
+    "geComp.rows.avg": [
+     61,
+     36.8,
+     8
+    ],
+    "geComp.rows.upper": [
+     65.5,
+     41.6,
+     12.5
+    ],
+    "geComp.rows.qc": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "geResults": {
+     "status": "Pass",
+     "value": 0.005
+    },
+    "geScatter": {
+     "status": "Fail",
+     "value": 1
+    }
+   },
+   "note": "SYNTHETIC, derived from dexa-ge-01: a GE Lunar iDXA whose operator station is within the 2 m operator distance"
+  },
+  {
+   "case": "dexa-hologic-03",
+   "suite": "dexa.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Horizon",
+   "tables": {
+    "scatter.rows.rate": [
+     0.02
+    ],
+    "scatter.rows.operator": [
+     "Yes"
+    ],
+    "hBody.result.answer": [
+     "Pass"
+    ],
+    "hUniformity.sd.answer": [
+     "Pass"
+    ],
+    "hTrend.plots.points": [
+     192,
+     192,
+     192
+    ],
+    "hTrend.plots.plotMean": [
+     0.886,
+     48.242,
+     54.429
+    ],
+    "hTrend.plots.refMean": [
+     0.888,
+     48.221,
+     54.298
+    ],
+    "hTrend.plots.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "hUniformity.sd.high": [
+     0.81
+    ],
+    "hUniformity.sd.low": [
+     0.91
+    ],
+    "results.total.area": [
+     54.4
+    ],
+    "results.total.bmc": [
+     48.3
+    ],
+    "results.total.bmd": [
+     0.91
+    ]
+   },
+   "expected": {
+    "hChange": {
+     "status": "Fail",
+     "value": 2.4775
+    },
+    "hTrend": {
+     "status": "Pass",
+     "value": 0
+    },
+    "hUniformity": {
+     "status": "Pass"
+    },
+    "hScatter": {
+     "status": "Pass"
+    }
+   },
+   "note": "SYNTHETIC, derived from dexa-hologic-01: a phantom BMD of 0.910 g/cm² is 2.48 % above the BMD reference mean 0.888 (limit 1.5 %)",
+   "cells": {
+    "hChange.previous": 0.888
+   }
   }
  ]
 }

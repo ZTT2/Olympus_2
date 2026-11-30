@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's DEXA Hologic template V6.",
-    "contentHash": "cae9d2d9332cc678d05d26fbd302c21397533ba00d7e418f3ff5b24cf424b328"
+    "contentHash": "d6fcfcd23fdc4360293719b95283214b3c2ce6c839f3ff52b67ecc75a48e5e49"
   },
   "layout": {
     "page": {
@@ -413,8 +413,8 @@
             "points | No. of Points",
             "plotMean | Plot Mean",
             "refMean | Ref. Mean",
-            "diff | Plot vs Ref. (%) | %",
-            "cv | CV | %",
+            "diff | Plot vs Ref. (%)",
+            "cv | CV (%)",
             "answer | Pass/Fail"
           ],
           "skipUnusedRows": false
@@ -464,9 +464,9 @@
           "table": "total",
           "columns": [
             "#row | Region",
-            "area | Area (cm2) | cm²",
-            "bmc | BMC (g) | g",
-            "bmd | BMD (g/cm2) | g/cm²"
+            "area | Area (cm2)",
+            "bmc | BMC (g)",
+            "bmd | BMD (g/cm2)"
           ],
           "skipUnusedRows": false
         },
@@ -514,9 +514,10 @@
           "page": "hChange",
           "table": "",
           "cells": [
-            "vsBaseline | vs. Baseline | %",
-            "previous | Previous | g/cm²",
-            "vsPrevious | vs. Previous | %"
+            "vsReference | vs. Reference Mean (%)",
+            "vsBaseline | vs. Baseline (%)",
+            "previous | Previous (g/cm²)",
+            "vsPrevious | vs. Previous (%)"
           ],
           "cellLayout": "row"
         },
@@ -612,7 +613,7 @@
           "page": "hUniformity",
           "table": "sd",
           "columns": [
-            "#row | ",
+            "#row | Test",
             "high | High Air",
             "low | Low Air",
             "answer | Result"
@@ -664,8 +665,8 @@
           "table": "rows",
           "columns": [
             "#row | Location",
-            "rate | Highest Measured Rate (mR/hr) | mR/hr",
-            "operator | Operator Station > 1m from scanner"
+            "rate | Highest Measured Rate (mR/hr)",
+            "operator | Operator Station Beyond Required Distance"
           ],
           "skipUnusedRows": false
         },

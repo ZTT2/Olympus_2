@@ -19,7 +19,32 @@
     "generalNotes": [
       "Built from the practice's Ultrasound template V5 (Aug 2026). The transducer table has 12 fixed rows, as the template does; unused rows are left empty."
     ],
-    "constants": [],
+    "constants": [
+      {
+        "id": "geoLimit",
+        "value": 5,
+        "unit": "%",
+        "label": "Geometric accuracy: largest horizontal or vertical distance error"
+      },
+      {
+        "id": "lmaxMinimum",
+        "value": 90,
+        "unit": "Cd/m²",
+        "label": "Image display: minimum of the maximum luminance"
+      },
+      {
+        "id": "lminMaximum",
+        "value": 1.2,
+        "unit": "Cd/m²",
+        "label": "Image display: maximum of the minimum luminance"
+      },
+      {
+        "id": "uniformityLimit",
+        "value": 30,
+        "unit": "%",
+        "label": "Image display: luminance uniformity deviation limit"
+      }
+    ],
     "pages": [
       {
         "id": "inspection",
@@ -47,17 +72,11 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
                 "id": "comment",
-                "label": "Comment",
+                "label": "Comments",
                 "kind": "text"
               },
               {
@@ -148,26 +167,19 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
                 "id": "comments",
                 "label": "Comments",
                 "kind": "text"
+              },
+              {
+                "id": "overallBad",
+                "label": "Failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {overall} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -200,20 +212,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -224,20 +222,6 @@
                   "None",
                   "Minor",
                   "Significant"
-                ],
-                "defaults": [
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None",
-                  "None"
                 ]
               },
               {
@@ -247,20 +231,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -316,6 +286,13 @@
                 "unit": "%"
               },
               {
+                "id": "geo",
+                "label": "Geometric accuracy within limit",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" round(abs({errH}), 2) <= {const.geoLimit} and round(abs({errV}), 2) <= {const.geoLimit}, 0 \"otherwise\") = 1",
+                "decimals": 2
+              },
+              {
                 "id": "axial",
                 "label": "Vertical (axial) cyst diameter",
                 "kind": "reading",
@@ -334,20 +311,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes"
                 ]
               },
               {
@@ -357,21 +320,35 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes"
                 ]
+              },
+              {
+                "id": "rc",
+                "label": "All targets observed",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {targets} = \"Yes\" and {grayscale} = \"Yes\", 0 \"otherwise\") = 1",
+                "decimals": 2
+              },
+              {
+                "id": "uniBad",
+                "label": "Uniformity or artifact failures",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {uniformity} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {artifacts} = \"Significant\", 0 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "mechBad",
+                "label": "Mechanical inspection failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {mech} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "rcBad",
+                "label": "Targets not seen",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {targets} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {grayscale} = \"No\", 0 \"otherwise\")",
+                "decimals": 0
               }
             ]
           }
@@ -399,9 +376,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               },
               {
@@ -433,9 +407,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -458,6 +429,62 @@
       {
         "id": "monitor",
         "name": "Image Display",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.steps.lum})",
+            "decimals": 1,
+            "unit": "Cd/m²"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.steps.lum})",
+            "decimals": 3,
+            "unit": "Cd/m²"
+          },
+          {
+            "id": "lumOk",
+            "label": "Within limits",
+            "kind": "calculated",
+            "formula": "cases(1 \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, 0 \"otherwise\") = 1",
+            "decimals": 2
+          },
+          {
+            "id": "umax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m²"
+          },
+          {
+            "id": "umin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m²"
+          },
+          {
+            "id": "deviation",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "uniOk",
+            "label": "Within limit",
+            "kind": "calculated",
+            "formula": "cases(1 \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, 0 \"otherwise\") = 1",
+            "decimals": 2
+          }
+        ],
         "tables": [
           {
             "id": "steps",
@@ -483,21 +510,10 @@
               {
                 "id": "step",
                 "label": "SMPTE step",
-                "kind": "reading",
-                "unit": "%",
-                "defaults": [
-                  0,
-                  10,
-                  20,
-                  30,
-                  40,
-                  50,
-                  60,
-                  70,
-                  80,
-                  90,
-                  100
-                ]
+                "kind": "calculated",
+                "formula": "({row.n} - 1) times 10",
+                "decimals": 0,
+                "unit": "%"
               },
               {
                 "id": "lum",
@@ -529,13 +545,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -608,20 +617,20 @@
         "name": "Transducer Evaluation",
         "section": "Transducers",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.transducers.inventory.overall.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.inventory.overall.12} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed transducers",
+        "formula": "mean({data.transducers.inventory.overallBad}) times count({data.transducers.inventory.overallBad}) + mean({data.transducers.eval.mechBad}) times count({data.transducers.eval.mechBad})",
+        "resultUnit": "failures",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "criteria": "Every transducer evaluated Pass overall",
+        "criteria": "Every transducer Pass overall and its physical and mechanical inspection Pass",
         "reference": "ACR Ultrasound Accreditation Program testing instructions",
         "walkthrough": {
           "purpose": "Record the overall result of each transducer tested.",
           "steps": [
             "Add one row per transducer on the Transducers page: model, array type, serial number, exam setting, indices and gain.",
             "Fill in the tests below for that transducer.",
-            "Mark the transducer Pass or Fail overall. Any Fail fails the test."
+            "Mark the transducer Pass or Fail overall, and its mechanical inspection (transducer, cable and connector) Pass or Fail. Any Fail fails the test."
           ]
         }
       },
@@ -651,7 +660,7 @@
         "name": "Uniformity and Artifact Evaluation",
         "section": "Transducers",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.transducers.eval.uniformity.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.uniformity.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.1} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.2} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.3} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.4} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.5} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.6} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.7} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.8} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.9} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.10} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.11} = \"Significant\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.artifacts.12} = \"Significant\", 0 \"otherwise\")",
+        "formula": "mean({data.transducers.eval.uniBad}) times count({data.transducers.eval.uniBad})",
         "resultUnit": "failures",
         "decimals": 0,
         "limits": {
@@ -697,7 +706,7 @@
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
-          "max": "5"
+          "max": "{const.geoLimit}"
         },
         "criteria": "Horizontal and vertical distance error within ±5 % for every transducer",
         "reference": "ACR Ultrasound Accreditation Program testing instructions",
@@ -715,7 +724,7 @@
         "name": "Contrast Resolution",
         "section": "Transducers",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.transducers.eval.targets.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.9} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.10} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.11} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.targets.12} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.9} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.10} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.11} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.transducers.eval.grayscale.12} = \"No\", 0 \"otherwise\")",
+        "formula": "mean({data.transducers.eval.rcBad}) times count({data.transducers.eval.rcBad})",
         "resultUnit": "targets not seen",
         "decimals": 0,
         "limits": {
@@ -756,7 +765,7 @@
         "name": "Image Display Performance (Monitor)",
         "section": "Image display",
         "inputs": [],
-        "formula": "cases(1 \"if\" max({data.monitor.steps.lum}) < 90, 0 \"otherwise\") + cases(1 \"if\" min({data.monitor.steps.lum}) > 1.2, 0 \"otherwise\") + cases(1 \"if\" 2 times (max({data.monitor.uniformity.lum}) - min({data.monitor.uniformity.lum})) / (max({data.monitor.uniformity.lum}) + min({data.monitor.uniformity.lum})) times 100 > 30, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.monitor.lmax} < {const.lmaxMinimum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.lmin} > {const.lminMaximum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.deviation} > {const.uniformityLimit}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.answer.5} = \"Fail\", 0 \"otherwise\")",
         "resultUnit": "failed checks",
         "decimals": 0,
         "limits": {
@@ -769,7 +778,7 @@
           "steps": [
             "Display the SMPTE pattern and measure the luminance of each step with the photometer.",
             "Check the 95 % and 5 % patches, distortion, tearing or blurring and focus, and mark each Pass or Fail.",
-            "Measure the luminance of the four corners and the centre of a uniform pattern.",
+            "Measure the luminance of the four corners and the centre of a uniform pattern; the maximum, minimum and % deviation are calculated.",
             "The test fails when the maximum luminance is below 90 Cd/m², the minimum is above 1.2 Cd/m², the uniformity deviation exceeds 30 % or a visual check fails."
           ]
         }

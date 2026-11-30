@@ -1,5 +1,5 @@
 {
- "source": "Completed 2026 ultrasound reports (Ultrasound templates V4/V5); readings and the Excel's own results only, no site or serial data. Depth of penetration entered as 16+ is entered as 16.",
+ "source": "Completed 2026 ultrasound reports (Ultrasound templates V4/V5); readings and the Excel's own results only, no site or serial data. Depth of penetration entered as 16+ is entered as 16. The exam settings carry no site initials; the unit's USAP number (usapNumber) in two cases is a placeholder for the report render test.",
  "cases": [
   {
    "case": "us-ge-01",
@@ -341,19 +341,6 @@
     "review.qc.answer": [
      "Pass"
     ],
-    "monitor.steps.step": [
-     0,
-     10,
-     20,
-     30,
-     40,
-     50,
-     60,
-     70,
-     80,
-     90,
-     100
-    ],
     "monitor.steps.lum": [
      0.217,
      1.11,
@@ -408,6 +395,9 @@
     "qcReview": {
      "status": "Pass"
     }
+   },
+   "unit": {
+    "usapNumber": "0000"
    }
   },
   {
@@ -750,19 +740,6 @@
     "review.qc.answer": [
      "Pass"
     ],
-    "monitor.steps.step": [
-     0,
-     10,
-     20,
-     30,
-     40,
-     50,
-     60,
-     70,
-     80,
-     90,
-     100
-    ],
     "monitor.steps.lum": [
      0.269,
      1.26,
@@ -820,6 +797,9 @@
    },
    "skip": {
     "transducerEval": "The Excel Summary says Pass although the Inventory marks the eL18-4 Fail (typed in by hand); the suite follows the transducer's own Pass/Fail."
+   },
+   "unit": {
+    "usapNumber": "0000"
    }
   },
   {
@@ -858,8 +838,8 @@
     ],
     "transducers.inventory.setting": [
      "Renal 1",
-     "PAMC Thyroid",
-     "PAMC Upper",
+     "Thyroid",
+     "Upper",
      null,
      null,
      null,
@@ -1162,19 +1142,6 @@
     "review.qc.answer": [
      "Pass"
     ],
-    "monitor.steps.step": [
-     0,
-     10,
-     20,
-     30,
-     40,
-     50,
-     60,
-     70,
-     80,
-     90,
-     100
-    ],
     "monitor.steps.lum": [
      0.251,
      1.28,
@@ -1266,10 +1233,10 @@
      null
     ],
     "transducers.inventory.setting": [
-     "PAMC TCD",
-     "PAMC Thyroid",
-     "PAMC AO",
-     "PAMC Neo Head",
+     "TCD",
+     "Thyroid",
+     "AO",
+     "Neo Head",
      null,
      null,
      null,
@@ -1571,19 +1538,6 @@
     "review.qc.answer": [
      "Pass"
     ],
-    "monitor.steps.step": [
-     0,
-     10,
-     20,
-     30,
-     40,
-     50,
-     60,
-     70,
-     80,
-     90,
-     100
-    ],
     "monitor.steps.lum": [
      0.225,
      1.29,
@@ -1678,9 +1632,9 @@
      null
     ],
     "transducers.inventory.setting": [
-     "PAMC Ped Abd",
-     "PAMC Thyroid",
-     "PAMC Abdomen",
+     "Ped Abd",
+     "Thyroid",
+     "Abdomen",
      null,
      null,
      null,
@@ -1982,19 +1936,6 @@
     ],
     "review.qc.answer": [
      "Pass"
-    ],
-    "monitor.steps.step": [
-     0,
-     10,
-     20,
-     30,
-     40,
-     50,
-     60,
-     70,
-     80,
-     90,
-     100
     ],
     "monitor.steps.lum": [
      0.238,

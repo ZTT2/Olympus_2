@@ -10,12 +10,15 @@ import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "Ultrasound Physics Evaluation" });
-const { text, heading, pageData, chart, results, pageBreak } = k;
+const { text, heading, pageData, pageCells, chart, results, pageBreak, columns } = k;
 
 const inv = (cols, group = []) => pageData("transducers", "inventory", ["#row | No.", "model | Transducer Model", ...cols], group);
 const ev = (cols, group = []) => pageData("transducers", "eval", ["#row | Transducer No.", ...cols], group);
 
-const body = [...k.front(),
+// The Excel's summary sentence and unit panel rows (USAP number).
+const body = [...k.front({
+    statement: "The following performance testing and reviews were performed in accordance with American College of Radiology (ACR) Ultrasound Accreditation Program Testing Instructions.",
+    unitRows: [{ label: "USAP No.", value: "{unit.usapNumber}" }] }),
   // Inventory and mechanical inspection
   heading("Transducer Inventory and Summary"),
   inv(["array | Array Type", "serial | Serial No.", "setting | Exam Setting", "overall | Pass/Fail", "comments | Comments"]),
@@ -23,10 +26,9 @@ const body = [...k.front(),
   text("Power cord: no visible cracks, discoloration, or damage to the cable and plug. Controls: no dirty or broken switches or knobs, no burned out "
     + "lights. Wheels and wheel locks: all wheels rotate freely, the unit is easy to maneuver, and the wheels and wheel locks are seated securely. "
     + "Scanner housing: in good repair, with no dents or other cosmetic damage that indicates possible damage to internal electronics.", "caption"),
-  pageData("inspection", "items", ["#row | System Component", "answer | Pass/Fail"], [], null, { skipUnusedRows: false }),
+  pageData("inspection", "items", ["#row | System Component", "answer | Pass/Fail", "comment | Comments"], [], null, { skipUnusedRows: false }),
   results("Mechanical inspection"),
-  pageBreak(),
-  // Transducer evaluation
+  // Transducer evaluation (follows the inspection on the same page: the Excel's sheets are short, ours are one table per column group)
   heading("Transducer Evaluation"),
   inv(["array | Array Type", "setting | Exam Setting", "freq | Default Frequency", "gain | Gain", "ti | Thermal Index", "mi | Mech. Index"]),
   heading("Uniformity and Artifact Evaluation and Transducer Sensitivity", 3),
@@ -34,21 +36,24 @@ const body = [...k.front(),
     [" | 1", "Uniformity and Artifact Evaluation | 3", "Transducer Sensitivity | 2"]),
   heading("Geometric Accuracy", 3),
   ev(["horizT | Horizontal Target | cm", "horizM | Horizontal Measured | cm", "errH | Horizontal Error (%) | %",
-    "vertT | Vertical Target | cm", "vertM | Vertical Measured | cm", "errV | Vertical Error (%) | %"]),
+    "vertT | Vertical Target | cm", "vertM | Vertical Measured | cm", "errV | Vertical Error (%) | %", "geo | Within Limit"]),
   heading("Resolution & Contrast", 3),
   ev(["axial | Vertical Cyst Diameter | mm", "lateral | Horizontal Cyst Diameter | mm", "targets | 1 mm Targets Observed?",
-    "grayscale | -6, -3, 3, 6 dB Targets Observed?"]),
+    "grayscale | -6, -3, 3, 6 dB Targets Observed?", "rc | All Targets Observed"]),
   results("Transducers"),
   pageBreak(),
-  // Image display
+  // Image display: one page, as the Excel's Monitor sheet (SMPTE table with the chart beside it, visual assessment and uniformity side by side)
   heading("Image Display"),
-  pageData("monitor", "steps", ["step | SMPTE Steps", "lum | Measured Luminance (Cd/m2) | Cd/m²"]),
-  chart("Luminance Response Curve", "line", ["Measured | {data.monitor.steps.step} | {data.monitor.steps.lum} | points"],
-    { xLabel: "SMPTE Pattern Luminance Steps", yLabel: "Cd/m2",
-      lines: ["Max. Luminance | max({data.monitor.steps.lum}) | dashed", "Min. Luminance | min({data.monitor.steps.lum}) | dashed"] }),
-  pageData("monitor", "visual", ["#row | Visual Assessment", "answer | Pass / Fail"], [], null, { skipUnusedRows: false }),
-  heading("Luminance Uniformity", 3),
-  pageData("monitor", "uniformity", ["#row | Pattern", "lum | Measured Luminance (Cd/m2) | Cd/m²"], [], null, { skipUnusedRows: false }),
+  columns([1, 1],
+    [pageData("monitor", "steps", ["step | SMPTE Steps | %", "lum | Measured Luminance (Cd/m2)"]),
+     pageCells("monitor", ["lmax | Max. Luminance | Cd/m2", "lmin | Min. Luminance | Cd/m2", "lumOk | Within Limits"], null, { cellLayout: "column" })],
+    [chart("Luminance Response Curve", "line", ["Measured | {data.monitor.steps.step} | {data.monitor.steps.lum} | line"],
+      { xLabel: "SMPTE Pattern Luminance Steps", yLabel: "Cd/m2" })]),
+  columns([1, 1],
+    [pageData("monitor", "visual", ["#row | Visual Assessment", "answer | Pass / Fail"], [], null, { skipUnusedRows: false })],
+    [heading("Luminance Uniformity", 3),
+     pageData("monitor", "uniformity", ["#row | Pattern", "lum | Measured Luminance (Cd/m2)"], [], null, { skipUnusedRows: false }),
+     pageCells("monitor", ["umax | Lmax | Cd/m2", "umin | Lmin | Cd/m2", "deviation | % Deviation | %", "uniOk | Within Limit"], null, { cellLayout: "column" })]),
   results("Image display"),
   ...k.back()];
 

@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's DEXA GE template V5.",
-    "contentHash": "755c622bdc85b1321fb5c946b49fd7b32d24477ec2d0556d68360a822135a787"
+    "contentHash": "e6b7e67518e5d49da160dd1f867a92b702cb6d9f2b2f21a91bc008f197b16014"
   },
   "layout": {
     "page": {
@@ -459,9 +459,9 @@
           "table": "total",
           "columns": [
             "#row | Region",
-            "area | Area (cm²) | cm²",
-            "bmc | BMC (g) | g",
-            "bmd | BMD (g/cm2) | g/cm²"
+            "area | Area (cm²)",
+            "bmc | BMC (g)",
+            "bmd | BMD (g/cm2)"
           ],
           "skipUnusedRows": false
         },
@@ -476,8 +476,8 @@
           "page": "geMedium",
           "table": "",
           "cells": [
-            "bmdMedium | BMD Medium (3.000 mA) (g/cm²) | g/cm²",
-            "deviation | Deviation % | %"
+            "bmdMedium | BMD Medium (3.000 mA) (g/cm²)",
+            "deviation | Deviation (%)"
           ],
           "cellLayout": "row"
         },
@@ -526,8 +526,8 @@
           "table": "rows",
           "columns": [
             "#row | Test",
-            "avg | Mean | g/cm²",
-            "covPct | COV | %",
+            "avg | Mean (g/cm²)",
+            "covPct | COV (%)",
             "result | Pass / Fail"
           ],
           "skipUnusedRows": false
@@ -629,8 +629,8 @@
           "table": "rows",
           "columns": [
             "#row | Location",
-            "rate | Highest Measured Rate (mR/hr) | mR/hr",
-            "operator | Operator Station > 1m from scanner"
+            "rate | Highest Measured Rate (mR/hr)",
+            "operator | Operator Station Beyond Required Distance"
           ],
           "skipUnusedRows": false
         },

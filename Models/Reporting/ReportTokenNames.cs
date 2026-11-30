@@ -30,9 +30,6 @@ public static class ReportTokenNames
 
     private static readonly Regex TokenPattern = new(@"\{([^{}\s]+)\}", RegexOptions.Compiled);
 
-    /// <summary>A unit attribute (a reference model field of the unit), such as {unit.fieldStrength}; a unit without a value prints nothing.</summary>
-    private static readonly Regex UnitAttributeToken = new(@"^unit\.[A-Za-z][A-Za-z0-9]*$", RegexOptions.Compiled);
-
     /// <summary>The tokens in the text that are not known. Optional-segment markers and text outside braces are ignored.</summary>
     public static IReadOnlyList<UnknownToken> UnknownTokens(string text)
     {
@@ -41,7 +38,8 @@ public static class ReportTokenNames
         foreach (Match m in TokenPattern.Matches(text))
         {
             var name = m.Groups[1].Value;
-            if (All.Contains(name, StringComparer.Ordinal) || UnitAttributeToken.IsMatch(name)) continue;
+            if (All.Contains(name, StringComparer.Ordinal)) continue;
+            if (IsUnitAttribute(name)) continue;
             string? best = null;
             var bestDistance = int.MaxValue;
             foreach (var known in All)
@@ -55,6 +53,11 @@ public static class ReportTokenNames
 
         return result;
     }
+
+    /// <summary>True for <c>unit.key</c> where key is a reference model field of some modality (such as an accreditation number the summary page prints).</summary>
+    public static bool IsUnitAttribute(string name) =>
+        name.StartsWith("unit.", StringComparison.Ordinal) && name.Length > 5
+        && ModalityGroup.All.Any(g => ReferenceModelSchema.AllFieldsFor(g.Name).Any(f => string.Equals(f.Key, name[5..], StringComparison.Ordinal)));
 
     private static int Distance(string a, string b)
     {

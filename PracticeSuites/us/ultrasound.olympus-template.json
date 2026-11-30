@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Ultrasound template V5.",
-    "contentHash": "4b2f2b4073e1782d9ccaa0d7727147988b933a0675375204b2666515d18abb28"
+    "contentHash": "e11114b459ebfea0531746f7aab3095386e50a0d32bb5712821f0e3bb35c3e95"
   },
   "layout": {
     "page": {
@@ -224,6 +224,10 @@
                   {
                     "label": "Serial No.",
                     "value": "{unit.serial}"
+                  },
+                  {
+                    "label": "USAP No.",
+                    "value": "{unit.usapNumber}"
                   }
                 ]
               },
@@ -287,7 +291,7 @@
               "type": "text",
               "id": "b20",
               "props": {
-                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "text": "The following performance testing and reviews were performed in accordance with American College of Radiology (ACR) Ultrasound Accreditation Program Testing Instructions.",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -455,7 +459,8 @@
           "table": "items",
           "columns": [
             "#row | System Component",
-            "answer | Pass/Fail"
+            "answer | Pass/Fail",
+            "comment | Comments"
           ],
           "skipUnusedRows": false
         },
@@ -484,16 +489,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b34",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b35",
+        "id": "b34",
         "props": {
           "text": "Transducer Evaluation",
           "level": 2,
@@ -506,7 +503,7 @@
       },
       {
         "type": "pageData",
-        "id": "b36",
+        "id": "b35",
         "props": {
           "page": "transducers",
           "table": "inventory",
@@ -528,7 +525,7 @@
       },
       {
         "type": "heading",
-        "id": "b37",
+        "id": "b36",
         "props": {
           "text": "Uniformity and Artifact Evaluation and Transducer Sensitivity",
           "level": 3,
@@ -541,7 +538,7 @@
       },
       {
         "type": "pageData",
-        "id": "b38",
+        "id": "b37",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -566,7 +563,7 @@
       },
       {
         "type": "heading",
-        "id": "b39",
+        "id": "b38",
         "props": {
           "text": "Geometric Accuracy",
           "level": 3,
@@ -579,7 +576,7 @@
       },
       {
         "type": "pageData",
-        "id": "b40",
+        "id": "b39",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -590,7 +587,8 @@
             "errH | Horizontal Error (%) | %",
             "vertT | Vertical Target | cm",
             "vertM | Vertical Measured | cm",
-            "errV | Vertical Error (%) | %"
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
           ],
           "skipUnusedRows": true
         },
@@ -600,7 +598,7 @@
       },
       {
         "type": "heading",
-        "id": "b41",
+        "id": "b40",
         "props": {
           "text": "Resolution & Contrast",
           "level": 3,
@@ -613,7 +611,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b41",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -622,7 +620,8 @@
             "axial | Vertical Cyst Diameter | mm",
             "lateral | Horizontal Cyst Diameter | mm",
             "targets | 1 mm Targets Observed?",
-            "grayscale | -6, -3, 3, 6 dB Targets Observed?"
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
           ],
           "skipUnusedRows": true
         },
@@ -632,7 +631,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b43",
+        "id": "b42",
         "props": {
           "title": "",
           "columns": [
@@ -652,7 +651,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b44",
+        "id": "b43",
         "props": {},
         "when": null,
         "tags": [],
@@ -660,7 +659,7 @@
       },
       {
         "type": "heading",
-        "id": "b45",
+        "id": "b44",
         "props": {
           "text": "Image Display",
           "level": 2,
@@ -672,90 +671,157 @@
         "children": null
       },
       {
-        "type": "pageData",
-        "id": "b46",
+        "type": "columns",
+        "id": "b48",
         "props": {
-          "page": "monitor",
-          "table": "steps",
-          "columns": [
-            "step | SMPTE Steps",
-            "lum | Measured Luminance (Cd/m2) | Cd/m²"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "dataChart",
-        "id": "b47",
-        "props": {
-          "title": "Luminance Response Curve",
-          "kind": "line",
-          "series": [
-            "Measured | {data.monitor.steps.step} | {data.monitor.steps.lum} | points"
-          ],
-          "height": 105,
-          "xLabel": "SMPTE Pattern Luminance Steps",
-          "yLabel": "Cd/m2",
-          "lines": [
-            "Max. Luminance | max({data.monitor.steps.lum}) | dashed",
-            "Min. Luminance | min({data.monitor.steps.lum}) | dashed"
+          "widths": [
+            1,
+            1
           ]
         },
         "when": null,
         "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b48",
-        "props": {
-          "page": "monitor",
-          "table": "visual",
-          "columns": [
-            "#row | Visual Assessment",
-            "answer | Pass / Fail"
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b45",
+              "props": {
+                "page": "monitor",
+                "table": "steps",
+                "columns": [
+                  "step | SMPTE Steps | %",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": true
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            },
+            {
+              "type": "pageData",
+              "id": "b46",
+              "props": {
+                "page": "monitor",
+                "table": "",
+                "cells": [
+                  "lmax | Max. Luminance | Cd/m2",
+                  "lmin | Min. Luminance | Cd/m2",
+                  "lumOk | Within Limits"
+                ],
+                "cellLayout": "column"
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
           ],
-          "skipUnusedRows": false
+          [
+            {
+              "type": "dataChart",
+              "id": "b47",
+              "props": {
+                "title": "Luminance Response Curve",
+                "kind": "line",
+                "series": [
+                  "Measured | {data.monitor.steps.step} | {data.monitor.steps.lum} | line"
+                ],
+                "height": 105,
+                "xLabel": "SMPTE Pattern Luminance Steps",
+                "yLabel": "Cd/m2"
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
+      },
+      {
+        "type": "columns",
+        "id": "b53",
+        "props": {
+          "widths": [
+            1,
+            1
+          ]
         },
         "when": null,
         "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b49",
-        "props": {
-          "text": "Luminance Uniformity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b50",
-        "props": {
-          "page": "monitor",
-          "table": "uniformity",
-          "columns": [
-            "#row | Pattern",
-            "lum | Measured Luminance (Cd/m2) | Cd/m²"
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b49",
+              "props": {
+                "page": "monitor",
+                "table": "visual",
+                "columns": [
+                  "#row | Visual Assessment",
+                  "answer | Pass / Fail"
+                ],
+                "skipUnusedRows": false
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
           ],
-          "skipUnusedRows": false
-        },
-        "when": null,
-        "tags": [],
-        "children": null
+          [
+            {
+              "type": "heading",
+              "id": "b50",
+              "props": {
+                "text": "Luminance Uniformity",
+                "level": 3,
+                "color": "accent",
+                "rule": false
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            },
+            {
+              "type": "pageData",
+              "id": "b51",
+              "props": {
+                "page": "monitor",
+                "table": "uniformity",
+                "columns": [
+                  "#row | Pattern",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": false
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            },
+            {
+              "type": "pageData",
+              "id": "b52",
+              "props": {
+                "page": "monitor",
+                "table": "",
+                "cells": [
+                  "umax | Lmax | Cd/m2",
+                  "umin | Lmin | Cd/m2",
+                  "deviation | % Deviation | %",
+                  "uniOk | Within Limit"
+                ],
+                "cellLayout": "column"
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
       },
       {
         "type": "summaryTable",
-        "id": "b51",
+        "id": "b54",
         "props": {
           "title": "",
           "columns": [
@@ -775,7 +841,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b52",
+        "id": "b55",
         "props": {},
         "when": null,
         "tags": [],
@@ -783,7 +849,7 @@
       },
       {
         "type": "text",
-        "id": "b53",
+        "id": "b56",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -797,7 +863,7 @@
       },
       {
         "type": "columns",
-        "id": "b59",
+        "id": "b62",
         "props": {
           "widths": [
             3,
@@ -810,7 +876,7 @@
           [
             {
               "type": "heading",
-              "id": "b54",
+              "id": "b57",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -823,7 +889,7 @@
             },
             {
               "type": "text",
-              "id": "b55",
+              "id": "b58",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -835,7 +901,7 @@
             },
             {
               "type": "spacer",
-              "id": "b56",
+              "id": "b59",
               "props": {
                 "height": 14
               },
@@ -845,7 +911,7 @@
             },
             {
               "type": "text",
-              "id": "b57",
+              "id": "b60",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -859,7 +925,7 @@
           [
             {
               "type": "image",
-              "id": "b58",
+              "id": "b61",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -875,7 +941,7 @@
       },
       {
         "type": "spacer",
-        "id": "b60",
+        "id": "b63",
         "props": {
           "height": 6
         },
@@ -885,7 +951,7 @@
       },
       {
         "type": "text",
-        "id": "b61",
+        "id": "b64",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -899,7 +965,7 @@
       },
       {
         "type": "columns",
-        "id": "b66",
+        "id": "b69",
         "props": {
           "widths": [
             3,
@@ -912,7 +978,7 @@
           [
             {
               "type": "text",
-              "id": "b62",
+              "id": "b65",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -924,7 +990,7 @@
             },
             {
               "type": "spacer",
-              "id": "b63",
+              "id": "b66",
               "props": {
                 "height": 14
               },
@@ -934,7 +1000,7 @@
             },
             {
               "type": "text",
-              "id": "b64",
+              "id": "b67",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -948,7 +1014,7 @@
           [
             {
               "type": "image",
-              "id": "b65",
+              "id": "b68",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -964,7 +1030,7 @@
       },
       {
         "type": "spacer",
-        "id": "b67",
+        "id": "b70",
         "props": {
           "height": 10
         },
@@ -974,7 +1040,7 @@
       },
       {
         "type": "image",
-        "id": "b68",
+        "id": "b71",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

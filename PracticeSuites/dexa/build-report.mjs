@@ -19,7 +19,7 @@ const section = (k, id, title, table, results = title) => {
   return [k.heading(title, 2, when), ...table(when), k.results(results, when)];
 };
 const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (when) => [
-  k.pageData("scatter", "rows", ["#row | Location", "rate | Highest Measured Rate (mR/hr) | mR/hr", "operator | Operator Station > 1m from scanner"], [], when, full)]);
+  k.pageData("scatter", "rows", ["#row | Location", "rate | Highest Measured Rate (mR/hr)", "operator | Operator Station Beyond Required Distance"], [], when, full)]);
 
 // ---- GE (Lunar) ----
 {
@@ -28,10 +28,10 @@ const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (whe
     ...section(k, "geQa", "Quality Assurance Summary", (when) => [
       k.pageData("geQa", "items", ["#row | Test Description", "answer | Pass/ Fail"], [], when, full)]),
     ...section(k, "geResults", "DEXA Results Summary", (when) => [
-      k.pageData("results", "total", ["#row | Region", "area | Area (cm²) | cm²", "bmc | BMC (g) | g", "bmd | BMD (g/cm2) | g/cm²"], [], when, full),
-      k.pageCells("geMedium", ["bmdMedium | BMD Medium (3.000 mA) (g/cm²) | g/cm²", "deviation | Deviation % | %"], when, { cellLayout: "row" })]),
+      k.pageData("results", "total", ["#row | Region", "area | Area (cm²)", "bmc | BMC (g)", "bmd | BMD (g/cm2)"], [], when, full),
+      k.pageCells("geMedium", ["bmdMedium | BMD Medium (3.000 mA) (g/cm²)", "deviation | Deviation (%)"], when, { cellLayout: "row" })]),
     ...section(k, "geBmdCal", "BMD Calibration", (when) => [
-      k.pageData("geCal", "rows", ["#row | Test", "avg | Mean | g/cm²", "covPct | COV | %", "result | Pass / Fail"], [], when, full)]),
+      k.pageData("geCal", "rows", ["#row | Test", "avg | Mean (g/cm²)", "covPct | COV (%)", "result | Pass / Fail"], [], when, full)]),
     ...section(k, "geComp", "Composition Calibration", (when) => [
       k.pageData("geComp", "rows", ["#row | Test", "lower | Lower Limit", "avg | Mean", "upper | Upper Limit", "qc | QC Result"], [], when, full)]),
     ...scatter(k, "geScatter"),
@@ -45,15 +45,15 @@ const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (whe
   const k = reportKit({ dir: here, title: TITLE });
   const body = [...k.front(),
     ...section(k, "hTrend", "Trend Summary", (when) => [
-      k.pageData("hTrend", "plots", ["#row | Control Plot", "points | No. of Points", "plotMean | Plot Mean", "refMean | Ref. Mean", "diff | Plot vs Ref. (%) | %", "cv | CV | %", "answer | Pass/Fail"], [], when, full)]),
+      k.pageData("hTrend", "plots", ["#row | Control Plot", "points | No. of Points", "plotMean | Plot Mean", "refMean | Ref. Mean", "diff | Plot vs Ref. (%)", "cv | CV (%)", "answer | Pass/Fail"], [], when, full)]),
     ...section(k, "hResults", "DEXA Results Summary", (when) => [
-      k.pageData("results", "total", ["#row | Region", "area | Area (cm2) | cm²", "bmc | BMC (g) | g", "bmd | BMD (g/cm2) | g/cm²"], [], when, full)]),
+      k.pageData("results", "total", ["#row | Region", "area | Area (cm2)", "bmc | BMC (g)", "bmd | BMD (g/cm2)"], [], when, full)]),
     ...section(k, "hChange", "BMD Change", (when) => [
-      k.pageCells("hChange", ["vsBaseline | vs. Baseline | %", "previous | Previous | g/cm²", "vsPrevious | vs. Previous | %"], when, { cellLayout: "row" })]),
+      k.pageCells("hChange", ["vsReference | vs. Reference Mean (%)", "vsBaseline | vs. Baseline (%)", "previous | Previous (g/cm²)", "vsPrevious | vs. Previous (%)"], when, { cellLayout: "row" })]),
     ...section(k, "hBody", "Body Composition Calibration", (when) => [
       k.pageData("hBody", "result", ["answer | Result"], [], when, full)]),
     ...section(k, "hUniformity", "Radiographic Uniformity", (when) => [
-      k.pageData("hUniformity", "sd", ["#row | ", "high | High Air", "low | Low Air", "answer | Result"], [], when, full)]),
+      k.pageData("hUniformity", "sd", ["#row | Test", "high | High Air", "low | Low Air", "answer | Result"], [], when, full)]),
     ...scatter(k, "hScatter"),
     ...k.back()];
   k.writeTemplate({ file: "dexa-hologic.olympus-template.json", name: "DEXA (Hologic)", scope: "Bone Densitometry (DEXA)", body,
