@@ -117,6 +117,18 @@ public static class TemplateValidator
                     foreach (var line in block.Strings("group"))
                         if (!string.IsNullOrWhiteSpace(line) && ReportDataLines.Group(line) is null)
                             Error("R607", id, $"pageData.group: '{line.Trim()}' must be written Header | number of columns");
+                    var cellIds = block.Strings("cells").Select(ReportDataLines.Column).OfType<PageDataColumnLine>().Where(l => !l.IsRowLabel)
+                        .Select(l => l.Id).ToList();
+                    if (cellIds.Count > 0)
+                    {
+                        if (pageId.Length == 0) { Warning("R603", id, $"Block {id} names no input page; it prints nothing"); break; }
+                        if (_suite is null) break;
+                        var cellPage = _suite.Pages.FirstOrDefault(p => p.Id == pageId);
+                        if (cellPage is null) { SuiteReference(id, $"input page '{pageId}'"); break; }
+                        foreach (var cellId in cellIds.Where(c => cellPage.Cells.All(x => x.Id != c)))
+                            SuiteReference(id, $"page cell '{pageId}.{cellId}'");
+                        break;
+                    }
                     if (pageId.Length == 0 || tableId.Length == 0)
                     {
                         Warning("R603", id, $"Block {id} names no input page table; it prints nothing");

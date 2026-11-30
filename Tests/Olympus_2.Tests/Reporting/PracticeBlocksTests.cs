@@ -24,6 +24,11 @@ public sealed class PracticeBlocksTests
     private static SuitePage LightPage() => new()
     {
         Id = "light", Name = "Light field",
+        Cells =
+        {
+            new PageCell { Id = "dist", Label = "Distance", Unit = "cm", Kind = PageColumn.Reading },
+            new PageCell { Id = "peak", Label = "Peak", Unit = "lx", Kind = PageColumn.Calculated, Formula = "max({data.light.t.lux})", Decimals = 0 }
+        },
         Tables =
         {
             new PageTable
@@ -53,6 +58,7 @@ public sealed class PracticeBlocksTests
         page.Inputs[Key(3, "lux")] = "250";
         page.Inputs[Key(4, "lux")] = "400";
         page.Inputs[Key(4, "note")] = "bright";
+        page.Inputs[PageKeys.Cell("light", "dist")] = "40";
         sample.Session.Results.Add(page);
         var suite = new ResolvedSuite
         {
@@ -160,6 +166,21 @@ public sealed class PracticeBlocksTests
         Assert.Equal("100.00 Lux", table.Rows[0][1]);
         Assert.Equal("", table.Rows[1][1]);
         Assert.Equal("118.18", table.Rows[3][2]);
+    }
+
+    [Fact]
+    public void Page_cells_print_as_one_row_or_as_label_and_value_rows()
+    {
+        var row = ReportTestContext.Block("pageData", "{\"page\":\"light\",\"cells\":[\"dist\",\"peak | Brightest | lx\",\"ghost\"]}");
+        var table = PageDataBlock.Build(row, ReportPageData.Prepare(Context(), new ReportLayout { Body = { row } }))!;
+        Assert.Equal(new[] { "Distance (cm)", "Brightest" }, table.Headers);
+        Assert.Equal(new[] { "40", "400 lx" }, table.Rows.Single());
+
+        var column = ReportTestContext.Block("pageData", "{\"page\":\"light\",\"cells\":[\"dist\",\"peak\"],\"cellLayout\":\"column\",\"valueHeader\":\"Measured\"}");
+        table = PageDataBlock.Build(column, ReportPageData.Prepare(Context(), new ReportLayout { Body = { column } }))!;
+        Assert.Equal(new[] { "Item", "Measured" }, table.Headers);
+        Assert.Equal(new[] { "Peak (lx)", "400" }, table.Rows[1]);
+        Assert.Contains("400", Flat(Pages(Context(), column)));
     }
 
     [Fact]

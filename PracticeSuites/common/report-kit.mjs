@@ -47,6 +47,8 @@ export function reportKit({ dir, title }) {
   /** A table from a suite input page: cols are "columnId | Header[ | unit]" ("#row" is the row label). */
   const pageData = (page, table, cols, group = [], when = null, extra = {}) =>
     block("pageData", { page, table, columns: cols, ...(group.length && { group }), skipUnusedRows: true, ...extra }, when);
+  /** Page cells (not a table) as a printed table: cells are "cellId | Header[ | unit]"; extra { cellLayout: "column" } for Label | Value rows. */
+  const pageCells = (page, cells, when = null, extra = {}) => block("pageData", { page, table: "", cells, ...extra }, when);
   /** A data chart: kind "scatter" | "line" | "bar" | "numberLine"; series "Name | x | y[ | points]". */
   const chart = (chartTitle, kind, series, opts = {}, when = null) => block("dataChart", { title: chartTitle, kind, series, height: 105, ...opts }, when);
   /** The Test / Result / Limits / Status table for one suite section. */
@@ -140,5 +142,5 @@ export function reportKit({ dir, title }) {
     console.log(file, body.length, "body blocks,", Object.keys(images).length, "pictures");
   };
 
-  return { block, text, heading, spacer, columns, pageData, chart, results, performed, pageBreak, image, picture, front, back, writeTemplate };
+  return { block, text, heading, spacer, columns, pageData, pageCells, chart, results, performed, pageBreak, image, picture, front, back, writeTemplate };
 }

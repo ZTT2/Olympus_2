@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
@@ -57,8 +58,10 @@ internal sealed class PageDataBlock : IBlockRenderer
     {
         var pageId = block.Str("page") ?? string.Empty;
         var tableId = block.Str("table") ?? string.Empty;
-        if (context.Slots is not { } slots || !slots.TryGetValue(pageId, out var page) || !page.Tables.TryGetValue(tableId, out var table))
-            return null;
+        if (context.Slots is not { } slots || !slots.TryGetValue(pageId, out var page)) return null;
+        var cellLines = block.Strings("cells").Select(ReportDataLines.Column).OfType<PageDataColumnLine>().Where(l => !l.IsRowLabel).ToList();
+        if (cellLines.Count > 0) return BuildCells(block, page, cellLines);
+        if (!page.Tables.TryGetValue(tableId, out var table)) return null;
 
         var definition = table.Definition;
         var fixedRows = definition.Rows.Mode == PageRows.Fixed;
@@ -109,6 +112,31 @@ internal sealed class PageDataBlock : IBlockRenderer
 
         var groups = block.Strings("group").Select(ReportDataLines.Group).OfType<PageDataGroupLine>().ToList();
         return new PrintedPageData(groups, headers, wide, printed);
+    }
+
+    /// <summary>
+    /// Page cells (not a table) as a printed table: one row with a column per cell (cellLayout "row", the default), or a
+    /// Label | Value row per cell (cellLayout "column"). Null when none of the cells exists on the page.
+    /// </summary>
+    private static PrintedPageData? BuildCells(ReportBlock block, PageSlots page, IReadOnlyList<PageDataColumnLine> lines)
+    {
+        var decimals = block.Num("decimals") is { } d ? (int?)Math.Clamp((int)d, 0, 6) : null;
+        var found = new List<(string Header, string Text)>();
+        foreach (var line in lines)
+        {
+            if (page.Definition.Cells.FirstOrDefault(c => c.Id == line.Id) is not { } cell) continue;
+            var text = ReportPageData.CellText(page.Cells.TryGetValue(cell.Id, out var slot) ? slot : new CellSlot(), cell.Kind,
+                decimals ?? cell.Decimals, null, forceDecimals: decimals is not null);
+            if (text.Length > 0 && line.Suffix is { } suffix) text += " " + suffix;
+            found.Add((line.Header ?? ReportContextBuilder.WithUnit(cell.Label ?? cell.Id, cell.Unit), text));
+        }
+        if (found.Count == 0) return null;
+        var groups = block.Strings("group").Select(ReportDataLines.Group).OfType<PageDataGroupLine>().ToList();
+        if (block.Str("cellLayout") == "column")
+            return new PrintedPageData(groups, new[] { block.Str("labelHeader") ?? "Item", block.Str("valueHeader") ?? "Value" }, new[] { true, false },
+                found.Select(f => (IReadOnlyList<string>)new[] { f.Header, f.Text }).ToList());
+        return new PrintedPageData(groups, found.Select(f => f.Header).ToList(), found.Select(_ => false).ToList(),
+            new IReadOnlyList<string>[] { found.Select(f => f.Text).ToList() });
     }
 
     /// <summary>The background of a blank cell of a printed row, as the practice's own sheets grey out what was left empty.</summary>
