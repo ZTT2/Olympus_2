@@ -1,19 +1,11 @@
 // Builds the X-Ray (Room) and X-Ray (Portable) suites from the practice's
 // "Radiographic V21 Aug 2026" Excel template. Run: node build-suites.mjs
 // Writes xray-room.olympus-suite.json and xray-portable.olympus-suite.json next to this file.
-import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { reading, calc, choice, fixed, popSd, popCovPct, writeSuite } from "../common/suite-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const reading = (id, label, unit, defaults, decimals) => ({ id, label, kind: "reading", ...(unit && { unit }), ...(defaults && { defaults }), ...(decimals != null && { decimals }) });
-const calc = (id, label, formula, unit, decimals = 2) => ({ id, label, kind: "calculated", formula, decimals, ...(unit && { unit }) });
-const choice = (id, label, items, defaults) => ({ id, label, kind: "choice", items, ...(defaults && { defaults }) });
-const fixed = (labels) => ({ mode: "fixed", labels });
-
-// Population SD / COV (Excel STDEV.P), so results match the practice's past reports.
-const popSd = (...l) => { const a = l.join(", "); return `sd(${a}) times sqrt((count(${a}) - 1) / count(${a}))`; };
-const popCovPct = (...l) => `${popSd(...l)} / mean(${l.join(", ")}) times 100`;
 
 // The repeated station (four exposures) averages m1..m4; the other stations take one reading.
 const rowMean = (repeatRow) => `cases(mean({m1}, {m2}, {m3}, {m4}) "if" ${repeatRow} = {row.n}, {m1} "otherwise")`;
@@ -181,11 +173,8 @@ const write = (file, modality, name, portable) => {
     constants, pages: pages.filter((p) => !portable || !isAec(p.id)), tests: tests.filter((t) => !portable || !isAec(t.id)),
     overrides: portable ? [] : overrides,
   };
-  const envelope = { format: "olympus-test-suite", schemaVersion: 5,
-    suite: { modality, name, description: "Annual radiographic performance evaluation" },
-    version: { changeNote: "From the practice's Radiographic template V21 (Aug 2026)." }, definition };
-  writeFileSync(join(here, file), JSON.stringify(envelope, null, 2) + "\n");
-  console.log(file, definition.tests.length, "tests,", definition.pages.length, "pages");
+  writeSuite({ dir: here, file, modality, name, description: "Annual radiographic performance evaluation",
+    changeNote: "From the practice's Radiographic template V21 (Aug 2026).", definition });
 };
 write("xray-room.olympus-suite.json", "X-Ray (Room)", "Radiographic", false);
 write("xray-portable.olympus-suite.json", "X-Ray (Portable)", "Radiographic (Portable)", true);

@@ -17,6 +17,20 @@ the scripts that write the files, the files themselves and the pictures the temp
 4. Fill in the **capability fields** on each X-ray reference model (below). Blank counts as "not set":
    the test shows a notice instead of N/A.
 
+## Shared kits (`common/`)
+
+Every modality uses the same building blocks so the reports look alike:
+
+- `common/report-kit.mjs` — `reportKit({ dir, title })` gives the block helpers (`heading`, `pageData`, `chart`, `results`, …),
+  the running header and footer, `front()` (the cover and the summary page) and `back()` (the credentials last page), and
+  `writeTemplate()`, which adds the content hash. A modality's script writes only its own test pages.
+- `common/suite-kit.mjs` — column helpers (`reading`, `calc`, `choice`, `textCol`, `fixed`), population SD/COV
+  (`popSd`, `popCovPct`, as Excel's STDEV.P) and `writeSuite()`.
+- `common/images/` — the logo, cover artwork, QR codes and services banner. A modality's own `images/` folder wins for a file of the same name.
+
+Golden tests use `Tests/Olympus_2.Tests/Suites/Practice/PracticeHarness.cs`: one fixture per folder,
+`Fixtures/practice-<folder>-golden.json`, replayed against the suite and rendered with the template.
+
 To change a suite or template, edit the script and run it with Node from its folder
 (`node build-suites.mjs`, `node build-report.mjs`), then import again.
 
