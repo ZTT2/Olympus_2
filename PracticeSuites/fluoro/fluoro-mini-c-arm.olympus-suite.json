@@ -68,16 +68,16 @@
                   "N/A"
                 ],
                 "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
+                  null,
+                  null,
+                  null,
+                  null,
+                  "N/A",
+                  "N/A",
+                  null,
+                  null,
+                  null,
+                  null
                 ]
               },
               {
@@ -165,24 +165,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -366,7 +348,7 @@
                 "id": "req",
                 "label": "Minimum HVL",
                 "kind": "calculated",
-                "formula": "cases(0.3 \"if\" {set} < 40, 0.4 \"if\" {set} < 50, 0.5 \"if\" {set} < 51, 1.3 \"if\" {set} < 60, 1.5 \"if\" {set} < 70, 1.8 \"if\" {set} < 71, 2.5 \"if\" {set} < 80, 2.9 \"if\" {set} < 90, 3.2 \"if\" {set} < 100, 3.6 \"if\" {set} < 110, 3.9 \"if\" {set} < 120, 4.3 \"otherwise\")",
+                "formula": "cases(0.3 \"if\" ({set}) <= 30, 0.3 + (({set}) - 30) times (0.1 / 10) \"if\" ({set}) <= 40, 0.4 + (({set}) - 40) times (0.1 / 10) \"if\" ({set}) <= 50, 0.5 + (({set}) - 50) times (0.8 / 1) \"if\" ({set}) <= 51, 1.3 + (({set}) - 51) times (0.2 / 9) \"if\" ({set}) <= 60, 1.5 + (({set}) - 60) times (0.3 / 10) \"if\" ({set}) <= 70, 1.8 + (({set}) - 70) times (0.7 / 1) \"if\" ({set}) <= 71, 2.5 + (({set}) - 71) times (0.4 / 9) \"if\" ({set}) <= 80, 2.9 + (({set}) - 80) times (0.3 / 10) \"if\" ({set}) <= 90, 3.2 + (({set}) - 90) times (0.4 / 10) \"if\" ({set}) <= 100, 3.6 + (({set}) - 100) times (0.3 / 10) \"if\" ({set}) <= 110, 3.9 + (({set}) - 110) times (0.4 / 10) \"if\" ({set}) <= 120, 4.3 + (({set}) - 120) times (0.4 / 10) \"if\" ({set}) <= 130, 4.7 + (({set}) - 130) times (0.3 / 10) \"if\" ({set}) <= 140, 5 + (({set}) - 140) times (0.4 / 10) \"if\" ({set}) <= 150, 5 + (({set}) - 140) times (0.4 / 10) \"otherwise\")",
                 "decimals": 2,
                 "unit": "mm Al"
               },
@@ -400,17 +382,26 @@
               {
                 "id": "protocol",
                 "label": "Site protocol",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "None"
+                ]
               },
               {
                 "id": "irp",
                 "label": "IRP",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "2.5 cm from II"
+                ]
               },
               {
                 "id": "frameRate",
                 "label": "Frame rate",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "N/A"
+                ]
               },
               {
                 "id": "fps",
@@ -422,34 +413,58 @@
           },
           {
             "id": "rates",
-            "label": "Dose rate accuracy at the IRP",
+            "label": "Dose rate accuracy at the IRP (rows 1 Normal, 6 HLC/Boost and 7 Cine feed the report's charts)",
             "rowLabel": "Row",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "1",
-                "2",
-                "3",
-                "4",
-                "5",
-                "6"
+                "1 Normal Child 6\"",
+                "2 Normal Child 4\"",
+                "3 15 FPS Child 6\"",
+                "4 Additional 1",
+                "5 Additional 2",
+                "6 Additional 3"
               ]
             },
             "columns": [
               {
                 "id": "mode",
                 "label": "Mode",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Normal",
+                  "Normal",
+                  "15 FPS",
+                  null,
+                  null,
+                  null
+                ]
               },
               {
                 "id": "phantom",
                 "label": "Phantom",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "Child",
+                  "Child",
+                  "Child",
+                  null,
+                  null,
+                  null
+                ]
               },
               {
                 "id": "field",
                 "label": "Field",
-                "kind": "text"
+                "kind": "text",
+                "defaults": [
+                  "6''",
+                  "4''",
+                  "6''",
+                  null,
+                  null,
+                  null
+                ]
               },
               {
                 "id": "kvp",
@@ -487,7 +502,15 @@
                 "id": "err",
                 "label": "% Error",
                 "kind": "calculated",
-                "formula": "({disp} - {meas}) / {disp} times 100",
+                "formula": "({disp} - {meas}) / {meas} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "judged",
+                "label": "% Error (≥ 6 mGy/min)",
+                "kind": "calculated",
+                "formula": "cases({err} \"if\" {meas} >= 6, 0 \"otherwise\")",
                 "decimals": 2,
                 "unit": "%"
               }
@@ -655,11 +678,6 @@
                   "No",
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "No",
-                  "No",
-                  "Pass"
                 ]
               },
               {
@@ -729,7 +747,8 @@
           "purpose": "Confirm the regulatory fluoroscopic features and safety equipment are present and working.",
           "steps": [
             "Walk through each item with the user.",
-            "Choose Pass, Fail or N/A (for example HLC items on a unit without a high-level control).",
+            "Choose Pass, Fail or N/A for each item; none is answered for you.",
+            "The high-level-control items are only asked when the unit has an HLC.",
             "Any Fail fails the test."
           ]
         }
@@ -750,7 +769,7 @@
           "purpose": "Inspect the unit's housings, cables, switches, collimator, motions, angle indicators and table.",
           "steps": [
             "Check each item by eye and by operating the control.",
-            "Choose Pass, Fail or N/A (for example Table items on a mobile C-arm).",
+            "Choose Pass, Fail or N/A for each item (the Table items are N/A by default on a C-arm).",
             "Any Fail fails the test."
           ]
         }
@@ -780,7 +799,7 @@
       },
       {
         "id": "hvl",
-        "name": "Half Value Layer (HVL)",
+        "name": "Half-Value Layer (HVL)",
         "section": "Beam quality",
         "inputs": [],
         "formula": "min({data.generator.hvl.margin})",
@@ -789,14 +808,14 @@
         "limits": {
           "min": "0"
         },
-        "criteria": "HVL ≥ the minimum at each kVp",
-        "reference": "21 CFR 1020.30(m)",
+        "criteria": "HVL ≥ the minimum at each kVp (interpolated between the table's rows)",
+        "reference": "21 CFR 1020.30(m)(1)",
         "walkthrough": {
-          "purpose": "Check the beam quality against the 21 CFR 1020.30(m) minimum for each kVp.",
+          "purpose": "Check the beam quality against the 21 CFR 1020.30(m)(1) minimum for each kVp.",
           "steps": [
             "Use the same stations as the kVp test.",
             "Enter the HVL the X2 reports for each exposure.",
-            "The minimum HVL for each indicated kVp is calculated; the smallest margin is the result."
+            "The minimum HVL for each indicated kVp is calculated by interpolating the CFR table; the smallest margin is the result."
           ]
         }
       },
@@ -819,25 +838,44 @@
         }
       },
       {
+        "id": "doseRates",
+        "name": "Measured Dose Rates",
+        "section": "Dose rate",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.dose.rates.meas.1}",
+        "resultUnit": "mGy/min",
+        "decimals": 2,
+        "criteria": "Informational: the measured rate in the Normal mode at the IRP (prints the dose-rate tables, charts and notification times even on a unit with no rate display)",
+        "walkthrough": {
+          "purpose": "Record the measured dose rate in each mode at the interventional reference point.",
+          "steps": [
+            "Fill the Entrance Skin Exposure page: rows 1 (Normal), 6 (HLC/Boost) and 7 (Cine) feed the report's charts and notification times.",
+            "The Normal rate is the informational result; the report prints the tables even on a unit that shows no dose rate."
+          ]
+        }
+      },
+      {
         "id": "ese",
         "name": "Entrance Skin Exposure",
         "section": "Dose rate",
         "inputs": [],
-        "formula": "max(max({data.dose.rates.err}), -min({data.dose.rates.err}))",
+        "formula": "max(max({data.dose.rates.judged}), -min({data.dose.rates.judged}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "35"
         },
         "applies": "{unit.rateDisplay}",
-        "criteria": "Displayed rate within 35 % of the measured rate in every mode",
-        "reference": "21 CFR 1020.32(h); AAPM Report 272",
+        "criteria": "Displayed rate within 35 % of the measured rate in every mode, at measured rates of 6 mGy/min and above",
+        "reference": "21 CFR 1020.32(k)(6); AAPM Report 272",
         "walkthrough": {
           "purpose": "Check that the displayed dose rate agrees with the measured rate at the interventional reference point.",
           "steps": [
             "Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.",
             "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.",
-            "Leave rows empty for modes the unit does not have (the Cine row, for example)."
+            "Leave rows empty for modes the unit does not have (the Cine row, for example).",
+            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6))."
           ]
         }
       },
@@ -853,7 +891,7 @@
           "max": "10"
         },
         "criteria": "Max rate ≤ 10 R/min",
-        "reference": "21 CFR 1020.32(d)",
+        "reference": "21 CFR 1020.32(d)(2)(ii)",
         "walkthrough": {
           "purpose": "Measure the maximum exposure rate with the Pb sheet over the receptor.",
           "steps": [

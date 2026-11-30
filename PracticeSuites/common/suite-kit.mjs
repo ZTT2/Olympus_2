@@ -26,3 +26,24 @@ export const writeSuite = ({ dir, file, modality, name, description, changeNote,
   writeFileSync(join(dir, file), JSON.stringify(envelope, null, 2) + "\n");
   console.log(file, definition.tests.length, "tests,", definition.pages.length, "pages");
 };
+
+// ---- Minimum half-value layer, 21 CFR 1020.30(m)(1) Table 1 ("other x-ray systems", made on or after 10 Jun 2006) ----
+// The CFR allows linear interpolation (and extrapolation) between the listed potentials. The 50 / 51 and 70 / 71 kVp pairs are
+// the table's own steps, so a kVp between two rows is interpolated between those two rows only.
+export const HVL_TABLE_OTHER = [[30, 0.3], [40, 0.4], [50, 0.5], [51, 1.3], [60, 1.5], [70, 1.8], [71, 2.5], [80, 2.9], [90, 3.2],
+  [100, 3.6], [110, 3.9], [120, 4.3], [130, 4.7], [140, 5.0], [150, 5.4]];
+
+/**
+ * A formula for the minimum HVL (mm Al) at a tube potential, linearly interpolated between the table's rows: the 30 kVp value
+ * below 30 kVp, the last segment's slope above 150 kVp. kvpExpr is a formula expression such as "{set}" or "{data.page.table.kvp.1}".
+ * Use it instead of copying a stepped lookup: the Excel's VLOOKUP gives the lower row's value between rows, which is too lenient.
+ */
+export const minHvl = (kvpExpr, table = HVL_TABLE_OTHER) => {
+  const kv = `(${kvpExpr})`;
+  const num = (x) => String(+x.toFixed(6));
+  const line = (a, b) => `${num(a[1])} + (${kv} - ${a[0]}) times (${num(b[1] - a[1])} / ${b[0] - a[0]})`;
+  const arms = [`${num(table[0][1])} "if" ${kv} <= ${table[0][0]}`];
+  for (let i = 1; i < table.length; i++) arms.push(`${line(table[i - 1], table[i])} "if" ${kv} <= ${table[i][0]}`);
+  arms.push(`${line(table[table.length - 2], table[table.length - 1])} "otherwise"`);
+  return `cases(${arms.join(", ")})`;
+};
