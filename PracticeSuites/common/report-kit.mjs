@@ -17,6 +17,9 @@ const sortDeep = (v) => Array.isArray(v) ? v.map(sortDeep)
   : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortDeep(v[k])])) : v;
 
 export const ACCENT = "#104378";
+/** The summary page's default statement; a modality with an accreditation statement passes its own to front(). */
+export const STATEMENT = "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
+  + "agencies as well as recommendations from the American Association of Physicists in Medicine.";
 export const ADDRESS = "[[{site.address}, ]]{site.city}, {site.state} {site.zip}";
 
 /**
@@ -69,8 +72,12 @@ export function reportKit({ dir, title }) {
   const footer = [columns([1, 1], [block("image", { image: logo, width: 120, align: "left" })],
     [spacer(14), text("{page.number}", "body", { align: "right", semibold: true, color: "accent" })])];
 
-  /** The cover and the summary page (unit and site panels, statement, pass/fail list, signature, comments), then a page break. */
-  const front = () => [
+  /**
+   * The cover and the summary page (unit and site panels, statement, pass/fail list, signature, comments), then a page break.
+   * opts.statement replaces the regulatory statement (e.g. an ACR accreditation statement); opts.unitRows adds rows
+   * ({ label, value } with tokens such as "{unit.fieldStrength}") under Serial No.; opts.siteRows adds rows under Physicist.
+   */
+  const front = (opts = {}) => [
     block("coverPage", {
       lines: ["{site.name}", ADDRESS],
       title: title.replace(/ Evaluation$/, "\nEvaluation"), subtitle: "{unit.make} {unit.model}",
@@ -84,18 +91,19 @@ export function reportKit({ dir, title }) {
       [block("infoPanel", { title: "", style: "grid", rows: [
         { label: "Facility", value: "{site.name}" }, { label: "Address", value: ADDRESS },
         { label: "Room", value: "{unit.room}" }, { label: "Test Date", value: "{session.testDateLong}" },
-        { label: "Report Date", value: "{session.signedDate}" }, { label: "Physicist", value: "{session.physicist}" }] })],
+        { label: "Report Date", value: "{session.signedDate}" }, { label: "Physicist", value: "{session.physicist}" },
+        ...(opts.siteRows ?? [])] })],
       [],
       [block("infoPanel", { title: "", style: "grid", rows: [
         { label: "Manufacturer", value: "{unit.make}" }, { label: "Model", value: "{unit.model}" },
-        { label: "Equipment ID", value: "{unit.localId}" }, { label: "Serial No.", value: "{unit.serial}" }] }),
+        { label: "Equipment ID", value: "{unit.localId}" }, { label: "Serial No.", value: "{unit.serial}" },
+        ...(opts.unitRows ?? [])] }),
        block("instruments", { title: "", style: "grid", hideWhenEmpty: true })]),
     // The rule and the statement under it are one unit, so the body's block gap doesn't open up between them.
     columns([2, 3], [],
       [block("rule", { thickness: 0.75, color: "ink", width: 0.8, align: "right" }),
        spacer(6),
-       text("The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
-        + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "body", { align: "right", italic: true, size: 8.5 })]),
+       text(opts.statement ?? STATEMENT, "body", { align: "right", italic: true, size: 8.5 })]),
     columns([11, 1, 9],
       [block("summaryTable", { title: "", columns: ["test", "status"], headers: ["Medical Physicist Tests", "Pass / Fail"], filter: "all",
          groupBySection: false, style: "practice", statusColor: false }),

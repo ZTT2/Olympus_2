@@ -4045,7 +4045,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "when": "{unit.brand} = \"Spectrum Dynamics\"",
         "criteria": "Regional and global homogeneity indices and effective FOV marked Pass by the physicist",
         "walkthrough": {
           "purpose": "Record the D-SPECT uniformity analysis.",
@@ -4066,7 +4066,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "when": "{unit.brand} = \"Spectrum Dynamics\"",
         "criteria": "Images appear uniform and free of artifacts",
         "walkthrough": {
           "purpose": "Review the D-SPECT flood for artifacts.",
@@ -4086,7 +4086,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "when": "{unit.brand} = \"Spectrum Dynamics\"",
         "criteria": "Scan sensitivity marked Pass by the physicist against the manufacturer's value",
         "walkthrough": {
           "purpose": "Record the scan sensitivity from the QC jig.",
@@ -4106,7 +4106,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "when": "{unit.brand} = \"Spectrum Dynamics\"",
         "criteria": "Energy resolution marked Pass by the physicist against the manufacturer's value",
         "walkthrough": {
           "purpose": "Record the energy resolution from the QC jig.",

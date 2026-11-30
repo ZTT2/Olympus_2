@@ -20,10 +20,10 @@ const pageData = (page, table, cols, group = [], when = null, extra = {}) =>
 // ---- which unit prints which columns ---------------------------------------------------------------------------------
 const CZT_MODELS = ["MyoSPECT", "Discovery NM 530c", "Discovery NM/CT 570c", "Discovery NM 570c", "Alcyone"];
 const model = (m) => `{unit.model} = "${m}"`;
-const IS_GE = '{unit.make} = "GE"';
+const IS_GE = '{unit.brand} = "GE"';
 const IS_CARDIO = `${model("CardioMD")} or ${model("c.cam")}`;
-const IS_DIGIRAD = '{unit.make} = "Digirad"';
-const IS_SPECTRUM = '{unit.make} = "Siemens" or {unit.make} = "Philips"';
+const IS_DIGIRAD = '{unit.brand} = "Digirad"';
+const IS_SPECTRUM = '{unit.brand} = "Siemens" or {unit.brand} = "Philips"';
 const IS_CZT = CZT_MODELS.map(model).join(" or ");
 const and = (a, b) => `(${a}) and (${b})`;
 const not = (a) => `not (${a})`;

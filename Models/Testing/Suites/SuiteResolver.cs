@@ -24,7 +24,7 @@ public static class SuiteResolver
     private static bool SameSection(string? a, string? b) => a.Norm() == b.Norm();
 
     /// <summary>
-    /// Resolves for a make and model; matching is trimmed, whitespace-collapsed and case-insensitive. After the override
+    /// Resolves for a make and model; a make matches by brand (<see cref="MakeNames"/>), a model trimmed, whitespace-collapsed and case-insensitive. After the override
     /// layers, each suite test's condition (<c>when</c>) is evaluated over the unit <paramref name="attributes"/> and the
     /// suite constants (Stage B spec §5): false leaves the test out (<see cref="ResolvedSuite.LeftOutIds"/>); true keeps it;
     /// a missing value (or null <paramref name="attributes"/>) or any other problem keeps it and adds a line to
@@ -37,12 +37,12 @@ public static class SuiteResolver
         OverrideLayer? makeLayer = null, modelLayer = null;
         if (!string.IsNullOrWhiteSpace(make))
         {
-            var m = make.Norm();
-            makeLayer = definition.Overrides.FirstOrDefault(l => string.IsNullOrWhiteSpace(l.Model) && l.Make.Norm() == m);
+            // A layer matches the unit's brand: a "GE" layer applies to "GE HealthCare" (MakeNames).
+            makeLayer = definition.Overrides.FirstOrDefault(l => string.IsNullOrWhiteSpace(l.Model) && MakeNames.SameBrand(l.Make, make));
             if (!string.IsNullOrWhiteSpace(model))
             {
                 var md = model.Norm();
-                modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && l.Make.Norm() == m && l.Model.Norm() == md);
+                modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && MakeNames.SameBrand(l.Make, make) && l.Model.Norm() == md);
             }
         }
         return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes, rules);

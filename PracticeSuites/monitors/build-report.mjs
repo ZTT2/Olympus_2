@@ -11,10 +11,10 @@ import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const DBI = '{unit.make} = "Double Black Imaging"', EIZO = '{unit.make} = "Eizo"', JVC = '{unit.make} = "JVC"';
-const BARCO = 'not ({unit.make} = "Double Black Imaging" or {unit.make} = "Eizo" or {unit.make} = "JVC")';
-const NOT_DBI = '{unit.make} != "Double Black Imaging"';
-const LAYOUT_NOTE = '{unit.make} = "Hologic" or {unit.make} = "Eizo" or {unit.make} = "Double Black Imaging"';
+const DBI = '{unit.brand} = "Double Black Imaging"', EIZO = '{unit.brand} = "Eizo"', JVC = '{unit.brand} = "JVC"';
+const BARCO = 'not ({unit.brand} = "Double Black Imaging" or {unit.brand} = "Eizo" or {unit.brand} = "JVC")';
+const NOT_DBI = '{unit.brand} != "Double Black Imaging"';
+const LAYOUT_NOTE = '{unit.brand} = "Hologic" or {unit.brand} = "Eizo" or {unit.brand} = "Double Black Imaging"';
 const and = (...c) => c.map((x) => `(${x})`).join(" and ");
 
 function build({ title, file, name, description, changeNote }) {

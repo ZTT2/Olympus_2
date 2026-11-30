@@ -38,7 +38,7 @@ export const CZT_MODELS = ["MyoSPECT", "Discovery NM 530c", "Discovery NM/CT 570
 export const MBI_MODELS = ["Discovery NM 750b", "Discovery NM750b"];
 const anyModel = (list) => list.map((m) => `{unit.model} = "${m}"`).join(" or ");
 export const IS_CZT = anyModel(CZT_MODELS), IS_MBI = anyModel(MBI_MODELS);
-export const IS_DIGIRAD = '{unit.make} = "Digirad"', IS_DSPECT = '{unit.make} = "Spectrum Dynamics"';
+export const IS_DIGIRAD = '{unit.brand} = "Digirad"', IS_DSPECT = '{unit.brand} = "Spectrum Dynamics"';
 export const IS_DEDICATED = `${IS_CZT} or ${IS_MBI} or ${IS_DIGIRAD} or ${IS_DSPECT}`;
 
 // ---- pages ---------------------------------------------------------------------------------------------------------

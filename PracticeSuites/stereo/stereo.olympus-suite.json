@@ -3646,7 +3646,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Every result at or below its upper limit; calibration map checks passed",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3668,7 +3668,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Every result at or below its upper limit; calibration map checks passed",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3689,7 +3689,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Every result at or below its upper limit; calibration map checks passed",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3711,7 +3711,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3732,7 +3732,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3753,7 +3753,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3774,7 +3774,7 @@
         "limits": {
           "min": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "SNR at or above the lower limit for each phantom thickness",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3796,7 +3796,7 @@
         "limits": {
           "min": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "mAs within the lower and upper limits for each phantom thickness",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3818,7 +3818,7 @@
         "limits": {
           "min": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "SNR deviation from the baseline within ±0.15",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3840,7 +3840,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "The expected AOP mode and technique were selected",
         "walkthrough": {
           "purpose": "Check the AOP mode selected for each phantom.",
@@ -3860,7 +3860,7 @@
         "limits": {
           "max": "3"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "≤ 3 mGy",
         "reference": "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)",
         "walkthrough": {
@@ -3882,7 +3882,7 @@
         "limits": {
           "max": "5"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Air kerma COV ≤ 0.05",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3904,7 +3904,7 @@
         "limits": {
           "max": "25"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Displayed air kerma within 25% of the measured value",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3926,7 +3926,7 @@
         "limits": {
           "max": "25"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Displayed AGD within 25% of the computed AGD",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3947,7 +3947,7 @@
         "limits": {
           "max": "3"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "≤ 3 mGy",
         "reference": "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)",
         "walkthrough": {
@@ -3968,7 +3968,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Laser and gantry alert signal tone both work",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -3989,7 +3989,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Target successfully captured for every approach",
         "reference": "GE Pristina Serena QC Manual",
         "walkthrough": {
@@ -4011,7 +4011,7 @@
           "max": "0"
         },
         "applies": "{unit.stxPrinter}",
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: DICOM Printer Quality Control.",
@@ -4032,7 +4032,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Viewboxes and Viewing Conditions.",
@@ -4053,7 +4053,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Artifact Evaluation.",
@@ -4074,7 +4074,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Signal-To-Noise and Contrast-To-Noise Measurements.",
@@ -4095,7 +4095,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Phantom Image Quality Evaluation.",
@@ -4116,7 +4116,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Detector Flat-Field Calibration.",
@@ -4137,7 +4137,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Compression Thickness Indicator.",
@@ -4158,7 +4158,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Visual Checklist.",
@@ -4179,7 +4179,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Repeat/Reject Analysis.",
@@ -4200,7 +4200,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Compression.",
@@ -4221,7 +4221,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Geometry Calibration (Tomosynthesis Option).",
@@ -4242,7 +4242,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Diagnostic Review Workstation QC.",
@@ -4263,7 +4263,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "Task marked Pass (N/A allowed)",
         "walkthrough": {
           "purpose": "Record the technologist's QC review: Mobile Unit Quality Control.",

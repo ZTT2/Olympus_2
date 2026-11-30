@@ -16,7 +16,7 @@ public static class UnitAttributeReader
 {
     private static readonly (string Key, string Label, UnitAttributeKind Kind)[] UnitRecordKeys =
     {
-        ("make", "Make", UnitAttributeKind.Text), ("model", "Model", UnitAttributeKind.Text),
+        ("make", "Make", UnitAttributeKind.Text), ("brand", "Brand", UnitAttributeKind.Text), ("model", "Model", UnitAttributeKind.Text),
         ("serial", "Serial number", UnitAttributeKind.Text), ("manufactureDate", "Manufacture date", UnitAttributeKind.Number)
     };
 
@@ -32,6 +32,7 @@ public static class UnitAttributeReader
         var values = new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal)
         {
             ["make"] = new("Make", TextValue(unit.Make)),
+            ["brand"] = new("Brand", TextValue(string.IsNullOrWhiteSpace(unit.Make) ? null : MakeNames.Brand(unit.Make))),
             ["model"] = new("Model", TextValue(unit.Model)),
             ["serial"] = new("Serial number", TextValue(unit.SerialNumber)),
             ["manufactureDate"] = new("Manufacture date",

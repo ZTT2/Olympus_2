@@ -1729,7 +1729,7 @@
         "limits": {
           "max": "{const.homogeneityLimit}"
         },
-        "when": "{unit.make} != \"GE\" and not {unit.phantomShimCheck}",
+        "when": "{unit.brand} != \"GE\" and not {unit.phantomShimCheck}",
         "criteria": "Spectral peak method, 24 cm x 24 cm ≤ 3 ppm",
         "reference": "ACR MRI Quality Control Manual",
         "walkthrough": {
@@ -1752,7 +1752,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"Siemens\" and {unit.phantomShimCheck}",
+        "when": "{unit.brand} = \"Siemens\" and {unit.phantomShimCheck}",
         "criteria": "24 cm x 24 cm ≤ 3 ppm; A10, A11 and B11 within ± 0.7",
         "reference": "ACR MRI Quality Control Manual",
         "walkthrough": {
@@ -1775,7 +1775,7 @@
         "limits": {
           "max": "0"
         },
-        "when": "{unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "criteria": "45 x 45 and 42 x 40 cm ≤ 3 ppm, 30 x 30 cm ≤ 0.5 ppm, 20 x 20 cm ≤ 0.1 ppm",
         "reference": "GE LV shim test",
         "walkthrough": {

@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's CT templates (Siemens V3, GE V3, Canon V1, Philips V1, Fuji V1).",
-    "contentHash": "2f9452b260c0b86f01964e0f3af416eabb8a8cb30f7b46bd02dab6165ebe5458"
+    "contentHash": "1de60c32e1d1d7809873951cad45fae073c15ca52f3a761dec7a234bde240849"
   },
   "layout": {
     "page": {
@@ -599,7 +599,7 @@
           "text": "Philips: the alignment evaluation covers the internal alignment light only.",
           "style": "caption"
         },
-        "when": "{unit.make} = \"Philips\"",
+        "when": "{unit.brand} = \"Philips\"",
         "tags": [],
         "children": null
       },
@@ -1242,7 +1242,7 @@
           "text": "Canon: the chamber readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement).",
           "style": "caption"
         },
-        "when": "{unit.make} = \"Canon\"",
+        "when": "{unit.brand} = \"Canon\"",
         "tags": [],
         "children": null
       },
@@ -1253,7 +1253,7 @@
           "text": "GE: the pediatric dosimetry and shielding sheets are hidden in the GE template; leave those rows empty when they were not performed.",
           "style": "caption"
         },
-        "when": "{unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "tags": [],
         "children": null
       },

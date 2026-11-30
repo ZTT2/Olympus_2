@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Siemens V6, GE V3, CardioMD, Digirad, GE CZT, GE MBI and D-SPECT gamma camera templates.",
-    "contentHash": "8184ee8b9f5f19ab8afb320331457ab5103aa79aff4880bb14b3539f207874be"
+    "contentHash": "3863d4f8976860655edf39f855471102ab91b2a83a2bba1a059ae8a77f8b2356"
   },
   "layout": {
     "page": {
@@ -447,7 +447,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.make} = \"GE\")",
+        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.brand} = \"GE\")",
         "tags": [],
         "children": null
       },
@@ -488,7 +488,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ((not ({unit.make} = \"GE\")) and (not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")))",
+        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ((not ({unit.brand} = \"GE\")) and (not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")))",
         "tags": [],
         "children": null
       },
@@ -586,7 +586,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and (({unit.make} = \"GE\") and (not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")))",
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and (({unit.brand} = \"GE\") and (not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")))",
         "tags": [],
         "children": null
       },
@@ -625,7 +625,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.make} = \"Digirad\")",
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.brand} = \"Digirad\")",
         "tags": [],
         "children": null
       },
@@ -647,7 +647,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ((not ({unit.make} = \"GE\")) and ((not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")) and (not ({unit.make} = \"Digirad\"))))",
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ((not ({unit.brand} = \"GE\")) and ((not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")) and (not ({unit.brand} = \"Digirad\"))))",
         "tags": [],
         "children": null
       },
@@ -1426,7 +1426,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.energyRes.performed} and not (({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\"))",
+        "when": "{test.energyRes.performed} and not (({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\"))",
         "tags": [],
         "children": null
       },
@@ -1447,7 +1447,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+        "when": "({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
         "children": null
       },
@@ -1468,7 +1468,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+        "when": "({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
         "children": null
       },
@@ -1499,7 +1499,7 @@
                 "xLabel": "keV",
                 "yLabel": "Counts"
               },
-              "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+              "when": "({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
               "tags": [],
               "children": null
             }
@@ -1519,7 +1519,7 @@
                 "xLabel": "keV",
                 "yLabel": "Counts"
               },
-              "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+              "when": "({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
               "tags": [],
               "children": null
             }

@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "CT Physics Evaluation" });
 const { block, text, heading, spacer, pageData, chart, results, performed, pageBreak } = k;
 
-const make = (m) => `{unit.make} = "${m}"`;
+const make = (m) => `{unit.brand} = "${m}"`;
 const note = (t, when) => block("text", { text: t, style: "caption" }, when);
 /** The reviewed items of a checklist test, as the Excel's Pass / Fail rows. */
 const judged = (section, when = null, title = "") =>

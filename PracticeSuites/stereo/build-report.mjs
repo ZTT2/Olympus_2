@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const NOT_GE = '{unit.make} != "GE HealthCare" and {unit.make} != "GE"';
-const IS_GE = '{unit.make} = "GE HealthCare" or {unit.make} = "GE"';
+const NOT_GE = '{unit.brand} != "GE"';
+const IS_GE = '{unit.brand} = "GE"';
 
 const k = reportKit({ dir: here, title: "Stereotactic Breast Biopsy Physics Evaluation" });
 const { block, text, heading, columns, pageData, results, performed, pageBreak } = k;

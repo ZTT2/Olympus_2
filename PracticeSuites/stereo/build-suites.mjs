@@ -14,7 +14,7 @@ const reading = (id, label, unit, defaults) => kitReading(id, label, unit, defau
 const here = dirname(fileURLToPath(import.meta.url));
 const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));
 const ANSWERS = ["Pass", "Fail", "N/A"];
-const GE = '{unit.make} = "GE HealthCare" or {unit.make} = "GE"';
+const GE = '{unit.brand} = "GE"';
 
 // ---- Dose conversion factor tables ------------------------------------------------------------------------------
 // The Excel's VBA BILINTERP(Table, kVp, HVL) looks the factor up in a table of HVL by kVp. The formula language has no table lookup and a

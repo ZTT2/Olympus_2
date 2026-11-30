@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Monitors templates: ACR V1, Barco V9, DBI V4, Eizo V1, JVC V1.",
-    "contentHash": "8299d2e057c0c3384cf27f7089bc98918844672e9a3be6cf7b31114cc10dd015"
+    "contentHash": "5c128b2ccceab71d5069e8653b59daf7ca86e167b5b961dc147c3a61f42f1135"
   },
   "layout": {
     "page": {
@@ -398,7 +398,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.cleanliness.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.cleanliness.performed})",
         "tags": [],
         "children": null
       },
@@ -414,7 +414,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.cleanliness.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.cleanliness.performed})",
         "tags": [],
         "children": null
       },
@@ -434,7 +434,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.cleanliness.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.cleanliness.performed})",
         "tags": [],
         "children": null
       },
@@ -447,7 +447,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -463,7 +463,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -474,7 +474,7 @@
           "text": "A room layout is not required by the manufacturer's QC Manual.",
           "style": "caption"
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({unit.make} = \"Hologic\" or {unit.make} = \"Eizo\" or {unit.make} = \"Double Black Imaging\")",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({unit.brand} = \"Hologic\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"Double Black Imaging\")",
         "tags": [],
         "children": null
       },
@@ -491,7 +491,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.illuminance.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.illuminance.performed})",
         "tags": [],
         "children": null
       },
@@ -507,7 +507,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.illuminanceStable.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -527,7 +527,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -535,7 +535,7 @@
         "type": "pageBreak",
         "id": "b37",
         "props": {},
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -548,7 +548,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -570,7 +570,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -583,7 +583,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -596,7 +596,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -613,7 +613,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -626,7 +626,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.temporal.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.temporal.performed})",
         "tags": [],
         "children": null
       },
@@ -642,7 +642,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.temporal.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.temporal.performed})",
         "tags": [],
         "children": null
       },
@@ -653,7 +653,7 @@
           "text": "*Not required for MDNC-6121 & MDNG-6221",
           "style": "caption"
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.temporal.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.temporal.performed})",
         "tags": [],
         "children": null
       },
@@ -673,7 +673,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -686,7 +686,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.ageCheck.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.ageCheck.performed})",
         "tags": [],
         "children": null
       },
@@ -705,7 +705,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.ageCheck.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.ageCheck.performed})",
         "tags": [],
         "children": null
       },
@@ -716,7 +716,7 @@
           "text": "**Only performed on equipment greater than five years old.",
           "style": "caption"
         },
-        "when": "(not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.ageCheck.performed})",
+        "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.ageCheck.performed})",
         "tags": [],
         "children": null
       },
@@ -736,7 +736,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")",
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
         "children": null
       },
@@ -749,7 +749,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -771,7 +771,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -791,7 +791,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -804,7 +804,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "({unit.make} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },
@@ -826,7 +826,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.make} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },
@@ -846,7 +846,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.make} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },
@@ -859,7 +859,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -872,7 +872,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -889,7 +889,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -909,7 +909,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"Double Black Imaging\"",
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
@@ -922,7 +922,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -938,7 +938,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -949,7 +949,7 @@
           "text": "A room layout is not required by the manufacturer's QC Manual.",
           "style": "caption"
         },
-        "when": "({unit.make} = \"Eizo\") and ({unit.make} = \"Eizo\")",
+        "when": "({unit.brand} = \"Eizo\") and ({unit.brand} = \"Eizo\")",
         "tags": [],
         "children": null
       },
@@ -966,7 +966,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.illuminance.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.illuminance.performed})",
         "tags": [],
         "children": null
       },
@@ -982,7 +982,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.illuminanceStable.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -1002,7 +1002,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -1015,7 +1015,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1038,7 +1038,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1058,7 +1058,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1071,7 +1071,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1084,7 +1084,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1101,7 +1101,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1114,7 +1114,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
@@ -1131,7 +1131,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
@@ -1153,7 +1153,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },
@@ -1173,7 +1173,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.make} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
@@ -1193,7 +1193,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"Eizo\"",
+        "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
         "children": null
       },
@@ -1206,7 +1206,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1222,7 +1222,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1233,7 +1233,7 @@
           "text": "A room layout is not required by the manufacturer's QC Manual.",
           "style": "caption"
         },
-        "when": "({unit.make} = \"JVC\") and (1 = 0)",
+        "when": "({unit.brand} = \"JVC\") and (1 = 0)",
         "tags": [],
         "children": null
       },
@@ -1250,7 +1250,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.make} = \"JVC\") and ({test.illuminance.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.illuminance.performed})",
         "tags": [],
         "children": null
       },
@@ -1266,7 +1266,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "({unit.make} = \"JVC\") and ({test.illuminanceStable.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -1286,7 +1286,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.make} = \"JVC\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
         "children": null
       },
@@ -1299,7 +1299,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1322,7 +1322,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1342,7 +1342,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1355,7 +1355,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1368,7 +1368,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1385,7 +1385,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1402,7 +1402,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "({unit.make} = \"JVC\") and ({test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
@@ -1424,7 +1424,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.make} = \"JVC\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },
@@ -1444,7 +1444,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.make} = \"JVC\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"JVC\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
@@ -1464,7 +1464,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.make} = \"JVC\"",
+        "when": "{unit.brand} = \"JVC\"",
         "tags": [],
         "children": null
       },
@@ -1627,7 +1627,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "({unit.acrForm}) and (not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\"))",
+        "when": "({unit.acrForm}) and (not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\"))",
         "tags": [],
         "children": null
       },
@@ -1649,7 +1649,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.acrForm}) and (not ({unit.make} = \"Double Black Imaging\" or {unit.make} = \"Eizo\" or {unit.make} = \"JVC\")) and ({test.uniformity.performed})",
+        "when": "({unit.acrForm}) and (not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.uniformity.performed})",
         "tags": [],
         "children": null
       },

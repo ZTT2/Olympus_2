@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Stereo templates: Affirm Upright V10, Affirm Prone Biopsy V1, GE Serena V3.",
-    "contentHash": "ccdd1b04e1ce7dab9e127397a491f9fde1899bea589a6dfde264ab63909d3b9a"
+    "contentHash": "0615e52906e85700987186445a16e82bf0ade4693637ac28653408f29d2a1bc4"
   },
   "layout": {
     "page": {
@@ -505,7 +505,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\"",
+        "when": "{unit.brand} != \"GE\"",
         "tags": [],
         "children": null
       },
@@ -524,7 +524,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\"",
+        "when": "{unit.brand} != \"GE\"",
         "tags": [],
         "children": null
       },
@@ -543,7 +543,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\"",
+        "when": "{unit.brand} != \"GE\"",
         "tags": [],
         "children": null
       },
@@ -562,7 +562,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\"",
+        "when": "{unit.brand} != \"GE\"",
         "tags": [],
         "children": null
       },
@@ -1554,7 +1554,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\"",
+        "when": "{unit.brand} != \"GE\"",
         "tags": [],
         "children": null
       },
@@ -1572,7 +1572,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "when": "{unit.brand} = \"GE\"",
         "tags": [],
         "children": null
       },
@@ -1626,7 +1626,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.phantomIqDbt.performed}) and ({unit.make} != \"GE HealthCare\" and {unit.make} != \"GE\")",
+        "when": "({test.phantomIqDbt.performed}) and ({unit.brand} != \"GE\")",
         "tags": [],
         "children": null
       },
@@ -1645,7 +1645,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({test.phantomIqDbt.performed}) and ({unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\")",
+        "when": "({test.phantomIqDbt.performed}) and ({unit.brand} = \"GE\")",
         "tags": [],
         "children": null
       },

@@ -93,6 +93,7 @@ internal static class PracticeHarness
         var unit = new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal)
         {
             ["make"] = new("Make", FormulaValue.Of(make)),
+            ["brand"] = new("Brand", FormulaValue.Of(MakeNames.Brand(make))),
             ["model"] = new("Model", FormulaValue.Of(model)),
         };
         if (c.TryGetProperty("unit", out var fields))
