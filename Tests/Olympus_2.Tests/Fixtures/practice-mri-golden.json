@@ -1,5 +1,5 @@
 {
- "source": "Completed MRI reports (Siemens Free.Max 0.55 T 2024, 2025, 2026; Siemens Sola 1.5 T 2025, 2026; MRI template V4 and 0.55T layouts); readings and the Excel's own results only, no site or serial data.",
+ "source": "Completed MRI reports (Siemens Free.Max 0.55 T 2024, 2025, 2026; Siemens Sola 1.5 T 2025, 2026): readings and the Excel's own results only, no site or serial data; the numeric expectations are worked out from the Excel's formulas. mri-06 to mri-08 are SYNTHETIC cases (labelled in each case) derived from mri-05 so the GE, 3 T and Phantom Shim Check paths run.",
  "cases": [
   {
    "case": "mri-01",
@@ -318,6 +318,35 @@
     ],
     "coils.evaluated.result": [
      "Yes"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
     ]
    },
    "notPerformed": [
@@ -325,20 +354,17 @@
     "coilQa"
    ],
    "expected": {
-    "transmitGain": {
-     "status": "Pass"
-    },
-    "centerFrequency": {
-     "status": "Pass"
-    },
     "geometric": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1.5
     },
     "resolution": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1
     },
     "lcd": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 2
     },
     "artifacts": {
      "status": "Pass"
@@ -348,16 +374,15 @@
     },
     "homogeneity": {
      "status": "Pass",
-     "value": 1.1913
+     "value": 1.192
     },
     "slicePosition": {
-     "status": "Pass"
+     "status": "Fail",
+     "value": 6.2
     },
     "sliceThickness": {
-     "status": "Pass"
-    },
-    "monitorQc": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.56
     },
     "techQc": {
      "status": "N/A"
@@ -365,23 +390,41 @@
     "coilsEvaluated": {
      "status": "Pass"
     },
-    "piu": {
+    "snr": {
      "status": "Pass"
     },
+    "piu": {
+     "status": "Pass",
+     "value": 87.6
+    },
     "psg": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.74
     },
     "surfaceCoils": {
      "status": "Pass"
     },
     "coilQa": {
      "status": "N/A"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -1
+    },
+    "snrChange": {
+     "value": 0.0
     }
    },
    "skip": {
     "transmitGain": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare",
     "centerFrequency": "Excel Pass is typed by hand: the weekly QC value is N/A, so the suite has nothing to compare"
-   }
+   },
+   "source": "Siemens Free.Max 0.55 T, Oct 2024 workbook (readings and the Excel's results). The Excel types Pass for slice position; the 6.2 and 5.9 mm bar length differences fail the ACR 5 mm criterion, so slicePosition is an expected Fail. Safety Program: all Yes as typed."
   },
   {
    "case": "mri-02",
@@ -700,6 +743,35 @@
     ],
     "coils.evaluated.result": [
      "Yes"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
     ]
    },
    "notPerformed": [
@@ -707,19 +779,24 @@
    ],
    "expected": {
     "transmitGain": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.01
     },
     "centerFrequency": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 6
     },
     "geometric": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.9
     },
     "resolution": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1
     },
     "lcd": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1
     },
     "artifacts": {
      "status": "Pass"
@@ -729,16 +806,15 @@
     },
     "homogeneity": {
      "status": "Pass",
-     "value": 1.1401
+     "value": 1.14
     },
     "slicePosition": {
-     "status": "Pass"
+     "status": "Fail",
+     "value": 5.7
     },
     "sliceThickness": {
-     "status": "Pass"
-    },
-    "monitorQc": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.25
     },
     "techQc": {
      "status": "Pass"
@@ -746,19 +822,37 @@
     "coilsEvaluated": {
      "status": "Pass"
     },
-    "piu": {
+    "snr": {
      "status": "Pass"
     },
+    "piu": {
+     "status": "Pass",
+     "value": 88.4
+    },
     "psg": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.99
     },
     "surfaceCoils": {
      "status": "Pass"
     },
     "coilQa": {
      "status": "N/A"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -1
+    },
+    "snrChange": {
+     "value": 10.5
     }
-   }
+   },
+   "source": "Siemens Free.Max 0.55 T, Apr 2025 workbook. The Excel types Pass for slice position; the 5.7 mm bar length difference fails the ACR 5 mm criterion (expected Fail). Safety Program: all Yes as typed."
   },
   {
    "case": "mri-03",
@@ -767,7 +861,9 @@
    "model": "MAGNETOM Sola",
    "unit": {
     "fieldStrength": 1.5,
-    "phantomShimCheck": "No"
+    "phantomShimCheck": "No",
+    "mrapNumber": "0000-00",
+    "phantomSerial": "00000"
    },
    "tables": {
     "setup.position.result": [
@@ -1111,7 +1207,7 @@
      433.39,
      1047.52,
      677.52,
-     316.0733333333333,
+     316.073,
      499.54
     ],
     "coils.surface.background": [
@@ -1241,6 +1337,35 @@
      "08:36",
      "01:31",
      "00:56"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
     ]
    },
    "notPerformed": [
@@ -1248,19 +1373,24 @@
    ],
    "expected": {
     "transmitGain": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1.48
     },
     "centerFrequency": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 91
     },
     "geometric": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1.8
     },
     "resolution": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.9
     },
     "lcd": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 6
     },
     "artifacts": {
      "status": "Pass"
@@ -1270,16 +1400,15 @@
     },
     "homogeneity": {
      "status": "Pass",
-     "value": 1.0053
+     "value": 1.005
     },
     "slicePosition": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 3
     },
     "sliceThickness": {
-     "status": "Pass"
-    },
-    "monitorQc": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.61
     },
     "techQc": {
      "status": "Pass"
@@ -1287,19 +1416,37 @@
     "coilsEvaluated": {
      "status": "Pass"
     },
+    "snr": {
+     "status": "Pass"
+    },
     "piu": {
-     "status": "Fail"
+     "status": "Pass",
+     "value": 95.8
     },
     "psg": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 2.03
     },
     "surfaceCoils": {
      "status": "Pass"
     },
     "coilQa": {
      "status": "N/A"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -10
+    },
+    "snrChange": {
+     "value": 0.0
     }
-   }
+   },
+   "source": "Siemens Sola 1.5 T, Apr 2025 workbook. TxRx Knee PIU 56 % is typed Pass by the Excel (only the ACR head coil rows are judged). Safety Program: all Yes as typed."
   },
   {
    "case": "mri-04",
@@ -1574,6 +1721,35 @@
     ],
     "coils.evaluated.result": [
      "Yes"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
     ]
    },
    "notPerformed": [
@@ -1581,19 +1757,24 @@
    ],
    "expected": {
     "transmitGain": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.98
     },
     "centerFrequency": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 8
     },
     "geometric": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1.2
     },
     "resolution": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1
     },
     "lcd": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 2
     },
     "artifacts": {
      "status": "Pass"
@@ -1603,16 +1784,15 @@
     },
     "homogeneity": {
      "status": "Pass",
-     "value": 0.6917
+     "value": 0.692
     },
     "slicePosition": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 2.8
     },
     "sliceThickness": {
-     "status": "Pass"
-    },
-    "monitorQc": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.6
     },
     "techQc": {
      "status": "Pass"
@@ -1620,19 +1800,37 @@
     "coilsEvaluated": {
      "status": "Pass"
     },
-    "piu": {
+    "snr": {
      "status": "Pass"
     },
+    "piu": {
+     "status": "Pass",
+     "value": 93.1
+    },
     "psg": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.88
+    },
+    "surfaceCoils": {
+     "status": "N/A"
     },
     "coilQa": {
      "status": "Pass"
     },
-    "surfaceCoils": {
-     "status": "N/A"
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": 6
+    },
+    "snrChange": {
+     "value": 13.6
     }
-   }
+   },
+   "source": "Siemens Free.Max 0.55 T, Apr 2026 workbook (vendor coil QA list, no surface coils). Safety Program: all Yes as typed."
   },
   {
    "case": "mri-05",
@@ -1641,7 +1839,9 @@
    "model": "MAGNETOM Sola",
    "unit": {
     "fieldStrength": 1.5,
-    "phantomShimCheck": "No"
+    "phantomShimCheck": "No",
+    "mrapNumber": "0000-00",
+    "phantomSerial": "00000"
    },
    "tables": {
     "setup.position.result": [
@@ -2004,6 +2204,35 @@
      "08:36",
      "01:31",
      "00:56"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
     ]
    },
    "notPerformed": [
@@ -2011,19 +2240,24 @@
    ],
    "expected": {
     "transmitGain": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.05
     },
     "centerFrequency": {
-     "status": "Pass"
+     "status": "Fail",
+     "value": 440
     },
     "geometric": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1.4
     },
     "resolution": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 1
     },
     "lcd": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 6
     },
     "artifacts": {
      "status": "Pass"
@@ -2036,13 +2270,12 @@
      "value": 1.035
     },
     "slicePosition": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.6
     },
     "sliceThickness": {
-     "status": "Pass"
-    },
-    "monitorQc": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.37
     },
     "techQc": {
      "status": "Pass"
@@ -2050,22 +2283,1490 @@
     "coilsEvaluated": {
      "status": "Pass"
     },
-    "piu": {
+    "snr": {
      "status": "Pass"
     },
+    "piu": {
+     "status": "Pass",
+     "value": 97.0
+    },
     "psg": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0.21
+    },
+    "surfaceCoils": {
+     "status": "N/A"
     },
     "coilQa": {
      "status": "Pass"
     },
-    "surfaceCoils": {
-     "status": "N/A"
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -1
+    },
+    "snrChange": {
+     "value": 55.9
     }
    },
-   "skip": {
-    "centerFrequency": "Excel Pass is typed by hand; the center frequency moved 440 Hz from the weekly QC, beyond the 128 Hz (2 ppm) the suite applies"
-   }
+   "source": "Siemens Sola 1.5 T, Apr 2026 workbook (vendor coil QA list). The Excel types Pass for the center frequency although it moved 440 Hz from the weekly QC (limit 128 Hz at 1.5 T): expected Fail. Safety Program: all Yes as typed."
+  },
+  {
+   "case": "mri-06",
+   "suite": "mri.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "SIGNA Artist",
+   "unit": {
+    "fieldStrength": 1.5
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     293.987,
+     63673591
+    ],
+    "setup.drift.physics": [
+     294.135,
+     63673600
+    ],
+    "geometry.measurements.measured": [
+     147.6,
+     190.3,
+     190.5,
+     188.9,
+     191.4,
+     190.5,
+     188.6
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     6,
+     3,
+     6,
+     2
+    ],
+    "lowContrast.spokes.s9": [
+     10,
+     6,
+     8,
+     4
+    ],
+    "lowContrast.spokes.s10": [
+     10,
+     9,
+     8,
+     8
+    ],
+    "lowContrast.spokes.s11": [
+     10,
+     9,
+     10,
+     10
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "slicePosition.bars.diff": [
+     0.6,
+     0.6,
+     0.3,
+     0.6
+    ],
+    "slicePosition.bars.longer": [
+     "Left",
+     "Left",
+     "Left",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     151.28,
+     105.48
+    ],
+    "sliceThickness.protocols.bottom": [
+     156.68,
+     106.27
+    ],
+    "sliceThickness.protocols.topLength": [
+     49.6,
+     49.6
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     57.4,
+     58.5
+    ],
+    "technologist.qc.value": [
+     "Yes",
+     "63,673,591",
+     "293.987",
+     "146.5",
+     "190.1",
+     "190.2",
+     "1",
+     "1",
+     "9",
+     "No"
+    ],
+    "technologist.review.dates": [
+     "April 2025 - April 2026"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.367,
+     1.56,
+     3.79,
+     8.2,
+     15.6,
+     25.1,
+     40.7,
+     60.1,
+     89.2,
+     131,
+     187
+    ],
+    "monitor.uniformity.lum": [
+     176.7,
+     178,
+     172.3,
+     175.2,
+     180.1
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     533.9,
+     240.4
+    ],
+    "coils.volume.sigMean": [
+     896,
+     610.58
+    ],
+    "coils.volume.sigMax": [
+     917.1,
+     625.37
+    ],
+    "coils.volume.sigMin": [
+     869.2,
+     588.88
+    ],
+    "coils.volume.lMean": [
+     3.64,
+     2.48
+    ],
+    "coils.volume.lSd": [
+     2.18,
+     1.46
+    ],
+    "coils.volume.rMean": [
+     3.37,
+     2.66
+    ],
+    "coils.volume.rSd": [
+     1.92,
+     1.57
+    ],
+    "coils.volume.tMean": [
+     6.55,
+     4.2
+    ],
+    "coils.volume.tSd": [
+     4.84,
+     2.43
+    ],
+    "coils.volume.bMean": [
+     4.27,
+     3.06
+    ],
+    "coils.volume.bSd": [
+     2.36,
+     1.68
+    ],
+    "coils.qa.selection": [
+     "BM Body 18",
+     "Body",
+     "Foot/Ankle 16",
+     "Hand/Wrist 16",
+     "Shoulder Shape 16",
+     "Spine 32 RS",
+     "TxRx CP Head QED",
+     "TxRx Knee 18",
+     "UltraFlexLarge 18",
+     "UltraFlexSmall 18"
+    ],
+    "coils.qa.description": [
+     "18-Channel Flexible Body Matrix",
+     "Whole Body Volume",
+     "16-Channel Foot/Ankle",
+     "16-Channel Hand/Wrist",
+     "16-Channel Shoulder Shape",
+     "32-Channel Spine Respiratory Sensor",
+     "Transmit/Receive Circularly Polarized Head QED",
+     "18-Channel Transmit/Receive Knee",
+     "18-Channel Large Flexible",
+     "18-Channel Small Flexible"
+    ],
+    "coils.qa.type": [
+     "Volume",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface",
+     "Surface",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface"
+    ],
+    "coils.qa.check": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.qa.channels": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ],
+    "protocols.review.sequence": [
+     "Spin Echo",
+     "Spin Echo",
+     "Double Spin Echo",
+     "Turbo Spin Echo",
+     "Turbo Spin Echo"
+    ],
+    "protocols.review.tr": [
+     200,
+     500,
+     2000,
+     470,
+     3000
+    ],
+    "protocols.review.te": [
+     "20 ms",
+     "20 ms",
+     "20/80 ms",
+     "12 ms",
+     "94 ms"
+    ],
+    "protocols.review.fov": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "protocols.review.slices": [
+     1,
+     11,
+     11,
+     11,
+     11
+    ],
+    "protocols.review.thickness": [
+     20,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.gap": [
+     0,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.nex": [
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "protocols.review.matrix": [
+     "256 x 256",
+     "256 x 256",
+     "256 x 256",
+     "304 x 228",
+     "320 x 240"
+    ],
+    "protocols.review.bandwidth": [
+     "501 Hz/px",
+     "150 Hz/px",
+     "100 Hz/px",
+     "150 Hz/px",
+     "191 Hz/px"
+    ],
+    "protocols.review.scanTime": [
+     "00:56",
+     "02:12",
+     "08:36",
+     "01:31",
+     "00:56"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
+    ],
+    "lvShim.volumes.ppm": [
+     1.2,
+     1.1,
+     0.35,
+     0.08
+    ]
+   },
+   "notPerformed": [
+    "surfaceCoils"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass",
+     "value": 0.05
+    },
+    "centerFrequency": {
+     "status": "Pass",
+     "value": 9
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 1.4
+    },
+    "resolution": {
+     "status": "Pass",
+     "value": 1
+    },
+    "lcd": {
+     "status": "Pass",
+     "value": 2
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "lvShim": {
+     "status": "Pass",
+     "value": -0.02
+    },
+    "slicePosition": {
+     "status": "Pass",
+     "value": 0.6
+    },
+    "sliceThickness": {
+     "status": "Pass",
+     "value": 0.37
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "snr": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass",
+     "value": 97.0
+    },
+    "psg": {
+     "status": "Pass",
+     "value": 0.21
+    },
+    "surfaceCoils": {
+     "status": "N/A"
+    },
+    "coilQa": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -1
+    },
+    "snrChange": {
+     "value": 55.9
+    }
+   },
+   "source": "SYNTHETIC (labelled): the Sola 2026 readings of mri-05 moved onto a GE HealthCare SIGNA Artist so the GE paths run: LV shim instead of the spectral peak, Pass / Fail vendor coil QA, brand matching of GE HealthCare, and a 1.5 T ACR T2 total of 27 spokes (passes the 25-spoke T2 criterion, would fail 30). LV shim values are invented within the GE V3 specification; the 20 cm volume exceeds 0.1 ppm in mri-08."
+  },
+  {
+   "case": "mri-07",
+   "suite": "mri.olympus-suite.json",
+   "make": "Siemens Healthineers",
+   "model": "MAGNETOM Vida",
+   "unit": {
+    "fieldStrength": 3,
+    "phantomShimCheck": "Yes",
+    "mrapNumber": "0000-00",
+    "phantomSerial": "00000"
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     300,
+     127740000
+    ],
+    "setup.drift.physics": [
+     305,
+     127740200
+    ],
+    "geometry.measurements.measured": [
+     147.6,
+     190.3,
+     190.5,
+     188.9,
+     191.4,
+     190.5,
+     188.6
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     8,
+     7,
+     8,
+     5
+    ],
+    "lowContrast.spokes.s9": [
+     10,
+     9,
+     10,
+     8
+    ],
+    "lowContrast.spokes.s10": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "lowContrast.spokes.s11": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "slicePosition.bars.diff": [
+     0.6,
+     0.6,
+     0.3,
+     0.6
+    ],
+    "slicePosition.bars.longer": [
+     "Left",
+     "Left",
+     "Left",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     151.28,
+     105.48
+    ],
+    "sliceThickness.protocols.bottom": [
+     156.68,
+     106.27
+    ],
+    "sliceThickness.protocols.topLength": [
+     49.6,
+     49.6
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     57.4,
+     58.5
+    ],
+    "technologist.qc.value": [
+     "Yes",
+     "63,673,591",
+     "293.987",
+     "146.5",
+     "190.1",
+     "190.2",
+     "1",
+     "1",
+     "9",
+     "No"
+    ],
+    "technologist.review.dates": [
+     "April 2025 - April 2026"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.367,
+     1.56,
+     3.79,
+     8.2,
+     15.6,
+     25.1,
+     40.7,
+     60.1,
+     89.2,
+     131,
+     187
+    ],
+    "monitor.uniformity.lum": [
+     176.7,
+     178,
+     172.3,
+     175.2,
+     180.1
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     533.9,
+     240.4
+    ],
+    "coils.volume.sigMean": [
+     896,
+     610.58
+    ],
+    "coils.volume.sigMax": [
+     1000,
+     500
+    ],
+    "coils.volume.sigMin": [
+     695,
+     360
+    ],
+    "coils.volume.lMean": [
+     3.64,
+     2.48
+    ],
+    "coils.volume.lSd": [
+     2.18,
+     1.46
+    ],
+    "coils.volume.rMean": [
+     3.37,
+     2.66
+    ],
+    "coils.volume.rSd": [
+     1.92,
+     1.57
+    ],
+    "coils.volume.tMean": [
+     6.55,
+     4.2
+    ],
+    "coils.volume.tSd": [
+     4.84,
+     2.43
+    ],
+    "coils.volume.bMean": [
+     4.27,
+     3.06
+    ],
+    "coils.volume.bSd": [
+     2.36,
+     1.68
+    ],
+    "coils.qa.selection": [
+     "BM Body 18",
+     "Body",
+     "Foot/Ankle 16",
+     "Hand/Wrist 16",
+     "Shoulder Shape 16",
+     "Spine 32 RS",
+     "TxRx CP Head QED",
+     "TxRx Knee 18",
+     "UltraFlexLarge 18",
+     "UltraFlexSmall 18"
+    ],
+    "coils.qa.description": [
+     "18-Channel Flexible Body Matrix",
+     "Whole Body Volume",
+     "16-Channel Foot/Ankle",
+     "16-Channel Hand/Wrist",
+     "16-Channel Shoulder Shape",
+     "32-Channel Spine Respiratory Sensor",
+     "Transmit/Receive Circularly Polarized Head QED",
+     "18-Channel Transmit/Receive Knee",
+     "18-Channel Large Flexible",
+     "18-Channel Small Flexible"
+    ],
+    "coils.qa.type": [
+     "Volume",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface",
+     "Surface",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface"
+    ],
+    "coils.qa.check": [
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok",
+     "Ok"
+    ],
+    "coils.qa.channels": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ],
+    "protocols.review.sequence": [
+     "Spin Echo",
+     "Spin Echo",
+     "Double Spin Echo",
+     "Turbo Spin Echo",
+     "Turbo Spin Echo"
+    ],
+    "protocols.review.tr": [
+     200,
+     500,
+     2000,
+     470,
+     3000
+    ],
+    "protocols.review.te": [
+     "20 ms",
+     "20 ms",
+     "20/80 ms",
+     "12 ms",
+     "94 ms"
+    ],
+    "protocols.review.fov": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "protocols.review.slices": [
+     1,
+     11,
+     11,
+     11,
+     11
+    ],
+    "protocols.review.thickness": [
+     20,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.gap": [
+     0,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.nex": [
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "protocols.review.matrix": [
+     "256 x 256",
+     "256 x 256",
+     "256 x 256",
+     "304 x 228",
+     "320 x 240"
+    ],
+    "protocols.review.bandwidth": [
+     "501 Hz/px",
+     "150 Hz/px",
+     "100 Hz/px",
+     "150 Hz/px",
+     "191 Hz/px"
+    ],
+    "protocols.review.scanTime": [
+     "00:56",
+     "02:12",
+     "08:36",
+     "01:31",
+     "00:56"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
+    ],
+    "phantomShim.terms.value": [
+     2.4,
+     0.2,
+     -0.3,
+     0.9
+    ]
+   },
+   "notPerformed": [
+    "surfaceCoils"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass",
+     "value": 1.64
+    },
+    "centerFrequency": {
+     "status": "Pass",
+     "value": 200
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 1.4
+    },
+    "resolution": {
+     "status": "Pass",
+     "value": 1
+    },
+    "lcd": {
+     "status": "Fail",
+     "value": -1
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "phantomShim": {
+     "status": "Fail",
+     "value": 0.2
+    },
+    "slicePosition": {
+     "status": "Pass",
+     "value": 0.6
+    },
+    "sliceThickness": {
+     "status": "Pass",
+     "value": 0.37
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "snr": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass",
+     "value": 82.0
+    },
+    "psg": {
+     "status": "Pass",
+     "value": 0.21
+    },
+    "surfaceCoils": {
+     "status": "N/A"
+    },
+    "coilQa": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Pass"
+    },
+    "lcdSite": {
+     "value": -4
+    },
+    "snrChange": {
+     "value": 55.9
+    }
+   },
+   "source": "SYNTHETIC (labelled): the Sola 2026 readings of mri-05 on a 3 T Siemens MAGNETOM Vida with Phantom Shim Check on, so the 3 T criteria run (37 spokes, PIU 80 %, 256 Hz center frequency limit) and the Phantom Shim Check: ACR T2 total 36 spokes (Fail), head coil PIU 82.0 % and 83.7 % (Pass at 3 T), B11 term 0.9 ppm (limit 0.7: Fail). Invented values within the Siemens template layout."
+  },
+  {
+   "case": "mri-08",
+   "suite": "mri.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "SIGNA Artist",
+   "unit": {
+    "fieldStrength": 1.5
+   },
+   "tables": {
+    "setup.position.result": [
+     "Pass"
+    ],
+    "setup.drift.weekly": [
+     293.987,
+     63673591
+    ],
+    "setup.drift.physics": [
+     294.135,
+     63673600
+    ],
+    "geometry.measurements.measured": [
+     147.6,
+     190.3,
+     190.5,
+     188.9,
+     191.4,
+     190.5,
+     188.6
+    ],
+    "resolution.holes.resolution": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "lowContrast.spokes.s8": [
+     6,
+     3,
+     6,
+     2
+    ],
+    "lowContrast.spokes.s9": [
+     10,
+     6,
+     8,
+     4
+    ],
+    "lowContrast.spokes.s10": [
+     10,
+     9,
+     8,
+     8
+    ],
+    "lowContrast.spokes.s11": [
+     10,
+     9,
+     10,
+     10
+    ],
+    "artifacts.checks.result": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "visual.items.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "slicePosition.bars.diff": [
+     0.6,
+     0.6,
+     0.3,
+     0.6
+    ],
+    "slicePosition.bars.longer": [
+     "Left",
+     "Left",
+     "Left",
+     "Left"
+    ],
+    "sliceThickness.protocols.top": [
+     151.28,
+     105.48
+    ],
+    "sliceThickness.protocols.bottom": [
+     156.68,
+     106.27
+    ],
+    "sliceThickness.protocols.topLength": [
+     49.6,
+     49.6
+    ],
+    "sliceThickness.protocols.bottomLength": [
+     57.4,
+     58.5
+    ],
+    "technologist.qc.value": [
+     "Yes",
+     "63,673,591",
+     "293.987",
+     "146.5",
+     "190.1",
+     "190.2",
+     "1",
+     "1",
+     "9",
+     "No"
+    ],
+    "technologist.review.dates": [
+     "April 2025 - April 2026"
+    ],
+    "technologist.review.missing": [
+     "None"
+    ],
+    "monitor.luminance.lum": [
+     0.367,
+     1.56,
+     3.79,
+     8.2,
+     15.6,
+     25.1,
+     40.7,
+     60.1,
+     89.2,
+     131,
+     187
+    ],
+    "monitor.uniformity.lum": [
+     176.7,
+     178,
+     172.3,
+     175.2,
+     180.1
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.volume.coil": [
+     "ACR T1 Head Coil",
+     "ACR T2 Head Coil"
+    ],
+    "coils.volume.plane": [
+     "Axial",
+     "Axial"
+    ],
+    "coils.volume.freq": [
+     "AP",
+     "AP"
+    ],
+    "coils.volume.baseline": [
+     533.9,
+     240.4
+    ],
+    "coils.volume.sigMean": [
+     896,
+     610.58
+    ],
+    "coils.volume.sigMax": [
+     917.1,
+     625.37
+    ],
+    "coils.volume.sigMin": [
+     869.2,
+     588.88
+    ],
+    "coils.volume.lMean": [
+     3.64,
+     2.48
+    ],
+    "coils.volume.lSd": [
+     2.18,
+     1.46
+    ],
+    "coils.volume.rMean": [
+     3.37,
+     2.66
+    ],
+    "coils.volume.rSd": [
+     1.92,
+     1.57
+    ],
+    "coils.volume.tMean": [
+     6.55,
+     4.2
+    ],
+    "coils.volume.tSd": [
+     4.84,
+     2.43
+    ],
+    "coils.volume.bMean": [
+     4.27,
+     3.06
+    ],
+    "coils.volume.bSd": [
+     2.36,
+     1.68
+    ],
+    "coils.qa.selection": [
+     "BM Body 18",
+     "Body",
+     "Foot/Ankle 16",
+     "Hand/Wrist 16",
+     "Shoulder Shape 16",
+     "Spine 32 RS",
+     "TxRx CP Head QED",
+     "TxRx Knee 18",
+     "UltraFlexLarge 18",
+     "UltraFlexSmall 18"
+    ],
+    "coils.qa.description": [
+     "18-Channel Flexible Body Matrix",
+     "Whole Body Volume",
+     "16-Channel Foot/Ankle",
+     "16-Channel Hand/Wrist",
+     "16-Channel Shoulder Shape",
+     "32-Channel Spine Respiratory Sensor",
+     "Transmit/Receive Circularly Polarized Head QED",
+     "18-Channel Transmit/Receive Knee",
+     "18-Channel Large Flexible",
+     "18-Channel Small Flexible"
+    ],
+    "coils.qa.type": [
+     "Volume",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface",
+     "Surface",
+     "Volume",
+     "Volume",
+     "Surface",
+     "Surface"
+    ],
+    "coils.qa.check": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.qa.channels": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "technologist.qc.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "coils.evaluated.result": [
+     "Yes"
+    ],
+    "protocols.review.sequence": [
+     "Spin Echo",
+     "Spin Echo",
+     "Double Spin Echo",
+     "Turbo Spin Echo",
+     "Turbo Spin Echo"
+    ],
+    "protocols.review.tr": [
+     200,
+     500,
+     2000,
+     470,
+     3000
+    ],
+    "protocols.review.te": [
+     "20 ms",
+     "20 ms",
+     "20/80 ms",
+     "12 ms",
+     "94 ms"
+    ],
+    "protocols.review.fov": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "protocols.review.slices": [
+     1,
+     11,
+     11,
+     11,
+     11
+    ],
+    "protocols.review.thickness": [
+     20,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.gap": [
+     0,
+     5,
+     5,
+     5,
+     5
+    ],
+    "protocols.review.nex": [
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "protocols.review.matrix": [
+     "256 x 256",
+     "256 x 256",
+     "256 x 256",
+     "304 x 228",
+     "320 x 240"
+    ],
+    "protocols.review.bandwidth": [
+     "501 Hz/px",
+     "150 Hz/px",
+     "100 Hz/px",
+     "150 Hz/px",
+     "191 Hz/px"
+    ],
+    "protocols.review.scanTime": [
+     "00:56",
+     "02:12",
+     "08:36",
+     "01:31",
+     "00:56"
+    ],
+    "safety.policies.result": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "No",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "safety.compliance.result": [
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    "coils.volume.snrResult": [
+     "Pass",
+     "Pass"
+    ],
+    "lvShim.volumes.ppm": [
+     1.2,
+     1.1,
+     0.62,
+     0.13
+    ]
+   },
+   "notPerformed": [
+    "surfaceCoils"
+   ],
+   "expected": {
+    "transmitGain": {
+     "status": "Pass",
+     "value": 0.05
+    },
+    "centerFrequency": {
+     "status": "Pass",
+     "value": 9
+    },
+    "geometric": {
+     "status": "Pass",
+     "value": 1.4
+    },
+    "resolution": {
+     "status": "Pass",
+     "value": 1
+    },
+    "lcd": {
+     "status": "Pass",
+     "value": 2
+    },
+    "artifacts": {
+     "status": "Pass"
+    },
+    "visualChecklist": {
+     "status": "Pass"
+    },
+    "lvShim": {
+     "status": "Fail",
+     "value": 0.12
+    },
+    "slicePosition": {
+     "status": "Pass",
+     "value": 0.6
+    },
+    "sliceThickness": {
+     "status": "Pass",
+     "value": 0.37
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "coilsEvaluated": {
+     "status": "Pass"
+    },
+    "snr": {
+     "status": "Pass"
+    },
+    "piu": {
+     "status": "Pass",
+     "value": 97.0
+    },
+    "psg": {
+     "status": "Pass",
+     "value": 0.21
+    },
+    "surfaceCoils": {
+     "status": "N/A"
+    },
+    "coilQa": {
+     "status": "Pass"
+    },
+    "monitorQc": {
+     "status": "Pass"
+    },
+    "safetyProgram": {
+     "status": "Fail",
+     "value": 1
+    },
+    "lcdSite": {
+     "value": -1
+    },
+    "snrChange": {
+     "value": 55.9
+    }
+   },
+   "source": "SYNTHETIC (labelled): mri-06 with the LV shim 30 cm volume at 0.62 ppm (limit 0.5) and 20 cm volume at 0.13 ppm (limit 0.1), and one policy of the MR Safety Program answered No: LV shim and the MRI Safety Program are expected Fails."
   }
  ]
 }

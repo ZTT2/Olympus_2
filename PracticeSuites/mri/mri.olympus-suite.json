@@ -16,7 +16,7 @@
       "Photometer and SMPTE pattern"
     ],
     "generalNotes": [
-      "Built from the practice's MRI templates (Jun 2026). Safety program assessment is a separate audit and not part of this suite."
+      "Built from the practice's MRI templates (Jun 2026). The MR Safety Program Assessment is the templates' Safety Program sheet."
     ],
     "constants": [
       {
@@ -74,10 +74,10 @@
         "label": "Phantom shim gradient term limit"
       },
       {
-        "id": "slicePositionTolerance",
+        "id": "slicePositionLimit",
         "value": 5,
         "unit": "mm",
-        "label": "Slice position limit"
+        "label": "Slice position limit on the absolute bar length difference (twice the displacement)"
       },
       {
         "id": "nominalThickness",
@@ -93,9 +93,21 @@
       },
       {
         "id": "ghostingLimit",
-        "value": 2.5,
+        "value": 3,
         "unit": "%",
         "label": "Percent signal ghosting limit"
+      },
+      {
+        "id": "piuLimit",
+        "value": 85,
+        "unit": "%",
+        "label": "Percent image uniformity limit below 3 T"
+      },
+      {
+        "id": "piuLimit3T",
+        "value": 80,
+        "unit": "%",
+        "label": "Percent image uniformity limit at 3 T"
       },
       {
         "id": "lmaxMinimum",
@@ -227,9 +239,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               }
             ]
@@ -241,8 +250,8 @@
             "rows": {
               "mode": "fixed",
               "labels": [
-                "Transmit Gain or Attenuation",
-                "Center Frequency"
+                "Transmit Gain or Attenuation (%)",
+                "Center Frequency (Hz)"
               ]
             },
             "columns": [
@@ -261,16 +270,14 @@
                 "label": "Change",
                 "kind": "calculated",
                 "formula": "cases(abs({physics} - {weekly}) / {physics} times 100 \"if\" {row.n} = 1, abs({physics} - {weekly}) \"otherwise\")",
-                "decimals": 2,
-                "unit": "% or Hz"
+                "decimals": 2
               },
               {
                 "id": "limit",
                 "label": "Limit",
                 "kind": "calculated",
                 "formula": "cases({const.tgLimit} \"if\" {row.n} = 1, {const.cfHzPerTesla} times {unit.fieldStrength} \"otherwise\")",
-                "decimals": 1,
-                "unit": "% or Hz"
+                "decimals": 1
               },
               {
                 "id": "result",
@@ -324,6 +331,14 @@
                 "kind": "calculated",
                 "formula": "{measured} - {expected}",
                 "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "{const.geometryTolerance}",
+                "decimals": 1,
                 "unit": "mm"
               },
               {
@@ -381,6 +396,14 @@
                 "id": "resolution",
                 "label": "Resolution",
                 "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "{const.resolutionLimit}",
+                "decimals": 1,
                 "unit": "mm"
               },
               {
@@ -451,7 +474,7 @@
                 "id": "criteria",
                 "label": "Pass Criteria",
                 "kind": "calculated",
-                "formula": "cases(7 \"if\" {unit.fieldStrength} < 1.5, 30 \"if\" {unit.fieldStrength} < 3, 37 \"otherwise\")",
+                "formula": "cases(7 \"if\" {unit.fieldStrength} < 1.5, 37 \"if\" {unit.fieldStrength} >= 3, 25 \"if\" ({row.n} = 2 or {row.n} = 4), 30 \"otherwise\")",
                 "decimals": 0
               },
               {
@@ -494,11 +517,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -573,22 +591,22 @@
                   "N/A"
                 ],
                 "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
+                  null,
+                  null,
+                  null,
+                  null,
                   "N/A",
                   "N/A",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null
                 ]
               }
             ]
@@ -834,6 +852,14 @@
                 "unit": "mm"
               },
               {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "{const.slicePositionLimit}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
                 "id": "error",
                 "label": "Position Error",
                 "kind": "calculated",
@@ -845,7 +871,7 @@
                 "id": "result",
                 "label": "Within Limit (1 = yes)",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" abs({error}) <= {const.slicePositionTolerance}, 0 \"otherwise\")",
+                "formula": "cases(1 \"if\" abs({diff}) <= {const.slicePositionLimit}, 0 \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -903,6 +929,14 @@
                 "kind": "calculated",
                 "formula": "0.2 times ({topLength} times {bottomLength}) / ({topLength} + {bottomLength})",
                 "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "limit",
+                "label": "Criteria",
+                "kind": "calculated",
+                "formula": "{const.thicknessTolerance}",
+                "decimals": 1,
                 "unit": "mm"
               },
               {
@@ -975,18 +1009,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -1148,13 +1170,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -1185,12 +1200,103 @@
         ]
       },
       {
+        "id": "safety",
+        "name": "MR Safety Program Assessment",
+        "tables": [
+          {
+            "id": "policies",
+            "label": "The site's written MRI safety policy addresses the following",
+            "rowLabel": "Policy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Designated MR medical director",
+                "Site access restrictions (MR zones)",
+                "Documented MR Safety education/training for all personnel",
+                "Patient and non-MR personnel screening",
+                "Pediatric patient",
+                "Magnet quench",
+                "Cryogen safety",
+                "Acoustic noise",
+                "Pregnant patients and staff",
+                "Contrast agent safety",
+                "Sedations",
+                "Thermal burns",
+                "Emergency code procedures",
+                "Device and object screening",
+                "Designation of MR safe/MR conditional status",
+                "Reporting of MR safety incidents or adverse incidents",
+                "Patient communication",
+                "Infection control and medical waste"
+              ]
+            },
+            "columns": [
+              {
+                "id": "findings",
+                "label": "Findings",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Yes / No / NA",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "NA"
+                ]
+              },
+              {
+                "id": "comment",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "compliance",
+            "label": "ACR criteria for compliance",
+            "rowLabel": "Criterion",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Written policies are present and readily available to facility staff.",
+                "Written policies are reviewed and updated on a regular basis.",
+                "Facility has appropriate MR safety warning signage and methods of controlled access."
+              ]
+            },
+            "columns": [
+              {
+                "id": "findings",
+                "label": "Findings",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Yes / No / NA",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "NA"
+                ]
+              },
+              {
+                "id": "comment",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "coils",
         "name": "Radiofrequency Coil Checks",
         "tables": [
           {
             "id": "volume",
-            "label": "Volume coils (ACR method)",
+            "label": "Volume coils (ACR method); rows 1 and 2 are the ACR T1 and ACR T2 head coil series",
             "rows": {
               "mode": "open",
               "start": 2,
@@ -1314,12 +1420,13 @@
                 "unit": "%"
               },
               {
-                "id": "piuLimit",
-                "label": "PIU Acceptable Criteria",
-                "kind": "calculated",
-                "formula": "cases(85 \"if\" {unit.fieldStrength} < 3, 80 \"otherwise\")",
-                "decimals": 1,
-                "unit": "%"
+                "id": "snrResult",
+                "label": "SNR Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ]
               }
             ]
           },
@@ -1515,9 +1622,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               }
             ]
@@ -1647,14 +1751,14 @@
         "limits": {
           "min": "0"
         },
-        "criteria": "ACR T1 and ACR T2 totals reach the criterion for the field strength (7 below 1.5 T, 30 below 3 T, 37 at 3 T)",
-        "reference": "ACR MRI Quality Control Manual",
+        "criteria": "ACR T1 and ACR T2 totals reach the criterion: 7 below 1.5 T; 1.5 T to below 3 T 30 (T1) and 25 (T2); 37 at 3 T",
+        "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Count the complete spokes seen on slices 8 to 11.",
           "steps": [
             "Window each of slices 8, 9, 10 and 11 for the ACR T1 and T2 scans and the site T1 and T2 scans.",
             "Count the complete spokes per slice (up to 10).",
-            "The ACR totals must reach the criterion for the unit's field strength."
+            "The ACR totals must reach the criterion for the unit's field strength: 7 below 1.5 T; from 1.5 T to below 3 T 30 for T1 and 25 for T2; 37 at 3 T."
           ]
         }
       },
@@ -1667,7 +1771,7 @@
         "formula": "min({data.lowContrast.spokes.total.3} - {data.lowContrast.spokes.criteria.3}, {data.lowContrast.spokes.total.4} - {data.lowContrast.spokes.criteria.4})",
         "resultUnit": "spokes over criterion",
         "decimals": 0,
-        "criteria": "Informational: site T1 and T2 against the same criterion",
+        "criteria": "Recorded, not judged: site T1 and T2 against the same criterion as the ACR series",
         "walkthrough": {
           "purpose": "Record the same spoke count for the site protocols.",
           "steps": [
@@ -1792,19 +1896,20 @@
         "name": "Slice Position Accuracy",
         "section": "Slice position and thickness",
         "inputs": [],
-        "formula": "max(max({data.slicePosition.bars.error}), -min({data.slicePosition.bars.error}))",
+        "formula": "max(max({data.slicePosition.bars.diff}), -min({data.slicePosition.bars.diff}))",
         "resultUnit": "mm",
         "decimals": 2,
         "limits": {
-          "max": "{const.slicePositionTolerance}"
+          "max": "{const.slicePositionLimit}"
         },
-        "criteria": "Position error within ± 5 mm",
-        "reference": "ACR MRI Quality Control Manual",
+        "criteria": "Absolute bar length difference ≤ 5 mm (twice the slice displacement)",
+        "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Measure the slice position error from the bars on slices 1 and 11.",
           "steps": [
             "On slice 1 and slice 11 of the ACR T1 and T2 scans find the longer bar and measure the length difference.",
-            "Choose which bar is longer; the position error is half the difference, negative when the left bar is longer."
+            "Choose which bar is longer and enter the bar length difference.",
+            "The absolute bar length difference must be 5 mm or less (it is twice the slice displacement, so the displacement is at most 2.5 mm)."
           ]
         }
       },
@@ -1814,19 +1919,19 @@
         "section": "Slice position and thickness",
         "inputs": [],
         "formula": "max(max({data.sliceThickness.protocols.thickness}) - {const.nominalThickness}, {const.nominalThickness} - min({data.sliceThickness.protocols.thickness}))",
-        "resultUnit": "mm from 5.0 mm",
+        "resultUnit": "mm",
         "decimals": 2,
         "limits": {
           "max": "{const.thicknessTolerance}"
         },
-        "criteria": "Slice thickness 5.0 mm ± 0.7 mm",
+        "criteria": "Slice thickness within 0.7 mm of the prescribed 5.0 mm",
         "reference": "ACR MRI Quality Control Manual",
         "walkthrough": {
           "purpose": "Measure the slice thickness with the signal ramps of slice 1.",
           "steps": [
             "Measure the mean signal of the top and bottom ramps; the window level is a quarter of their sum.",
             "Set that window level and measure the top and bottom ramp lengths.",
-            "Thickness is 0.2 times the product of the lengths over their sum; it must be 5.0 ± 0.7 mm."
+            "Thickness is 0.2 times the product of the lengths over their sum; it must be within 0.7 mm of 5.0 mm."
           ]
         }
       },
@@ -1896,16 +2001,37 @@
         "name": "SNR",
         "section": "Radiofrequency coil checks",
         "inputs": [],
+        "formula": "cases(1 \"if\" {data.coils.volume.snrResult.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.coils.volume.snrResult.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The physicist's pass or fail for the ACR T1 and T2 head coil SNR against its baseline (the change from baseline is printed with the readings)",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Judge the SNR of the ACR head coil against its baseline.",
+          "steps": [
+            "Scan the ACR phantom with the coil; measure the signal ROI (200 cm2) and the four background ROIs (1 cm2).",
+            "SNR uses the standard deviation of the two background ROIs along the frequency-encoding direction (free of ghosting), and the physicist then answers Pass or Fail for the ACR T1 and T2 head coil rows against their baselines."
+          ]
+        }
+      },
+      {
+        "id": "snrChange",
+        "name": "SNR Change from Baseline (All Volume Coils)",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
         "kind": "informational",
         "formula": "max(max({data.coils.volume.change}), -min({data.coils.volume.change}))",
         "resultUnit": "% change",
         "decimals": 1,
-        "criteria": "Informational: SNR change from baseline (ACR volume coils)",
+        "criteria": "Recorded, not judged: the largest SNR change from baseline of any volume coil",
         "walkthrough": {
-          "purpose": "Record the SNR of each volume coil against its baseline.",
+          "purpose": "Record the SNR change of every volume coil from its baseline.",
           "steps": [
-            "Scan the ACR phantom with the coil; measure the signal ROI (200 cm2) and the four background ROIs (1 cm2).",
-            "SNR uses the background pair that lies along the phase-encoding direction."
+            "Use the SNR worked out for each volume coil row and its baseline.",
+            "The largest change is shown for information; it does not decide the summary."
           ]
         }
       },
@@ -1914,19 +2040,19 @@
         "name": "Percent Image Uniformity",
         "section": "Radiofrequency coil checks",
         "inputs": [],
-        "formula": "min({data.coils.volume.piu})",
+        "formula": "min({data.coils.volume.piu.1}, {data.coils.volume.piu.2})",
         "resultUnit": "%",
         "decimals": 1,
         "limits": {
-          "min": "{data.coils.volume.piuLimit.1}"
+          "min": "cases({const.piuLimit} \"if\" {unit.fieldStrength} < 3, {const.piuLimit3T} \"otherwise\")"
         },
-        "criteria": "PIU above 85 % below 3 T, above 80 % at 3 T",
-        "reference": "ACR MRI Quality Control Manual",
+        "criteria": "ACR head coil series (rows 1 and 2): PIU at least 85 % below 3 T, 80 % at 3 T; other volume coils are recorded only",
+        "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Measure percent image uniformity with the large ROI.",
           "steps": [
             "Use the maximum and minimum of a 1 cm2 ROI search over the 200 cm2 signal region.",
-            "PIU = 1 − (max − min) / (max + min); it must exceed 85 % (80 % at 3 T)."
+            "PIU = 1 − (max − min) / (max + min); the ACR head coil rows (T1 and T2) must reach 85 % (80 % at 3 T). Other volume coils are recorded only."
           ]
         }
       },
@@ -1935,19 +2061,19 @@
         "name": "Percent Signal Ghosting",
         "section": "Radiofrequency coil checks",
         "inputs": [],
-        "formula": "max({data.coils.volume.ghosting})",
+        "formula": "max({data.coils.volume.ghosting.1}, {data.coils.volume.ghosting.2})",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "{const.ghostingLimit}"
         },
-        "criteria": "PSG ≤ 2.5 % (ACR)",
-        "reference": "ACR MRI Quality Control Manual",
+        "criteria": "ACR head coil series (rows 1 and 2): PSG at most 3.0 %; other volume coils are recorded only",
+        "reference": "ACR Large and Medium Phantom Test Guidance (2022)",
         "walkthrough": {
           "purpose": "Measure percent signal ghosting from the background ROIs.",
           "steps": [
             "Place the four 1 cm2 background ROIs outside the phantom.",
-            "PSG = |(left + right) − (top + bottom)| / (2 × signal mean)."
+            "PSG = |(left + right) − (top + bottom)| / (2 × signal mean); the ACR head coil rows must not exceed 3.0 %. Other volume coils are recorded only."
           ]
         }
       },
@@ -1993,30 +2119,31 @@
             "Measure the five luminance uniformity patterns."
           ]
         }
+      },
+      {
+        "id": "safetyProgram",
+        "name": "MRI Safety Program Assessment",
+        "section": "MRI Safety Program",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.safety.policies.result.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.4} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.5} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.6} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.7} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.8} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.9} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.10} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.11} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.12} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.13} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.14} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.15} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.16} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.17} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.safety.policies.result.18} = \"No\", 0 \"otherwise\") + cases(0 \"if\" {data.safety.compliance.result.1} = \"Yes\", 1 \"otherwise\") + cases(0 \"if\" {data.safety.compliance.result.2} = \"Yes\", 1 \"otherwise\") + cases(0 \"if\" {data.safety.compliance.result.3} = \"Yes\", 1 \"otherwise\")",
+        "resultUnit": "items failing",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The MRI Safety Program contains all of the applicable MRI Safety Policies to ensure the safe operation of the MRI Department: no policy answered No and all three ACR criteria for compliance Yes",
+        "reference": "ACR Manual on MR Safety (2020); ACR Guidance Document for MR Safe Practices (2013)",
+        "walkthrough": {
+          "purpose": "Review the site's written MRI safety policy and the ACR criteria for compliance.",
+          "steps": [
+            "Answer Yes, No or NA for each policy the written policy should address.",
+            "Answer the three ACR criteria for compliance (policies available, reviewed regularly, signage and controlled access).",
+            "The program passes when no policy is answered No and all three ACR criteria are Yes."
+          ]
+        }
       }
     ],
     "overrides": [
-      {
-        "make": "GE",
-        "note": "GE: ACR T2 and site T2 low contrast criterion is 25 spokes at 1.5 T; vendor coil QA reads Pass / Fail",
-        "ops": [
-          {
-            "op": "patchPage",
-            "id": "lowContrast",
-            "set": {
-              "tables": {
-                "spokes": {
-                  "columns": {
-                    "criteria": {
-                      "formula": "cases(7 \"if\" {unit.fieldStrength} < 1.5, 37 \"if\" {unit.fieldStrength} >= 3, 25 \"if\" ({row.n} = 2 or {row.n} = 4), 30 \"otherwise\")"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
       {
         "make": "Siemens",
         "note": "Siemens: vendor coil QA reads Ok / Not OK",

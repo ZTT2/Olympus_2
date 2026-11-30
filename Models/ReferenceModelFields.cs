@@ -170,6 +170,8 @@ public static partial class ReferenceModelSchema
         new("acrPhantom", "ACR phantom", "QC", ReferenceFieldKind.Choice, Choices: new[] { "Large", "Medium", "Small" }) { Tier = ReferenceFieldTier.Core, Why = "Which ACR phantom tests apply." },
         new("qaPhantom", "Manufacturer QA phantom", "QC", ReferenceFieldKind.Text) { Tier = ReferenceFieldTier.Recommended, Why = "Daily QC setup." },
         new("phantomShimCheck", "Phantom Shim Check (Siemens)", "QC", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Siemens units report homogeneity with the Phantom Shim Check (24 cm volume and the A10, A11 and B11 terms) instead of the spectral peak method.", AppliesTo = new[] { Modalities.MRI } },
+        new("mrapNumber", "ACR MRAP number", "QC", ReferenceFieldKind.Text) { Tier = ReferenceFieldTier.Optional, Why = "Printed on the report summary (ACR MRI Accreditation Program number).", AppliesTo = new[] { Modalities.MRI } },
+        new("phantomSerial", "ACR phantom serial number", "QC", ReferenceFieldKind.Text) { Tier = ReferenceFieldTier.Optional, Why = "Printed on the report summary.", AppliesTo = new[] { Modalities.MRI } },
         new("tableLimit", "Table weight limit", "Patient", ReferenceFieldKind.Number, Unit: "kg") { Tier = ReferenceFieldTier.Optional, Why = "Safety." },
     };
 

@@ -8,7 +8,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
-| `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
+| `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 24 tests, 16 input pages, make and model layers (Siemens; Siemens Free.Max and Free.Star) | MRI |
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 40 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
@@ -121,32 +121,53 @@ the Radiographic O-Arm V1 template is a separate radiographic evaluation (comple
 so it is not folded in. Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.
 ## MRI (`mri/`)
 
-One suite covers all three Excel templates. The GE layer changes the low contrast criteria; the Siemens layer changes the vendor coil QA
-wording (Ok / Not OK); the Siemens Free.Max and Free.Star layers drop the Phantom Shim Check. MR Safety Program is a separate audit and is not
-in the suite or the report.
+One suite covers all three Excel templates. The Siemens layer changes the vendor coil QA wording (Ok / Not OK); the Siemens Free.Max and
+Free.Star layers drop the Phantom Shim Check; GE units use the LV shim test (`when` on `{unit.brand}`) and the base Pass / Fail coil QA
+wording. The MR Safety Program Assessment (the templates' Safety Program sheet) is a test, a page and a summary row. Limits follow the ACR
+Large and Medium Phantom Test Guidance (rev. 10.19.2022, `Olympus2_DataResources/LargePhantomGuidance 2005.pdf` is the 2005 edition) where the Excel
+differs.
 
 | Excel setting | Reference field | Effect |
 |---|---|---|
-| Field strength (Summary) | Field strength (`fieldStrength`) | Low contrast criterion (30 below 3 T, 37 at 3 T), PIU criterion, centre frequency limit |
+| Field strength (Summary) | Field strength (`fieldStrength`) | Low contrast criterion (7 / 30 and 25 / 37 spokes), PIU criterion, centre frequency limit; printed on the summary |
 | Phantom Shim Check (Siemens) | Phantom Shim Check (`phantomShimCheck`, new) | Phantom Shim Check replaces the spectral peak homogeneity test and page |
-| Make GE | Make | LV shim replaces the spectral peak test |
+| Make GE | Make / brand | LV shim replaces the spectral peak test |
+| MRAP No. (Summary) | ACR MRAP number (`mrapNumber`, new text field) | Printed in the summary unit panel |
+| Phantom Serial No. (Summary) | ACR phantom serial number (`phantomSerial`, new text field) | Printed in the summary unit panel |
 | Surface coils / vendor QA list used | the physicist marks the test Not performed | Surface Coils or Vendor Coil Quality Assurance section hidden |
 
 ### Where the MRI suite differs from the Excel
 
 | Item | Excel behaviour | Suite |
 |---|---|---|
-| Summary Pass / Fail | Typed by hand, can disagree with the data (a 440 Hz centre frequency change typed Pass) | Worked out from the readings and limits |
+| Slice position accuracy | `AK89` compares half the bar length difference with 5 mm, so a 10 mm difference passes (all three templates) | ACR criterion: absolute bar length difference at most 5 mm (ACR Large and Medium Phantom Test Guidance 4.4: "5 mm or less, but up to 7 mm is acceptable"; the suite uses 5). The displacement (half the difference) is printed. Golden cases mri-01 (6.2, 5.9 mm) and mri-02 (5.7 mm) are expected Fails, the Excel typed Pass |
+| PIU and ghosting | Computed Pass / Fail only for the two ACR head coil blocks; other volume coils typed | Judged on the ACR T1 and T2 head coil rows (rows 1 and 2) only; other volume coils are recorded |
+| PIU limit | 85 % below 3 T and 80 % at 3 T (the 0.55 T template gives 80 % at 0.55 T: `AJ16 = IF(AL9 = 1.5, 85%, 80%)`) | 85 % below 3 T and 80 % at 3 T (guidance 5.4: fail below 85 % / 80 %); the 0.55 T template's 80 % reads as a template fault |
+| Percent signal ghosting | No criterion (only computed) | At most 3.0 % (guidance 6.4: fails above 0.030). The 2015 ACR QC manual says below 2.5 % |
+| Low contrast T2 at 1.5 T to below 3 T | Siemens V4 uses 30 for every row; GE V3 and the completed Sola 2025 workbook use 25 for T2 | ACR table: below 1.5 T 7; 1.5 T to below 3 T 30 (T1) and 25 (T2); 3 T 37. Applied to the ACR and site rows alike |
+| SNR | Typed Pass (a 56 % loss from baseline passed) | The physicist's Pass / Fail per ACR head coil row (no ACR limit on SNR); the largest change from baseline of any volume coil is a separate informational test |
+| MR Safety Program Assessment | Sheet with 18 policy items and 3 ACR compliance items, every answer defaulting to Yes | Page, test and summary row; no default answer; fails on any policy answered No or any ACR criterion not Yes |
+| Pass / Fail defaults | Checklist answers default to Pass | No default: an untouched session is Incomplete. Laser camera and Light boxes keep the Excel's N/A default |
+| B11 (Y gradient) limit | `AJ82 = 7` (typo) | 0.7 ppm like A10 and A11 |
+| Summary Pass / Fail | Typed by hand, can disagree with the data (a 440 Hz centre frequency change typed Pass) | Worked out from the readings and limits; golden case mri-05 is an expected Fail |
+| Technologist QC limits | "148 ± 2 mm", "± 2 ppm", "≥ 6 (1.5 T) / 8" (the 0.55 T template has N/A for frequency and gain) | Kept as the ACR weekly QC action limits (they are the technologist's, not the physicist's ± 3 mm); fixed text for every unit |
+| Low contrast (site protocols) | Row fails in the Excel | Informational (recorded, not judged) |
 | Page Pass / Fail columns | Text Pass / Fail per row | Calculated columns are numbers only, so rows show "Within Limit (1 = yes)" in the input page; the report shows each test's status instead |
 | Review of MRI Protocols | Parameters down the rows, one column per protocol | Protocols down the rows, parameters across the columns |
-| Coil descriptive columns | Description, selection, phantom, FOV, transmit gain beside each volume coil | A table holds at most 20 columns, so the volume coil table keeps coil, plane, frequency direction, readings and results |
+| Coil descriptive columns | Description, selection, phantom, FOV, transmit gain beside each volume coil | A table holds at most 20 columns, so the volume coil table keeps coil, plane, frequency direction, readings and results (three tables, not one block per coil) |
 | Percent change with no baseline | Prints N/A | 0, because a calculated column cannot print text next to numbers |
-| Luminance and uniformity values (Lmax, Lmin, % deviation) | Printed beside the tables | Used by the test; page cells cannot be printed in a report block |
+| Summary page | Technologist QC column, Film Printer row, Method of Testing under homogeneity, indented coil sub-rows | Not reproduced (the summary kit has one pass/fail list); ACR statement, MRAP No., phantom serial and field strength are printed |
+| Technologist QC table | One Result column | A text result and a Pass / Fail answer (a table needs a reading column, a spare one is kept and not printed) |
 | Page comments | A Comments box on several pages | Not printed; the session notes on the summary page carry them |
 
-Renderer and formula gaps found: report blocks cannot print page cells; calculated page cells cannot be text; test formulas cannot compare
-text from calculated cells; a table cannot hold more than 20 columns; the golden harness did not store the unit attributes on the session, so
-page columns reading `{unit.x}` showed an error code in rendered samples (fixed in `PracticeHarness.Render`).
+Golden cases `mri-06` (GE HealthCare SIGNA Artist, LV shim), `mri-07` (3 T Siemens MAGNETOM Vida with the Phantom Shim Check) and `mri-08`
+(LV shim and safety program Fails) are synthetic and labelled as such: no completed GE, 3 T or Phantom Shim Check report exists in the data.
+
+Open for the physicist: the SNR rule, the 3.0 % ghosting limit versus the older 2.5 %, the 5 mm versus 7 mm slice position limit, and the
+PIU limit at 0.55 T.
+
+Shared change: unit attributes of the unit (reference model fields) can be printed in report text and summary rows as `{unit.<fieldKey>}`
+(`ReportTokenNames`, `ReportTokens`); a unit without a value prints nothing.
 
 ## Ultrasound (`us/`)
 
