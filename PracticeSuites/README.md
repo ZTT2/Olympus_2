@@ -20,6 +20,13 @@ the scripts that write the files, the files themselves and the pictures the temp
 To change a suite or template, edit the script and run it with Node from its folder
 (`node build-suites.mjs`, `node build-report.mjs`), then import again.
 
+## Report templates
+
+The Radiographic templates reproduce the printed report: the cover (the practice's Word cover artwork, `images/cover-artwork.png`,
+with the site, physicist and date set on it in Montserrat), the summary page, the test pages, and the last page from the Excel's
+Credentials sheet (credentials and calibration-certificate links with their QR codes and the Additional Services banner). Pages are
+numbered from the summary page. Montserrat ships with Olympus (`ReportFonts/`), so reports print the same on every computer.
+
 ## Capability fields (replace the Excel's Yes/No macro cells)
 
 | Excel Data Entry cell | Reference field | Tests that become N/A when No | Report sections hidden |

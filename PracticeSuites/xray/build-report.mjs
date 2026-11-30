@@ -14,7 +14,8 @@ const picture = (file) => {
   images[path] = bytes.toString("base64");
   return path;
 };
-const logo = picture("logo.png"), mountains = picture("cover-mountains.png"), collimator = picture("collimator.png");
+const logo = picture("logo.png"), artwork = picture("cover-artwork.png"), collimator = picture("collimator.png");
+const qrCredentials = picture("qr-credentials.png"), qrCalibration = picture("qr-calibration.png"), services = picture("additional-services.png");
 
 let n = 0;
 const block = (type, props = {}, when = null, children = null) => ({ type, id: `b${++n}`, props, when, tags: [], children });
@@ -34,10 +35,11 @@ const D = "{data.technique";
 const header = [
   columns([1, 1],
     [text("{site.name}", "small"), text("{unit.make} {unit.model}[[ - {unit.room}]]", "small")],
-    [text("X-Ray Physics Evaluation", "small", { align: "right" }), text("{session.testDateLong}", "small", { align: "right" })]),
+    [text("X-Ray Physics Evaluation", "small", { align: "right" }), text("{session.testMonthYear}", "small", { align: "right" })]),
   spacer(4),
 ];
-const footer = [block("image", { image: logo, width: 120, align: "left" })];
+const footer = [columns([1, 1], [block("image", { image: logo, width: 120, align: "left" })],
+  [spacer(14), text("{page.number}", "body", { align: "right", semibold: true })])];
 const firstBodyId = n;
 
 const means = (p) => ["L", "C", "R"].map((s) => `mean({data.${p}.exposures.mr${s}})`).join(", ");
@@ -59,7 +61,8 @@ const makeBody = (portable) => [
     lines: ["{site.name}", "{site.address}[[, {site.city}, {site.state} {site.zip}]]"],
     title: "X-Ray Physics\nEvaluation", subtitle: "Radiographic",
     performedBy: ["{session.physicist}", "Medical Physicist"], date: "{session.testDateLong}",
-    image: mountains, logo, footer: "Olympic Health Physics",
+    background: artwork, copyright: "© {session.testYear} | Olympic Health Physics, INC",
+    footer: "253.254.6988   |   3781 Rosedale St. Suite 102 Gig Harbor, WA 98335   |   www.olympichp.com",
   }),
   // Page 1: test results summary
   block("heading", { text: "TEST RESULTS SUMMARY", level: 1 }),
@@ -72,10 +75,8 @@ const makeBody = (portable) => [
       { label: "Manufacturer", value: "{unit.make}" }, { label: "Model", value: "{unit.model}" },
       { label: "Equipment ID", value: "{unit.localId}" }, { label: "Serial No.", value: "{unit.serial}" }] }),
      block("instruments", { title: "", hideWhenEmpty: true })]),
-  spacer(4),
   text("The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
-    + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "caption", { align: "right" }),
-  spacer(4),
+    + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "small", { align: "right" }),
   columns([3, 2],
     [block("summaryTable", { title: "", columns: ["test", "status"], filter: "all", groupBySection: false })],
     [block("notes", { title: "Comments", source: "session", hideWhenEmpty: false }),
@@ -148,6 +149,26 @@ const makeBody = (portable) => [
      pageData("collimator", "edges", ["#row | X-Ray Field Alignment", "offset | Measured | in."], [], performed("fieldAlignment"))],
     [block("image", { image: collimator, width: 190, align: "center" }, performed("fieldIndicator", "fieldAlignment", "lightBrightness"))]),
   results("Collimator", performed("fieldIndicator", "fieldAlignment", "lightBrightness")),
+  // Last page: the template's Credentials sheet.
+  pageBreak(),
+  heading("Medical Physicist Credentials", 1),
+  columns([3, 2],
+    [heading("{session.physicist}", 2),
+     text("Current physics credentials including initial qualifications, continuing education, and continuing experience can be found "
+       + "on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to "
+       + "access physics credentials directly."),
+     spacer(10), text("https://www.olympichp.com/current-credentials/", "small")],
+    [block("image", { image: qrCredentials, width: 110, align: "center", caption: "QR Code to Physics Credentials" })]),
+  spacer(10),
+  heading("Equipment Calibration Certificates", 1),
+  columns([3, 2],
+    [text("Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics "
+       + "website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration "
+       + "certificates directly."),
+     spacer(10), text("https://www.olympichp.com/calibration-certificates/", "small")],
+    [block("image", { image: qrCalibration, width: 110, align: "center", caption: "QR Code to Equipment Calibration Certificates" })]),
+  spacer(10),
+  block("image", { image: services, align: "center" }),
 ];
 
 // The content hash the app checks on import: SHA-256 of the layout with every key sorted, compact
@@ -155,7 +176,7 @@ const makeBody = (portable) => [
 const sortDeep = (v) => Array.isArray(v) ? v.map(sortDeep)
   : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortDeep(v[k])])) : v;
 
-const makeLayout = (portable) => ({ page: { size: "Letter", orientation: "portrait", margins: 43.2, font: "Lato", baseSize: 9 },
+const makeLayout = (portable) => ({ page: { size: "Letter", orientation: "portrait", margins: 43.2, font: "Montserrat", baseSize: 9 },
   styles: { accent: "#1F4E79", tableStripe: false }, header, body: makeBody(portable), footer });
 for (const [file, name, scope, portable] of [["radiographic.olympus-template.json", "Radiographic", "X-Ray (Room)", false],
   ["radiographic-portable.olympus-template.json", "Radiographic (Portable)", "X-Ray (Portable)", true]]) {

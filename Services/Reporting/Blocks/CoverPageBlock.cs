@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Olympus_2.Models.Reporting;
@@ -37,6 +38,11 @@ internal sealed class CoverPageBlock : IBlockRenderer
         var logo = Picture(block.Str("logo"), context);
         var image = Picture(block.Str("image"), context);
         var paper = ReportStyle.PaperSize(context.Layout.Page);
+        if (Picture(block.Str("background"), context) is { } artwork)
+        {
+            ComposeOnArtwork(container, artwork, lines, title, subtitle, performedBy, date, footer, Expand("copyright"));
+            return;
+        }
         var bandHeight = paper.Height * BandShare;
         var below = paper.Height - bandHeight;
 
@@ -81,6 +87,49 @@ internal sealed class CoverPageBlock : IBlockRenderer
 
             if (footer.Length > 0)
                 layers.Layer().AlignBottom().PaddingBottom(30).AlignCenter().Text(footer).FontSize(8.5f).FontColor(ReportStyle.Muted);
+        });
+    }
+
+    /// <summary>
+    /// The cover on the practice's own artwork (a full-page picture holding the band, the mountains and the logo): the picture
+    /// fills the page and the words sit where the practice's Word cover puts them, in points from the top left of a Letter page.
+    /// </summary>
+    private static void ComposeOnArtwork(IContainer container, byte[] artwork, IReadOnlyList<string> lines, string title, string subtitle,
+        IReadOnlyList<string> performedBy, string date, string footer, string copyright)
+    {
+        const string Rule = "#006CA6";
+        const string Navy = "#104378";
+        container.Layers(layers =>
+        {
+            layers.Layer().Image(artwork).FitUnproportionally();
+            layers.PrimaryLayer().ExtendVertical().PaddingLeft(98).PaddingTop(66).PaddingRight(60).Column(words =>
+            {
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    var text = words.Item().Text(lines[i]).FontColor(BandInk);
+                    if (i == 0) text.FontSize(16).Bold();
+                    else text.FontSize(11).Italic();
+                }
+                if (title.Length > 0)
+                    words.Item().PaddingTop(lines.Count > 0 ? 54 : 0).Text(title).FontSize(40).SemiBold().FontColor(BandInk).LineHeight(1.1f);
+                words.Item().PaddingTop(22).Width(133).Height(14).Background(Rule);
+                if (subtitle.Length > 0) words.Item().PaddingTop(26).Text(subtitle).FontSize(20).Bold().FontColor(BandInk);
+                if (performedBy.Count > 0 || date.Length > 0)
+                {
+                    words.Item().PaddingTop(46).Width(163).Column(by =>
+                    {
+                        by.Item().Text("Performed by").FontSize(12).Bold().FontColor(BandInk);
+                        by.Item().PaddingTop(5).LineHorizontal(1.25f).LineColor(Rule);
+                    });
+                    for (var i = 0; i < performedBy.Count; i++)
+                        words.Item().PaddingTop(i == 0 ? 14 : 2).Text(performedBy[i]).FontSize(12).Bold().FontColor(BandInk);
+                    if (date.Length > 0) words.Item().PaddingTop(24).Text(date).FontSize(12).Italic().FontColor(BandInk);
+                }
+            });
+            if (copyright.Length > 0)
+                layers.Layer().PaddingLeft(8).PaddingTop(566).Text(copyright).FontSize(8.5f).FontColor(Navy);
+            if (footer.Length > 0)
+                layers.Layer().AlignBottom().PaddingBottom(26).AlignCenter().Text(footer).FontSize(9).FontColor(Navy);
         });
     }
 

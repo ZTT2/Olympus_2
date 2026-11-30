@@ -137,6 +137,8 @@ public static class ReportTokens
 
             // Session
             ["session.testDate"] = c => c.Session.TestDate.ToString("d", CultureInfo.CurrentCulture),
+            ["session.testMonthYear"] = c => c.Session.TestDate.ToString("MMMM yyyy", CultureInfo.CurrentCulture),
+            ["session.testYear"] = c => c.Session.TestDate.ToString("yyyy", CultureInfo.InvariantCulture),
             ["session.testDateLong"] = c => c.Session.TestDate.ToString("D", CultureInfo.CurrentCulture),
             ["session.testType"] = c => c.Session.TestType,
             ["session.status"] = c => c.Session.Status,

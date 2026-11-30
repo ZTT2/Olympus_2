@@ -2,6 +2,10 @@
 
 Olympus uses the data and software below in addition to the NuGet packages declared in `Directory.Packages.props` (each under its own licence) and the fonts in `Assets/Fonts` (see the licence file there).
 
+## Montserrat (report font)
+
+`ReportFonts/Montserrat-*.ttf`, embedded so test reports print in the practice's font on any computer. Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat). Licensed under the SIL Open Font License, Version 1.1; the full licence is in `ReportFonts/Montserrat-OFL.txt`.
+
 ## NIST XCOM and NISTIR 5632 (photon cross sections)
 
 Photon cross sections (Olympus.Simulation/Resources/xcom.bin) are derived from NIST XCOM: Berger, M.J., Hubbell, J.H., Seltzer, S.M., Chang, J., Coursey, J.S., Sukumar, R., Zucker, D.S., and Olsen, K. (2010), XCOM: Photon Cross Section Database (version 1.5), National Institute of Standards and Technology, Gaithersburg, MD, https://physics.nist.gov/xcom (data files of the standalone XCOM 3.1), retrieved 2026-11-14. Mass energy-absorption coefficients are from Hubbell, J.H. and Seltzer, S.M. (2004), Tables of X-Ray Mass Attenuation Coefficients and Mass Energy-Absorption Coefficients (version 1.4), NIST (NISTIR 5632), https://physics.nist.gov/xaamdi, retrieved 2026-11-14. Used and redistributed with permission of NIST (granted 2026-11-14). NIST makes no warranties regarding these data and is not liable for damages resulting from their use.

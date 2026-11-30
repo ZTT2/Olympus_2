@@ -192,6 +192,8 @@ public static partial class BlockCatalogue
             Prop("image", "Band picture", PropertyKind.ImagePath, null),
             Prop("logo", "Logo", PropertyKind.ImagePath, null),
             Prop("footer", "Footer", PropertyKind.TokenText, Str("")),
+            Prop("background", "Page artwork", PropertyKind.ImagePath, null),
+            Prop("copyright", "Line under the band", PropertyKind.TokenText, Str("")),
         ]));
     }
 }

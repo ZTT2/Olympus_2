@@ -98,5 +98,7 @@ public class PracticeXRayReportTests
         Assert.Matches(new Regex(@"y = -?\d+\.\d+x [+-] \d+\.\d+"), text); // the mR/mAs fit label
         Assert.Equal(room, text.Contains("AEC Reproducibility and Balance"));
         Assert.Contains("Exposure Linearity", text);
+        Assert.Contains("Medical Physicist Credentials", pages[^1]);   // the template's Credentials sheet is the last page
+        Assert.Contains("Olympic Health Physics, INC", pages[0]);      // the cover's line under the band
     }
 }

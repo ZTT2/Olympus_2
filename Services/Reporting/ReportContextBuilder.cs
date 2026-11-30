@@ -89,7 +89,7 @@ public static class ReportContextBuilder
             pages = Optional("the input pages", () => PagesOf(blocks, session, suite)) ?? pages;
 
         foreach (var block in blocks.Where(b => b.Type is "image" or "coverPage"))
-            foreach (var name in new[] { "image", "logo" })
+            foreach (var name in new[] { "image", "logo", "background" })
                 if (block.Str(name) is { Length: > 0 } stored)
                     AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
 

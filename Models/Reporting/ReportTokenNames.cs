@@ -16,7 +16,7 @@ public static class ReportTokenNames
         // Unit
         "unit.label", "unit.make", "unit.model", "unit.serial", "unit.localId", "unit.modality", "unit.room",
         // Session
-        "session.testDate", "session.testDateLong", "session.testType", "session.status", "session.overall",
+        "session.testDate", "session.testDateLong", "session.testMonthYear", "session.testYear", "session.testType", "session.status", "session.overall",
         "session.physicist", "session.version", "session.signedBy", "session.signedCredentials", "session.signedDate",
         "session.amendmentReason", "session.passCount", "session.failCount", "session.recordedCount", "session.notDoneCount",
         // Suite

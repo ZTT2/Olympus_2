@@ -268,6 +268,7 @@ public static class ReportRenderer
     {
         if (string.IsNullOrWhiteSpace(family)) return FallbackFont;
         if (string.Equals(family, FallbackFont, StringComparison.OrdinalIgnoreCase)) return FallbackFont;
+        if (ReportFonts.IsBundled(family)) return family.Trim();
         var installed = FontInstalled.GetOrAdd(family, name =>
         {
             var found = SKFontManager.Default.FontFamilies.Any(f => string.Equals(f, name, StringComparison.OrdinalIgnoreCase));

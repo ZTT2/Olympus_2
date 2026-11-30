@@ -27,6 +27,8 @@
         <EmbeddedResource Include="TestProtocols\*.json" LogicalName="TestProtocols.%(Filename)%(Extension)" />
         <!-- Test report template layouts (Standard), read by ReportTemplateManager. -->
         <EmbeddedResource Include="ReportTemplates\*.json" LogicalName="ReportTemplates.%(Filename)%(Extension)" />
+        <!-- Report fonts that ship with Olympus (Montserrat, SIL OFL 1.1), registered by Services/Reporting/ReportFonts.cs. -->
+        <EmbeddedResource Include="ReportFonts\*.ttf" LogicalName="ReportFonts.%(Filename)%(Extension)" />
         <EmbeddedResource Include="ReferenceModels\*.json" LogicalName="ReferenceModels.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
         <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
