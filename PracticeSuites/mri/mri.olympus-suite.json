@@ -1,0 +1,2071 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "MRI",
+    "name": "MRI",
+    "description": "Annual MRI performance evaluation (ACR MRI Accreditation Program)"
+  },
+  "version": {
+    "changeNote": "From the practice's MRI templates: Siemens V4, GE V3 and Siemens 0.55T V1 (Jun 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "ACR MRI phantom (large)",
+      "Coil phantoms (cylinders, wrist, foot/ankle)",
+      "Photometer and SMPTE pattern"
+    ],
+    "generalNotes": [
+      "Built from the practice's MRI templates (Jun 2026). Safety program assessment is a separate audit and not part of this suite."
+    ],
+    "constants": [
+      {
+        "id": "tgLimit",
+        "value": 10,
+        "unit": "%",
+        "label": "Transmitter gain change limit"
+      },
+      {
+        "id": "cfHzPerTesla",
+        "value": 85.3333,
+        "unit": "Hz/T",
+        "label": "2 ppm center frequency change per tesla"
+      },
+      {
+        "id": "hzPerTesla",
+        "value": 42.576,
+        "unit": "MHz/T",
+        "label": "Proton gyromagnetic ratio"
+      },
+      {
+        "id": "sagLength",
+        "value": 148,
+        "unit": "mm",
+        "label": "Phantom length on the sagittal localizer"
+      },
+      {
+        "id": "phantomDiameter",
+        "value": 190,
+        "unit": "mm",
+        "label": "ACR phantom diameter"
+      },
+      {
+        "id": "geometryTolerance",
+        "value": 3,
+        "unit": "mm",
+        "label": "Geometric accuracy limit"
+      },
+      {
+        "id": "resolutionLimit",
+        "value": 1,
+        "unit": "mm",
+        "label": "High contrast resolution limit"
+      },
+      {
+        "id": "homogeneityLimit",
+        "value": 3,
+        "unit": "ppm",
+        "label": "Homogeneity limit, 24 cm volume"
+      },
+      {
+        "id": "shimTermLimit",
+        "value": 0.7,
+        "unit": "ppm",
+        "label": "Phantom shim gradient term limit"
+      },
+      {
+        "id": "slicePositionTolerance",
+        "value": 5,
+        "unit": "mm",
+        "label": "Slice position limit"
+      },
+      {
+        "id": "nominalThickness",
+        "value": 5,
+        "unit": "mm",
+        "label": "Prescribed slice thickness"
+      },
+      {
+        "id": "thicknessTolerance",
+        "value": 0.7,
+        "unit": "mm",
+        "label": "Slice thickness limit"
+      },
+      {
+        "id": "ghostingLimit",
+        "value": 2.5,
+        "unit": "%",
+        "label": "Percent signal ghosting limit"
+      },
+      {
+        "id": "lmaxMinimum",
+        "value": 90,
+        "unit": "Cd/m2",
+        "label": "Minimum of the maximum luminance"
+      },
+      {
+        "id": "lminMaximum",
+        "value": 1.2,
+        "unit": "Cd/m2",
+        "label": "Maximum of the minimum luminance"
+      },
+      {
+        "id": "uniformityLimit",
+        "value": 30,
+        "unit": "%",
+        "label": "Luminance uniformity limit"
+      }
+    ],
+    "pages": [
+      {
+        "id": "protocols",
+        "name": "Review of MRI Protocols",
+        "tables": [
+          {
+            "id": "review",
+            "label": "Protocols",
+            "rowLabel": "Protocol Name",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Sagittal Localizer",
+                "ACR Axial T1",
+                "ACR Axial T2",
+                "Site T1",
+                "Site T2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sequence",
+                "label": "Pulse Sequence",
+                "kind": "text"
+              },
+              {
+                "id": "tr",
+                "label": "TR",
+                "kind": "reading",
+                "unit": "ms"
+              },
+              {
+                "id": "te",
+                "label": "TE",
+                "kind": "text"
+              },
+              {
+                "id": "fov",
+                "label": "FOV",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "slices",
+                "label": "Number of Slices",
+                "kind": "reading"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice Thickness",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "gap",
+                "label": "Slice Gap",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "nex",
+                "label": "NEX",
+                "kind": "reading"
+              },
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "bandwidth",
+                "label": "Receive Bandwidth",
+                "kind": "text"
+              },
+              {
+                "id": "scanTime",
+                "label": "Scan Time",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "setup",
+        "name": "Setup, Frequency and Gain",
+        "tables": [
+          {
+            "id": "position",
+            "label": "Setup and table position accuracy",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Laser and table positioning systems are accurate within ± 5 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "offset",
+                "label": "Measured Offset",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "drift",
+            "label": "Center frequency and transmitter gain",
+            "rowLabel": "Parameter",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Transmit Gain or Attenuation",
+                "Center Frequency"
+              ]
+            },
+            "columns": [
+              {
+                "id": "weekly",
+                "label": "Weekly QC",
+                "kind": "reading"
+              },
+              {
+                "id": "physics",
+                "label": "Physics Evaluation",
+                "kind": "reading"
+              },
+              {
+                "id": "change",
+                "label": "Change",
+                "kind": "calculated",
+                "formula": "cases(abs({physics} - {weekly}) / {physics} times 100 \"if\" {row.n} = 1, abs({physics} - {weekly}) \"otherwise\")",
+                "decimals": 2,
+                "unit": "% or Hz"
+              },
+              {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "cases({const.tgLimit} \"if\" {row.n} = 1, {const.cfHzPerTesla} times {unit.fieldStrength} \"otherwise\")",
+                "decimals": 1,
+                "unit": "% or Hz"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {change} <= {limit}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geometry",
+        "name": "Geometric Accuracy",
+        "tables": [
+          {
+            "id": "measurements",
+            "label": "Geometric accuracy measurements",
+            "rowLabel": "Measurement",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Sag. Localizer - Vertical",
+                "Slice 1 - Vertical",
+                "Slice 1 - Horizontal",
+                "Slice 5 - Vertical",
+                "Slice 5 - Horizontal",
+                "Slice 5 - UL to LR",
+                "Slice 5 - UR to LL"
+              ]
+            },
+            "columns": [
+              {
+                "id": "measured",
+                "label": "Measured",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "expected",
+                "label": "Actual",
+                "kind": "calculated",
+                "formula": "cases({const.sagLength} \"if\" {row.n} = 1, {const.phantomDiameter} \"otherwise\")",
+                "decimals": 0,
+                "unit": "mm"
+              },
+              {
+                "id": "error",
+                "label": "Error",
+                "kind": "calculated",
+                "formula": "{measured} - {expected}",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" abs({error}) <= {const.geometryTolerance}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resolution",
+        "name": "High Contrast Spatial Resolution",
+        "tables": [
+          {
+            "id": "holes",
+            "label": "High contrast spatial resolution",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "ACR T1",
+                "ACR T1",
+                "ACR T2",
+                "ACR T2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "array",
+                "label": "Hole Array",
+                "kind": "text",
+                "defaults": [
+                  "Upper Left",
+                  "Lower Right",
+                  "Upper Left",
+                  "Lower Right"
+                ]
+              },
+              {
+                "id": "direction",
+                "label": "Direction",
+                "kind": "text",
+                "defaults": [
+                  "Horizontal",
+                  "Vertical",
+                  "Horizontal",
+                  "Vertical"
+                ]
+              },
+              {
+                "id": "resolution",
+                "label": "Resolution",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {resolution} <= {const.resolutionLimit}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lowContrast",
+        "name": "Low Contrast Detectability",
+        "tables": [
+          {
+            "id": "spokes",
+            "label": "Low contrast detectability",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "ACR T1",
+                "ACR T2",
+                "Site T1",
+                "Site T2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "field",
+                "label": "Field",
+                "kind": "calculated",
+                "formula": "{unit.fieldStrength}",
+                "decimals": 2,
+                "unit": "T"
+              },
+              {
+                "id": "s8",
+                "label": "Slice 8",
+                "kind": "reading"
+              },
+              {
+                "id": "s9",
+                "label": "Slice 9",
+                "kind": "reading"
+              },
+              {
+                "id": "s10",
+                "label": "Slice 10",
+                "kind": "reading"
+              },
+              {
+                "id": "s11",
+                "label": "Slice 11",
+                "kind": "reading"
+              },
+              {
+                "id": "total",
+                "label": "Total",
+                "kind": "calculated",
+                "formula": "{s8} + {s9} + {s10} + {s11}",
+                "decimals": 0
+              },
+              {
+                "id": "criteria",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases(7 \"if\" {unit.fieldStrength} < 1.5, 30 \"if\" {unit.fieldStrength} < 3, 37 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {total} >= {criteria}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "artifacts",
+        "name": "Artifact Evaluation",
+        "tables": [
+          {
+            "id": "checks",
+            "label": "Artifacts",
+            "rowLabel": "Artifacts",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "The phantom appears circular, not elliptical or otherwise distorted.",
+                "There are no streaks or artifactual bright or dark spots in the images.",
+                "There are no unusual or new features in the image."
+              ]
+            },
+            "columns": [
+              {
+                "id": "findings",
+                "label": "Findings",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "visual",
+        "name": "Visual Checklist",
+        "tables": [
+          {
+            "id": "items",
+            "label": "Visual checklist",
+            "rowLabel": "Checklist Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Table position and other displays",
+                "Alignment lights",
+                "Horizontal smoothness of motion and stability",
+                "Vertical motion smoothness and stability",
+                "Laser camera",
+                "Light boxes",
+                "RF door contacts",
+                "RF window-screen integrity",
+                "Operator console switches/lights/meters",
+                "Patient monitor (if present)",
+                "Patient intercom",
+                "Room temperature/room humidity",
+                "Emergency cart",
+                "Safety warning signage",
+                "Door indicator switch (if installed)",
+                "Cryogen level indicator"
+              ]
+            },
+            "columns": [
+              {
+                "id": "category",
+                "label": "Category",
+                "kind": "text",
+                "defaults": [
+                  "Patient Transport and Gantry",
+                  "Patient Transport and Gantry",
+                  "Patient Transport and Gantry",
+                  "Patient Transport and Gantry",
+                  "Filming Viewing",
+                  "Filming Viewing",
+                  "RF Integrity and Control Room",
+                  "RF Integrity and Control Room",
+                  "RF Integrity and Control Room",
+                  "RF Integrity and Control Room",
+                  "RF Integrity and Control Room",
+                  "RF Integrity and Control Room",
+                  "Facility Safety",
+                  "Facility Safety",
+                  "Facility Safety",
+                  "Facility Safety"
+                ]
+              },
+              {
+                "id": "reading",
+                "label": "Reading",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "N/A",
+                  "N/A",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "homogeneity",
+        "name": "Magnetic Field Homogeneity (Spectral Peak)",
+        "test": "homogeneity",
+        "tables": [
+          {
+            "id": "peak",
+            "label": "Spectral peak method",
+            "rowLabel": "Method",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Spectral Peak Method"
+              ]
+            },
+            "columns": [
+              {
+                "id": "volume",
+                "label": "Volume of Interest",
+                "kind": "text",
+                "defaults": [
+                  "24 cm x 24 cm"
+                ]
+              },
+              {
+                "id": "hz",
+                "label": "Inhomogeneity",
+                "kind": "reading",
+                "unit": "Hz"
+              },
+              {
+                "id": "ppm",
+                "label": "Inhomogeneity",
+                "kind": "calculated",
+                "formula": "{hz} / ({const.hzPerTesla} times {unit.fieldStrength})",
+                "decimals": 3,
+                "unit": "ppm"
+              },
+              {
+                "id": "spec",
+                "label": "Specification",
+                "kind": "calculated",
+                "formula": "{const.homogeneityLimit}",
+                "decimals": 1,
+                "unit": "ppm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {ppm} <= {spec}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phantomShim",
+        "name": "Magnetic Field Homogeneity (Phantom Shim Check)",
+        "test": "phantomShim",
+        "tables": [
+          {
+            "id": "terms",
+            "label": "Phantom shim check",
+            "rowLabel": "Method",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Phantom Shim Check",
+                "A10 (Z Gradient)",
+                "A11 (X Gradient)",
+                "B11 (Y Gradient)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "volume",
+                "label": "Volume of Interest",
+                "kind": "text",
+                "defaults": [
+                  "24 cm x 24 cm",
+                  "",
+                  "",
+                  ""
+                ]
+              },
+              {
+                "id": "value",
+                "label": "Result",
+                "kind": "reading",
+                "unit": "ppm"
+              },
+              {
+                "id": "minimum",
+                "label": "Minimum",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {row.n} = 1, 0 - {const.shimTermLimit} \"otherwise\")",
+                "decimals": 1,
+                "unit": "ppm"
+              },
+              {
+                "id": "maximum",
+                "label": "Maximum",
+                "kind": "calculated",
+                "formula": "cases({const.homogeneityLimit} \"if\" {row.n} = 1, {const.shimTermLimit} \"otherwise\")",
+                "decimals": 1,
+                "unit": "ppm"
+              },
+              {
+                "id": "excess",
+                "label": "Excess",
+                "kind": "calculated",
+                "formula": "max({value} - {maximum}, {minimum} - {value})",
+                "decimals": 3,
+                "unit": "ppm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {excess} <= 0, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lvShim",
+        "name": "Magnetic Field Homogeneity (LV Shim)",
+        "test": "lvShim",
+        "tables": [
+          {
+            "id": "volumes",
+            "label": "LV shim test",
+            "rowLabel": "Volume of Interest",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "45 cm x 45 cm",
+                "42 cm x 40 cm",
+                "30 cm x 30 cm",
+                "20 cm x 20 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ppm",
+                "label": "Inhomogeneity",
+                "kind": "reading",
+                "unit": "ppm"
+              },
+              {
+                "id": "hz",
+                "label": "Inhomogeneity",
+                "kind": "calculated",
+                "formula": "{ppm} times {const.hzPerTesla} times {unit.fieldStrength}",
+                "decimals": 1,
+                "unit": "Hz"
+              },
+              {
+                "id": "spec",
+                "label": "Specification",
+                "kind": "calculated",
+                "formula": "cases(3 \"if\" {row.n} <= 2, 0.5 \"if\" {row.n} = 3, 0.1 \"otherwise\")",
+                "decimals": 1,
+                "unit": "ppm"
+              },
+              {
+                "id": "excess",
+                "label": "Excess",
+                "kind": "calculated",
+                "formula": "{ppm} - {spec}",
+                "decimals": 3,
+                "unit": "ppm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {ppm} <= {spec}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "slicePosition",
+        "name": "Slice Position Accuracy",
+        "tables": [
+          {
+            "id": "bars",
+            "label": "Slice position accuracy",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "ACR T1",
+                "ACR T1",
+                "ACR T2",
+                "ACR T2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "slice",
+                "label": "Slice Position",
+                "kind": "text",
+                "defaults": [
+                  "1",
+                  "11",
+                  "1",
+                  "11"
+                ]
+              },
+              {
+                "id": "longer",
+                "label": "Longer Bar",
+                "kind": "choice",
+                "items": [
+                  "Left",
+                  "Right"
+                ],
+                "defaults": [
+                  "Right",
+                  "Left",
+                  "Right",
+                  "Left"
+                ]
+              },
+              {
+                "id": "diff",
+                "label": "Length Difference",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "error",
+                "label": "Position Error",
+                "kind": "calculated",
+                "formula": "cases(-1 \"if\" {longer} = \"Left\", 1 \"otherwise\") times {diff} / 2",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" abs({error}) <= {const.slicePositionTolerance}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sliceThickness",
+        "name": "Slice Thickness Accuracy",
+        "tables": [
+          {
+            "id": "protocols",
+            "label": "Slice thickness accuracy",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "ACR T1",
+                "ACR T2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "top",
+                "label": "Top Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "bottom",
+                "label": "Bottom Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "window",
+                "label": "Window Level",
+                "kind": "calculated",
+                "formula": "({top} + {bottom}) / 4",
+                "decimals": 1
+              },
+              {
+                "id": "topLength",
+                "label": "Top Length",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "bottomLength",
+                "label": "Bottom Length",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice Thickness",
+                "kind": "calculated",
+                "formula": "0.2 times ({topLength} times {bottomLength}) / ({topLength} + {bottomLength})",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Within Limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" abs({thickness} - {const.nominalThickness}) <= {const.thicknessTolerance}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "technologist",
+        "name": "Technologist QC Evaluation",
+        "tables": [
+          {
+            "id": "qc",
+            "label": "Technologist QC evaluation",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup & Table Position Accuracy",
+                "Center Frequency (Hz)",
+                "Transmitter Gain (db)",
+                "H/F Sagittal Localizer Length (mm)",
+                "Vertical Geometric Accuracy (mm)",
+                "Horizontal Geometric Accuracy (mm)",
+                "Spatial Resolution Upper Left (mm)",
+                "Spatial Resolution Lower Right (mm)",
+                "Low Contrast Detectability (Slice 8)",
+                "Artifact Evaluation"
+              ]
+            },
+            "columns": [
+              {
+                "id": "measured",
+                "label": "Measured",
+                "kind": "reading"
+              },
+              {
+                "id": "value",
+                "label": "Result",
+                "kind": "text"
+              },
+              {
+                "id": "limit",
+                "label": "Action Limit",
+                "kind": "text",
+                "defaults": [
+                  "± 5mm",
+                  "± 2 ppm",
+                  "± 10% from Baseline",
+                  "148 ± 2 mm",
+                  "190 ± 2 mm",
+                  "190 ± 2 mm",
+                  "≤ 1.0 mm",
+                  "≤ 1.0 mm",
+                  "≥ 6 (1.5 T) / 8",
+                  "Yes / No"
+                ]
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Technologist QC"
+              ]
+            },
+            "columns": [
+              {
+                "id": "weeks",
+                "label": "Weeks Reviewed",
+                "kind": "reading"
+              },
+              {
+                "id": "dates",
+                "label": "Review Dates",
+                "kind": "text"
+              },
+              {
+                "id": "missing",
+                "label": "Missing QC?",
+                "kind": "text",
+                "defaults": [
+                  "None"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor",
+        "name": "Soft Copy (Monitor)",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.luminance.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.luminance.lum})",
+            "decimals": 3,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "luminanceResult",
+            "label": "Within Limit (1 = yes)",
+            "kind": "calculated",
+            "formula": "cases(1 \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, 0 \"otherwise\")",
+            "decimals": 0
+          },
+          {
+            "id": "umax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "deviation",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "uniformityResult",
+            "label": "Within Limit (1 = yes)",
+            "kind": "calculated",
+            "formula": "cases(1 \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, 0 \"otherwise\")",
+            "decimals": 0
+          }
+        ],
+        "tables": [
+          {
+            "id": "luminance",
+            "label": "SMPTE luminance response",
+            "rowLabel": "SMPTE Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "SMPTE Step",
+                "kind": "calculated",
+                "formula": "({row.n} - 1) times 10",
+                "decimals": 0,
+                "unit": "%"
+              },
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment",
+            "rowLabel": "Visual Assessment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% Patch Visible",
+                "5% Patch Visible",
+                "Distortion Acceptable",
+                "Tearing or Blurring",
+                "Focus Acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "score",
+                "label": "Score",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "coils",
+        "name": "Radiofrequency Coil Checks",
+        "tables": [
+          {
+            "id": "volume",
+            "label": "Volume coils (ACR method)",
+            "rows": {
+              "mode": "open",
+              "start": 2,
+              "maxRows": 12
+            },
+            "columns": [
+              {
+                "id": "coil",
+                "label": "Coil",
+                "kind": "text"
+              },
+              {
+                "id": "plane",
+                "label": "Image Plane",
+                "kind": "choice",
+                "items": [
+                  "Axial",
+                  "Coronal",
+                  "Sagittal"
+                ]
+              },
+              {
+                "id": "freq",
+                "label": "Frequency Direction",
+                "kind": "choice",
+                "items": [
+                  "AP",
+                  "LR",
+                  "SI"
+                ]
+              },
+              {
+                "id": "sigMean",
+                "label": "Signal Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "sigMax",
+                "label": "Signal Max",
+                "kind": "reading"
+              },
+              {
+                "id": "sigMin",
+                "label": "Signal Min",
+                "kind": "reading"
+              },
+              {
+                "id": "lMean",
+                "label": "Left Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "lSd",
+                "label": "Left SD",
+                "kind": "reading"
+              },
+              {
+                "id": "rMean",
+                "label": "Right Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "rSd",
+                "label": "Right SD",
+                "kind": "reading"
+              },
+              {
+                "id": "tMean",
+                "label": "Top Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "tSd",
+                "label": "Top SD",
+                "kind": "reading"
+              },
+              {
+                "id": "bMean",
+                "label": "Bottom Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "bSd",
+                "label": "Bottom SD",
+                "kind": "reading"
+              },
+              {
+                "id": "baseline",
+                "label": "Baseline SNR",
+                "kind": "reading"
+              },
+              {
+                "id": "snr",
+                "label": "SNR",
+                "kind": "calculated",
+                "formula": "cases({sigMean} / sqrt(({lSd}^2 + {rSd}^2) / 2) \"if\" ({plane} = \"Axial\" and {freq} = \"LR\") or ({plane} = \"Coronal\" and {freq} = \"LR\") or ({plane} = \"Sagittal\" and {freq} = \"AP\"), {sigMean} / sqrt(({tSd}^2 + {bSd}^2) / 2) \"otherwise\")",
+                "decimals": 1
+              },
+              {
+                "id": "change",
+                "label": "SNR Percent Change",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {baseline} = 0, ({snr} - {baseline}) / {baseline} times 100 \"otherwise\")",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "ghosting",
+                "label": "Percent Signal Ghosting",
+                "kind": "calculated",
+                "formula": "abs(({lMean} + {rMean}) - ({tMean} + {bMean})) / (2 times {sigMean}) times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "piu",
+                "label": "Percent Image Uniformity",
+                "kind": "calculated",
+                "formula": "(1 - ({sigMax} - {sigMin}) / ({sigMax} + {sigMin})) times 100",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "piuLimit",
+                "label": "PIU Acceptable Criteria",
+                "kind": "calculated",
+                "formula": "cases(85 \"if\" {unit.fieldStrength} < 3, 80 \"otherwise\")",
+                "decimals": 1,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "surface",
+            "label": "Surface coils",
+            "rows": {
+              "mode": "open",
+              "start": 1,
+              "maxRows": 20
+            },
+            "columns": [
+              {
+                "id": "coil",
+                "label": "Coil",
+                "kind": "text"
+              },
+              {
+                "id": "description",
+                "label": "Coil Description",
+                "kind": "text"
+              },
+              {
+                "id": "selection",
+                "label": "Coil Selection",
+                "kind": "text"
+              },
+              {
+                "id": "protocol",
+                "label": "Imaging Protocol",
+                "kind": "text"
+              },
+              {
+                "id": "plane",
+                "label": "Image Plane",
+                "kind": "choice",
+                "items": [
+                  "Axial",
+                  "Coronal",
+                  "Sagittal"
+                ]
+              },
+              {
+                "id": "freq",
+                "label": "Frequency Direction",
+                "kind": "choice",
+                "items": [
+                  "AP",
+                  "LR",
+                  "SI"
+                ]
+              },
+              {
+                "id": "fov",
+                "label": "FOV",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom Description & Setup",
+                "kind": "text"
+              },
+              {
+                "id": "txGain",
+                "label": "Transmit Gain",
+                "kind": "reading"
+              },
+              {
+                "id": "signal",
+                "label": "Mean Signal",
+                "kind": "reading"
+              },
+              {
+                "id": "background",
+                "label": "Mean Background",
+                "kind": "reading"
+              },
+              {
+                "id": "noise",
+                "label": "Standard Deviation",
+                "kind": "reading"
+              },
+              {
+                "id": "baseline",
+                "label": "Baseline SNR",
+                "kind": "reading"
+              },
+              {
+                "id": "snr",
+                "label": "SNR",
+                "kind": "calculated",
+                "formula": "{signal} / {noise}",
+                "decimals": 1
+              },
+              {
+                "id": "change",
+                "label": "Percent Change",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {baseline} = 0, ({snr} - {baseline}) / {baseline} times 100 \"otherwise\")",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "check",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ]
+              },
+              {
+                "id": "failed",
+                "label": "Failed",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {check} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "qa",
+            "label": "Vendor coil quality assurance checks",
+            "rows": {
+              "mode": "open",
+              "start": 1,
+              "maxRows": 30
+            },
+            "columns": [
+              {
+                "id": "selection",
+                "label": "Coil Selection",
+                "kind": "text"
+              },
+              {
+                "id": "description",
+                "label": "Coil Description",
+                "kind": "text"
+              },
+              {
+                "id": "channels",
+                "label": "Channels",
+                "kind": "reading"
+              },
+              {
+                "id": "type",
+                "label": "Coil Type",
+                "kind": "choice",
+                "items": [
+                  "Surface",
+                  "Volume"
+                ]
+              },
+              {
+                "id": "check",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ]
+              },
+              {
+                "id": "failed",
+                "label": "Failed",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {check} = \"Fail\", 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "evaluated",
+            "label": "Coils evaluated",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "All clinically used coils evaluated?"
+              ]
+            },
+            "columns": [
+              {
+                "id": "tested",
+                "label": "Coils Evaluated",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Yes / No",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "setupAccuracy",
+        "name": "Setup and Table Position Accuracy",
+        "section": "Setup",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.setup.position.result.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Laser and table positioning accurate within ± 5 mm",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the laser and table positioning against the ACR phantom.",
+          "steps": [
+            "Centre the ACR phantom with the alignment lights and table position display.",
+            "Scan a localizer and confirm the phantom sits where the table position says.",
+            "Answer Pass when the setup is accurate within 5 mm."
+          ]
+        }
+      },
+      {
+        "id": "transmitGain",
+        "name": "Transmitter Gain or Attenuation",
+        "section": "Frequency and gain",
+        "inputs": [],
+        "formula": "{data.setup.drift.change.1}",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{data.setup.drift.limit.1}"
+        },
+        "criteria": "Change from weekly QC ≤ 10 %",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Compare the transmitter gain of the physics evaluation with the weekly QC.",
+          "steps": [
+            "Run the ACR T1 head scan and read the transmit gain (attenuation) from the scan parameters.",
+            "Enter the technologist's weekly value and this evaluation's value.",
+            "The change must stay within 10 %."
+          ]
+        }
+      },
+      {
+        "id": "centerFrequency",
+        "name": "Center Frequency",
+        "section": "Frequency and gain",
+        "inputs": [],
+        "formula": "{data.setup.drift.change.2}",
+        "resultUnit": "Hz",
+        "decimals": 2,
+        "limits": {
+          "max": "{data.setup.drift.limit.2}"
+        },
+        "criteria": "Change from weekly QC ≤ 2 ppm (128 Hz at 1.5 T, 256 Hz at 3 T)",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Compare the center frequency of the physics evaluation with the weekly QC.",
+          "steps": [
+            "Read the center frequency of the ACR scan.",
+            "Enter the technologist's weekly value and this evaluation's value in Hz.",
+            "ACR allows 2 ppm: 128 Hz at 1.5 T and 256 Hz at 3 T (85.33 Hz per tesla)."
+          ]
+        }
+      },
+      {
+        "id": "geometric",
+        "name": "Geometric Accuracy Measurements",
+        "section": "Geometric accuracy",
+        "inputs": [],
+        "formula": "max(max({data.geometry.measurements.error}), -min({data.geometry.measurements.error}))",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.geometryTolerance}"
+        },
+        "criteria": "Every measurement within ± 3 mm",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure the phantom's dimensions on the sagittal localizer and the ACR T1 slices 1 and 5.",
+          "steps": [
+            "Measure the 148 mm length on the sagittal localizer.",
+            "On slice 1 measure the vertical and horizontal diameters; on slice 5 vertical, horizontal and both diagonals (actual 190 mm).",
+            "Enter each measured length; every error must be within 3 mm."
+          ]
+        }
+      },
+      {
+        "id": "resolution",
+        "name": "High Contrast Spatial Resolution",
+        "section": "Spatial resolution",
+        "inputs": [],
+        "formula": "max({data.resolution.holes.resolution})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.resolutionLimit}"
+        },
+        "criteria": "Resolution ≤ 1.0 mm in both directions",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Read the smallest resolved hole array on the ACR T1 and T2 slice 1 images.",
+          "steps": [
+            "Window the slice 1 image and view the upper left (horizontal) and lower right (vertical) hole arrays.",
+            "Enter the size of the smallest resolved holes (1.1, 1.0, 0.9 mm) for each protocol.",
+            "Resolution must be 1.0 mm or better."
+          ]
+        }
+      },
+      {
+        "id": "lcd",
+        "name": "Low Contrast Detectability",
+        "section": "Low contrast",
+        "inputs": [],
+        "formula": "min({data.lowContrast.spokes.total.1} - {data.lowContrast.spokes.criteria.1}, {data.lowContrast.spokes.total.2} - {data.lowContrast.spokes.criteria.2})",
+        "resultUnit": "spokes over criterion",
+        "decimals": 0,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "ACR T1 and ACR T2 totals reach the criterion for the field strength (7 below 1.5 T, 30 below 3 T, 37 at 3 T)",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Count the complete spokes seen on slices 8 to 11.",
+          "steps": [
+            "Window each of slices 8, 9, 10 and 11 for the ACR T1 and T2 scans and the site T1 and T2 scans.",
+            "Count the complete spokes per slice (up to 10).",
+            "The ACR totals must reach the criterion for the unit's field strength."
+          ]
+        }
+      },
+      {
+        "id": "lcdSite",
+        "name": "Low Contrast Detectability (Site Protocols)",
+        "section": "Low contrast",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "min({data.lowContrast.spokes.total.3} - {data.lowContrast.spokes.criteria.3}, {data.lowContrast.spokes.total.4} - {data.lowContrast.spokes.criteria.4})",
+        "resultUnit": "spokes over criterion",
+        "decimals": 0,
+        "criteria": "Informational: site T1 and T2 against the same criterion",
+        "walkthrough": {
+          "purpose": "Record the same spoke count for the site protocols.",
+          "steps": [
+            "Count the spokes on the site T1 and site T2 scans as for the ACR scans.",
+            "The result is recorded against the same criterion; it does not decide the summary."
+          ]
+        }
+      },
+      {
+        "id": "artifacts",
+        "name": "Artifact Evaluation",
+        "section": "Artifacts",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.artifacts.checks.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.artifacts.checks.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.artifacts.checks.result.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No artifact finding",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the uniformity images for artifacts.",
+          "steps": [
+            "Check the phantom appears circular, that there are no streaks or bright or dark spots, and nothing unusual or new.",
+            "Answer Pass or Fail for each statement."
+          ]
+        }
+      },
+      {
+        "id": "visualChecklist",
+        "name": "Visual Checklist",
+        "section": "Visual checklist",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.visual.items.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.14} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.15} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.visual.items.result.16} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every item passes or is not applicable",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Walk through the system's mechanical, RF room and safety items.",
+          "steps": [
+            "Check each item in the list; mark Not applicable for items the site does not have (laser camera, light boxes).",
+            "Fail any item that is missing, unstable or not working."
+          ]
+        }
+      },
+      {
+        "id": "homogeneity",
+        "name": "Magnetic Field Homogeneity",
+        "section": "Magnetic field homogeneity",
+        "inputs": [],
+        "formula": "{data.homogeneity.peak.ppm.1}",
+        "resultUnit": "ppm",
+        "decimals": 3,
+        "limits": {
+          "max": "{const.homogeneityLimit}"
+        },
+        "when": "{unit.make} != \"GE\" and not {unit.phantomShimCheck}",
+        "criteria": "Spectral peak method, 24 cm x 24 cm ≤ 3 ppm",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure field homogeneity over a 24 cm volume with the spectral peak method.",
+          "steps": [
+            "Run the spectral peak (water peak width) measurement on the ACR phantom.",
+            "Enter the full width in Hz; the suite divides by 42.576 MHz per tesla times the field strength to give ppm.",
+            "The result must be 3 ppm or better."
+          ]
+        }
+      },
+      {
+        "id": "phantomShim",
+        "name": "Magnetic Field Homogeneity (Phantom Shim Check)",
+        "section": "Magnetic field homogeneity",
+        "inputs": [],
+        "formula": "max({data.phantomShim.terms.excess})",
+        "resultUnit": "ppm over limit",
+        "decimals": 3,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"Siemens\" and {unit.phantomShimCheck}",
+        "criteria": "24 cm x 24 cm ≤ 3 ppm; A10, A11 and B11 within ± 0.7",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Read the Siemens Phantom Shim Check report.",
+          "steps": [
+            "Run the Phantom Shim Check from the service checks (never the tuning items).",
+            "Enter the 24 cm x 24 cm inhomogeneity and the A10, A11 and B11 terms in ppm.",
+            "The volume must be within 3 ppm and each term within ± 0.7."
+          ]
+        }
+      },
+      {
+        "id": "lvShim",
+        "name": "Magnetic Field Homogeneity (LV Shim)",
+        "section": "Magnetic field homogeneity",
+        "inputs": [],
+        "formula": "max({data.lvShim.volumes.excess})",
+        "resultUnit": "ppm over limit",
+        "decimals": 3,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE\"",
+        "criteria": "45 x 45 and 42 x 40 cm ≤ 3 ppm, 30 x 30 cm ≤ 0.5 ppm, 20 x 20 cm ≤ 0.1 ppm",
+        "reference": "GE LV shim test",
+        "walkthrough": {
+          "purpose": "Read the GE LV shim test.",
+          "steps": [
+            "Run the LV shim test and note the date.",
+            "Enter the inhomogeneity in ppm for the four volumes.",
+            "Compare with the specification of each volume (3, 3, 0.5 and 0.1 ppm)."
+          ]
+        }
+      },
+      {
+        "id": "slicePosition",
+        "name": "Slice Position Accuracy",
+        "section": "Slice position and thickness",
+        "inputs": [],
+        "formula": "max(max({data.slicePosition.bars.error}), -min({data.slicePosition.bars.error}))",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.slicePositionTolerance}"
+        },
+        "criteria": "Position error within ± 5 mm",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure the slice position error from the bars on slices 1 and 11.",
+          "steps": [
+            "On slice 1 and slice 11 of the ACR T1 and T2 scans find the longer bar and measure the length difference.",
+            "Choose which bar is longer; the position error is half the difference, negative when the left bar is longer."
+          ]
+        }
+      },
+      {
+        "id": "sliceThickness",
+        "name": "Slice Thickness Accuracy",
+        "section": "Slice position and thickness",
+        "inputs": [],
+        "formula": "max(max({data.sliceThickness.protocols.thickness}) - {const.nominalThickness}, {const.nominalThickness} - min({data.sliceThickness.protocols.thickness}))",
+        "resultUnit": "mm from 5.0 mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.thicknessTolerance}"
+        },
+        "criteria": "Slice thickness 5.0 mm ± 0.7 mm",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure the slice thickness with the signal ramps of slice 1.",
+          "steps": [
+            "Measure the mean signal of the top and bottom ramps; the window level is a quarter of their sum.",
+            "Set that window level and measure the top and bottom ramp lengths.",
+            "Thickness is 0.2 times the product of the lengths over their sum; it must be 5.0 ± 0.7 mm."
+          ]
+        }
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Evaluation",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.technologist.qc.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.technologist.qc.result.10} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Physicist's review of the technologist's weekly QC",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the technologist's weekly QC records.",
+          "steps": [
+            "Enter the result of each item from the weekly QC and the dates reviewed.",
+            "Answer Pass or Fail for each item; use Not applicable when no QC was available."
+          ]
+        }
+      },
+      {
+        "id": "coilsEvaluated",
+        "name": "All Clinically Used Coils Evaluated",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.coils.evaluated.result.1} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "answered No",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every clinically used coil was tested",
+        "walkthrough": {
+          "purpose": "Confirm every clinically used coil was evaluated.",
+          "steps": [
+            "Compare the coils in clinical use with the coil lists in this report.",
+            "Answer No if any is missing."
+          ]
+        }
+      },
+      {
+        "id": "coilQa",
+        "name": "Vendor Coil Quality Assurance Checks",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "formula": "max({data.coils.qa.failed})",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every coil passes the vendor's QA check",
+        "walkthrough": {
+          "purpose": "Record the vendor's coil quality assurance results.",
+          "steps": [
+            "Run the coil checks the vendor provides (Siemens Customer QA, GE coil QA).",
+            "Add a row per coil with its channels and result."
+          ]
+        }
+      },
+      {
+        "id": "snr",
+        "name": "SNR",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "max(max({data.coils.volume.change}), -min({data.coils.volume.change}))",
+        "resultUnit": "% change",
+        "decimals": 1,
+        "criteria": "Informational: SNR change from baseline (ACR volume coils)",
+        "walkthrough": {
+          "purpose": "Record the SNR of each volume coil against its baseline.",
+          "steps": [
+            "Scan the ACR phantom with the coil; measure the signal ROI (200 cm2) and the four background ROIs (1 cm2).",
+            "SNR uses the background pair that lies along the phase-encoding direction."
+          ]
+        }
+      },
+      {
+        "id": "piu",
+        "name": "Percent Image Uniformity",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "formula": "min({data.coils.volume.piu})",
+        "resultUnit": "%",
+        "decimals": 1,
+        "limits": {
+          "min": "{data.coils.volume.piuLimit.1}"
+        },
+        "criteria": "PIU above 85 % below 3 T, above 80 % at 3 T",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure percent image uniformity with the large ROI.",
+          "steps": [
+            "Use the maximum and minimum of a 1 cm2 ROI search over the 200 cm2 signal region.",
+            "PIU = 1 − (max − min) / (max + min); it must exceed 85 % (80 % at 3 T)."
+          ]
+        }
+      },
+      {
+        "id": "psg",
+        "name": "Percent Signal Ghosting",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "formula": "max({data.coils.volume.ghosting})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.ghostingLimit}"
+        },
+        "criteria": "PSG ≤ 2.5 % (ACR)",
+        "reference": "ACR MRI Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Measure percent signal ghosting from the background ROIs.",
+          "steps": [
+            "Place the four 1 cm2 background ROIs outside the phantom.",
+            "PSG = |(left + right) − (top + bottom)| / (2 × signal mean)."
+          ]
+        }
+      },
+      {
+        "id": "surfaceCoils",
+        "name": "Surface Coil SNR Checks",
+        "section": "Radiofrequency coil checks",
+        "inputs": [],
+        "formula": "max({data.coils.surface.failed})",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The physicist's pass or fail for each surface coil's SNR against its baseline",
+        "walkthrough": {
+          "purpose": "Check each surface coil's SNR against its baseline.",
+          "steps": [
+            "Scan the coil's phantom with the ACR T1 TR = 200 ms protocol.",
+            "Enter mean signal, background and standard deviation; SNR is signal over standard deviation.",
+            "Choose Pass or Fail for each coil from its change against baseline."
+          ]
+        }
+      },
+      {
+        "id": "monitorQc",
+        "name": "Soft Copy (Monitor) Quality Control",
+        "section": "Soft copy monitor",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.monitor.lmax} < {const.lmaxMinimum} or {data.monitor.lmin} > {const.lminMaximum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.deviation} > {const.uniformityLimit}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass",
+        "reference": "AAPM TG18",
+        "walkthrough": {
+          "purpose": "Check the soft copy monitor with the SMPTE pattern.",
+          "steps": [
+            "Measure the luminance of each SMPTE step (0 to 100) with the photometer.",
+            "Check the 95 % and 5 % patches, distortion, tearing and focus.",
+            "Measure the five luminance uniformity patterns."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "GE",
+        "note": "GE: ACR T2 and site T2 low contrast criterion is 25 spokes at 1.5 T; vendor coil QA reads Pass / Fail",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "lowContrast",
+            "set": {
+              "tables": {
+                "spokes": {
+                  "columns": {
+                    "criteria": {
+                      "formula": "cases(7 \"if\" {unit.fieldStrength} < 1.5, 37 \"if\" {unit.fieldStrength} >= 3, 25 \"if\" ({row.n} = 2 or {row.n} = 4), 30 \"otherwise\")"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "note": "Siemens: vendor coil QA reads Ok / Not OK",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "coils",
+            "set": {
+              "tables": {
+                "qa": {
+                  "columns": {
+                    "check": {
+                      "items": [
+                        "Ok",
+                        "Not OK"
+                      ]
+                    },
+                    "failed": {
+                      "formula": "cases(1 \"if\" {check} = \"Not OK\", 0 \"otherwise\")"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "model": "MAGNETOM Free.Max",
+        "note": "0.55 T: spectral peak method only (no Phantom Shim Check); criteria follow the unit's field strength",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "phantomShim"
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "model": "MAGNETOM Free.Star",
+        "note": "0.55 T: spectral peak method only (no Phantom Shim Check); criteria follow the unit's field strength",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "phantomShim"
+          }
+        ]
+      }
+    ]
+  }
+}
