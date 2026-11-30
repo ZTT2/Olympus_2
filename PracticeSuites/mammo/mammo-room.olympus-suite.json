@@ -38,6 +38,78 @@
     ],
     "pages": [
       {
+        "id": "survey",
+        "name": "Survey",
+        "tables": [
+          {
+            "id": "type",
+            "label": "Type of survey",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Survey type"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kind",
+                "label": "Survey type",
+                "kind": "choice",
+                "items": [
+                  "Annual survey",
+                  "Mammography equipment evaluation (MEE)"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "parts",
+            "label": "Components replaced (a new generator alone leaves the collimation tests not applicable)",
+            "rowLabel": "Component",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "New x-ray tube or filter",
+                "New detector",
+                "New high-voltage generator",
+                "New collimator"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Replaced?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "geometry",
         "name": "Geometry",
         "cells": [
@@ -168,7 +240,7 @@
           },
           {
             "id": "ir",
-            "label": "X-ray field to image receptor alignment",
+            "label": "X-ray field to image receptor alignment, 24 x 29",
             "rowLabel": "Edge",
             "rows": {
               "mode": "fixed",
@@ -193,46 +265,94 @@
                 "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
                 "decimals": 2,
                 "unit": "%"
-              },
+              }
+            ]
+          },
+          {
+            "id": "ir2",
+            "label": "X-ray field to image receptor alignment, 18 x 24 (left)",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
               {
-                "id": "d2",
-                "label": "Measured deviation 2",
+                "id": "d1",
+                "label": "Measured deviation 1",
                 "kind": "reading",
                 "unit": "mm"
               },
               {
-                "id": "p2",
-                "label": "% SID 2",
+                "id": "p1",
+                "label": "% SID 1",
                 "kind": "calculated",
-                "formula": "(({d2} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
                 "decimals": 2,
                 "unit": "%"
-              },
+              }
+            ]
+          },
+          {
+            "id": "ir3",
+            "label": "X-ray field to image receptor alignment, 18 x 24 (center)",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
               {
-                "id": "d3",
-                "label": "Measured deviation 3",
+                "id": "d1",
+                "label": "Measured deviation 1",
                 "kind": "reading",
                 "unit": "mm"
               },
               {
-                "id": "p3",
-                "label": "% SID 3",
+                "id": "p1",
+                "label": "% SID 1",
                 "kind": "calculated",
-                "formula": "(({d3} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
                 "decimals": 2,
                 "unit": "%"
-              },
+              }
+            ]
+          },
+          {
+            "id": "ir4",
+            "label": "X-ray field to image receptor alignment, 18 x 24 (right)",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
               {
-                "id": "d4",
-                "label": "Measured deviation 4",
+                "id": "d1",
+                "label": "Measured deviation 1",
                 "kind": "reading",
                 "unit": "mm"
               },
               {
-                "id": "p4",
-                "label": "% SID 4",
+                "id": "p1",
+                "label": "% SID 1",
                 "kind": "calculated",
-                "formula": "(({d4} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
                 "decimals": 2,
                 "unit": "%"
               }
@@ -1414,7 +1534,7 @@
             "id": "c48",
             "label": "DCF at 48 kVp",
             "kind": "calculated",
-            "formula": "cases(cases(231 + 320 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 247 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 264 + 300 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 279 + 340 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 296 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 313 + 320 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 329 + 320 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 345 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 362 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 378 + 320 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 394 + 300 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 409 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 424 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 439 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 454 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 468 + 260 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "formula": "cases(cases(231 + 320 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 247 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 264 + 320 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 280 + 320 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 296 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 313 + 320 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 329 + 320 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 345 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 362 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 378 + 320 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 394 + 300 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 409 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 424 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 439 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 454 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 468 + 260 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
             "decimals": 1
           },
           {
@@ -2077,6 +2197,36 @@
         ],
         "tables": [
           {
+            "id": "reset",
+            "label": "CNR baseline",
+            "rowLabel": "Question",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Are you resetting the CNR baseline?"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Answer",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
             "id": "meas",
             "label": "Signal-to-noise and contrast-to-noise measurements",
             "rowLabel": "Image",
@@ -2200,7 +2350,7 @@
                 "id": "miss",
                 "label": "Amount outside the range",
                 "kind": "calculated",
-                "formula": "max({lo} - {force}, {force} - {hi}, 0)",
+                "formula": "cases(max({lo} - {force}, 0) \"if\" {row.n} = 2, max({lo} - {force}, {force} - {hi}, 0) \"otherwise\")",
                 "decimals": 1,
                 "unit": "lb"
               }
@@ -2336,7 +2486,7 @@
           "max": "2"
         },
         "criteria": "Total left + right deviation ≤ 2 % of SID",
-        "reference": "21 CFR 1020.31(f)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Compare the light field with the x-ray field at the left and right edges.",
           "steps": [
@@ -2356,8 +2506,9 @@
         "limits": {
           "max": "2"
         },
+        "applies": "({data.survey.parts.answer.3} != \"Yes\" or {data.survey.parts.answer.1} != \"No\")",
         "criteria": "Total anterior + chest wall deviation ≤ 2 % of SID",
-        "reference": "21 CFR 1020.31(f)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Compare the light field with the x-ray field at the anterior and chest wall edges.",
           "steps": [
@@ -2371,14 +2522,15 @@
         "name": "X-Ray Field to Image Receptor Alignment",
         "section": "Collimation",
         "inputs": [],
-        "formula": "max(max({data.collimation.ir.p1}, {data.collimation.ir.p2}, {data.collimation.ir.p3}, {data.collimation.ir.p4}), -min({data.collimation.ir.p1}, {data.collimation.ir.p2}, {data.collimation.ir.p3}, {data.collimation.ir.p4}))",
+        "formula": "max(max({data.collimation.ir.p1}, {data.collimation.ir2.p1}, {data.collimation.ir3.p1}, {data.collimation.ir4.p1}), -min({data.collimation.ir.p1}, {data.collimation.ir2.p1}, {data.collimation.ir3.p1}, {data.collimation.ir4.p1}))",
         "resultUnit": "% SID",
         "decimals": 2,
         "limits": {
           "max": "2"
         },
+        "applies": "({data.survey.parts.answer.3} != \"Yes\" or {data.survey.parts.answer.1} != \"No\")",
         "criteria": "Deviation at every edge ≤ 2 % of SID",
-        "reference": "21 CFR 1020.31(f)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Check the x-ray field against the image receptor edges for each field size.",
           "steps": [
@@ -2398,9 +2550,9 @@
         "limits": {
           "max": "2"
         },
-        "applies": "{unit.dbt}",
+        "applies": "{unit.dbt} and ({data.survey.parts.answer.3} != \"Yes\" or {data.survey.parts.answer.1} != \"No\")",
         "criteria": "Deviation at every edge ≤ 2 % of SID",
-        "reference": "21 CFR 1020.31(f)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Check the 18 x 29 tomosynthesis field against the image receptor.",
           "steps": [
@@ -2419,8 +2571,9 @@
         "limits": {
           "max": "1"
         },
+        "applies": "({data.survey.parts.answer.3} != \"Yes\" or {data.survey.parts.answer.1} != \"No\")",
         "criteria": "Chest wall edge deviation ≤ 1 % of SID",
-        "reference": "21 CFR 900.12(e)(5)(iii)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Check that the compression paddle does not appear in the image at the chest wall edge.",
           "steps": [
@@ -2440,9 +2593,9 @@
         "limits": {
           "max": "1"
         },
-        "applies": "{unit.smartCurve}",
+        "applies": "{unit.smartCurve} and ({data.survey.parts.answer.3} != \"Yes\" or {data.survey.parts.answer.1} != \"No\")",
         "criteria": "Chest wall edge deviation ≤ 1 % of SID",
-        "reference": "21 CFR 900.12(e)(5)(iii)",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
         "walkthrough": {
           "purpose": "Repeat the paddle alignment for SmartCurve paddles.",
           "steps": [
@@ -2462,7 +2615,7 @@
           "max": "0"
         },
         "criteria": "No artifacts visible in any configuration",
-        "reference": "21 CFR 900.12(e); ACR Mammography QC Manual",
+        "reference": "21 CFR 900.12(e)(5)(ix); ACR Mammography QC Manual",
         "walkthrough": {
           "purpose": "Image the acrylic phantom in each configuration and look for artifacts.",
           "steps": [
@@ -2483,7 +2636,7 @@
           "max": "5"
         },
         "criteria": "Mean kVp within ± 5 % of nominal at every station",
-        "reference": "21 CFR 900.12(e)(5)(vi)",
+        "reference": "21 CFR 900.12(e)(5)(ii)",
         "walkthrough": {
           "purpose": "Compare measured kVp with nominal at each station.",
           "steps": [
@@ -2504,7 +2657,7 @@
           "max": "2"
         },
         "criteria": "COV ≤ 0.02 where repeated",
-        "reference": "ACR Mammography QC Manual",
+        "reference": "21 CFR 900.12(e)(5)(ii); ACR Mammography QC Manual",
         "walkthrough": {
           "purpose": "Check kVp reproducibility from the repeated exposures.",
           "steps": [
@@ -2523,8 +2676,8 @@
         "limits": {
           "min": "0"
         },
-        "criteria": "HVL ≥ kVp/100 + 0.03 mm Al at every station",
-        "reference": "21 CFR 900.12(e)(5)(iv)",
+        "criteria": "HVL ≥ kVp/100 + 0.03 mm Al at every station (the regulation requires kVp/100; the + 0.03 is the manufacturer and ACR value with the paddle in the beam)",
+        "reference": "21 CFR 900.12(e)(5)(iv); Hologic QC manual",
         "walkthrough": {
           "purpose": "Check beam quality at each target/filter.",
           "steps": [
@@ -2539,13 +2692,13 @@
         "section": "Resolution",
         "inputs": [],
         "formula": "min({data.resolution.limiting.margin})",
-        "resultUnit": "cycles/mm",
+        "resultUnit": "cycles/mm over the minimum",
         "decimals": 1,
         "limits": {
           "min": "0.0001"
         },
         "criteria": "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)",
-        "reference": "Manufacturer QC manual",
+        "reference": "Hologic QC manual MAN-03706",
         "walkthrough": {
           "purpose": "Measure the limiting spatial resolution with a bar pattern.",
           "steps": [
@@ -2628,7 +2781,7 @@
           "max": "5"
         },
         "criteria": "COV of exposure and of mAs ≤ 0.05",
-        "reference": "21 CFR 900.12(e)(5)(vii)",
+        "reference": "21 CFR 900.12(e)(5)(v)",
         "walkthrough": {
           "purpose": "Check exposure and mAs reproducibility.",
           "steps": [
@@ -2748,7 +2901,8 @@
           "max": "3"
         },
         "applies": "{unit.dbt}",
-        "criteria": "Conventional + tomosynthesis AGD ≤ 3 mGy",
+        "criteria": "Conventional + tomosynthesis AGD ≤ 3 mGy (the practice's limit on the sum; the MQSA 3 mGy limit is per 2D exposure)",
+        "reference": "Practice criterion; 21 CFR 900.12(e)(5)(vi) for the 2D part",
         "walkthrough": {
           "purpose": "Compute the average glandular dose from the measured exposure.",
           "steps": [
@@ -2825,10 +2979,11 @@
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
-          "max": "25"
+          "max": "20"
         },
         "applies": "{unit.cedm}",
-        "criteria": "Displayed AGD within 25 % of the computed AGD at both energies",
+        "criteria": "Displayed AGD within 20 % of the computed AGD at both energies (the template's printed limit)",
+        "reference": "Manufacturer QC manual",
         "walkthrough": {
           "purpose": "Compare the displayed AGD with the computed AGD.",
           "steps": [
@@ -2847,8 +3002,8 @@
         "limits": {
           "min": "230"
         },
-        "criteria": "Exposure rate ≥ 230 mR/s",
-        "reference": "21 CFR 900.12(e)(5)(vii)",
+        "criteria": "Exposure rate ≥ 230 mR/s (Hologic)",
+        "reference": "21 CFR 900.12(e)(5)(x)",
         "walkthrough": {
           "purpose": "Measure the radiation output rate.",
           "steps": [
@@ -2861,14 +3016,14 @@
         "name": "Phantom Image Quality (Conventional)",
         "section": "Image quality",
         "inputs": [],
-        "formula": "max(min({data.phantom.scores.fibers.1} - 5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 4), min({data.phantom.scores.fibers.1} - 4.5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 3.5))",
-        "resultUnit": "score margin",
+        "formula": "min({data.phantom.scores.fibers.1} - 4.5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 3.5)",
+        "resultUnit": "score margin over 4.5 / 4 / 3.5",
         "decimals": 1,
         "limits": {
           "min": "0"
         },
-        "criteria": "At least 5 fibers, 4 speck groups, 4 masses (or 4.5, 4, 3.5)",
-        "reference": "ACR Mammography QC Manual",
+        "criteria": "At least 4.5 fibers, 4 speck groups and 3.5 masses (Hologic minimum 5 / 4 / 4; 4.5 / 4 / 3.5 is acceptable when SNR and resolution meet their criteria)",
+        "reference": "Hologic QC manual MAN-03706 Rev 011, Table 27",
         "walkthrough": {
           "purpose": "Score the accreditation phantom image.",
           "steps": [
@@ -2882,14 +3037,14 @@
         "section": "Image quality",
         "inputs": [],
         "formula": "min({data.phantom.scores.fibers.2} - 4, {data.phantom.scores.specks.2} - 3, {data.phantom.scores.masses.2} - 3)",
-        "resultUnit": "score margin",
+        "resultUnit": "score margin over 4 / 3 / 3",
         "decimals": 1,
         "limits": {
-          "min": "0.1"
+          "min": "0"
         },
         "applies": "{unit.dbt}",
-        "criteria": "More than 4 fibers, 3 speck groups and 3 masses",
-        "reference": "Manufacturer QC manual",
+        "criteria": "At least 4 fibers, 3 speck groups and 3 masses (minimum passing score; the Excel's strict > fails an image scoring exactly 4 / 3 / 3)",
+        "reference": "Hologic QC manual MAN-03706 Rev 011, Table 28; ACR Mammography QC Manual",
         "walkthrough": {
           "purpose": "Score the phantom image in tomosynthesis mode.",
           "steps": [
@@ -2945,7 +3100,8 @@
         "limits": {
           "max": "15"
         },
-        "criteria": "CNR within ± 15 % of the baseline (N/A for equipment evaluation)",
+        "applies": "{data.survey.type.kind.1} != \"Mammography equipment evaluation (MEE)\" and {data.snr.reset.answer.1} != \"Yes\"",
+        "criteria": "CNR within ± 15 % of the baseline (N/A for an equipment evaluation or when the baseline is being reset)",
         "walkthrough": {
           "purpose": "Compare today's CNR with the baseline.",
           "steps": [
@@ -2965,8 +3121,9 @@
         "limits": {
           "max": "0"
         },
+        "applies": "{data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Automatic 25-45 lb; manual ≥ 25 lb (equipment evaluation only)",
-        "reference": "21 CFR 900.12(e)(5)(ix)",
+        "reference": "21 CFR 900.12(e)(4)(iii) and (b)(8)",
         "walkthrough": {
           "purpose": "Check the compression force.",
           "steps": [
@@ -2985,7 +3142,9 @@
         "limits": {
           "max": "0"
         },
+        "applies": "{data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Within 3.5-4.5 cm on the flat field phantom (equipment evaluation only)",
+        "reference": "Hologic QC manual",
         "walkthrough": {
           "purpose": "Check the compression thickness indicator.",
           "steps": [
@@ -3004,8 +3163,9 @@
         "limits": {
           "min": "160"
         },
+        "applies": "{data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Average light field illumination ≥ 160 lux (equipment evaluation only)",
-        "reference": "21 CFR 1020.31(g)",
+        "reference": "21 CFR 900.12(b)(5)",
         "walkthrough": {
           "purpose": "Measure the light field illumination.",
           "steps": [
@@ -3024,7 +3184,7 @@
           }
         ],
         "kind": "checklist",
-        "applies": "{unit.dbt}",
+        "applies": "{unit.dbt} and {data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Equipment evaluation only",
         "walkthrough": {
           "purpose": "Confirm the tomosynthesis geometry calibration.",
@@ -3056,6 +3216,7 @@
           }
         ],
         "kind": "checklist",
+        "applies": "{data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Equipment evaluation only",
         "walkthrough": {
           "purpose": "Confirm the detector flat field calibration.",
@@ -3075,12 +3236,118 @@
           }
         ],
         "kind": "checklist",
-        "applies": "{unit.filmPrinter}",
+        "applies": "{unit.filmPrinter} and {data.survey.type.kind.1} != \"Annual survey\"",
         "criteria": "Equipment evaluation only",
         "walkthrough": {
           "purpose": "Check the DICOM printer QC.",
           "steps": [
             "Review the printer test image and the technologist's printer QC."
+          ]
+        }
+      },
+      {
+        "id": "mqsaEquipment",
+        "name": "MQSA Requirements for Mammography Equipment (Medical Physicist's Checklist)",
+        "section": "Equipment evaluation",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "3(i) The tube-image receptor assembly can be fixed in any position where it is designed to operate and does not move unintentionally"
+          },
+          {
+            "id": "i2",
+            "label": "3(ii) The assembly mechanism does not fail in the event of power interruption"
+          },
+          {
+            "id": "i3",
+            "label": "4(iii) Systems used for magnification can operate with the grid removed from between the source and image receptor"
+          },
+          {
+            "id": "i4",
+            "label": "5(i) Beam limiting devices let the useful beam extend to or beyond the chest wall edge of the image receptor"
+          },
+          {
+            "id": "i5",
+            "label": "5(ii) The collimator light gives an average illumination of at least 160 lux (15 foot-candles) at 100 cm or the maximum SID"
+          },
+          {
+            "id": "i6",
+            "label": "6(i) Systems used for non-interventional problem solving have radiographic magnification available to the operator"
+          },
+          {
+            "id": "i7",
+            "label": "6(ii) Systems used for magnification provide at least one magnification value from 1.4 to 2.0"
+          },
+          {
+            "id": "i8",
+            "label": "7(i) With more than one focal spot, the system indicates the selected focal spot before exposure"
+          },
+          {
+            "id": "i9",
+            "label": "7(ii) With more than one target material, the system indicates the preselected target material before exposure"
+          },
+          {
+            "id": "i10",
+            "label": "7(iii) When a system algorithm selects target and/or focal spot, the system displays those actually used after the exposure"
+          },
+          {
+            "id": "i11",
+            "label": "8(i)(A) Initial power-driven compression is activated by hands-free controls operable from both sides of the patient"
+          },
+          {
+            "id": "i12",
+            "label": "8(i)(B) Fine adjustment compression controls are operable from both sides of the patient"
+          },
+          {
+            "id": "i13",
+            "label": "8(ii)(A) Compression paddles of different sizes match all full-field image receptor sizes provided"
+          },
+          {
+            "id": "i14",
+            "label": "8(ii)(B) The compression paddle is flat and parallel to the breast support table and deflects no more than 1.0 cm from parallel at any point"
+          },
+          {
+            "id": "i15",
+            "label": "8(ii)(C) Equipment designed not to be flat and parallel meets the manufacturer's design specifications and maintenance requirements"
+          },
+          {
+            "id": "i16",
+            "label": "8(ii)(D) The chest wall edge of the compression paddle is straight and parallel to the edge of the image receptor"
+          },
+          {
+            "id": "i17",
+            "label": "8(ii)(E) A chest wall edge bent upward for comfort does not appear on the image"
+          },
+          {
+            "id": "i18",
+            "label": "9(i) Manual selection of mAs or at least one of its component parts (mA and/or time) is available"
+          },
+          {
+            "id": "i19",
+            "label": "9(ii) The technique factors set before an exposure are indicated before it begins"
+          },
+          {
+            "id": "i20",
+            "label": "9(iii) After AEC use, the system indicates the actual kVp and mAs (or mA and time) used"
+          },
+          {
+            "id": "i21",
+            "label": "14 Special lights for film illumination (hot-lights) are available to the interpreting physicians (hardcopy comparison; N/A if none)"
+          },
+          {
+            "id": "i22",
+            "label": "15 Film masking devices are available to the interpreting physicians (hardcopy comparison; N/A if none)"
+          }
+        ],
+        "kind": "checklist",
+        "applies": "{data.survey.type.kind.1} != \"Annual survey\"",
+        "criteria": "Every applicable item meets the requirement (equipment evaluation only; the film-only items of the Excel checklist do not apply to digital systems)",
+        "reference": "21 CFR 900.12(b); Medical Physicist's MQSA Requirements for Mammography Equipment checklist",
+        "walkthrough": {
+          "purpose": "Check the equipment against the MQSA equipment requirements (equipment evaluation).",
+          "steps": [
+            "Go through each requirement with the unit.",
+            "Mark Fail for any requirement not met and explain it in the comments."
           ]
         }
       },
@@ -3313,11 +3580,44 @@
             }
           },
           {
-            "op": "patch",
-            "id": "phantomTomo",
+            "op": "patchPage",
+            "id": "output",
             "set": {
-              "formula": "min({data.phantom.scores.fibers.2} - 3.5, {data.phantom.scores.specks.2} - 2.5, {data.phantom.scores.masses.2} - 2.5)",
-              "criteria": "More than 3.5 fibers, 2.5 speck groups and 2.5 masses"
+              "tables": {
+                "rate": {
+                  "columns": {
+                    "mr": {
+                      "label": "Air kerma",
+                      "unit": "mGy"
+                    },
+                    "rate": {
+                      "label": "Air kerma rate",
+                      "unit": "mGy/s",
+                      "formula": "{mr} / {time}",
+                      "decimals": 2
+                    },
+                    "kerma": {
+                      "label": "Exposure rate",
+                      "unit": "mR/s",
+                      "formula": "{mr} / {time} / 0.00873",
+                      "decimals": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "outputRate",
+            "set": {
+              "resultUnit": "mGy/s",
+              "limits": {
+                "min": "2.7"
+              },
+              "decimals": 2,
+              "criteria": "Air kerma rate ≥ 2.7 mGy/s (309 mR/s) over an exposure of at least 3 s",
+              "reference": "Siemens Mammomat QC manual"
             }
           },
           {
@@ -4470,11 +4770,19 @@
           },
           {
             "op": "remove",
+            "id": "mqsaEquipment"
+          },
+          {
+            "op": "remove",
             "id": "techQc"
           },
           {
             "op": "remove",
             "id": "rws"
+          },
+          {
+            "op": "removePage",
+            "id": "survey"
           },
           {
             "op": "removePage",

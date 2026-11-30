@@ -16,7 +16,7 @@ public class PracticeMammoTests
     private const string Folder = "mammo";
 
     [Theory]
-    [InlineData("mammo-room.olympus-suite.json", "Mammography (Room)", 40)]
+    [InlineData("mammo-room.olympus-suite.json", "Mammography (Room)", 41)]
     public void The_suite_reads_and_has_no_validation_error(string file, string modality, int tests)
     {
         var definition = PracticeHarness.ReadSuite(Folder, file);

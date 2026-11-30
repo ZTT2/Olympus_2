@@ -10,25 +10,50 @@ const DBT = "{unit.dbt}", CEDM = "{unit.cedm}", MAG = "{unit.magMode}", SMART = 
 
 export const mammography = (kind = "hologic") => {
   const k = reportKit({ dir: here, title: "Mammography Physics Evaluation" });
-  const { heading, pageData, results, performed, pageBreak } = k;
+  const { block, text, heading, pageData, results, performed, pageBreak } = k;
   const asm = kind === "hologic" ? performed("assembly") : null;
   const ho = (b) => (kind === "hologic" ? b : []), hs = (b) => (kind !== "ge" ? b : []), si = (b) => (kind === "siemens" ? b : []), ge = (b) => (kind === "ge" ? b : []);
   const eq = ["compression", "thicknessIndicator", "lightIllumination", "geometryCal", "flatFieldCal", "printerQc"];
   const aecCols = ["#row | Phantom Thickness", "kvp | kVp", "mas | mAs", "filter | Filter", "expComp | Exp. Comp. Step", "ei | Exposure Index", "cf | CNR Correction Factor", "cpv | Corrected Pixel Value"];
   const stationCols = ["#row | Mode", "kvp | kVp", "target | Target", "filter | Filter", "aecMode | AEC Mode", "aecPos | AEC Position", "expComp | Exp. Comp. Step", "hvl | HVL | mm Al", "minHvl | Minimum | mm Al"];
   const expCols = ["#row | Exposure", "kvp | kVp", "mr | Exposure | mR", "mas | mAs", "agd | AGD Displayed | mGy"];
-  const body = [...k.front(),
-    heading("Evaluation of Technologist QC Program"), results("Technologist QC"), pageBreak(),
+  const mee = performed("mqsaEquipment", ...eq);
+  // The ACR/MQSA "Medical Physicist's Mammography QC Test Summary" form (Lorad/Hologic), after the app's own summary page: survey type and
+  // features, then the numbered tests as result tables (AGD, phantom scores, SNR and CNR values sit in the result column).
+  const form = (ctx) => ctx !== "hologic" ? [] : [
+    block("heading", { text: "MEDICAL PHYSICIST'S MAMMOGRAPHY QC TEST SUMMARY", level: 1, color: "accent", rule: true }),
+    text("Full-Field Digital - Lorad/Hologic", "small"),
+    pageData("survey", "type", ["#row | Question", "kind | Survey Type"], [], null, { skipUnusedRows: false }),
+    text("Features: 2D", "small"), block("text", { text: "Digital Breast Tomosynthesis (DBT)", style: "small" }, DBT), block("text", { text: "Contrast Enhanced Digital Mammography (CEDM)", style: "small" }, CEDM),
+    text("Important: the facility's quality assurance program shall be substantially the same as the one recommended by the image receptor manufacturer (required by the FDA). "
+      + "All tests must be evaluated for the facility's on- and off-site equipment; if the evaluation was done on a different day than the survey date, note the date. "
+      + "See the FDA-approved alternative standard for Lorad FFDM regarding corrective action periods when components fail QC; for an equipment evaluation, corrective action must be taken before mammographic images are acquired.", "small"),
+    ...[["1. Mammographic Unit Assembly Evaluation", "Unit assembly"], ["2. Collimation Assessment", "Collimation"], ["3. Artifact Evaluation", "Artifacts"], ["4. kVp Accuracy and Reproducibility", "kVp"],
+      ["5. Beam Quality Assessment - HVL Measurement", "Beam quality"], ["6. Evaluation of System Resolution", "Resolution"], ["7. Automatic Exposure Control (AEC) Function Performance", "AEC"],
+      ["8 and 9. BEE, AEC Reproducibility, AGD and Radiation Output Rate", "Dose"],
+      ["10 and 11. Phantom Image Quality, SNR and CNR (values required for all tests)", "Image quality"],
+      ["12. Technologist QC Program and Diagnostic Review Workstation (RWS) QC", "Technologist QC"]]
+      .flatMap(([t, s]) => [heading(t, 3), results(s)]),
+    heading("13 to 17. Mammography Equipment Evaluation tests (MEE only)", 3, mee), results("Equipment evaluation", mee),
+    pageBreak(),
+  ];
+  const stmt = '("Pass" means all components of the test passes; indicate "Fail" if any component fails. Tests must be done for both on and off-site equipment.)';
+  const body = [...k.front(kind === "hologic" ? { statement: stmt } : {}), ...form(kind),
+    ...(kind === "hologic" ? [] : [heading("Evaluation of Technologist QC Program"), results("Technologist QC")]),
 
     heading("Mammography Unit Assembly Evaluation", 2, asm), results("Unit assembly", asm),
 
     ...hs([
     heading("Collimation Assessment"),
+    k.pageCells("geometry", ["sid | SID | cm", "sbpd | SBPD | cm", "sdd | SDD | cm", "thick | Breast Thickness | cm", "xltHeight | Light Field Height | cm", "xirHeight | Receptor Height | cm"], null, { cellLayout: "row" }),
+    k.pageCells("geometry", ["cpirHeight | Paddle Height | cm", "ermf | ERMF", "fLight | f(geom) Light", "fIrErmf | f(ERMF) Receptor", "fIrGeom | f(geom) Receptor"], null, { cellLayout: "row" }),
+    ...hs(kind === "siemens" ? [pageData("survey", "type", ["#row | Question", "kind | Survey Type"], [], null, { skipUnusedRows: false })] : []),
     heading("X-Ray Field to Light Field Coincidence", 3),
     pageData("collimation", "light", ["#row | Edge", "phys | Physical Measurement | mm", "corr | Corrected Deviation | mm"]),
     heading("X-Ray Field to Image Receptor Alignment", 3),
-    pageData("collimation", "ir", ["#row | Edge", "d1 | 24 x 29 | mm", "p1 | 24 x 29 | % SID", "d2 | 18 x 24 (L) | mm", "p2 | 18 x 24 (L) | % SID",
-      "d3 | 18 x 24 (C) | mm", "p3 | 18 x 24 (C) | % SID", "d4 | 18 x 24 (R) | mm", "p4 | 18 x 24 (R) | % SID"]),
+    // One table per field size (a size that was not measured does not print).
+    ...[["ir", "24 x 29"], ...(kind === "hologic" ? [["ir2", "18 x 24 (L)"], ["ir3", "18 x 24 (C)"], ["ir4", "18 x 24 (R)"]] : [])].map(([t, label]) =>
+      pageData("collimation", t, ["#row | Edge", "d1 | Measured | mm", "p1 | Deviation | % SID"], [" | 1", `${label} | 2`])),
     heading("X-Ray Field to Image Receptor Alignment (Tomosynthesis)", 3, DBT),
     pageData("collimation", "irTomo", ["#row | Edge", "d1 | Deviation | mm", "p1 | Total Deviation | % SID"], [], DBT),
     heading("Compression Paddle to Image Receptor Alignment", 3),
@@ -44,8 +69,8 @@ export const mammography = (kind = "hologic") => {
     results("Artifacts"), pageBreak(),
 
     heading("kVp Accuracy and Reproducibility"),
-    pageData("kvp", "stations", ["#row | Station", "nominal | Nominal kVp | kV", "mas | mAs Setting", "m1 | 1 | kV", "m2 | 2 | kV", "m3 | 3 | kV", "m4 | 4 | kV",
-      "avg | Mean kVp | kV", "sdev | SD | kV", "diff | Mean - Nominal | kV", "err | % Error | %", "covar | COV"], [" | 3", "Measured kVp Values | 4", " | 5"]),
+    pageData("kvp", "stations", ["#row | Station", "nominal | Nom. kVp | kV", "mas | mAs Setting", "m1 | 1 | kV", "m2 | 2 | kV", "m3 | 3 | kV", "m4 | 4 | kV",
+      "avg | Mean kVp", "sdev | SD", "diff | Mean - Nom. (kV)", "err | % Error | %", "covar | COV"], [" | 3", "Measured kVp Values | 4", " | 5"]),
     results("kVp"),
 
     heading("Beam Quality Assessment - HVL Measurement"),
@@ -85,20 +110,22 @@ export const mammography = (kind = "hologic") => {
     pageData("agd", "cedmLe", ["#row | Low Energy", "mr | Exposure | mR", "mas | mAs", "agd | AGD Displayed | mGy"], [], CEDM),
     pageData("agd", "cedmHe", ["#row | High Energy", "kvp | kVp", "mr | Exposure | mR", "mas | mAs", "agd | AGD Displayed | mGy"], [], CEDM),]),
     heading("Radiation Output Rate", 3),
-    pageData("output", "rate", ["#row | Exposure", "kvp | kVp", "anode | Anode", "filter | Filter", "mr | Exposure | mR", "mas | mAs", "time | Time | s", "rate | Rate | mR/s", "kerma | Air Kerma Rate | mGy/s"]),
+    ...(kind === "siemens"
+      ? [pageData("output", "rate", ["#row | Exposure", "kvp | kVp", "anode | Anode", "filter | Filter", "mr | Air Kerma | mGy", "mas | mAs", "time | Time | s", "rate | Air Kerma Rate | mGy/s", "kerma | Rate | mR/s"])]
+      : [pageData("output", "rate", ["#row | Exposure", "kvp | kVp", "anode | Anode", "filter | Filter", "mr | Exposure | mR", "mas | mAs", "time | Time | s", "rate | Rate | mR/s", "kerma | Air Kerma Rate | mGy/s"])]),
     results("Dose"), pageBreak(),
     ]),
 
     ...hs([
     heading("Phantom Image Quality Evaluation"),
-    pageData("phantom", "scores", ["#row | Mode", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exposure Index", "slice | Slice",
-      "pFibers | Previous Fibers", "pSpecks | Previous Speck Groups", "pMasses | Previous Masses", "fibers | Fibers", "specks | Speck Groups", "masses | Masses"]),
+    pageData("phantom", "scores", ["#row | Mode", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exposure Index", "slice | Slice"]),
+    pageData("phantom", "scores", ["#row | Mode", "pFibers | Previous Fibers", "pSpecks | Previous Speck Groups", "pMasses | Previous Masses", "fibers | Fibers", "specks | Speck Groups", "masses | Masses"]),
     ...ho([
     heading("Signal-to-Noise Ratio (SNR) and Contrast-to-Noise Ratio (CNR) Measurements"),
-    pageData("snr", "meas", ["#row | Image", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exposure Index", "bgMean | Background Mean", "bgSd | Background SD",
+    pageData("snr", "meas", ["#row | Image", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exp. Index", "bgMean | Bkg. Mean", "bgSd | Bkg. SD",
       "snr | SNR", "sigMean | Disk Mean", "sigSd | Disk SD", "cnr | CNR"]),
     ]),
-    results("Image quality"), pageBreak(performed(...eq)),
+    results("Image quality"), pageBreak(mee),
     ]),
 
 
@@ -106,7 +133,7 @@ export const mammography = (kind = "hologic") => {
     // Siemens: the sections that only the Siemens template has (its dose, AEC, SNR and uniformity results join the sections above).
     heading("Siemens Mean Glandular Dose and Image Quality", 2),
     pageData("sieDose", "exp", ["#row | Exposure", "kvp | kVp | kV", "eak | Entrance Air Kerma | mGy", "mas | mAs", "agd | AGD Displayed | mGy"], []),
-    pageData("sieSnr", "rep", ["#row | Exposure", "mas | mAs", "eak | Entrance Air Kerma | mGy", "bgMean | Background Mean", "bgSd | Background SD", "massMean | Mass Mean", "snr | SNR", "cnr | CNR"], []),
+    pageData("sieSnr", "rep", ["#row | Exposure", "mas | mAs", "eak | Entrance Air Kerma | mGy", "bgMean | Bkg. Mean", "bgSd | Bkg. SD", "massMean | Mass Mean", "snr | SNR", "cnr | CNR"], []),
     heading("AEC Stability", 3),
     pageData("sieAec", "stab", ["#row | PMMA", "kvp | Voltage | kV", "mas | Tube Load | mAs", "region | AEC Region in PMMA", "mpv | Mean Pixel Value", "dev | Relative Deviation"], []),
     heading("Detector Uniformity", 3),
@@ -153,12 +180,12 @@ export const mammography = (kind = "hologic") => {
     results("DBT", DBT), results("Compression"), results("AWS monitor"),
     ]),
 
-    ...hs([heading("Mammography Equipment Evaluation", 2, performed(...eq)),
+    ...hs([heading("Mammography Equipment Evaluation", 2, mee),
     heading("Compression", 3, performed("compression")),
-    pageData("mee", "compression", ["#row | Power Drive Setting", "force | Measured Compression | lb", "lo | Minimum | lb", "hi | Maximum | lb"], [], performed("compression")),
+    pageData("mee", "compression", ["#row | Power Drive Setting", "force | Measured Compression | lb", "lo | Minimum | lb"], [], performed("compression")),
     heading("Compression Thickness Indicator", 3, performed("thicknessIndicator")),
     pageData("mee", "thickness", ["#row | Equipment", "measured | Measured | cm", "lo | Minimum | cm", "hi | Maximum | cm"], [], performed("thicknessIndicator")),
-    results("Equipment evaluation", performed(...eq)),
+    results("Equipment evaluation", mee),
     ]),
     ...k.back()];
   return { k, body };

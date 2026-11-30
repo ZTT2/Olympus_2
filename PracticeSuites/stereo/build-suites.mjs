@@ -6,7 +6,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reading as kitReading, calc, choice, textCol, fixed, constants, writeSuite } from "../common/suite-kit.mjs";
-import { DCF } from "./dcf-tables.mjs";
+import { dcfTables, dcfCells } from "../mammo/dcf.mjs";
 
 // A page reading column takes no decimals (what is typed is what is stored), so the trailing decimals argument of the rest of the file is dropped here.
 const reading = (id, label, unit, defaults) => kitReading(id, label, unit, defaults);
@@ -17,38 +17,10 @@ const ANSWERS = ["Pass", "Fail", "N/A"];
 const GE = '{unit.brand} = "GE"';
 
 // ---- Dose conversion factor tables ------------------------------------------------------------------------------
-// The Excel's VBA BILINTERP(Table, kVp, HVL) looks the factor up in a table of HVL by kVp. The formula language has no table lookup and a
-// formula holds 2000 characters at most, so each table is replaced by a cubic polynomial in (kVp, HVL) fitted to it by least squares
-// (largest error against the table is logged below; the tables themselves are integers). Outside the table's kVp and HVL range the
-// formula divides by zero, so the test is Incomplete (the Excel prints "kVp not within table extents").
-const sig = (x) => Number(x.toPrecision(6));
-const solve = (A, y) => { const n = A[0].length, M = Array.from({ length: n }, (_, i) => [...Array.from({ length: n }, (_, j) => A.reduce((s, r) => s + r[i] * r[j], 0)), A.reduce((s, r, q) => s + r[i] * y[q], 0)]);
-  for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]];
-    for (let r = 0; r < n; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; } }
-  return M.map((r, i) => r[n] / r[i]); };
-const polyFit = (name, t, deg = 3) => {
-  const { kvp, hvl, v } = t;
-  const kc = (kvp[0] + kvp.at(-1)) / 2, hc = (hvl[0] + hvl.at(-1)) / 2, ks = (kvp.at(-1) - kvp[0]) / 2, hs = (hvl.at(-1) - hvl[0]) / 2;
-  const terms = []; for (let i = 0; i <= deg; i++) for (let j = 0; j <= deg - i; j++) terms.push([i, j]);
-  const A = [], y = [];
-  hvl.forEach((h, r) => kvp.forEach((k, c) => { A.push(terms.map(([i, j]) => ((k - kc) / ks) ** i * ((h - hc) / hs) ** j)); y.push(v[r][c]); }));
-  const coef = solve(A, y).map((c, q) => sig(c / ks ** terms[q][0] / hs ** terms[q][1]));
-  const f = (k, h) => terms.reduce((s, [i, j], q) => s + coef[q] * (k - kc) ** i * (h - hc) ** j, 0);
-  let worst = 0; hvl.forEach((h, r) => kvp.forEach((k, c) => { worst = Math.max(worst, Math.abs(f(k, h) / v[r][c] - 1)); }));
-  console.log(`dose conversion factor table ${name}: cubic fit, largest error ${(worst * 100).toFixed(2)}%`);
-  return { kvp, hvl, kc: sig(kc), hc: sig(hc), terms, coef };
-};
-const poly = (p, k, h) => {
-  const pw = (x, c, e) => e === 0 ? null : e === 1 ? `(${x} - ${c})` : `(${x} - ${c})^${e}`;
-  let e = "";
-  p.terms.forEach(([i, j], q) => { const c = p.coef[q]; if (!c) return;
-    const f = [pw(k, p.kc, i), pw(h, p.hc, j)].filter(Boolean);
-    e += `${e ? (c < 0 ? " - " : " + ") : (c < 0 ? "-" : "")}${Math.abs(c)}${f.length ? " times " + f.join(" times ") : ""}`; });
-  const inRange = `${k} >= ${p.kvp[0]} and ${k} <= ${p.kvp.at(-1)} and ${h} >= ${p.hvl[0]} and ${h} <= ${p.hvl.at(-1)}`;
-  return `(${e}) / cases(1 "if" ${inRange}, 0 "otherwise")`;
-};
-const FIT = Object.fromEntries(Object.entries(DCF).map(([n, t]) => [n, polyFit(n, t)]));
-const bilinear = (name, k, h) => poly(FIT[name], k, h);
+// The Excel's VBA BILINTERP looks the factor up in a table of HVL by kVp but brackets the kVp in the wrong range. The suite computes the true
+// bilinear value from the published Hologic tables (../mammo/dcf-hologic.json, shared with the Mammography (Room) suite) as calculated cells on
+// the BEE pages (../mammo/dcf.mjs). Outside the table the factor divides by zero, so the test is Incomplete.
+const dcfOf = (page, prefix, t, setup) => dcfCells(page, prefix, t, `{data.${page}.${setup}.kvp.1}`, `{data.${page}.${setup}.hvl.1}`);
 
 // ---- Checklists ----
 const ASSEMBLY = [
@@ -96,14 +68,14 @@ const setupCols = (tf) => [...(tf ? [choice("tf", "Target / filter", tf.items, [
   reading("hvl", "HVL", "mm Al", null, 3), reading("expMr", "Manual exposure", "mR", null, 1), textCol("mode", "AEC mode and position")];
 const expTable = (id, label) => ({ id, label, rowLabel: "Exposure", rows: fixed(["Exposure #1", "Exposure #2", "Exposure #3", "Exposure #4"]),
   columns: [reading("mas", "mAs", "mAs", null, 1), reading("agd", "AGD displayed", "mGy", null, 2)] });
-const bee = (id, name, tf) => ({ id, name, tables: [
+const bee = (id, name, tf, cells) => ({ id, name, ...(cells && { cells }), tables: [
   { id: "setup", label: "System and manual settings", rowLabel: "", rows: fixed(["Setup"]), columns: setupCols(tf) },
   expTable("exposures", "Breast entrance exposure and AEC reproducibility")] });
 
 const pages = () => [
   { id: "assembly", name: "Unit Assembly Evaluation", test: "assembly", tables: [
     { id: "items", label: "Assembly checks", rowLabel: "Check", rows: fixed(ASSEMBLY),
-      columns: [choice("answer", "Pass / Fail", ANSWERS, ASSEMBLY.map(() => "Pass")), findings(ASSEMBLY.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS), findings(ASSEMBLY.length)] }] },
   { id: "setup", name: "Equipment and Techniques", tables: [
     { id: "components", label: "Facility equipment", rowLabel: "Component", rows: fixed(["X-Ray Tube", "Detector", "Printer"]),
       columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), reading("entered", "Entered", "", [0, 0, 0])] },
@@ -118,7 +90,7 @@ const pages = () => [
     { id: "receptor", label: "X-ray field to image receptor alignment", rowLabel: "Edge", rows: fixed(geometry),
       columns: [reading("meas", "Measured deviation", "mm"), reading("fermf", "f(ERMF)", "", [1.035, 1.035, 1.035, 1.035], 3), calc("corr", "f(ERMF) corrected", "{meas} times {fermf}", "mm", 3)] },
     { id: "window", label: "Biopsy window", rowLabel: "", rows: fixed(["Biopsy window generally centered over digital image receptor"]),
-      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail"], ["Pass"]), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail"]), findings(1)] },
   ] },
   { id: "resolution", name: "System Limiting Spatial Resolution", tables: [
     { id: "res", label: "Limiting resolution", rowLabel: "Mode", rows: fixed(["Flat field conventional", "Tomosynthesis"]),
@@ -150,29 +122,31 @@ const pages = () => [
       columns: [textCol("receptor", "Image receptor"), textCol("phantom", "Phantom used"), textCol("filter", "Target / filter"), reading("kvp", "kVp", "kV"), reading("mas", "mAs", "mAs", null, 1)] },
     { id: "roi", label: "ROI measurements", rowLabel: "ROI", rows: fixed(["Center", "Upper left", "Upper right", "Lower left", "Lower right"]),
       columns: [reading("mn", "Minimum"), reading("mx", "Maximum"), reading("avg", "Mean", "", null, 2), reading("dev", "SD", "", null, 2), calc("snr", "SNR", "{avg} / {dev}", "", 2)] }] },
-  bee("bee", "BEE, AEC Reproducibility and AGD (Conventional)", { items: ["Rh", "Ag"], def: "Rh" }),
-  bee("beeDbt", "BEE, AEC Reproducibility and AGD (Tomosynthesis)", null),
-  { id: "beeCedm", name: "BEE, AEC Reproducibility and AGD (CEDM)", tables: [
+  bee("bee", "BEE, AEC Reproducibility and AGD (Conventional)", { items: ["Rh", "Ag"], def: "Rh" },
+    [...dcfOf("bee", "rh", dcfTables.conv, "setup"), ...dcfOf("bee", "ag", dcfTables.ag, "setup")]),
+  bee("beeDbt", "BEE, AEC Reproducibility and AGD (Tomosynthesis)", null, dcfOf("beeDbt", "al", dcfTables.tomo, "setup")),
+  { id: "beeCedm", name: "BEE, AEC Reproducibility and AGD (CEDM)",
+    cells: [...dcfOf("beeCedm", "lo", dcfTables.conv, "lowSetup"), ...dcfOf("beeCedm", "hi", dcfTables.cedm, "highSetup")], tables: [
     { id: "lowSetup", label: "Low energy system and manual settings", rowLabel: "", rows: fixed(["Setup"]), columns: setupCols(null) },
     expTable("low", "Low energy exposures"),
     { id: "highSetup", label: "High energy system and manual settings", rowLabel: "", rows: fixed(["Setup"]), columns: setupCols(null) },
     expTable("high", "High energy exposures")] },
   { id: "phantom", name: "Phantom Image Quality", tables: [
     { id: "info", label: "Equipment", rowLabel: "", rows: fixed(["Phantom"]),
-      columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), choice("type", "Phantom type", ["Mini", "Mammo"], ["Mini"]), findings(1)] },
+      columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), choice("type", "Phantom type", ["Mini", "Mammo"]), findings(1)] },
     { id: "conv", label: "Flat field conventional", rowLabel: "Image", rows: fixed(["Previous image", "Current image"]), columns: phantomCols(false) },
     { id: "dbt", label: "Tomosynthesis option", rowLabel: "Image", rows: fixed(["Previous image", "Current image"]), columns: phantomCols(true) }] },
   { id: "artifact", name: "Artifact Evaluation and Localization Accuracy", tables: [
     { id: "images", label: "Acrylic phantom images", rowLabel: "Image", rows: fixed(["Tomosynthesis", "Conventional", "CEDM"]),
       columns: [textCol("size", "Image size"), textCol("technique", "Technique"), choice("visible", "Artifacts visible?", ["Yes", "No"], ["No", "No", "No"]),
-        choice("answer", "Pass / Fail", ANSWERS, ["Pass", "Pass", "N/A"]), textCol("comments", "Comments"), findings(3)] },
+        choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(3)] },
     { id: "targets", label: "Object capture", rowLabel: "Target", rows: fixed(["Conventional (2D)", "Tomosynthesis (3D)", "Conventional left lateral", "Tomosynthesis left lateral", "Conventional right lateral", "Tomosynthesis right lateral"]),
       columns: [reading("x", "X", "mm", null, 1), reading("y", "Y", "mm", null, 1), reading("z", "Z", "mm", null, 1),
         reading("ex", "Expected X", "mm", [30, 30, -30, -30, 30, 30], 1), reading("ey", "Expected Y", "mm", [40, 40, 40, 40, 40, 40], 1), reading("ez", "Expected Z", "mm", [50, 50, 77, 77, 77, 77], 1),
         calc("dev", "Largest deviation", "max(abs({x} - {ex}), abs({y} - {ey}), abs({z} - {ez}))", "mm", 1)] }] },
   { id: "techQc", name: "Technologist QC Review", tables: [
     { id: "tasks", label: "Technologist QC tasks", rowLabel: "Task", rows: fixed(QC_HOLOGIC.map((q) => q[1])),
-      columns: [choice("answer", "Pass / Fail", ANSWERS, QC_HOLOGIC.map(() => "Pass")), textCol("comments", "Comments"), findings(QC_HOLOGIC.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(QC_HOLOGIC.length)] }] },
 ];
 
 // ---- GE Pristina Serena pages ----
@@ -180,7 +154,7 @@ const flatTable = (id, label, filters, rows) => ({ id, label, rowLabel: "Test", 
   columns: [reading("val", "Result", "", null, 2), reading("limit", "Upper limit", "", filters.flatMap(() => rows.map((r) => r[1])), 2),
     calc("over", "Above limit", 'cases(1 "if" {val} > {limit}, 0 "otherwise")', "", 0)] });
 const mapTable = (id, label, filters, rows) => ({ id, label, rowLabel: "Check", rows: fixed(filters.flatMap((f) => rows.map((r) => `${f}: ${r}`))),
-  columns: [choice("answer", "Result", ["Passed", "Failed"], filters.flatMap(() => rows.map(() => "Passed"))), findings(filters.length * rows.length)] });
+  columns: [choice("answer", "Result", ["Passed", "Failed"]), findings(filters.length * rows.length)] });
 const R2D = [["Brightness non-uniformity", 10], ["High frequency modulation", 0.8], ["SNR non-uniformity", 50], ["Brightness non-uniformity +15°", 10], ["Brightness non-uniformity -15°", 10], ["Bad pixel", 90], ["Bad ROI", 0]];
 const M2D = ["Bad pixel map check", "Secondary GainMap", "Secondary GainMap +15°", "Secondary GainMap -15°"];
 const R3D = [["Brightness non-uniformity", 15], ["SNR non-uniformity", 50]];
@@ -188,7 +162,7 @@ const RCESM = R2D.slice(0, 5), MCESM = M2D.slice(1);
 const FILT = ["Mo/Mo", "Rh/Ag"];
 const ARTIFACT_ROWS = ["Artifacts visible?", "Flat field non-uniformity", "Equipment artifact", "Detector", "Grid", "Attenuator defect", "Other"];
 const artifactTable = (id, label, filters) => ({ id, label, rowLabel: "Test", rows: fixed(filters.flatMap((f) => ARTIFACT_ROWS.map((r) => `${f}: ${r}`))),
-  columns: [choice("answer", "Pass / Fail", ANSWERS, filters.flatMap(() => ARTIFACT_ROWS.map(() => "Pass"))), textCol("comments", "Comments"), findings(filters.length * ARTIFACT_ROWS.length)] });
+  columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(filters.length * ARTIFACT_ROWS.length)] });
 const gePages = () => [
   { id: "geFlat", name: "Flat Field and Detector Calibration Update", tables: [
     flatTable("n2d", "2D contact mode: calibration update results", FILT, R2D), mapTable("m2d", "2D contact mode: calibration map checks", FILT, M2D),
@@ -200,7 +174,7 @@ const gePages = () => [
     { id: "snr", label: "AOP and SNR check", rowLabel: "Phantom thickness", rows: fixed(["Biopsy positioner 30 mm", "Biopsy positioner 30 mm (CESM)", "Biopsy positioner 50 mm", "Biopsy positioner 50 mm (CESM)"]),
       columns: [reading("snr", "SNR", "", null, 2), reading("snrMin", "SNR lower limit", "", [50, 165, 65, 173], 0), reading("mas", "mAs", "mAs", null, 2),
         reading("masMin", "mAs lower limit", "mAs", [20, 34, 18, 58], 0), reading("masMax", "mAs upper limit", "mAs", [60, 121, 51, 190], 0),
-        choice("aop", "AOP correct?", ["Pass", "Fail"], ["Pass", "Pass", "Pass", "Pass"]),
+        choice("aop", "AOP correct?", ["Pass", "Fail"]),
         calc("snrMargin", "SNR margin", "{snr} - {snrMin}", "", 2), calc("masMargin", "mAs margin", "min({mas} - {masMin}, {masMax} - {mas})", "mAs", 2)] },
     { id: "dev", label: "SNR deviation from baseline", rowLabel: "Phantom thickness", rows: fixed(["Biopsy positioner 30 mm", "Biopsy positioner 50 mm"]),
       columns: [reading("dev", "SNR deviation", "", null, 4), reading("lo", "Lower limit", "", [-0.15, -0.15], 2), reading("hi", "Upper limit", "", [0.15, 0.15], 2),
@@ -217,12 +191,12 @@ const gePages = () => [
         reading("manMas", "Manual mAs setting", "mAs", null, 1), reading("measEse", "Measured ESE", "mGy", null, 3), reading("hvl", "Measured HVL", "mm Al", null, 3), reading("gc", "g x c factor", "mGy/mGy", null, 3)] }] },
   { id: "geNeedle", name: "Needle Holder, Gantry Alert and Localization Accuracy", tables: [
     { id: "checks", label: "Checks", rowLabel: "Check", rows: fixed(["Needle holder accuracy - laser", "Gantry alert - signal tone"]),
-      columns: [choice("answer", "Result", ["Yes", "No", "N/A"], ["Yes", "Yes"]), findings(2)] },
+      columns: [choice("answer", "Result", ["Yes", "No", "N/A"]), findings(2)] },
     { id: "targets", label: "Target successful?", rowLabel: "Approach", rows: fixed(["3D vertical approach", "2D vertical approach", "2D horizontal approach", "3D horizontal approach"]),
-      columns: [choice("ok", "Target successful?", ["Yes", "No", "N/A"], ["Yes", "Yes", "Yes", "Yes"]), reading("dx", "ΔX", "mm", null, 1), reading("dy", "ΔY", "mm", null, 1), reading("dz", "ΔZ", "mm", null, 1)] }] },
+      columns: [choice("ok", "Target successful?", ["Yes", "No", "N/A"]), reading("dx", "ΔX", "mm", null, 1), reading("dy", "ΔY", "mm", null, 1), reading("dz", "ΔZ", "mm", null, 1)] }] },
   { id: "geTechQc", name: "Technologist QC Review (GE)", tables: [
     { id: "tasks", label: "Technologist QC tasks", rowLabel: "Task", rows: fixed(QC_GE.map((q) => q[1])),
-      columns: [choice("answer", "Pass / Fail", ANSWERS, QC_GE.map(() => "Pass")), textCol("comments", "Comments"), findings(QC_GE.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(QC_GE.length)] }] },
 ];
 
 // ---- Tests ----
@@ -284,7 +258,7 @@ const tests = () => {
   // conventional
   const T1 = "{data.bee.setup.tf.1}";
   add("dcf", "Dose Conversion Factor (Conventional)", "BEE and AGD (Conventional)",
-    `cases(${bilinear("rh", "{data.bee.setup.kvp.1}", "{data.bee.setup.hvl.1}")} "if" ${T1} = "Rh", ${bilinear("ag", "{data.bee.setup.kvp.1}", "{data.bee.setup.hvl.1}")} "otherwise")`,
+    `cases({data.bee.rhdcf} "if" ${T1} = "Rh", {data.bee.agdcf} "otherwise")`,
     { kind: "informational", unit: DCFU, decimals: 3, criteria: dcfRef + " (W/Rh or W/Ag table, by the filter chosen)", reference: "Hologic Affirm QC Manual" });
   add("agd", "Average Glandular Dose (Conventional)", "BEE and AGD (Conventional)", `${SKIN("bee", "setup", "exposures")} times {test.dcf.result} / 100000`,
     { unit: "mGy", decimals: 3, max: 3, criteria: "≤ 3 mGy", reference: "21 CFR 900.12(e)(5)(i)" });
@@ -295,7 +269,7 @@ const tests = () => {
   add("agdAccuracy", "Displayed AGD Accuracy (Conventional)", "BEE and AGD (Conventional)", "abs(mean({data.bee.exposures.agd}) - {test.agd.result}) / {test.agd.result} times 100",
     { unit: "%", decimals: 2, max: 25, criteria: "Displayed AGD within 25% of the computed AGD", reference: "Hologic Affirm QC Manual" });
   // tomosynthesis
-  add("dcfDbt", "Dose Conversion Factor (Tomosynthesis)", "BEE and AGD (Tomosynthesis)", bilinear("al", "{data.beeDbt.setup.kvp.1}", "{data.beeDbt.setup.hvl.1}"),
+  add("dcfDbt", "Dose Conversion Factor (Tomosynthesis)", "BEE and AGD (Tomosynthesis)", "{data.beeDbt.aldcf}",
     { kind: "informational", unit: DCFU, decimals: 3, applies: "{unit.stxDbt}", criteria: dcfRef + " (W/Al table)", reference: "Hologic Affirm QC Manual" });
   add("agdDbt", "Average Glandular Dose (Tomosynthesis)", "BEE and AGD (Tomosynthesis)", `${SKIN("beeDbt", "setup", "exposures")} times {test.dcfDbt.result} / 100000`,
     { unit: "mGy", decimals: 3, max: 3, applies: "{unit.stxDbt}", criteria: "≤ 3 mGy", reference: "21 CFR 900.12(e)(5)(i)" });
@@ -307,9 +281,9 @@ const tests = () => {
     { unit: "%", decimals: 2, max: 25, applies: "{unit.stxDbt}", criteria: "Displayed AGD within 25% of the computed AGD", reference: "Hologic Affirm QC Manual" });
   // CEDM
   const CE = "BEE and AGD (CEDM)";
-  add("dcfCedmLow", "Dose Conversion Factor (CEDM, Low Energy)", CE, bilinear("rh", "{data.beeCedm.lowSetup.kvp.1}", "{data.beeCedm.lowSetup.hvl.1}"),
+  add("dcfCedmLow", "Dose Conversion Factor (CEDM, Low Energy)", CE, "{data.beeCedm.lodcf}",
     { kind: "informational", unit: DCFU, decimals: 3, applies: "{unit.stxCedm}", criteria: dcfRef + " (W/Rh table)", reference: "Hologic Affirm QC Manual" });
-  add("dcfCedmHigh", "Dose Conversion Factor (CEDM, High Energy)", CE, bilinear("cu", "{data.beeCedm.highSetup.kvp.1}", "{data.beeCedm.highSetup.hvl.1}"),
+  add("dcfCedmHigh", "Dose Conversion Factor (CEDM, High Energy)", CE, "{data.beeCedm.hidcf}",
     { kind: "informational", unit: DCFU, decimals: 3, applies: "{unit.stxCedm}", criteria: dcfRef + " (W/Cu table)", reference: "Hologic Affirm QC Manual" });
   add("agdCedmLow", "Average Glandular Dose (CEDM, Low Energy)", CE, `${SKIN("beeCedm", "lowSetup", "low")} times {test.dcfCedmLow.result} / 100000`,
     { kind: "informational", unit: "mGy", decimals: 3, applies: "{unit.stxCedm}", criteria: "Informational: the total of both energies is tested" });
@@ -325,15 +299,17 @@ const tests = () => {
     "max(abs(mean({data.beeCedm.low.agd}) - {test.agdCedmLow.result}) / {test.agdCedmLow.result}, abs(mean({data.beeCedm.high.agd}) - {test.agdCedmHigh.result}) / {test.agdCedmHigh.result}) times 100",
     { unit: "%", decimals: 2, max: 25, applies: "{unit.stxCedm}", criteria: "Displayed AGD within 25% of the computed AGD at both energies", reference: "Hologic Affirm QC Manual" });
 
-  // phantom image quality (ACR minimums, digital: Table 3 for the accreditation phantom, the Mini phantom values)
-  const pq = (t) => { const t_ = `{data.phantom.info.type.1} = "Mini"`;
-    return `min({data.phantom.${t}.fibers.2} - cases(3 "if" ${t_}, 5 "otherwise"), {data.phantom.${t}.specks.2} - cases(3 "if" ${t_}, 4 "otherwise"), {data.phantom.${t}.masses.2} - cases(2.5 "if" ${t_}, 3.5 "otherwise"))`; };
-  add("phantomIq", "Phantom Image Quality (Conventional)", "Phantom Image Quality", pq("conv"),
-    { unit: "", decimals: 1, min: 0, criteria: "Fibers, speck groups and masses at or above the minimums for the phantom (Mini 3 / 3 / 2.5; Mammo 5 / 4 / 3.5)", reference: ACR });
-  add("phantomIqDbt", "Phantom Image Quality (Tomosynthesis)", "Phantom Image Quality", pq("dbt"),
-    { unit: "", decimals: 1, min: 0, applies: "{unit.stxDbt}", criteria: "Fibers, speck groups and masses at or above the minimums for the phantom (Mini 3 / 3 / 2.5; Mammo 5 / 4 / 3.5)", reference: ACR });
-  add("artifact", "Artifact Evaluation", "Artifact", fails("artifact", "images", 3),
-    { unit: "failed images", decimals: 0, max: 0, criteria: "No acrylic phantom image marked Fail (N/A allowed)", reference: ACR });
+  // Phantom image quality. The Upright V10 summary types "Pass" (no formula). The Prone V1 template tests the mammography phantom with
+  // 5 / 4 / 4 (conventional, X121) and 4 / 3 / 3 (tomosynthesis, X140, inclusive); those limits are used for both Hologic units. The Mini
+  // phantom has no limit in any template: ACR Stereotactic Breast Biopsy QC Manual, Table 3 (digital) 3 / 3 / 2.5.
+  const pq = (t, mammo) => { const mini = `{data.phantom.info.type.1} = "Mini"`;
+    return `min({data.phantom.${t}.fibers.2} - cases(3 "if" ${mini}, ${mammo[0]} "otherwise"), {data.phantom.${t}.specks.2} - cases(3 "if" ${mini}, ${mammo[1]} "otherwise"), {data.phantom.${t}.masses.2} - cases(2.5 "if" ${mini}, ${mammo[2]} "otherwise"))`; };
+  add("phantomIq", "Phantom Image Quality (Conventional)", "Phantom Image Quality", pq("conv", [5, 4, 4]),
+    { unit: "score margin", decimals: 1, min: 0, criteria: "Fibers, speck groups and masses at or above the minimums for the phantom (Mammo phantom 5 / 4 / 4; Mini 3 / 3 / 2.5)", reference: "Prone template V1 (X121); ACR Stereotactic Breast Biopsy QC Manual, Table 3" });
+  add("phantomIqDbt", "Phantom Image Quality (Tomosynthesis)", "Phantom Image Quality", pq("dbt", [4, 3, 3]),
+    { unit: "score margin", decimals: 1, min: 0, applies: "{unit.stxDbt}", criteria: "Fibers, speck groups and masses at or above the minimums for the phantom (Mammo phantom 4 / 3 / 3; Mini 3 / 3 / 2.5)", reference: "Prone template V1 (X140); Hologic MAN-03706 Rev 011, Table 28; ACR Stereotactic Breast Biopsy QC Manual, Table 3" });
+  add("artifact", "Artifact Evaluation", "Artifact", `${fails("artifact", "images", 2)} + cases(${fails("artifact", "images", 1, "Fail", "answer").replace(/\.1\}/g, ".3}")} "if" {unit.stxCedm}, 0 "otherwise")`,
+    { unit: "failed images", decimals: 0, max: 0, criteria: "No acrylic phantom image marked Fail (N/A allowed; the CEDM image counts only for a CEDM unit)", reference: ACR });
   add("localization", "Localization Accuracy", "Localization",
     "max({data.artifact.targets.dev})",
     { unit: "mm", decimals: 1, max: 1, criteria: "Every captured target within ±1 mm of its expected X, Y and Z", reference: ACR });
@@ -370,7 +346,7 @@ const tests = () => {
     { unit: "%", decimals: 2, max: 25, ...geW, criteria: "Displayed air kerma within 25% of the measured value", reference: "GE Pristina Serena QC Manual" });
   add("geAgdDev", "Displayed AGD Accuracy (2D Contact)", "BEE and AGD (2D)",
     `(${G2("shotMas")} / ${geBeeMean("mas")}) times abs({test.geAgd2d.result} - ${G2("agdSys")}) / {test.geAgd2d.result} times 100`,
-    { unit: "%", decimals: 2, max: 25, ...geW, criteria: "Displayed AGD within 25% of the computed AGD", reference: "GE Pristina Serena QC Manual" });
+    { unit: "%", decimals: 2, max: 20, ...geW, criteria: "Displayed AGD within 20% of the computed AGD (the template's limit; displayed ESE uses 25%)", reference: "GE Serena template V3 (AJ300)" });
   add("geAgd3d", "Average Glandular Dose (3D)", "BEE and AGD (3D)", "{data.geBee.setup3d.measEse.1} times 1.087 times {data.geBee.setup3d.gc.1} times ({data.geBee.setup3d.totalMas.1} / {data.geBee.setup3d.manMas.1})",
     { unit: "mGy", decimals: 3, max: 3, ...geW, criteria: "≤ 3 mGy", reference: "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)" });
   add("geNeedleGantry", "Needle Holder Accuracy and Gantry Alert", "Needle holder", fails("geNeedle", "checks", 2, "No"),
@@ -456,7 +432,9 @@ const prone = { make: "Hologic", model: "Affirm Prone Biopsy System", note: "Aff
   { op: "patchPage", id: "bee", set: { tables: { setup: { columns: { tf: col(["Ag"]) } } } } },
   { op: "patchPage", id: "aec", set: { tables: {
     contact: { columns: { cnr: col([0.71, 0.94, 1.3, 1.71]) } }, dbt: { columns: { cnr: col([0.88, 0.94, 1.53, 2.32]) } } } } },
-  { op: "patchPage", id: "artifact", set: { tables: { images: { columns: { answer: col(["Pass", "Pass", "N/A"]) } } } } },
+  // The prone template tests displayed AGD against 20 % (Upright V10 uses 25 %).
+  { op: "patch", id: "agdAccuracy", set: { limits: { max: "20" }, criteria: "Displayed AGD within 20% of the computed AGD (Prone template V1)" } },
+  { op: "patch", id: "agdAccuracyDbt", set: { limits: { max: "20" }, criteria: "Displayed AGD within 20% of the computed AGD (Prone template V1)" } },
 ] };
 
 const GE_REMOVE = ["aecContact", "aecDbt", "dcf", "agd", "beeRepro", "aecRepro", "agdAccuracy", "dcfDbt", "agdDbt", "beeReproDbt", "aecReproDbt", "agdAccuracyDbt",
@@ -480,6 +458,8 @@ const ge = { make: "GE HealthCare", note: "GE Pristina Serena (V3 Jan 2026): fla
   { op: "patch", id: "resolutionDbt", set: { name: "System Limiting Spatial Resolution (3D)", formula: "min({data.resolution.res.par.3}, {data.resolution.res.par.4})",
     limits: { min: "5.05" }, criteria: "Bars parallel to the AC axis > 5 lp/mm in each 3D filter mode", reference: "GE Pristina Serena QC Manual" } },
   { op: "patchPage", id: "collimation", set: { tables: { light: { columns: { sid: col([66, 66, 66, 66]) } } } } },
+  // GE Serena V3 also fails the receptor test when the chest-wall deviation is negative (field edge inside the receptor), Excel T393 < 0.
+  { op: "patch", id: "collimationReceptor", set: { formula: `max(${[1, 2, 3, 4].map((i) => `abs({data.collimation.receptor.corr.${i}} times {data.collimation.light.fg.${i}} - {data.collimation.light.lf.${i}}) / ({data.collimation.light.sid.${i}} times 10) times 100`).reduce((a, b) => `max(${a}, ${b})`)}, cases(100 "if" {data.collimation.receptor.corr.4} < 0, 0 "otherwise"))`, criteria: "Every edge within 2% of SID; chest-wall deviation not negative (GE Serena V3)" } },
 ] };
 
 const equipment = ["Unfors RaySafe X2 (kVp, HVL, exposure)", "Mini or Accreditation (Mammo) phantom", "Acrylic blocks (4.2 cm BEE/AGD, 2 to 8 cm AEC)", "Flat-field (gain) phantom", "Resolution bar pattern", "Collimation test tool", "Localization test object"];

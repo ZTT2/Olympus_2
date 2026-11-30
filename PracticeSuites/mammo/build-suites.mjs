@@ -1,59 +1,33 @@
-// Builds the Mammography (Room) and Mammography (Stereotactic) suites from the practice's Excel templates:
-// Hologic V21 (Jan 2026) as the base, with make/model layers for GE Pristina, GE SenoClaire and Siemens; stereotactic from
-// the GE Serena, Hologic Affirm Upright and Hologic Affirm Prone templates.  Run: node build-suites.mjs
-// Writes mammo-room.olympus-suite.json and mammo-stereotactic.olympus-suite.json next to this file.
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+// Builds the Mammography (Room) suite from the practice's Excel templates: Hologic V21 (Jan 2026) as the base, with make/model layers
+// for GE Pristina, GE SenoClaire and Siemens (the stereotactic suite is built by ../stereo/build-suites.mjs).  Run: node build-suites.mjs
+// Writes mammo-room.olympus-suite.json next to this file.
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reading, calc, choice, textCol, fixed, writeSuite } from "../common/suite-kit.mjs";
 import { geLayers } from "./vendors-ge.mjs";
 import { siemensLayer } from "./vendors-siemens.mjs";
+import { dcfTables, dcfCells } from "./dcf.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const dcfTables = JSON.parse(readFileSync(join(here, "dcf-hologic.json"), "utf8"));
+export { dcfTables };
 
-const num = (x) => String(Number(Number(x).toPrecision(12)));
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Hologic's dose conversion factor tables (HVL x kVp) as one calculated column per kVp (linear in HVL) and one final
-// column that interpolates between the two neighbouring kVp columns, so the result is Excel's BILINTERP.
-// ---------------------------------------------------------------------------------------------------------------------
-const hvlColumn = (t, j, h) => {
-  const H = t.hvl, V = t.v.map((r) => r[j]);
-  const branches = [];
-  for (let i = 0; i < H.length - 1; i++) {
-    const slope = (V[i + 1] - V[i]) / (H[i + 1] - H[i]);
-    const expr = `${num(V[i])} + ${num(slope)} times (${h} - ${num(H[i])})`;
-    branches.push(i < H.length - 2 ? `${expr} "if" ${h} <= ${num(H[i + 1])}` : `${expr} "otherwise"`);
-  }
-  return `cases(cases(${branches.join(", ")}) "if" ${h} >= ${num(H[0])} and ${h} <= ${num(H.at(-1))}, 1 / 0 "otherwise")`;
-};
-// One calculated page cell per kVp column (linear in HVL) and one cell that interpolates between the two neighbouring kVp
-// columns, so the result is Excel's BILINTERP. kvp and hvl are the entries of the mode's settings table.
-const dcfPage = (id, name, t, from) => {
-  const kvp = `{data.agd.${from}.kvp.1}`, h = `{data.agd.${from}.hvl.1}`;
-  const cells = t.kvp.map((k, j) => calc(`c${k}`, `DCF at ${k} kVp`, hvlColumn(t, j, h), null, 1));
-  // The kVp interpolation is split into segments of ten intervals so every formula stays under the 2000-character limit.
-  const K = t.kvp, segments = [];
-  for (let from0 = 0; from0 < K.length - 1; from0 += 10) {
-    const to = Math.min(from0 + 10, K.length - 1), branches = [];
-    for (let i = from0; i < to; i++) {
-      const g = K[i + 1] - K[i] === 1 ? `(${kvp} - ${K[i]})` : `(${kvp} - ${K[i]}) / ${K[i + 1] - K[i]}`;
-      const expr = `{data.${id}.c${K[i]}} + ${g} times ({data.${id}.c${K[i + 1]}} - {data.${id}.c${K[i]}})`;
-      branches.push(i < to - 1 ? `${expr} "if" ${kvp} < ${K[i + 1]}` : `${expr} "otherwise"`);
-    }
-    segments.push({ id: `s${segments.length + 1}`, lo: K[from0], hi: K[to], formula: `cases(${branches.join(", ")})` });
-  }
-  for (const g of segments) cells.push(calc(g.id, `DCF for ${g.lo} to ${g.hi} kVp`, g.formula, null, 2));
-  const pick = segments.map((g, i) => (i < segments.length - 1 ? `{data.${id}.${g.id}} "if" ${kvp} < ${g.hi}` : `{data.${id}.${g.id}} "otherwise"`)).join(", ");
-  cells.push(calc("dcf", "Dose conversion factor", `cases(cases(${pick}) "if" ${kvp} >= ${K[0]} and ${kvp} <= ${K.at(-1)}, 1 / 0 "otherwise")`, null, 2));
-  return { id, name, cells, tables: [] };
-};
+// The dose conversion factor tables (dcf.mjs) as calculated page cells; kvp and hvl are the entries of the mode's settings table.
+const dcfPage = (id, name, t, from) =>
+  ({ id, name, cells: dcfCells(id, "", t, `{data.agd.${from}.kvp.1}`, `{data.agd.${from}.hvl.1}`), tables: [] });
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Pages
 // ---------------------------------------------------------------------------------------------------------------------
 const G = (c) => `{data.geometry.${c}}`;
+// A table of choices needs one reading column; this one is not printed.
+const FINDINGS = (n) => reading("findings", "Findings noted", null, Array(n).fill(0));
+// Survey type (Data Page J6) and new components (AS13 to AS16). An unanswered survey type leaves the MEE tests Incomplete, not N/A.
+const ANNUAL = "Annual survey", MEE = "Mammography equipment evaluation (MEE)";
+const KIND = "{data.survey.type.kind.1}";
+const MEE_ONLY = `${KIND} != "${ANNUAL}"`;
+const NOT_MEE = `${KIND} != "${MEE}"`;
+// Collimation tests are N/A when only the high-voltage generator is new (Collimation sheet: AND(newgen = Yes, newtube = No)).
+const COLL = '({data.survey.parts.answer.3} != "Yes" or {data.survey.parts.answer.1} != "No")';
 const modeText = [choice("target", "Target", ["W", "Rh", "Ag", "Mo"]), choice("filter", "Filter", ["Rh", "Ag", "Al", "Cu"]),
   choice("aecMode", "AEC mode", ["Auto-Filter", "Auto-kV", "Auto-Time", "Manual"], ["Auto-Filter"]),
   reading("aecPos", "AEC position", null, [2]), reading("expComp", "Exp. comp. step", null, [0])];
@@ -75,6 +49,13 @@ const irCols = (k) => [reading(`d${k}`, `Measured deviation ${k}`, "mm"),
   calc(`p${k}`, `% SID ${k}`, `(({d${k}} times ${G("fIrErmf")}) times ${G("fIrGeom")} - ${rowCases(lightPhys)}) / (${G("sid")} times 10) times 100`, "%", 2)];
 
 const pages = [
+  { id: "survey", name: "Survey",
+    tables: [
+      { id: "type", label: "Type of survey", rowLabel: "Question", rows: fixed(["Survey type"]),
+        columns: [choice("kind", "Survey type", [ANNUAL, MEE]), FINDINGS(1)] },
+      { id: "parts", label: "Components replaced (a new generator alone leaves the collimation tests not applicable)", rowLabel: "Component", rows: fixed(["New x-ray tube or filter", "New detector", "New high-voltage generator", "New collimator"]),
+        columns: [choice("answer", "Replaced?", ["Yes", "No"]), FINDINGS(4)] }] },
+
   { id: "geometry", name: "Geometry",
     cells: [reading("sid", "Source to image receptor distance (SID)", "cm"), reading("sbpd", "Source to breast support platform distance (SBPD)", "cm"),
       reading("sdd", "Source to radiation detector distance (SDD)", "cm"), reading("thick", "Breast thickness (phantom)", "cm"),
@@ -92,8 +73,9 @@ const pages = [
     tables: [
       { id: "light", label: "X-ray field to light field coincidence", rowLabel: "Edge", rows: fixed(["Left", "Right", "Anterior", "Chest wall"]),
         columns: [reading("phys", "Physical measurement", "mm"), calc("corr", "Corrected deviation", `{phys} times ${G("fLight")}`, "mm", 1)] },
-      { id: "ir", label: "X-ray field to image receptor alignment", rowLabel: "Edge", rows: fixed(["Left", "Right", "Anterior", "Chest wall"]),
-        columns: [1, 2, 3, 4].flatMap(irCols) },
+      // One table per collimation size, so a size that was not measured does not print at all (a calculated column of an empty reading is an error).
+      ...[["ir", "24 x 29"], ["ir2", "18 x 24 (left)"], ["ir3", "18 x 24 (center)"], ["ir4", "18 x 24 (right)"]].map(([id, size]) =>
+        ({ id, label: `X-ray field to image receptor alignment, ${size}`, rowLabel: "Edge", rows: fixed(["Left", "Right", "Anterior", "Chest wall"]), columns: irCols(1) })),
       { id: "irTomo", label: "X-ray field to image receptor alignment (18 x 29 tomosynthesis)", rowLabel: "Edge", rows: fixed(["Left", "Right", "Anterior", "Chest wall"]),
         columns: irCols(1) },
       { id: "paddle", label: "Compression paddle to image receptor alignment", rowLabel: "Paddle", rows: fixed(["24 x 29 cm", "18 x 24 cm", "Small breast"]),
@@ -193,7 +175,9 @@ const pages = [
 
   { id: "snr", name: "SNR and CNR",
     cells: [reading("baselineCnr", "Technologist CNR baseline", null)],
-    tables: [{ id: "meas", label: "Signal-to-noise and contrast-to-noise measurements", rowLabel: "Image", rows: fixed(["Baseline", "Previous", "Current"]),
+    tables: [{ id: "reset", label: "CNR baseline", rowLabel: "Question", rows: fixed(["Are you resetting the CNR baseline?"]),
+      columns: [choice("answer", "Answer", ["Yes", "No"]), FINDINGS(1)] },
+      { id: "meas", label: "Signal-to-noise and contrast-to-noise measurements", rowLabel: "Image", rows: fixed(["Baseline", "Previous", "Current"]),
       columns: [reading("kvp", "kVp setting", "kV"), reading("mas", "mAs setting", "mAs"), reading("expComp", "Exp. comp. step", null, [0, 0, 0]), reading("ei", "Exposure index", null),
         reading("bgMean", "Background mean value", null), reading("bgSd", "Background standard deviation", null),
         calc("snr", "Signal-to-noise ratio", "({bgMean} - 50) / {bgSd}", null, 2),
@@ -204,7 +188,7 @@ const pages = [
     tables: [
       { id: "compression", label: "Compression", rowLabel: "Power drive setting", rows: fixed(["Automatic", "Manual"]),
         columns: [reading("force", "Measured compression", "lb"), reading("lo", "Minimum", "lb", [25, 25]), reading("hi", "Maximum", "lb", [45, 1000]),
-          calc("miss", "Amount outside the range", "max({lo} - {force}, {force} - {hi}, 0)", "lb", 1)] },
+          calc("miss", "Amount outside the range", 'cases(max({lo} - {force}, 0) "if" {row.n} = 2, max({lo} - {force}, {force} - {hi}, 0) "otherwise")', "lb", 1)] },
       { id: "thickness", label: "Compression thickness indicator", rowLabel: "Equipment", rows: fixed(["Flat field phantom"]),
         columns: [reading("measured", "Measured thickness", "cm"), reading("lo", "Minimum", "cm", [3.5]), reading("hi", "Maximum", "cm", [4.5]),
           calc("miss", "Amount outside the range", "max({lo} - {measured}, {measured} - {hi}, 0)", "cm", 2)] },
@@ -252,24 +236,24 @@ const tests = [
     "Autodecompression can be overridden to maintain compression (and status displayed)", "Manual emergency compression release can be activated in the event of a power failure"],
     criteria: "Every item passes", reference: MQSA }),
   test("lightFieldLR", "X-Ray Field to Light Field: Left and Right", "Collimation",
-    `(abs({data.collimation.light.corr.1}) + abs({data.collimation.light.corr.2})) / (${G("sid")} times 10) times 100`, { unit: "% SID", max: 2, criteria: "Total left + right deviation ≤ 2 % of SID", reference: "21 CFR 1020.31(f)" }),
+    `(abs({data.collimation.light.corr.1}) + abs({data.collimation.light.corr.2})) / (${G("sid")} times 10) times 100`, { unit: "% SID", max: 2, criteria: "Total left + right deviation ≤ 2 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
   test("lightFieldAC", "X-Ray Field to Light Field: Anterior and Chest Wall", "Collimation",
-    `(abs({data.collimation.light.corr.3}) + abs({data.collimation.light.corr.4})) / (${G("sid")} times 10) times 100`, { unit: "% SID", max: 2, criteria: "Total anterior + chest wall deviation ≤ 2 % of SID", reference: "21 CFR 1020.31(f)" }),
-  test("irAlign", "X-Ray Field to Image Receptor Alignment", "Collimation", worstAbs("{data.collimation.ir.p1}, {data.collimation.ir.p2}, {data.collimation.ir.p3}, {data.collimation.ir.p4}"),
-    { unit: "% SID", max: 2, criteria: "Deviation at every edge ≤ 2 % of SID", reference: "21 CFR 1020.31(f)" }),
+    `(abs({data.collimation.light.corr.3}) + abs({data.collimation.light.corr.4})) / (${G("sid")} times 10) times 100`, { unit: "% SID", max: 2, applies: COLL, criteria: "Total anterior + chest wall deviation ≤ 2 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
+  test("irAlign", "X-Ray Field to Image Receptor Alignment", "Collimation", worstAbs("{data.collimation.ir.p1}, {data.collimation.ir2.p1}, {data.collimation.ir3.p1}, {data.collimation.ir4.p1}"),
+    { unit: "% SID", max: 2, applies: COLL, criteria: "Deviation at every edge ≤ 2 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
   test("irAlignTomo", "X-Ray Field to Image Receptor Alignment (Tomosynthesis)", "Collimation", worstAbs("{data.collimation.irTomo.p1}"),
-    { unit: "% SID", max: 2, applies: "{unit.dbt}", criteria: "Deviation at every edge ≤ 2 % of SID", reference: "21 CFR 1020.31(f)" }),
+    { unit: "% SID", max: 2, applies: `{unit.dbt} and ${COLL}`, criteria: "Deviation at every edge ≤ 2 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
   test("paddle", "Compression Paddle to Image Receptor Alignment", "Collimation", worstAbs("{data.collimation.paddle.pct}"),
-    { unit: "% SID", max: 1, criteria: "Chest wall edge deviation ≤ 1 % of SID", reference: "21 CFR 900.12(e)(5)(iii)" }),
+    { unit: "% SID", max: 1, applies: COLL, criteria: "Chest wall edge deviation ≤ 1 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
   test("paddleSmart", "SmartCurve Compression Paddle to Image Receptor Alignment", "Collimation", worstAbs("{data.collimation.smart.pct}"),
-    { unit: "% SID", max: 1, applies: "{unit.smartCurve}", criteria: "Chest wall edge deviation ≤ 1 % of SID", reference: "21 CFR 900.12(e)(5)(iii)" }),
+    { unit: "% SID", max: 1, applies: `{unit.smartCurve} and ${COLL}`, criteria: "Chest wall edge deviation ≤ 1 % of SID", reference: "21 CFR 900.12(e)(5)(vii)" }),
   test("artifacts", "Artifact Evaluation", "Artifacts", "max({data.artifact.config.bad})",
-    { unit: "configurations with artifacts", decimals: 0, max: 0, criteria: "No artifacts visible in any configuration", reference: MQSA }),
-  test("kvpAccuracy", "kVp Accuracy", "kVp", worstAbs("{data.kvp.stations.err}"), { unit: "%", max: 5, criteria: "Mean kVp within ± 5 % of nominal at every station", reference: "21 CFR 900.12(e)(5)(vi)" }),
-  test("kvpRepro", "kVp Reproducibility", "kVp", "max({data.kvp.stations.covar}) times 100", { unit: "% COV", max: 2, criteria: "COV ≤ 0.02 where repeated", reference: "ACR Mammography QC Manual" }),
+    { unit: "configurations with artifacts", decimals: 0, max: 0, criteria: "No artifacts visible in any configuration", reference: "21 CFR 900.12(e)(5)(ix); ACR Mammography QC Manual" }),
+  test("kvpAccuracy", "kVp Accuracy", "kVp", worstAbs("{data.kvp.stations.err}"), { unit: "%", max: 5, criteria: "Mean kVp within ± 5 % of nominal at every station", reference: "21 CFR 900.12(e)(5)(ii)" }),
+  test("kvpRepro", "kVp Reproducibility", "kVp", "max({data.kvp.stations.covar}) times 100", { unit: "% COV", max: 2, criteria: "COV ≤ 0.02 where repeated", reference: "21 CFR 900.12(e)(5)(ii); ACR Mammography QC Manual" }),
   test("hvl", "Beam Quality Assessment: Half-Value Layer", "Beam quality", 'min({data.agd.sConv.margin}, {data.agd.hvlExtra.margin}, cases(min({data.agd.sTomo.margin}) "if" {unit.dbt}, 100 "otherwise"), cases(min({data.agd.sCedm.margin}) "if" {unit.cedm}, 100 "otherwise"))',
-    { unit: "mm Al", decimals: 3, min: 0, criteria: "HVL ≥ kVp/100 + 0.03 mm Al at every station", reference: "21 CFR 900.12(e)(5)(iv)" }),
-  test("resolution", "Evaluation of System Resolution", "Resolution", "min({data.resolution.limiting.margin})", { unit: "cycles/mm", decimals: 1, min: 0.0001, criteria: "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)", reference: "Manufacturer QC manual" }),
+    { unit: "mm Al", decimals: 3, min: 0, criteria: "HVL ≥ kVp/100 + 0.03 mm Al at every station (the regulation requires kVp/100; the + 0.03 is the manufacturer and ACR value with the paddle in the beam)", reference: "21 CFR 900.12(e)(5)(iv); Hologic QC manual" }),
+  test("resolution", "Evaluation of System Resolution", "Resolution", "min({data.resolution.limiting.margin})", { unit: "cycles/mm over the minimum", decimals: 1, min: 0.0001, criteria: "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)", reference: "Hologic QC manual MAN-03706" }),
   test("aecPerformance", "AEC Function Performance (Contact and Magnification)", "AEC",
     `cases(max(max(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) / mean(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) - 1, 1 - min(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) / mean(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")})) times 100 "if" {unit.magMode}, ` +
     `max(max(${D("aec.conv.cpv")}) / mean(${D("aec.conv.cpv")}) - 1, 1 - min(${D("aec.conv.cpv")}) / mean(${D("aec.conv.cpv")})) times 100 "otherwise")`,
@@ -278,35 +262,59 @@ const tests = [
     { unit: "% from mean", max: 10, applies: "{unit.dbt}", criteria: "Corrected pixel value within 10 % of the mean", reference: "Manufacturer QC manual" }),
   test("aecExpComp", "AEC Exposure Compensation", "AEC", "max({data.aec.comp.out})", { unit: "steps out of range", decimals: 0, max: 0, criteria: "Pixel value ratio within the allowed range at every compensation step", reference: "Manufacturer QC manual" }),
 
-  test("beeReproConv", "Conventional: BEE and AEC Reproducibility", "Dose", `max(${cov(flatMr)}, ${cov("{data.agd.flat.mas}")}) times 100`, { unit: "% COV", max: 5, criteria: "COV of exposure and of mAs ≤ 0.05", reference: "21 CFR 900.12(e)(5)(vii)" }),
+  test("beeReproConv", "Conventional: BEE and AEC Reproducibility", "Dose", `max(${cov(flatMr)}, ${cov("{data.agd.flat.mas}")}) times 100`, { unit: "% COV", max: 5, criteria: "COV of exposure and of mAs ≤ 0.05", reference: "21 CFR 900.12(e)(5)(v)" }),
   test("agdConv", "Average Glandular Dose (Conventional)", "Dose", agdFlat, { unit: "mGy", max: 3, criteria: "AGD for the average breast ≤ 3 mGy", reference: "21 CFR 900.12(e)(5)(vi)" }),
   test("agdAccConv", "Displayed AGD Accuracy (Conventional)", "Dose", accuracy("mean({data.agd.flat.agd})", agdFlat), { unit: "%", max: 20, criteria: "Displayed AGD within 20 % of the computed AGD", reference: "Manufacturer QC manual" }),
   test("beeReproTomo", "Tomosynthesis: BEE and AEC Reproducibility", "Dose", `max(${cov(tomoMr)}, ${cov("{data.agd.tomoExp.mas}")}) times 100`, { unit: "% COV", max: 5, applies: "{unit.dbt}", criteria: "COV of exposure and of mAs ≤ 0.05" }),
   test("agdTomo", "Average Glandular Dose (Tomosynthesis)", "Dose", agdTomo, { unit: "mGy", max: 3, applies: "{unit.dbt}", criteria: "AGD for the average breast ≤ 3 mGy" }),
   test("agdAccTomo", "Displayed AGD Accuracy (Tomosynthesis)", "Dose", accuracy("mean({data.agd.tomoExp.agd})", agdTomo), { unit: "%", max: 20, applies: "{unit.dbt}", criteria: "Displayed AGD within 20 % of the computed AGD" }),
-  test("agdCombo", "Total Average Glandular Dose (Combo Mode)", "Dose", `${comboConv} + ${comboTomo}`, { unit: "mGy", max: 3, applies: "{unit.dbt}", criteria: "Conventional + tomosynthesis AGD ≤ 3 mGy" }),
+  test("agdCombo", "Total Average Glandular Dose (Combo Mode)", "Dose", `${comboConv} + ${comboTomo}`, { unit: "mGy", max: 3, applies: "{unit.dbt}", criteria: "Conventional + tomosynthesis AGD ≤ 3 mGy (the practice's limit on the sum; the MQSA 3 mGy limit is per 2D exposure)", reference: "Practice criterion; 21 CFR 900.12(e)(5)(vi) for the 2D part" }),
   test("agdAccCombo", "Displayed AGD Accuracy (Combo Mode)", "Dose", `max(${accuracy("{data.agd.combo.agd.1}", comboConv)}, ${accuracy("{data.agd.combo.agd.2}", comboTomo)})`, { unit: "%", max: 20, applies: "{unit.dbt}", criteria: "Displayed AGD of each part within 20 % of the computed AGD" }),
   test("beeReproCedm", "CEDM: BEE and AEC Reproducibility", "Dose", `max(${cov(leMr)}, ${cov("{data.agd.cedmLe.mas}")}, ${cov(heMr)}, ${cov("{data.agd.cedmHe.mas}")}) times 100`, { unit: "% COV", max: 5, applies: "{unit.cedm}", criteria: "COV of exposure and of mAs ≤ 0.05 at both energies" }),
   test("agdCedm", "Total Average Glandular Dose (CEDM)", "Dose", `${agdLe} + ${agdHe}`, { unit: "mGy", max: 3, applies: "{unit.cedm}", criteria: "Low + high energy AGD ≤ 3 mGy" }),
-  test("agdAccCedm", "Displayed AGD Accuracy (CEDM)", "Dose", `max(${accuracy("mean({data.agd.cedmLe.agd})", agdLe)}, ${accuracy("mean({data.agd.cedmHe.agd})", agdHe)})`, { unit: "%", max: 25, applies: "{unit.cedm}", criteria: "Displayed AGD within 25 % of the computed AGD at both energies" }),
-  test("outputRate", "Radiation Output Rate", "Dose", "{data.output.rate.rate.1}", { unit: "mR/s", decimals: 2, min: 230, criteria: "Exposure rate ≥ 230 mR/s", reference: "21 CFR 900.12(e)(5)(vii)" }),
+  test("agdAccCedm", "Displayed AGD Accuracy (CEDM)", "Dose", `max(${accuracy("mean({data.agd.cedmLe.agd})", agdLe)}, ${accuracy("mean({data.agd.cedmHe.agd})", agdHe)})`, { unit: "%", max: 20, applies: "{unit.cedm}", criteria: "Displayed AGD within 20 % of the computed AGD at both energies (the template's printed limit)", reference: "Manufacturer QC manual" }),
+  test("outputRate", "Radiation Output Rate", "Dose", "{data.output.rate.rate.1}", { unit: "mR/s", decimals: 2, min: 230, criteria: "Exposure rate ≥ 230 mR/s (Hologic)", reference: "21 CFR 900.12(e)(5)(x)" }),
 
   test("phantomConv", "Phantom Image Quality (Conventional)", "Image quality",
-    "max(min({data.phantom.scores.fibers.1} - 5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 4), min({data.phantom.scores.fibers.1} - 4.5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 3.5))",
-    { unit: "score margin", decimals: 1, min: 0, criteria: "At least 5 fibers, 4 speck groups, 4 masses (or 4.5, 4, 3.5)", reference: "ACR Mammography QC Manual" }),
+    "min({data.phantom.scores.fibers.1} - 4.5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 3.5)",
+    { unit: "score margin over 4.5 / 4 / 3.5", decimals: 1, min: 0, criteria: "At least 4.5 fibers, 4 speck groups and 3.5 masses (Hologic minimum 5 / 4 / 4; 4.5 / 4 / 3.5 is acceptable when SNR and resolution meet their criteria)", reference: "Hologic QC manual MAN-03706 Rev 011, Table 27" }),
   test("phantomTomo", "Phantom Image Quality (Tomosynthesis)", "Image quality",
     "min({data.phantom.scores.fibers.2} - 4, {data.phantom.scores.specks.2} - 3, {data.phantom.scores.masses.2} - 3)",
-    { unit: "score margin", decimals: 1, min: 0.1, applies: "{unit.dbt}", criteria: "More than 4 fibers, 3 speck groups and 3 masses", reference: "Manufacturer QC manual" }),
+    { unit: "score margin over 4 / 3 / 3", decimals: 1, min: 0, applies: "{unit.dbt}", criteria: "At least 4 fibers, 3 speck groups and 3 masses (minimum passing score; the Excel's strict > fails an image scoring exactly 4 / 3 / 3)", reference: "Hologic QC manual MAN-03706 Rev 011, Table 28; ACR Mammography QC Manual" }),
   test("snr", "Signal-to-Noise Ratio", "Image quality", "{data.snr.meas.snr.3}", { unit: "SNR", min: 40, criteria: "SNR ≥ 40", reference: "Manufacturer QC manual" }),
   test("cnr", "Contrast-to-Noise Ratio", "Image quality", "{data.snr.meas.cnr.3}", { kind: "informational", unit: "CNR", criteria: "Value required for annual survey and equipment evaluation" }),
-  test("cnrChange", "CNR Change from Baseline", "Image quality", "abs(({data.snr.meas.cnr.3} - {data.snr.baselineCnr}) / {data.snr.baselineCnr}) times 100", { unit: "%", max: 15, criteria: "CNR within ± 15 % of the baseline (N/A for equipment evaluation)" }),
+  test("cnrChange", "CNR Change from Baseline", "Image quality", "abs(({data.snr.meas.cnr.3} - {data.snr.baselineCnr}) / {data.snr.baselineCnr}) times 100", { unit: "%", max: 15, applies: `${NOT_MEE} and {data.snr.reset.answer.1} != "Yes"`, criteria: "CNR within ± 15 % of the baseline (N/A for an equipment evaluation or when the baseline is being reset)" }),
 
-  test("compression", "Compression", "Equipment evaluation", "max({data.mee.compression.miss})", { unit: "lb outside range", max: 0, criteria: "Automatic 25-45 lb; manual ≥ 25 lb (equipment evaluation only)", reference: "21 CFR 900.12(e)(5)(ix)" }),
-  test("thicknessIndicator", "Compression Thickness Indicator", "Equipment evaluation", "{data.mee.thickness.miss.1}", { unit: "cm outside range", max: 0, criteria: "Within 3.5-4.5 cm on the flat field phantom (equipment evaluation only)" }),
-  test("lightIllumination", "Collimator Light Illumination", "Equipment evaluation", "{data.mee.illumination}", { unit: "lux", decimals: 0, min: 160, criteria: "Average light field illumination ≥ 160 lux (equipment evaluation only)", reference: "21 CFR 1020.31(g)" }),
-  test("geometryCal", "Geometry Calibration for Tomosynthesis", "Equipment evaluation", null, { kind: "checklist", items: ["Did the geometry calibration complete successfully?"], applies: "{unit.dbt}", criteria: "Equipment evaluation only" }),
-  test("flatFieldCal", "Detector Flat Field Calibration", "Equipment evaluation", null, { kind: "checklist", items: ["Are the images free from foreign objects?", "Are the images free from artifacts other than non-uniformities?", "Are collimator blades not visible in the field of view?", "Did the gain calibration complete successfully?"], criteria: "Equipment evaluation only" }),
-  test("printerQc", "DICOM Printer QC", "Equipment evaluation", null, { kind: "checklist", items: ["DICOM printer QC performed and within tolerance"], applies: "{unit.filmPrinter}", criteria: "Equipment evaluation only" }),
+  test("compression", "Compression", "Equipment evaluation", "max({data.mee.compression.miss})", { unit: "lb outside range", max: 0, applies: MEE_ONLY, criteria: "Automatic 25-45 lb; manual ≥ 25 lb (equipment evaluation only)", reference: "21 CFR 900.12(e)(4)(iii) and (b)(8)" }),
+  test("thicknessIndicator", "Compression Thickness Indicator", "Equipment evaluation", "{data.mee.thickness.miss.1}", { unit: "cm outside range", max: 0, applies: MEE_ONLY, criteria: "Within 3.5-4.5 cm on the flat field phantom (equipment evaluation only)", reference: "Hologic QC manual" }),
+  test("lightIllumination", "Collimator Light Illumination", "Equipment evaluation", "{data.mee.illumination}", { unit: "lux", decimals: 0, min: 160, applies: MEE_ONLY, criteria: "Average light field illumination ≥ 160 lux (equipment evaluation only)", reference: "21 CFR 900.12(b)(5)" }),
+  test("geometryCal", "Geometry Calibration for Tomosynthesis", "Equipment evaluation", null, { kind: "checklist", items: ["Did the geometry calibration complete successfully?"], applies: `{unit.dbt} and ${MEE_ONLY}`, criteria: "Equipment evaluation only" }),
+  test("flatFieldCal", "Detector Flat Field Calibration", "Equipment evaluation", null, { kind: "checklist", items: ["Are the images free from foreign objects?", "Are the images free from artifacts other than non-uniformities?", "Are collimator blades not visible in the field of view?", "Did the gain calibration complete successfully?"], applies: MEE_ONLY, criteria: "Equipment evaluation only" }),
+  test("printerQc", "DICOM Printer QC", "Equipment evaluation", null, { kind: "checklist", items: ["DICOM printer QC performed and within tolerance"], applies: `{unit.filmPrinter} and ${MEE_ONLY}`, criteria: "Equipment evaluation only" }),
+  test("mqsaEquipment", "MQSA Requirements for Mammography Equipment (Medical Physicist's Checklist)", "Equipment evaluation", null, { kind: "checklist", applies: MEE_ONLY, items: [
+    "3(i) The tube-image receptor assembly can be fixed in any position where it is designed to operate and does not move unintentionally",
+    "3(ii) The assembly mechanism does not fail in the event of power interruption",
+    "4(iii) Systems used for magnification can operate with the grid removed from between the source and image receptor",
+    "5(i) Beam limiting devices let the useful beam extend to or beyond the chest wall edge of the image receptor",
+    "5(ii) The collimator light gives an average illumination of at least 160 lux (15 foot-candles) at 100 cm or the maximum SID",
+    "6(i) Systems used for non-interventional problem solving have radiographic magnification available to the operator",
+    "6(ii) Systems used for magnification provide at least one magnification value from 1.4 to 2.0",
+    "7(i) With more than one focal spot, the system indicates the selected focal spot before exposure",
+    "7(ii) With more than one target material, the system indicates the preselected target material before exposure",
+    "7(iii) When a system algorithm selects target and/or focal spot, the system displays those actually used after the exposure",
+    "8(i)(A) Initial power-driven compression is activated by hands-free controls operable from both sides of the patient",
+    "8(i)(B) Fine adjustment compression controls are operable from both sides of the patient",
+    "8(ii)(A) Compression paddles of different sizes match all full-field image receptor sizes provided",
+    "8(ii)(B) The compression paddle is flat and parallel to the breast support table and deflects no more than 1.0 cm from parallel at any point",
+    "8(ii)(C) Equipment designed not to be flat and parallel meets the manufacturer's design specifications and maintenance requirements",
+    "8(ii)(D) The chest wall edge of the compression paddle is straight and parallel to the edge of the image receptor",
+    "8(ii)(E) A chest wall edge bent upward for comfort does not appear on the image",
+    "9(i) Manual selection of mAs or at least one of its component parts (mA and/or time) is available",
+    "9(ii) The technique factors set before an exposure are indicated before it begins",
+    "9(iii) After AEC use, the system indicates the actual kVp and mAs (or mA and time) used",
+    "14 Special lights for film illumination (hot-lights) are available to the interpreting physicians (hardcopy comparison; N/A if none)",
+    "15 Film masking devices are available to the interpreting physicians (hardcopy comparison; N/A if none)"],
+    criteria: "Every applicable item meets the requirement (equipment evaluation only; the film-only items of the Excel checklist do not apply to digital systems)", reference: "21 CFR 900.12(b); Medical Physicist's MQSA Requirements for Mammography Equipment checklist" }),
   test("techQc", "Evaluation of Technologist QC Program", "Technologist QC", null, { kind: "checklist", items: [
     "DICOM printer quality control (weekly, if applicable)", "Viewboxes and viewing conditions (weekly)", "Artifact evaluation (weekly)", "Signal-to-noise and contrast-to-noise measurements (weekly)",
     "Phantom image quality evaluation (weekly)", "Detector flat-field calibration (weekly)", "Compression thickness indicator (bi-weekly)", "Visual checklist (monthly)", "Repeat/reject analysis (quarterly)",
@@ -345,6 +353,7 @@ const walk = {
   geometryCal: W("Confirm the tomosynthesis geometry calibration.", "Run the calibration and confirm it completes."),
   flatFieldCal: W("Confirm the detector flat field calibration.", "Run the calibration and review the images."),
   printerQc: W("Check the DICOM printer QC.", "Review the printer test image and the technologist's printer QC."),
+  mqsaEquipment: W("Check the equipment against the MQSA equipment requirements (equipment evaluation).", "Go through each requirement with the unit.", "Mark Fail for any requirement not met and explain it in the comments."),
   techQc: W("Review the technologist's QC program.", "Review the QC records at the frequency stated for each item."),
   rws: W("Confirm review workstation QC was done.", "The detailed monitor tests belong to the Mammography (Monitor) report."),
 };
