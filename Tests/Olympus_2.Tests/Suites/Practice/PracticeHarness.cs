@@ -191,6 +191,7 @@ internal static class PracticeHarness
             Unit = new Units { id = 1, SiteID = 1, Modality = modality, Make = c.GetProperty("make").GetString(), Model = c.GetProperty("model").GetString(),
                 Room = "Room 1", SerialNumber = "SN-1", LocalID = localId },
             Session = session, Suite = run.Suite, UnitAttributes = run.Unit,
+            Protocol = TestReportService.ProtocolOf(run.Suite, session),   // as the app does; without it a readings block lists every input
             Bitmaps = read.Images.ToDictionary(kv => "image:" + kv.Key, kv => kv.Value),
         };
         var pdf = ReportRenderer.Render(read.Layout!, context, new RenderOptions());

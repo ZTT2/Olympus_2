@@ -1,0 +1,2500 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "CT",
+    "name": "CT Annual Physics Evaluation (ACR)",
+    "description": "Annual CT performance evaluation to the ACR CT Accreditation Program testing instructions, with the practice's report layout"
+  },
+  "version": {
+    "changeNote": "From the practice's CT templates (Siemens V3, GE V3, Canon V1, Philips V1, Fuji V1)."
+  },
+  "definition": {
+    "equipment": [
+      "ACR 464 CT accreditation phantom (Gammex)",
+      "CTDI head (16 cm) and body (32 cm) PMMA phantoms",
+      "100 mm pencil ion chamber or Unfors X2 CT sensor",
+      "Photometer",
+      "Scatter probe"
+    ],
+    "generalNotes": [
+      "Built from the practice's CT templates: Siemens V3 (May 2026), GE V3 (May 2026), Canon V1 (Aug 2026), Philips V1 (Jun 2026), Fuji V1 (Jun 2026)."
+    ],
+    "constants": [
+      {
+        "id": "waterMin",
+        "value": -7,
+        "unit": "HU",
+        "label": "ACR water CT number, minimum"
+      },
+      {
+        "id": "waterMax",
+        "value": 7,
+        "unit": "HU",
+        "label": "ACR water CT number, maximum"
+      },
+      {
+        "id": "polyMin",
+        "value": -107,
+        "unit": "HU",
+        "label": "Polyethylene, minimum"
+      },
+      {
+        "id": "polyMax",
+        "value": -84,
+        "unit": "HU",
+        "label": "Polyethylene, maximum"
+      },
+      {
+        "id": "acrylicMin",
+        "value": 110,
+        "unit": "HU",
+        "label": "Acrylic, minimum"
+      },
+      {
+        "id": "acrylicMax",
+        "value": 135,
+        "unit": "HU",
+        "label": "Acrylic, maximum"
+      },
+      {
+        "id": "teflonMin",
+        "value": 850,
+        "unit": "HU",
+        "label": "Teflon (bone), minimum"
+      },
+      {
+        "id": "teflonMax",
+        "value": 970,
+        "unit": "HU",
+        "label": "Teflon (bone), maximum"
+      },
+      {
+        "id": "airMin",
+        "value": -1005,
+        "unit": "HU",
+        "label": "Air, minimum"
+      },
+      {
+        "id": "airMax",
+        "value": -970,
+        "unit": "HU",
+        "label": "Air, maximum"
+      },
+      {
+        "id": "thicknessTol",
+        "value": 1.5,
+        "unit": "mm",
+        "label": "Image thickness tolerance"
+      },
+      {
+        "id": "uniformityTol",
+        "value": 5,
+        "unit": "HU",
+        "label": "Uniformity: periphery vs centre"
+      },
+      {
+        "id": "distanceTol",
+        "value": 1.5,
+        "unit": "mm",
+        "label": "Distance measurement tolerance"
+      },
+      {
+        "id": "beamAbs",
+        "value": 3,
+        "unit": "mm",
+        "label": "Beam width: absolute tolerance"
+      },
+      {
+        "id": "beamRel",
+        "value": 0.3,
+        "unit": "",
+        "label": "Beam width: relative tolerance"
+      },
+      {
+        "id": "dosimetryTol",
+        "value": 20,
+        "unit": "%",
+        "label": "Measured vs displayed CTDIvol"
+      },
+      {
+        "id": "cnrAdultHead",
+        "value": 1,
+        "unit": "",
+        "label": "Low contrast CNR, adult head"
+      },
+      {
+        "id": "cnrAdultAbd",
+        "value": 1,
+        "unit": "",
+        "label": "Low contrast CNR, adult abdomen"
+      },
+      {
+        "id": "cnrPedHead",
+        "value": 0.7,
+        "unit": "",
+        "label": "Low contrast CNR, pediatric head"
+      },
+      {
+        "id": "cnrPedAbd",
+        "value": 0.4,
+        "unit": "",
+        "label": "Low contrast CNR, pediatric abdomen"
+      },
+      {
+        "id": "resAbdomen",
+        "value": 6,
+        "unit": "lp/cm",
+        "label": "Spatial resolution, adult abdomen"
+      },
+      {
+        "id": "resChest",
+        "value": 8,
+        "unit": "lp/cm",
+        "label": "Spatial resolution, high resolution chest"
+      },
+      {
+        "id": "lMax",
+        "value": 90,
+        "unit": "cd/m2",
+        "label": "Display maximum luminance, at least"
+      },
+      {
+        "id": "lMin",
+        "value": 1.2,
+        "unit": "cd/m2",
+        "label": "Display minimum luminance, at most"
+      },
+      {
+        "id": "lumUniformity",
+        "value": 15,
+        "unit": "%",
+        "label": "Display luminance uniformity"
+      },
+      {
+        "id": "ctdiK",
+        "value": 0.87,
+        "unit": "",
+        "label": "Exposure to CTDI conversion (as the Excel)"
+      },
+      {
+        "id": "dlpAdultHead",
+        "value": 17.5,
+        "unit": "cm",
+        "label": "Scan length, adult head"
+      },
+      {
+        "id": "dlpAdultAbd",
+        "value": 25,
+        "unit": "cm",
+        "label": "Scan length, adult abdomen"
+      },
+      {
+        "id": "dlpPedHead",
+        "value": 12,
+        "unit": "cm",
+        "label": "Scan length, pediatric head"
+      },
+      {
+        "id": "dlpPedAbd",
+        "value": 15,
+        "unit": "cm",
+        "label": "Scan length, pediatric abdomen"
+      },
+      {
+        "id": "effAdultHead",
+        "value": 0.0021,
+        "unit": "mSv/mGy·cm",
+        "label": "Effective dose factor, adult head"
+      },
+      {
+        "id": "effAdultAbd",
+        "value": 0.015,
+        "unit": "mSv/mGy·cm",
+        "label": "Effective dose factor, adult abdomen"
+      },
+      {
+        "id": "effPedHead",
+        "value": 0.0067,
+        "unit": "mSv/mGy·cm",
+        "label": "Effective dose factor, pediatric head"
+      },
+      {
+        "id": "effPedAbd",
+        "value": 0.015,
+        "unit": "mSv/mGy·cm",
+        "label": "Effective dose factor, pediatric abdomen"
+      },
+      {
+        "id": "ssdeA32",
+        "value": 3.704369,
+        "unit": "",
+        "label": "SSDE fit, 32 cm phantom: a"
+      },
+      {
+        "id": "ssdeB32",
+        "value": 0.03671937,
+        "unit": "1/cm",
+        "label": "SSDE fit, 32 cm phantom: b"
+      },
+      {
+        "id": "ssdeA16",
+        "value": 1.874799,
+        "unit": "",
+        "label": "SSDE fit, 16 cm phantom: a"
+      },
+      {
+        "id": "ssdeB16",
+        "value": 0.03871313,
+        "unit": "1/cm",
+        "label": "SSDE fit, 16 cm phantom: b"
+      },
+      {
+        "id": "ssdeAdult",
+        "value": 35,
+        "unit": "cm",
+        "label": "Adult abdomen water-equivalent diameter"
+      },
+      {
+        "id": "ssdePed",
+        "value": 18.5,
+        "unit": "cm",
+        "label": "Pediatric abdomen water-equivalent diameter"
+      },
+      {
+        "id": "refAdultHead",
+        "value": 75,
+        "unit": "mGy",
+        "label": "ACR reference level, adult head"
+      },
+      {
+        "id": "refAdultAbd",
+        "value": 25,
+        "unit": "mGy",
+        "label": "ACR reference level, adult abdomen"
+      },
+      {
+        "id": "refPedHead",
+        "value": 35,
+        "unit": "mGy",
+        "label": "ACR reference level, pediatric head"
+      },
+      {
+        "id": "refPedAbd",
+        "value": 7.5,
+        "unit": "mGy",
+        "label": "ACR reference level, pediatric abdomen"
+      },
+      {
+        "id": "canonKHead",
+        "value": 0.00869,
+        "unit": "mGy/mR",
+        "label": "Canon: exposure to dose, adult head and abdomen"
+      },
+      {
+        "id": "canonKPedHeadCentre",
+        "value": 0.00875,
+        "unit": "mGy/mR",
+        "label": "Canon: pediatric head, centre"
+      },
+      {
+        "id": "canonKPedHeadPeriphery",
+        "value": 0.008675,
+        "unit": "mGy/mR",
+        "label": "Canon: pediatric head, periphery"
+      }
+    ],
+    "pages": [
+      {
+        "id": "protocols",
+        "name": "Protocol Review",
+        "tables": [
+          {
+            "id": "acq",
+            "label": "Acquisition",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head (Cerebrum)",
+                "Adult Abdomen (Mid-Liver)",
+                "Pediatric Head",
+                "Pediatric Abdomen",
+                "High Resolution Chest",
+                "Additional Protocol"
+              ]
+            },
+            "columns": [
+              {
+                "id": "name",
+                "label": "Displayed Protocol Name",
+                "kind": "text"
+              },
+              {
+                "id": "scan",
+                "label": "Scan Type",
+                "kind": "choice",
+                "items": [
+                  "Helical",
+                  "Axial"
+                ],
+                "defaults": [
+                  "Helical",
+                  "Helical",
+                  "Helical",
+                  "Helical",
+                  "Helical",
+                  "Helical"
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "ma",
+                "label": "mA",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "effMas",
+                "label": "Effective mAs",
+                "kind": "calculated",
+                "formula": "{ma} times {rot} / {pitch}",
+                "decimals": 0,
+                "unit": "mAs"
+              },
+              {
+                "id": "rot",
+                "label": "Rotation Time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "chan",
+                "label": "Channels (N)",
+                "kind": "reading"
+              },
+              {
+                "id": "t",
+                "label": "Channel Width (T)",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "incr",
+                "label": "Table Increment or Speed",
+                "kind": "calculated",
+                "formula": "{pitch} times {chan} times {t}",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "beam",
+                "label": "Beam Width",
+                "kind": "calculated",
+                "formula": "{chan} times {t}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "pitch",
+                "label": "Pitch",
+                "kind": "reading"
+              }
+            ]
+          },
+          {
+            "id": "recon",
+            "label": "Reconstruction and dose",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head (Cerebrum)",
+                "Adult Abdomen (Mid-Liver)",
+                "Pediatric Head",
+                "Pediatric Abdomen",
+                "High Resolution Chest",
+                "Additional Protocol"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dfov",
+                "label": "DFOV",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "sfov",
+                "label": "SFOV",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "recoW",
+                "label": "Reconstructed Width",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "recoI",
+                "label": "Reconstructed Interval",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "ctdi",
+                "label": "Displayed CTDIvol",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "doseRed",
+                "label": "Dose Reduction Techniques",
+                "kind": "text"
+              },
+              {
+                "id": "ref1",
+                "label": "Quality Reference mAs",
+                "kind": "text"
+              },
+              {
+                "id": "ref2",
+                "label": "Reference kV",
+                "kind": "text"
+              },
+              {
+                "id": "ref3",
+                "label": "SAFIRE Strength Setting",
+                "kind": "text"
+              },
+              {
+                "id": "algo",
+                "label": "Reconstruction Algorithm",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "acrdata",
+        "name": "ACR Data Sheet",
+        "tables": [
+          {
+            "id": "equipment",
+            "label": "ACR data sheet",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Scanner"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ctap",
+                "label": "CTAP No.",
+                "kind": "text"
+              },
+              {
+                "id": "phantomSn",
+                "label": "Phantom Serial No.",
+                "kind": "text"
+              },
+              {
+                "id": "geometry",
+                "label": "Geometry",
+                "kind": "text"
+              },
+              {
+                "id": "spiral",
+                "label": "Spiral Helical Capability",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "multislice",
+                "label": "Multi Slice Capability",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "nmax",
+                "label": "Nmax",
+                "kind": "reading"
+              },
+              {
+                "id": "minRotation",
+                "label": "Minimum Tube Rotation Time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "kvList",
+                "label": "Available Beam Energies (kVp)",
+                "kind": "text"
+              },
+              {
+                "id": "doseOptions",
+                "label": "Dose Reduction Options Available",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phantom",
+        "name": "Phantom Tests",
+        "tables": [
+          {
+            "id": "thickness",
+            "label": "Image thickness",
+            "rowLabel": "Slice",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Slice 1",
+                "Slice 2",
+                "Slice 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sel",
+                "label": "Selected Scan Width",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  2.5,
+                  5,
+                  7.5
+                ]
+              },
+              {
+                "id": "meas",
+                "label": "Measured Scan Width",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "err",
+                "label": "Error",
+                "kind": "calculated",
+                "formula": "abs({meas} - {sel})",
+                "decimals": 2,
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "CT number uniformity",
+            "rowLabel": "Position",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Center of Field",
+                "3 o'clock",
+                "6 o'clock",
+                "9 o'clock",
+                "12 o'clock"
+              ]
+            },
+            "columns": [
+              {
+                "id": "avg",
+                "label": "Mean CT Number",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "var",
+                "label": "Variance",
+                "kind": "calculated",
+                "formula": "cases(abs({avg} - {data.phantom.uniformity.avg.1}) \"if\" {row.n} > 1, 0 \"otherwise\")",
+                "decimals": 2,
+                "unit": "HU"
+              }
+            ]
+          },
+          {
+            "id": "contrast",
+            "label": "Low contrast performance",
+            "rowLabel": "Technique",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head",
+                "Adult Abdomen",
+                "Pediatric Head",
+                "Pediatric Abdomen"
+              ]
+            },
+            "columns": [
+              {
+                "id": "obj",
+                "label": "25 mm Object Mean CT No.",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "bkg",
+                "label": "Background Mean CT No.",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "bsd",
+                "label": "Background Standard Deviation",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "crit",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases({const.cnrAdultHead} \"if\" {row.n} = 1, {const.cnrAdultAbd} \"if\" {row.n} = 2, {const.cnrPedHead} \"if\" {row.n} = 3, {const.cnrPedAbd} \"otherwise\")",
+                "decimals": 1
+              },
+              {
+                "id": "cnr",
+                "label": "Measured CNR",
+                "kind": "calculated",
+                "formula": "abs({obj} - {bkg}) / {bsd}",
+                "decimals": 2
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{cnr} - {crit}",
+                "decimals": 2
+              }
+            ]
+          },
+          {
+            "id": "resolution",
+            "label": "High contrast (spatial) resolution",
+            "rowLabel": "Technique",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Abdomen",
+                "High Resolution Chest"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lp",
+                "label": "Measured Resolution",
+                "kind": "reading",
+                "unit": "lp/cm"
+              },
+              {
+                "id": "crit",
+                "label": "Pass Criteria",
+                "kind": "calculated",
+                "formula": "cases({const.resAbdomen} \"if\" {row.n} = 1, {const.resChest} \"otherwise\")",
+                "decimals": 0,
+                "unit": "lp/cm"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{lp} - {crit}",
+                "decimals": 1,
+                "unit": "lp/cm"
+              }
+            ]
+          },
+          {
+            "id": "ctNumbers",
+            "label": "CT number accuracy (calibration)",
+            "rowLabel": "Technique",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head",
+                "Adult Abdomen",
+                "Pediatric Head",
+                "Pediatric Abdomen"
+              ]
+            },
+            "columns": [
+              {
+                "id": "water",
+                "label": "Water",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "poly",
+                "label": "Polyethylene",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "acrylic",
+                "label": "Acrylic",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "teflon",
+                "label": "Teflon",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "air",
+                "label": "Air",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "bad",
+                "label": "Failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {water} >= {const.waterMin} and {water} <= {const.waterMax} and {air} >= {const.airMin} and {air} <= {const.airMax}, 1 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "ctLimits",
+            "label": "Acceptable values",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Minimum",
+                "Maximum"
+              ]
+            },
+            "columns": [
+              {
+                "id": "water",
+                "label": "Water",
+                "kind": "reading",
+                "unit": "HU",
+                "defaults": [
+                  -7,
+                  7
+                ]
+              },
+              {
+                "id": "poly",
+                "label": "Polyethylene",
+                "kind": "reading",
+                "unit": "HU",
+                "defaults": [
+                  -107,
+                  -84
+                ]
+              },
+              {
+                "id": "acrylic",
+                "label": "Acrylic",
+                "kind": "reading",
+                "unit": "HU",
+                "defaults": [
+                  110,
+                  135
+                ]
+              },
+              {
+                "id": "teflon",
+                "label": "Teflon",
+                "kind": "reading",
+                "unit": "HU",
+                "defaults": [
+                  850,
+                  970
+                ]
+              },
+              {
+                "id": "air",
+                "label": "Air",
+                "kind": "reading",
+                "unit": "HU",
+                "defaults": [
+                  -1005,
+                  -970
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ctKvp",
+            "label": "CT number dependency on kVp",
+            "rowLabel": "kVp",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "80 kVp",
+                "100 kVp",
+                "140 kVp"
+              ]
+            },
+            "columns": [
+              {
+                "id": "technique",
+                "label": "Technique",
+                "kind": "text"
+              },
+              {
+                "id": "water",
+                "label": "Water CT Number",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "bad",
+                "label": "Failed (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {water} > {const.waterMin} and {water} < {const.waterMax}, 1 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "distance",
+            "label": "Distance measurement accuracy",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Pins"
+              ]
+            },
+            "columns": [
+              {
+                "id": "actual",
+                "label": "Actual Distance",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  100
+                ]
+              },
+              {
+                "id": "meas",
+                "label": "Measured Distance",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "err",
+                "label": "Measurement Error",
+                "kind": "calculated",
+                "formula": "{meas} - {actual}",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "pct",
+                "label": "Percent Variance",
+                "kind": "calculated",
+                "formula": "(1 - {actual} / {meas}) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "beam",
+            "label": "Radiation beam width",
+            "rowLabel": "Configuration",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "chan",
+                "label": "Channels (N)",
+                "kind": "reading"
+              },
+              {
+                "id": "t",
+                "label": "Channel Width (T)",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "nominal",
+                "label": "Nominal Beam Width (N x T)",
+                "kind": "calculated",
+                "formula": "{chan} times {t}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "meas",
+                "label": "Measured Width",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "diff",
+                "label": "Difference",
+                "kind": "calculated",
+                "formula": "{meas} - {nominal}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "pct",
+                "label": "Percent Error",
+                "kind": "calculated",
+                "formula": "{diff} / {nominal} times 100",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "excess",
+                "label": "Beyond 3 mm or 30%",
+                "kind": "calculated",
+                "formula": "abs({diff}) - cases({const.beamRel} times {nominal} \"if\" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dosimetry",
+        "name": "CT Dosimetry",
+        "tables": [
+          {
+            "id": "head",
+            "label": "CTDI head phantom (16 cm diameter PMMA phantom)",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head",
+                "Pediatric Head"
+              ]
+            },
+            "columns": [
+              {
+                "id": "nCh",
+                "label": "No. data channels used (N)",
+                "kind": "reading"
+              },
+              {
+                "id": "tCol",
+                "label": "Z-axis collimation (T)",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "len",
+                "label": "Active Chamber Length",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  100,
+                  100
+                ]
+              },
+              {
+                "id": "cf",
+                "label": "Chamber Correction Factor",
+                "kind": "reading",
+                "defaults": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "id": "c1",
+                "label": "Center 1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "c2",
+                "label": "Center 2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "c3",
+                "label": "Center 3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p1",
+                "label": "12 o'clock 1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p2",
+                "label": "12 o'clock 2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p3",
+                "label": "12 o'clock 3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "cCtdi",
+                "label": "CTDI at isocenter",
+                "kind": "calculated",
+                "formula": "{const.ctdiK} times {cf} times {len} times mean({c1}, {c2}, {c3}) / ({nCh} times {tCol}) / 100",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "pCtdi",
+                "label": "CTDI at 12 o'clock",
+                "kind": "calculated",
+                "formula": "{const.ctdiK} times {cf} times {len} times mean({p1}, {p2}, {p3}) / ({nCh} times {tCol}) / 100",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "ctdiw",
+                "label": "CTDIw",
+                "kind": "calculated",
+                "formula": "2 / 3 times {pCtdi} + 1 / 3 times {cCtdi}",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "vol",
+                "label": "CTDIvol",
+                "kind": "calculated",
+                "formula": "{ctdiw} / cases({data.protocols.acq.pitch.1} \"if\" {row.n} = 1, {data.protocols.acq.pitch.3} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "diff",
+                "label": "Difference from displayed",
+                "kind": "calculated",
+                "formula": "abs({vol} - cases({data.protocols.recon.ctdi.1} \"if\" {row.n} = 1, {data.protocols.recon.ctdi.3} \"otherwise\")) / cases({data.protocols.recon.ctdi.1} \"if\" {row.n} = 1, {data.protocols.recon.ctdi.3} \"otherwise\") times 100",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "dlp",
+                "label": "DLP",
+                "kind": "calculated",
+                "formula": "{vol} times cases({const.dlpAdultHead} \"if\" {row.n} = 1, {const.dlpPedHead} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mGy·cm"
+              },
+              {
+                "id": "eff",
+                "label": "Effective Dose",
+                "kind": "calculated",
+                "formula": "{dlp} times cases({const.effAdultHead} \"if\" {row.n} = 1, {const.effPedHead} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mSv"
+              },
+              {
+                "id": "notif",
+                "label": "Dose Notification Value",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "pctRef",
+                "label": "CTDIvol of ACR reference level",
+                "kind": "calculated",
+                "formula": "{vol} / cases({const.refAdultHead} \"if\" {row.n} = 1, {const.refPedHead} \"otherwise\") times 100",
+                "decimals": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "body",
+            "label": "CTDI body phantom (32 cm diameter PMMA phantom)",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Abdomen",
+                "Pediatric Abdomen"
+              ]
+            },
+            "columns": [
+              {
+                "id": "nCh",
+                "label": "No. data channels used (N)",
+                "kind": "reading"
+              },
+              {
+                "id": "tCol",
+                "label": "Z-axis collimation (T)",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "len",
+                "label": "Active Chamber Length",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  100,
+                  100
+                ]
+              },
+              {
+                "id": "cf",
+                "label": "Chamber Correction Factor",
+                "kind": "reading",
+                "defaults": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "id": "c1",
+                "label": "Center 1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "c2",
+                "label": "Center 2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "c3",
+                "label": "Center 3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p1",
+                "label": "12 o'clock 1",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p2",
+                "label": "12 o'clock 2",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "p3",
+                "label": "12 o'clock 3",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "cCtdi",
+                "label": "CTDI at isocenter",
+                "kind": "calculated",
+                "formula": "{const.ctdiK} times {cf} times {len} times mean({c1}, {c2}, {c3}) / ({nCh} times {tCol}) / 100",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "pCtdi",
+                "label": "CTDI at 12 o'clock",
+                "kind": "calculated",
+                "formula": "{const.ctdiK} times {cf} times {len} times mean({p1}, {p2}, {p3}) / ({nCh} times {tCol}) / 100",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "ctdiw",
+                "label": "CTDIw",
+                "kind": "calculated",
+                "formula": "2 / 3 times {pCtdi} + 1 / 3 times {cCtdi}",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "vol",
+                "label": "CTDIvol",
+                "kind": "calculated",
+                "formula": "{ctdiw} / cases({data.protocols.acq.pitch.2} \"if\" {row.n} = 1, {data.protocols.acq.pitch.4} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "diff",
+                "label": "Difference from displayed",
+                "kind": "calculated",
+                "formula": "abs({vol} - cases({data.protocols.recon.ctdi.2} \"if\" {row.n} = 1, {data.protocols.recon.ctdi.4} \"otherwise\")) / cases({data.protocols.recon.ctdi.2} \"if\" {row.n} = 1, {data.protocols.recon.ctdi.4} \"otherwise\") times 100",
+                "decimals": 1,
+                "unit": "%"
+              },
+              {
+                "id": "dlp",
+                "label": "DLP",
+                "kind": "calculated",
+                "formula": "{vol} times cases({const.dlpAdultAbd} \"if\" {row.n} = 1, {const.dlpPedAbd} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mGy·cm"
+              },
+              {
+                "id": "ssde",
+                "label": "SSDE",
+                "kind": "calculated",
+                "formula": "cases({vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdeAdult}) \"if\" {row.n} = 1, {vol} times {const.ssdeA16} times exp(-{const.ssdeB16} times {const.ssdePed}) \"if\" {unit.smallBodyPhantom} = \"16 cm\", {vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdePed}) \"otherwise\")",
+                "decimals": 2,
+                "unit": "mGy"
+              },
+              {
+                "id": "eff",
+                "label": "Effective Dose",
+                "kind": "calculated",
+                "formula": "{dlp} times cases({const.effAdultAbd} \"if\" {row.n} = 1, {const.effPedAbd} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mSv"
+              },
+              {
+                "id": "notif",
+                "label": "Dose Notification Value",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "pctRef",
+                "label": "CTDIvol of ACR reference level",
+                "kind": "calculated",
+                "formula": "{vol} / cases({const.refAdultAbd} \"if\" {row.n} = 1, {const.refPedAbd} \"otherwise\") times 100",
+                "decimals": 0,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor",
+        "name": "Video Display",
+        "tables": [
+          {
+            "id": "smpte",
+            "label": "SMPTE steps",
+            "rowLabel": "SMPTE Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "Step",
+                "kind": "reading",
+                "unit": "%",
+                "defaults": [
+                  0,
+                  10,
+                  20,
+                  30,
+                  40,
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100
+                ]
+              },
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "cd/m2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "shielding",
+        "name": "Shielding and Scatter",
+        "tables": [
+          {
+            "id": "technique",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Scan"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "collimation",
+                "label": "Collimation",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "choice",
+                "items": [
+                  "32 cm",
+                  "16 cm",
+                  "None"
+                ],
+                "defaults": [
+                  "32 cm"
+                ]
+              },
+              {
+                "id": "probe",
+                "label": "Detection Equipment",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "locations",
+            "label": "Scatter measurements",
+            "rows": {
+              "mode": "open",
+              "start": 6,
+              "maxRows": 16
+            },
+            "columns": [
+              {
+                "id": "location",
+                "label": "Location",
+                "kind": "text"
+              },
+              {
+                "id": "status",
+                "label": "Shielding Status",
+                "kind": "choice",
+                "items": [
+                  "Shielded",
+                  "Unshielded"
+                ]
+              },
+              {
+                "id": "rate",
+                "label": "Rate",
+                "kind": "reading",
+                "unit": "mR/hr"
+              },
+              {
+                "id": "exposure",
+                "label": "Exposure per Scan",
+                "kind": "reading",
+                "unit": "µR"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "benchmark",
+        "name": "Dose Benchmarking",
+        "tables": [
+          {
+            "id": "exams",
+            "label": "Displayed radiation dosimetry benchmarking",
+            "rowLabel": "Exam",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Head and Brain WO Contrast",
+                "Neck With Contrast",
+                "C Spine WO Contrast",
+                "Chest WO Contrast",
+                "Chest W Contrast",
+                "Abdomen & Pelvis WO Contrast",
+                "Abdomen & Pelvis W Contrast",
+                "CAP W Contrast"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ctdi",
+                "label": "This Scanner",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "ad",
+                "label": "Achievable Dose",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  49,
+                  15,
+                  null,
+                  9,
+                  10,
+                  13,
+                  12,
+                  12
+                ]
+              },
+              {
+                "id": "drl",
+                "label": "Diagnostic Reference Level",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  56,
+                  19,
+                  null,
+                  12,
+                  13,
+                  16,
+                  15,
+                  15
+                ]
+              },
+              {
+                "id": "dirMean",
+                "label": "ACR DIR Mean",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  48.6,
+                  13.1,
+                  20.3,
+                  8.2,
+                  9.6,
+                  12.6,
+                  11.9,
+                  12.5
+                ]
+              },
+              {
+                "id": "dir75",
+                "label": "ACR DIR 75th Percentile",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  55.3,
+                  16.7,
+                  27.7,
+                  10.9,
+                  12.1,
+                  15.3,
+                  14.8,
+                  15.6
+                ]
+              }
+            ]
+          },
+          {
+            "id": "phantoms",
+            "label": "Measured radiation dosimetry benchmarking",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head",
+                "Adult Abdomen",
+                "Pediatric Head",
+                "Pediatric Abdomen"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ad",
+                "label": "Achievable Dose",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  49,
+                  13,
+                  null,
+                  5.4
+                ]
+              },
+              {
+                "id": "drl",
+                "label": "Diagnostic Reference Level",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  56,
+                  16,
+                  null,
+                  7.1
+                ]
+              },
+              {
+                "id": "dirMean",
+                "label": "ACR DIR Mean",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  48.6,
+                  13,
+                  26,
+                  3
+                ]
+              },
+              {
+                "id": "dir75",
+                "label": "ACR DIR 75th Percentile",
+                "kind": "reading",
+                "unit": "mGy",
+                "defaults": [
+                  55.3,
+                  17,
+                  33,
+                  4
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "protocolReview",
+        "name": "Review of CT Protocols",
+        "section": "CT Protocols",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "p1acq",
+            "label": "Adult Head (Cerebrum): Acquisition Parameters"
+          },
+          {
+            "id": "p1reco",
+            "label": "Adult Head (Cerebrum): Reconstruction Parameters"
+          },
+          {
+            "id": "p1dose",
+            "label": "Adult Head (Cerebrum): Dose Reduction Techniques"
+          },
+          {
+            "id": "p1ctdi",
+            "label": "Adult Head (Cerebrum): CTDIvol Within Limits"
+          },
+          {
+            "id": "p2acq",
+            "label": "Adult Abdomen (Mid-Liver): Acquisition Parameters"
+          },
+          {
+            "id": "p2reco",
+            "label": "Adult Abdomen (Mid-Liver): Reconstruction Parameters"
+          },
+          {
+            "id": "p2dose",
+            "label": "Adult Abdomen (Mid-Liver): Dose Reduction Techniques"
+          },
+          {
+            "id": "p2ctdi",
+            "label": "Adult Abdomen (Mid-Liver): CTDIvol Within Limits"
+          },
+          {
+            "id": "p3acq",
+            "label": "Pediatric Head: Acquisition Parameters"
+          },
+          {
+            "id": "p3reco",
+            "label": "Pediatric Head: Reconstruction Parameters"
+          },
+          {
+            "id": "p3dose",
+            "label": "Pediatric Head: Dose Reduction Techniques"
+          },
+          {
+            "id": "p3ctdi",
+            "label": "Pediatric Head: CTDIvol Within Limits"
+          },
+          {
+            "id": "p4acq",
+            "label": "Pediatric Abdomen: Acquisition Parameters"
+          },
+          {
+            "id": "p4reco",
+            "label": "Pediatric Abdomen: Reconstruction Parameters"
+          },
+          {
+            "id": "p4dose",
+            "label": "Pediatric Abdomen: Dose Reduction Techniques"
+          },
+          {
+            "id": "p4ctdi",
+            "label": "Pediatric Abdomen: CTDIvol Within Limits"
+          },
+          {
+            "id": "p5acq",
+            "label": "High Resolution Chest: Acquisition Parameters"
+          },
+          {
+            "id": "p5reco",
+            "label": "High Resolution Chest: Reconstruction Parameters"
+          },
+          {
+            "id": "p5dose",
+            "label": "High Resolution Chest: Dose Reduction Techniques"
+          },
+          {
+            "id": "p5ctdi",
+            "label": "High Resolution Chest: CTDIvol Within Limits"
+          },
+          {
+            "id": "p6acq",
+            "label": "Additional Protocol: Acquisition Parameters"
+          },
+          {
+            "id": "p6reco",
+            "label": "Additional Protocol: Reconstruction Parameters"
+          },
+          {
+            "id": "p6dose",
+            "label": "Additional Protocol: Dose Reduction Techniques"
+          },
+          {
+            "id": "p6ctdi",
+            "label": "Additional Protocol: CTDIvol Within Limits"
+          }
+        ],
+        "criteria": "Acquisition, reconstruction, dose reduction and CTDIvol acceptable for every protocol reviewed",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the site's clinical protocols against ACR requirements.",
+          "steps": [
+            "Enter the six protocols on the Protocol Review page: acquisition, reconstruction, CTDIvol and dose reduction, as the console shows them.",
+            "Mark each protocol's four review items Pass or Fail (N/A for a protocol that is not reviewed)."
+          ]
+        }
+      },
+      {
+        "id": "scoutAccuracy",
+        "name": "Scout Prescription Accuracy",
+        "section": "Alignment",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "scout",
+            "label": "Scout prescription accurate within ± 2 mm"
+          }
+        ],
+        "criteria": "Scout prescription accurate within ± 2 mm",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the scout prescription lands where it was planned.",
+          "steps": [
+            "Scan the phantom with the scout, prescribe at a known position and compare the scan position.",
+            "Mark Pass if within ± 2 mm."
+          ]
+        }
+      },
+      {
+        "id": "alignmentLight",
+        "name": "Alignment Light Accuracy",
+        "section": "Alignment",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "lights",
+            "label": "Internal and external alignment light accurate within ± 2 mm"
+          }
+        ],
+        "criteria": "Alignment lights accurate within ± 2 mm",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the internal and external alignment lights.",
+          "steps": [
+            "Compare the light positions with the scan position of a prescribed slice.",
+            "Mark Pass if within ± 2 mm."
+          ]
+        }
+      },
+      {
+        "id": "imageThickness",
+        "name": "Image Thickness",
+        "section": "Image Thickness",
+        "inputs": [],
+        "formula": "max({data.phantom.thickness.err})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "1.5"
+        },
+        "criteria": "Measured image thickness within ± 1.5 mm of the selected width",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check reconstructed image thickness against the selected width.",
+          "steps": [
+            "Scan the ACR 464 (Gammex) phantom with the protocol named in the Protocol Review page.",
+            "Reconstruct axial images at the listed widths and measure each image thickness twice; enter the average beside the selected width."
+          ]
+        }
+      },
+      {
+        "id": "tableTravel",
+        "name": "Table Travel Accuracy",
+        "section": "Table Travel",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "travel",
+            "label": "Table increments accurately to within ± 2 mm"
+          }
+        ],
+        "criteria": "Table increments accurately to within ± 2 mm",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the table moves as indicated.",
+          "steps": [
+            "Index the table a known distance and compare the measured travel and return position.",
+            "Mark Pass if within ± 2 mm."
+          ]
+        }
+      },
+      {
+        "id": "uniformity",
+        "name": "CT Number Uniformity",
+        "section": "CT Number Uniformity",
+        "inputs": [],
+        "formula": "max({data.phantom.uniformity.var})",
+        "resultUnit": "HU",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Each peripheral ROI within ± 5 HU of the centre ROI",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check CT number uniformity across the uniform module.",
+          "steps": [
+            "Scan the ACR 464 (Gammex) phantom with the protocol named in the Protocol Review page.",
+            "Place a 200 mm² ROI at the centre and at 3, 6, 9 and 12 o'clock of the uniform module and enter each mean CT number."
+          ]
+        }
+      },
+      {
+        "id": "lowContrast",
+        "name": "Low Contrast Performance",
+        "section": "Low Contrast",
+        "inputs": [],
+        "formula": "min({data.phantom.contrast.margin})",
+        "resultUnit": "CNR above criterion",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "CNR at or above the criterion of each protocol (1.0, 1.0, 0.7, 0.4)",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check contrast-to-noise at 25 mm in the low contrast module.",
+          "steps": [
+            "Scan the ACR 464 (Gammex) phantom with the protocol named in the Protocol Review page.",
+            "For each technique enter the 25 mm object mean, the background mean and the background standard deviation."
+          ]
+        }
+      },
+      {
+        "id": "spatialResolution",
+        "name": "Spatial Resolution",
+        "section": "Spatial Resolution",
+        "inputs": [],
+        "formula": "min({data.phantom.resolution.margin})",
+        "resultUnit": "lp/cm above criterion",
+        "decimals": 1,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "6 lp/cm in the adult abdomen protocol and 8 lp/cm in the high resolution chest protocol",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check high contrast resolution with the line-pair module.",
+          "steps": [
+            "Scan the adult abdomen and high resolution chest protocols and enter the smallest group of line pairs resolved."
+          ]
+        }
+      },
+      {
+        "id": "artifacts",
+        "name": "Artifact Evaluation",
+        "section": "Artifacts",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "streak",
+            "label": "Streak Artifacts"
+          },
+          {
+            "id": "ring",
+            "label": "Ring Artifacts"
+          },
+          {
+            "id": "other",
+            "label": "Other Artifacts"
+          }
+        ],
+        "criteria": "No streak, ring or other artifacts that affect images",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Look for streak, ring and other artifacts in the uniform module.",
+          "steps": [
+            "Review the uniform images at a narrow window, then mark each artifact type Present and Pass or Fail, describing any artifact."
+          ]
+        }
+      },
+      {
+        "id": "ctNumbers",
+        "name": "CT Number Accuracy",
+        "section": "CT Number Accuracy",
+        "inputs": [],
+        "formula": "mean({data.phantom.ctNumbers.bad}) times count({data.phantom.ctNumbers.bad}) + mean({data.phantom.ctKvp.bad}) times count({data.phantom.ctKvp.bad})",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Water and air within the ACR acceptable values; water within ± 7 HU at 80, 100 and 140 kVp",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check CT number accuracy of the module materials and of water against kVp.",
+          "steps": [
+            "Scan the ACR 464 (Gammex) phantom with the protocol named in the Protocol Review page.",
+            "Measure the five materials for each technique (adult head and abdomen, pediatric head and abdomen), then water at the other kVp settings."
+          ]
+        }
+      },
+      {
+        "id": "dosimetry",
+        "name": "Dosimetry",
+        "section": "Dosimetry",
+        "inputs": [],
+        "formula": "max({data.dosimetry.head.diff}, {data.dosimetry.body.diff})",
+        "resultUnit": "% difference",
+        "decimals": 1,
+        "limits": {
+          "max": "20"
+        },
+        "criteria": "Measured CTDIvol within 20 % of the displayed value",
+        "reference": "ACR CT QC Manual; AAPM Report 96",
+        "walkthrough": {
+          "purpose": "Measure CTDIvol in the head and body phantoms and compare it with the console.",
+          "steps": [
+            "Scan the protocols with a 100 mm pencil chamber at the centre and at 12 o'clock of the head and body phantoms, three exposures each.",
+            "Enter N, T, chamber length and the readings; the pitch and displayed CTDIvol come from the Protocol Review page."
+          ]
+        }
+      },
+      {
+        "id": "distance",
+        "name": "Distance Measurement Accuracy",
+        "section": "Distance Accuracy",
+        "inputs": [],
+        "formula": "abs({data.phantom.distance.err.1})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "1.5"
+        },
+        "criteria": "Measured distance between pins within ± 1.5 mm",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check distance measurement with the two pins 100 mm apart.",
+          "steps": [
+            "Measure the distance between the pins with the console caliper and enter it."
+          ]
+        }
+      },
+      {
+        "id": "beamWidth",
+        "name": "Radiation Beam Width",
+        "section": "Beam Width",
+        "inputs": [],
+        "formula": "max({data.phantom.beam.excess})",
+        "resultUnit": "mm over the limit",
+        "decimals": 1,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Within 3 mm or 30 % of N x T, whichever is greater",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the radiation beam width against N × T.",
+          "steps": [
+            "Expose film or a dosimeter strip at each collimation tested and enter N, T and the measured width."
+          ]
+        }
+      },
+      {
+        "id": "display",
+        "name": "Acquisition Display Calibration",
+        "section": "Acquisition Display",
+        "inputs": [],
+        "formula": "cases(1 \"if\" max({data.monitor.smpte.lum}) < {const.lMax} or min({data.monitor.smpte.lum}) > {const.lMin}, 0 \"otherwise\") + cases(1 \"if\" 200 times (max({data.monitor.uniformity.lum}) - min({data.monitor.uniformity.lum})) / (max({data.monitor.uniformity.lum}) + min({data.monitor.uniformity.lum})) > {const.lumUniformity}, 0 \"otherwise\")",
+        "resultUnit": "failed checks",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Lmax ≥ 90 cd/m2, Lmin ≤ 1.2 cd/m2 and luminance non-uniformity ≤ 15 %",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Check the acquisition display with the SMPTE pattern and a photometer.",
+          "steps": [
+            "Enter the luminance of every SMPTE step, the five uniformity patches, and answer the five visual checks."
+          ]
+        }
+      },
+      {
+        "id": "displayVisual",
+        "name": "Acquisition Display Visual Assessment",
+        "section": "Acquisition Display Visual",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "patch95",
+            "label": "95% Patch Visible"
+          },
+          {
+            "id": "patch5",
+            "label": "5% Patch Visible"
+          },
+          {
+            "id": "distortion",
+            "label": "Distortion Acceptable"
+          },
+          {
+            "id": "tearing",
+            "label": "Tearing or Blurring"
+          },
+          {
+            "id": "focus",
+            "label": "Focus Acceptable"
+          }
+        ],
+        "criteria": "SMPTE pattern: both patches visible, no distortion, tearing or blur, focus acceptable",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Answer the SMPTE visual checks.",
+          "steps": [
+            "Display the SMPTE pattern on the acquisition monitor and mark each visual check Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "qcWater",
+        "name": "Water CT Number and SD (Daily)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "water",
+            "label": "Water Number"
+          },
+          {
+            "id": "sdAxial",
+            "label": "Standard Deviation (Axial)"
+          },
+          {
+            "id": "sdHelical",
+            "label": "Standard Deviation (Helical)"
+          }
+        ],
+        "criteria": "Daily: water number ± 5 HU and standard deviation within the action limit",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the technologist's daily water number and noise records.",
+          "steps": [
+            "Mark water number and the axial and helical standard deviations Pass or Fail against the action limits."
+          ]
+        }
+      },
+      {
+        "id": "qcArtifact",
+        "name": "Artifact Evaluation (Daily)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "artifact",
+            "label": "Artifact Evaluation"
+          }
+        ],
+        "criteria": "Daily artifact evaluation performed and clear",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the daily artifact evaluation.",
+          "steps": [
+            "Mark Pass if the daily artifact check is performed and clear."
+          ]
+        }
+      },
+      {
+        "id": "qcWetLaser",
+        "name": "Wet Laser QC (Weekly)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "wet",
+            "label": "Wet Laser QC"
+          }
+        ],
+        "criteria": "Weekly wet laser QC performed (N/A without a wet laser)",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the weekly wet laser QC.",
+          "steps": [
+            "Mark Pass, Fail or N/A (no wet laser)."
+          ]
+        }
+      },
+      {
+        "id": "qcVisual",
+        "name": "Visual Checklist (Monthly)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "visual",
+            "label": "Visual Checklist"
+          }
+        ],
+        "criteria": "Monthly visual checklist completed",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the monthly visual checklist.",
+          "steps": [
+            "Mark Pass if the checklist was completed for the review period."
+          ]
+        }
+      },
+      {
+        "id": "qcDryLaser",
+        "name": "Dry Laser QC (Monthly)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "dry",
+            "label": "Dry Laser QC"
+          }
+        ],
+        "criteria": "Monthly dry laser QC performed (N/A without a dry laser)",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the monthly dry laser QC.",
+          "steps": [
+            "Mark Pass, Fail or N/A (no dry laser)."
+          ]
+        }
+      },
+      {
+        "id": "qcDisplay",
+        "name": "Acquisition Display QC (Monthly)",
+        "section": "Technologist QC",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "display",
+            "label": "Acquisition Display QC"
+          }
+        ],
+        "criteria": "Monthly acquisition display QC performed",
+        "reference": "ACR CT Quality Control Manual",
+        "walkthrough": {
+          "purpose": "Review the monthly acquisition display QC.",
+          "steps": [
+            "Mark Pass if completed for the review period."
+          ]
+        }
+      },
+      {
+        "id": "compliance",
+        "name": "Regulatory Compliance",
+        "section": "Radiation Safety",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "Is dose documented in a retrievable format for all exams?"
+          },
+          {
+            "id": "q2",
+            "label": "Are all required postings present and visible?"
+          },
+          {
+            "id": "q3",
+            "label": "Are staff dosimeters reviewed at least quarterly by RSO?"
+          },
+          {
+            "id": "q4",
+            "label": "Do system components function as designed?"
+          },
+          {
+            "id": "q5",
+            "label": "All audible and visual signals functioning correctly?"
+          },
+          {
+            "id": "q6",
+            "label": "Are Notification Values turned On?"
+          },
+          {
+            "id": "q7",
+            "label": "Are Alert Values turned On?"
+          },
+          {
+            "id": "q8",
+            "label": "Is there a visible signal that indicates when an exposure is occurring?"
+          },
+          {
+            "id": "q9",
+            "label": "Is there an emergency stop switch?"
+          },
+          {
+            "id": "q10",
+            "label": "Is there two-way communication between the operator and patient?"
+          },
+          {
+            "id": "q11",
+            "label": "Can the operator continuously observe the patient?"
+          },
+          {
+            "id": "q12",
+            "label": "Are protocols password protected?"
+          },
+          {
+            "id": "q13",
+            "label": "Have CT Operating Procedures been established and followed?"
+          },
+          {
+            "id": "q14",
+            "label": "Is the CTDIvol to phantoms within dose limits?"
+          },
+          {
+            "id": "q15",
+            "label": "Has a Quality Control program been established?"
+          },
+          {
+            "id": "q16",
+            "label": "Has a performance evaluation been done by a Medical Physicist in the last 14 months?"
+          }
+        ],
+        "criteria": "Every safety, dose and procedure item satisfied",
+        "reference": "State regulations; ACR",
+        "walkthrough": {
+          "purpose": "Complete the regulatory compliance assessment.",
+          "steps": [
+            "Answer the safety, dose evaluation and procedures questions; any No fails the assessment."
+          ]
+        }
+      },
+      {
+        "id": "shielding",
+        "name": "Radiation Shielding Evaluation",
+        "section": "Radiation Safety",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "shielding",
+            "label": "Radiation shielding evaluation"
+          }
+        ],
+        "criteria": "Barriers effective at the measured locations",
+        "reference": "NCRP 147",
+        "walkthrough": {
+          "purpose": "Judge the shielding barriers from the scatter measurements.",
+          "steps": [
+            "Measure the rate in front of and behind each barrier with the scatter probe and list the locations.",
+            "Mark the overall shielding evaluation Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "scatter",
+        "name": "Scatter Measurements",
+        "section": "Radiation Safety",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "scatter",
+            "label": "Scatter measurements"
+          }
+        ],
+        "criteria": "Scatter exposure rates at the measured locations acceptable",
+        "reference": "NCRP 147",
+        "walkthrough": {
+          "purpose": "Judge the scatter exposure rates.",
+          "steps": [
+            "Mark the scatter measurements Pass or Fail from the exposure per scan at each location."
+          ]
+        }
+      },
+      {
+        "id": "benchmarking",
+        "name": "Radiation Dose Benchmarking",
+        "section": "Radiation Safety",
+        "inputs": [],
+        "formula": "max({data.dosimetry.head.pctRef}, {data.dosimetry.body.pctRef})",
+        "resultUnit": "% of ACR reference level",
+        "decimals": 0,
+        "limits": {
+          "max": "100"
+        },
+        "criteria": "Measured CTDIvol not above the ACR reference level of each protocol",
+        "reference": "ACR CT Accreditation Program",
+        "walkthrough": {
+          "purpose": "Compare the measured CTDIvol with the ACR reference levels.",
+          "steps": [
+            "The CTDIvol measured on the Dosimetry page is compared with the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "GE",
+        "note": "GE labels: Smart mA noise index and ASiR; the pediatric dosimetry and shielding sheets are hidden in the template (leave them empty when not performed).",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "protocols",
+            "set": {
+              "tables": {
+                "recon": {
+                  "columns": {
+                    "ref1": {
+                      "label": "Noise Index"
+                    },
+                    "ref2": {
+                      "label": "mA Range"
+                    },
+                    "ref3": {
+                      "label": "ASiR Setting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Canon",
+        "note": "Canon dosimetry: the CTDI readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement); SURE Exposure labels; 135 kVp in place of 140 kVp.",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "protocols",
+            "set": {
+              "tables": {
+                "recon": {
+                  "columns": {
+                    "ref1": {
+                      "label": "SURE Exposure Control"
+                    },
+                    "ref2": {
+                      "label": "mA Range"
+                    },
+                    "ref3": {
+                      "label": "Noise Setting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "dosimetry",
+            "set": {
+              "tables": {
+                "head": {
+                  "columns": {
+                    "cCtdi": {
+                      "formula": "mean({c1}, {c2}, {c3}) times cases({const.canonKHead} \"if\" {row.n} = 1, {const.canonKPedHeadCentre} \"otherwise\")"
+                    },
+                    "pCtdi": {
+                      "formula": "mean({p1}, {p2}, {p3}) times cases({const.canonKHead} \"if\" {row.n} = 1, {const.canonKPedHeadPeriphery} \"otherwise\")"
+                    },
+                    "vol": {
+                      "formula": "{ctdiw}"
+                    }
+                  }
+                },
+                "body": {
+                  "columns": {
+                    "cCtdi": {
+                      "formula": "mean({c1}, {c2}, {c3}) times {const.canonKHead}"
+                    },
+                    "pCtdi": {
+                      "formula": "mean({p1}, {p2}, {p3}) times {const.canonKHead}"
+                    },
+                    "vol": {
+                      "formula": "{ctdiw}"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "phantom",
+            "set": {
+              "tables": {
+                "ctKvp": {
+                  "rows": {
+                    "labels": [
+                      "80 kVp",
+                      "100 kVp",
+                      "135 kVp"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Philips",
+        "note": "Philips template: internal alignment light only; noise index and mAs for average labels.",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "protocols",
+            "set": {
+              "tables": {
+                "recon": {
+                  "columns": {
+                    "ref1": {
+                      "label": "Noise Index"
+                    },
+                    "ref2": {
+                      "label": "mAs for Average"
+                    },
+                    "ref3": {
+                      "label": "ASiR Setting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "alignmentLight",
+            "set": {
+              "criteria": "Internal alignment light accurate within ± 2 mm"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Fujifilm",
+        "note": "Fujifilm labels: IntelliEC target SD, mA range, Intelli IPV.",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "protocols",
+            "set": {
+              "tables": {
+                "recon": {
+                  "columns": {
+                    "ref1": {
+                      "label": "IntelliEC Target SD"
+                    },
+                    "ref2": {
+                      "label": "mA Range"
+                    },
+                    "ref3": {
+                      "label": "Intelli IPV"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

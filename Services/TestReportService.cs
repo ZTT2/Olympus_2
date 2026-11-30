@@ -43,7 +43,7 @@ public static class TestReportService
         return TestProtocolService.For(session.UnitType);
     }
 
-    private static TestProtocol ProtocolOf(Olympus_2.Models.Testing.Suites.ResolvedSuite resolved, TestSession session) => new()
+    internal static TestProtocol ProtocolOf(Olympus_2.Models.Testing.Suites.ResolvedSuite resolved, TestSession session) => new()
     {
         Name = session.ProtocolName ?? string.Empty,
         Version = session.ProtocolVersion,
