@@ -70,14 +70,15 @@ public static class ReportPageData
     }
 
     /// <summary>
-    /// The printed text of a cell: calculated cells at their decimals (yes/no as Yes / No, an error as its code), others as stored.
+    /// The printed text of a cell: calculated cells at their decimals (yes/no as Yes / No, an error as its code, or blank when an input is not entered yet), others as stored.
     /// <paramref name="forceDecimals"/> also rounds a numeric reading.
     /// </summary>
     public static string CellText(CellSlot slot, string kind, int? decimals, string? fallback, bool forceDecimals = false)
     {
         if (kind == PageColumn.Calculated)
         {
-            if (slot.Error is { } error) return error.Code;
+            // An input not entered yet (E314 to E319) prints blank, as the Excel does; any other error prints its code.
+            if (slot.Error is { } error) return string.CompareOrdinal(error.Code, "E314") >= 0 && string.CompareOrdinal(error.Code, "E319") <= 0 ? string.Empty : error.Code;
             if (slot.Value is not { } v) return string.Empty;
             if (v.IsBoolean) return v.Boolean ? "Yes" : "No";
             return v.IsNumber ? TestFormat.Number(v.Number, decimals ?? 2) : v.IsText ? v.Text : string.Empty;

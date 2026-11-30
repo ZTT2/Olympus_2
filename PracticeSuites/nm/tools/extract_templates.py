@@ -9,14 +9,32 @@ def hrs(v):
     return None
 class Sheet:
     def __init__(self, path):
-        self.ws = openpyxl.load_workbook(path, data_only=True, keep_vba=True)["Data Page"]
+        self.wb = openpyxl.load_workbook(path, data_only=True, keep_vba=True)
+        self.ws = self.wb["Data Page"]
     def g(self, a): return self.ws[a].value
     def pct(self, a): v = self.g(a); return round(v*100, 4) if isinstance(v, (int, float)) else None
     def num(self, a): v = self.g(a); return v if isinstance(v, (int, float)) else None
     def txt(self, a): v = self.g(a); return None if v is None else str(v).strip()
-    def vis(self, a): return "Visualized" if str(self.g(a)).strip().lower() == "visualized" else "Not Visualized"
-    def pf(self, a): v = self.g(a); return v if v in ("Pass", "Fail", "N/A") else "Pass"
-    def yn(self, a): v = self.g(a); return v if v in ("Yes", "No") else "Yes"
+    def vis(self, a): v = str(self.g(a)).strip(); return {"visualized": "Visualized", "not visualized": "Not Visualized"}.get(v.lower())
+    def pf(self, a): v = self.g(a); return v if v in ("Pass", "Fail", "N/A") else None     # a blank or other cell is left empty, never read as a Pass
+    def yn(self, a): v = self.g(a); return v if v in ("Yes", "No") else None
+    def printed(self, label, nth=0):
+        """(test date text, answer) of the nth row labelled `label` under a "Test Date" header on a printed sheet (Dose Calibrator & Counting Systems): the template
+        prints the first row of each table with fixed text ("Daily", "Pass"), which the Data Page does not hold."""
+        hits = []
+        for ws in self.wb.worksheets:
+            if ws.title == "Data Page": continue
+            for row in ws.iter_rows():
+                for c in row:
+                    if c.value != label: continue
+                    hdr = next((h for h in range(c.row - 1, max(c.row - 4, 0), -1) if any(x.value == "Test Date" and x.column > c.column for x in ws[h])), None)
+                    if hdr is None: continue
+                    dc = next(x for x in ws[hdr] if x.value == "Test Date" and x.column > c.column)
+                    ac = next((x for x in ws[hdr] if x.value == "Pass / Fail" and x.column > dc.column), None)
+                    d = ws.cell(c.row, dc.column).value; p = ws.cell(c.row, ac.column).value if ac is not None else None
+                    if isinstance(d, datetime.datetime): d = d.strftime("%B %d, %Y").replace(" 0", " ")
+                    hits.append((d, p if p in ("Pass", "Fail", "N/A") else None))
+        return hits[nth] if len(hits) > nth else (None, None)
     def date(self, a):
         v = self.g(a)
         if isinstance(v, datetime.datetime): return v.strftime("%B %d, %Y").replace(" 0", " ")
@@ -34,23 +52,28 @@ def common(x, t, c, col="B", cols=None):
     L, U = cols["lum"], cols["uni"]
     t["monitor.luminance.lum"] = [x.num(f"{L}{r+i}") for i in range(11)]
     t["monitor.uniformity.lum"] = [x.num(f"{U}{r+1+i}") for i in range(5)]
-    t["monitor.visual.result"] = ["Pass"] * 5
+    t["monitor.visual.result"] = [x.pf(f"{cols['vis']}{r+10}")] * 5     # the Excel's one "SMPTE Pattern OK?" cell feeds all five printed rows
     # dose calibrator and counting systems
     w = x.find("Well Counter", A) + 2
-    t["doseCal.well.date"] = [None, x.date(f"{cols['wd']}{w}"), x.date(f"{cols['wd']}{w+1}")]
-    t["doseCal.well.answer"] = ["Pass", x.pf(f"{cols['wa']}{w}"), x.pf(f"{cols['wa']}{w+1}")]
-    t["doseCal.calibrator.date"] = [None, x.date(f"{cols['cd']}{w}"), x.date(f"{cols['cd']}{w+1}")]
-    t["doseCal.calibrator.answer"] = ["Pass", x.pf(f"{cols['ca']}{w}"), x.pf(f"{cols['ca']}{w+1}")]
+    (cd, ca), (wd, wa), (ud, ua) = x.printed("Constancy"), x.printed("Energy Resolution", 0), x.printed("Energy Resolution", 1)
+    t["doseCal.well.date"] = [wd, x.date(f"{cols['wd']}{w}"), x.date(f"{cols['wd']}{w+1}")]
+    t["doseCal.well.answer"] = [wa, x.pf(f"{cols['wa']}{w}"), x.pf(f"{cols['wa']}{w+1}")]
+    t["doseCal.calibrator.date"] = [cd, x.date(f"{cols['cd']}{w}"), x.date(f"{cols['cd']}{w+1}")]
+    t["doseCal.calibrator.answer"] = [ca, x.pf(f"{cols['ca']}{w}"), x.pf(f"{cols['ca']}{w+1}")]
     u = x.find("Thyroid Uptake Probe", A) + 2
-    t["doseCal.uptake.date"] = [None, x.date(f"{cols['wd']}{u}"), x.date(f"{cols['wd']}{u+1}")]
-    t["doseCal.uptake.answer"] = ["Pass", x.pf(f"{cols['wa']}{u}"), x.pf(f"{cols['wa']}{u+1}")]
+    t["doseCal.uptake.date"] = [ud, x.date(f"{cols['wd']}{u}"), x.date(f"{cols['wd']}{u+1}")]
+    t["doseCal.uptake.answer"] = [ua, x.pf(f"{cols['wa']}{u}"), x.pf(f"{cols['wa']}{u+1}")]
     # technologist QC
     q = x.find("Technologist QC Evaluation", A)
     rows = [q+3, q+4, q+5, q+6, q+8]
     t["techQc.qc.lastDone"] = [x.date(f"{cols['qd']}{r}") for r in rows]; t["techQc.qc.answer"] = [x.pf(f"{cols['qa']}{r}") for r in rows]
     t["techQc.review.dates"] = [x.txt(f"{cols['qr']}{q+3}")]
 
-GECOLS = dict(lum="J", uni="AA", wd="I", wa="Q", cd="AF", ca="AN", qd="S", qa="AB", qr="AH")
+def derived(*lists):
+    """Pass when every answer is Pass or N/A, Fail when one is Fail, None when one is empty (no Excel cell holds these results)."""
+    a = [v for l in lists for v in l]
+    return None if any(v is None for v in a) else ("Pass" if all(v in ("Pass", "N/A") for v in a) else "Fail")
+GECOLS = dict(vis="AB", lum="J", uni="AA", wd="I", wa="Q", cd="AF", ca="AN", qd="S", qa="AB", qr="AH")
 
 def spect(x, t, c, m, recon=True):
     """SPECT page from the row of its Matrix cell."""
@@ -67,14 +90,16 @@ def spect(x, t, c, m, recon=True):
     by = {x.g(f"Z{r}"): x.num(f"AK{r}") for r in range(m+18, m+24)}
     t["spect.spheres.minPx"] = [by.get(s) for s in (31.8, 25.4, 19.1, 15.9, 12.7, 9.5)]
     t["spect.alignment.answer"] = [x.pf(f"Q{m+28}"), x.pf(f"Q{m+29}")]; t["spect.artifact.answer"] = [x.pf(f"Q{m+19}")]
-    e = {"spectRods": ex(x.pf(f"AR{m+11}")), "spectSpheres": ex(x.pf(f"AR{m+14}")), "spectArtifacts": ex(x.pf(f"Q{m+19}"))}
+    e = {"spectRods": ex(x.pf(f"AR{m+11}"), x.num(f"AL{m+11}")), "spectSpheres": ex(x.pf(f"AR{m+14}"), x.num(f"AL{m+14}")), "spectArtifacts": ex(x.pf(f"Q{m+19}")),
+         "spectUniformity": {"value": round(x.num(f"N{m+11}") * 100, 2)}, "spectNoise": {"value": round(x.num(f"N{m+15}") * 100, 2)}}
+    if x.pf(f"Q{m+28}") is not None or x.pf(f"Q{m+29}") is not None: e["headAlignment"] = ex(derived([x.pf(f"Q{m+28}"), x.pf(f"Q{m+29}")]))
     return e
 
 def digirad(path):
     x = Sheet(path); t, c = {}, {}
     t["systemFlood.setup.matrix"] = [x.txt("H13")]; t["systemFlood.setup.counts"] = [x.txt("H14")]; t["systemFlood.setup.isotope"] = [x.txt("H15")]
     t["systemFlood.setup.peak"] = [x.num("H16")]; t["systemFlood.setup.window"] = [round(x.num("H17")*100, 2)]; t["systemFlood.setup.activity"] = [x.num("H18")]
-    t["systemFlood.setup.time"] = [x.num("H19")]; t["systemFlood.setup.collimator"] = [x.txt("H20")]; t["systemFlood.setup.qcK"] = [x.num("DJ12")]
+    t["systemFlood.setup.time"] = [x.num("H19")]; t["systemFlood.setup.collimator"] = [x.txt("H20")]; t["systemFlood.setup.mode"] = [x.txt("O12")]
     t["systemFlood.results.ufovInt"] = [x.pct(f"{col}14") for col in ("U", "AA", "AG")]; t["systemFlood.results.ufovDiff"] = [x.pct(f"{col}15") for col in ("U", "AA", "AG")]
     t["systemFlood.check.answer"] = [x.pf("AO18")]
     t["energyRes.setup.isotope"] = [x.txt("H33")]; t["energyRes.setup.peak"] = [x.num("H34")]; t["energyRes.setup.window"] = [round(x.num("H35")*100, 2)]
@@ -87,8 +112,13 @@ def digirad(path):
     t["sensitivity.setup.time"] = [x.num("V76")]; t["sensitivity.setup.collimator"] = [x.txt("V77")]
     e = spect(x, t, c, x.find("Matrix", "B", 90))
     common(x, t, c, "B", GECOLS)
-    e.update({"systemUniformity": ex("Pass"), "systemArtifacts": ex(x.pf("AO18")), "energyRes": ex(x.pf("AB39")), "countRate": ex(x.pf("Y53")),
-              "sensitivity": ex(x.pf("AO82")), "videoDisplay": ex(x.pf("J147")), "headAlignment": ex("Pass"), "techQc": ex("Pass"), "doseCal": ex("Pass")})
+    # the value is the suite's excess over the criteria of the chosen uniformity mode (Daily QC Results 6 % / 4 %, High Count NEMA 2 % / 1.5 %)
+    li, ld = (2, 1.5) if x.txt("O12") == "High Count NEMA Results" else (6, 4)
+    exc = round(max(max(t["systemFlood.results.ufovInt"]) - li, max(t["systemFlood.results.ufovDiff"]) - ld), 4)
+    e.update({"systemUniformity": ex(derived([x.pf("AS14"), x.pf("AS15")]), exc), "systemArtifacts": ex(x.pf("AO18")),
+              "energyRes": ex(x.pf("AB39"), round(max(x.pct(f"{c}41") for c in ("G", "L", "Q")), 3)), "countRate": ex(x.pf("Y53"), min(x.num(f"{c}53") for c in ("G", "K", "O"))),
+              "sensitivity": ex(x.pf("AO82"), round(x.num("AC82") * 100, 3)), "videoDisplay": ex(x.pf("J147")),
+              "techQc": ex(derived(t["techQc.qc.answer"])), "doseCal": ex(derived(t["doseCal.well.answer"], t["doseCal.calibrator.answer"], t["doseCal.uptake.answer"]))})
     return {"case": "nm-gc-05", "suite": SUITE, "make": "Digirad", "model": str(x.g("AM4")), "unit": {"spect": "Yes"}, "cells": c, "tables": t, "expected": e,
             "notPerformed": ["videoDisplayRight", "interlocks"]}
 
@@ -110,8 +140,12 @@ def czt(path):
     cols = dict(GECOLS)
     common(x, t, c, "B", cols)
     t["interlocks.items.answer"] = [x.pf(f"AC{r}") for r in range(191, 209)]
-    e.update({"czUniformity": ex(x.pf("AR44")), "czArtifacts": ex("Pass"), "czEnergy": ex(x.pf("Z80")), "czCountRate": ex(x.pf("AR107")),
-              "czSensitivity": ex(x.pf("AR128")), "videoDisplay": ex(x.pf("J186")), "interlocks": ex("Pass"), "techQc": ex("Pass"), "doseCal": ex("Pass")})
+    # the template has no Pass / Fail for the artifact rows: derived from its limits (clusters <= 3, noise 0, images uniform)
+    art = None if None in (x.num("AO17"), x.num("AO18"), x.yn("AO19")) else ("Pass" if x.num("AO17") <= 3 and x.num("AO18") == 0 and x.yn("AO19") == "Yes" else "Fail")
+    e.update({"czUniformity": ex(x.pf("AR44")), "czArtifacts": ex(art), "czEnergy": ex(x.pf("Z80")),
+              "czCountRate": ex(x.pf("AR107"), round(max(v for v in t["cztFlood.points.counts"] if v is not None) / x.num("H93"), 1)),
+              "czSensitivity": ex(x.pf("AR128")), "videoDisplay": ex(x.pf("J186")), "interlocks": ex(derived(t["interlocks.items.answer"])),
+              "techQc": ex(derived(t["techQc.qc.answer"])), "doseCal": ex(derived(t["doseCal.well.answer"], t["doseCal.calibrator.answer"], t["doseCal.uptake.answer"]))})
     return {"case": "nm-gc-06", "suite": SUITE, "make": "GE", "model": str(x.g("AM4")), "unit": {"spect": "Yes"}, "cells": c, "tables": t, "expected": e,
             "notPerformed": ["videoDisplayRight", "headAlignment"]}
 
@@ -134,12 +168,17 @@ def mbi(path):
     t["sensitivity.det.acqTime"] = [hrs(x.g("AB71")), hrs(x.g("AB72"))]; t["sensitivity.det.counts"] = [x.num("AH71"), x.num("AH72")]
     t["sensitivity.setup.isotope"] = [x.txt("H78")]; t["sensitivity.setup.peak"] = [x.num("H79")]; t["sensitivity.setup.window"] = [round(x.num("H80")*100, 2)]
     t["sensitivity.setup.time"] = [x.num("H81")]; t["sensitivity.setup.collimator"] = [x.txt("H82")]
-    t["mbiRes.setup.matrix"] = [x.txt("G96")]; t["mbiRes.setup.isotope"] = [x.txt("G97")]; t["mbiRes.setup.pixel"] = [x.num("G103")]; c["mbiRes.pixelSize"] = x.num("G103")
+    t["mbiRes.setup.matrix"] = [x.txt("G96")]; t["mbiRes.setup.isotope"] = [x.txt("G97")]; c["mbiRes.pixelSize"] = x.num("G103")
+    t["mbiRes.setup.peak"] = [x.num("G98")]; t["mbiRes.setup.window"] = [round(x.num("G99")*100, 2)]; t["mbiRes.setup.activity"] = [x.num("G100")]
+    t["mbiRes.setup.time"] = [x.num("G101")]; t["mbiRes.setup.collimator"] = [x.txt("G102")]
     t["mbiRes.fwhm.d1"] = [x.num(f"T{r}") for r in range(98, 103)]; t["mbiRes.fwhm.d2"] = [x.num(f"Z{r}") for r in range(98, 103)]
     common(x, t, c, "B", GECOLS)
-    e = {"mbiUniformity": ex("Pass" if all(x.pf(f"AQ{r}") == "Pass" for r in range(14, 18)) else "Fail"), "mbiArtifacts": ex(x.pf("AQ20")),
-         "mbiBars": ex(x.pf("AR34")), "mbiFwhm": ex(x.pf("Z43")), "mbiRegistration": ex(x.pf("AR97")), "energyRes": ex(x.pf("W58")),
-         "sensitivity": ex(x.pf("AS80"), round(x.num("AI80")*100, 3)), "videoDisplay": ex(x.pf("J128")), "techQc": ex("Pass"), "doseCal": ex("Pass")}
+    bars = sum(1 for r in range(3) if "Not Visualized" in (t["mbiBars.bars.d1"][r], t["mbiBars.bars.d2"][r])) + (0 if t["mbiBars.linearity.answer"][0] in ("Pass", "N/A") else 1)
+    e = {"mbiUniformity": ex(derived([x.pf(f"AQ{r}") for r in range(14, 18)])), "mbiArtifacts": ex(x.pf("AQ20")),
+         "mbiBars": ex(x.pf("AR34"), bars), "mbiFwhm": ex(x.pf("Z43"), round(max(x.num("H47"), x.num("N47")), 3)),
+         "mbiRegistration": ex(x.pf("AR97"), round(sum(x.num(f"AF{r}") for r in range(98, 103)) / 5, 3)), "energyRes": ex(x.pf("W58"), round(max(x.pct("G60"), x.pct("L60")), 3)),
+         "sensitivity": ex(x.pf("AS80"), round(x.num("AI80")*100, 3)), "videoDisplay": ex(x.pf("J128")),
+         "techQc": ex(derived(t["techQc.qc.answer"])), "doseCal": ex(derived(t["doseCal.well.answer"], t["doseCal.calibrator.answer"], t["doseCal.uptake.answer"]))}
     return {"case": "nm-gc-07", "suite": SUITE, "make": "GE", "model": str(x.g("AM4")), "unit": {"spect": "No"}, "cells": c, "tables": t, "expected": e,
             "notPerformed": ["videoDisplayRight", "interlocks"]}
 
@@ -151,13 +190,15 @@ def dspect(path):
     t["dsJig.jig.value"] = [x.num("K30"), x.num("K39")]; t["dsJig.jig.answer"] = [x.pf("U30"), x.pf("U39")]
     cols = dict(wd="H", wa="P", cd="AE", ca="AM", qd="R", qa="AA", qr="AG", lum="I", uni="Z")
     w = x.find("Well Counter", "A") + 2
-    t["doseCal.well.date"] = [None, x.date(f"H{w}"), x.date(f"H{w+1}")]; t["doseCal.well.answer"] = ["Pass", x.pf(f"P{w}"), x.pf(f"P{w+1}")]
-    t["doseCal.calibrator.date"] = [None, x.date(f"AE{w}"), x.date(f"AE{w+1}")]; t["doseCal.calibrator.answer"] = ["Pass", x.pf(f"AM{w}"), x.pf(f"AM{w+1}")]
+    (cd, ca), (wd, wa), (ud, ua) = x.printed("Constancy"), x.printed("Energy Resolution", 0), x.printed("Energy Resolution", 1)
+    t["doseCal.well.date"] = [wd, x.date(f"H{w}"), x.date(f"H{w+1}")]; t["doseCal.well.answer"] = [wa, x.pf(f"P{w}"), x.pf(f"P{w+1}")]
+    t["doseCal.calibrator.date"] = [cd, x.date(f"AE{w}"), x.date(f"AE{w+1}")]; t["doseCal.calibrator.answer"] = [ca, x.pf(f"AM{w}"), x.pf(f"AM{w+1}")]
     u = x.find("Thyroid Uptake Probe", "A") + 2
-    t["doseCal.uptake.date"] = [None, x.date(f"H{u}"), x.date(f"H{u+1}")]; t["doseCal.uptake.answer"] = ["Pass", x.pf(f"P{u}"), x.pf(f"P{u+1}")]
+    t["doseCal.uptake.date"] = [ud, x.date(f"H{u}"), x.date(f"H{u+1}")]; t["doseCal.uptake.answer"] = [ua, x.pf(f"P{u}"), x.pf(f"P{u+1}")]
     q = x.find("Technologist QC Evaluation", "A"); rows = [q+3, q+4, q+5, q+6, q+8]
     t["techQc.qc.lastDone"] = [x.date(f"R{r}") for r in rows]; t["techQc.qc.answer"] = [x.pf(f"AA{r}") for r in rows]; t["techQc.review.dates"] = [x.txt(f"AG{q+3}")]
-    e = {"dsUniformity": ex("Pass"), "dsArtifacts": ex(x.pf("AN18")), "dsSensitivity": ex(x.pf("U30")), "dsEnergy": ex(x.pf("U39")), "techQc": ex("Pass"), "doseCal": ex("Pass")}
+    e = {"dsUniformity": ex(derived(t["dsFlood.indices.answer"])), "dsArtifacts": ex(x.pf("AN18")), "dsSensitivity": ex(x.pf("U30")), "dsEnergy": ex(x.pf("U39")),
+         "techQc": ex(derived(t["techQc.qc.answer"])), "doseCal": ex(derived(t["doseCal.well.answer"], t["doseCal.calibrator.answer"], t["doseCal.uptake.answer"]))}
     return {"case": "nm-gc-08", "suite": SUITE, "make": "Spectrum Dynamics", "model": "D-SPECT", "unit": {"spect": "Yes"}, "cells": c, "tables": t, "expected": e,
             "notPerformed": ["videoDisplay", "videoDisplayRight", "interlocks", "spectUniformity", "spectNoise", "spectRods", "spectSpheres", "spectArtifacts", "headAlignment"]}
 
