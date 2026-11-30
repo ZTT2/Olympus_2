@@ -25,20 +25,28 @@ public class PracticeCtTests
     {
         var errors = PracticeHarness.ValidationErrors(Folder, Suite, Modality);
         Assert.True(errors.Length == 0, errors);
-        Assert.Equal(25, PracticeHarness.ReadSuite(Folder, Suite).Tests.Count);
+        Assert.Equal(26, PracticeHarness.ReadSuite(Folder, Suite).Tests.Count);
     }
 
+    // The makes as the built-in CT reference models spell them (ReferenceModels/built-in-models.json) and the short brand names.
     [Theory]
-    [InlineData("Siemens", "SOMATOM go.Top")]
-    [InlineData("GE", "Revolution Maxima")]
-    [InlineData("Canon", "Aquilion Prime SP")]
-    [InlineData("Philips", "Big Bore")]
-    [InlineData("Fujifilm", "Scenaria View")]
-    public void Every_vendor_layer_resolves_without_a_problem(string make, string model)
+    [InlineData("Siemens", "SOMATOM go.Top", "Quality Reference mAs")]
+    [InlineData("Siemens Healthineers", "SOMATOM Definition AS", "Quality Reference mAs")]
+    [InlineData("GE", "Revolution Maxima", "Noise Index")]
+    [InlineData("GE HealthCare", "Revolution", "Noise Index")]
+    [InlineData("GE Medical Systems", "LightSpeed VCT", "Noise Index")]
+    [InlineData("Canon", "Aquilion Prime SP", "SURE Exposure Control")]
+    [InlineData("Canon Medical Systems", "Aquilion Serve SP", "SURE Exposure Control")]
+    [InlineData("Toshiba", "Aquilion ONE", "SURE Exposure Control")]
+    [InlineData("Philips", "Big Bore", "Noise Index")]
+    [InlineData("Fujifilm", "Scenaria View", "IntelliEC Target SD")]
+    public void Every_vendor_layer_resolves_for_the_makes_the_catalogue_uses(string make, string model, string refLabel)
     {
         var resolved = SuiteResolver.Resolve(PracticeHarness.ReadSuite(Folder, Suite), make, model, new Dictionary<string, UnitAttributeValue>());
         Assert.True(resolved.Problems.Count == 0, string.Join("\n", resolved.Problems.Select(p => $"{p.Code} {p.TestId}: {p.Message}")));
-        if (make != "Siemens") Assert.NotEqual("base", resolved.Scope);
+        if (!MakeNames.SameBrand(make, "Siemens")) Assert.NotEqual("base", resolved.Scope);
+        var column = resolved.Pages.Single(p => p.Id == "protocols").Tables.Single(t => t.Id == "recon").Columns.Single(c => c.Id == "ref1");
+        Assert.Equal(refLabel, column.Label);
     }
 
     public static TheoryData<string> CaseIds() => PracticeHarness.CaseIds("ct");
@@ -59,77 +67,73 @@ public class PracticeCtTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
+    /// <summary>Calculated table cells (CTDIw, CTDIvol, difference, DLP, SSDE, effective dose, percent of limit) against the Excel's cached numbers.</summary>
+    [Theory]
+    [MemberData(nameof(CaseIds))]
+    public void The_calculated_dosimetry_cells_match_the_Excel(string caseId)
+    {
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
+        if (!run.Case.TryGetProperty("calc", out var calc)) return;
+        var problems = new List<string>();
+        // Only the cells a test reads are worked out by the suite run; ask for every cell the fixture lists.
+        var asked = calc.EnumerateObject().Select((p, i) => new SuiteTest { Id = $"cell{i}", Name = p.Name, Formula = "{data." + p.Name + "}" }).ToList();
+        PageEvaluator.Evaluate(run.Pages!, asked, run.Suite.Constants, run.Unit);
+        foreach (var p in calc.EnumerateObject())
+        {
+            var parts = p.Name.Split('.');
+            var table = run.Pages![parts[0]].Tables[parts[1]];
+            var row = 0;
+            foreach (var v in p.Value.EnumerateArray())
+            {
+                row++;
+                if (v.ValueKind != System.Text.Json.JsonValueKind.Number) continue;
+                var cell = table.Cell(parts[2], row);
+                var actual = cell.Value is { } fv && fv.IsNumber ? fv.Number : (double?)null;
+                if (actual is null) problems.Add($"{p.Name} row {row}: no value ({cell.Error?.Code} {cell.Error?.Message})");
+                else if (Math.Abs(actual.Value - v.GetDouble()) > 0.006 + 1e-4 * Math.Abs(v.GetDouble()))
+                    problems.Add($"{p.Name} row {row}: {actual:G6} vs Excel {v.GetDouble():G6}");
+            }
+        }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
     [Theory]
     [InlineData("ct-05")]  // Siemens SOMATOM Definition AS, all tests
-    [InlineData("ct-08")]  // Canon: the vendor layer's dosimetry
+    [InlineData("ct-08")]  // Canon: helical dosimetry
+    [InlineData("ct-11")]  // GE Revolution (older layout)
+    [InlineData("ct-13")]  // synthetic: every limit failed
     public void A_completed_report_renders_every_section(string caseId)
     {
         var (_, pages) = Render(caseId);
         var text = string.Join("\n", pages);
         Assert.Contains("CT Physics", pages[0]);
         Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
+        Assert.Contains("CT Accreditation Program Testing Instructions", Regex.Replace(pages[1], @"\s+", " "));
         foreach (var heading in new[] { "ACR Data Sheet", "CT Protocols", "Image Thickness", "CT Number Uniformity", "Low Contrast Performance",
-                     "CT Number Accuracy", "Radiation Beam Width", "Video Display", "Annual Performance Test Descriptions" })
+                     "CT Number Accuracy", "Radiation Beam Width", "Head Dosimetry", "Body Dosimetry", "Technologist QC Evaluation", "Video Display",
+                     "Regulatory Compliance Assessment", "Radiation Shielding Verification", "Radiation Dose Benchmarking",
+                     "Displayed Radiation Dosimetry Benchmarking", "Annual Performance Test Descriptions" })
             Assert.Contains(heading, text);
-        Assert.Equal(caseId == "ct-08", text.Contains("CTDIvol equals CTDIw"));
+        Assert.DoesNotMatch(new Regex(@"\bE3\d\d\b"), text);   // no error code in a sample report
         Assert.Contains("Medical Physicist Credentials", pages[^1]);
+        if (caseId == "ct-13") Assert.Contains("Fail", text);
     }
 
-    /// <summary>
-    /// The harness's render, with the protocol the app gives a suite-based session (the readings block lists a test's own inputs only with
-    /// it) and every checklist item answered Pass (N/A for the laser checks): the harness cannot set checklist answers.
-    /// </summary>
     private static (byte[] Pdf, List<string> Pages) Render(string caseId)
     {
         var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
-        var read = PracticeHarness.ReadTemplate(Folder, Template);
-        var protocol = new TestProtocol
+        // The fixture cannot hold checklist answers: the sample has every item Pass (N/A for the laser checks).
+        return PracticeHarness.Render(Folder, Template, Modality, run, "CT-01", null, session =>
         {
-            Name = read.Name, Version = 1, UnitType = Modality,
-            Tests = run.Suite.TestList.Select(t => new TestDefinition
+            foreach (var result in session.Results)
             {
-                Id = t.Id, Name = t.Name, Section = t.Section, Reference = t.Reference,
-                Method = t.IsChecklist ? TestMethods.Checklist : t.IsInformational ? "informational" : "formula",
-                ResultUnit = t.ResultUnit, Decimals = t.Decimals, Criteria = t.Criteria, Walkthrough = t.Walkthrough,
-                Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),
-            }).ToList(),
-        };
-        var session = new TestSession { Id = 1, UnitId = 1, UnitType = Modality, TestType = "Annual survey", Physicist = "Pat Physicist",
-            TestDate = new DateTime(2026, 4, 22), ProtocolName = read.Name, ProtocolVersion = 1,
-            Notes = "The evaluation identified no problems, issues, or defects with this imaging system that would affect the quality of diagnostic scans." };
-        session.Instruments.Add(new SessionInstrument(1, "Multimeter", "Unfors X2", "348914", null));
-        var order = 0;
-        foreach (var test in run.Suite.TestList)
-        {
-            var r = run.Results[test.Id];
-            var laser = test.Id is "qcWetLaser" or "qcDryLaser";
-            var result = new TestResult
-            {
-                Id = ++order, SessionId = 1, TestId = test.Id, TestName = test.Name, Section = test.Section, SortOrder = order,
-                ResultValue = r.StoredValue, ResultUnit = test.ResultUnit, Decimals = test.Decimals, LimitMin = r.LimitMin, LimitMax = r.LimitMax,
-                Method = test.IsChecklist ? TestMethods.Checklist : null,
-                Status = laser ? TestStatus.NotPerformed : test.IsChecklist ? TestStatus.Pass : r.NotApplicable || r.MarkedNotPerformed ? TestStatus.NotPerformed : r.Evaluation.Status,
-            };
-            if (test.IsChecklist) foreach (var item in test.Inputs) result.Inputs[item.Id] = laser ? TestStatus.ItemNotApplicable : TestStatus.ItemPass;
-            foreach (var (page, pageEntries) in run.Entries)
-            {
-                foreach (var ((table, column, row), value) in pageEntries.Values) result.Inputs[PageKeys.TableCell(page, table, column, row)] = value;
-                foreach (var (cell, value) in pageEntries.Cells) result.Inputs[PageKeys.Cell(page, cell)] = value;
+                var test = run.Suite.TestList.Single(t => t.Id == result.TestId);
+                if (!test.IsChecklist) continue;
+                var laser = test.Id is "qcWetLaser" or "qcDryLaser";
+                result.Method = TestMethods.Checklist;
+                result.Status = laser ? TestStatus.NotPerformed : TestStatus.Pass;
+                foreach (var item in test.Inputs) result.Inputs[item.Id] = laser ? TestStatus.ItemNotApplicable : TestStatus.ItemPass;
             }
-            session.Results.Add(result);
-        }
-        var sample = ReportTestContext.Sample();
-        sample.Site.AddressLine1 = "200 Medical Center Way";
-        var context = sample with
-        {
-            Unit = new Units { id = 1, SiteID = 1, Modality = Modality, Make = run.Case.GetProperty("make").GetString(), Model = run.Case.GetProperty("model").GetString(),
-                Room = "Room 1", SerialNumber = "SN-1", LocalID = "CT-01" },
-            Session = session, Suite = run.Suite, UnitAttributes = run.Unit, Protocol = protocol,
-            Bitmaps = read.Images.ToDictionary(kv => "image:" + kv.Key, kv => kv.Value),
-        };
-        var pdf = ReportRenderer.Render(read.Layout!, context, new RenderOptions());
-        if (Environment.GetEnvironmentVariable("OLYMPUS_PRACTICE_PDF_DIR") is { Length: > 0 } dir)
-            File.WriteAllBytes(Path.Combine(dir, $"practice-{caseId}.pdf"), pdf);
-        return (pdf, PdfText.PageTexts(pdf).ToList());
+        });
     }
 }

@@ -13,7 +13,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 40 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
 | `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
-| `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
+| `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 26 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
 | `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests, Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
 | `cabinet/` | Radiographic Cabinet V6 Jan 2026 (Faxitron BioVision, the base), Cabinet Brevera V1 Jan 2026 (layer), Baggage Scanner V1 Aug 2026 (selected by the Cabinet use field) | X-Ray (Cabinet) — 9 tests, 7 input pages, a Hologic Brevera layer | Cabinet X-Ray (one template for every cabinet) |
 | `dental/` | Dental Dexcowin V2 (Jun 2026), KaVo V1 and MidmarkProgeny V1 (Aug 2026) | Dental (Intraoral), (Panoramic) and (CBCT): the same 8 tests and 2 input pages each, make layers for Dexcowin and Progeny / Midmark | Dental (Intraoral), (Panoramic), (CBCT): one template per modality, same pages |
@@ -312,45 +312,62 @@ Excel faults met: the GE Cardiac CZT template decays the source with the elapsed
 "Max Relative Sensitivity" is not the pairwise difference the suite uses, so its case compares the Fail only.
 ## CT (`ct/`)
 
-One suite for every make and one report template. The Siemens workbook is the base; the other four vendors are override layers by make
-(`GE`, `Canon`, `Philips`, `Fujifilm`).
+One suite for every make and one report template. The Siemens workbook is the base; the other four vendors are override layers by brand
+(`GE`, `Canon`, `Philips`, `Fujifilm`; "GE HealthCare", "Canon Medical Systems", "Toshiba" and "Siemens Healthineers" resolve to them, and a test
+covers the catalogue's spellings). The report gates on `{unit.brand}`.
 
 **Macro switches.** The five CT templates contain no VBA (olevba finds nothing), so there are no Yes/No macro cells and no capability
 fields. What the Excel varies by vendor is done by hidden sheets and typed N/A cells, and by a few formulas and labels:
 
 | Excel | Suite and template |
 |---|---|
-| GE: Ped Head, Ped Abd and Shielding sheets hidden | Rows left empty are not used, so their tests and tables drop out; a GE note under Dosimetry |
-| Canon: Shielding hidden; dosimetry readings converted with fixed mR to mGy factors; CTDIvol = CTDIw; 135 kVp | Canon layer: formula patches on `dosimetry.head/body` (`canonKHead` 0.00869, pediatric head 0.00875 centre and 0.008675 periphery), 135 kVp row label |
+| GE: Ped Head, Ped Abd and Shielding sheets hidden | Rows left empty are not used, so their tests and tables drop out; the instruction is in the GE layer's note, not in the report |
+| Canon: dosimetry measured helically (readings x a fixed factor, CTDIvol = CTDIw) | Not a Canon property: every dosimetry row has a Measurement choice (Axial or Helical); Helical uses reading x 0.00869 x correction factor and CTDIvol = CTDIw |
 | Philips: internal alignment light only | Philips layer changes the alignment criteria text |
 | GE, Canon, Philips, Fuji dose-reduction labels (noise index, SURE Exposure, IntelliEC, ASiR, mA range) | Layer patches of the three reference-setting column labels on `protocols.recon` |
 | Pediatric low contrast `N/A`, high resolution chest `N/A` (Fuji) | A row with no readings is not used: the test judges the rows that have readings |
+| Pediatric abdomen dosimetry sheet: "16 or 32 cm" phantom cell (`Ped Abd!Y4`) | A Phantom choice on the body dosimetry setup table (default 32 cm); the pediatric abdomen ACR limit and reference level and the SSDE follow it |
 
 Test sections that the Excel types as Pass/Fail (protocol review, scout, alignment, table travel, artifacts, technologist QC, compliance,
-shielding, scatter, display visual checks) are native checklist tests (Pass, Fail or N/A per item). The report prints them with the
-`readings` block. A test the physicist marks Not performed hides its report section.
+shielding, scatter, dose benchmarking, display visual checks) are native checklist tests (Pass, Fail or N/A per item); an untouched item is
+Incomplete, not Pass. The report prints them with the `readings` block. A test the physicist marks Not performed hides its report section.
+Each dosimetry sheet (one page per protocol in the Excel) is a setup table and a readings-and-results table per phantom (the suite allows 20
+columns per table), with a row per protocol.
 
-Where the CT suite deliberately differs from the Excel. The golden tests replay the Alaska CT workbooks (Siemens, 2025 and 2026) and the
-Canon, Fuji and Siemens template samples and compare the Excel's typed Pass/Fail with the suite's:
+Where the CT suite deliberately differs from the Excel. The golden tests replay the Alaska CT workbooks (Siemens, 2025 and 2026), the Cherry
+Hill GE Revolution 2021 and Issaquah Philips Big Bore 2022 workbooks, the Canon, Fuji and Siemens template samples, and three synthetic cases:
 
 | Test | Excel behaviour | Suite |
 |---|---|---|
 | Summary Pass/Fail | Typed by the physicist; nothing links it to the sheets | Calculated from the readings (formula tests) or answered per item (checklists) |
-| CT number accuracy | Pass/Fail per technique looks at water and air only; Teflon, polyethylene and acrylic are not judged (Teflon was out of range in a "Pass" report) | Same (water and air in range, plus water at the other kVp settings); the other materials are printed but not judged. Golden cases where the physicist typed Pass over the Excel's own Fail are skipped |
-| Dosimetry difference | Pass is typed even when the sheet shows more than 20 % (Sim reports with leftover pediatric readings; the Siemens template sample) | max(difference) must be at most 20 % (ACR); those cases are skipped in the golden test |
-| Beam width | `OR(\|%\| < 30 %, \|mm\| < 3)` on every filled row; unfilled rows show No / Fail | Used rows only; tolerance is the greater of 3 mm and 30 % of N x T (ACR); the limit is the amount over it |
+| CT number accuracy | Siemens: Pass/Fail per technique looks at water and air only; GE and Philips judge all five materials at 120 kVp. Teflon was out of range in "Pass" reports | Water and air in range for every technique, plus water at every kVp entered (inclusive limits, as the other tests); the other materials are printed but not judged. Open: the ACR adult abdomen protocol applies all five ranges |
+| CT number dependency on kVp | Fixed kVp rows per vendor (Siemens 80/100/140, GE 70/80/100/120/140, Philips 90/120/140) | Five rows with the kVp typed; strict `<` limits made inclusive |
+| ACR acceptable CT numbers | Typed cells | Printed from the constants the test uses (page cells), not editable |
+| Dosimetry difference | Pass is typed even when the sheet shows more than 20 % (Sim reports with leftover pediatric readings; the Siemens template sample) | max(difference) must be at most 20 %; those golden cases expect Fail |
+| ACR dose limits | The compliance item "Is the CTDIvol to phantoms within dose limits?" is typed; "Radiation Dose Benchmarking" compares with the ACR reference levels | New test CTDIvol Within ACR Dose Limits against the ACR CT Accreditation Program pass/fail limits (adult head 80, adult abdomen 30, pediatric head 40 mGy; pediatric abdomen 10 mGy on the 32 cm phantom or 20 mGy on the 16 cm phantom; source: ACR accreditation support, "Radiation Dosimetry (CT)"). The 75, 25, 35 and 7.5 (15 for the 16 cm phantom) mGy reference levels are no longer a failure: benchmarking is a typed checklist, with the percent of the reference level printed |
+| Dose benchmarking | Result typed by the physicist | Typed Pass/Fail checklist (the earlier suite failed a scanner over the reference level) |
+| Beam width | `OR(\|%\| < 30 %, \|mm\| < 3)` on every filled row; unfilled rows show No / Fail | Used rows only; tolerance is the greater of 3 mm and 30 % of N x T (ACR); the result is how far within the limit the worst row is |
 | Image thickness, uniformity, distance | Strict `<` limits | Inclusive `<=` limits |
 | Distance percent variance | Fraction `1 - actual/measured` printed as a percentage | Same value times 100 |
-| Display | Annual Tests text says maximum brightness must be at least 100 Cd/m2, the sheet tests at least 90 | 90 (the sheet and the ACR manual); the printed description says 90 |
+| Display maximum luminance | Siemens sheet formula tests at least 90 Cd/m2; the Annual Tests text and the GE sheet say 100 | 100 (ACR CT Quality Control Manual 2017, annual display calibration: "maximum brightness should be greater than or equal to 100 cd/m2") |
+| Canon dosimetry | Hand-typed `AF19 =AF18*0.00869` and helical CTDIvol on every Canon sheet; the pediatric head uses 0.00875 (centre) and 0.008675 (periphery) | One factor (0.00869) for every Helical row; the pediatric head factors are an Excel fault. The ct-08 pediatric head calculated cells are therefore not asserted |
+| Pediatric abdomen effective dose factor | Template 0.015 mSv/mGy-cm (adult value); the 2021 GE workbook used 0.02 | 0.015 as the template. Open: AAPM Report 96 lists a higher factor for a 5 year old; the golden case does not assert it |
 | Pitch | Typed pitch; table increment, beam width and effective mAs calculated | Same |
+| Protocol names | Six user-defined protocols | Rows 1 to 4 keep the four dosimetry names; rows 5 and 6 are "Protocol 5" and "Protocol 6" with the typed Displayed Protocol Name printed beside them |
 | Dose Reduction Techniques, Quality Reference mAs, SAFIRE setting | Text cells | Text columns, vendor labels in the layers |
-| Benchmarking | This Scanner values typed as pasted averages | Measured benchmarks come from the dosimetry tables (CTDIvol and its percent of the ACR reference level); the displayed-exam table is typed |
+| Benchmarking AD, DRL and ACR DIR values | Typed | Editable defaults on the benchmarking tables (published tables that change each year; a table cannot hold constant text, and the N/A cells print as empty) |
 
-Report differences from the Excel's 21 printed pages (the report prints about 22). Not reproduced: the ACR Data Sheet check boxes
+Report differences from the Excel's 21 printed pages (the report prints about 20). Not reproduced: the ACR Data Sheet check boxes
 (geometry, kVp list, dose reduction options are text), the CT number linearity chart (needs the linear attenuation coefficient), the
-shielding floor plan picture, the Technologist QC review dates and per-item comments, and the per-section Comments boxes (the summary page
-Comments carry them). Each dosimetry sheet (one page per protocol in the Excel) is three compact tables per phantom with a row per protocol.
-Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1, actual distance 100 mm, SMPTE step values) are column defaults.
+shielding floor plan picture, the Technologist QC review dates and per-item comments, the Technologist QC test frequency and action-limit
+columns (the suite needs a text-only table, which the validator does not allow), the artifact Present? and Description columns (the
+description goes in the checklist notes), the Compliance Yes/No answers (a checklist prints Pass or Fail), the per-row Pass/Fail and
+"within 5 HU" columns of the phantom tables, the three-group summary list (the summary kit prints one list), the 4 by 6 protocol review grid
+(24 one-line rows), the ACR Data Sheet protocol rows (mAs calculated, IEC pitch, notification value, name of the person providing the data),
+CTAP No. and Phantom Serial No. in the summary panel (they are not unit fields), the italic method notes, the per-section Comments boxes (the
+summary page Comments carry them), and the chart series of the Excel (the benchmarking charts show this scanner's values only, the luminance
+curve is points). Empty text cells print as grey bars. Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1,
+actual distance 100 mm, SMPTE step values) are column defaults. The suite no longer reads the `smallBodyPhantom` unit field; it is unused by CT.
 
 ## Bone Densitometry (`dexa/`)
 

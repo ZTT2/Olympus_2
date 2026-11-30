@@ -23,7 +23,7 @@ const K = constants([
   ["cnrAdultHead", 1, "", "Low contrast CNR, adult head"], ["cnrAdultAbd", 1, "", "Low contrast CNR, adult abdomen"],
   ["cnrPedHead", 0.7, "", "Low contrast CNR, pediatric head"], ["cnrPedAbd", 0.4, "", "Low contrast CNR, pediatric abdomen"],
   ["resAbdomen", 6, "lp/cm", "Spatial resolution, adult abdomen"], ["resChest", 8, "lp/cm", "Spatial resolution, high resolution chest"],
-  ["lMax", 90, "cd/m2", "Display maximum luminance, at least"], ["lMin", 1.2, "cd/m2", "Display minimum luminance, at most"],
+  ["lMax", 100, "cd/m2", "Display maximum luminance, at least"], ["lMin", 1.2, "cd/m2", "Display minimum luminance, at most"],
   ["lumUniformity", 15, "%", "Display luminance uniformity"],
   ["ctdiK", 0.87, "", "Exposure to CTDI conversion (as the Excel)"],
   ["dlpAdultHead", 17.5, "cm", "Scan length, adult head"], ["dlpAdultAbd", 25, "cm", "Scan length, adult abdomen"],
@@ -34,13 +34,16 @@ const K = constants([
   ["ssdeA16", 1.874799, "", "SSDE fit, 16 cm phantom: a"], ["ssdeB16", 0.03871313, "1/cm", "SSDE fit, 16 cm phantom: b"],
   ["ssdeAdult", 35, "cm", "Adult abdomen water-equivalent diameter"], ["ssdePed", 18.5, "cm", "Pediatric abdomen water-equivalent diameter"],
   ["refAdultHead", 75, "mGy", "ACR reference level, adult head"], ["refAdultAbd", 25, "mGy", "ACR reference level, adult abdomen"],
-  ["refPedHead", 35, "mGy", "ACR reference level, pediatric head"], ["refPedAbd", 7.5, "mGy", "ACR reference level, pediatric abdomen"],
-  ["canonKHead", 0.00869, "mGy/mR", "Canon: exposure to dose, adult head and abdomen"],
-  ["canonKPedHeadCentre", 0.00875, "mGy/mR", "Canon: pediatric head, centre"], ["canonKPedHeadPeriphery", 0.008675, "mGy/mR", "Canon: pediatric head, periphery"],
+  ["refPedHead", 35, "mGy", "ACR reference level, pediatric head"], ["refPedAbd32", 7.5, "mGy", "ACR reference level, pediatric abdomen (32 cm phantom)"],
+  ["refPedAbd16", 15, "mGy", "ACR reference level, pediatric abdomen (16 cm phantom)"],
+  ["limAdultHead", 80, "mGy", "ACR pass/fail limit, adult head"], ["limAdultAbd", 30, "mGy", "ACR pass/fail limit, adult abdomen"],
+  ["limPedHead", 40, "mGy", "ACR pass/fail limit, pediatric head"], ["limPedAbd32", 10, "mGy", "ACR pass/fail limit, pediatric abdomen (32 cm phantom)"],
+  ["limPedAbd16", 20, "mGy", "ACR pass/fail limit, pediatric abdomen (16 cm phantom)"],
+  ["helicalK", 0.00869, "mGy/mR", "Helical CTDI measurement: exposure to dose factor (as the Excel's Canon sheets)"],
 ]);
 
 // ---------------------------------------------------------------- pages
-const slots = ["Adult Head (Cerebrum)", "Adult Abdomen (Mid-Liver)", "Pediatric Head", "Pediatric Abdomen", "High Resolution Chest", "Additional Protocol"];
+const slots = ["Adult Head (Cerebrum)", "Adult Abdomen (Mid-Liver)", "Pediatric Head", "Pediatric Abdomen", "Protocol 5", "Protocol 6"];
 
 const protocols = { id: "protocols", name: "Protocol Review", tables: [
   { id: "acq", label: "Acquisition", rowLabel: "Protocol", rows: fixed(slots), columns: [
@@ -71,7 +74,9 @@ const techniques = ["Adult Head", "Adult Abdomen", "Pediatric Head", "Pediatric 
 const mats = [["water", "Water", "water"], ["poly", "Polyethylene", "poly"], ["acrylic", "Acrylic", "acrylic"], ["teflon", "Teflon", "teflon"], ["air", "Air", "air"]];
 const inRange = (c, k) => `{${c}} >= {const.${k}Min} and {${c}} <= {const.${k}Max}`;
 
-const phantom = { id: "phantom", name: "Phantom Tests", tables: [
+// The ACR acceptable CT numbers, printed under the accuracy table; not editable (they come from the constants the test uses).
+const ctLimitCells = mats.flatMap(([id, label, k]) => [calc(id + "Min", label + " minimum", `{const.${k}Min}`, "HU", 0), calc(id + "Max", label + " maximum", `{const.${k}Max}`, "HU", 0)]);
+const phantom = { id: "phantom", name: "Phantom Tests", cells: ctLimitCells, tables: [
   { id: "thickness", label: "Image thickness", rowLabel: "Slice", rows: fixed(["Slice 1", "Slice 2", "Slice 3"]), columns: [
     reading("sel", "Selected Scan Width", "mm", [2.5, 5, 7.5]), reading("meas", "Measured Scan Width", "mm"),
     calc("err", "Error", "abs({meas} - {sel})", "mm", 2)] },
@@ -88,52 +93,68 @@ const phantom = { id: "phantom", name: "Phantom Tests", tables: [
   { id: "ctNumbers", label: "CT number accuracy (calibration)", rowLabel: "Technique", rows: fixed(techniques), columns: [
     ...mats.map(([id, label]) => reading(id, label, "HU")),
     calc("bad", "Failed (1 = yes)", `cases(0 "if" ${inRange("water", "water")} and ${inRange("air", "air")}, 1 "otherwise")`, "", 0)] },
-  { id: "ctLimits", label: "Acceptable values", rowLabel: "", rows: fixed(["Minimum", "Maximum"]), columns: [
-    reading("water", "Water", "HU", [-7, 7]), reading("poly", "Polyethylene", "HU", [-107, -84]), reading("acrylic", "Acrylic", "HU", [110, 135]),
-    reading("teflon", "Teflon", "HU", [850, 970]), reading("air", "Air", "HU", [-1005, -970])] },
-  { id: "ctKvp", label: "CT number dependency on kVp", rowLabel: "kVp", rows: fixed(["80 kVp", "100 kVp", "140 kVp"]), columns: [
-    textCol("technique", "Technique"), reading("water", "Water CT Number", "HU"),
-    calc("bad", "Failed (1 = yes)", 'cases(0 "if" {water} > {const.waterMin} and {water} < {const.waterMax}, 1 "otherwise")', "", 0)] },
+  { id: "ctKvp", label: "CT number dependency on kVp", rowLabel: "Measurement", rows: fixed(["1", "2", "3", "4", "5"]), columns: [
+    reading("kvp", "kVp", "kV"), textCol("technique", "Technique"), reading("water", "Water CT Number", "HU"),
+    calc("bad", "Failed (1 = yes)", 'cases(0 "if" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 "otherwise")', "", 0)] },
   { id: "distance", label: "Distance measurement accuracy", rowLabel: "", rows: fixed(["Pins"]), columns: [
     reading("actual", "Actual Distance", "mm", [100]), reading("meas", "Measured Distance", "mm"),
     calc("err", "Measurement Error", "{meas} - {actual}", "mm", 2), calc("pct", "Percent Variance", "(1 - {actual} / {meas}) times 100", "%", 2)] },
   { id: "beam", label: "Radiation beam width", rowLabel: "Configuration", rows: fixed(["1", "2", "3", "4"]), columns: [
     reading("chan", "Channels (N)"), reading("t", "Channel Width (T)", "mm"), calc("nominal", "Nominal Beam Width (N x T)", "{chan} times {t}", "mm", 1),
     reading("meas", "Measured Width", "mm"), calc("diff", "Difference", "{meas} - {nominal}", "mm", 1), calc("pct", "Percent Error", "{diff} / {nominal} times 100", "%", 1),
-    calc("excess", "Beyond 3 mm or 30%", 'abs({diff}) - cases({const.beamRel} times {nominal} "if" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} "otherwise")', "mm", 1)] },
+    calc("margin", "Within Limit By", 'cases({const.beamRel} times {nominal} "if" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} "otherwise") - abs({diff})', "mm", 1)] }
 ] };
 
-// Dosimetry: head phantom (adult, pediatric) and body phantom (adult, pediatric) tables with the same columns.
-// slotOf maps a table row to its Protocol Review row; keys name the per-phantom constants.
-const dosimetryTable = (id, label, rows, slotOf, keys, body) => {
+// Dosimetry: head phantom (adult, pediatric) and body phantom (adult, pediatric): a setup table (how each protocol was measured; the
+// suite allows 20 columns per table) and a readings-and-results table with the same rows. A row is measured Axial (CTDI from the
+// chamber length over N x T, CTDIvol = CTDIw / pitch) or Helical (CTDI = reading x helicalK x correction, CTDIvol = CTDIw), as the
+// Excel's Canon sheets are done. The body setup also asks which phantom the scanner reports CTDIvol on (Excel: Ped Abd!Y4).
+const dosimetryTables = (id, label, rows, slotOf, keys, body) => {
   const pair = (a) => `cases(${a[0]} "if" {row.n} = 1, ${a[1]} "otherwise")`;
   const protocol = (tbl, col) => pair(slotOf.map((s) => ref("protocols", tbl, col, s)));
+  const setup = (col) => pair([1, 2].map((r) => ref("dosimetry", id + "Setup", col, r)));
   const k = (prefix) => pair(keys.map((key) => `{const.${prefix}${key}}`));
-  const ctdi = (avg, c) => `{const.ctdiK} times {cf} times {len} times mean(${c}) / ({nCh} times {tCol}) / 100`;
-  const cols = [
+  // A choice cell is compared where it is read (a cases expression over choices is text, which cannot be compared).
+  const picked = (col, text) => `(({row.n} = 1 and ${ref("dosimetry", id + "Setup", col, 1)} = "${text}") or ({row.n} = 2 and ${ref("dosimetry", id + "Setup", col, 2)} = "${text}"))`;
+  // Row 1 is the adult protocol, row 2 the pediatric one, whose limit and reference level follow the phantom for the body table.
+  const byPhantom = (prefix) => body
+    ? `cases({const.${prefix}AdultAbd} "if" {row.n} = 1, {const.${prefix}PedAbd16} "if" ${picked("phantom", "16 cm")}, {const.${prefix}PedAbd32} "otherwise")`
+    : pair([`{const.${prefix}AdultHead}`, `{const.${prefix}PedHead}`]);
+  const axial = (c) => `{const.ctdiK} times ${setup("cf")} times ${setup("len")} times mean(${c}) / (${setup("nCh")} times ${setup("tCol")}) / 100`;
+  const ctdi = (c) => `cases({const.helicalK} times ${setup("cf")} times mean(${c}) "if" ${picked("meas", "Helical")}, ${axial(c)} "otherwise")`;
+  const setupTable = { id: id + "Setup", label: label + ": setup", rowLabel: "Protocol", rows: fixed(rows), columns: [
+    choice("meas", "Measurement", ["Axial", "Helical"], times(rows.length, "Axial")),
+    ...(body ? [choice("phantom", "Phantom CTDIvol is reported on", ["32 cm", "16 cm"], times(rows.length, "32 cm"))] : []),
     reading("nCh", "No. data channels used (N)"), reading("tCol", "Z-axis collimation (T)", "mm"),
     reading("len", "Active Chamber Length", "mm", times(rows.length, 100)), reading("cf", "Chamber Correction Factor", "", times(rows.length, 1)),
+    reading("notif", "Dose Notification Value", "mGy")] };
+  const readings = { id, label, rowLabel: "Protocol", rows: fixed(rows), columns: [
     reading("c1", "Center 1", "mR"), reading("c2", "Center 2", "mR"), reading("c3", "Center 3", "mR"),
     reading("p1", "12 o'clock 1", "mR"), reading("p2", "12 o'clock 2", "mR"), reading("p3", "12 o'clock 3", "mR"),
-    calc("cCtdi", "CTDI at isocenter", ctdi("c", "{c1}, {c2}, {c3}"), "mGy", 2),
-    calc("pCtdi", "CTDI at 12 o'clock", ctdi("p", "{p1}, {p2}, {p3}"), "mGy", 2),
+    calc("cCtdi", "CTDI at isocenter", ctdi("{c1}, {c2}, {c3}"), "mGy", 2),
+    calc("pCtdi", "CTDI at 12 o'clock", ctdi("{p1}, {p2}, {p3}"), "mGy", 2),
     calc("ctdiw", "CTDIw", "2 / 3 times {pCtdi} + 1 / 3 times {cCtdi}", "mGy", 2),
-    calc("vol", "CTDIvol", `{ctdiw} / ${protocol("acq", "pitch")}`, "mGy", 2),
+    calc("vol", "CTDIvol", `cases({ctdiw} "if" ${picked("meas", "Helical")}, {ctdiw} / ${protocol("acq", "pitch")} "otherwise")`, "mGy", 2),
     calc("diff", "Difference from displayed", `abs({vol} - ${protocol("recon", "ctdi")}) / ${protocol("recon", "ctdi")} times 100`, "%", 1),
     calc("dlp", "DLP", `{vol} times ${k("dlp")}`, "mGy·cm", 1),
-    ...(body ? [calc("ssde", "SSDE", `cases({vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdeAdult}) "if" {row.n} = 1, {vol} times {const.ssdeA16} times exp(-{const.ssdeB16} times {const.ssdePed}) "if" {unit.smallBodyPhantom} = "16 cm", {vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdePed}) "otherwise")`, "mGy", 2)] : []),
+    ...(body ? [calc("ssde", "SSDE", `cases({vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdeAdult}) "if" {row.n} = 1, {vol} times {const.ssdeA16} times exp(-{const.ssdeB16} times {const.ssdePed}) "if" ${picked("phantom", "16 cm")}, {vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdePed}) "otherwise")`, "mGy", 2)] : []),
     calc("eff", "Effective Dose", `{dlp} times ${k("eff")}`, "mSv", 2),
-    reading("notif", "Dose Notification Value", "mGy"),
-    calc("pctRef", "CTDIvol of ACR reference level", `{vol} / ${k("ref")} times 100`, "%", 0),
-  ];
-  return { id, label, rowLabel: "Protocol", rows: fixed(rows), columns: cols };
+    calc("lim", "ACR pass/fail limit", byPhantom("lim"), "mGy", 0),
+    calc("pctLim", "CTDIvol of ACR pass/fail limit", `{vol} / ${byPhantom("lim")} times 100`, "%", 0),
+    calc("pctRef", "CTDIvol of ACR reference level", `{vol} / ${byPhantom("ref")} times 100`, "%", 0),
+  ] };
+  return [setupTable, readings];
 };
 const dosimetry = { id: "dosimetry", name: "CT Dosimetry", tables: [
-  dosimetryTable("head", "CTDI head phantom (16 cm diameter PMMA phantom)", ["Adult Head", "Pediatric Head"], [1, 3], ["AdultHead", "PedHead"], false),
-  dosimetryTable("body", "CTDI body phantom (32 cm diameter PMMA phantom)", ["Adult Abdomen", "Pediatric Abdomen"], [2, 4], ["AdultAbd", "PedAbd"], true),
+  ...dosimetryTables("head", "CTDI head phantom (16 cm diameter PMMA phantom)", ["Adult Head", "Pediatric Head"], [1, 3], ["AdultHead", "PedHead"], false),
+  ...dosimetryTables("body", "CTDI body phantom (32 cm diameter PMMA phantom; the 16 cm phantom for a pediatric abdomen reported on it)", ["Adult Abdomen", "Pediatric Abdomen"], [2, 4], ["AdultAbd", "PedAbd"], true),
 ] };
 
-const monitor = { id: "monitor", name: "Video Display", tables: [
+const smpteLum = ref("monitor", "smpte", "lum"), unifLum = ref("monitor", "uniformity", "lum");
+const monitor = { id: "monitor", name: "Video Display", cells: [
+  calc("lmax", "Max. Luminance", `max(${smpteLum})`, "cd/m2", 1), calc("lmin", "Min. Luminance", `min(${smpteLum})`, "cd/m2", 2),
+  calc("ulmax", "Lmax", `max(${unifLum})`, "cd/m2", 1), calc("ulmin", "Lmin", `min(${unifLum})`, "cd/m2", 1),
+  calc("dev", "% Deviation", `200 times (max(${unifLum}) - min(${unifLum})) / (max(${unifLum}) + min(${unifLum}))`, "%", 1)], tables: [
   { id: "smpte", label: "SMPTE steps", rowLabel: "SMPTE Step", rows: fixed(["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]),
     columns: [reading("step", "Step", "%", [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]), reading("lum", "Measured Luminance", "cd/m2")] },
   { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Upper Left", "Upper Right", "Lower Left", "Lower Right", "Center"]),
@@ -200,11 +221,13 @@ const tests = [
   checklist("artifacts", "Artifact Evaluation", "Artifacts", [["streak", "Streak Artifacts"], ["ring", "Ring Artifacts"], ["other", "Other Artifacts"]], "No streak, ring or other artifacts that affect images"),
   test("ctNumbers", "CT Number Accuracy", "CT Number Accuracy", `${bad("ctNumbers")} + ${bad("ctKvp")}`, { unit: "failed items", decimals: 0, max: 0, criteria: "Water and air within the ACR acceptable values; water within ± 7 HU at 80, 100 and 140 kVp", reference: ACR }),
   test("dosimetry", "Dosimetry", "Dosimetry", `max(${ref("dosimetry", "head", "diff")}, ${ref("dosimetry", "body", "diff")})`, { unit: "% difference", decimals: 1, max: 20, criteria: "Measured CTDIvol within 20 % of the displayed value", reference: "ACR CT QC Manual; AAPM Report 96" }),
+  test("doseLimit", "CTDIvol Within ACR Dose Limits", "Dosimetry", `max(${ref("dosimetry", "head", "pctLim")}, ${ref("dosimetry", "body", "pctLim")})`,
+    { unit: "% of ACR pass/fail limit", decimals: 1, max: 100, criteria: "Measured CTDIvol not above the ACR pass/fail limits: adult head 80, adult abdomen 30, pediatric head 40 mGy; pediatric abdomen 10 mGy (32 cm phantom) or 20 mGy (16 cm phantom)", reference: "ACR CT Accreditation Program Testing Instructions (Radiation Dosimetry)" }),
   test("distance", "Distance Measurement Accuracy", "Distance Accuracy", `abs(${ref("phantom", "distance", "err", 1)})`, { unit: "mm", max: 1.5, criteria: "Measured distance between pins within ± 1.5 mm", reference: ACR }),
-  test("beamWidth", "Radiation Beam Width", "Beam Width", `max(${ref("phantom", "beam", "excess")})`, { unit: "mm over the limit", decimals: 1, max: 0, criteria: "Within 3 mm or 30 % of N x T, whichever is greater", reference: ACR }),
+  test("beamWidth", "Radiation Beam Width", "Beam Width", `min(${ref("phantom", "beam", "margin")})`, { unit: "mm within the limit", decimals: 1, min: 0, criteria: "Within 3 mm or 30 % of N x T, whichever is greater", reference: ACR }),
   test("display", "Acquisition Display Calibration", "Acquisition Display",
     `cases(1 "if" max(${lum}) < {const.lMax} or min(${lum}) > {const.lMin}, 0 "otherwise") + cases(1 "if" 200 times (max(${unif}) - min(${unif})) / (max(${unif}) + min(${unif})) > {const.lumUniformity}, 0 "otherwise")`,
-    { unit: "failed checks", decimals: 0, max: 0, criteria: "Lmax ≥ 90 cd/m2, Lmin ≤ 1.2 cd/m2 and luminance non-uniformity ≤ 15 %", reference: ACR }),
+    { unit: "failed checks", decimals: 0, max: 0, criteria: "Lmax ≥ 100 cd/m2, Lmin ≤ 1.2 cd/m2 and luminance non-uniformity ≤ 15 %", reference: ACR }),
   checklist("displayVisual", "Acquisition Display Visual Assessment", "Acquisition Display Visual",
     [["patch95", "95% Patch Visible"], ["patch5", "5% Patch Visible"], ["distortion", "Distortion Acceptable"], ["tearing", "Tearing or Blurring"], ["focus", "Focus Acceptable"]], "SMPTE pattern: both patches visible, no distortion, tearing or blur, focus acceptable"),
   checklist("qcWater", "Water CT Number and SD (Daily)", "Technologist QC", [["water", "Water Number"], ["sdAxial", "Standard Deviation (Axial)"], ["sdHelical", "Standard Deviation (Helical)"]], "Daily: water number ± 5 HU and standard deviation within the action limit"),
@@ -213,10 +236,11 @@ const tests = [
   checklist("qcVisual", "Visual Checklist (Monthly)", "Technologist QC", [["visual", "Visual Checklist"]], "Monthly visual checklist completed"),
   checklist("qcDryLaser", "Dry Laser QC (Monthly)", "Technologist QC", [["dry", "Dry Laser QC"]], "Monthly dry laser QC performed (N/A without a dry laser)"),
   checklist("qcDisplay", "Acquisition Display QC (Monthly)", "Technologist QC", [["display", "Acquisition Display QC"]], "Monthly acquisition display QC performed"),
-  checklist("compliance", "Regulatory Compliance", "Radiation Safety", complianceItems, "Every safety, dose and procedure item satisfied", "State regulations; ACR"),
-  checklist("shielding", "Radiation Shielding Evaluation", "Radiation Safety", [["shielding", "Radiation shielding evaluation"]], "Barriers effective at the measured locations", "NCRP 147"),
-  checklist("scatter", "Scatter Measurements", "Radiation Safety", [["scatter", "Scatter measurements"]], "Scatter exposure rates at the measured locations acceptable", "NCRP 147"),
-  test("benchmarking", "Radiation Dose Benchmarking", "Radiation Safety", `max(${ref("dosimetry", "head", "pctRef")}, ${ref("dosimetry", "body", "pctRef")})`, { unit: "% of ACR reference level", decimals: 0, max: 100, criteria: "Measured CTDIvol not above the ACR reference level of each protocol", reference: "ACR CT Accreditation Program" }),
+  checklist("compliance", "Regulatory Compliance", "Regulatory Compliance", complianceItems, "Every safety, dose and procedure item satisfied", "State regulations; ACR"),
+  checklist("shielding", "Radiation Shielding Evaluation", "Shielding and Scatter", [["shielding", "Radiation shielding evaluation"]], "Barriers effective at the measured locations", "NCRP 147"),
+  checklist("scatter", "Scatter Measurements", "Shielding and Scatter", [["scatter", "Scatter measurements"]], "Scatter exposure rates at the measured locations acceptable", "NCRP 147"),
+  checklist("benchmarking", "Radiation Dose Benchmarking", "Dose Benchmarking", [["benchmark", "Dose benchmarking reviewed"]],
+    "Measured and displayed CTDIvol reviewed against the ACR reference levels, achievable doses and diagnostic reference levels; a value above a reference level calls for review, not failure", "ACR CT Accreditation Program"),
 ];
 
 // ---------------------------------------------------------------- walkthroughs (the practice's ACR 464 phantom routine)
@@ -230,13 +254,14 @@ const walk = {
   uniformity: ["Check CT number uniformity across the uniform module.", [ACR464, "Place a 200 mm² ROI at the centre and at 3, 6, 9 and 12 o'clock of the uniform module and enter each mean CT number."]],
   lowContrast: ["Check contrast-to-noise at 25 mm in the low contrast module.", [ACR464, "For each technique enter the 25 mm object mean, the background mean and the background standard deviation."]],
   spatialResolution: ["Check high contrast resolution with the line-pair module.", ["Scan the adult abdomen and high resolution chest protocols and enter the smallest group of line pairs resolved."]],
-  artifacts: ["Look for streak, ring and other artifacts in the uniform module.", ["Review the uniform images at a narrow window, then mark each artifact type Present and Pass or Fail, describing any artifact."]],
+  artifacts: ["Look for streak, ring and other artifacts in the uniform module.", ["Review the uniform images at a narrow window, mark each artifact type Pass or Fail and describe any artifact in the test's notes."]],
   ctNumbers: ["Check CT number accuracy of the module materials and of water against kVp.", [ACR464, "Measure the five materials for each technique (adult head and abdomen, pediatric head and abdomen), then water at the other kVp settings."]],
-  dosimetry: ["Measure CTDIvol in the head and body phantoms and compare it with the console.", ["Scan the protocols with a 100 mm pencil chamber at the centre and at 12 o'clock of the head and body phantoms, three exposures each.", "Enter N, T, chamber length and the readings; the pitch and displayed CTDIvol come from the Protocol Review page."]],
+  dosimetry: ["Measure CTDIvol in the head and body phantoms and compare it with the console.", ["Scan the protocols with a 100 mm pencil chamber at the centre and at 12 o'clock of the head and body phantoms, three exposures each.", "Choose Axial or Helical for each protocol, then enter N, T, chamber length and the readings; the pitch and displayed CTDIvol come from the Protocol Review page.", "For the pediatric abdomen, choose the phantom the scanner uses to report CTDIvol (32 cm or 16 cm)."]],
+  doseLimit: ["Check the measured CTDIvol is within the ACR accreditation dose limits.", ["The measured CTDIvol of the head and body phantoms (CTDI Dosimetry page) is compared with the ACR pass/fail limit of each protocol.", "For the pediatric abdomen, choose the phantom (32 cm or 16 cm) the scanner reports CTDIvol on; its limit is 10 or 20 mGy."]],
   distance: ["Check distance measurement with the two pins 100 mm apart.", ["Measure the distance between the pins with the console caliper and enter it."]],
   beamWidth: ["Check the radiation beam width against N × T.", ["Expose film or a dosimeter strip at each collimation tested and enter N, T and the measured width."]],
   displayVisual: ["Answer the SMPTE visual checks.", ["Display the SMPTE pattern on the acquisition monitor and mark each visual check Pass or Fail."]],
-  display: ["Check the acquisition display with the SMPTE pattern and a photometer.", ["Enter the luminance of every SMPTE step, the five uniformity patches, and answer the five visual checks."]],
+  display: ["Check the acquisition display with the SMPTE pattern and a photometer.", ["Enter the luminance of every SMPTE step and of the five uniformity patches (the visual checks are the separate test above)."]],
   qcWater: ["Review the technologist's daily water number and noise records.", ["Mark water number and the axial and helical standard deviations Pass or Fail against the action limits."]],
   qcArtifact: ["Review the daily artifact evaluation.", ["Mark Pass if the daily artifact check is performed and clear."]],
   qcWetLaser: ["Review the weekly wet laser QC.", ["Mark Pass, Fail or N/A (no wet laser)."]],
@@ -246,7 +271,7 @@ const walk = {
   compliance: ["Complete the regulatory compliance assessment.", ["Answer the safety, dose evaluation and procedures questions; any No fails the assessment."]],
   shielding: ["Judge the shielding barriers from the scatter measurements.", ["Measure the rate in front of and behind each barrier with the scatter probe and list the locations.", "Mark the overall shielding evaluation Pass or Fail."]],
   scatter: ["Judge the scatter exposure rates.", ["Mark the scatter measurements Pass or Fail from the exposure per scan at each location."]],
-  benchmarking: ["Compare the measured CTDIvol with the ACR reference levels.", ["The CTDIvol measured on the Dosimetry page is compared with the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table."]],
+  benchmarking: ["Compare the measured and displayed CTDIvol with the benchmarks.", ["The measured CTDIvol of the Dosimetry page is shown as a percent of the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table.", "Mark Pass when the review shows no concern. A value above a reference level calls for review, not failure; the ACR pass/fail limits are tested under Dosimetry."]],
 };
 for (const t of tests) { const [purpose, steps] = walk[t.id] ?? walk.displayVisual; t.walkthrough = { purpose, steps }; }
 
@@ -257,16 +282,11 @@ const colPatch = (o) => ({ columns: Object.fromEntries(Object.entries(o).map(([c
 const labels = (o) => colPatch(Object.fromEntries(Object.entries(o).map(([c, l]) => [c, { label: l }])));
 const formulas = (o) => colPatch(Object.fromEntries(Object.entries(o).map(([c, f]) => [c, { formula: f }])));
 const refLabels = (a, b, c) => ({ protocols: { recon: labels({ ref1: a, ref2: b, ref3: c }) } });
-const canonK = (head, centre) => head ? `cases({const.canonKHead} "if" {row.n} = 1, ${centre ? "{const.canonKPedHeadCentre}" : "{const.canonKPedHeadPeriphery}"} "otherwise")` : "{const.canonKHead}";
-const canonDose = (head) => formulas({
-  cCtdi: `mean({c1}, {c2}, {c3}) times ${canonK(head, true)}`, pCtdi: `mean({p1}, {p2}, {p3}) times ${canonK(head, false)}`, vol: "{ctdiw}" });
 const overrides = [
-  { make: "GE", note: "GE labels: Smart mA noise index and ASiR; the pediatric dosimetry and shielding sheets are hidden in the template (leave them empty when not performed).",
+  { make: "GE", note: "GE labels: Smart mA noise index and ASiR. The GE template hides the pediatric dosimetry and shielding sheets when they are not performed: leave those rows empty and their sections do not print.",
     ops: pageOps(refLabels("Noise Index", "mA Range", "ASiR Setting")) },
-  { make: "Canon", note: "Canon dosimetry: the CTDI readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement); SURE Exposure labels; 135 kVp in place of 140 kVp.",
-    ops: pageOps({ ...refLabels("SURE Exposure Control", "mA Range", "Noise Setting"),
-      dosimetry: { head: canonDose(true), body: canonDose(false) },
-      phantom: { ctKvp: { rows: { labels: ["80 kVp", "100 kVp", "135 kVp"] } } } }) },
+  { make: "Canon", note: "Canon labels: SURE Exposure. (The Canon template sample measured CTDI helically: choose Helical in the dosimetry tables.)",
+    ops: pageOps(refLabels("SURE Exposure Control", "mA Range", "Noise Setting")) },
   { make: "Philips", note: "Philips template: internal alignment light only; noise index and mAs for average labels.",
     ops: [...pageOps(refLabels("Noise Index", "mAs for Average", "ASiR Setting")),
       { op: "patch", id: "alignmentLight", set: { criteria: "Internal alignment light accurate within ± 2 mm" } }] },

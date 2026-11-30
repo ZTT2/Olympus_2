@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's CT templates (Siemens V3, GE V3, Canon V1, Philips V1, Fuji V1).",
-    "contentHash": "1de60c32e1d1d7809873951cad45fae073c15ca52f3a761dec7a234bde240849"
+    "contentHash": "23ce982a185395710a17dbd0afd385766d5af807864647111d954c5edb0fafb0"
   },
   "layout": {
     "page": {
@@ -104,7 +104,7 @@
     "body": [
       {
         "type": "coverPage",
-        "id": "b142",
+        "id": "b136",
         "props": {
           "lines": [
             "{site.name}",
@@ -127,7 +127,7 @@
       },
       {
         "type": "heading",
-        "id": "b143",
+        "id": "b137",
         "props": {
           "text": "TEST RESULTS SUMMARY",
           "level": 1,
@@ -140,7 +140,7 @@
       },
       {
         "type": "spacer",
-        "id": "b144",
+        "id": "b138",
         "props": {
           "height": 6
         },
@@ -150,7 +150,7 @@
       },
       {
         "type": "columns",
-        "id": "b148",
+        "id": "b142",
         "props": {
           "widths": [
             11,
@@ -164,7 +164,7 @@
           [
             {
               "type": "infoPanel",
-              "id": "b145",
+              "id": "b139",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -204,7 +204,7 @@
           [
             {
               "type": "infoPanel",
-              "id": "b146",
+              "id": "b140",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -233,7 +233,7 @@
             },
             {
               "type": "instruments",
-              "id": "b147",
+              "id": "b141",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -248,7 +248,7 @@
       },
       {
         "type": "columns",
-        "id": "b152",
+        "id": "b146",
         "props": {
           "widths": [
             2,
@@ -262,7 +262,7 @@
           [
             {
               "type": "rule",
-              "id": "b149",
+              "id": "b143",
               "props": {
                 "thickness": 0.75,
                 "color": "ink",
@@ -275,7 +275,7 @@
             },
             {
               "type": "spacer",
-              "id": "b150",
+              "id": "b144",
               "props": {
                 "height": 6
               },
@@ -285,9 +285,9 @@
             },
             {
               "type": "text",
-              "id": "b151",
+              "id": "b145",
               "props": {
-                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "text": "The following performance testing and reviews were performed in accordance with American College of Radiology (ACR) CT Accreditation Program Testing Instructions and ACR Computed Tomography Quality Control Manual.",
                 "style": "body",
                 "align": "right",
                 "italic": true,
@@ -302,7 +302,7 @@
       },
       {
         "type": "columns",
-        "id": "b157",
+        "id": "b151",
         "props": {
           "widths": [
             11,
@@ -316,7 +316,7 @@
           [
             {
               "type": "summaryTable",
-              "id": "b153",
+              "id": "b147",
               "props": {
                 "title": "",
                 "columns": [
@@ -338,7 +338,7 @@
             },
             {
               "type": "spacer",
-              "id": "b154",
+              "id": "b148",
               "props": {
                 "height": 24
               },
@@ -348,7 +348,7 @@
             },
             {
               "type": "signature",
-              "id": "b155",
+              "id": "b149",
               "props": {
                 "style": "practice",
                 "lines": [
@@ -367,7 +367,7 @@
           [
             {
               "type": "notes",
-              "id": "b156",
+              "id": "b150",
               "props": {
                 "title": "Comments",
                 "source": "session",
@@ -383,7 +383,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b158",
+        "id": "b152",
         "props": {},
         "when": null,
         "tags": [],
@@ -415,7 +415,7 @@
             "spiral | Spiral Helical",
             "multislice | Multi Slice",
             "nmax | Nmax",
-            "minRotation | Minimum Rotation Time | s"
+            "minRotation | Minimum Rotation Time (s)"
           ],
           "skipUnusedRows": true
         },
@@ -466,9 +466,9 @@
           "columns": [
             "#row | Protocol",
             "chan | Channels (N)",
-            "t | Width (T) | mm",
-            "incr | Table Incr. or Speed | mm",
-            "beam | Beam Width | mm",
+            "t | Width (T) (mm)",
+            "incr | Table Incr. or Speed (mm)",
+            "beam | Beam Width (mm)",
             "pitch | Pitch"
           ],
           "skipUnusedRows": true
@@ -481,7 +481,7 @@
         "type": "pageBreak",
         "id": "b16",
         "props": {},
-        "when": null,
+        "when": "{test.protocolReview.performed}",
         "tags": [],
         "children": null
       },
@@ -519,9 +519,9 @@
             "#row | Protocol",
             "dfov | DFOV (cm)",
             "sfov | SFOV (cm)",
-            "recoW | Recon. Width | mm",
-            "recoI | Recon. Interval | mm",
-            "ctdi | Displayed CTDIvol | mGy",
+            "recoW | Recon. Width (mm)",
+            "recoI | Recon. Interval (mm)",
+            "ctdi | Displayed CTDIvol (mGy)",
             "algo | Algorithm"
           ],
           "skipUnusedRows": true
@@ -572,16 +572,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b22",
-        "props": {},
-        "when": "{test.protocolReview.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b23",
+        "id": "b22",
         "props": {
           "text": "Scout Prescription and Alignment Light Accuracy",
           "level": 2,
@@ -594,7 +586,7 @@
       },
       {
         "type": "text",
-        "id": "b24",
+        "id": "b23",
         "props": {
           "text": "Philips: the alignment evaluation covers the internal alignment light only.",
           "style": "caption"
@@ -605,7 +597,7 @@
       },
       {
         "type": "readings",
-        "id": "b25",
+        "id": "b24",
         "props": {
           "title": "",
           "sections": [
@@ -627,7 +619,7 @@
       },
       {
         "type": "heading",
-        "id": "b26",
+        "id": "b25",
         "props": {
           "text": "Image Thickness",
           "level": 2,
@@ -640,7 +632,7 @@
       },
       {
         "type": "text",
-        "id": "b27",
+        "id": "b26",
         "props": {
           "text": "Reconstructed image thicknesses should be accurate to ± 1.5 mm. Measured image thicknesses are the average of two measurements.",
           "style": "caption"
@@ -651,15 +643,15 @@
       },
       {
         "type": "pageData",
-        "id": "b28",
+        "id": "b27",
         "props": {
           "page": "phantom",
           "table": "thickness",
           "columns": [
             "#row | Slice",
-            "sel | Selected Scan Width | mm",
-            "meas | Measured Scan Width | mm",
-            "err | Error | mm"
+            "sel | Selected Scan Width (mm)",
+            "meas | Measured Scan Width (mm)",
+            "err | Error (mm)"
           ],
           "skipUnusedRows": true
         },
@@ -669,7 +661,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b29",
+        "id": "b28",
         "props": {
           "title": "",
           "columns": [
@@ -689,7 +681,7 @@
       },
       {
         "type": "heading",
-        "id": "b30",
+        "id": "b29",
         "props": {
           "text": "Table Travel Accuracy",
           "level": 2,
@@ -702,7 +694,7 @@
       },
       {
         "type": "readings",
-        "id": "b31",
+        "id": "b30",
         "props": {
           "title": "",
           "sections": [
@@ -724,7 +716,7 @@
       },
       {
         "type": "heading",
-        "id": "b32",
+        "id": "b31",
         "props": {
           "text": "CT Number Uniformity",
           "level": 2,
@@ -737,14 +729,14 @@
       },
       {
         "type": "pageData",
-        "id": "b33",
+        "id": "b32",
         "props": {
           "page": "phantom",
           "table": "uniformity",
           "columns": [
             "#row | Position",
-            "avg | Mean CT Number | HU",
-            "var | Variance | HU"
+            "avg | Mean CT Number (HU)",
+            "var | Variance (HU)"
           ],
           "skipUnusedRows": true
         },
@@ -754,7 +746,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b34",
+        "id": "b33",
         "props": {
           "title": "",
           "columns": [
@@ -773,16 +765,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b35",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b36",
+        "id": "b34",
         "props": {
           "text": "Low Contrast Performance",
           "level": 2,
@@ -795,15 +779,15 @@
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b35",
         "props": {
           "page": "phantom",
           "table": "contrast",
           "columns": [
             "#row | Technique",
-            "obj | 25 mm Object Mean CT No. | HU",
-            "bkg | Background Mean CT No. | HU",
-            "bsd | Background Standard Deviation | HU",
+            "obj | 25 mm Object Mean CT No. (HU)",
+            "bkg | Background Mean CT No. (HU)",
+            "bsd | Background Standard Deviation (HU)",
             "crit | Pass Criteria",
             "cnr | Measured CNR"
           ],
@@ -815,7 +799,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b38",
+        "id": "b36",
         "props": {
           "title": "Low Contrast Performance",
           "kind": "bar",
@@ -832,7 +816,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b39",
+        "id": "b37",
         "props": {
           "title": "",
           "columns": [
@@ -852,7 +836,7 @@
       },
       {
         "type": "heading",
-        "id": "b40",
+        "id": "b38",
         "props": {
           "text": "High Contrast (Spatial) Resolution",
           "level": 2,
@@ -865,14 +849,14 @@
       },
       {
         "type": "pageData",
-        "id": "b41",
+        "id": "b39",
         "props": {
           "page": "phantom",
           "table": "resolution",
           "columns": [
             "#row | Technique",
-            "lp | Measured Resolution | lp/cm",
-            "crit | Pass Criteria | lp/cm"
+            "lp | Measured Resolution (lp/cm)",
+            "crit | Pass Criteria (lp/cm)"
           ],
           "skipUnusedRows": true
         },
@@ -882,7 +866,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b42",
+        "id": "b40",
         "props": {
           "title": "",
           "columns": [
@@ -902,7 +886,7 @@
       },
       {
         "type": "heading",
-        "id": "b43",
+        "id": "b41",
         "props": {
           "text": "Artifact Evaluation",
           "level": 2,
@@ -915,7 +899,7 @@
       },
       {
         "type": "readings",
-        "id": "b44",
+        "id": "b42",
         "props": {
           "title": "",
           "sections": [
@@ -936,16 +920,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b45",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b46",
+        "id": "b43",
         "props": {
           "text": "CT Number Accuracy (Calibration)",
           "level": 2,
@@ -958,19 +934,23 @@
       },
       {
         "type": "pageData",
-        "id": "b47",
+        "id": "b44",
         "props": {
           "page": "phantom",
-          "table": "ctLimits",
-          "columns": [
-            "#row | Acceptable Values",
-            "water | Water | HU",
-            "poly | Polyethylene | HU",
-            "acrylic | Acrylic | HU",
-            "teflon | Teflon | HU",
-            "air | Air | HU"
+          "table": "",
+          "cells": [
+            "waterMin | Water Min (HU)",
+            "waterMax | Water Max (HU)",
+            "polyMin | Poly Min (HU)",
+            "polyMax | Poly Max (HU)",
+            "acrylicMin | Acrylic Min (HU)",
+            "acrylicMax | Acrylic Max (HU)",
+            "teflonMin | Teflon Min (HU)",
+            "teflonMax | Teflon Max (HU)",
+            "airMin | Air Min (HU)",
+            "airMax | Air Max (HU)"
           ],
-          "skipUnusedRows": false
+          "cellLayout": "row"
         },
         "when": "{test.ctNumbers.performed}",
         "tags": [],
@@ -978,17 +958,17 @@
       },
       {
         "type": "pageData",
-        "id": "b48",
+        "id": "b45",
         "props": {
           "page": "phantom",
           "table": "ctNumbers",
           "columns": [
             "#row | Technique",
-            "water | Water | HU",
-            "poly | Polyethylene | HU",
-            "acrylic | Acrylic | HU",
-            "teflon | Teflon | HU",
-            "air | Air | HU"
+            "water | Water (HU)",
+            "poly | Polyethylene (HU)",
+            "acrylic | Acrylic (HU)",
+            "teflon | Teflon (HU)",
+            "air | Air (HU)"
           ],
           "skipUnusedRows": true
         },
@@ -998,7 +978,7 @@
       },
       {
         "type": "heading",
-        "id": "b49",
+        "id": "b46",
         "props": {
           "text": "CT Number Dependency on kVp",
           "level": 3,
@@ -1011,14 +991,14 @@
       },
       {
         "type": "pageData",
-        "id": "b50",
+        "id": "b47",
         "props": {
           "page": "phantom",
           "table": "ctKvp",
           "columns": [
-            "#row | kVp",
+            "kvp | kVp",
             "technique | Technique",
-            "water | Water CT Number | HU"
+            "water | Water CT Number (HU)"
           ],
           "skipUnusedRows": true
         },
@@ -1028,7 +1008,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b51",
+        "id": "b48",
         "props": {
           "title": "",
           "columns": [
@@ -1048,7 +1028,7 @@
       },
       {
         "type": "heading",
-        "id": "b52",
+        "id": "b49",
         "props": {
           "text": "Distance Measurement Accuracy",
           "level": 2,
@@ -1061,15 +1041,15 @@
       },
       {
         "type": "pageData",
-        "id": "b53",
+        "id": "b50",
         "props": {
           "page": "phantom",
           "table": "distance",
           "columns": [
-            "actual | Actual Distance | mm",
-            "meas | Measured Distance | mm",
-            "err | Measurement Error | mm",
-            "pct | Percent Variance | %"
+            "actual | Actual Distance (mm)",
+            "meas | Measured Distance (mm)",
+            "err | Measurement Error (mm)",
+            "pct | Percent Variance (%)"
           ],
           "skipUnusedRows": true
         },
@@ -1079,7 +1059,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b54",
+        "id": "b51",
         "props": {
           "title": "",
           "columns": [
@@ -1099,7 +1079,7 @@
       },
       {
         "type": "heading",
-        "id": "b55",
+        "id": "b52",
         "props": {
           "text": "Radiation Beam Width",
           "level": 2,
@@ -1112,18 +1092,18 @@
       },
       {
         "type": "pageData",
-        "id": "b56",
+        "id": "b53",
         "props": {
           "page": "phantom",
           "table": "beam",
           "columns": [
             "chan | Channels (N)",
-            "t | Channel Width (T) | mm",
-            "nominal | Nominal Beam Width (N x T) | mm",
-            "meas | Measured Width | mm",
-            "diff | Difference | mm",
-            "pct | Percent Error | %",
-            "excess | Beyond 3 mm or 30% | mm"
+            "t | Channel Width (T) (mm)",
+            "nominal | Nominal Beam Width (N x T) (mm)",
+            "meas | Measured Width (mm)",
+            "diff | Difference (mm)",
+            "pct | Percent Error (%)",
+            "margin | Within 3 mm or 30% By (mm)"
           ],
           "skipUnusedRows": true
         },
@@ -1133,7 +1113,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b57",
+        "id": "b54",
         "props": {
           "title": "",
           "columns": [
@@ -1152,42 +1132,110 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b58",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b59",
+        "id": "b55",
         "props": {
           "text": "Head Dosimetry (16 cm diameter PMMA phantom)",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.dosimetry.performed}",
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b60",
+        "id": "b56",
+        "props": {
+          "page": "dosimetry",
+          "table": "headSetup",
+          "columns": [
+            "#row | Protocol",
+            "meas | Method",
+            "nCh | No. data channels (N)",
+            "tCol | Z-axis collimation (T) (mm)",
+            "len | Active Chamber Length (mm)",
+            "cf | Chamber Correction Factor",
+            "notif | Dose Notification Value (mGy)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b57",
         "props": {
           "page": "dosimetry",
           "table": "head",
           "columns": [
             "#row | Protocol",
-            "nCh | No. data channels (N)",
-            "tCol | Z-axis collimation (T) | mm",
-            "len | Active Chamber Length | mm",
-            "cf | Chamber Correction Factor"
+            "c1 | Center 1 (mR)",
+            "c2 | Center 2 (mR)",
+            "c3 | Center 3 (mR)",
+            "cCtdi | CTDI at isocenter (mGy)",
+            "p1 | 12 o'clock 1 (mR)",
+            "p2 | 12 o'clock 2 (mR)",
+            "p3 | 12 o'clock 3 (mR)",
+            "pCtdi | CTDI at 12 o'clock (mGy)"
           ],
           "skipUnusedRows": true
         },
-        "when": null,
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b58",
+        "props": {
+          "page": "dosimetry",
+          "table": "head",
+          "columns": [
+            "#row | Protocol",
+            "ctdiw | CTDIw (mGy)",
+            "vol | CTDIvol (mGy)",
+            "diff | Difference from displayed (%)",
+            "dlp | DLP (mGy-cm)",
+            "eff | Effective Dose (mSv)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b59",
+        "props": {
+          "page": "dosimetry",
+          "table": "head",
+          "columns": [
+            "#row | Protocol",
+            "vol | CTDIvol (mGy)",
+            "lim | ACR Pass/Fail Limit (mGy)",
+            "pctLim | % of Pass/Fail Limit (%)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.doseLimit.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b60",
+        "props": {
+          "text": "Body Dosimetry (PMMA body phantom)",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
@@ -1196,21 +1244,20 @@
         "id": "b61",
         "props": {
           "page": "dosimetry",
-          "table": "head",
+          "table": "bodySetup",
           "columns": [
             "#row | Protocol",
-            "c1 | Center 1 | mR",
-            "c2 | Center 2 | mR",
-            "c3 | Center 3 | mR",
-            "cCtdi | CTDI at isocenter | mGy",
-            "p1 | 12 o'clock 1 | mR",
-            "p2 | 12 o'clock 2 | mR",
-            "p3 | 12 o'clock 3 | mR",
-            "pCtdi | CTDI at 12 o'clock | mGy"
+            "meas | Method",
+            "phantom | CTDIvol Reported On",
+            "nCh | No. data channels (N)",
+            "tCol | Z-axis collimation (T) (mm)",
+            "len | Active Chamber Length (mm)",
+            "cf | Chamber Correction Factor",
+            "notif | Dose Notification Value (mGy)"
           ],
           "skipUnusedRows": true
         },
-        "when": null,
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
@@ -1219,124 +1266,66 @@
         "id": "b62",
         "props": {
           "page": "dosimetry",
-          "table": "head",
+          "table": "body",
           "columns": [
             "#row | Protocol",
-            "ctdiw | CTDIw | mGy",
-            "vol | CTDIvol | mGy",
-            "diff | Difference from displayed | %",
-            "notif | Dose Notification Value | mGy",
-            "dlp | DLP | mGy-cm",
-            "eff | Effective Dose | mSv"
+            "c1 | Center 1 (mR)",
+            "c2 | Center 2 (mR)",
+            "c3 | Center 3 (mR)",
+            "cCtdi | CTDI at isocenter (mGy)",
+            "p1 | 12 o'clock 1 (mR)",
+            "p2 | 12 o'clock 2 (mR)",
+            "p3 | 12 o'clock 3 (mR)",
+            "pCtdi | CTDI at 12 o'clock (mGy)"
           ],
           "skipUnusedRows": true
         },
-        "when": null,
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "text",
+        "type": "pageData",
         "id": "b63",
         "props": {
-          "text": "Canon: the chamber readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement).",
-          "style": "caption"
+          "page": "dosimetry",
+          "table": "body",
+          "columns": [
+            "#row | Protocol",
+            "ctdiw | CTDIw (mGy)",
+            "vol | CTDIvol (mGy)",
+            "diff | Difference from displayed (%)",
+            "dlp | DLP (mGy-cm)",
+            "ssde | SSDE (mGy)",
+            "eff | Effective Dose (mSv)"
+          ],
+          "skipUnusedRows": true
         },
-        "when": "{unit.brand} = \"Canon\"",
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "text",
+        "type": "pageData",
         "id": "b64",
         "props": {
-          "text": "GE: the pediatric dosimetry and shielding sheets are hidden in the GE template; leave those rows empty when they were not performed.",
-          "style": "caption"
-        },
-        "when": "{unit.brand} = \"GE\"",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b65",
-        "props": {
-          "text": "Body Dosimetry (32 cm diameter PMMA phantom)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dosimetry.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b66",
-        "props": {
           "page": "dosimetry",
           "table": "body",
           "columns": [
             "#row | Protocol",
-            "nCh | No. data channels (N)",
-            "tCol | Z-axis collimation (T) | mm",
-            "len | Active Chamber Length | mm",
-            "cf | Chamber Correction Factor"
+            "vol | CTDIvol (mGy)",
+            "lim | ACR Pass/Fail Limit (mGy)",
+            "pctLim | % of Pass/Fail Limit (%)"
           ],
           "skipUnusedRows": true
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b67",
-        "props": {
-          "page": "dosimetry",
-          "table": "body",
-          "columns": [
-            "#row | Protocol",
-            "c1 | Center 1 | mR",
-            "c2 | Center 2 | mR",
-            "c3 | Center 3 | mR",
-            "cCtdi | CTDI at isocenter | mGy",
-            "p1 | 12 o'clock 1 | mR",
-            "p2 | 12 o'clock 2 | mR",
-            "p3 | 12 o'clock 3 | mR",
-            "pCtdi | CTDI at 12 o'clock | mGy"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b68",
-        "props": {
-          "page": "dosimetry",
-          "table": "body",
-          "columns": [
-            "#row | Protocol",
-            "ctdiw | CTDIw | mGy",
-            "vol | CTDIvol | mGy",
-            "diff | Difference from displayed | %",
-            "notif | Dose Notification Value | mGy",
-            "dlp | DLP | mGy-cm",
-            "ssde | SSDE | mGy",
-            "eff | Effective Dose | mSv"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": null,
+        "when": "{test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b69",
+        "id": "b65",
         "props": {
           "title": "",
           "columns": [
@@ -1350,21 +1339,13 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.dosimetry.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b70",
-        "props": {},
-        "when": "{test.dosimetry.performed}",
+        "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b71",
+        "id": "b66",
         "props": {
           "text": "Technologist QC Evaluation",
           "level": 2,
@@ -1377,7 +1358,7 @@
       },
       {
         "type": "readings",
-        "id": "b72",
+        "id": "b67",
         "props": {
           "title": "",
           "sections": [
@@ -1398,16 +1379,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b73",
-        "props": {},
-        "when": "{test.qcWater.performed} or {test.qcArtifact.performed} or {test.qcWetLaser.performed} or {test.qcVisual.performed} or {test.qcDryLaser.performed} or {test.qcDisplay.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b74",
+        "id": "b68",
         "props": {
           "text": "Video Display",
           "level": 2,
@@ -1420,7 +1393,7 @@
       },
       {
         "type": "pageData",
-        "id": "b75",
+        "id": "b69",
         "props": {
           "page": "monitor",
           "table": "smpte",
@@ -1435,8 +1408,24 @@
         "children": null
       },
       {
+        "type": "pageData",
+        "id": "b70",
+        "props": {
+          "page": "monitor",
+          "table": "",
+          "cells": [
+            "lmax | Max. Luminance (Cd/m2)",
+            "lmin | Min. Luminance (Cd/m2)"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{test.display.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "dataChart",
-        "id": "b76",
+        "id": "b71",
         "props": {
           "title": "Luminance Response Curve",
           "kind": "line",
@@ -1453,7 +1442,7 @@
       },
       {
         "type": "readings",
-        "id": "b77",
+        "id": "b72",
         "props": {
           "title": "",
           "sections": [
@@ -1475,7 +1464,7 @@
       },
       {
         "type": "heading",
-        "id": "b78",
+        "id": "b73",
         "props": {
           "text": "Luminance Uniformity",
           "level": 3,
@@ -1488,7 +1477,7 @@
       },
       {
         "type": "pageData",
-        "id": "b79",
+        "id": "b74",
         "props": {
           "page": "monitor",
           "table": "uniformity",
@@ -1503,8 +1492,25 @@
         "children": null
       },
       {
+        "type": "pageData",
+        "id": "b75",
+        "props": {
+          "page": "monitor",
+          "table": "",
+          "cells": [
+            "ulmax | Lmax (Cd/m2)",
+            "ulmin | Lmin (Cd/m2)",
+            "dev | % Deviation (%)"
+          ],
+          "cellLayout": "row"
+        },
+        "when": "{test.display.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b80",
+        "id": "b76",
         "props": {
           "title": "",
           "columns": [
@@ -1523,16 +1529,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b81",
-        "props": {},
-        "when": "{test.display.performed} or {test.displayVisual.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b82",
+        "id": "b77",
         "props": {
           "text": "Regulatory Compliance Assessment",
           "level": 2,
@@ -1545,11 +1543,11 @@
       },
       {
         "type": "readings",
-        "id": "b83",
+        "id": "b78",
         "props": {
           "title": "",
           "sections": [
-            "Radiation Safety"
+            "Regulatory Compliance"
           ],
           "groupBySection": false,
           "showTargets": false,
@@ -1566,16 +1564,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b84",
-        "props": {},
-        "when": "{test.compliance.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b85",
+        "id": "b79",
         "props": {
           "text": "Radiation Shielding Verification and Scatter Measurements",
           "level": 2,
@@ -1588,7 +1578,7 @@
       },
       {
         "type": "text",
-        "id": "b86",
+        "id": "b80",
         "props": {
           "text": "Radiation shielding evaluation performed with a scatter probe. Two measurements were performed at each location with the probe positioned in front and behind the shielded wall or barrier (Unshielded vs. Shielded), where applicable. Total exposure and exposure rates are reported.",
           "style": "caption"
@@ -1599,14 +1589,14 @@
       },
       {
         "type": "pageData",
-        "id": "b87",
+        "id": "b81",
         "props": {
           "page": "shielding",
           "table": "technique",
           "columns": [
             "kvp | kVp",
             "mas | mAs",
-            "collimation | Collimation | mm",
+            "collimation | Collimation (mm)",
             "phantom | Phantom",
             "probe | Detection Equipment"
           ],
@@ -1618,7 +1608,7 @@
       },
       {
         "type": "pageData",
-        "id": "b88",
+        "id": "b82",
         "props": {
           "page": "shielding",
           "table": "locations",
@@ -1626,8 +1616,8 @@
             "#row | No.",
             "location | Location",
             "status | Shielding Status",
-            "rate | Rate | mR/hr",
-            "exposure | Exposure per Scan | µR"
+            "rate | Rate (mR/hr)",
+            "exposure | Exposure per Scan (µR)"
           ],
           "skipUnusedRows": true
         },
@@ -1636,16 +1626,38 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b89",
-        "props": {},
+        "type": "readings",
+        "id": "b83",
+        "props": {
+          "title": "",
+          "sections": [
+            "Shielding and Scatter"
+          ],
+          "groupBySection": false,
+          "showTargets": false,
+          "showCriteria": false,
+          "showNotes": true,
+          "showFormula": false,
+          "showWork": false,
+          "showStepImages": false,
+          "skipNotPerformed": true,
+          "showPages": false
+        },
         "when": "{test.shielding.performed} or {test.scatter.performed}",
         "tags": [],
         "children": null
       },
       {
+        "type": "pageBreak",
+        "id": "b84",
+        "props": {},
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b90",
+        "id": "b85",
         "props": {
           "text": "Radiation Dose Benchmarking",
           "level": 2,
@@ -1658,7 +1670,7 @@
       },
       {
         "type": "text",
-        "id": "b91",
+        "id": "b86",
         "props": {
           "text": "In modern CT scanners, CTDIvol and/or DLP are reported for each CT scan. Although these parameters are tagged to individual patient exams, they do not represent the patient's dose but rather the radiation dose to one of two standard phantoms. CTDIvol is primarily used as a quality assurance tool to compare the dose from techniques using the same size phantom and to compare CT scanner output from different manufacturers' equipment. The data presented here can be used for benchmarking this CT scanner against nationally recognized standards as well as the ACR Dose Index Registry.",
           "style": "caption"
@@ -1669,7 +1681,7 @@
       },
       {
         "type": "heading",
-        "id": "b92",
+        "id": "b87",
         "props": {
           "text": "Measured Radiation Dosimetry Benchmarking",
           "level": 3,
@@ -1682,14 +1694,14 @@
       },
       {
         "type": "pageData",
-        "id": "b93",
+        "id": "b88",
         "props": {
           "page": "dosimetry",
           "table": "head",
           "columns": [
             "#row | Protocol",
-            "vol | This Scanner | mGy",
-            "pctRef | % of ACR Reference Level | %"
+            "vol | This Scanner (mGy)",
+            "pctRef | % of ACR Reference Level (%)"
           ],
           "skipUnusedRows": true
         },
@@ -1699,14 +1711,14 @@
       },
       {
         "type": "pageData",
-        "id": "b94",
+        "id": "b89",
         "props": {
           "page": "dosimetry",
           "table": "body",
           "columns": [
             "#row | Protocol",
-            "vol | This Scanner | mGy",
-            "pctRef | % of ACR Reference Level | %"
+            "vol | This Scanner (mGy)",
+            "pctRef | % of ACR Reference Level (%)"
           ],
           "skipUnusedRows": true
         },
@@ -1716,16 +1728,16 @@
       },
       {
         "type": "pageData",
-        "id": "b95",
+        "id": "b90",
         "props": {
           "page": "benchmark",
           "table": "phantoms",
           "columns": [
             "#row | Protocol",
-            "ad | Achievable Dose | mGy",
-            "drl | Diagnostic Reference Level | mGy",
-            "dirMean | ACR DIR Mean | mGy",
-            "dir75 | ACR DIR 75th Percentile | mGy"
+            "ad | Achievable Dose (mGy)",
+            "drl | Diagnostic Reference Level (mGy)",
+            "dirMean | ACR DIR Mean (mGy)",
+            "dir75 | ACR DIR 75th Percentile (mGy)"
           ],
           "skipUnusedRows": false
         },
@@ -1735,7 +1747,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b96",
+        "id": "b91",
         "props": {
           "title": "Measured CTDIvol Benchmarking",
           "kind": "bar",
@@ -1752,9 +1764,9 @@
       },
       {
         "type": "text",
-        "id": "b97",
+        "id": "b92",
         "props": {
-          "text": "ACR Reference Levels: adult head 75 mGy, adult abdomen 25 mGy, pediatric head 35 mGy, pediatric abdomen 7.5 mGy. Achievable Dose and Diagnostic Reference Level: Kanal KM et al., Radiology 2017; Goske MJ et al., Radiology 2013. ACR DIR: January to December 2022 data.",
+          "text": "ACR reference levels (a value above one calls for review): adult head 75 mGy, adult abdomen 25 mGy, pediatric head 35 mGy, pediatric abdomen 7.5 mGy (32 cm phantom) or 15 mGy (16 cm phantom). ACR pass/fail limits: 80, 30, 40, and 10 or 20 mGy. Achievable Dose and Diagnostic Reference Level: Kanal KM et al., Radiology 2017; Goske MJ et al., Radiology 2013. ACR DIR: January to December 2022 data.",
           "style": "caption"
         },
         "when": "{test.benchmarking.performed}",
@@ -1762,16 +1774,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b98",
-        "props": {},
-        "when": "{test.benchmarking.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b99",
+        "id": "b93",
         "props": {
           "text": "Displayed Radiation Dosimetry Benchmarking",
           "level": 2,
@@ -1784,17 +1788,17 @@
       },
       {
         "type": "pageData",
-        "id": "b100",
+        "id": "b94",
         "props": {
           "page": "benchmark",
           "table": "exams",
           "columns": [
             "#row | Exam",
-            "ctdi | This Scanner | mGy",
-            "ad | Achievable Dose | mGy",
-            "drl | Diagnostic Reference Level | mGy",
-            "dirMean | ACR DIR Mean | mGy",
-            "dir75 | ACR DIR 75th Percentile | mGy"
+            "ctdi | This Scanner (mGy)",
+            "ad | Achievable Dose (mGy)",
+            "drl | Diagnostic Reference Level (mGy)",
+            "dirMean | ACR DIR Mean (mGy)",
+            "dir75 | ACR DIR 75th Percentile (mGy)"
           ],
           "skipUnusedRows": true
         },
@@ -1804,7 +1808,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b101",
+        "id": "b95",
         "props": {
           "title": "Displayed CTDIvol Benchmarking",
           "kind": "bar",
@@ -1821,7 +1825,7 @@
       },
       {
         "type": "text",
-        "id": "b102",
+        "id": "b96",
         "props": {
           "text": "Representative mA and/or mAs values were used when tube current modulation was employed to more accurately reflect the CTDIvol typically encountered in the clinical setting.",
           "style": "caption"
@@ -1831,28 +1835,30 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b103",
+        "type": "readings",
+        "id": "b97",
         "props": {
           "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
+          "sections": [
+            "Dose Benchmarking"
           ],
-          "filter": "section",
-          "section": "Radiation Safety",
           "groupBySection": false,
-          "testColor": "accent"
+          "showTargets": false,
+          "showCriteria": false,
+          "showNotes": true,
+          "showFormula": false,
+          "showWork": false,
+          "showStepImages": false,
+          "skipNotPerformed": true,
+          "showPages": false
         },
-        "when": null,
+        "when": "{test.benchmarking.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b104",
+        "id": "b98",
         "props": {},
         "when": null,
         "tags": [],
@@ -1860,7 +1866,7 @@
       },
       {
         "type": "heading",
-        "id": "b105",
+        "id": "b99",
         "props": {
           "text": "Annual Performance Test Descriptions",
           "level": 2,
@@ -1873,7 +1879,7 @@
       },
       {
         "type": "heading",
-        "id": "b106",
+        "id": "b100",
         "props": {
           "text": "Review of CT Protocols",
           "level": 3,
@@ -1886,7 +1892,7 @@
       },
       {
         "type": "text",
-        "id": "b107",
+        "id": "b101",
         "props": {
           "text": "Protocols are reviewed to ensure that a selection of clinical protocols appropriately utilizes the scanner features, including kV, mAs, detector configuration, reconstructed scan width, pitch, reconstruction algorithm, and other features such as dose reduction options, including automatic exposure controls, iterative reconstruction techniques, etc. It also ensures that protocols obtain the diagnostic image quality required for the CT exam while minimizing radiation dose to the patient.",
           "style": "caption"
@@ -1897,7 +1903,7 @@
       },
       {
         "type": "heading",
-        "id": "b108",
+        "id": "b102",
         "props": {
           "text": "Scout Prescription Accuracy",
           "level": 3,
@@ -1910,7 +1916,7 @@
       },
       {
         "type": "text",
-        "id": "b109",
+        "id": "b103",
         "props": {
           "text": "Performed to verify that the scout image prescription correctly identifies the scan position. The scout prescription should be accurate to within ± 2 mm.",
           "style": "caption"
@@ -1921,7 +1927,7 @@
       },
       {
         "type": "heading",
-        "id": "b110",
+        "id": "b104",
         "props": {
           "text": "Alignment Light Accuracy",
           "level": 3,
@@ -1934,7 +1940,7 @@
       },
       {
         "type": "text",
-        "id": "b111",
+        "id": "b105",
         "props": {
           "text": "Performed to verify that the incorporated alignment lights correctly indicate that scan position. The alignment lights should be accurate to within ± 2 mm.",
           "style": "caption"
@@ -1945,7 +1951,7 @@
       },
       {
         "type": "heading",
-        "id": "b112",
+        "id": "b106",
         "props": {
           "text": "Image Thickness",
           "level": 3,
@@ -1958,7 +1964,7 @@
       },
       {
         "type": "text",
-        "id": "b113",
+        "id": "b107",
         "props": {
           "text": "Images are reconstructed from axial acquisitions to verify that the image thickness is in agreement with the nominal value. The measured reconstructed image thickness should match the nominal value to within ± 1.5 mm.",
           "style": "caption"
@@ -1969,7 +1975,7 @@
       },
       {
         "type": "heading",
-        "id": "b114",
+        "id": "b108",
         "props": {
           "text": "Table Travel Accuracy",
           "level": 3,
@@ -1982,7 +1988,7 @@
       },
       {
         "type": "text",
-        "id": "b115",
+        "id": "b109",
         "props": {
           "text": "The table travel is tested to verify that the patient table translates as indicated. The table translation accuracy and return to a fixed position should be accurate to within ± 2 mm.",
           "style": "caption"
@@ -1993,7 +1999,7 @@
       },
       {
         "type": "heading",
-        "id": "b116",
+        "id": "b110",
         "props": {
           "text": "CT Number Uniformity",
           "level": 3,
@@ -2006,7 +2012,7 @@
       },
       {
         "type": "text",
-        "id": "b117",
+        "id": "b111",
         "props": {
           "text": "The purpose of this test is to identify and correct nonuniformities in the CT numbers in images of a uniform test phantom before they become severe enough to impact patient diagnosis. The difference between the mean CT value of each peripheral ROI and the center ROI should not exceed 5 HU, and must not exceed 7 HU.",
           "style": "caption"
@@ -2017,7 +2023,7 @@
       },
       {
         "type": "heading",
-        "id": "b118",
+        "id": "b112",
         "props": {
           "text": "Low Contrast Performance",
           "level": 3,
@@ -2030,7 +2036,7 @@
       },
       {
         "type": "text",
-        "id": "b119",
+        "id": "b113",
         "props": {
           "text": "Low contrast is evaluated to verify that the low contrast performance of clinical protocols is adequate for diagnosis. In the Gammex 464 phantom, the CNR is evaluated and compared to ACR reference levels for acceptable noise values.",
           "style": "caption"
@@ -2041,7 +2047,7 @@
       },
       {
         "type": "heading",
-        "id": "b120",
+        "id": "b114",
         "props": {
           "text": "Spatial Resolution",
           "level": 3,
@@ -2054,7 +2060,7 @@
       },
       {
         "type": "text",
-        "id": "b121",
+        "id": "b115",
         "props": {
           "text": "Spatial resolution is evaluated to verify that the spatial resolution performance of clinical protocols is adequate for diagnosis. In the Gammex 464 phantom, 6 lp/cm should be visualized in the Adult Abdomen protocol and 8 lp/cm should be visualized in the High Resolution Chest protocol.",
           "style": "caption"
@@ -2065,7 +2071,7 @@
       },
       {
         "type": "heading",
-        "id": "b122",
+        "id": "b116",
         "props": {
           "text": "CT Number Accuracy",
           "level": 3,
@@ -2078,7 +2084,7 @@
       },
       {
         "type": "text",
-        "id": "b123",
+        "id": "b117",
         "props": {
           "text": "An evaluation of the CT numbers ensures that the CT numbers reported by the CT scanner are acceptably accurate and vary as expected. Acceptable values for various protocols are published by the ACR and are used as performance criteria. CT numbers are also evaluated as a function of kV.",
           "style": "caption"
@@ -2089,7 +2095,7 @@
       },
       {
         "type": "heading",
-        "id": "b124",
+        "id": "b118",
         "props": {
           "text": "Artifact Evaluation",
           "level": 3,
@@ -2102,7 +2108,7 @@
       },
       {
         "type": "text",
-        "id": "b125",
+        "id": "b119",
         "props": {
           "text": "The purpose of this test is to identify and correct artifacts in images of a uniform test phantom before they become severe enough to be detected in patient images. Artifacts includes streaks and rings, cupping, or capping.",
           "style": "caption"
@@ -2113,7 +2119,7 @@
       },
       {
         "type": "heading",
-        "id": "b126",
+        "id": "b120",
         "props": {
           "text": "Dosimetry",
           "level": 3,
@@ -2126,9 +2132,9 @@
       },
       {
         "type": "text",
-        "id": "b127",
+        "id": "b121",
         "props": {
-          "text": "Dosimetry measurements are obtained to verify scanner performance and to allow for calculation of dosimetric quantities relevant to patient exam estimates. This is performed for relevant protocols performed at the site. These typically include Adult Head, Adult Abdomen, Pediatric Head, and Pediatric Abdomen protocols.",
+          "text": "Dosimetry measurements are obtained to verify scanner performance and to allow for calculation of dosimetric quantities relevant to patient exam estimates. This is performed for relevant protocols performed at the site. These typically include Adult Head, Adult Abdomen, Pediatric Head, and Pediatric Abdomen protocols. The measured CTDIvol is also compared with the ACR CT Accreditation Program pass/fail limits (adult head 80 mGy, adult abdomen 30 mGy, pediatric head 40 mGy, pediatric abdomen 10 mGy on the 32 cm phantom or 20 mGy on the 16 cm phantom); a value above a reference level but within its limit calls for review.",
           "style": "caption"
         },
         "when": null,
@@ -2137,7 +2143,7 @@
       },
       {
         "type": "heading",
-        "id": "b128",
+        "id": "b122",
         "props": {
           "text": "Distance Measurement Accuracy",
           "level": 3,
@@ -2150,7 +2156,7 @@
       },
       {
         "type": "text",
-        "id": "b129",
+        "id": "b123",
         "props": {
           "text": "A distance measurement is obtained using the Gammex 464 phantom and measuring the distance between two pins located 100 mm apart. The distance measurement should be accurate to within ± 1.5 mm.",
           "style": "caption"
@@ -2161,7 +2167,7 @@
       },
       {
         "type": "heading",
-        "id": "b130",
+        "id": "b124",
         "props": {
           "text": "Radiation Beam Width",
           "level": 3,
@@ -2174,7 +2180,7 @@
       },
       {
         "type": "text",
-        "id": "b131",
+        "id": "b125",
         "props": {
           "text": "The radiation beam width is measured to assess its relationship to the nominal collimated beam width. It is expected that the measured radiation beam width will be wider than the nominal collimated beam width. The measured radiation beam width should be accurate to within 3 mm or 30% of the total nominal collimated beam width (N x T), whichever is greater.",
           "style": "caption"
@@ -2185,7 +2191,7 @@
       },
       {
         "type": "heading",
-        "id": "b132",
+        "id": "b126",
         "props": {
           "text": "Acquisition Display Calibration",
           "level": 3,
@@ -2198,9 +2204,9 @@
       },
       {
         "type": "text",
-        "id": "b133",
+        "id": "b127",
         "props": {
-          "text": "The acquisition display monitor is evaluated to ensure that images on the CT scanner monitors display the entire range of gray shades produced by the CT scanner. Evaluation is typically performed using a photometer and SMPTE pattern. The minimum brightness must be ≤ 1.2 Cd/m2 and the maximum brightness must be ≥ 90 Cd/m2. The nonuniformity should not exceed ± 15% for flat panel displays.",
+          "text": "The acquisition display monitor is evaluated to ensure that images on the CT scanner monitors display the entire range of gray shades produced by the CT scanner. Evaluation is typically performed using a photometer and SMPTE pattern. The minimum brightness must be ≤ 1.2 Cd/m2 and the maximum brightness must be ≥ 100 Cd/m2. The nonuniformity should not exceed ± 15% for flat panel displays.",
           "style": "caption"
         },
         "when": null,
@@ -2209,7 +2215,7 @@
       },
       {
         "type": "heading",
-        "id": "b134",
+        "id": "b128",
         "props": {
           "text": "Technologist QC Evaluation",
           "level": 3,
@@ -2222,7 +2228,7 @@
       },
       {
         "type": "text",
-        "id": "b135",
+        "id": "b129",
         "props": {
           "text": "The QC program is evaluated to assess ongoing performance of routine quality control. This evaluation includes Water CT Number & Standard Deviation, Artifact Evaluation, Laser Printer Quality Control (if applicable), Visual Checklist, and Gray Level Performance of CT Acquisition Display Monitors.",
           "style": "caption"
@@ -2233,7 +2239,7 @@
       },
       {
         "type": "heading",
-        "id": "b136",
+        "id": "b130",
         "props": {
           "text": "Regulatory Compliance Assessment",
           "level": 3,
@@ -2246,7 +2252,7 @@
       },
       {
         "type": "text",
-        "id": "b137",
+        "id": "b131",
         "props": {
           "text": "A compliance assessment is completed to ensure all required regulatory items as well as accrediting body standards are satisfied.",
           "style": "caption"
@@ -2257,7 +2263,7 @@
       },
       {
         "type": "heading",
-        "id": "b138",
+        "id": "b132",
         "props": {
           "text": "Radiation Shielding Evaluation",
           "level": 3,
@@ -2270,7 +2276,7 @@
       },
       {
         "type": "text",
-        "id": "b139",
+        "id": "b133",
         "props": {
           "text": "The radiation shielding evaluation is used to determine typical exposure rates in various locations throughout the CT department. Additionally, this evaluation is used to determine the effectiveness of essential barriers necessary for the protection of staff.",
           "style": "caption"
@@ -2281,7 +2287,7 @@
       },
       {
         "type": "heading",
-        "id": "b140",
+        "id": "b134",
         "props": {
           "text": "Radiation Dose Benchmarking",
           "level": 3,
@@ -2294,7 +2300,7 @@
       },
       {
         "type": "text",
-        "id": "b141",
+        "id": "b135",
         "props": {
           "text": "Radiation Dose Benchmarking is performed using both the measured CTDIvol and displayed CTDIvol and comparing to appropriate external benchmarks for the most commonly used protocols. Recommendations for improvements may be made from this data.",
           "style": "caption"
@@ -2305,7 +2311,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b159",
+        "id": "b153",
         "props": {},
         "when": null,
         "tags": [],
@@ -2313,7 +2319,7 @@
       },
       {
         "type": "text",
-        "id": "b160",
+        "id": "b154",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -2327,7 +2333,7 @@
       },
       {
         "type": "columns",
-        "id": "b166",
+        "id": "b160",
         "props": {
           "widths": [
             3,
@@ -2340,7 +2346,7 @@
           [
             {
               "type": "heading",
-              "id": "b161",
+              "id": "b155",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -2353,7 +2359,7 @@
             },
             {
               "type": "text",
-              "id": "b162",
+              "id": "b156",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -2365,7 +2371,7 @@
             },
             {
               "type": "spacer",
-              "id": "b163",
+              "id": "b157",
               "props": {
                 "height": 14
               },
@@ -2375,7 +2381,7 @@
             },
             {
               "type": "text",
-              "id": "b164",
+              "id": "b158",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -2389,7 +2395,7 @@
           [
             {
               "type": "image",
-              "id": "b165",
+              "id": "b159",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -2405,7 +2411,7 @@
       },
       {
         "type": "spacer",
-        "id": "b167",
+        "id": "b161",
         "props": {
           "height": 6
         },
@@ -2415,7 +2421,7 @@
       },
       {
         "type": "text",
-        "id": "b168",
+        "id": "b162",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -2429,7 +2435,7 @@
       },
       {
         "type": "columns",
-        "id": "b173",
+        "id": "b167",
         "props": {
           "widths": [
             3,
@@ -2442,7 +2448,7 @@
           [
             {
               "type": "text",
-              "id": "b169",
+              "id": "b163",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -2454,7 +2460,7 @@
             },
             {
               "type": "spacer",
-              "id": "b170",
+              "id": "b164",
               "props": {
                 "height": 14
               },
@@ -2464,7 +2470,7 @@
             },
             {
               "type": "text",
-              "id": "b171",
+              "id": "b165",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -2478,7 +2484,7 @@
           [
             {
               "type": "image",
-              "id": "b172",
+              "id": "b166",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -2494,7 +2500,7 @@
       },
       {
         "type": "spacer",
-        "id": "b174",
+        "id": "b168",
         "props": {
           "height": 10
         },
@@ -2504,7 +2510,7 @@
       },
       {
         "type": "image",
-        "id": "b175",
+        "id": "b169",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,
