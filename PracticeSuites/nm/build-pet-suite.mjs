@@ -19,7 +19,9 @@ const reconCols = [text("recon", "Reconstruction"), reading("iterations", "Itera
 const answer = (n, items = PFN) => [choice("answer", "Pass / Fail", items, same(n, "Pass")), findings(n)];
 const ROD_ROWS = ["12.7 mm", "11.1 mm", "9.5 mm", "7.9 mm", "6.4 mm", "4.8 mm"];
 
-pages.push({ id: "resolution", name: "Spatial Resolution", tables: [setup(petCols), { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]), columns: reconCols.concat([reading("thickness", "Slice thickness", "mm")]) },
+const ct = { id: "ct", label: "CT acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: ctCols };
+const recon = { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]), columns: reconCols.concat([reading("thickness", "Slice thickness", "mm")]) };
+pages.push({ id: "resolution", name: "Spatial Resolution", tables: [setup(petCols), ct, { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]), columns: reconCols.concat([reading("thickness", "Slice thickness", "mm")]) },
   { id: "rods", label: "Rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS, same(6, "Visualized")), findings(6)] }] });
 pages.push({ id: "countRate", name: "Count Rate Performance", tables: [
   { id: "run", label: "Count rate", rowLabel: "Phantom", rows: fixed(["Count rate run"]), columns: [text("mode", "Mode"), reading("activity", "Phantom activity", "mCi"), reading("time", "Time", "min"),
@@ -33,12 +35,16 @@ pages.push({ id: "uniformity", name: "Image Uniformity", cells: [reading("activi
     reading("roiBottom", "ROI 6 o'clock", "kBq/ml"), reading("roiLeft", "ROI 9 o'clock", "kBq/ml"), reading("roiCenter", "ROI center", "kBq/ml"),
     calc("integral", "Integral uniformity", "(max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) - min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) / (max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) + min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) times 100", "%", 2)] }] });
 pages.push({ id: "imageQuality", name: "Image Quality Phantom", tables: [
+  setup(petCols), ct, recon,
   { id: "doses", label: "Doses", rowLabel: "Dose", rows: fixed(["FDG dose (A)", "FDG dose (B)", "Test dose 1", "Test dose 2"]), columns: [reading("dose", "Dose"), text("time", "Time")] },
   { id: "uniformity", label: "Uniformity", rowLabel: "Check", rows: fixed(["Coefficient of variation", "Visual inspection"]), columns: answer(2) },
   { id: "rods", label: "Resolution rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS, same(6, "Visualized")), findings(6)] },
   { id: "cylinders", label: "Contrast cylinders", rowLabel: "Cylinders", rows: fixed(["25 mm", "16 mm", "12 mm", "8 mm", "Bone", "Air", "Water"]), columns: [choice("seen", "Visualized", VIS, same(7, "Visualized")), findings(7)] }] });
 pages.push({ id: "ctNumber", name: "Accuracy of CT Number", tables: [
-  { id: "materials", label: "CT numbers", rowLabel: "Phantom material", rows: fixed(["Bone", "Air", "Water"]), columns: [reading("hu", "CT number", "HU")] }] });
+  { id: "materials", label: "CT numbers", rowLabel: "Phantom material", rows: fixed(["Bone", "Air", "Water"]), columns: [reading("hu", "CT number", "HU"),
+    calc("lo", "Minimum", 'cases({const.boneMin} "if" {row.n} = 1, {const.airMin} "if" {row.n} = 2, {const.waterMin} "otherwise")', "HU", 0),
+    calc("hi", "Maximum", 'cases({const.boneMax} "if" {row.n} = 1, {const.airMax} "if" {row.n} = 2, {const.waterMax} "otherwise")', "HU", 0),
+    calc("mu", "Linear attenuation coefficient", "{hu} times 0.096 / 1000 + 0.096", "1/cm", 4)] }] });
 pages.push({ id: "suv", name: "Accuracy of SUV Measurement", tables: [
   { id: "values", label: "Measured SUVs", rowLabel: "Cylinders", rows: fixed(["25 mm", "16 mm", "12 mm", "8 mm", "Bone", "Air", "Water", "Background"]),
     columns: [reading("minSuv", "Min"), reading("meanSuv", "Mean"), reading("maxSuv", "Max")] },

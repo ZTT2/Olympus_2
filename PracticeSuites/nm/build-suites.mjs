@@ -82,17 +82,29 @@ pages.push({ id: "sensitivity", name: "Sensitivity",
   tables: [setupTable(true),
     { id: "det", label: "Sensitivity", rowLabel: "Detector", rows: fixed(DET), columns: [reading("acqTime", "Acquisition start", "h"), reading("counts", "Counts"),
       calc("elapsed", "Elapsed", 'cases({acqTime} - {data.sensitivity.drawTime} "if" {acqTime} >= {data.sensitivity.drawTime}, {acqTime} - {data.sensitivity.drawTime} + 24 "otherwise")', "h", 2),
+      calc("sens", "Sensitivity", "{counts} / ({data.sensitivity.net} times exp(-0.693 / 6.01 times {elapsed}))", "cpm/µCi", 1)] },
+    // GE workbooks of 2025: a second acquisition 10 cm in air.
+    { id: "air", label: "Sensitivity, 10 cm in air", rowLabel: "Detector", rows: fixed(DET), columns: [reading("acqTime", "Acquisition start", "h"), reading("counts", "Counts"),
+      calc("elapsed", "Elapsed", 'cases({acqTime} - {data.sensitivity.drawTime} "if" {acqTime} >= {data.sensitivity.drawTime}, {acqTime} - {data.sensitivity.drawTime} + 24 "otherwise")', "h", 2),
       calc("sens", "Sensitivity", "{counts} / ({data.sensitivity.net} times exp(-0.693 / 6.01 times {elapsed}))", "cpm/µCi", 1)] }] });
 
+export const SPEC_LOW = [120.21, 126.82, 128.14, 130.78, 134.75, 137.39, 138.71, 140.03], SPEC_HIGH = [141.35, 142.67, 145.31, 147.96, 149.28, 150.6, 151.92, 153.24];
+const specTable = (id, label, energies) => ({ id, label, rowLabel: "Energy", rows: fixed(energies.map((e) => `${e} keV`)),
+  columns: [reading("kev", "Energy", "keV", energies), reading("d1", "Detector 1 counts", ""), reading("d2", "Detector 2 counts", "")] });
 pages.push({ id: "energyRes", name: "Energy Resolution", tables: [
-  setupTable(false),
+  setupTable(true),
   { id: "results", label: "Energy resolution", rowLabel: "Detector", rows: fixed(DET),
     columns: [reading("peak", "Measured peak", "keV"), reading("er", "Energy resolution", "%"), calc("fwhm", "FWHM", "{peak} times {er} / 100", "keV", 1)] },
+  // Siemens and Philips: the 16-point spectrum of the Excel (rising edge in the first eight points, falling edge in the last eight).
+  specTable("low", "Spectrum, rising edge", SPEC_LOW), specTable("high", "Spectrum, falling edge", SPEC_HIGH),
 ] });
 
 pages.push({ id: "countRate", name: "Count Rate Performance", tables: [
   { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("window", "Window"), reading("activity", "Activity", "mCi")] },
   { id: "rate", label: "Maximum count rate", rowLabel: "Detector", rows: fixed(DET), columns: [reading("peak", "Maximum count rate", "kcps")] },
+  // GE workbooks of 2025: the count rate of each detector with 0 to 15 copper plates; the maximum is the result.
+  { id: "series", label: "Count rate with copper attenuators", rowLabel: "Copper plates", rows: fixed(Array.from({ length: 16 }, (_, i) => String(i))),
+    columns: [reading("d1", "Detector 1", "kcps"), reading("d2", "Detector 2", "kcps"), calc("plates", "Copper plates", "{row.n} - 1", null, 0)] },
 ] });
 
 // Video display: the same SMPTE and luminance uniformity page as the MRI suite (Excel Monitor sheet).
@@ -109,6 +121,9 @@ pages.push({ id: "monitor", name: "Video Display", cells: [
     { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Upper Left", "Upper Right", "Lower Left", "Lower Right", "Center"]),
       columns: [reading("lum", "Measured Luminance", "Cd/m2")] },
   ] });
+
+// A second display (the GE workbooks print "Video Display - Left" and "- Right"): the same page again.
+const monitor2 = JSON.parse(JSON.stringify(pages.find((p) => p.id === "monitor"))); monitor2.id = "monitor2"; monitor2.name = "Video Display (Right)"; pages.push(monitor2);
 
 const SPHERES = ["31.8 mm", "25.4 mm", "19.1 mm", "15.9 mm", "12.7 mm", "9.5 mm"];
 pages.push({ id: "spect", name: "System Performance for SPECT Systems",
@@ -178,16 +193,18 @@ pages.push({ id: "cztFlood", name: "System Uniformity & Artifact Evaluation (CZT
     { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("matrix", "Matrix"), text("counts", "Counts"), text("isotope", "Isotope"), reading("activity", "Activity", "µCi")] },
     { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]), columns: [choice("answer", "Yes / No", ["Yes", "No"], ["Yes"]), findings(1)] },
   ] });
-pages.push({ id: "cztRate", test: "czCountRate", name: "Count Rate Performance (CZT)", tables: [
+const cztRatePage = { tables: [
   { id: "points", label: "Count rate series", rowLabel: "Acquisition", rows: fixed(POINTS),
     columns: [reading("activity", "Activity", "mCi"), reading("counts", "Total counts", "kcts"),
-      calc("observed", "Observed count rate", "{counts} / {const.czTime}", "kcps", 2), calc("perMci", "Count rate per activity", "{observed} / {activity}", "kcps/mCi", 1)] }] });
-pages.push({ id: "cztSens", test: "czSensitivity", name: "Sensitivity (CZT)", tables: [
+      calc("observed", "Observed count rate", "{counts} / {const.czTime}", "kcps", 2), calc("perMci", "Count rate per activity", "{observed} / {activity}", "kcps/mCi", 1)] }] };
+const cztSensPage = { tables: [
   { id: "source", label: "System sensitivity", rowLabel: "Source", rows: fixed(["Source"]),
     columns: [reading("prep", "Source preparation time", "h"), reading("activity", "Activity at preparation", "mCi"), reading("start", "Acquisition start", "h"), reading("counts", "Total counts"),
       calc("elapsed", "Elapsed", 'cases({start} - {prep} "if" {start} >= {prep}, {start} - {prep} + 24 "otherwise")', "h", 3),
       calc("decayed", "Activity at acquisition", "{activity} times 2^(-{elapsed} times 60 / 360)", "mCi", 3),
-      calc("sens", "System sensitivity", "{counts} / ({const.czTime} times {decayed} times 37) times 1000", "cps/MBq", 1)] }] });
+      calc("sens", "System sensitivity", "{counts} / ({const.czTime} times {decayed} times 37) times 1000", "cps/MBq", 1)] }] };
+
+{ const flood = pages.find((p) => p.id === "cztFlood"); flood.tables.push(...cztRatePage.tables, ...cztSensPage.tables); }
 
 // GE MBI (Discovery NM 750b): system uniformity by bad pixels, extrinsic bar phantom, extrinsic resolution and registration.
 pages.push({ id: "mbiFlood", name: "System Uniformity & Artifact Evaluation (MBI)", tables: [
@@ -240,6 +257,7 @@ const constantList = constants([
   // all planar systems
   ["erLimit", 11, "%", "Energy resolution at 140 keV"], ["rateMin", 150, "kcps", "Maximum count rate"], ["sensLimit", 5, "%", "Relative sensitivity between detectors"],
   ["fwhmLimit", 4, "mm", "Intrinsic FWHM from the bar pattern"], ["rodsLimit", 11.1, "mm", "Smallest SPECT rods visible"], ["spheresLimit", 25.4, "mm", "Smallest SPECT spheres visible"],
+  ["erNominal", 140, "keV", "Energy resolution reference peak"],
   ["lmaxMinimum", 90, "Cd/m2", "Minimum of the maximum luminance"], ["lminMaximum", 1.2, "Cd/m2", "Maximum of the minimum luminance"], ["uniformityLimit", 30, "%", "Luminance uniformity limit"],
   // GE cardiac CZT (V2)
   ["czUniformity", 9, "%", "Detector module uniformity"], ["czCentral", 50, "", "Central bad pixels per module"], ["czPrimary", 8, "px", "Max cluster size, primary area"],
@@ -305,9 +323,9 @@ export const tests = [
     { unit: "failed", decimals: 0, max: 0, when: IS_CZT, criteria: "At most 3 detectors with clusters bigger than 7 bad pixels, noise level 0, images uniform", reference: "GE Discovery NM 530c QC" }),
   test("czEnergy", "Energy Resolution (Detector Modules)", "Energy resolution", "mean({data.cztFlood.modules.erFail}) times count({data.cztFlood.modules.erFail})",
     { unit: "modules over limit", decimals: 0, max: 0, when: IS_CZT, criteria: "Energy resolution ≤ 6.2 % on every module", reference: "GE Discovery NM 530c QC" }),
-  test("czCountRate", "Count Rate Performance", "Count rate performance", "max({data.cztRate.points.observed})",
+  test("czCountRate", "Count Rate Performance", "Count rate performance", "max({data.cztFlood.points.observed})",
     { unit: "kcps", decimals: 1, min: "{const.czRateMin}", when: IS_CZT, criteria: "Maximum observed count rate ≥ 370 kcps (20 % window)", reference: "GE Discovery NM 530c QC" }),
-  test("czSensitivity", "Sensitivity", "Sensitivity", "{data.cztSens.source.sens.1}",
+  test("czSensitivity", "Sensitivity", "Sensitivity", "{data.cztFlood.source.sens.1}",
     { unit: "cps/MBq", decimals: 1, min: "{const.czSensMin}", when: IS_CZT, criteria: "System sensitivity above 400 cps/MBq", reference: "GE Discovery NM 530c QC" }),
   // GE MBI
   test("mbiUniformity", "System Uniformity", "System uniformity",
@@ -326,6 +344,24 @@ export const tests = [
   test("dsEnergy", "Energy Resolution (QC Jig)", "Energy resolution", `cases(1 "if" {data.dsJig.jig.answer.2} = "Fail", 0 "otherwise")`, { unit: "failed", decimals: 0, max: 0, when: IS_DSPECT, criteria: "Energy resolution marked Pass by the physicist against the manufacturer's value" }),
 ];
 
+// The 2025 GE workbooks' count rate series and 10 cm in air sensitivity, and a second display. Each is judged only when its table has readings.
+const insertAfter = (id, t) => tests.splice(tests.findIndex((x) => x.id === id) + 1, 0, t);
+insertAfter("countRate", test("countRateSeries", "Count Rate Performance (Copper Series)", "Count rate performance", "min(max({data.countRate.series.d1}), max({data.countRate.series.d2}))",
+  { unit: "kcps", decimals: 0, min: "{const.rateMin}", criteria: "Maximum count rate over the copper series ≥ 150 kcps on every detector", reference: REF }));
+insertAfter("sensitivity", test("sensitivityAir", "Sensitivity (10 cm in Air)", "Sensitivity", "abs(1 - {data.sensitivity.air.sens.1} / {data.sensitivity.air.sens.2}) times 100",
+  { unit: "%", max: "{const.sensLimit}", criteria: "Sensitivity of the two detectors 10 cm in air within 5 % of each other", reference: REF }));
+{ const vd = tests.find((t) => t.id === "videoDisplay");
+  insertAfter("videoDisplay", { ...vd, id: "videoDisplayRight", name: "Video Display (Right)", formula: vd.formula.replaceAll("data.monitor.", "data.monitor2.") }); }
+
+// Siemens and Philips energy resolution: the full width at half maximum of the 16-point spectrum, from the interpolated half-maximum
+// crossings of the rising and falling edges, over the 140 keV reference peak (the Excel's SMALL / LARGE / SLOPE / INTERCEPT steps).
+const spectrumEr = (d) => {
+  const low = `{data.energyRes.low.${d}}`, high = `{data.energyRes.high.${d}}`, half = `max(${low}, ${high}) / 2`;
+  return `(interpolate(${high}, {data.energyRes.high.kev}, ${half}) - interpolate(${low}, {data.energyRes.low.kev}, ${half})) / {const.erNominal} times 100`;
+};
+const SPECTRUM_ER = `max(${spectrumEr("d1")}, ${spectrumEr("d2")})`;
+const ER_DIRECT = tests.find((t) => t.id === "energyRes").formula;
+
 // ---- walkthroughs ----------------------------------------------------------------------------------------------------
 const FLOOD_STEPS = (src) => [`Acquire a ${src} flood of 10 million counts at 256 x 256 on each detector.`, "Run the camera's uniformity analysis for the CFOV and UFOV and enter the integral and differential values in percent.", "Review the flood image for artifacts and answer Pass or Fail."];
 const wt = {
@@ -338,6 +374,9 @@ const wt = {
   extrinsicRes: ["Image the planar Jaszczak rods with the collimator on.", ["Place the planar Jaszczak phantom on the collimator and acquire 600 K counts.", "For each detector choose which rod sizes are visualized."]],
   sensitivity: ["Compare the sensitivity of the detectors.", ["Draw a Tc-99m dose in a Petri dish, assay it, and acquire 60 s on each detector with the collimator on.", "Enter the time of draw, the assayed and residual activity in µCi, and each detector's start time (24 h clock, hours) and counts."]],
   energyRes: ["Measure the energy resolution at 140 keV.", ["Acquire a Tc-99m spectrum without the collimator, or use the camera's energy resolution tool.", "Enter the measured peak (keV) and the energy resolution (FWHM over peak) in percent for each detector."]],
+  countRateSeries: ["Measure the count rate with copper attenuators.", ["Place 0 to 15 copper plates over the source and record each detector's count rate in kcps.", "The maximum of each series is the result."]],
+  sensitivityAir: ["Compare the sensitivity of the detectors 10 cm in air.", ["Repeat the sensitivity acquisition with the source 10 cm in air; enter each detector's start time and counts."]],
+  videoDisplayRight: ["Check the second display with the SMPTE pattern.", ["Measure the luminance of each SMPTE step and the five uniformity patches on the second monitor.", "Check the 95 % and 5 % patches, distortion, tearing and focus."]],
   countRate: ["Measure the maximum count rate.", ["Place the source and acquire with the fast Tc-99m window.", "Enter the maximum count rate of each detector in kcps."]],
   videoDisplay: ["Check the display with the SMPTE pattern.", ["Measure the luminance of each SMPTE step and the five uniformity patches with the photometer.", "Check the 95 % and 5 % patches, distortion, tearing and focus."]],
   spectUniformity: ["Record the tomographic uniformity of the Jaszczak phantom.", ["Reconstruct the uniform section (summed slices) and read the max, min, mean and standard deviation of the pixels.", "Integral uniformity and RMS noise are calculated."]],
@@ -367,7 +406,7 @@ const wt = {
 for (const t of tests) { const [purpose, steps] = wt[t.id]; t.walkthrough = { purpose, steps }; }
 
 // ---- layers ----------------------------------------------------------------------------------------------------------
-const PLANAR = ["intrinsicUniformity", "intrinsicArtifacts", "systemUniformity", "systemArtifacts", "intrinsicBars", "intrinsicFwhm", "extrinsicRes", "sensitivity", "energyRes", "countRate"];
+const PLANAR = ["sensitivityAir", "countRateSeries", "intrinsicUniformity", "intrinsicArtifacts", "systemUniformity", "systemArtifacts", "intrinsicBars", "intrinsicFwhm", "extrinsicRes", "sensitivity", "energyRes", "countRate"];
 const PLANAR_PAGES = ["intrinsicFlood", "systemFlood", "intrinsicRes", "extrinsicRes", "sensitivity", "energyRes", "countRate"];
 const SPECT_TESTS = ["spectUniformity", "spectNoise", "spectRods", "spectSpheres", "spectArtifacts"];
 const rm = (ids) => ids.map((id) => ({ op: "remove", id }));
@@ -402,7 +441,7 @@ const digiradLayer = { make: "Digirad", note: "Digirad CZT/Cardius (V2): three d
 const cztOps = [...rm([...PLANAR, "headAlignment"]), ...rmPages(PLANAR_PAGES)];
 const cztLayers = CZT_MODELS.map((model) => ({ make: "GE", model, note: "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity", ops: cztOps }));
 // GE MBI (V1): bad pixel uniformity, extrinsic bar phantom, extrinsic resolution and registration.
-const mbiOps = [...rm(["intrinsicUniformity", "intrinsicArtifacts", "systemUniformity", "systemArtifacts", "intrinsicBars", "intrinsicFwhm", "extrinsicRes", "countRate", ...SPECT_TESTS, "headAlignment"]),
+const mbiOps = [...rm(["intrinsicUniformity", "intrinsicArtifacts", "systemUniformity", "systemArtifacts", "intrinsicBars", "intrinsicFwhm", "extrinsicRes", "countRate", "countRateSeries", ...SPECT_TESTS, "headAlignment"]),
   ...rmPages(["intrinsicFlood", "systemFlood", "intrinsicRes", "extrinsicRes", "countRate", "spect"]),
   patch("energyRes", { limits: { max: "{const.mbiEr}" }, criteria: "FWHM ≤ 6.5 % at 140 keV on both detectors" })];
 const mbiLayers = MBI_MODELS.map((model) => ({ make: "GE", model, note: "GE MBI (V1): breast-dedicated CZT camera", ops: mbiOps }));
@@ -410,7 +449,13 @@ const mbiLayers = MBI_MODELS.map((model) => ({ make: "GE", model, note: "GE MBI 
 const dspectLayer = { make: "Spectrum Dynamics", note: "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
   ops: [...rm([...PLANAR, "headAlignment"]), ...rmPages([...PLANAR_PAGES])] };
 
-const overrides = [geLayer, ...hawkeyeLayers, ...cardioLayers, digiradLayer, ...cztLayers, ...mbiLayers, dspectLayer];
+const spectrumLayers = ["Siemens", "Philips"].map((make) => ({ make, note: "Siemens and Philips (V6): energy resolution from the 16-point spectrum, interpolated at half maximum", ops: [
+  patch("energyRes", { formula: SPECTRUM_ER }),
+] }));
+// CardioMD and c.cam enter the peak and the energy resolution directly.
+for (const l of cardioLayers) l.ops.push(patch("energyRes", { formula: ER_DIRECT }));
+
+const overrides = [...spectrumLayers, geLayer, ...hawkeyeLayers, ...cardioLayers, digiradLayer, ...cztLayers, ...mbiLayers, dspectLayer];
 
 writeSuite({ dir: here, file: "nm-gamma-camera.olympus-suite.json", modality: "Nuclear Medicine (Gamma Camera)", name: "Gamma Camera",
   description: "Annual gamma camera, SPECT and SPECT/CT physics evaluation (ACR Nuclear Medicine Accreditation Program, AAPM Report 177)",

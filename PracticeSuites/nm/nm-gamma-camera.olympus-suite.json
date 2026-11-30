@@ -202,6 +202,12 @@
         "label": "Smallest SPECT spheres visible"
       },
       {
+        "id": "erNominal",
+        "value": 140,
+        "unit": "keV",
+        "label": "Energy resolution reference peak"
+      },
+      {
         "id": "lmaxMinimum",
         "value": 90,
         "unit": "Cd/m2",
@@ -1145,6 +1151,48 @@
                 "unit": "cpm/µCi"
               }
             ]
+          },
+          {
+            "id": "air",
+            "label": "Sensitivity, 10 cm in air",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "acqTime",
+                "label": "Acquisition start",
+                "kind": "reading",
+                "unit": "h"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "reading"
+              },
+              {
+                "id": "elapsed",
+                "label": "Elapsed",
+                "kind": "calculated",
+                "formula": "cases({acqTime} - {data.sensitivity.drawTime} \"if\" {acqTime} >= {data.sensitivity.drawTime}, {acqTime} - {data.sensitivity.drawTime} + 24 \"otherwise\")",
+                "decimals": 2,
+                "unit": "h"
+              },
+              {
+                "id": "sens",
+                "label": "Sensitivity",
+                "kind": "calculated",
+                "formula": "{counts} / ({data.sensitivity.net} times exp(-0.693 / 6.01 times {elapsed}))",
+                "decimals": 1,
+                "unit": "cpm/µCi"
+              }
+            ]
           }
         ]
       },
@@ -1176,6 +1224,11 @@
               {
                 "id": "isotope",
                 "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
                 "kind": "text"
               },
               {
@@ -1244,6 +1297,98 @@
                 "unit": "keV"
               }
             ]
+          },
+          {
+            "id": "low",
+            "label": "Spectrum, rising edge",
+            "rowLabel": "Energy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "120.21 keV",
+                "126.82 keV",
+                "128.14 keV",
+                "130.78 keV",
+                "134.75 keV",
+                "137.39 keV",
+                "138.71 keV",
+                "140.03 keV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kev",
+                "label": "Energy",
+                "kind": "reading",
+                "unit": "keV",
+                "defaults": [
+                  120.21,
+                  126.82,
+                  128.14,
+                  130.78,
+                  134.75,
+                  137.39,
+                  138.71,
+                  140.03
+                ]
+              },
+              {
+                "id": "d1",
+                "label": "Detector 1 counts",
+                "kind": "reading"
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2 counts",
+                "kind": "reading"
+              }
+            ]
+          },
+          {
+            "id": "high",
+            "label": "Spectrum, falling edge",
+            "rowLabel": "Energy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "141.35 keV",
+                "142.67 keV",
+                "145.31 keV",
+                "147.96 keV",
+                "149.28 keV",
+                "150.6 keV",
+                "151.92 keV",
+                "153.24 keV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kev",
+                "label": "Energy",
+                "kind": "reading",
+                "unit": "keV",
+                "defaults": [
+                  141.35,
+                  142.67,
+                  145.31,
+                  147.96,
+                  149.28,
+                  150.6,
+                  151.92,
+                  153.24
+                ]
+              },
+              {
+                "id": "d1",
+                "label": "Detector 1 counts",
+                "kind": "reading"
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2 counts",
+                "kind": "reading"
+              }
+            ]
           }
         ]
       },
@@ -1295,12 +1440,205 @@
                 "unit": "kcps"
               }
             ]
+          },
+          {
+            "id": "series",
+            "label": "Count rate with copper attenuators",
+            "rowLabel": "Copper plates",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Detector 1",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "plates",
+                "label": "Copper plates",
+                "kind": "calculated",
+                "formula": "{row.n} - 1",
+                "decimals": 0
+              }
+            ]
           }
         ]
       },
       {
         "id": "monitor",
         "name": "Video Display",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.luminance.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.luminance.lum})",
+            "decimals": 3,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "deviation",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "luminance",
+            "label": "SMPTE luminance response",
+            "rowLabel": "SMPTE Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "SMPTE Step",
+                "kind": "calculated",
+                "formula": "({row.n} - 1) times 10",
+                "decimals": 0,
+                "unit": "%"
+              },
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment",
+            "rowLabel": "Visual Assessment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% Patch Visible",
+                "5% Patch Visible",
+                "Distortion Acceptable",
+                "Tearing or Blurring",
+                "Focus Acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "score",
+                "label": "Score",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor2",
+        "name": "Video Display (Right)",
         "cells": [
           {
             "id": "lmax",
@@ -2296,14 +2634,7 @@
                 ]
               }
             ]
-          }
-        ]
-      },
-      {
-        "id": "cztRate",
-        "test": "czCountRate",
-        "name": "Count Rate Performance (CZT)",
-        "tables": [
+          },
           {
             "id": "points",
             "label": "Count rate series",
@@ -2352,14 +2683,7 @@
                 "unit": "kcps/mCi"
               }
             ]
-          }
-        ]
-      },
-      {
-        "id": "cztSens",
-        "test": "czSensitivity",
-        "name": "Sensitivity (CZT)",
-        "tables": [
+          },
           {
             "id": "source",
             "label": "System sensitivity",
@@ -3186,6 +3510,26 @@
         }
       },
       {
+        "id": "sensitivityAir",
+        "name": "Sensitivity (10 cm in Air)",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "abs(1 - {data.sensitivity.air.sens.1} / {data.sensitivity.air.sens.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.sensLimit}"
+        },
+        "criteria": "Sensitivity of the two detectors 10 cm in air within 5 % of each other",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Compare the sensitivity of the detectors 10 cm in air.",
+          "steps": [
+            "Repeat the sensitivity acquisition with the source 10 cm in air; enter each detector's start time and counts."
+          ]
+        }
+      },
+      {
         "id": "energyRes",
         "name": "Energy Resolution",
         "section": "Energy resolution",
@@ -3228,6 +3572,27 @@
         }
       },
       {
+        "id": "countRateSeries",
+        "name": "Count Rate Performance (Copper Series)",
+        "section": "Count rate performance",
+        "inputs": [],
+        "formula": "min(max({data.countRate.series.d1}), max({data.countRate.series.d2}))",
+        "resultUnit": "kcps",
+        "decimals": 0,
+        "limits": {
+          "min": "{const.rateMin}"
+        },
+        "criteria": "Maximum count rate over the copper series ≥ 150 kcps on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the count rate with copper attenuators.",
+          "steps": [
+            "Place 0 to 15 copper plates over the source and record each detector's count rate in kcps.",
+            "The maximum of each series is the result."
+          ]
+        }
+      },
+      {
         "id": "videoDisplay",
         "name": "Video Display",
         "section": "Video display",
@@ -3244,6 +3609,27 @@
           "purpose": "Check the display with the SMPTE pattern.",
           "steps": [
             "Measure the luminance of each SMPTE step and the five uniformity patches with the photometer.",
+            "Check the 95 % and 5 % patches, distortion, tearing and focus."
+          ]
+        }
+      },
+      {
+        "id": "videoDisplayRight",
+        "name": "Video Display (Right)",
+        "section": "Video display",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.monitor2.lmax} < {const.lmaxMinimum} or {data.monitor2.lmin} > {const.lminMaximum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.deviation} > {const.uniformityLimit}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.visual.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.visual.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.visual.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.visual.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor2.visual.result.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass",
+        "reference": "AAPM TG18",
+        "walkthrough": {
+          "purpose": "Check the second display with the SMPTE pattern.",
+          "steps": [
+            "Measure the luminance of each SMPTE step and the five uniformity patches on the second monitor.",
             "Check the 95 % and 5 % patches, distortion, tearing and focus."
           ]
         }
@@ -3506,7 +3892,7 @@
         "name": "Count Rate Performance",
         "section": "Count rate performance",
         "inputs": [],
-        "formula": "max({data.cztRate.points.observed})",
+        "formula": "max({data.cztFlood.points.observed})",
         "resultUnit": "kcps",
         "decimals": 1,
         "limits": {
@@ -3528,7 +3914,7 @@
         "name": "Sensitivity",
         "section": "Sensitivity",
         "inputs": [],
-        "formula": "{data.cztSens.source.sens.1}",
+        "formula": "{data.cztFlood.source.sens.1}",
         "resultUnit": "cps/MBq",
         "decimals": 1,
         "limits": {
@@ -3732,6 +4118,32 @@
     ],
     "overrides": [
       {
+        "make": "Siemens",
+        "note": "Siemens and Philips (V6): energy resolution from the 16-point spectrum, interpolated at half maximum",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "formula": "max((interpolate({data.energyRes.high.d1}, {data.energyRes.high.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2) - interpolate({data.energyRes.low.d1}, {data.energyRes.low.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2)) / {const.erNominal} times 100, (interpolate({data.energyRes.high.d2}, {data.energyRes.high.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2) - interpolate({data.energyRes.low.d2}, {data.energyRes.low.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2)) / {const.erNominal} times 100)"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Philips",
+        "note": "Siemens and Philips (V6): energy resolution from the 16-point spectrum, interpolated at half maximum",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "formula": "max((interpolate({data.energyRes.high.d1}, {data.energyRes.high.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2) - interpolate({data.energyRes.low.d1}, {data.energyRes.low.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2)) / {const.erNominal} times 100, (interpolate({data.energyRes.high.d2}, {data.energyRes.high.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2) - interpolate({data.energyRes.low.d2}, {data.energyRes.low.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2)) / {const.erNominal} times 100)"
+            }
+          }
+        ]
+      },
+      {
         "make": "GE",
         "note": "GE (V3): six uniformity metrics per detector with GE's limits; the same input pages",
         "ops": [
@@ -3803,6 +4215,13 @@
               "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
               "criteria": "UFOV integral ≤ 5 % on every detector"
             }
+          },
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "formula": "max({data.energyRes.results.er})"
+            }
           }
         ]
       },
@@ -3825,6 +4244,13 @@
             "set": {
               "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
               "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "formula": "max({data.energyRes.results.er})"
             }
           }
         ]
@@ -3900,6 +4326,14 @@
         "model": "MyoSPECT",
         "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
         "ops": [
+          {
+            "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
           {
             "op": "remove",
             "id": "intrinsicUniformity"
@@ -3981,6 +4415,14 @@
         "ops": [
           {
             "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
+          {
+            "op": "remove",
             "id": "intrinsicUniformity"
           },
           {
@@ -4058,6 +4500,14 @@
         "model": "Discovery NM/CT 570c",
         "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
         "ops": [
+          {
+            "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
           {
             "op": "remove",
             "id": "intrinsicUniformity"
@@ -4139,6 +4589,14 @@
         "ops": [
           {
             "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
+          {
+            "op": "remove",
             "id": "intrinsicUniformity"
           },
           {
@@ -4216,6 +4674,14 @@
         "model": "Alcyone",
         "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
         "ops": [
+          {
+            "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
           {
             "op": "remove",
             "id": "intrinsicUniformity"
@@ -4329,6 +4795,10 @@
           },
           {
             "op": "remove",
+            "id": "countRateSeries"
+          },
+          {
+            "op": "remove",
             "id": "spectUniformity"
           },
           {
@@ -4426,6 +4896,10 @@
           },
           {
             "op": "remove",
+            "id": "countRateSeries"
+          },
+          {
+            "op": "remove",
             "id": "spectUniformity"
           },
           {
@@ -4488,6 +4962,14 @@
         "make": "Spectrum Dynamics",
         "note": "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
         "ops": [
+          {
+            "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
           {
             "op": "remove",
             "id": "intrinsicUniformity"

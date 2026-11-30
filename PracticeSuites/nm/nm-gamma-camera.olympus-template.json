@@ -4,12 +4,12 @@
   "template": {
     "name": "Gamma Camera",
     "scope": "Nuclear Medicine (Gamma Camera)",
-    "description": "Matches the practice's gamma camera Excel report pages (Siemens, GE, Philips, Digirad, CZT, MBI and D-SPECT)."
+    "description": "Gamma camera annual physics evaluation report: floods, spatial resolution, sensitivity, energy resolution, count rate, video display, SPECT, interlocks, dose calibrator, technologist QC."
   },
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Siemens V6, GE V3, CardioMD, Digirad, GE CZT, GE MBI and D-SPECT gamma camera templates.",
-    "contentHash": "2189d1994e66a16aed77fad6bc4043dbe76f4a6c398b0e67f3da7d393458adb0"
+    "contentHash": "8184ee8b9f5f19ab8afb320331457ab5103aa79aff4880bb14b3539f207874be"
   },
   "layout": {
     "page": {
@@ -104,7 +104,7 @@
     "body": [
       {
         "type": "coverPage",
-        "id": "b11",
+        "id": "b167",
         "props": {
           "lines": [
             "{site.name}",
@@ -127,7 +127,7 @@
       },
       {
         "type": "heading",
-        "id": "b12",
+        "id": "b168",
         "props": {
           "text": "TEST RESULTS SUMMARY",
           "level": 1,
@@ -140,7 +140,7 @@
       },
       {
         "type": "spacer",
-        "id": "b13",
+        "id": "b169",
         "props": {
           "height": 6
         },
@@ -150,7 +150,7 @@
       },
       {
         "type": "columns",
-        "id": "b17",
+        "id": "b173",
         "props": {
           "widths": [
             11,
@@ -164,7 +164,7 @@
           [
             {
               "type": "infoPanel",
-              "id": "b14",
+              "id": "b170",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -204,7 +204,7 @@
           [
             {
               "type": "infoPanel",
-              "id": "b15",
+              "id": "b171",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -233,7 +233,7 @@
             },
             {
               "type": "instruments",
-              "id": "b16",
+              "id": "b172",
               "props": {
                 "title": "",
                 "style": "grid",
@@ -248,7 +248,7 @@
       },
       {
         "type": "columns",
-        "id": "b21",
+        "id": "b177",
         "props": {
           "widths": [
             2,
@@ -262,7 +262,7 @@
           [
             {
               "type": "rule",
-              "id": "b18",
+              "id": "b174",
               "props": {
                 "thickness": 0.75,
                 "color": "ink",
@@ -275,7 +275,7 @@
             },
             {
               "type": "spacer",
-              "id": "b19",
+              "id": "b175",
               "props": {
                 "height": 6
               },
@@ -285,7 +285,7 @@
             },
             {
               "type": "text",
-              "id": "b20",
+              "id": "b176",
               "props": {
                 "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
                 "style": "body",
@@ -302,7 +302,7 @@
       },
       {
         "type": "columns",
-        "id": "b26",
+        "id": "b182",
         "props": {
           "widths": [
             11,
@@ -316,7 +316,7 @@
           [
             {
               "type": "summaryTable",
-              "id": "b22",
+              "id": "b178",
               "props": {
                 "title": "",
                 "columns": [
@@ -338,7 +338,7 @@
             },
             {
               "type": "spacer",
-              "id": "b23",
+              "id": "b179",
               "props": {
                 "height": 24
               },
@@ -348,7 +348,7 @@
             },
             {
               "type": "signature",
-              "id": "b24",
+              "id": "b180",
               "props": {
                 "style": "practice",
                 "lines": [
@@ -367,7 +367,7 @@
           [
             {
               "type": "notes",
-              "id": "b25",
+              "id": "b181",
               "props": {
                 "title": "Comments",
                 "source": "session",
@@ -383,7 +383,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b27",
+        "id": "b183",
         "props": {},
         "when": null,
         "tags": [],
@@ -391,7 +391,7 @@
       },
       {
         "type": "heading",
-        "id": "b28",
+        "id": "b11",
         "props": {
           "text": "Intrinsic Uniformity & Artifact Evaluation",
           "level": 2,
@@ -404,7 +404,7 @@
       },
       {
         "type": "pageData",
-        "id": "b29",
+        "id": "b12",
         "props": {
           "page": "intrinsicFlood",
           "table": "setup",
@@ -415,8 +415,11 @@
             "peak | Peak | keV",
             "window | Window | %",
             "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
+            "rate | Count Rate | kcps",
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 8"
           ],
           "skipUnusedRows": true
         },
@@ -426,7 +429,7 @@
       },
       {
         "type": "pageData",
-        "id": "b30",
+        "id": "b13",
         "props": {
           "page": "intrinsicFlood",
           "table": "results",
@@ -437,36 +440,77 @@
             "cfovY | CFOV Y-Diff | %",
             "ufovInt | UFOV Integral | %",
             "ufovX | UFOV X-Diff | %",
-            "ufovY | UFOV Y-Diff | %",
-            "cfovDiff | CFOV Differential | %",
-            "ufovDiff | UFOV Differential | %"
+            "ufovY | UFOV Y-Diff | %"
+          ],
+          "group": [
+            "Results | 7"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}",
+        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.make} = \"GE\")",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b31",
+        "id": "b14",
+        "props": {
+          "page": "intrinsicFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "ufovInt | UFOV Integral | %"
+          ],
+          "group": [
+            "Results | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b15",
+        "props": {
+          "page": "intrinsicFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "cfovInt | CFOV Integral | %",
+            "ufovInt | UFOV Integral | %",
+            "cfovDiff | CFOV Differential | %",
+            "ufovDiff | UFOV Differential | %"
+          ],
+          "group": [
+            "Results | 5"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ((not ({unit.make} = \"GE\")) and (not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")))",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b16",
         "props": {
           "page": "intrinsicFlood",
           "table": "check",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Artifacts",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
-        "when": "{test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}",
+        "when": "{test.intrinsicArtifacts.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b32",
+        "id": "b17",
         "props": {
           "title": "",
           "columns": [
@@ -485,16 +529,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b33",
-        "props": {},
-        "when": "{test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b34",
+        "id": "b18",
         "props": {
           "text": "System Uniformity & Artifact Evaluation",
           "level": 2,
@@ -507,7 +543,7 @@
       },
       {
         "type": "pageData",
-        "id": "b35",
+        "id": "b19",
         "props": {
           "page": "systemFlood",
           "table": "setup",
@@ -519,9 +555,10 @@
             "peak | Peak | keV",
             "window | Window | %",
             "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s",
-            "qcK | Daily QC counts | K"
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 8"
           ],
           "skipUnusedRows": true
         },
@@ -531,7 +568,7 @@
       },
       {
         "type": "pageData",
-        "id": "b36",
+        "id": "b20",
         "props": {
           "page": "systemFlood",
           "table": "results",
@@ -542,36 +579,97 @@
             "cfovY | CFOV Y-Diff | %",
             "ufovInt | UFOV Integral | %",
             "ufovX | UFOV X-Diff | %",
-            "ufovY | UFOV Y-Diff | %",
-            "cfovDiff | CFOV Differential | %",
-            "ufovDiff | UFOV Differential | %"
+            "ufovY | UFOV Y-Diff | %"
+          ],
+          "group": [
+            "Results | 7"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.systemUniformity.performed} or {test.systemArtifacts.performed}",
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and (({unit.make} = \"GE\") and (not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")))",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b21",
+        "props": {
+          "page": "systemFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "ufovInt | UFOV Integral | %"
+          ],
+          "group": [
+            "Results | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b22",
+        "props": {
+          "page": "systemFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "ufovInt | Integral | %",
+            "ufovDiff | Differential | %"
+          ],
+          "group": [
+            "Results | 3"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.make} = \"Digirad\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b23",
+        "props": {
+          "page": "systemFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "cfovInt | CFOV Integral | %",
+            "cfovX | CFOV X-Diff | %",
+            "cfovY | CFOV Y-Diff | %",
+            "ufovInt | UFOV Integral | %"
+          ],
+          "group": [
+            "Results | 5"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ((not ({unit.make} = \"GE\")) and ((not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")) and (not ({unit.make} = \"Digirad\"))))",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b24",
         "props": {
           "page": "systemFlood",
           "table": "check",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Artifacts",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
-        "when": "{test.systemUniformity.performed} or {test.systemArtifacts.performed}",
+        "when": "{test.systemArtifacts.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b38",
+        "id": "b25",
         "props": {
           "title": "",
           "columns": [
@@ -590,16 +688,206 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b39",
-        "props": {},
-        "when": "{test.systemUniformity.performed} or {test.systemArtifacts.performed}",
+        "type": "heading",
+        "id": "b105",
+        "props": {
+          "text": "System Uniformity & Artifact Evaluation",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b106",
+        "props": {
+          "page": "cztFlood",
+          "table": "setup",
+          "columns": [
+            "matrix | Matrix",
+            "counts | Counts",
+            "isotope | Isotope",
+            "activity | Activity | µCi"
+          ],
+          "group": [
+            "Acquisition Parameters | 4"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.czUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b107",
+        "props": {
+          "page": "cztFlood",
+          "table": "modules",
+          "columns": [
+            "#row | Detector",
+            "uniformity | Uniformity | %",
+            "central | Central Bad Pixels",
+            "primary | Max Cluster Size, Primary Area | px",
+            "secondary | Max Cluster Size, Secondary Area | px",
+            "floodPeak | Peak | keV",
+            "floodFwhm | FWHM | %"
+          ],
+          "group": [
+            "Results | 7"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.czUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b108",
+        "props": {
+          "page": "cztFlood",
+          "table": "check",
+          "columns": [
+            "#row | Artifacts",
+            "answer | Yes / No"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.czArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b109",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "System uniformity",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
+        "id": "b36",
+        "props": {
+          "text": "System Uniformity & Artifact Evaluation",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b37",
+        "props": {
+          "page": "mbiFlood",
+          "table": "setup",
+          "columns": [
+            "matrix | Matrix",
+            "counts | Counts",
+            "isotope | Isotope",
+            "collimator | Collimator",
+            "peak | Peak | keV",
+            "window | Window | %",
+            "activity | Activity | µCi",
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 8"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b38",
+        "props": {
+          "page": "mbiFlood",
+          "table": "results",
+          "columns": [
+            "#row | Detector",
+            "clusters | No. of BP Clusters > 1 pxl",
+            "maxCluster | Max Cluster Size of BP | px",
+            "bp | No. of BP",
+            "uniformity | Uniformity | %"
+          ],
+          "group": [
+            "Results | 5"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b39",
+        "props": {
+          "page": "mbiFlood",
+          "table": "check",
+          "columns": [
+            "#row | Artifacts",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.mbiArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
         "id": "b40",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "System uniformity",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b184",
+        "props": {},
+        "when": "{test.intrinsicUniformity.performed} or {test.systemUniformity.performed} or {test.czUniformity.performed} or {test.mbiUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b26",
         "props": {
           "text": "Intrinsic Spatial Resolution",
           "level": 2,
@@ -612,7 +900,7 @@
       },
       {
         "type": "pageData",
-        "id": "b41",
+        "id": "b27",
         "props": {
           "page": "intrinsicRes",
           "table": "setup",
@@ -623,8 +911,10 @@
             "peak | Peak | keV",
             "window | Window | %",
             "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 7"
           ],
           "skipUnusedRows": true
         },
@@ -634,48 +924,49 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b28",
         "props": {
           "page": "intrinsicRes",
           "table": "bars",
           "columns": [
             "#row | Bars",
             "d1 | Detector 1",
-            "d2 | Detector 2",
-            "findings | Findings noted"
+            "d2 | Detector 2"
+          ],
+          "group": [
+            "Results | 3"
           ],
           "skipUnusedRows": false
         },
-        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
+        "when": "{test.intrinsicBars.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b43",
+        "id": "b29",
         "props": {
           "page": "intrinsicRes",
           "table": "linearity",
           "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Spatial Linearity",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
-        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
+        "when": "{test.intrinsicBars.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b30",
         "props": {
           "page": "intrinsicRes",
           "table": "fwhm",
           "columns": [
-            "#row | Detector",
-            "bar | Bar size | mm",
+            "#row | Bars",
+            "bar | Bar Size | mm",
             "profMean | Mean",
             "profSd | Standard Dev.",
             "mtf | MTF",
@@ -683,13 +974,13 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
+        "when": "{test.intrinsicBars.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b45",
+        "id": "b31",
         "props": {
           "title": "",
           "columns": [
@@ -708,16 +999,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b46",
-        "props": {},
-        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b47",
+        "id": "b32",
         "props": {
           "text": "Extrinsic Spatial Resolution",
           "level": 2,
@@ -730,7 +1013,7 @@
       },
       {
         "type": "pageData",
-        "id": "b48",
+        "id": "b33",
         "props": {
           "page": "extrinsicRes",
           "table": "setup",
@@ -741,9 +1024,10 @@
             "collimator | Collimator",
             "peak | Peak | keV",
             "window | Window | %",
-            "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 7"
           ],
           "skipUnusedRows": true
         },
@@ -753,15 +1037,17 @@
       },
       {
         "type": "pageData",
-        "id": "b49",
+        "id": "b34",
         "props": {
           "page": "extrinsicRes",
           "table": "rods",
           "columns": [
             "#row | Rods",
             "d1 | Detector 1",
-            "d2 | Detector 2",
-            "findings | Findings noted"
+            "d2 | Detector 2"
+          ],
+          "group": [
+            "Results | 3"
           ],
           "skipUnusedRows": false
         },
@@ -771,7 +1057,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b50",
+        "id": "b35",
         "props": {
           "title": "",
           "columns": [
@@ -790,21 +1076,234 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b51",
-        "props": {},
-        "when": "{test.extrinsicRes.performed}",
+        "type": "heading",
+        "id": "b41",
+        "props": {
+          "text": "Extrinsic Bar Phantom Test",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b42",
+        "props": {
+          "page": "mbiBars",
+          "table": "setup",
+          "columns": [
+            "matrix | Matrix",
+            "counts | Counts",
+            "isotope | Isotope",
+            "collimator | Collimator",
+            "peak | Peak | keV",
+            "window | Window | %",
+            "activity | Activity | µCi",
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 8"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b43",
+        "props": {
+          "page": "mbiBars",
+          "table": "bars",
+          "columns": [
+            "#row | Bars",
+            "d1 | Detector 1",
+            "d2 | Detector 2"
+          ],
+          "group": [
+            "Results | 3"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.mbiBars.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b44",
+        "props": {
+          "page": "mbiBars",
+          "table": "linearity",
+          "columns": [
+            "#row | Spatial Linearity",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.mbiBars.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b45",
+        "props": {
+          "page": "mbiBars",
+          "table": "fwhm",
+          "columns": [
+            "#row | Bars",
+            "bar | Bar Size | mm",
+            "profMean | Mean",
+            "profSd | Standard Dev.",
+            "mtf | MTF",
+            "fwhm | FWHM | mm"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiBars.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b52",
+        "id": "b46",
+        "props": {
+          "text": "Extrinsic Spatial Resolution & Registration",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b47",
+        "props": {
+          "page": "mbiRes",
+          "table": "setup",
+          "columns": [
+            "matrix | Matrix",
+            "isotope | Isotope",
+            "pixel | Pixel Size | mm"
+          ],
+          "group": [
+            "Acquisition Parameters | 3"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b48",
+        "props": {
+          "page": "mbiRes",
+          "table": "fwhm",
+          "columns": [
+            "#row | Measurement",
+            "d1 | Detector 1 | px",
+            "d2 | Detector 2 | px",
+            "avg | Average | mm"
+          ],
+          "group": [
+            "Results (mm) | 4"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b49",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Extrinsic spatial resolution",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed} or {test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b185",
+        "props": {},
+        "when": "{test.intrinsicBars.performed} or {test.extrinsicRes.performed} or {test.mbiBars.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b50",
         "props": {
           "text": "Sensitivity",
           "level": 2,
           "color": "accent",
           "rule": false
+        },
+        "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed} or {test.czSensitivity.performed} or {test.dsSensitivity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b51",
+        "props": {
+          "page": "sensitivity",
+          "table": "setup",
+          "columns": [
+            "isotope | Isotope",
+            "peak | Peak | keV",
+            "window | Window | %",
+            "time | Acq. Time | s",
+            "collimator | Collimator",
+            "activity | Activity | µCi"
+          ],
+          "group": [
+            "Acquisition Parameters | 6"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b52",
+        "props": {
+          "page": "sensitivity",
+          "table": "det",
+          "columns": [
+            "#row | Surface",
+            "acqTime | Acquisition Start | h",
+            "counts | Counts",
+            "elapsed | Elapsed | h",
+            "sens | Sensitivity | cpm/µCi"
+          ],
+          "group": [
+            "Results | 5"
+          ],
+          "skipUnusedRows": true
         },
         "when": "{test.sensitivity.performed}",
         "tags": [],
@@ -815,21 +1314,20 @@
         "id": "b53",
         "props": {
           "page": "sensitivity",
-          "table": "setup",
+          "table": "air",
           "columns": [
-            "matrix | Matrix",
+            "#row | 10 cm in Air",
+            "acqTime | Acquisition Start | h",
             "counts | Counts",
-            "isotope | Isotope",
-            "collimator | Collimator",
-            "peak | Peak | keV",
-            "window | Window | %",
-            "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
+            "elapsed | Elapsed | h",
+            "sens | Sensitivity | cpm/µCi"
+          ],
+          "group": [
+            "Results | 5"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.sensitivity.performed}",
+        "when": "{test.sensitivityAir.performed}",
         "tags": [],
         "children": null
       },
@@ -837,18 +1335,23 @@
         "type": "pageData",
         "id": "b54",
         "props": {
-          "page": "sensitivity",
-          "table": "det",
+          "page": "cztFlood",
+          "table": "source",
           "columns": [
-            "#row | Detector",
-            "acqTime | Acquisition start | h",
-            "counts | Counts",
+            "prep | Source Preparation Time | h",
+            "activity | Activity at Preparation | mCi",
+            "start | Acquisition Start | h",
             "elapsed | Elapsed | h",
-            "sens | Sensitivity | cpm/µCi"
+            "decayed | Activity at Acquisition | mCi",
+            "counts | Total Counts",
+            "sens | System Sensitivity | cps/MBq"
+          ],
+          "group": [
+            "Results | 7"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.sensitivity.performed}",
+        "when": "{test.czSensitivity.performed}",
         "tags": [],
         "children": null
       },
@@ -868,26 +1371,39 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.sensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b56",
-        "props": {},
-        "when": "{test.sensitivity.performed}",
+        "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed} or {test.czSensitivity.performed} or {test.dsSensitivity.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b57",
+        "id": "b56",
         "props": {
           "text": "Energy Resolution",
           "level": 2,
           "color": "accent",
           "rule": false
+        },
+        "when": "{test.energyRes.performed} or {test.czEnergy.performed} or {test.dsEnergy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b57",
+        "props": {
+          "page": "energyRes",
+          "table": "setup",
+          "columns": [
+            "isotope | Isotope",
+            "peak | Peak | keV",
+            "window | Window | %",
+            "collimator | Collimator"
+          ],
+          "group": [
+            "Acquisition Parameters | 4"
+          ],
+          "skipUnusedRows": true
         },
         "when": "{test.energyRes.performed}",
         "tags": [],
@@ -898,20 +1414,19 @@
         "id": "b58",
         "props": {
           "page": "energyRes",
-          "table": "setup",
+          "table": "results",
           "columns": [
-            "matrix | Matrix",
-            "counts | Counts",
-            "isotope | Isotope",
-            "peak | Peak | keV",
-            "window | Window | %",
-            "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
+            "#row | Detector",
+            "peak | Measured Peak | keV",
+            "fwhm | FWHM | keV",
+            "er | Energy Resolution | %"
+          ],
+          "group": [
+            "Results | 4"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.energyRes.performed}",
+        "when": "{test.energyRes.performed} and not (({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\"))",
         "tags": [],
         "children": null
       },
@@ -920,89 +1435,115 @@
         "id": "b59",
         "props": {
           "page": "energyRes",
-          "table": "results",
+          "table": "low",
           "columns": [
-            "#row | Detector",
-            "peak | Measured peak | keV",
-            "er | Energy resolution | %",
-            "fwhm | FWHM | keV"
+            "#row | Energy",
+            "kev | Energy | keV",
+            "d1 | Detector 1 Counts",
+            "d2 | Detector 2 Counts"
+          ],
+          "group": [
+            "Spectrum, rising edge | 4"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.energyRes.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b60",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Energy resolution",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.energyRes.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b61",
-        "props": {},
-        "when": "{test.energyRes.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b62",
-        "props": {
-          "text": "Count Rate Performance",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.countRate.performed}",
+        "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b63",
+        "id": "b60",
         "props": {
-          "page": "countRate",
-          "table": "setup",
+          "page": "energyRes",
+          "table": "high",
           "columns": [
-            "window | Window",
-            "activity | Activity | mCi"
+            "#row | Energy",
+            "kev | Energy | keV",
+            "d1 | Detector 1 Counts",
+            "d2 | Detector 2 Counts"
+          ],
+          "group": [
+            "Spectrum, falling edge | 4"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.countRate.performed}",
+        "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
         "children": null
+      },
+      {
+        "type": "columns",
+        "id": "b63",
+        "props": {
+          "widths": [
+            1,
+            1
+          ]
+        },
+        "when": null,
+        "tags": [],
+        "children": [
+          [
+            {
+              "type": "dataChart",
+              "id": "b61",
+              "props": {
+                "title": "Detector 1",
+                "kind": "line",
+                "series": [
+                  "Counts | {data.energyRes.low.kev} | {data.energyRes.low.d1} | points",
+                  "Counts | {data.energyRes.high.kev} | {data.energyRes.high.d1} | points"
+                ],
+                "height": 100,
+                "xLabel": "keV",
+                "yLabel": "Counts"
+              },
+              "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+              "tags": [],
+              "children": null
+            }
+          ],
+          [
+            {
+              "type": "dataChart",
+              "id": "b62",
+              "props": {
+                "title": "Detector 2",
+                "kind": "line",
+                "series": [
+                  "Counts | {data.energyRes.low.kev} | {data.energyRes.low.d2} | points",
+                  "Counts | {data.energyRes.high.kev} | {data.energyRes.high.d2} | points"
+                ],
+                "height": 100,
+                "xLabel": "keV",
+                "yLabel": "Counts"
+              },
+              "when": "({test.energyRes.performed}) and ({unit.make} = \"Siemens\" or {unit.make} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
       },
       {
         "type": "pageData",
         "id": "b64",
         "props": {
-          "page": "countRate",
-          "table": "rate",
+          "page": "cztFlood",
+          "table": "modules",
           "columns": [
             "#row | Detector",
-            "peak | Maximum count rate | kcps"
+            "ePeak | Peak | keV",
+            "eFwhm | FWHM | %",
+            "er | Energy Resolution | %"
+          ],
+          "group": [
+            "Results | 4"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.countRate.performed}",
+        "when": "{test.czEnergy.performed}",
         "tags": [],
         "children": null
       },
@@ -1018,32 +1559,51 @@
             "status"
           ],
           "filter": "section",
-          "section": "Count rate performance",
+          "section": "Energy resolution",
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.countRate.performed}",
+        "when": "{test.energyRes.performed} or {test.czEnergy.performed} or {test.dsEnergy.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b66",
+        "id": "b186",
         "props": {},
-        "when": "{test.countRate.performed}",
+        "when": "{test.sensitivity.performed} or {test.energyRes.performed} or {test.czEnergy.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b67",
+        "id": "b66",
         "props": {
-          "text": "Video Display",
+          "text": "Count Rate Performance",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.videoDisplay.performed}",
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b67",
+        "props": {
+          "page": "countRate",
+          "table": "setup",
+          "columns": [
+            "window | Window",
+            "activity | Activity | mCi"
+          ],
+          "group": [
+            "Acquisition Parameters | 2"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed}",
         "tags": [],
         "children": null
       },
@@ -1051,16 +1611,18 @@
         "type": "pageData",
         "id": "b68",
         "props": {
-          "page": "monitor",
-          "table": "luminance",
+          "page": "countRate",
+          "table": "rate",
           "columns": [
-            "#row | SMPTE Step",
-            "step | SMPTE Step | %",
-            "lum | Measured Luminance | Cd/m2"
+            "#row | Detector",
+            "peak | Maximum Count Rate | kcps"
+          ],
+          "group": [
+            "Results | 2"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.videoDisplay.performed}",
+        "when": "{test.countRate.performed}",
         "tags": [],
         "children": null
       },
@@ -1068,38 +1630,442 @@
         "type": "pageData",
         "id": "b69",
         "props": {
-          "page": "monitor",
-          "table": "visual",
+          "page": "countRate",
+          "table": "series",
           "columns": [
-            "#row | Visual Assessment",
-            "score | Score",
-            "result | Pass / Fail"
+            "#row | Copper Plates",
+            "d1 | Detector 1 | kcps",
+            "d2 | Detector 2 | kcps"
+          ],
+          "group": [
+            "Results | 3"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.videoDisplay.performed}",
+        "when": "{test.countRateSeries.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b70",
+        "props": {
+          "title": "Count Rate vs. Copper Attenuation",
+          "kind": "line",
+          "series": [
+            "Detector 1 | {data.countRate.series.plates} | {data.countRate.series.d1} | points",
+            "Detector 2 | {data.countRate.series.plates} | {data.countRate.series.d2} | points"
+          ],
+          "height": 105,
+          "xLabel": "Copper Plates",
+          "yLabel": "kcps"
+        },
+        "when": "{test.countRateSeries.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b70",
+        "id": "b71",
         "props": {
-          "page": "monitor",
-          "table": "uniformity",
+          "page": "cztFlood",
+          "table": "points",
           "columns": [
-            "#row | Pattern",
-            "lum | Measured Luminance | Cd/m2"
+            "#row | Acquisition",
+            "activity | Activity | mCi",
+            "counts | Total Counts | kcts",
+            "observed | Observed Count Rate | kcps",
+            "perMci | Count Rate per Activity | kcps/mCi"
+          ],
+          "group": [
+            "Results | 5"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.videoDisplay.performed}",
+        "when": "{test.czCountRate.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b71",
+        "id": "b72",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Count rate performance",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b187",
+        "props": {},
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b110",
+        "props": {
+          "text": "Uniformity & Artifact Evaluation",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b111",
+        "props": {
+          "page": "dsFlood",
+          "table": "setup",
+          "columns": [
+            "counts | Counts | M",
+            "isotope | Isotope",
+            "activity | Activity | mCi",
+            "time | Acq. Time | s"
+          ],
+          "group": [
+            "Acquisition Parameters | 4"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.dsUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b112",
+        "props": {
+          "page": "dsFlood",
+          "table": "indices",
+          "columns": [
+            "#row | Index",
+            "value | Result",
+            "answer | Pass / Fail"
+          ],
+          "group": [
+            "Results | 3"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.dsUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b113",
+        "props": {
+          "page": "dsFlood",
+          "table": "check",
+          "columns": [
+            "#row | Artifacts",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.dsArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b114",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Uniformity",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b115",
+        "props": {
+          "text": "Sensitivity and Energy Resolution (QC Jig)",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b116",
+        "props": {
+          "page": "dsJig",
+          "table": "jig",
+          "columns": [
+            "#row | Test",
+            "value | Result",
+            "answer | Pass / Fail"
+          ],
+          "group": [
+            "QC Jig | 3"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.dsSensitivity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b188",
+        "props": {},
+        "when": "{test.dsUniformity.performed} or {test.dsSensitivity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b73",
+        "props": {
+          "text": "Video Display",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "columns",
+        "id": "b76",
+        "props": {
+          "widths": [
+            1,
+            2
+          ]
+        },
+        "when": null,
+        "tags": [],
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b74",
+              "props": {
+                "page": "monitor",
+                "table": "luminance",
+                "columns": [
+                  "#row | SMPTE Steps",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": true
+              },
+              "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ],
+          [
+            {
+              "type": "dataChart",
+              "id": "b75",
+              "props": {
+                "title": "Luminance Response Curve",
+                "kind": "line",
+                "series": [
+                  "Luminance | {data.monitor.luminance.step} | {data.monitor.luminance.lum} | points"
+                ],
+                "height": 105,
+                "xLabel": "SMPTE Pattern Luminance Steps",
+                "yLabel": "Cd/m2"
+              },
+              "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
+      },
+      {
+        "type": "pageData",
+        "id": "b77",
+        "props": {
+          "page": "monitor",
+          "table": "visual",
+          "columns": [
+            "#row | Visual Assessment",
+            "result | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b78",
+        "props": {
+          "text": "Luminance Uniformity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b79",
+        "props": {
+          "page": "monitor",
+          "table": "uniformity",
+          "columns": [
+            "#row | Pattern",
+            "lum | Measured Luminance (Cd/m2)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.videoDisplay.performed} and not {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b80",
+        "props": {
+          "text": "Video Display - Left",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "columns",
+        "id": "b83",
+        "props": {
+          "widths": [
+            1,
+            2
+          ]
+        },
+        "when": null,
+        "tags": [],
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b81",
+              "props": {
+                "page": "monitor",
+                "table": "luminance",
+                "columns": [
+                  "#row | SMPTE Steps",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": true
+              },
+              "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ],
+          [
+            {
+              "type": "dataChart",
+              "id": "b82",
+              "props": {
+                "title": "Luminance Response Curve",
+                "kind": "line",
+                "series": [
+                  "Luminance | {data.monitor.luminance.step} | {data.monitor.luminance.lum} | points"
+                ],
+                "height": 105,
+                "xLabel": "SMPTE Pattern Luminance Steps",
+                "yLabel": "Cd/m2"
+              },
+              "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
+      },
+      {
+        "type": "pageData",
+        "id": "b84",
+        "props": {
+          "page": "monitor",
+          "table": "visual",
+          "columns": [
+            "#row | Visual Assessment",
+            "result | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b85",
+        "props": {
+          "text": "Luminance Uniformity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b86",
+        "props": {
+          "page": "monitor",
+          "table": "uniformity",
+          "columns": [
+            "#row | Pattern",
+            "lum | Measured Luminance (Cd/m2)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.videoDisplay.performed} and {test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b87",
         "props": {
           "title": "",
           "columns": [
@@ -1119,7 +2085,124 @@
       },
       {
         "type": "pageBreak",
-        "id": "b72",
+        "id": "b88",
+        "props": {},
+        "when": "{test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b89",
+        "props": {
+          "text": "Video Display - Right",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "columns",
+        "id": "b92",
+        "props": {
+          "widths": [
+            1,
+            2
+          ]
+        },
+        "when": null,
+        "tags": [],
+        "children": [
+          [
+            {
+              "type": "pageData",
+              "id": "b90",
+              "props": {
+                "page": "monitor2",
+                "table": "luminance",
+                "columns": [
+                  "#row | SMPTE Steps",
+                  "lum | Measured Luminance (Cd/m2)"
+                ],
+                "skipUnusedRows": true
+              },
+              "when": "{test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ],
+          [
+            {
+              "type": "dataChart",
+              "id": "b91",
+              "props": {
+                "title": "Luminance Response Curve",
+                "kind": "line",
+                "series": [
+                  "Luminance | {data.monitor2.luminance.step} | {data.monitor2.luminance.lum} | points"
+                ],
+                "height": 105,
+                "xLabel": "SMPTE Pattern Luminance Steps",
+                "yLabel": "Cd/m2"
+              },
+              "when": "{test.videoDisplayRight.performed}",
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
+      },
+      {
+        "type": "pageData",
+        "id": "b93",
+        "props": {
+          "page": "monitor2",
+          "table": "visual",
+          "columns": [
+            "#row | Visual Assessment",
+            "result | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b94",
+        "props": {
+          "text": "Luminance Uniformity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b95",
+        "props": {
+          "page": "monitor2",
+          "table": "uniformity",
+          "columns": [
+            "#row | Pattern",
+            "lum | Measured Luminance (Cd/m2)"
+          ],
+          "skipUnusedRows": true
+        },
+        "when": "{test.videoDisplayRight.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b189",
         "props": {},
         "when": "{test.videoDisplay.performed}",
         "tags": [],
@@ -1127,120 +2210,94 @@
       },
       {
         "type": "heading",
-        "id": "b73",
+        "id": "b96",
         "props": {
           "text": "System Performance for SPECT Systems",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b74",
+        "id": "b97",
         "props": {
           "page": "spect",
           "table": "acq",
           "columns": [
             "matrix | Matrix",
-            "isotope | Isotope",
             "activity | Activity | mCi",
+            "isotope | Isotope",
             "peak | Peak | keV",
             "window | Window | %",
             "zoom | Zoom",
-            "orbit | Acq. orbit",
-            "radius | Radius of rotation | cm",
+            "orbit | Acq. Orbit",
+            "radius | Radius of Rotation | cm",
             "technique | Technique",
-            "shape | Orbit shape",
-            "projections | Number of projections",
-            "rate | Count rate | kcps",
-            "tpp | Time per projection | s",
-            "total | Total counts",
-            "proj1 | 1st projection counts"
+            "shape | Orbit Shape",
+            "projections | Number of Projections",
+            "tpp | Time per Projection | s",
+            "total | Total Counts",
+            "proj1 | 1st Projection Counts"
+          ],
+          "group": [
+            "Acquisition Parameters | 14"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b75",
+        "id": "b98",
         "props": {
           "page": "spect",
           "table": "recon",
           "columns": [
             "filter | Filter",
-            "order | Order (slope)",
+            "order | Order (Slope)",
             "cutoff | Cutoff",
-            "pixel | Pixel size | mm",
-            "thickness | Slice thickness | mm",
-            "atten | Attenuation coefficient"
+            "pixel | Pixel Size | mm",
+            "thickness | Slice Thickness | mm",
+            "atten | Attenuation Coefficient"
+          ],
+          "group": [
+            "Reconstruction Techniques | 6"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b76",
+        "id": "b99",
         "props": {
           "page": "spect",
           "table": "spheres",
           "columns": [
             "#row | Sphere",
-            "minPx | Min pixel",
+            "minPx | Min Pixel",
             "contrast | % Contrast | %"
+          ],
+          "group": [
+            "Tomographic Contrast | 3"
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b77",
-        "props": {
-          "page": "spect",
-          "table": "alignment",
-          "columns": [
-            "#row | Alignment",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b78",
-        "props": {
-          "page": "spect",
-          "table": "artifact",
-          "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b79",
+        "id": "b100",
         "props": {
           "title": "",
           "columns": [
@@ -1254,53 +2311,71 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b80",
+        "type": "heading",
+        "id": "b101",
         "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "SPECT artifacts",
-          "groupBySection": false,
-          "testColor": "accent"
+          "text": "SPECT Artifact Evaluation",
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectArtifacts.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b81",
+        "type": "pageData",
+        "id": "b102",
         "props": {
-          "title": "",
+          "page": "spect",
+          "table": "artifact",
           "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
+            "#row | Results",
+            "answer | Pass / Fail"
           ],
-          "filter": "section",
-          "section": "Head alignment",
-          "groupBySection": false,
-          "testColor": "accent"
+          "skipUnusedRows": false
         },
-        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
+        "when": "{test.spectArtifacts.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b103",
+        "props": {
+          "text": "Head Alignment Verification",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.headAlignment.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b104",
+        "props": {
+          "page": "spect",
+          "table": "alignment",
+          "columns": [
+            "#row | Alignment",
+            "answer | Pass / Fail"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.headAlignment.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "pageBreak",
-        "id": "b82",
+        "id": "b190",
         "props": {},
         "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed} or {test.spectArtifacts.performed} or {test.headAlignment.performed}",
         "tags": [],
@@ -1308,7 +2383,7 @@
       },
       {
         "type": "heading",
-        "id": "b83",
+        "id": "b117",
         "props": {
           "text": "System Interlocks",
           "level": 2,
@@ -1321,15 +2396,14 @@
       },
       {
         "type": "pageData",
-        "id": "b84",
+        "id": "b118",
         "props": {
           "page": "interlocks",
           "table": "items",
           "columns": [
-            "#row | Checklist item",
             "category | Category",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "#row | Checklist Item",
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -1338,36 +2412,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b85",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "System interlocks",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.interlocks.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b86",
-        "props": {},
-        "when": "{test.interlocks.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b87",
+        "id": "b119",
         "props": {
           "text": "Dose Calibrator & Counting Systems",
           "level": 2,
@@ -1379,16 +2425,28 @@
         "children": null
       },
       {
+        "type": "heading",
+        "id": "b120",
+        "props": {
+          "text": "Dose Calibrator",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.doseCal.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageData",
-        "id": "b88",
+        "id": "b121",
         "props": {
           "page": "doseCal",
           "table": "calibrator",
           "columns": [
             "#row | Test",
             "date | Test Date",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -1397,18 +2455,43 @@
         "children": null
       },
       {
+        "type": "heading",
+        "id": "b122",
+        "props": {
+          "text": "Well Counter",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.doseCal.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageData",
-        "id": "b89",
+        "id": "b123",
         "props": {
           "page": "doseCal",
           "table": "well",
           "columns": [
             "#row | Test",
             "date | Test Date",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
+        },
+        "when": "{test.doseCal.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b124",
+        "props": {
+          "text": "Thyroid Uptake Probe",
+          "level": 3,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.doseCal.performed}",
         "tags": [],
@@ -1416,37 +2499,16 @@
       },
       {
         "type": "pageData",
-        "id": "b90",
+        "id": "b125",
         "props": {
           "page": "doseCal",
           "table": "uptake",
           "columns": [
             "#row | Test",
             "date | Test Date",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
-        },
-        "when": "{test.doseCal.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b91",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Dose calibrator and counting systems",
-          "groupBySection": false,
-          "testColor": "accent"
         },
         "when": "{test.doseCal.performed}",
         "tags": [],
@@ -1454,15 +2516,15 @@
       },
       {
         "type": "pageBreak",
-        "id": "b92",
+        "id": "b126",
         "props": {},
-        "when": "{test.doseCal.performed}",
+        "when": "{test.interlocks.performed} or {test.doseCal.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b93",
+        "id": "b127",
         "props": {
           "text": "Technologist QC Evaluation",
           "level": 2,
@@ -1475,7 +2537,7 @@
       },
       {
         "type": "pageData",
-        "id": "b94",
+        "id": "b128",
         "props": {
           "page": "techQc",
           "table": "qc",
@@ -1483,8 +2545,7 @@
             "#row | Test",
             "frequency | Test Frequency",
             "lastDone | Last Performed",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
+            "answer | Pass / Fail"
           ],
           "skipUnusedRows": false
         },
@@ -1494,768 +2555,47 @@
       },
       {
         "type": "pageData",
-        "id": "b95",
+        "id": "b129",
         "props": {
           "page": "techQc",
           "table": "review",
           "columns": [
             "dates | Review Dates",
-            "missing | Missing QC?",
-            "weeks | Weeks reviewed"
+            "missing | Missing QC?"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": false
         },
         "when": "{test.techQc.performed}",
         "tags": [],
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b96",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Technologist QC",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.techQc.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b97",
-        "props": {},
-        "when": "{test.techQc.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b98",
-        "props": {
-          "text": "System Uniformity & Artifact Evaluation (CZT)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b99",
-        "props": {
-          "page": "cztFlood",
-          "table": "modules",
-          "columns": [
-            "#row | Detector",
-            "uniformity | Uniformity | %",
-            "central | Central bad pixels",
-            "primary | Max cluster, primary area",
-            "secondary | Max cluster, secondary area",
-            "floodPeak | Peak (Co-57) | keV",
-            "floodFwhm | FWHM (Co-57) | %",
-            "floodFail | Fails a limit (1 = yes)",
-            "ePeak | Peak (Tc-99m) | keV",
-            "eFwhm | FWHM (Tc-99m) | %",
-            "er | Energy resolution | %",
-            "erFail | Over limit (1 = yes)"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b100",
-        "props": {
-          "page": "cztFlood",
-          "table": "setup",
-          "columns": [
-            "matrix | Matrix",
-            "counts | Counts",
-            "isotope | Isotope",
-            "activity | Activity | µCi"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b101",
-        "props": {
-          "page": "cztFlood",
-          "table": "check",
-          "columns": [
-            "#row | Result",
-            "answer | Yes / No",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b102",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "System uniformity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b103",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Energy resolution",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b104",
-        "props": {},
-        "when": "{test.czUniformity.performed} or {test.czArtifacts.performed} or {test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b105",
-        "props": {
-          "text": "Count Rate Performance (CZT)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czCountRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b106",
-        "props": {
-          "page": "cztRate",
-          "table": "points",
-          "columns": [
-            "#row | Acquisition",
-            "activity | Activity | mCi",
-            "counts | Total counts | kcts",
-            "observed | Observed count rate | kcps",
-            "perMci | Count rate per activity | kcps/mCi"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.czCountRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b107",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Count rate performance",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.czCountRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b108",
-        "props": {},
-        "when": "{test.czCountRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b109",
-        "props": {
-          "text": "Sensitivity (CZT)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b110",
-        "props": {
-          "page": "cztSens",
-          "table": "source",
-          "columns": [
-            "#row | Source",
-            "prep | Source preparation time | h",
-            "activity | Activity at preparation | mCi",
-            "start | Acquisition start | h",
-            "counts | Total counts",
-            "elapsed | Elapsed | h",
-            "decayed | Activity at acquisition | mCi",
-            "sens | System sensitivity | cps/MBq"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.czSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b111",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Sensitivity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.czSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b112",
-        "props": {},
-        "when": "{test.czSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b113",
-        "props": {
-          "text": "System Uniformity & Artifact Evaluation (MBI)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b114",
-        "props": {
-          "page": "mbiFlood",
-          "table": "setup",
-          "columns": [
-            "matrix | Matrix",
-            "counts | Counts",
-            "isotope | Isotope",
-            "collimator | Collimator",
-            "peak | Peak | keV",
-            "window | Window | %",
-            "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b115",
-        "props": {
-          "page": "mbiFlood",
-          "table": "results",
-          "columns": [
-            "#row | Detector",
-            "clusters | No. of BP clusters > 1 pxl",
-            "maxCluster | Max cluster size of BP",
-            "bp | No. of BP",
-            "uniformity | Uniformity | %"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b116",
-        "props": {
-          "page": "mbiFlood",
-          "table": "check",
-          "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b117",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "System uniformity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b118",
-        "props": {},
-        "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b119",
-        "props": {
-          "text": "Extrinsic Bar Phantom Test",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b120",
-        "props": {
-          "page": "mbiBars",
-          "table": "setup",
-          "columns": [
-            "matrix | Matrix",
-            "counts | Counts",
-            "isotope | Isotope",
-            "collimator | Collimator",
-            "peak | Peak | keV",
-            "window | Window | %",
-            "activity | Activity | µCi",
-            "rate | Count rate | kcps",
-            "time | Acq. time | s"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b121",
-        "props": {
-          "page": "mbiBars",
-          "table": "bars",
-          "columns": [
-            "#row | Bars",
-            "d1 | Detector 1",
-            "d2 | Detector 2",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b122",
-        "props": {
-          "page": "mbiBars",
-          "table": "linearity",
-          "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b123",
-        "props": {
-          "page": "mbiBars",
-          "table": "fwhm",
-          "columns": [
-            "#row | Detector",
-            "bar | Bar size | mm",
-            "profMean | Mean",
-            "profSd | Standard Dev.",
-            "mtf | MTF",
-            "fwhm | FWHM | mm"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b124",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Extrinsic spatial resolution",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b125",
-        "props": {},
-        "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b126",
-        "props": {
-          "text": "Extrinsic Spatial Resolution & Registration",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiRegistration.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b127",
-        "props": {
-          "page": "mbiRes",
-          "table": "setup",
-          "columns": [
-            "matrix | Matrix",
-            "isotope | Isotope",
-            "pixel | Pixel size | mm"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiRegistration.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b128",
-        "props": {
-          "page": "mbiRes",
-          "table": "fwhm",
-          "columns": [
-            "#row | Measurement",
-            "d1 | Detector 1 | px",
-            "d2 | Detector 2 | px",
-            "avg | Average | mm"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.mbiRegistration.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b129",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Extrinsic spatial resolution",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.mbiRegistration.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
+        "type": "keyImages",
         "id": "b130",
+        "props": {
+          "title": "Images",
+          "perRow": 3,
+          "showCaptions": true,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b131",
         "props": {},
-        "when": "{test.mbiRegistration.performed}",
+        "when": null,
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b131",
-        "props": {
-          "text": "Uniformity & Artifact Evaluation (D-SPECT)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
         "id": "b132",
         "props": {
-          "page": "dsFlood",
-          "table": "setup",
-          "columns": [
-            "counts | Counts | M",
-            "isotope | Isotope",
-            "activity | Activity | mCi",
-            "time | Acq. time | s"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b133",
-        "props": {
-          "page": "dsFlood",
-          "table": "indices",
-          "columns": [
-            "#row | Index",
-            "value | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b134",
-        "props": {
-          "page": "dsFlood",
-          "table": "check",
-          "columns": [
-            "#row | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b135",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Uniformity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b136",
-        "props": {},
-        "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b137",
-        "props": {
-          "text": "Sensitivity and Energy Resolution (D-SPECT)",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageData",
-        "id": "b138",
-        "props": {
-          "page": "dsJig",
-          "table": "jig",
-          "columns": [
-            "#row | Test",
-            "value | Result",
-            "answer | Pass / Fail",
-            "findings | Findings noted"
-          ],
-          "skipUnusedRows": true
-        },
-        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b139",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Sensitivity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b140",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Energy resolution",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b141",
-        "props": {},
-        "when": "{test.dsSensitivity.performed} or {test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b142",
-        "props": {
           "text": "Annual Performance Test Descriptions",
-          "level": 1,
+          "level": 2,
           "color": "accent",
           "rule": false
         },
@@ -2265,9 +2605,9 @@
       },
       {
         "type": "heading",
-        "id": "b143",
+        "id": "b133",
         "props": {
-          "text": "Intrinsic Uniformity",
+          "text": "Intrinsic Uniformity & Artifact Evaluation",
           "level": 3,
           "color": "accent",
           "rule": false
@@ -2278,13 +2618,132 @@
       },
       {
         "type": "text",
+        "id": "b134",
+        "props": {
+          "text": "Intrinsic uniformity is performed to ensure that the intrinsic detector integral and differential uniformity are sufficient to minimize the production of artifacts and ensure that patient abnormalities can be visualized without interference from the imaging system. These tests also monitor a scintillation unit for electronic problems and crystal deterioration (hydration).",
+          "style": "caption"
+        },
+        "when": "{test.intrinsicUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b135",
+        "props": {
+          "text": "System Uniformity & Artifact Evaluation",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.systemUniformity.performed} or {test.czUniformity.performed} or {test.mbiUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b136",
+        "props": {
+          "text": "System uniformity is performed on all commonly used collimators for defects that might produce artifacts in planar and tomographic studies. System uniformity also ensures that patient abnormalities can be visualized without interference from the imaging system.",
+          "style": "caption"
+        },
+        "when": "{test.systemUniformity.performed} or {test.czUniformity.performed} or {test.mbiUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b137",
+        "props": {
+          "text": "Intrinsic Spatial Resolution",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b138",
+        "props": {
+          "text": "Intrinsic spatial resolution is performed without the collimators to ensure that the system is sufficient to provide satisfactory detection of lesions and delineate detail in clinical images.",
+          "style": "caption"
+        },
+        "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b139",
+        "props": {
+          "text": "Extrinsic Spatial Resolution",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.extrinsicRes.performed} or {test.mbiBars.performed} or {test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b140",
+        "props": {
+          "text": "Extrinsic spatial resolution is performed to ensure that the system is sufficient to provide satisfactory detection of lesions and delineate detail in clinical images.",
+          "style": "caption"
+        },
+        "when": "{test.extrinsicRes.performed} or {test.mbiBars.performed} or {test.mbiRegistration.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b141",
+        "props": {
+          "text": "Sensitivity",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed} or {test.czSensitivity.performed} or {test.dsSensitivity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b142",
+        "props": {
+          "text": "System sensitivity is performed to verify that the count rate per time between the two heads is within 5% and to verify that count rate per measured activity is acceptable and within the manufacturers recommendations.",
+          "style": "caption"
+        },
+        "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed} or {test.czSensitivity.performed} or {test.dsSensitivity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b143",
+        "props": {
+          "text": "Energy Resolution",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.energyRes.performed} or {test.czEnergy.performed} or {test.dsEnergy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
         "id": "b144",
         "props": {
-          "text": "CFOV integral ≤ 5 %, UFOV integral ≤ 6 %, CFOV differential ≤ 2.5 %, UFOV differential ≤ 3 % on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Energy resolution is performed to verify that the full width at half maximum of the photopeak is within the manufacturer's specification, so that scatter is rejected effectively.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.energyRes.performed} or {test.czEnergy.performed} or {test.dsEnergy.performed}",
         "tags": [],
         "children": null
       },
@@ -2292,12 +2751,12 @@
         "type": "heading",
         "id": "b145",
         "props": {
-          "text": "Intrinsic Uniformity Artifacts",
+          "text": "Count Rate Performance",
           "level": 3,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.intrinsicArtifacts.performed}",
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
         "tags": [],
         "children": null
       },
@@ -2305,217 +2764,16 @@
         "type": "text",
         "id": "b146",
         "props": {
-          "text": "Images appear uniform and free of artifacts (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Count rate parameters are performed to ensure that the time to process an event is sufficient to maintain spatial resolution and uniformity in clinical images acquired at high count rates.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
         "id": "b147",
-        "props": {
-          "text": "System Uniformity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.systemUniformity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b148",
-        "props": {
-          "text": "CFOV integral ≤ 5 %, CFOV X-differential ≤ 6 %, CFOV Y-differential ≤ 3.5 %, UFOV integral ≤ 4 % on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b149",
-        "props": {
-          "text": "System Uniformity Artifacts",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.systemArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b150",
-        "props": {
-          "text": "Images appear uniform and free of artifacts (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b151",
-        "props": {
-          "text": "Intrinsic Spatial Resolution (Bar Phantom)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.intrinsicBars.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b152",
-        "props": {
-          "text": "The 3.5 mm and 3 mm bars are visualized on every detector and the line pairs appear linear (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b153",
-        "props": {
-          "text": "Intrinsic Spatial Resolution (FWHM)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.intrinsicFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b154",
-        "props": {
-          "text": "FWHM < 4.0 mm on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b155",
-        "props": {
-          "text": "Extrinsic Spatial Resolution",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.extrinsicRes.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b156",
-        "props": {
-          "text": "Planar Jaszczak rods of 7.9 mm and larger visualized on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b157",
-        "props": {
-          "text": "Sensitivity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.sensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b158",
-        "props": {
-          "text": "Sensitivity of the two detectors within 5 % of each other (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b159",
-        "props": {
-          "text": "Energy Resolution",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.energyRes.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b160",
-        "props": {
-          "text": "FWHM ≤ 11.0 % at 140 keV on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b161",
-        "props": {
-          "text": "Count Rate Performance",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.countRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b162",
-        "props": {
-          "text": "Maximum count rate ≥ 150 kcps on every detector (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b163",
         "props": {
           "text": "Video Display",
           "level": 3,
@@ -2528,119 +2786,42 @@
       },
       {
         "type": "text",
-        "id": "b164",
+        "id": "b148",
         "props": {
-          "text": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass (AAPM TG18)",
-          "style": "body",
-          "size": 8.5
+          "text": "Performed to ensure that systems used to produce hard copy and monitors that are used for interpretation of clinical studies provide satisfactory image quality in terms of uniformity and spatial resolution.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.videoDisplay.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b165",
+        "id": "b149",
         "props": {
-          "text": "SPECT Tomographic Uniformity",
+          "text": "System Performance for SPECT Systems",
           "level": 3,
           "color": "accent",
           "rule": false
         },
-        "when": "{test.spectUniformity.performed}",
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "text",
-        "id": "b166",
+        "id": "b150",
         "props": {
-          "text": "Informational: integral uniformity of the Jaszczak uniform section (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Tomographic images of a Jaszczak phantom are acquired to quantitatively verify that SPECT systems provide satisfactory tomographic uniformity, contrast, and spatial resolution.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b167",
-        "props": {
-          "text": "SPECT Root Mean Square Noise",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.spectNoise.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b168",
-        "props": {
-          "text": "Informational: RMS noise of the Jaszczak uniform section (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b169",
-        "props": {
-          "text": "SPECT Tomographic Resolution",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.spectRods.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b170",
-        "props": {
-          "text": "Smallest rods visualized ≤ 11.1 mm (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b171",
-        "props": {
-          "text": "SPECT Tomographic Contrast",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.spectSpheres.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b172",
-        "props": {
-          "text": "Smallest spheres visualized ≤ 25.4 mm (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b173",
+        "id": "b151",
         "props": {
           "text": "SPECT Artifact Evaluation",
           "level": 3,
@@ -2653,19 +2834,18 @@
       },
       {
         "type": "text",
-        "id": "b174",
+        "id": "b152",
         "props": {
-          "text": "Tomographic slices free of clinically significant artifacts (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Analysis of each tomographic slices is performed to assess for any artifacts present in the SPECT images with particular attention given to the detection of ring artifacts.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.spectArtifacts.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b175",
+        "id": "b153",
         "props": {
           "text": "Head Alignment Verification",
           "level": 3,
@@ -2678,19 +2858,18 @@
       },
       {
         "type": "text",
-        "id": "b176",
+        "id": "b154",
         "props": {
-          "text": "Sinogram and linogram show adequate head alignment (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Analysis of the sinogram and linogram is performed to ensure adequate mechanical head alignment as well as current COR corrections are in use.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.headAlignment.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b177",
+        "id": "b155",
         "props": {
           "text": "System Interlocks",
           "level": 3,
@@ -2703,19 +2882,18 @@
       },
       {
         "type": "text",
-        "id": "b178",
+        "id": "b156",
         "props": {
-          "text": "Every item passes or is not applicable (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "System interlocks are checked to verify that all system interlocks are operating as designed and that the system is safe and reliable for the nuclear medicine technologist to operate and for imaging patients.",
+          "style": "caption"
         },
-        "when": null,
+        "when": "{test.interlocks.performed}",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b179",
+        "id": "b157",
         "props": {
           "text": "Dose Calibrator & Counting Systems",
           "level": 3,
@@ -2728,386 +2906,105 @@
       },
       {
         "type": "text",
-        "id": "b180",
+        "id": "b158",
         "props": {
-          "text": "Dose calibrator, well counter and thyroid uptake probe records pass (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "Dose calibrators are tested annually to verify that readings from the instruments are accurate. All basic measurements of performance are done at the time of installation and repeated after major repair. Other tests include voltage checks, background, linearity, constancy, and geometry. Thyroid uptake and other counting systems are tested to ensure adequate function.",
+          "style": "caption"
+        },
+        "when": "{test.doseCal.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b159",
+        "props": {
+          "text": "Technologist Quality Control Evaluation",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.techQc.performed} and not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b160",
+        "props": {
+          "text": "Routine quality control is performed to ensure adequate operation on a daily, weekly, and monthly basis. Historical records are reviewed to evaluate implementation of Quality Control Program.",
+          "style": "caption"
+        },
+        "when": "{test.techQc.performed} and not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b161",
+        "props": {
+          "text": "Technologist Quality Control Evaluation",
+          "level": 3,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "({test.techQc.performed}) and ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b162",
+        "props": {
+          "text": "Routine quality control is performed to ensure adequate operation on a daily and as needed basis. Historical records are reviewed to evaluate implementation of Quality Control Program.",
+          "style": "caption"
+        },
+        "when": "({test.techQc.performed}) and ({unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b163",
+        "props": {
+          "text": "References",
+          "level": 1,
+          "color": "accent",
+          "rule": false
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
-        "id": "b181",
-        "props": {
-          "text": "Technologist QC Evaluation",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.techQc.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "text",
-        "id": "b182",
+        "id": "b164",
         "props": {
-          "text": "Physicist's review of the technologist's routine QC (AAPM Report 177; ACR Nuclear Medicine Accreditation Program)",
-          "style": "body",
-          "size": 8.5
+          "text": "American College of Radiology Nuclear Medicine Accreditation Program: https://accreditationsupport.acr.org/support/solutions/articles/11000063279-complete-accreditation-information-nuclear-medicine-and-pet",
+          "style": "small",
+          "color": "accent"
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
-        "id": "b183",
+        "type": "spacer",
+        "id": "b165",
         "props": {
-          "text": "System Uniformity (Detector Modules)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czUniformity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b184",
-        "props": {
-          "text": "Per module: uniformity ≤ 9 %, central bad pixels ≤ 50, clusters ≤ 8 (primary) and ≤ 16 (secondary), peak within 1.5 keV of 122 keV, FWHM ≤ 7.5 % (GE Discovery NM 530c QC)",
-          "style": "body",
-          "size": 8.5
+          "height": 4
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
-        "id": "b185",
-        "props": {
-          "text": "System Uniformity Artifacts",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "text",
-        "id": "b186",
+        "id": "b166",
         "props": {
-          "text": "At most 3 detectors with clusters bigger than 7 bad pixels, noise level 0, images uniform (GE Discovery NM 530c QC)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b187",
-        "props": {
-          "text": "Energy Resolution (Detector Modules)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b188",
-        "props": {
-          "text": "Energy resolution ≤ 6.2 % on every module (GE Discovery NM 530c QC)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b189",
-        "props": {
-          "text": "Count Rate Performance",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czCountRate.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b190",
-        "props": {
-          "text": "Maximum observed count rate ≥ 370 kcps (20 % window) (GE Discovery NM 530c QC)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b191",
-        "props": {
-          "text": "Sensitivity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.czSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b192",
-        "props": {
-          "text": "System sensitivity above 400 cps/MBq (GE Discovery NM 530c QC)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b193",
-        "props": {
-          "text": "System Uniformity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiUniformity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b194",
-        "props": {
-          "text": "Bad pixel clusters ≤ 24, largest cluster ≤ 3, bad pixels ≤ 100, uniformity ≤ 5 % on every detector (GE Discovery NM 750b acceptance)",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b195",
-        "props": {
-          "text": "System Uniformity Artifacts",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b196",
-        "props": {
-          "text": "Images appear uniform and free of artifacts",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b197",
-        "props": {
-          "text": "Extrinsic Spatial Resolution (Bar Phantom)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiBars.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b198",
-        "props": {
-          "text": "The 4, 3.5 and 3.18 mm bars are visualized on both detectors and the line pairs appear linear",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b199",
-        "props": {
-          "text": "Extrinsic Spatial Resolution (FWHM)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiFwhm.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b200",
-        "props": {
-          "text": "FWHM < 5.0 mm on both detectors",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b201",
-        "props": {
-          "text": "Extrinsic Spatial Resolution and Registration",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.mbiRegistration.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b202",
-        "props": {
-          "text": "Average point source FWHM < 5 mm",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b203",
-        "props": {
-          "text": "Uniformity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsUniformity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b204",
-        "props": {
-          "text": "Regional and global homogeneity indices and effective FOV marked Pass by the physicist",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b205",
-        "props": {
-          "text": "Uniformity Artifacts",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsArtifacts.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b206",
-        "props": {
-          "text": "Images appear uniform and free of artifacts",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b207",
-        "props": {
-          "text": "Sensitivity (QC Jig)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsSensitivity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b208",
-        "props": {
-          "text": "Scan sensitivity marked Pass by the physicist against the manufacturer's value",
-          "style": "body",
-          "size": 8.5
-        },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b209",
-        "props": {
-          "text": "Energy Resolution (QC Jig)",
-          "level": 3,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.dsEnergy.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b210",
-        "props": {
-          "text": "Energy resolution marked Pass by the physicist against the manufacturer's value",
-          "style": "body",
-          "size": 8.5
+          "text": "AAPM Report No. 177 - Acceptance Testing and Annual Physics Survey Recommendations for Gamma Camera, SPECT, and SPECT/CT Systems: https://www.aapm.org/pubs/reports/RPT_177.pdf",
+          "style": "small",
+          "color": "accent"
         },
         "when": null,
         "tags": [],
@@ -3115,7 +3012,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b211",
+        "id": "b191",
         "props": {},
         "when": null,
         "tags": [],
@@ -3123,7 +3020,7 @@
       },
       {
         "type": "text",
-        "id": "b212",
+        "id": "b192",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -3137,7 +3034,7 @@
       },
       {
         "type": "columns",
-        "id": "b218",
+        "id": "b198",
         "props": {
           "widths": [
             3,
@@ -3150,7 +3047,7 @@
           [
             {
               "type": "heading",
-              "id": "b213",
+              "id": "b193",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -3163,7 +3060,7 @@
             },
             {
               "type": "text",
-              "id": "b214",
+              "id": "b194",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -3175,7 +3072,7 @@
             },
             {
               "type": "spacer",
-              "id": "b215",
+              "id": "b195",
               "props": {
                 "height": 14
               },
@@ -3185,7 +3082,7 @@
             },
             {
               "type": "text",
-              "id": "b216",
+              "id": "b196",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -3199,7 +3096,7 @@
           [
             {
               "type": "image",
-              "id": "b217",
+              "id": "b197",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -3215,7 +3112,7 @@
       },
       {
         "type": "spacer",
-        "id": "b219",
+        "id": "b199",
         "props": {
           "height": 6
         },
@@ -3225,7 +3122,7 @@
       },
       {
         "type": "text",
-        "id": "b220",
+        "id": "b200",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -3239,7 +3136,7 @@
       },
       {
         "type": "columns",
-        "id": "b225",
+        "id": "b205",
         "props": {
           "widths": [
             3,
@@ -3252,7 +3149,7 @@
           [
             {
               "type": "text",
-              "id": "b221",
+              "id": "b201",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -3264,7 +3161,7 @@
             },
             {
               "type": "spacer",
-              "id": "b222",
+              "id": "b202",
               "props": {
                 "height": 14
               },
@@ -3274,7 +3171,7 @@
             },
             {
               "type": "text",
-              "id": "b223",
+              "id": "b203",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -3288,7 +3185,7 @@
           [
             {
               "type": "image",
-              "id": "b224",
+              "id": "b204",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -3304,7 +3201,7 @@
       },
       {
         "type": "spacer",
-        "id": "b226",
+        "id": "b206",
         "props": {
           "height": 10
         },
@@ -3314,7 +3211,7 @@
       },
       {
         "type": "image",
-        "id": "b227",
+        "id": "b207",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

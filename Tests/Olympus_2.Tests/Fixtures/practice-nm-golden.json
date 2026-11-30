@@ -1,5 +1,5 @@
 {
- "source": "Completed gamma camera reports (GE Infinia Hawkeye 4 and NM/CT 850, 2026); readings and the Excel's own results only, no site or serial data. Completed PET/CT report (GE Discovery ST, 2019 layout).",
+ "source": "Completed gamma camera reports (GE Infinia Hawkeye 4 and NM/CT 850, 2026; GE Hawkeye and NM/CT 850, 2025) the sample readings saved in the Digirad CZT, GE Cardiac CZT, GE MBI and D-SPECT templates; readings and the Excel's own results only, no site or serial data. Completed PET/CT report (GE Discovery ST, 2019 layout). Siemens and CardioMD cases: synthetic readings recalculated by the Excel formulas (LibreOffice), since those templates hold no samples.",
  "cases": [
   {
    "case": "nm-gc-01",
@@ -154,6 +154,47 @@
      8.079,
      8.131
     ],
+    "intrinsicRes.setup.matrix": [
+     "512 x 512"
+    ],
+    "intrinsicRes.setup.counts": [
+     "5 Million"
+    ],
+    "intrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicRes.setup.peak": [
+     140
+    ],
+    "intrinsicRes.setup.window": [
+     20.0
+    ],
+    "intrinsicRes.setup.activity": [
+     245
+    ],
+    "intrinsicRes.setup.time": [
+     184
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "None"
+    ],
+    "energyRes.results.peak": [
+     141.943,
+     142.353
+    ],
+    "energyRes.results.er": [
+     9.317,
+     9.592
+    ],
     "extrinsicRes.rods.d1": [
      "Visualized",
      "Visualized",
@@ -170,6 +211,27 @@
      "Visualized",
      "Not Visualized"
     ],
+    "extrinsicRes.setup.matrix": [
+     "256 x 256"
+    ],
+    "extrinsicRes.setup.counts": [
+     "600 K"
+    ],
+    "extrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "extrinsicRes.setup.peak": [
+     140.5
+    ],
+    "extrinsicRes.setup.window": [
+     20.0
+    ],
+    "extrinsicRes.setup.time": [
+     38
+    ],
+    "extrinsicRes.setup.collimator": [
+     "LEHR"
+    ],
     "sensitivity.det.acqTime": [
      13.2667,
      13.2333
@@ -178,17 +240,27 @@
      46152,
      47774
     ],
-    "energyRes.results.peak": [
-     141.943,
-     142.353
+    "sensitivity.setup.isotope": [
+     "99mTc"
     ],
-    "energyRes.results.er": [
-     9.317,
-     9.592
+    "sensitivity.setup.peak": [
+     140.5
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "LEHR"
     ],
     "countRate.rate.peak": [
      351,
      349
+    ],
+    "countRate.setup.window": [
+     "Tc99m.fast"
     ],
     "spect.acq.matrix": [
      "128 x 128"
@@ -377,14 +449,7 @@
     "extrinsicRes": {
      "status": "Pass"
     },
-    "sensitivity": {
-     "status": "Pass",
-     "value": 3.023
-    },
     "energyRes": {
-     "status": "Pass"
-    },
-    "countRate": {
      "status": "Pass"
     },
     "videoDisplay": {
@@ -405,13 +470,25 @@
     "techQc": {
      "status": "Pass"
     },
-    "interlocks": {
-     "status": "Pass"
-    },
     "doseCal": {
      "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 3.023
+    },
+    "countRate": {
+     "status": "Pass"
+    },
+    "interlocks": {
+     "status": "Pass"
     }
-   }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "sensitivityAir",
+    "countRateSeries"
+   ]
   },
   {
    "case": "nm-gc-02",
@@ -566,6 +643,47 @@
      8.409,
      8.65
     ],
+    "intrinsicRes.setup.matrix": [
+     "512 x 512"
+    ],
+    "intrinsicRes.setup.counts": [
+     "5 Million"
+    ],
+    "intrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicRes.setup.peak": [
+     140.5
+    ],
+    "intrinsicRes.setup.window": [
+     20.0
+    ],
+    "intrinsicRes.setup.activity": [
+     432
+    ],
+    "intrinsicRes.setup.time": [
+     133
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140.5
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "None"
+    ],
+    "energyRes.results.peak": [
+     140.635,
+     140.795
+    ],
+    "energyRes.results.er": [
+     8.794,
+     9.155
+    ],
     "extrinsicRes.rods.d1": [
      "Visualized",
      "Visualized",
@@ -582,6 +700,27 @@
      "Visualized",
      "Not Visualized"
     ],
+    "extrinsicRes.setup.matrix": [
+     "256 x 256"
+    ],
+    "extrinsicRes.setup.counts": [
+     "600 K"
+    ],
+    "extrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "extrinsicRes.setup.peak": [
+     140.5
+    ],
+    "extrinsicRes.setup.window": [
+     20.0
+    ],
+    "extrinsicRes.setup.time": [
+     25
+    ],
+    "extrinsicRes.setup.collimator": [
+     "LEHRS"
+    ],
     "sensitivity.det.acqTime": [
      9.8167,
      9.7833
@@ -590,17 +729,27 @@
      102855,
      105745
     ],
-    "energyRes.results.peak": [
-     140.635,
-     140.795
+    "sensitivity.setup.isotope": [
+     "99mTc"
     ],
-    "energyRes.results.er": [
-     8.794,
-     9.155
+    "sensitivity.setup.peak": [
+     140.5
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "LEHRS"
     ],
     "countRate.rate.peak": [
      409,
      413
+    ],
+    "countRate.setup.window": [
+     "Tc99m.fast"
     ],
     "spect.acq.matrix": [
      "128 x 128"
@@ -789,14 +938,7 @@
     "extrinsicRes": {
      "status": "Pass"
     },
-    "sensitivity": {
-     "status": "Pass",
-     "value": 2.358
-    },
     "energyRes": {
-     "status": "Pass"
-    },
-    "countRate": {
      "status": "Pass"
     },
     "videoDisplay": {
@@ -817,13 +959,2444 @@
     "techQc": {
      "status": "Pass"
     },
+    "doseCal": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 2.358
+    },
+    "countRate": {
+     "status": "Pass"
+    },
     "interlocks": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "sensitivityAir",
+    "countRateSeries"
+   ]
+  },
+  {
+   "case": "nm-gc-03",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "GE",
+   "model": "Infinia Hawkeye 4",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "sensitivity.drawTime": 12.5833,
+    "sensitivity.assay": 3452,
+    "sensitivity.residual": 16,
+    "spect.maxPixel": 2015,
+    "spect.minPixel": 1351,
+    "spect.sd": 113.427,
+    "spect.mean": 1698.205,
+    "spect.rods": 9.5,
+    "spect.spheresSeen": 12.7,
+    "spect.bkg": 1717.05
+   },
+   "tables": {
+    "systemFlood.results.cfovInt": [
+     1.252,
+     1.181
+    ],
+    "systemFlood.results.cfovX": [
+     0.866,
+     0.93
+    ],
+    "systemFlood.results.cfovY": [
+     0.97,
+     0.963
+    ],
+    "systemFlood.results.ufovInt": [
+     3.743,
+     6.06
+    ],
+    "systemFlood.results.ufovX": [
+     3.439,
+     4.732
+    ],
+    "systemFlood.results.ufovY": [
+     1.483,
+     2.483
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.cfovInt": [
+     2.616,
+     2.41
+    ],
+    "intrinsicFlood.results.cfovX": [
+     1.14,
+     1.226
+    ],
+    "intrinsicFlood.results.cfovY": [
+     1.476,
+     0.997
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     3.902,
+     2.913
+    ],
+    "intrinsicFlood.results.ufovX": [
+     1.752,
+     1.781
+    ],
+    "intrinsicFlood.results.ufovY": [
+     1.753,
+     2.003
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "systemFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "systemFlood.setup.counts": [
+     "10 Million"
+    ],
+    "systemFlood.setup.isotope": [
+     "57Co"
+    ],
+    "systemFlood.setup.peak": [
+     122
+    ],
+    "systemFlood.setup.window": [
+     20.0
+    ],
+    "systemFlood.setup.activity": [
+     3.9083561662923447
+    ],
+    "systemFlood.setup.collimator": [
+     "LEHR"
+    ],
+    "systemFlood.setup.time": [
+     1039
+    ],
+    "systemFlood.setup.qcK": [
+     null
+    ],
+    "intrinsicFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "intrinsicFlood.setup.counts": [
+     "10 Million"
+    ],
+    "intrinsicFlood.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicFlood.setup.peak": [
+     140
+    ],
+    "intrinsicFlood.setup.window": [
+     20.0
+    ],
+    "intrinsicFlood.setup.activity": [
+     366
+    ],
+    "intrinsicFlood.setup.rate": [
+     24.8
+    ],
+    "intrinsicFlood.setup.time": [
+     403
+    ],
+    "intrinsicRes.bars.d1": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "intrinsicRes.bars.d2": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "intrinsicRes.linearity.answer": [
+     "Pass"
+    ],
+    "intrinsicRes.fwhm.bar": [
+     3.5,
+     3.5
+    ],
+    "intrinsicRes.fwhm.profMean": [
+     26.047,
+     26.27
+    ],
+    "intrinsicRes.fwhm.profSd": [
+     10.059,
+     10.012
+    ],
+    "intrinsicRes.setup.matrix": [
+     "1024 x 1024"
+    ],
+    "intrinsicRes.setup.counts": [
+     "5 Million"
+    ],
+    "intrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicRes.setup.peak": [
+     140
+    ],
+    "intrinsicRes.setup.window": [
+     20.0
+    ],
+    "intrinsicRes.setup.activity": [
+     360
+    ],
+    "intrinsicRes.setup.time": [
+     129.2
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "None"
+    ],
+    "energyRes.results.peak": [
+     141.223,
+     141.507
+    ],
+    "energyRes.results.er": [
+     9.205,
+     9.533
+    ],
+    "extrinsicRes.rods.d1": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "extrinsicRes.rods.d2": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "extrinsicRes.setup.matrix": [
+     "256 x 256"
+    ],
+    "extrinsicRes.setup.counts": [
+     "600 K"
+    ],
+    "extrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "extrinsicRes.setup.peak": [
+     140.5
+    ],
+    "extrinsicRes.setup.window": [
+     20.0
+    ],
+    "extrinsicRes.setup.time": [
+     44.5
+    ],
+    "extrinsicRes.setup.collimator": [
+     "LEHR"
+    ],
+    "sensitivity.det.acqTime": [
+     16.7833,
+     16.8667
+    ],
+    "sensitivity.det.counts": [
+     351389,
+     344910
+    ],
+    "sensitivity.air.acqTime": [
+     16.75,
+     16.8333
+    ],
+    "sensitivity.air.counts": [
+     344483,
+     339494
+    ],
+    "sensitivity.setup.isotope": [
+     "99mTc"
+    ],
+    "sensitivity.setup.peak": [
+     140
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "LEHR"
+    ],
+    "countRate.rate.peak": [
+     370,
+     368
+    ],
+    "countRate.series.d1": [
+     357,
+     370,
+     338,
+     283,
+     209,
+     170,
+     127,
+     93.8,
+     68.8,
+     50.3,
+     36.6,
+     26.6,
+     18.3,
+     13.9,
+     10.2,
+     7.37
+    ],
+    "countRate.series.d2": [
+     353,
+     368,
+     341,
+     286,
+     227,
+     173,
+     130,
+     96,
+     70.5,
+     51.8,
+     37.7,
+     27.3,
+     19.8,
+     14.4,
+     10.6,
+     7.7
+    ],
+    "countRate.setup.window": [
+     "Tc99m fast"
+    ],
+    "spect.acq.matrix": [
+     "128 x 128"
+    ],
+    "spect.acq.isotope": [
+     "99mTc"
+    ],
+    "spect.acq.activity": [
+     18.980431601889453
+    ],
+    "spect.acq.peak": [
+     140
+    ],
+    "spect.acq.window": [
+     20.0
+    ],
+    "spect.acq.zoom": [
+     1.6
+    ],
+    "spect.acq.orbit": [
+     "360⁰"
+    ],
+    "spect.acq.radius": [
+     20
+    ],
+    "spect.acq.technique": [
+     "Step & Shoot"
+    ],
+    "spect.acq.shape": [
+     "Non-Circular"
+    ],
+    "spect.acq.projections": [
+     120
+    ],
+    "spect.acq.rate": [
+     null
+    ],
+    "spect.acq.total": [
+     33964301
+    ],
+    "spect.acq.proj1": [
+     255376
+    ],
+    "spect.recon.filter": [
+     "Butterworth"
+    ],
+    "spect.recon.order": [
+     6
+    ],
+    "spect.recon.cutoff": [
+     0.5
+    ],
+    "spect.recon.pixel": [
+     2.95
+    ],
+    "spect.recon.atten": [
+     0.11
+    ],
+    "spect.spheres.minPx": [
+     279,
+     418,
+     820,
+     1125,
+     1009,
+     null
+    ],
+    "spect.alignment.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "spect.artifact.answer": [
+     "Pass"
+    ],
+    "monitor.luminance.lum": [
+     0.14,
+     1.36,
+     5.44,
+     12.59,
+     23.47,
+     38.58,
+     54.7,
+     75.1,
+     100.9,
+     131.4,
+     160.3
+    ],
+    "monitor.uniformity.lum": [
+     160.6,
+     175.8,
+     161.8,
+     172.7,
+     178.7
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     "February 4, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "August 20, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     "February 4, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.qc.lastDone": [
+     "October 7, 2025",
+     "October 7, 2025",
+     "October 7, 2025",
+     "July 31, 2025",
+     "April 22, 2025"
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.review.dates": [
+     "November 2024 - October 2025"
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Fail"
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemUniformity": {
+     "status": "Fail"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "intrinsicFwhm": {
+     "status": "Pass",
+     "value": 3.2494
+    },
+    "extrinsicRes": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass"
+    },
+    "videoDisplay": {
+     "status": "Pass"
+    },
+    "spectRods": {
+     "status": "Pass"
+    },
+    "spectSpheres": {
+     "status": "Pass"
+    },
+    "spectArtifacts": {
+     "status": "Pass"
+    },
+    "headAlignment": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.904
+    },
+    "sensitivityAir": {
+     "status": "Pass",
+     "value": 0.499
+    },
+    "countRate": {
+     "status": "Pass"
+    },
+    "countRateSeries": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "interlocks"
+   ]
+  },
+  {
+   "case": "nm-gc-04",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "GE",
+   "model": "NM/CT 850",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "sensitivity.drawTime": 12.5833,
+    "sensitivity.assay": 3452,
+    "sensitivity.residual": 16,
+    "spect.maxPixel": 927,
+    "spect.minPixel": 529,
+    "spect.sd": 66.669,
+    "spect.mean": 854.479,
+    "spect.rods": 7.9,
+    "spect.spheresSeen": 12.7,
+    "spect.bkg": 918.86
+   },
+   "tables": {
+    "systemFlood.results.cfovInt": [
+     2.354,
+     1.605
+    ],
+    "systemFlood.results.cfovX": [
+     2.044,
+     1.055
+    ],
+    "systemFlood.results.cfovY": [
+     1.362,
+     1.484
+    ],
+    "systemFlood.results.ufovInt": [
+     2.424,
+     1.805
+    ],
+    "systemFlood.results.ufovX": [
+     2.044,
+     1.358
+    ],
+    "systemFlood.results.ufovY": [
+     1.497,
+     1.484
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.cfovInt": [
+     2.735,
+     1.433
+    ],
+    "intrinsicFlood.results.cfovX": [
+     1.929,
+     1.192
+    ],
+    "intrinsicFlood.results.cfovY": [
+     2.092,
+     0.997
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     2.908,
+     1.82
+    ],
+    "intrinsicFlood.results.ufovX": [
+     2.036,
+     1.477
+    ],
+    "intrinsicFlood.results.ufovY": [
+     2.092,
+     1.294
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "systemFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "systemFlood.setup.counts": [
+     "10 Million"
+    ],
+    "systemFlood.setup.isotope": [
+     "57Co"
+    ],
+    "systemFlood.setup.peak": [
+     122.2
+    ],
+    "systemFlood.setup.window": [
+     20.0
+    ],
+    "systemFlood.setup.activity": [
+     3.9083561662923447
+    ],
+    "systemFlood.setup.collimator": [
+     "LEHRS"
+    ],
+    "systemFlood.setup.time": [
+     940
+    ],
+    "systemFlood.setup.qcK": [
+     null
+    ],
+    "intrinsicFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "intrinsicFlood.setup.counts": [
+     "10 Million"
+    ],
+    "intrinsicFlood.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicFlood.setup.peak": [
+     140.5
+    ],
+    "intrinsicFlood.setup.window": [
+     20.0
+    ],
+    "intrinsicFlood.setup.activity": [
+     834
+    ],
+    "intrinsicFlood.setup.rate": [
+     40.216
+    ],
+    "intrinsicFlood.setup.time": [
+     248
+    ],
+    "intrinsicRes.bars.d1": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "intrinsicRes.bars.d2": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "intrinsicRes.linearity.answer": [
+     "Pass"
+    ],
+    "intrinsicRes.fwhm.bar": [
+     3.5,
+     3.5
+    ],
+    "intrinsicRes.fwhm.profMean": [
+     26.424,
+     25.892
+    ],
+    "intrinsicRes.fwhm.profSd": [
+     10.242,
+     10.066
+    ],
+    "intrinsicRes.setup.matrix": [
+     "512 x 512"
+    ],
+    "intrinsicRes.setup.counts": [
+     "5 Million"
+    ],
+    "intrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "intrinsicRes.setup.peak": [
+     140.5
+    ],
+    "intrinsicRes.setup.window": [
+     20.0
+    ],
+    "intrinsicRes.setup.activity": [
+     702
+    ],
+    "intrinsicRes.setup.time": [
+     87.4
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140.5
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "None"
+    ],
+    "energyRes.results.peak": [
+     140.421,
+     140.4
+    ],
+    "energyRes.results.er": [
+     8.804,
+     9.145
+    ],
+    "extrinsicRes.rods.d1": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "extrinsicRes.rods.d2": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized"
+    ],
+    "extrinsicRes.setup.matrix": [
+     "256 x 256"
+    ],
+    "extrinsicRes.setup.counts": [
+     "600 K"
+    ],
+    "extrinsicRes.setup.isotope": [
+     "99mTc"
+    ],
+    "extrinsicRes.setup.peak": [
+     140.5
+    ],
+    "extrinsicRes.setup.window": [
+     20.0
+    ],
+    "extrinsicRes.setup.time": [
+     28
+    ],
+    "extrinsicRes.setup.collimator": [
+     "LEHRS"
+    ],
+    "sensitivity.det.acqTime": [
+     12.8167,
+     12.75
+    ],
+    "sensitivity.det.counts": [
+     650562,
+     661646
+    ],
+    "sensitivity.air.acqTime": [
+     12.7833,
+     12.7
+    ],
+    "sensitivity.air.counts": [
+     637994,
+     654278
+    ],
+    "sensitivity.setup.isotope": [
+     "99mTc"
+    ],
+    "sensitivity.setup.peak": [
+     140.5
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "LEHRS"
+    ],
+    "countRate.rate.peak": [
+     384,
+     389
+    ],
+    "countRate.series.d1": [
+     384,
+     365,
+     308,
+     242,
+     184,
+     137,
+     102,
+     73.9,
+     54.2,
+     39.5,
+     28.5,
+     20.5,
+     15,
+     10.9,
+     7.76,
+     5.81
+    ],
+    "countRate.series.d2": [
+     389,
+     369,
+     311,
+     245,
+     186,
+     139,
+     102,
+     75,
+     54.4,
+     39.7,
+     29,
+     20.9,
+     15.2,
+     10.9,
+     8.04,
+     5.71
+    ],
+    "countRate.setup.window": [
+     "Tc99m.fast"
+    ],
+    "spect.acq.matrix": [
+     "128 x 128"
+    ],
+    "spect.acq.isotope": [
+     "99mTc"
+    ],
+    "spect.acq.activity": [
+     20.5
+    ],
+    "spect.acq.peak": [
+     140.5
+    ],
+    "spect.acq.window": [
+     20.0
+    ],
+    "spect.acq.zoom": [
+     1.5
+    ],
+    "spect.acq.orbit": [
+     "360⁰"
+    ],
+    "spect.acq.radius": [
+     20
+    ],
+    "spect.acq.technique": [
+     "Step & Shoot"
+    ],
+    "spect.acq.shape": [
+     "Non-Circular"
+    ],
+    "spect.acq.projections": [
+     120
+    ],
+    "spect.acq.rate": [
+     null
+    ],
+    "spect.acq.total": [
+     31446619
+    ],
+    "spect.acq.proj1": [
+     269336
+    ],
+    "spect.recon.filter": [
+     "Butterworth"
+    ],
+    "spect.recon.order": [
+     6
+    ],
+    "spect.recon.cutoff": [
+     0.55
+    ],
+    "spect.recon.pixel": [
+     2.95
+    ],
+    "spect.recon.atten": [
+     0.11
+    ],
+    "spect.spheres.minPx": [
+     142,
+     199,
+     451,
+     657,
+     562,
+     740
+    ],
+    "spect.alignment.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "spect.artifact.answer": [
+     "Fail"
+    ],
+    "monitor.luminance.lum": [
+     1.1,
+     3.53,
+     8.53,
+     16.44,
+     28.47,
+     44.5,
+     64.1,
+     89.2,
+     122.2,
+     161.3,
+     203.8
+    ],
+    "monitor.uniformity.lum": [
+     184.5,
+     180,
+     223.8,
+     210.4,
+     210.1
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     "February 4, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "August 20, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     "February 4, 2025",
+     "February 4, 2025"
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.qc.lastDone": [
+     "October 7, 2025",
+     "October 6, 2025",
+     "October 6, 2025",
+     "March 14, 2024",
+     "April 22, 2025"
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.review.dates": [
+     "November 2024 - October 2025"
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Pass"
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemUniformity": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "intrinsicFwhm": {
+     "status": "Pass",
+     "value": 3.199
+    },
+    "extrinsicRes": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass"
+    },
+    "videoDisplay": {
+     "status": "Pass"
+    },
+    "spectRods": {
+     "status": "Pass"
+    },
+    "spectSpheres": {
+     "status": "Pass"
+    },
+    "spectArtifacts": {
+     "status": "Fail"
+    },
+    "headAlignment": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 0.916
+    },
+    "sensitivityAir": {
+     "status": "Pass",
+     "value": 1.547
+    },
+    "countRate": {
+     "status": "Pass"
+    },
+    "countRateSeries": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "interlocks"
+   ]
+  },
+  {
+   "case": "nm-gc-05",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Digirad",
+   "model": "Cardius X-ACT",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "sensitivity.drawTime": 16.6667,
+    "sensitivity.assay": 2150,
+    "sensitivity.residual": 0,
+    "spect.maxPixel": 212,
+    "spect.minPixel": 115,
+    "spect.sd": 18.125,
+    "spect.mean": 161.031,
+    "spect.rods": 9.5,
+    "spect.spheresSeen": 15.9,
+    "spect.bkg": 139.783
+   },
+   "tables": {
+    "systemFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "systemFlood.setup.counts": [
+     "3000"
+    ],
+    "systemFlood.setup.isotope": [
+     "Co-57"
+    ],
+    "systemFlood.setup.peak": [
+     122.2
+    ],
+    "systemFlood.setup.window": [
+     20.0
+    ],
+    "systemFlood.setup.activity": [
+     2.6801830461538474
+    ],
+    "systemFlood.setup.time": [
+     575
+    ],
+    "systemFlood.setup.collimator": [
+     "FB27"
+    ],
+    "systemFlood.setup.qcK": [
+     3000
+    ],
+    "systemFlood.results.ufovInt": [
+     4.4,
+     4.26,
+     4.3
+    ],
+    "systemFlood.results.ufovDiff": [
+     2.31,
+     2.83,
+     2.61
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140.5
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "None"
+    ],
+    "energyRes.results.peak": [
+     139.56,
+     139.54,
+     139.55
+    ],
+    "energyRes.results.er": [
+     10.43,
+     10.7,
+     10.7
+    ],
+    "countRate.rate.peak": [
+     4.12,
+     4.19,
+     4.25
+    ],
+    "sensitivity.det.acqTime": [
+     17.0167,
+     17.0667,
+     17.1833
+    ],
+    "sensitivity.det.counts": [
+     277543,
+     268061,
+     203639
+    ],
+    "sensitivity.setup.isotope": [
+     "99mTc"
+    ],
+    "sensitivity.setup.peak": [
+     140.5
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "FB27"
+    ],
+    "spect.acq.matrix": [
+     "64 x 64"
+    ],
+    "spect.acq.activity": [
+     16.11
+    ],
+    "spect.acq.isotope": [
+     "99mTc"
+    ],
+    "spect.acq.peak": [
+     140.5
+    ],
+    "spect.acq.window": [
+     20.0
+    ],
+    "spect.acq.zoom": [
+     1
+    ],
+    "spect.acq.orbit": [
+     "202"
+    ],
+    "spect.acq.radius": [
+     21.3
+    ],
+    "spect.acq.technique": [
+     "Step & Shoot"
+    ],
+    "spect.acq.shape": [
+     "Circular"
+    ],
+    "spect.acq.projections": [
+     60
+    ],
+    "spect.acq.total": [
+     20634449
+    ],
+    "spect.acq.proj1": [
+     343907.48333333334
+    ],
+    "spect.recon.filter": [
+     "Butterworth"
+    ],
+    "spect.recon.order": [
+     2
+    ],
+    "spect.recon.cutoff": [
+     0.55
+    ],
+    "spect.recon.pixel": [
+     3.25
+    ],
+    "spect.recon.atten": [
+     0.11
+    ],
+    "spect.spheres.minPx": [
+     null,
+     0,
+     16,
+     19,
+     94,
+     null
+    ],
+    "spect.alignment.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "spect.artifact.answer": [
+     "Fail"
+    ],
+    "monitor.luminance.lum": [
+     0.24,
+     1.77,
+     6.95,
+     15.69,
+     30.5,
+     52,
+     74.9,
+     105.7,
+     143.3,
+     189.4,
+     239.1
+    ],
+    "monitor.uniformity.lum": [
+     206,
+     220,
+     208.2,
+     209.3,
+     241.2
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     "March 11, 2025",
+     "May 28, 2025"
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "March 2025",
+     "March 2025"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "techQc.qc.lastDone": [
+     "May 27, 2025",
+     null,
+     "April 28, 2025",
+     null,
+     "May 28, 2025"
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.review.dates": [
+     "May 2024 - May 2025"
+    ]
+   },
+   "expected": {
+    "spectRods": {
+     "status": "Pass"
+    },
+    "spectSpheres": {
+     "status": "Pass"
+    },
+    "spectArtifacts": {
+     "status": "Fail"
+    },
+    "systemUniformity": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass"
+    },
+    "countRate": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Fail"
+    },
+    "videoDisplay": {
+     "status": "Pass"
+    },
+    "headAlignment": {
+     "status": "Pass"
+    },
+    "techQc": {
      "status": "Pass"
     },
     "doseCal": {
      "status": "Pass"
     }
-   }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "interlocks"
+   ]
+  },
+  {
+   "case": "nm-gc-06",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "GE",
+   "model": "MyoSPECT",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "cztFlood.clusters": 0,
+    "cztFlood.noise": 0,
+    "spect.maxPixel": 26288,
+    "spect.minPixel": 18141,
+    "spect.sd": 1547.77,
+    "spect.mean": 20219.64,
+    "spect.rods": 11.1,
+    "spect.spheresSeen": 15.9,
+    "spect.bkg": 20219.64
+   },
+   "tables": {
+    "cztFlood.setup.matrix": [
+     "256 x 256"
+    ],
+    "cztFlood.setup.counts": [
+     "10 Million"
+    ],
+    "cztFlood.setup.isotope": [
+     "57Co"
+    ],
+    "cztFlood.setup.activity": [
+     6.365238867982844
+    ],
+    "cztFlood.check.answer": [
+     "Yes"
+    ],
+    "cztFlood.modules.uniformity": [
+     4.68,
+     4.53,
+     4.31,
+     7.37,
+     4.35,
+     3.42,
+     3.69,
+     2.89,
+     3.19,
+     4.28,
+     4.31,
+     3.46,
+     4.28,
+     4.57,
+     4.97,
+     3.27,
+     3.46,
+     3.59,
+     3.85
+    ],
+    "cztFlood.modules.central": [
+     2,
+     1,
+     4,
+     0,
+     2,
+     3,
+     5,
+     4,
+     1,
+     6,
+     3,
+     5,
+     3,
+     3,
+     1,
+     7,
+     3,
+     6,
+     7
+    ],
+    "cztFlood.modules.primary": [
+     1,
+     1,
+     2,
+     0,
+     1,
+     2,
+     2,
+     2,
+     1,
+     2,
+     1,
+     1,
+     2,
+     1,
+     1,
+     3,
+     1,
+     2,
+     7
+    ],
+    "cztFlood.modules.secondary": [
+     1,
+     1,
+     2,
+     0,
+     1,
+     2,
+     1,
+     2,
+     1,
+     2,
+     1,
+     1,
+     2,
+     1,
+     0,
+     1,
+     1,
+     2,
+     7
+    ],
+    "cztFlood.modules.floodPeak": [
+     122.21,
+     122.23,
+     122.3,
+     122.37,
+     122.36,
+     122.25,
+     122.21,
+     122.26,
+     122.23,
+     122.27,
+     122.26,
+     122.3,
+     122.32,
+     122.35,
+     122.31,
+     122.26,
+     122.29,
+     122.37,
+     122.42
+    ],
+    "cztFlood.modules.floodFwhm": [
+     6.16,
+     6.11,
+     6.1,
+     5.93,
+     6.04,
+     6.2,
+     6.08,
+     6.22,
+     5.99,
+     6.06,
+     6.07,
+     6.12,
+     6.08,
+     6.08,
+     6.21,
+     6.04,
+     6.0,
+     6.07,
+     6.05
+    ],
+    "cztFlood.modules.ePeak": [
+     140.89,
+     140.8,
+     140.79,
+     140.78,
+     140.67,
+     140.77,
+     140.88,
+     140.91,
+     140.73,
+     140.68,
+     140.6,
+     140.7,
+     140.89,
+     140.7,
+     140.89,
+     140.84,
+     140.76,
+     140.77,
+     140.74
+    ],
+    "cztFlood.modules.eFwhm": [
+     5.66,
+     5.37,
+     5.91,
+     5.65,
+     5.49,
+     5.66,
+     5.69,
+     5.82,
+     5.33,
+     5.32,
+     5.64,
+     5.83,
+     5.78,
+     5.66,
+     5.66,
+     5.77,
+     5.34,
+     5.69,
+     5.6
+    ],
+    "cztFlood.points.activity": [
+     0.646,
+     1.585,
+     3.27,
+     7.55,
+     14.5,
+     19.8,
+     23.8,
+     24.5,
+     28.2
+    ],
+    "cztFlood.points.counts": [
+     632.39,
+     1580,
+     3160,
+     7500,
+     14160,
+     19060,
+     22630,
+     23450,
+     0
+    ],
+    "cztFlood.source.prep": [
+     17.5333
+    ],
+    "cztFlood.source.activity": [
+     1.585
+    ],
+    "cztFlood.source.start": [
+     17.8333
+    ],
+    "cztFlood.source.counts": [
+     1580
+    ],
+    "spect.acq.matrix": [
+     "32 x 32"
+    ],
+    "spect.acq.activity": [
+     6.5
+    ],
+    "spect.acq.isotope": [
+     "99mTc"
+    ],
+    "spect.acq.peak": [
+     140.5
+    ],
+    "spect.acq.window": [
+     20.0
+    ],
+    "spect.acq.zoom": [
+     1
+    ],
+    "spect.acq.orbit": [
+     "N/A"
+    ],
+    "spect.acq.radius": [
+     null
+    ],
+    "spect.acq.technique": [
+     "Static Pinhole"
+    ],
+    "spect.acq.shape": [
+     "N/A"
+    ],
+    "spect.acq.projections": [
+     1
+    ],
+    "spect.acq.total": [
+     20000000
+    ],
+    "spect.acq.proj1": [
+     null
+    ],
+    "spect.spheres.minPx": [
+     2198,
+     10871,
+     15852,
+     17320,
+     null,
+     null
+    ],
+    "spect.alignment.answer": [
+     "N/A",
+     "N/A"
+    ],
+    "spect.artifact.answer": [
+     "Pass"
+    ],
+    "monitor.luminance.lum": [
+     0.198,
+     1.74,
+     6.11,
+     12.7,
+     22.4,
+     37.2,
+     56.7,
+     80.1,
+     111,
+     146,
+     178
+    ],
+    "monitor.uniformity.lum": [
+     186,
+     168,
+     179,
+     157,
+     192
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     "March 2026",
+     "March 2026"
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "March 2026",
+     "March 2026"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "techQc.qc.lastDone": [
+     "May 19, 2026",
+     null,
+     null,
+     null,
+     null
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "Pass"
+    ],
+    "techQc.review.dates": [
+     "N/A"
+    ],
+    "interlocks.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ]
+   },
+   "expected": {
+    "spectRods": {
+     "status": "Pass"
+    },
+    "spectSpheres": {
+     "status": "Pass"
+    },
+    "spectArtifacts": {
+     "status": "Pass"
+    },
+    "czUniformity": {
+     "status": "Pass"
+    },
+    "czArtifacts": {
+     "status": "Pass"
+    },
+    "czEnergy": {
+     "status": "Pass"
+    },
+    "czCountRate": {
+     "status": "Pass"
+    },
+    "czSensitivity": {
+     "status": "Pass"
+    },
+    "videoDisplay": {
+     "status": "Pass"
+    },
+    "interlocks": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "headAlignment"
+   ]
+  },
+  {
+   "case": "nm-gc-07",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "GE",
+   "model": "Discovery NM 750b",
+   "unit": {
+    "spect": "No"
+   },
+   "cells": {
+    "sensitivity.drawTime": 15.5833,
+    "sensitivity.assay": 975,
+    "sensitivity.residual": 0,
+    "mbiRes.pixelSize": 2.46
+   },
+   "tables": {
+    "mbiFlood.setup.matrix": [
+     "96 x 96"
+    ],
+    "mbiFlood.setup.counts": [
+     "2"
+    ],
+    "mbiFlood.setup.isotope": [
+     "57Co"
+    ],
+    "mbiFlood.setup.peak": [
+     122.163
+    ],
+    "mbiFlood.setup.window": [
+     30.0
+    ],
+    "mbiFlood.setup.activity": [
+     8.68344575540733
+    ],
+    "mbiFlood.setup.time": [
+     271
+    ],
+    "mbiFlood.setup.collimator": [
+     "HIGH EFF"
+    ],
+    "mbiFlood.results.clusters": [
+     6,
+     7
+    ],
+    "mbiFlood.results.maxCluster": [
+     3,
+     2
+    ],
+    "mbiFlood.results.bp": [
+     41,
+     41
+    ],
+    "mbiFlood.results.uniformity": [
+     1.47,
+     1.45
+    ],
+    "mbiFlood.check.answer": [
+     "Pass"
+    ],
+    "mbiBars.setup.matrix": [
+     "96 x 96"
+    ],
+    "mbiBars.setup.counts": [
+     "2"
+    ],
+    "mbiBars.setup.isotope": [
+     "57Co"
+    ],
+    "mbiBars.setup.peak": [
+     122
+    ],
+    "mbiBars.setup.window": [
+     30.0
+    ],
+    "mbiBars.setup.activity": [
+     8.68344575540733
+    ],
+    "mbiBars.setup.time": [
+     108.8
+    ],
+    "mbiBars.setup.collimator": [
+     "HIGH EFF"
+    ],
+    "mbiBars.bars.d1": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized"
+    ],
+    "mbiBars.bars.d2": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized"
+    ],
+    "mbiBars.linearity.answer": [
+     "Pass"
+    ],
+    "mbiBars.fwhm.bar": [
+     4,
+     4
+    ],
+    "mbiBars.fwhm.profMean": [
+     304.01,
+     303.13
+    ],
+    "mbiBars.fwhm.profSd": [
+     131.61,
+     73.27
+    ],
+    "energyRes.setup.isotope": [
+     "99mTc"
+    ],
+    "energyRes.setup.peak": [
+     140.5
+    ],
+    "energyRes.setup.window": [
+     20.0
+    ],
+    "energyRes.setup.collimator": [
+     "HIGH EFF."
+    ],
+    "energyRes.results.peak": [
+     140.971,
+     140.226
+    ],
+    "energyRes.results.er": [
+     5.466,
+     6.012
+    ],
+    "sensitivity.det.acqTime": [
+     15.6333,
+     15.6333
+    ],
+    "sensitivity.det.counts": [
+     581444,
+     559498
+    ],
+    "sensitivity.setup.isotope": [
+     "99mTc"
+    ],
+    "sensitivity.setup.peak": [
+     140.5
+    ],
+    "sensitivity.setup.window": [
+     20.0
+    ],
+    "sensitivity.setup.time": [
+     60
+    ],
+    "sensitivity.setup.collimator": [
+     "HIGH EFF."
+    ],
+    "mbiRes.setup.matrix": [
+     "96 x 96"
+    ],
+    "mbiRes.setup.isotope": [
+     "99mTc"
+    ],
+    "mbiRes.setup.pixel": [
+     2.46
+    ],
+    "mbiRes.fwhm.d1": [
+     1.79,
+     1.54,
+     2.07,
+     1.53,
+     1.64
+    ],
+    "mbiRes.fwhm.d2": [
+     2.15,
+     2.05,
+     2.31,
+     2.34,
+     2.27
+    ],
+    "monitor.luminance.lum": [
+     0.141,
+     0.83,
+     3.92,
+     9.4,
+     17.3,
+     27.8,
+     41.5,
+     58.1,
+     77.4,
+     102,
+     128
+    ],
+    "monitor.uniformity.lum": [
+     127,
+     128,
+     128,
+     126,
+     129
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "September 9, 2025",
+     "March 11, 2025"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "techQc.qc.lastDone": [
+     "November 24, 2025",
+     "November 20, 2025",
+     null,
+     null,
+     null
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "techQc.review.dates": [
+     "November 2024 - November 2025"
+    ]
+   },
+   "expected": {
+    "mbiUniformity": {
+     "status": "Pass"
+    },
+    "mbiArtifacts": {
+     "status": "Pass"
+    },
+    "mbiBars": {
+     "status": "Pass"
+    },
+    "mbiFwhm": {
+     "status": "Pass"
+    },
+    "mbiRegistration": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 3.922
+    },
+    "videoDisplay": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplayRight",
+    "interlocks"
+   ]
+  },
+  {
+   "case": "nm-gc-08",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Spectrum Dynamics",
+   "model": "D-SPECT",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {},
+   "tables": {
+    "dsFlood.setup.counts": [
+     30.82
+    ],
+    "dsFlood.setup.isotope": [
+     "57Co"
+    ],
+    "dsFlood.setup.activity": [
+     1.244148997009755
+    ],
+    "dsFlood.setup.time": [
+     238
+    ],
+    "dsFlood.indices.value": [
+     0.95,
+     0.93,
+     0.9952
+    ],
+    "dsFlood.indices.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "dsFlood.check.answer": [
+     "Pass"
+    ],
+    "dsJig.jig.value": [
+     3085,
+     0.025
+    ],
+    "dsJig.jig.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.well.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.well.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "doseCal.calibrator.date": [
+     null,
+     "September 1, 2022",
+     "July 20, 2022"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "doseCal.uptake.date": [
+     null,
+     null,
+     null
+    ],
+    "doseCal.uptake.answer": [
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "techQc.qc.lastDone": [
+     "December 1, 2022",
+     null,
+     null,
+     null,
+     "June 20, 2022"
+    ],
+    "techQc.qc.answer": [
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "Pass"
+    ],
+    "techQc.review.dates": [
+     "12/1/2021 - 12/1/2022"
+    ]
+   },
+   "expected": {
+    "dsUniformity": {
+     "status": "Pass"
+    },
+    "dsArtifacts": {
+     "status": "Pass"
+    },
+    "dsSensitivity": {
+     "status": "Pass"
+    },
+    "dsEnergy": {
+     "status": "Pass"
+    },
+    "techQc": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "videoDisplay",
+    "videoDisplayRight",
+    "interlocks",
+    "spectUniformity",
+    "spectNoise",
+    "spectRods",
+    "spectSpheres",
+    "spectArtifacts",
+    "headAlignment"
+   ]
+  },
+  {
+   "case": "nm-gc-09",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Siemens",
+   "model": "Symbia",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {},
+   "tables": {
+    "systemFlood.results.cfovInt": [
+     1.21,
+     1.34
+    ],
+    "systemFlood.results.cfovX": [
+     1.02,
+     1.11
+    ],
+    "systemFlood.results.cfovY": [
+     1.13,
+     0.98
+    ],
+    "systemFlood.results.ufovInt": [
+     2.56,
+     2.91
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.cfovInt": [
+     1.87,
+     2.04
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     3.11,
+     4.52
+    ],
+    "intrinsicFlood.results.cfovDiff": [
+     1.23,
+     1.51
+    ],
+    "intrinsicFlood.results.ufovDiff": [
+     1.88,
+     2.01
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "energyRes.low.kev": [
+     120.21,
+     126.82,
+     128.14,
+     130.78,
+     134.75,
+     137.39,
+     138.71,
+     140.03
+    ],
+    "energyRes.low.d1": [
+     34,
+     1186,
+     2035,
+     5069,
+     13157,
+     18785,
+     20651,
+     21475
+    ],
+    "energyRes.low.d2": [
+     35,
+     1056,
+     1787,
+     4386,
+     11456,
+     16737,
+     18717,
+     19875
+    ],
+    "energyRes.high.kev": [
+     141.35,
+     142.67,
+     145.31,
+     147.96,
+     149.28,
+     150.6,
+     151.92,
+     153.24
+    ],
+    "energyRes.high.d1": [
+     21125,
+     19658,
+     14409,
+     8436,
+     5944,
+     3961,
+     2497,
+     1489
+    ],
+    "energyRes.high.d2": [
+     20040,
+     19185,
+     15054,
+     9582,
+     7078,
+     4964,
+     3306,
+     2091
+    ],
+    "countRate.rate.peak": [
+     252,
+     247
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Pass"
+    },
+    "systemUniformity": {
+     "status": "Pass"
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass",
+     "value": 9.86
+    },
+    "countRate": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "intrinsicBars",
+    "intrinsicFwhm",
+    "extrinsicRes",
+    "sensitivity",
+    "sensitivityAir",
+    "countRateSeries",
+    "videoDisplay",
+    "videoDisplayRight",
+    "spectUniformity",
+    "spectNoise",
+    "spectRods",
+    "spectSpheres",
+    "spectArtifacts",
+    "headAlignment",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ]
+  },
+  {
+   "case": "nm-gc-10",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Philips",
+   "model": "CardioMD",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "sensitivity.drawTime": 12.7667,
+    "sensitivity.assay": 393,
+    "sensitivity.residual": 0
+   },
+   "tables": {
+    "systemFlood.results.ufovInt": [
+     3.12,
+     3.45
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     2.68,
+     2.91
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "energyRes.results.peak": [
+     141.2,
+     140.6
+    ],
+    "energyRes.results.er": [
+     9.4,
+     9.8
+    ],
+    "countRate.rate.peak": [
+     241,
+     236
+    ],
+    "sensitivity.det.acqTime": [
+     12.8833,
+     12.7833
+    ],
+    "sensitivity.det.counts": [
+     75407,
+     75220
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Pass"
+    },
+    "systemUniformity": {
+     "status": "Pass"
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Pass",
+     "value": 9.8
+    },
+    "countRate": {
+     "status": "Pass"
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 1.411
+    }
+   },
+   "notPerformed": [
+    "intrinsicBars",
+    "intrinsicFwhm",
+    "extrinsicRes",
+    "sensitivityAir",
+    "countRateSeries",
+    "videoDisplay",
+    "videoDisplayRight",
+    "spectUniformity",
+    "spectNoise",
+    "spectRods",
+    "spectSpheres",
+    "spectArtifacts",
+    "headAlignment",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ]
   },
   {
    "case": "nm-pet-01",
