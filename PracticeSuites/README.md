@@ -7,6 +7,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | Folder | Excel template | Suites | Report templates |
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
+| `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
 
 ## Use them
 
@@ -74,3 +75,45 @@ reproduce the Excel's numbers and pass/fail, except for these template faults, w
 Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
 (1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
 fit with inverse square from 28 in and 0.0087 mGy/mR.
+
+## CT (`ct/`)
+
+One suite for every make and one report template. The Siemens workbook is the base; the other four vendors are override layers by make
+(`GE`, `Canon`, `Philips`, `Fujifilm`).
+
+**Macro switches.** The five CT templates contain no VBA (olevba finds nothing), so there are no Yes/No macro cells and no capability
+fields. What the Excel varies by vendor is done by hidden sheets and typed N/A cells, and by a few formulas and labels:
+
+| Excel | Suite and template |
+|---|---|
+| GE: Ped Head, Ped Abd and Shielding sheets hidden | Rows left empty are not used, so their tests and tables drop out; a GE note under Dosimetry |
+| Canon: Shielding hidden; dosimetry readings converted with fixed mR to mGy factors; CTDIvol = CTDIw; 135 kVp | Canon layer: formula patches on `dosimetry.head/body` (`canonKHead` 0.00869, pediatric head 0.00875 centre and 0.008675 periphery), 135 kVp row label |
+| Philips: internal alignment light only | Philips layer changes the alignment criteria text |
+| GE, Canon, Philips, Fuji dose-reduction labels (noise index, SURE Exposure, IntelliEC, ASiR, mA range) | Layer patches of the three reference-setting column labels on `protocols.recon` |
+| Pediatric low contrast `N/A`, high resolution chest `N/A` (Fuji) | A row with no readings is not used: the test judges the rows that have readings |
+
+Test sections that the Excel types as Pass/Fail (protocol review, scout, alignment, table travel, artifacts, technologist QC, compliance,
+shielding, scatter, display visual checks) are native checklist tests (Pass, Fail or N/A per item). The report prints them with the
+`readings` block. A test the physicist marks Not performed hides its report section.
+
+Where the CT suite deliberately differs from the Excel. The golden tests replay the Alaska CT workbooks (Siemens, 2025 and 2026) and the
+Canon, Fuji and Siemens template samples and compare the Excel's typed Pass/Fail with the suite's:
+
+| Test | Excel behaviour | Suite |
+|---|---|---|
+| Summary Pass/Fail | Typed by the physicist; nothing links it to the sheets | Calculated from the readings (formula tests) or answered per item (checklists) |
+| CT number accuracy | Pass/Fail per technique looks at water and air only; Teflon, polyethylene and acrylic are not judged (Teflon was out of range in a "Pass" report) | Same (water and air in range, plus water at the other kVp settings); the other materials are printed but not judged. Golden cases where the physicist typed Pass over the Excel's own Fail are skipped |
+| Dosimetry difference | Pass is typed even when the sheet shows more than 20 % (Sim reports with leftover pediatric readings; the Siemens template sample) | max(difference) must be at most 20 % (ACR); those cases are skipped in the golden test |
+| Beam width | `OR(\|%\| < 30 %, \|mm\| < 3)` on every filled row; unfilled rows show No / Fail | Used rows only; tolerance is the greater of 3 mm and 30 % of N x T (ACR); the limit is the amount over it |
+| Image thickness, uniformity, distance | Strict `<` limits | Inclusive `<=` limits |
+| Distance percent variance | Fraction `1 - actual/measured` printed as a percentage | Same value times 100 |
+| Display | Annual Tests text says maximum brightness must be at least 100 Cd/m2, the sheet tests at least 90 | 90 (the sheet and the ACR manual); the printed description says 90 |
+| Pitch | Typed pitch; table increment, beam width and effective mAs calculated | Same |
+| Dose Reduction Techniques, Quality Reference mAs, SAFIRE setting | Text cells | Text columns, vendor labels in the layers |
+| Benchmarking | This Scanner values typed as pasted averages | Measured benchmarks come from the dosimetry tables (CTDIvol and its percent of the ACR reference level); the displayed-exam table is typed |
+
+Report differences from the Excel's 21 printed pages (the report prints about 22). Not reproduced: the ACR Data Sheet check boxes
+(geometry, kVp list, dose reduction options are text), the CT number linearity chart (needs the linear attenuation coefficient), the
+shielding floor plan picture, the Technologist QC review dates and per-item comments, and the per-section Comments boxes (the summary page
+Comments carry them). Each dosimetry sheet (one page per protocol in the Excel) is three compact tables per phantom with a row per protocol.
+Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1, actual distance 100 mm, SMPTE step values) are column defaults.
