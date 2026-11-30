@@ -94,6 +94,8 @@ public static class ReportContextBuilder
                     AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
 
         var user = GlobalConfig.currentUser;
+        var accounts = Optional("the user accounts", UserManager.GetUsers) ?? new List<User>();
+        var signer = session.IsSigned ? UserNamed(accounts, session.SignedBy) : null;
         return new ReportContext
         {
             Site = site,
@@ -109,6 +111,9 @@ public static class ReportContextBuilder
             KeyImages = keyImages,
             UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(unit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
+            SignatureImage = signer is null ? null : Optional("the signature picture", () => UserSignatures.Default.Get(signer.UserId)),
+            SignedEmail = signer?.EMail,
+            PhysicistEmail = UserNamed(accounts, session.Physicist)?.EMail,
             UserName = user?.DisplayName,
             UserCredentials = user?.Title,
             Now = DateTime.Now,
@@ -153,6 +158,15 @@ public static class ReportContextBuilder
             LogService.Warn($"The test report could not read {what}; leaving it out.", ex);
             return default;
         }
+    }
+
+    /// <summary>The account whose display name or username is <paramref name="name"/> (case ignored), or null.</summary>
+    internal static User? UserNamed(IEnumerable<User> users, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var wanted = name.Trim();
+        return users.FirstOrDefault(u => string.Equals(u.DisplayName?.Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+               ?? users.FirstOrDefault(u => string.Equals(u.Username?.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

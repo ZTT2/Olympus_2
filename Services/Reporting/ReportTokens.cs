@@ -151,6 +151,8 @@ public static class ReportTokens
                 ? signed.ToLocalTime().ToString("f", CultureInfo.CurrentCulture)
                 : string.Empty,
             ["session.amendmentReason"] = c => c.Session.AmendmentReason,
+            ["session.signedEmail"] = c => c.SignedEmail,
+            ["session.physicistEmail"] = c => c.PhysicistEmail,
             ["session.passCount"] = c => Count(c, r => r.Status == TestStatus.Pass),
             ["session.failCount"] = c => Count(c, r => r.Status == TestStatus.Fail),
             ["session.recordedCount"] = c => Count(c, r => r.Status == TestStatus.Recorded),

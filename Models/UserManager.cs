@@ -254,6 +254,28 @@ public static class UserManager
         transaction.Commit();
     }
 
+    /// <summary>
+    /// Writes one audit row (field <c>Signature</c>) for an uploaded or removed signature picture of the account. Only the account's
+    /// owner or an administrator may change it.
+    /// </summary>
+    public static void RecordSignatureChange(int userId, bool removed)
+    {
+        EnsureMayChangeSignature(userId);
+        using var connection = Olympus_2.Data.Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.ToString(CultureInfo.InvariantCulture),
+            Olympus_2.Models.Audit.AuditTrail.Changed, "Signature", null, removed ? "Removed" : "Uploaded");
+        transaction.Commit();
+    }
+
+    /// <summary>Throws unless the signed-in user is the account's owner or an administrator.</summary>
+    public static void EnsureMayChangeSignature(int userId)
+    {
+        var current = GlobalConfig.currentUser;
+        if (current is not null && current.UserId != userId && !current.IsAdministrator)
+            throw new UnauthorizedAccessException("Only the account's owner or an administrator can change its signature.");
+    }
+
     /// <summary>Changes your own password after checking the current one.</summary>
     public static void ChangePassword(int? userId, string currentPassword, string newPassword)
     {

@@ -24,6 +24,8 @@ public static partial class BlockCatalogue
         static PropertyDescription Prop(string name, string label, PropertyKind kind, JsonNode? def,
             double? min = null, double? max = null, string[]? choices = null) =>
             new(name, label, kind, def, min, max, choices);
+        // A block in the header or footer that is left off the first page of the body (a cover page is not counted).
+        static PropertyDescription SkipFirstPage() => Prop("skipFirstPage", "Skip on first page", PropertyKind.Boolean, Bool(false));
 
         entries.Add(new BlockDescription("text", "Text", "type", Everywhere,
         [
@@ -35,6 +37,8 @@ public static partial class BlockCatalogue
             Prop("semibold", "Semi-bold", PropertyKind.Boolean, Bool(false)),
             Prop("letterSpacing", "Letter spacing", PropertyKind.Number, null, min: 0, max: 0.2),
             Prop("color", "Color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent", "muted"]),
+            Prop("italic", "Italic", PropertyKind.Boolean, Bool(false)),
+            SkipFirstPage(),
         ]));
 
         entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
@@ -43,6 +47,7 @@ public static partial class BlockCatalogue
             Prop("level", "Level", PropertyKind.Integer, Int(2), min: 1, max: 3),
             Prop("color", "Color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent"]),
             Prop("rule", "Rule under it", PropertyKind.Boolean, Bool(true)),
+            SkipFirstPage(),
         ]));
 
         entries.Add(new BlockDescription("image", "Image", "image", Everywhere,
@@ -51,25 +56,29 @@ public static partial class BlockCatalogue
             Prop("width", "Width", PropertyKind.Number, null),
             Prop("align", "Align", PropertyKind.Choice, Str("left"), choices: ["left", "center", "right"]),
             Prop("caption", "Caption", PropertyKind.TokenText, Str("")),
+            SkipFirstPage(),
         ]));
 
         entries.Add(new BlockDescription("columns", "Columns", "columns-2", Everywhere,
         [
             Prop("widths", "Widths", PropertyKind.Widths, Numbers(1, 1)),
+            SkipFirstPage(),
         ]));
 
-        entries.Add(new BlockDescription("letterhead", "Letterhead", "building", Everywhere, []));
+        entries.Add(new BlockDescription("letterhead", "Letterhead", "building", Everywhere, [SkipFirstPage()]));
 
         entries.Add(new BlockDescription("infoPanel", "Info Panel", "info", BodyColumn,
         [
             Prop("title", "Title", PropertyKind.Text, Str("")),
             Prop("rows", "Rows", PropertyKind.InfoRows, Empty()),
+            Prop("style", "Style", PropertyKind.Choice, Str("panel"), choices: ["panel", "grid"]),
         ]));
 
         entries.Add(new BlockDescription("instruments", "Instruments", "wrench", BodyColumn,
         [
             Prop("title", "Title", PropertyKind.Text, Str("Test equipment")),
             Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+            Prop("style", "Style", PropertyKind.Choice, Str("list"), choices: ["list", "grid"]),
         ]));
 
         entries.Add(new BlockDescription("resultBadge", "Result Badge", "badge-check", BodyColumn,
@@ -87,6 +96,9 @@ public static partial class BlockCatalogue
             Prop("section", "Section", PropertyKind.Section, null),
             Prop("groupBySection", "Group by section", PropertyKind.Boolean, Bool(false)),
             Prop("testColor", "Test name color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent"]),
+            Prop("style", "Style", PropertyKind.Choice, Str("standard"), choices: ["standard", "practice"]),
+            Prop("headers", "Column headers", PropertyKind.TextList, Empty()),
+            Prop("statusColor", "Color the status", PropertyKind.Boolean, Bool(true)),
         ]));
 
         entries.Add(new BlockDescription("readings", "Readings", "list-checks", BodyColumn,
@@ -139,6 +151,7 @@ public static partial class BlockCatalogue
             Prop("title", "Title", PropertyKind.Text, Str("Notes")),
             Prop("source", "Source", PropertyKind.Choice, Str("session"), choices: ["session", "suite"]),
             Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+            Prop("style", "Style", PropertyKind.Choice, Str("standard"), choices: ["standard", "practice"]),
         ]));
 
         entries.Add(new BlockDescription("signature", "Signature", "pen-line", BodyColumn,
@@ -146,17 +159,22 @@ public static partial class BlockCatalogue
             Prop("lines", "Lines", PropertyKind.TokenTextList,
                 Strings("Medical physicist[[: {session.physicist}]]", "Date")),
             Prop("showSigned", "Show signed", PropertyKind.Boolean, Bool(true)),
+            Prop("style", "Style", PropertyKind.Choice, Str("standard"), choices: ["standard", "practice"]),
         ]));
 
         entries.Add(new BlockDescription("spacer", "Spacer", "move-vertical", Everywhere,
         [
             Prop("height", "Height", PropertyKind.Number, Num(12), min: 0),
+            SkipFirstPage(),
         ]));
 
         entries.Add(new BlockDescription("rule", "Rule", "minus", Everywhere,
         [
             Prop("thickness", "Thickness", PropertyKind.Number, Num(0.75), min: 0.25),
-            Prop("color", "Color", PropertyKind.Choice, Str("muted"), choices: ["muted", "accent"]),
+            Prop("color", "Color", PropertyKind.Choice, Str("muted"), choices: ["muted", "accent", "ink"]),
+            Prop("width", "Width", PropertyKind.Number, Num(1), min: 0, max: 1),
+            Prop("align", "Align", PropertyKind.Choice, Str("left"), choices: ["left", "center", "right"]),
+            SkipFirstPage(),
         ]));
 
         entries.Add(new BlockDescription("pageBreak", "Page Break", "scissors", BlockPlacement.Body, []));

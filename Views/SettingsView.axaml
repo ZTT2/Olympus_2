@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
@@ -275,6 +276,10 @@
                                     <TextBox Grid.Row="4" Grid.Column="0" shadUi:ControlAssist.Label="Office"
                                              Text="{Binding Office}" />
                                 </Grid>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSignatureEditor}">
+                                    <TextBlock Classes="GroupLabel" Text="SIGNATURE" />
+                                    <views:SignatureEditorView DataContext="{Binding Signature}" />
+                                </StackPanel>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center"
                                                IsVisible="{Binding HasProfileMessage}"

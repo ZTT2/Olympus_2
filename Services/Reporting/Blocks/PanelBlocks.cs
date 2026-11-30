@@ -69,6 +69,15 @@ internal sealed class InfoPanelBlock : IBlockRenderer
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var title = block.Str("title") ?? string.Empty;
+        if (block.Str("style") == "grid")
+        {
+            var rows = block.Rows("rows").Select(row => (RowText(row, "label") ?? string.Empty,
+                ReportTokens.Expand(RowText(row, "value") ?? string.Empty, context).Trim())).ToList();
+            if (title.Trim().Length == 0) ReportStyle.Grid(container, rows);
+            else ReportStyle.Section(container, title, body => ReportStyle.Grid(body, rows));
+            return;
+        }
+
         container.Background(ReportStyle.Fill).Padding(10).Column(col =>
         {
             col.Spacing(3);
@@ -104,6 +113,14 @@ internal sealed class InstrumentsBlock : IBlockRenderer
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var culture = CultureInfo.CurrentCulture;
+        if (block.Str("style") == "grid")
+        {
+            // Make and model beside the serial number, so the grid reads on from an info panel grid placed above it.
+            ReportStyle.Grid(container, context.Session.Instruments.Select(i =>
+                (string.IsNullOrWhiteSpace(i.MakeModel) ? i.Name : i.MakeModel!, i.SerialNumber ?? "—")));
+            return;
+        }
+
         ReportStyle.Section(container, block.Str("title") ?? "Test equipment", body => body.Table(t =>
         {
             t.ColumnsDefinition(cols =>
@@ -123,10 +140,11 @@ internal sealed class InstrumentsBlock : IBlockRenderer
             foreach (var instrument in context.Session.Instruments)
             {
                 var shade = ++i % 2 == 0;
-                ReportStyle.Cell(t, shade, context).Text(instrument.Name).SemiBold();
-                ReportStyle.Cell(t, shade, context).Text(instrument.MakeModel ?? "—");
-                ReportStyle.Cell(t, shade, context).Text(instrument.SerialNumber ?? "—");
-                ReportStyle.Cell(t, shade, context).Text(instrument.CalibrationDue?.ToString("d", culture) ?? "Not recorded");
+                var last = i == context.Session.Instruments.Count;
+                ReportStyle.Cell(t, shade, context, last).Text(instrument.Name).SemiBold();
+                ReportStyle.Cell(t, shade, context, last).Text(instrument.MakeModel ?? "—");
+                ReportStyle.Cell(t, shade, context, last).Text(instrument.SerialNumber ?? "—");
+                ReportStyle.Cell(t, shade, context, last).Text(instrument.CalibrationDue?.ToString("d", culture) ?? "Not recorded");
             }
         }));
     }

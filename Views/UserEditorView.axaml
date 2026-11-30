@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
              x:Class="Olympus_2.Views.UserEditorView"
              x:DataType="vm:UserEditorViewModel"
@@ -105,6 +106,12 @@
                     <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Email" Text="{Binding Email}" />
                     <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Phone" Text="{Binding Phone}" />
                 </Grid>
+            </StackPanel>
+
+            <!-- The handwritten signature printed on reports this person signs -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSignatureEditor}">
+                <TextBlock Classes="GroupLabel" Text="SIGNATURE" />
+                <views:SignatureEditorView DataContext="{Binding Signature}" />
             </StackPanel>
         </StackPanel>
         </ScrollViewer>

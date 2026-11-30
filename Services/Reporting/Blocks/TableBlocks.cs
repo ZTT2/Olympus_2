@@ -208,6 +208,16 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         var rows = Rows(block, context);
         var group = block.Flag("groupBySection");
         var testColor = block.Str("testColor") == "accent" ? context.Layout.Styles.Accent : Ink;
+        var statusColor = block.Flag("statusColor", true);
+        // The headers line up with the columns in order; a blank or missing one keeps the column's own name.
+        var custom = block.Strings("headers");
+        string HeaderOf(int i) => i < custom.Count && !string.IsNullOrWhiteSpace(custom[i]) ? custom[i].Trim() : Header(columns[i]);
+
+        if (block.Str("style") == "practice")
+        {
+            ComposePractice(container, columns, rows, HeaderOf, testColor, statusColor, context);
+            return;
+        }
 
         // One band per section when grouped, otherwise one list without a band.
         var bands = group
@@ -219,11 +229,12 @@ internal sealed class SummaryTableBlock : IBlockRenderer
             t.ColumnsDefinition(cols => { foreach (var c in columns) Width(cols, c); });
             t.Header(h =>
             {
-                foreach (var c in columns)
-                    h.Cell().Element(HeaderCell).Text(Header(c)).SemiBold().FontSize(8);
+                for (var i = 0; i < columns.Count; i++)
+                    h.Cell().Element(HeaderCell).Text(HeaderOf(i)).SemiBold().FontSize(8);
             });
 
             var number = 0;
+            var total = bands.Sum(b => b.Item2.Count());
             foreach (var (band, bandRows) in bands)
             {
                 if (band is not null)
@@ -232,16 +243,50 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                 {
                     number++;
                     var shade = number % 2 == 0;
+                    var last = number == total;
                     foreach (var c in columns)
                     {
-                        var text = Cell(t, shade, context).Text(CellText(c, r, number, context));
+                        var text = Cell(t, shade, context, last).Text(CellText(c, r, number, context));
                         if (c == "number") text.FontColor(Muted);
                         else if (c == "test") text.SemiBold().FontColor(testColor);
-                        else if (c == "status") text.SemiBold().FontColor(StatusColor(r.Status));
+                        else if (c == "status") text.SemiBold().FontColor(statusColor ? StatusColor(r.Status) : Ink);
                     }
                 }
             }
         }));
+    }
+
+    /// <summary>
+    /// The practice's summary table: an accent header row in white, centred; compact rows of black text with a thin black line
+    /// under each; every column but the test name centred.
+    /// </summary>
+    private static void ComposePractice(IContainer container, List<string> columns, List<TestResult> rows, Func<int, string> headerOf,
+        string testColor, bool statusColor, ReportContext context)
+    {
+        var accent = context.Layout.Styles.Accent;
+        container.Table(t =>
+        {
+            t.ColumnsDefinition(cols => { foreach (var c in columns) Width(cols, c); });
+            t.Header(h =>
+            {
+                for (var i = 0; i < columns.Count; i++)
+                    h.Cell().Background(accent).PaddingVertical(3).PaddingHorizontal(4).AlignCenter()
+                        .Text(headerOf(i)).SemiBold().FontSize(8).FontColor("#FFFFFF");
+            });
+            var number = 0;
+            foreach (var r in rows)
+            {
+                number++;
+                var last = number == rows.Count;
+                foreach (var c in columns)
+                {
+                    var cell = t.Cell().BorderBottom(last ? 0 : 0.5f).BorderColor(Ink).PaddingVertical(1.5f).PaddingHorizontal(4);
+                    var text = (c == "test" ? cell : cell.AlignCenter()).Text(CellText(c, r, number, context)).FontSize(8).FontColor(Ink);
+                    if (c == "test") text.FontColor(testColor);
+                    else if (c == "status" && statusColor) text.FontColor(StatusColor(r.Status));
+                }
+            }
+        });
     }
 }
 
@@ -344,9 +389,10 @@ internal sealed class ReadingsBlock : IBlockRenderer
                 foreach (var (label, target, value) in rows)
                 {
                     var shade = ++j % 2 == 0;
-                    Cell(t, shade, context).Text(label).FontSize(8);
-                    if (showTargets) Cell(t, shade, context).Text(target).FontSize(8);
-                    Cell(t, shade, context).Text(value).FontSize(8);
+                    var last = j == rows.Count;
+                    Cell(t, shade, context, last).Text(label).FontSize(8);
+                    if (showTargets) Cell(t, shade, context, last).Text(target).FontSize(8);
+                    Cell(t, shade, context, last).Text(value).FontSize(8);
                 }
             });
 
@@ -399,8 +445,9 @@ internal static class PageTablesDrawing
                     foreach (var cell in page.Cells)
                     {
                         var shade = ++j % 2 == 0;
-                        Cell(t, shade, context).Text(cell.Label).FontSize(8);
-                        Cell(t, shade, context).Text(cell.Value).FontSize(8);
+                        var last = j == page.Cells.Count;
+                        Cell(t, shade, context, last).Text(cell.Label).FontSize(8);
+                        Cell(t, shade, context, last).Text(cell.Value).FontSize(8);
                     }
                 });
         });
@@ -456,9 +503,10 @@ internal static class PageTablesDrawing
                     foreach (var row in grid.Rows)
                     {
                         var shade = ++j % 2 == 0;
-                        Cell(t, shade, context).Text(row.Label).FontSize(8);
+                        var last = j == grid.Rows.Count;
+                        Cell(t, shade, context, last).Text(row.Label).FontSize(8);
                         foreach (var i in group.ColumnIndexes)
-                            Cell(t, shade, context).Text(row.Cells[i]).FontSize(8);
+                            Cell(t, shade, context, last).Text(row.Cells[i]).FontSize(8);
                     }
                 });
         });

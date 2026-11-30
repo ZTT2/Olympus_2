@@ -20,6 +20,21 @@ internal sealed class NotesBlock : IBlockRenderer
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var title = block.Str("title") ?? "Notes";
+        if (block.Str("style") == "practice")
+        {
+            // A grey title bar in bold italic accent, then the notes in italic accent, as the practice's comments box.
+            var accent = context.Layout.Styles.Accent;
+            var paragraphs = IsSuiteSource(block) ? SuiteNotes(context) : new[] { context.Session.Notes ?? string.Empty };
+            container.Column(col =>
+            {
+                col.Item().Background(ReportStyle.GridLabelFill).PaddingVertical(2).PaddingHorizontal(5)
+                    .Text(title).FontSize(9).Bold().Italic().FontColor(accent);
+                foreach (var paragraph in paragraphs.Where(p => !string.IsNullOrWhiteSpace(p)))
+                    col.Item().PaddingTop(4).PaddingHorizontal(5).Text(paragraph).FontSize(ReportStyle.GridTextSize).Italic().FontColor(accent);
+            });
+            return;
+        }
+
         if (IsSuiteSource(block))
         {
             var notes = SuiteNotes(context);
@@ -57,6 +72,12 @@ internal sealed class SignatureBlock : IBlockRenderer
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var session = context.Session;
+        if (block.Str("style") == "practice")
+        {
+            ComposePractice(container, block, context);
+            return;
+        }
+
         if (block.Flag("showSigned", true) && session.IsSigned)
         {
             container.PaddingTop(10).Border(0.75f).BorderColor(ReportStyle.Rule).Padding(8).Column(col =>
@@ -87,6 +108,31 @@ internal sealed class SignatureBlock : IBlockRenderer
                     col.Item().PaddingTop(18).BorderBottom(0.75f).BorderColor(ReportStyle.Ink).Text(" ");
                     col.Item().Text(text).FontSize(8).FontColor(ReportStyle.Muted);
                 });
+            }
+        });
+    }
+
+    /// <summary>The signature picture width in points.</summary>
+    internal const float PictureWidth = 140;
+
+    /// <summary>
+    /// The practice sign-off: no rule lines; for a signed session the signer's handwritten signature picture (when uploaded) above
+    /// the lines; the first line bold accent, the rest italic accent.
+    /// </summary>
+    private static void ComposePractice(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var accent = context.Layout.Styles.Accent;
+        var lines = block.Strings("lines").Select(l => ReportTokens.Expand(l, context).Trim()).Where(l => l.Length > 0).ToList();
+        var picture = context.Session.IsSigned ? context.SignatureImage : null;
+        container.PaddingTop(6).Column(col =>
+        {
+            if (picture is { Length: > 0 })
+                col.Item().Width(PictureWidth).Image(picture).FitWidth();
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var text = col.Item().Text(lines[i]).FontSize(9).FontColor(accent);
+                if (i == 0) text.Bold();
+                else text.Italic();
             }
         });
     }

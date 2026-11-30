@@ -132,7 +132,7 @@ public sealed class BlockPropertiesTests : IDisposable
         var host = HostWith(Block("summaryTable", "b1"));
         var vm = Open(host, "b1");
 
-        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Test name color" }, vm.Fields.Select(f => f.Label));
+        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Test name color", "Style", "Column headers", "Color the status" }, vm.Fields.Select(f => f.Label));
         var columns = Field(vm, "columns");
         Assert.Equal(PropertyKind.OrderedChoices, columns.Kind);
         Assert.Equal(9, columns.Options.Count);
@@ -358,7 +358,7 @@ public sealed class BlockPropertiesTests : IDisposable
 
         host.SelectedBlockId = "b1";
         Assert.Equal("Heading", vm.Title);
-        Assert.Equal(new[] { "text", "level", "color", "rule" }, vm.Fields.Select(f => f.Name));
+        Assert.Equal(new[] { "text", "level", "color", "rule", "skipFirstPage" }, vm.Fields.Select(f => f.Name));
 
         host.SelectedBlockId = null;
         Assert.Equal("Page and style", vm.Title);

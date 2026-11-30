@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
@@ -89,11 +90,37 @@ internal static class ReportStyle
         });
     }
 
+    /// <summary>The grey of the label cells of a grid (and of a blank page data cell), as the practice's own sheets have it.</summary>
+    public const string GridLabelFill = "#D9D9D9";
+
+    /// <summary>The text size of a grid.</summary>
+    public const float GridTextSize = 8.5f;
+
+    /// <summary>
+    /// Label and value rows as the practice prints its summary page: a grey label cell (label centred) next to a plain value
+    /// cell, 1 pt white gaps between rows, no padding or background around them. Two grids one under the other read as one.
+    /// </summary>
+    public static void Grid(IContainer container, IEnumerable<(string Label, string Value)> rows, float labelWidth = 95)
+    {
+        container.Column(col =>
+        {
+            col.Spacing(1);
+            foreach (var (label, value) in rows)
+                col.Item().Row(row =>
+                {
+                    row.ConstantItem(labelWidth).Background(GridLabelFill).PaddingVertical(2).PaddingHorizontal(4)
+                        .AlignCenter().Text(label).FontSize(GridTextSize);
+                    row.RelativeItem().PaddingVertical(2).PaddingHorizontal(6).Text(value).FontSize(GridTextSize);
+                });
+        });
+    }
+
     /// <summary>A table header cell.</summary>
     public static IContainer HeaderCell(IContainer container) => container.Background(HeaderFill).PaddingVertical(4).PaddingHorizontal(5);
 
     /// <summary>A table body cell; <paramref name="shade"/> gives the striped background when the template's table stripe is on.</summary>
-    public static IContainer Cell(TableDescriptor table, bool shade, ReportContext context) =>
+    /// <remarks>The table's last row has no rule under it.</remarks>
+    public static IContainer Cell(TableDescriptor table, bool shade, ReportContext context, bool last = false) =>
         table.Cell().Background(shade && context.Layout.Styles.TableStripe ? Fill : Colors.White)
-            .BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(4).PaddingHorizontal(5);
+            .BorderBottom(last ? 0 : 0.5f).BorderColor(Rule).PaddingVertical(4).PaddingHorizontal(5);
 }

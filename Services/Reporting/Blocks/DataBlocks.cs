@@ -145,15 +145,16 @@ internal sealed class PageDataBlock : IBlockRenderer
             foreach (var row in table.Rows)
             {
                 var shade = ++j % 2 == 0;
+                var last = j == table.Rows.Count;
                 for (var i = 0; i < row.Count; i++)
                 {
                     if (shadeBlanks && string.IsNullOrWhiteSpace(row[i]))
                     {
-                        t.Cell().Background(BlankFill).BorderBottom(0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5).Text(string.Empty).FontSize(8);
+                        t.Cell().Background(BlankFill).BorderBottom(last ? 0 : 0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5).Text(string.Empty).FontSize(8);
                         continue;
                     }
-                    var cell = ReportStyle.Cell(t, shade, context);
-                    (i == 0 ? cell : cell.AlignCenter()).Text(row[i]).FontSize(8);
+                    var cell = ReportStyle.Cell(t, shade, context, last);
+                    cell.AlignCenter().Text(row[i]).FontSize(8);   // every cell centred, row labels included, as in the Excel
                 }
             }
         });

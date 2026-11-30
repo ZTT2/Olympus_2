@@ -32,11 +32,12 @@ const performed = (...ids) => ids.map((id) => `{test.${id}.performed}`).join(" o
 const pageBreak = () => block("pageBreak");
 
 const D = "{data.technique";
+// The running header is not printed on the summary page (the first page after the cover), as in the Excel.
 const header = [
-  columns([1, 1],
+  block("columns", { widths: [1, 1], skipFirstPage: true }, null, [
     [text("{site.name}", "small"), text("{unit.make} {unit.model}[[ - {unit.room}]]", "small")],
-    [text("X-Ray Physics Evaluation", "small", { align: "right" }), text("{session.testMonthYear}", "small", { align: "right" })]),
-  spacer(4),
+    [text("X-Ray Physics Evaluation", "small", { align: "right" }), text("{session.testMonthYear}", "small", { align: "right" })]]),
+  block("spacer", { height: 4, skipFirstPage: true }),
 ];
 const footer = [columns([1, 1], [block("image", { image: logo, width: 120, align: "left" })],
   [spacer(14), text("{page.number}", "body", { align: "right", semibold: true, color: "accent" })])];
@@ -64,24 +65,32 @@ const makeBody = (portable) => [
     background: artwork, copyright: "© {session.testYear} | Olympic Health Physics, INC",
     footer: "253.254.6988   |   3781 Rosedale St. Suite 102 Gig Harbor, WA 98335   |   www.olympichp.com",
   }),
-  // Page 1: test results summary
+  // Page 1: test results summary, laid out like the Excel's Summary sheet.
   block("heading", { text: "TEST RESULTS SUMMARY", level: 1, color: "accent", rule: true }),
-  columns([1, 1],
-    [block("infoPanel", { title: "", rows: [
+  spacer(6),
+  columns([11, 0.6, 8],
+    [block("infoPanel", { title: "", style: "grid", rows: [
       { label: "Facility", value: "{site.name}" }, { label: "Address", value: "[[{site.address}, ]]{site.city}, {site.state} {site.zip}" },
       { label: "Room", value: "{unit.room}" }, { label: "Test Date", value: "{session.testDateLong}" },
       { label: "Report Date", value: "{session.signedDate}" }, { label: "Physicist", value: "{session.physicist}" }] })],
-    [block("infoPanel", { title: "", rows: [
+    [],
+    [block("infoPanel", { title: "", style: "grid", rows: [
       { label: "Manufacturer", value: "{unit.make}" }, { label: "Model", value: "{unit.model}" },
       { label: "Equipment ID", value: "{unit.localId}" }, { label: "Serial No.", value: "{unit.serial}" }] }),
-     block("instruments", { title: "", hideWhenEmpty: true })]),
-  text("The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
-    + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "small", { align: "right" }),
-  columns([3, 2],
-    [block("summaryTable", { title: "", columns: ["test", "status"], filter: "all", groupBySection: false, testColor: "accent" })],
-    [block("notes", { title: "Comments", source: "session", hideWhenEmpty: false }),
-     spacer(150),
-     block("signature", { lines: ["{session.physicist}, Medical Physicist"], showSigned: true })]),
+     block("instruments", { title: "", style: "grid", hideWhenEmpty: true })]),
+  // The rule and the statement under it are one unit, so the body's block gap doesn't open up between them.
+  columns([2, 3], [],
+    [block("rule", { thickness: 0.75, color: "ink", width: 0.8, align: "right" }),
+     spacer(6),
+     text("The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
+      + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "body", { align: "right", italic: true, size: 8.5 })]),
+  columns([11, 1, 9],
+    [block("summaryTable", { title: "", columns: ["test", "status"], headers: ["Medical Physicist Tests", "Pass / Fail"], filter: "all",
+       groupBySection: false, style: "practice", statusColor: false }),
+     spacer(24),
+     block("signature", { style: "practice", lines: ["{session.physicist}", "Medical Physicist", "{session.physicistEmail}"], showSigned: true })],
+    [],
+    [block("notes", { title: "Comments", source: "session", hideWhenEmpty: false, style: "practice" })]),
   pageBreak(),
   // kVp and timer
   heading("kVp Accuracy and Reproducibility"),

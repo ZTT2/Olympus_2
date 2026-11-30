@@ -294,6 +294,14 @@ public partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _passwordChangeRequired;
     [ObservableProperty] private bool _hasAccount;
 
+    /// <summary>Your signature picture (printed on reports you sign); null until your account is loaded.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSignatureEditor))]
+    private SignatureEditorViewModel? _signature;
+
+    /// <summary>True when the Signature group of your profile is shown.</summary>
+    public bool HasSignatureEditor => Signature is not null;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProfileMessage))]
     private string? _profileMessage;
@@ -317,6 +325,7 @@ public partial class SettingsViewModel : PageViewModel
             Phone = user?.PhoneNumber;
             Office = user?.OfficeNumber;
             PasswordChangeRequired = user?.PasswordResetRequired == true;
+            Signature = user?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
         });
     }
 

@@ -98,6 +98,7 @@ internal sealed class TextBlock : IBlockRenderer
         };
         if (block.Num("size") is { } size) styled = styled.FontSize((float)size);
         if (block.Flag("semibold")) styled = styled.SemiBold();
+        if (block.Flag("italic")) styled = styled.Italic();
         if (block.Num("letterSpacing") is { } spacing) styled = styled.LetterSpacing((float)spacing);
         return styled;
     }
@@ -166,8 +167,31 @@ internal sealed class RuleBlock : IBlockRenderer
     /// <summary>Draws the line at the block's thickness and colour.</summary>
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
-        var color = block.Str("color") == "accent" ? context.Layout.Styles.Accent : ReportStyle.Rule;
-        container.LineHorizontal((float)(block.Num("thickness") ?? 0.75)).LineColor(color);
+        var color = block.Str("color") switch
+        {
+            "accent" => context.Layout.Styles.Accent,
+            "ink" => ReportStyle.Ink,
+            _ => ReportStyle.Rule
+        };
+        var thickness = (float)(block.Num("thickness") ?? 0.75);
+        var share = (float)Math.Clamp(block.Num("width") ?? 1, 0, 1);
+        if (share >= 1)
+        {
+            container.LineHorizontal(thickness).LineColor(color);
+            return;
+        }
+
+        // A shorter line takes its share of the column, placed left, centre or right.
+        var align = block.Str("align");
+        container.Row(row =>
+        {
+            var rest = 1 - share;
+            if (align == "right") row.RelativeItem(rest);
+            else if (align == "center") row.RelativeItem(rest / 2);
+            if (share > 0) row.RelativeItem(share).AlignMiddle().LineHorizontal(thickness).LineColor(color);
+            if (align == "center") row.RelativeItem(rest / 2);
+            else if (align != "right") row.RelativeItem(rest);
+        });
     }
 }
 

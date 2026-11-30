@@ -81,6 +81,12 @@ public static class ReportRenderer
         return RenderDocument(new[] { (layout, ctx) }, metadata, renderers);
     }
 
+    /// <summary>The gap above a heading that follows another block in a columns cell, in points.</summary>
+    private const float CellSectionGap = 12f;
+
+    /// <summary>The gap between a heading in a columns cell and the block under it, in points.</summary>
+    private const float CellHeadingGap = 4f;
+
     /// <summary>Draws a list of blocks one under the other (used by the columns block).</summary>
     internal static void ComposeBlocks(IContainer container, IReadOnlyList<ReportBlock> blocks, ReportContext context)
     {
@@ -93,9 +99,17 @@ public static class ReportRenderer
             return;
         }
 
+        // Blocks in a cell stack without a gap (a template spaces them with spacers), except that a heading after another
+        // block gets the gap of a new section above it and a small one below it, as in the body.
         container.Column(col =>
         {
-            foreach (var block in kept) col.Item().Element(c => DrawBlock(c, block, context));
+            for (var i = 0; i < kept.Count; i++)
+            {
+                var block = kept[i];
+                var top = i > 0 && block.Type == "heading" ? CellSectionGap : 0f;
+                var bottom = block.Type == "heading" && i + 1 < kept.Count ? CellHeadingGap : 0f;
+                col.Item().PaddingTop(top).PaddingBottom(bottom).Element(c => DrawBlock(c, block, context));
+            }
         });
     }
 
@@ -319,7 +333,11 @@ public static class ReportRenderer
                 continue;
             }
 
-            col.Item().Element(c => DrawMarked(c, current, context));
+            // A header or footer block can be left off the first body page (the cover, a page of its own, does not count).
+            if (_region is PageRegion.Header or PageRegion.Footer && current.Flag("skipFirstPage"))
+                col.Item().SkipOnce().Element(c => DrawMarked(c, current, context));
+            else
+                col.Item().Element(c => DrawMarked(c, current, context));
         }
     }
 

@@ -41,7 +41,14 @@ public partial class UserEditorViewModel : ViewModelBase
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
         LoadSiteChoices(existing?.UserId);
         LoadReleasePin(existing?.UserId);
+        Signature = existing?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
     }
+
+    /// <summary>The account's signature picture; null for a new account (it can be added once the account is saved).</summary>
+    public SignatureEditorViewModel? Signature { get; }
+
+    /// <summary>True when the Signature group is shown (an existing account).</summary>
+    public bool HasSignatureEditor => Signature is not null;
 
     // ------------------------------------------------------------- client sites
 

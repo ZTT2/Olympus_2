@@ -58,7 +58,10 @@ public class PracticeXRayReportTests
         var modality = room ? Modalities.XRayRoom : Modalities.XRayPortable;
 
         var session = new TestSession { Id = 1, UnitId = 1, UnitType = modality, TestType = "Annual survey", Physicist = "Pat Physicist",
-            TestDate = new DateTime(2026, 4, 22), ProtocolName = "Radiographic", ProtocolVersion = 1 };
+            TestDate = new DateTime(2026, 4, 22), ProtocolName = "Radiographic", ProtocolVersion = 1,
+            Notes = "The evaluation identified no problems, issues, or defects with this imaging system that would affect the quality of "
+                    + "diagnostic scans. This unit can be used for clinical studies.",
+            Instruments = { new SessionInstrument(1, "Multimeter", "Unfors X2", "348914", null), new SessionInstrument(2, "R/F sensor", "Unfors R/F Probe", "273502", null) } };
         var order = 0;
         foreach (var test in resolved.TestList)
         {

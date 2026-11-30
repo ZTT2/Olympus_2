@@ -31,7 +31,7 @@ public sealed class PracticeStyleTests
         ReportRenderer.Render(layout, context ?? ReportTestContext.Sample(), new RenderOptions());
 
     /// <summary>True when some pixel of the first page is within <paramref name="tolerance"/> of the colour on each channel.</summary>
-    private static bool HasColour(byte[] pdf, string hex, int tolerance = 6, int run = 1)
+    internal static bool HasColour(byte[] pdf, string hex, int tolerance = 6, int run = 1)
     {
         var r = System.Convert.ToInt32(hex.Substring(1, 2), 16);
         var g = System.Convert.ToInt32(hex.Substring(3, 2), 16);

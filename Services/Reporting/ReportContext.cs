@@ -97,6 +97,18 @@ public sealed record ReportContext
     /// <summary>The practice brand for the letterhead.</summary>
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
 
+    /// <summary>
+    /// The handwritten signature picture of the user who signed the session (PNG), or null: set only when the session is signed
+    /// and the signer has uploaded one, so it never prints on an unsigned draft.
+    /// </summary>
+    public byte[]? SignatureImage { get; init; }
+
+    /// <summary>The email of the user who signed the session (<c>{session.signedEmail}</c>).</summary>
+    public string? SignedEmail { get; init; }
+
+    /// <summary>The email of the session's physicist (<c>{session.physicistEmail}</c>).</summary>
+    public string? PhysicistEmail { get; init; }
+
     /// <summary>Who makes the PDF.</summary>
     public string? UserName { get; init; }
 

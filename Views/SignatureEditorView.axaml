@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="Olympus_2.Views.SignatureEditorView"
+             x:DataType="vm:SignatureEditorViewModel">
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <!-- On paper white in both themes: the signature is dark ink on transparent, shown as it prints. -->
+        <Border Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" Padding="{DynamicResource InsetRowPadding}" Height="80">
+            <Grid>
+                <Image Source="{Binding Preview}" Stretch="Uniform" HorizontalAlignment="Left"
+                       IsVisible="{Binding HasSignature}" />
+                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="No signature uploaded"
+                           IsVisible="{Binding !HasSignature}" />
+            </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+            <Button Classes="Outline" Command="{Binding UploadCommand}" CommandParameter="{Binding $self}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Upload" />
+                    <TextBlock Text="Upload Signature…" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Ghost" Command="{Binding RemoveCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Trash" />
+                    <TextBlock Text="Remove" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                   Text="Printed on test reports this person has signed, never on unsigned drafts." />
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+    </StackPanel>
+</UserControl>

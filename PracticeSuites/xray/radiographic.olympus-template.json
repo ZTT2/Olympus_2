@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "497e932ccca76e79b69389055e9b7b122575508d3a986fff59385f3c92a5c21a"
+    "contentHash": "8e532e5dcceab8d3f43a0267373ea1fa224c61bccbff89b2570d0e0fb85376c1"
   },
   "layout": {
     "page": {
@@ -31,7 +31,8 @@
           "widths": [
             1,
             1
-          ]
+          ],
+          "skipFirstPage": true
         },
         "when": null,
         "tags": [],
@@ -92,7 +93,8 @@
         "type": "spacer",
         "id": "b6",
         "props": {
-          "height": 4
+          "height": 4,
+          "skipFirstPage": true
         },
         "when": null,
         "tags": [],
@@ -137,12 +139,23 @@
         "children": null
       },
       {
+        "type": "spacer",
+        "id": "b13",
+        "props": {
+          "height": 6
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "columns",
-        "id": "b16",
+        "id": "b17",
         "props": {
           "widths": [
-            1,
-            1
+            11,
+            0.6,
+            8
           ]
         },
         "when": null,
@@ -151,9 +164,10 @@
           [
             {
               "type": "infoPanel",
-              "id": "b13",
+              "id": "b14",
               "props": {
                 "title": "",
+                "style": "grid",
                 "rows": [
                   {
                     "label": "Facility",
@@ -186,12 +200,14 @@
               "children": null
             }
           ],
+          [],
           [
             {
               "type": "infoPanel",
-              "id": "b14",
+              "id": "b15",
               "props": {
                 "title": "",
+                "style": "grid",
                 "rows": [
                   {
                     "label": "Manufacturer",
@@ -217,9 +233,10 @@
             },
             {
               "type": "instruments",
-              "id": "b15",
+              "id": "b16",
               "props": {
                 "title": "",
+                "style": "grid",
                 "hideWhenEmpty": true
               },
               "when": null,
@@ -230,24 +247,67 @@
         ]
       },
       {
-        "type": "text",
-        "id": "b17",
+        "type": "columns",
+        "id": "b21",
         "props": {
-          "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
-          "style": "small",
-          "align": "right"
+          "widths": [
+            2,
+            3
+          ]
         },
         "when": null,
         "tags": [],
-        "children": null
+        "children": [
+          [],
+          [
+            {
+              "type": "rule",
+              "id": "b18",
+              "props": {
+                "thickness": 0.75,
+                "color": "ink",
+                "width": 0.8,
+                "align": "right"
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            },
+            {
+              "type": "spacer",
+              "id": "b19",
+              "props": {
+                "height": 6
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            },
+            {
+              "type": "text",
+              "id": "b20",
+              "props": {
+                "text": "The following performance testing and reviews were performed in accordance with applicable state and federal regulatory agencies as well as recommendations from the American Association of Physicists in Medicine.",
+                "style": "body",
+                "align": "right",
+                "italic": true,
+                "size": 8.5
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
+          ]
+        ]
       },
       {
         "type": "columns",
-        "id": "b22",
+        "id": "b26",
         "props": {
           "widths": [
-            3,
-            2
+            11,
+            1,
+            9
           ]
         },
         "when": null,
@@ -256,30 +316,21 @@
           [
             {
               "type": "summaryTable",
-              "id": "b18",
+              "id": "b22",
               "props": {
                 "title": "",
                 "columns": [
                   "test",
                   "status"
                 ],
+                "headers": [
+                  "Medical Physicist Tests",
+                  "Pass / Fail"
+                ],
                 "filter": "all",
                 "groupBySection": false,
-                "testColor": "accent"
-              },
-              "when": null,
-              "tags": [],
-              "children": null
-            }
-          ],
-          [
-            {
-              "type": "notes",
-              "id": "b19",
-              "props": {
-                "title": "Comments",
-                "source": "session",
-                "hideWhenEmpty": false
+                "style": "practice",
+                "statusColor": false
               },
               "when": null,
               "tags": [],
@@ -287,9 +338,9 @@
             },
             {
               "type": "spacer",
-              "id": "b20",
+              "id": "b23",
               "props": {
-                "height": 150
+                "height": 24
               },
               "when": null,
               "tags": [],
@@ -297,12 +348,31 @@
             },
             {
               "type": "signature",
-              "id": "b21",
+              "id": "b24",
               "props": {
+                "style": "practice",
                 "lines": [
-                  "{session.physicist}, Medical Physicist"
+                  "{session.physicist}",
+                  "Medical Physicist",
+                  "{session.physicistEmail}"
                 ],
                 "showSigned": true
+              },
+              "when": null,
+              "tags": [],
+              "children": null
+            }
+          ],
+          [],
+          [
+            {
+              "type": "notes",
+              "id": "b25",
+              "props": {
+                "title": "Comments",
+                "source": "session",
+                "hideWhenEmpty": false,
+                "style": "practice"
               },
               "when": null,
               "tags": [],
@@ -313,7 +383,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b23",
+        "id": "b27",
         "props": {},
         "when": null,
         "tags": [],
@@ -321,7 +391,7 @@
       },
       {
         "type": "heading",
-        "id": "b24",
+        "id": "b28",
         "props": {
           "text": "kVp Accuracy and Reproducibility",
           "level": 2,
@@ -334,7 +404,7 @@
       },
       {
         "type": "pageData",
-        "id": "b25",
+        "id": "b29",
         "props": {
           "page": "technique",
           "table": "kvp",
@@ -360,7 +430,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b26",
+        "id": "b30",
         "props": {
           "title": "kVp Accuracy",
           "kind": "scatter",
@@ -379,7 +449,7 @@
       },
       {
         "type": "heading",
-        "id": "b27",
+        "id": "b31",
         "props": {
           "text": "Timer Accuracy and Reproducibility",
           "level": 2,
@@ -392,7 +462,7 @@
       },
       {
         "type": "pageData",
-        "id": "b28",
+        "id": "b32",
         "props": {
           "page": "technique",
           "table": "time",
@@ -418,7 +488,7 @@
       },
       {
         "type": "pageData",
-        "id": "b29",
+        "id": "b33",
         "props": {
           "page": "technique",
           "table": "time",
@@ -441,7 +511,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b30",
+        "id": "b34",
         "props": {
           "title": "Timer Accuracy",
           "kind": "scatter",
@@ -460,7 +530,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b31",
+        "id": "b35",
         "props": {
           "title": "",
           "columns": [
@@ -480,7 +550,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b32",
+        "id": "b36",
         "props": {},
         "when": null,
         "tags": [],
@@ -488,7 +558,7 @@
       },
       {
         "type": "heading",
-        "id": "b33",
+        "id": "b37",
         "props": {
           "text": "kVp vs mR/mAs",
           "level": 2,
@@ -501,7 +571,7 @@
       },
       {
         "type": "pageData",
-        "id": "b34",
+        "id": "b38",
         "props": {
           "page": "technique",
           "table": "output",
@@ -519,7 +589,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b35",
+        "id": "b39",
         "props": {
           "title": "kVp vs. mR/mAs",
           "kind": "scatter",
@@ -536,7 +606,7 @@
       },
       {
         "type": "heading",
-        "id": "b36",
+        "id": "b40",
         "props": {
           "text": "Half-Value Layer (Beam Quality)",
           "level": 2,
@@ -549,7 +619,7 @@
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b41",
         "props": {
           "page": "technique",
           "table": "hvl",
@@ -566,7 +636,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b38",
+        "id": "b42",
         "props": {
           "title": "HVL vs. kVp",
           "kind": "line",
@@ -584,7 +654,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b39",
+        "id": "b43",
         "props": {
           "title": "",
           "columns": [
@@ -604,7 +674,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b40",
+        "id": "b44",
         "props": {},
         "when": null,
         "tags": [],
@@ -612,7 +682,7 @@
       },
       {
         "type": "heading",
-        "id": "b41",
+        "id": "b45",
         "props": {
           "text": "Exposure Linearity",
           "level": 2,
@@ -625,7 +695,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b46",
         "props": {
           "page": "linearity",
           "table": "steps",
@@ -643,7 +713,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b43",
+        "id": "b47",
         "props": {
           "title": "Exposure Linearity",
           "kind": "scatter",
@@ -664,7 +734,7 @@
       },
       {
         "type": "heading",
-        "id": "b44",
+        "id": "b48",
         "props": {
           "text": "Exposure Reproducibility",
           "level": 2,
@@ -677,7 +747,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b45",
+        "id": "b49",
         "props": {
           "title": "",
           "columns": [
@@ -697,7 +767,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b46",
+        "id": "b50",
         "props": {},
         "when": null,
         "tags": [],
@@ -705,7 +775,7 @@
       },
       {
         "type": "heading",
-        "id": "b47",
+        "id": "b51",
         "props": {
           "text": "AEC Reproducibility and Balance",
           "level": 2,
@@ -718,7 +788,7 @@
       },
       {
         "type": "heading",
-        "id": "b48",
+        "id": "b52",
         "props": {
           "text": "Table AEC",
           "level": 3,
@@ -731,7 +801,7 @@
       },
       {
         "type": "pageData",
-        "id": "b49",
+        "id": "b53",
         "props": {
           "page": "aecTable",
           "table": "setup",
@@ -748,7 +818,7 @@
       },
       {
         "type": "pageData",
-        "id": "b50",
+        "id": "b54",
         "props": {
           "page": "aecTable",
           "table": "exposures",
@@ -775,7 +845,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b51",
+        "id": "b55",
         "props": {
           "title": "Table Balance",
           "kind": "numberLine",
@@ -797,7 +867,7 @@
       },
       {
         "type": "heading",
-        "id": "b52",
+        "id": "b56",
         "props": {
           "text": "Wall AEC",
           "level": 3,
@@ -810,7 +880,7 @@
       },
       {
         "type": "pageData",
-        "id": "b53",
+        "id": "b57",
         "props": {
           "page": "aecWall",
           "table": "setup",
@@ -827,7 +897,7 @@
       },
       {
         "type": "pageData",
-        "id": "b54",
+        "id": "b58",
         "props": {
           "page": "aecWall",
           "table": "exposures",
@@ -854,7 +924,7 @@
       },
       {
         "type": "dataChart",
-        "id": "b55",
+        "id": "b59",
         "props": {
           "title": "Wall Balance",
           "kind": "numberLine",
@@ -876,7 +946,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b56",
+        "id": "b60",
         "props": {
           "title": "",
           "columns": [
@@ -896,7 +966,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b57",
+        "id": "b61",
         "props": {},
         "when": "{test.tableAecBalance.performed} or {test.wallAecBalance.performed}",
         "tags": [],
@@ -904,7 +974,7 @@
       },
       {
         "type": "heading",
-        "id": "b58",
+        "id": "b62",
         "props": {
           "text": "Entrance Skin Exposure (ESE)",
           "level": 2,
@@ -917,7 +987,7 @@
       },
       {
         "type": "text",
-        "id": "b59",
+        "id": "b63",
         "props": {
           "text": "The entrance skin exposure (ESE) is defined as the radiation exposure to the patient at the point where the X-Ray beam is incident on the skin. The entrance skin dose (ESD) is the attributable skin dose to the ESE. Achievable Doses (AD) are dose benchmarks defined by the National Council on Radiation Protection and Measurements (NCRP), which represents the median dose (50th percentile) for a specific anatomic exam. Diagnostic Reference Levels (DRLs) defined by the International Commission on Radiological Protection (ICRP) represent the 75th percentile dose. The specific purpose of ADs and DRLs is to provide benchmarks for comparison, not to define maximum or minimum dose limits.",
           "style": "caption"
@@ -928,7 +998,7 @@
       },
       {
         "type": "pageData",
-        "id": "b60",
+        "id": "b64",
         "props": {
           "page": "ese",
           "table": "exams",
@@ -949,7 +1019,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b61",
+        "id": "b65",
         "props": {
           "title": "",
           "columns": [
@@ -969,7 +1039,7 @@
       },
       {
         "type": "columns",
-        "id": "b65",
+        "id": "b69",
         "props": {
           "widths": [
             1,
@@ -983,7 +1053,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b62",
+              "id": "b66",
               "props": {
                 "title": "Lumbar Spine (A/P)",
                 "kind": "bar",
@@ -1003,7 +1073,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b63",
+              "id": "b67",
               "props": {
                 "title": "Chest (P/A)",
                 "kind": "bar",
@@ -1023,7 +1093,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b64",
+              "id": "b68",
               "props": {
                 "title": "Abdomen (A/P)",
                 "kind": "bar",
@@ -1044,7 +1114,7 @@
       },
       {
         "type": "text",
-        "id": "b66",
+        "id": "b70",
         "props": {
           "text": "*Achievable Doses defined in NCRP 172. Diagnostic Reference Levels defined in ICRP 135.",
           "style": "caption"
@@ -1055,7 +1125,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b67",
+        "id": "b71",
         "props": {},
         "when": null,
         "tags": [],
@@ -1063,7 +1133,7 @@
       },
       {
         "type": "heading",
-        "id": "b68",
+        "id": "b72",
         "props": {
           "text": "Collimator",
           "level": 2,
@@ -1076,7 +1146,7 @@
       },
       {
         "type": "columns",
-        "id": "b76",
+        "id": "b80",
         "props": {
           "widths": [
             3,
@@ -1089,7 +1159,7 @@
           [
             {
               "type": "heading",
-              "id": "b69",
+              "id": "b73",
               "props": {
                 "text": "Light Field vs. Numerical Field Size Indicator",
                 "level": 3,
@@ -1102,7 +1172,7 @@
             },
             {
               "type": "pageData",
-              "id": "b70",
+              "id": "b74",
               "props": {
                 "page": "collimator",
                 "table": "indicator",
@@ -1120,7 +1190,7 @@
             },
             {
               "type": "heading",
-              "id": "b71",
+              "id": "b75",
               "props": {
                 "text": "Light Field Brightness",
                 "level": 3,
@@ -1133,7 +1203,7 @@
             },
             {
               "type": "pageData",
-              "id": "b72",
+              "id": "b76",
               "props": {
                 "page": "collimator",
                 "table": "lux",
@@ -1149,7 +1219,7 @@
             },
             {
               "type": "heading",
-              "id": "b73",
+              "id": "b77",
               "props": {
                 "text": "Light Field vs X-ray Field Alignment",
                 "level": 3,
@@ -1162,7 +1232,7 @@
             },
             {
               "type": "pageData",
-              "id": "b74",
+              "id": "b78",
               "props": {
                 "page": "collimator",
                 "table": "edges",
@@ -1180,7 +1250,7 @@
           [
             {
               "type": "image",
-              "id": "b75",
+              "id": "b79",
               "props": {
                 "image": "ReportTemplates/images/2eb66884e457eab04990bc25e39372a8.png",
                 "width": 190,
@@ -1195,7 +1265,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b77",
+        "id": "b81",
         "props": {
           "title": "",
           "columns": [
@@ -1215,7 +1285,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b78",
+        "id": "b82",
         "props": {},
         "when": null,
         "tags": [],
@@ -1223,7 +1293,7 @@
       },
       {
         "type": "text",
-        "id": "b79",
+        "id": "b83",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1237,7 +1307,7 @@
       },
       {
         "type": "columns",
-        "id": "b85",
+        "id": "b89",
         "props": {
           "widths": [
             3,
@@ -1250,7 +1320,7 @@
           [
             {
               "type": "heading",
-              "id": "b80",
+              "id": "b84",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1263,7 +1333,7 @@
             },
             {
               "type": "text",
-              "id": "b81",
+              "id": "b85",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1275,7 +1345,7 @@
             },
             {
               "type": "spacer",
-              "id": "b82",
+              "id": "b86",
               "props": {
                 "height": 14
               },
@@ -1285,7 +1355,7 @@
             },
             {
               "type": "text",
-              "id": "b83",
+              "id": "b87",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1299,7 +1369,7 @@
           [
             {
               "type": "image",
-              "id": "b84",
+              "id": "b88",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1315,7 +1385,7 @@
       },
       {
         "type": "spacer",
-        "id": "b86",
+        "id": "b90",
         "props": {
           "height": 6
         },
@@ -1325,7 +1395,7 @@
       },
       {
         "type": "text",
-        "id": "b87",
+        "id": "b91",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1339,7 +1409,7 @@
       },
       {
         "type": "columns",
-        "id": "b92",
+        "id": "b96",
         "props": {
           "widths": [
             3,
@@ -1352,7 +1422,7 @@
           [
             {
               "type": "text",
-              "id": "b88",
+              "id": "b92",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1364,7 +1434,7 @@
             },
             {
               "type": "spacer",
-              "id": "b89",
+              "id": "b93",
               "props": {
                 "height": 14
               },
@@ -1374,7 +1444,7 @@
             },
             {
               "type": "text",
-              "id": "b90",
+              "id": "b94",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1388,7 +1458,7 @@
           [
             {
               "type": "image",
-              "id": "b91",
+              "id": "b95",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1404,7 +1474,7 @@
       },
       {
         "type": "spacer",
-        "id": "b93",
+        "id": "b97",
         "props": {
           "height": 10
         },
@@ -1414,7 +1484,7 @@
       },
       {
         "type": "image",
-        "id": "b94",
+        "id": "b98",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,
