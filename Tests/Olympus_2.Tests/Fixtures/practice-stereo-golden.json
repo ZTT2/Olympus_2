@@ -1,0 +1,2136 @@
+{
+ "source": "Completed 2026 stereotactic reports (Hologic Affirm Upright V10 and Prone V1), the GE Serena V3 template's filled sample and an Upright V5 site report; readings and the Excel's own results only, no site or serial data.",
+ "cases": [
+  {
+   "case": "stx-upright-01",
+   "suite": "stereo.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Affirm",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "collimation.light.lf": [
+     3.5,
+     -4,
+     3,
+     -2
+    ],
+    "collimation.receptor.meas": [
+     -9,
+     -7.5,
+     -9,
+     -6.5
+    ],
+    "resolution.res.kvp": [
+     28,
+     30
+    ],
+    "resolution.res.mas": [
+     120,
+     50
+    ],
+    "resolution.res.par": [
+     8,
+     5
+    ],
+    "resolution.res.perp": [
+     9,
+     5
+    ],
+    "resolution.prev.kvp": [
+     28,
+     30
+    ],
+    "resolution.prev.mas": [
+     120,
+     50
+    ],
+    "kvp.stations.m1": [
+     25.1,
+     26.2,
+     28.3,
+     28.8,
+     32.3,
+     37.2,
+     45
+    ],
+    "kvp.stations.m2": [
+     null,
+     null,
+     28.3,
+     28.9,
+     null,
+     null,
+     44.9
+    ],
+    "kvp.stations.m3": [
+     null,
+     null,
+     28.3,
+     28.8,
+     null,
+     null,
+     44.9
+    ],
+    "kvp.stations.m4": [
+     null,
+     null,
+     28.3,
+     28.9,
+     null,
+     null,
+     44.8
+    ],
+    "kvp.stations.reps": [
+     1,
+     1,
+     4,
+     4,
+     1,
+     1,
+     4
+    ],
+    "hvl.stations.hvl": [
+     0.515,
+     0.603,
+     0.452,
+     2.99
+    ],
+    "aec.contact.kvp": [
+     25,
+     28,
+     31,
+     32
+    ],
+    "aec.contact.mas": [
+     60,
+     106,
+     221,
+     275
+    ],
+    "aec.contact.ei": [
+     671,
+     735,
+     959,
+     1357
+    ],
+    "aec.contact.cnr": [
+     0.91,
+     1,
+     1.32,
+     1.88
+    ],
+    "aec.dbt.kvp": [
+     26,
+     29,
+     33,
+     38
+    ],
+    "aec.dbt.mas": [
+     32,
+     50,
+     67,
+     83
+    ],
+    "aec.dbt.ei": [
+     217,
+     291,
+     465,
+     791
+    ],
+    "aec.dbt.cnr": [
+     0.64,
+     0.91,
+     1.55,
+     2.78
+    ],
+    "uniformity.roi.mn": [
+     667,
+     664,
+     665,
+     670,
+     659
+    ],
+    "uniformity.roi.mx": [
+     725,
+     723,
+     722,
+     723,
+     723
+    ],
+    "uniformity.roi.avg": [
+     695.79,
+     692.62,
+     692.34,
+     694.39,
+     694.84
+    ],
+    "uniformity.roi.dev": [
+     8.02,
+     7.93,
+     8.06,
+     8.01,
+     8.1
+    ],
+    "uniformity.settings.kvp": [
+     28
+    ],
+    "uniformity.settings.mas": [
+     119
+    ],
+    "bee.setup.kvp": [
+     28
+    ],
+    "bee.setup.manMas": [
+     130
+    ],
+    "bee.setup.hvl": [
+     0.515
+    ],
+    "bee.setup.expMr": [
+     614.3
+    ],
+    "bee.exposures.mas": [
+     125,
+     125,
+     124,
+     124
+    ],
+    "bee.exposures.agd": [
+     1.37,
+     1.37,
+     1.37,
+     1.36
+    ],
+    "beeDbt.setup.kvp": [
+     29
+    ],
+    "beeDbt.setup.manMas": [
+     60
+    ],
+    "beeDbt.setup.hvl": [
+     0.452
+    ],
+    "beeDbt.setup.expMr": [
+     676.6
+    ],
+    "beeDbt.exposures.mas": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "beeDbt.exposures.agd": [
+     1.54,
+     1.55,
+     1.53,
+     1.54
+    ],
+    "beeCedm.lowSetup.kvp": [
+     28
+    ],
+    "beeCedm.lowSetup.manMas": [
+     130
+    ],
+    "beeCedm.lowSetup.hvl": [
+     0.515
+    ],
+    "beeCedm.lowSetup.expMr": [
+     614.3
+    ],
+    "beeCedm.low.mas": [
+     123,
+     123,
+     122,
+     124
+    ],
+    "beeCedm.low.agd": [
+     1.35,
+     1.35,
+     1.35,
+     1.36
+    ],
+    "beeCedm.highSetup.kvp": [
+     45
+    ],
+    "beeCedm.highSetup.manMas": [
+     50
+    ],
+    "beeCedm.highSetup.hvl": [
+     2.99
+    ],
+    "beeCedm.highSetup.expMr": [
+     36.97
+    ],
+    "beeCedm.high.mas": [
+     49,
+     49,
+     48,
+     49
+    ],
+    "beeCedm.high.agd": [
+     0.3,
+     0.3,
+     0.29,
+     0.3
+    ],
+    "phantom.conv.kvp": [
+     28,
+     28
+    ],
+    "phantom.conv.mas": [
+     137,
+     125
+    ],
+    "phantom.conv.agd": [
+     null,
+     1.37
+    ],
+    "phantom.conv.step": [
+     0,
+     0
+    ],
+    "phantom.conv.ei": [
+     745,
+     747
+    ],
+    "phantom.conv.fibers": [
+     4,
+     3
+    ],
+    "phantom.conv.specks": [
+     3,
+     3
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     3
+    ],
+    "phantom.dbt.kvp": [
+     29,
+     29
+    ],
+    "phantom.dbt.mas": [
+     60,
+     58
+    ],
+    "phantom.dbt.agd": [
+     null,
+     1.54
+    ],
+    "phantom.dbt.step": [
+     0,
+     0
+    ],
+    "phantom.dbt.ei": [
+     280,
+     290
+    ],
+    "phantom.dbt.slice": [
+     null,
+     38
+    ],
+    "phantom.dbt.fibers": [
+     3.5,
+     3
+    ],
+    "phantom.dbt.specks": [
+     3,
+     3
+    ],
+    "phantom.dbt.masses": [
+     3.5,
+     3
+    ],
+    "artifact.targets.x": [
+     29.6,
+     29.6,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.y": [
+     40.4,
+     40.5,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.z": [
+     49.9,
+     50,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.images.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.light.fg": [
+     1.038,
+     1.038,
+     1.038,
+     1.038
+    ],
+    "collimation.light.sid": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "collimation.receptor.fermf": [
+     1.035,
+     1.035,
+     1.035,
+     1.035
+    ],
+    "resolution.res.fs": [
+     0.3,
+     0.3
+    ],
+    "kvp.stations.nom": [
+     25,
+     26,
+     28,
+     29,
+     32,
+     38,
+     45
+    ],
+    "kvp.stations.mas": [
+     116,
+     58,
+     115.5,
+     58,
+     116,
+     58,
+     50
+    ],
+    "hvl.stations.nom": [
+     28,
+     32,
+     29,
+     45
+    ],
+    "hvl.stations.mas": [
+     130,
+     130,
+     60,
+     50
+    ],
+    "aec.contact.step": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aec.dbt.step": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "artifact.targets.ex": [
+     30,
+     30,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.ey": [
+     40,
+     40,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.ez": [
+     50,
+     50,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "assembly": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "biopsyWindow": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "collimationLight": {
+     "value": 1.1121,
+     "status": "Pass"
+    },
+    "collimationReceptor": {
+     "value": 1.8813,
+     "status": "Pass"
+    },
+    "resolution": {
+     "value": 8,
+     "status": "Pass"
+    },
+    "resolutionDbt": {
+     "value": 5,
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "value": 2.1053,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.2001,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.132,
+     "status": "Pass"
+    },
+    "aecContact": {
+     "value": 1.0753,
+     "status": "Pass"
+    },
+    "aecDbt": {
+     "value": 1.53872,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 1.1228,
+     "status": "Pass"
+    },
+    "beeRepro": {
+     "value": 0.4637,
+     "status": "Pass"
+    },
+    "aecRepro": {
+     "value": 0.4637,
+     "status": "Pass"
+    },
+    "beeReproDbt": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "aecReproDbt": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "beeReproCedm": {
+     "value": 1.0256,
+     "status": "Pass"
+    },
+    "aecReproCedm": {
+     "value": 1.0256,
+     "status": "Pass"
+    },
+    "phantomIq": {
+     "status": "Pass"
+    },
+    "phantomIqDbt": {
+     "status": "Pass"
+    },
+    "artifact": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "localization": {
+     "value": 0.5,
+     "status": "Pass"
+    },
+    "qcHardcopy": {
+     "status": "N/A"
+    }
+   },
+   "skip": {
+    "agd": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracy": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracyDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfCedmLow": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfCedmHigh": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedmLow": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedmHigh": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracyCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md."
+   }
+  },
+  {
+   "case": "stx-upright-01-dcf",
+   "suite": "stereo.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Affirm",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "bee.setup.kvp": [
+     28
+    ],
+    "bee.setup.manMas": [
+     130
+    ],
+    "bee.setup.hvl": [
+     0.515
+    ],
+    "bee.setup.expMr": [
+     614.3
+    ],
+    "bee.exposures.mas": [
+     125,
+     125,
+     124,
+     124
+    ],
+    "bee.exposures.agd": [
+     1.37,
+     1.37,
+     1.37,
+     1.36
+    ],
+    "beeDbt.setup.kvp": [
+     29
+    ],
+    "beeDbt.setup.manMas": [
+     60
+    ],
+    "beeDbt.setup.hvl": [
+     0.452
+    ],
+    "beeDbt.setup.expMr": [
+     676.6
+    ],
+    "beeDbt.exposures.mas": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "beeDbt.exposures.agd": [
+     1.54,
+     1.55,
+     1.53,
+     1.54
+    ],
+    "beeCedm.lowSetup.kvp": [
+     28
+    ],
+    "beeCedm.lowSetup.manMas": [
+     130
+    ],
+    "beeCedm.lowSetup.hvl": [
+     0.515
+    ],
+    "beeCedm.lowSetup.expMr": [
+     614.3
+    ],
+    "beeCedm.low.mas": [
+     123,
+     123,
+     122,
+     124
+    ],
+    "beeCedm.low.agd": [
+     1.35,
+     1.35,
+     1.35,
+     1.36
+    ],
+    "beeCedm.highSetup.kvp": [
+     45
+    ],
+    "beeCedm.highSetup.manMas": [
+     50
+    ],
+    "beeCedm.highSetup.hvl": [
+     2.99
+    ],
+    "beeCedm.highSetup.expMr": [
+     36.97
+    ],
+    "beeCedm.high.mas": [
+     49,
+     49,
+     48,
+     49
+    ],
+    "beeCedm.high.agd": [
+     0.3,
+     0.3,
+     0.29,
+     0.3
+    ]
+   },
+   "expected": {
+    "agd": {
+     "value": 1.56583,
+     "status": "Pass"
+    },
+    "agdAccuracy": {
+     "value": 12.66628,
+     "status": "Pass"
+    },
+    "dcfDbt": {
+     "value": 252.7274
+    },
+    "agdDbt": {
+     "value": 1.65296,
+     "status": "Pass"
+    },
+    "agdAccuracyDbt": {
+     "value": 6.83353,
+     "status": "Pass"
+    },
+    "dcfCedmLow": {
+     "value": 266.1576
+    },
+    "dcfCedmHigh": {
+     "value": 805.2508
+    },
+    "agdCedmLow": {
+     "value": 1.54697
+    },
+    "agdCedmHigh": {
+     "value": 0.29026
+    },
+    "agdCedm": {
+     "value": 1.83723,
+     "status": "Pass"
+    },
+    "agdAccuracyCedm": {
+     "value": 12.57088,
+     "status": "Pass"
+    },
+    "dcf": {
+     "value": 266.1576
+    }
+   },
+   "note": "Readings from the completed upright report; expected values computed independently (least-squares cubic through the template's dose conversion factor tables, as the suite does; the Excel's BILINTERP is wrong)."
+  },
+  {
+   "case": "stx-prone-01",
+   "suite": "stereo.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Affirm Prone Biopsy System",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "No",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "collimation.light.lf": [
+     -10,
+     -3,
+     -3.5,
+     4.5
+    ],
+    "collimation.receptor.meas": [
+     -8,
+     -8.5,
+     -7,
+     -3
+    ],
+    "resolution.res.kvp": [
+     28,
+     27
+    ],
+    "resolution.res.mas": [
+     110,
+     50
+    ],
+    "resolution.res.par": [
+     9,
+     8
+    ],
+    "resolution.res.perp": [
+     9,
+     8
+    ],
+    "resolution.prev.par": [
+     8,
+     7
+    ],
+    "resolution.prev.perp": [
+     9,
+     8
+    ],
+    "kvp.stations.m1": [
+     25.2,
+     26.2,
+     27.2,
+     28.2,
+     34.3,
+     35
+    ],
+    "kvp.stations.m2": [
+     null,
+     null,
+     27.2,
+     28.2,
+     null,
+     null
+    ],
+    "kvp.stations.m3": [
+     null,
+     null,
+     27.2,
+     28.2,
+     null,
+     null
+    ],
+    "kvp.stations.m4": [
+     null,
+     null,
+     27.2,
+     28.3,
+     null,
+     null
+    ],
+    "kvp.stations.reps": [
+     1,
+     1,
+     4,
+     4,
+     1,
+     1
+    ],
+    "hvl.stations.hvl": [
+     0.516,
+     null,
+     0.419,
+     null
+    ],
+    "aec.contact.kvp": [
+     25,
+     28,
+     30,
+     34
+    ],
+    "aec.contact.mas": [
+     56,
+     96,
+     226,
+     342
+    ],
+    "aec.contact.ei": [
+     615,
+     808,
+     1106,
+     1490
+    ],
+    "aec.contact.cnr": [
+     0.71,
+     0.94,
+     1.3,
+     1.71
+    ],
+    "aec.dbt.kvp": [
+     26,
+     27,
+     31,
+     35
+    ],
+    "aec.dbt.mas": [
+     43,
+     88,
+     108,
+     132
+    ],
+    "aec.dbt.ei": [
+     141,
+     147,
+     210,
+     295
+    ],
+    "aec.dbt.cnr": [
+     0.88,
+     0.94,
+     1.53,
+     2.32
+    ],
+    "uniformity.roi.mn": [
+     807,
+     816,
+     810,
+     812,
+     809
+    ],
+    "uniformity.roi.mx": [
+     879,
+     872,
+     876,
+     882,
+     878
+    ],
+    "uniformity.roi.avg": [
+     843.9,
+     843.54,
+     843.22,
+     845.02,
+     844.26
+    ],
+    "uniformity.roi.dev": [
+     9.16,
+     9.18,
+     9.07,
+     9.62,
+     9.6
+    ],
+    "uniformity.settings.kvp": [
+     28
+    ],
+    "uniformity.settings.mas": [
+     112
+    ],
+    "bee.setup.kvp": [
+     28
+    ],
+    "bee.setup.manMas": [
+     110
+    ],
+    "bee.setup.hvl": [
+     0.516
+    ],
+    "bee.setup.expMr": [
+     616
+    ],
+    "bee.exposures.mas": [
+     116,
+     116,
+     114,
+     118
+    ],
+    "bee.exposures.agd": [
+     1.44,
+     1.44,
+     1.41,
+     1.47
+    ],
+    "beeDbt.setup.kvp": [
+     27
+    ],
+    "beeDbt.setup.manMas": [
+     100
+    ],
+    "beeDbt.setup.hvl": [
+     0.419
+    ],
+    "beeDbt.setup.expMr": [
+     768
+    ],
+    "beeDbt.exposures.mas": [
+     100,
+     100,
+     100,
+     100
+    ],
+    "beeDbt.exposures.agd": [
+     1.55,
+     1.55,
+     1.55,
+     1.55
+    ],
+    "phantom.conv.kvp": [
+     28,
+     28
+    ],
+    "phantom.conv.mas": [
+     113,
+     114
+    ],
+    "phantom.conv.step": [
+     0,
+     0
+    ],
+    "phantom.conv.ei": [
+     873,
+     3471
+    ],
+    "phantom.conv.fibers": [
+     4,
+     3
+    ],
+    "phantom.conv.specks": [
+     3,
+     3.5
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.kvp": [
+     27,
+     27
+    ],
+    "phantom.dbt.mas": [
+     109,
+     100
+    ],
+    "phantom.dbt.step": [
+     0,
+     0
+    ],
+    "phantom.dbt.ei": [
+     160,
+     495
+    ],
+    "phantom.dbt.slice": [
+     null,
+     38
+    ],
+    "phantom.dbt.fibers": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.specks": [
+     3,
+     3
+    ],
+    "phantom.dbt.masses": [
+     3.5,
+     3
+    ],
+    "artifact.targets.x": [
+     30.6,
+     30.6,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.y": [
+     39.9,
+     40.1,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.z": [
+     50.3,
+     51,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.images.answer": [
+     "Pass",
+     "Fail",
+     "N/A"
+    ],
+    "artifact.images.visible": [
+     "No",
+     "Yes",
+     "No"
+    ],
+    "collimation.light.fg": [
+     1.038,
+     1.038,
+     1.038,
+     1.038
+    ],
+    "collimation.light.sid": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "collimation.receptor.fermf": [
+     1.035,
+     1.035,
+     1.035,
+     1.035
+    ],
+    "resolution.res.fs": [
+     0.3,
+     0.3
+    ],
+    "kvp.stations.nom": [
+     25,
+     26,
+     27,
+     28,
+     34,
+     35
+    ],
+    "kvp.stations.mas": [
+     110,
+     100,
+     100,
+     110,
+     110,
+     100
+    ],
+    "hvl.stations.nom": [
+     28,
+     null,
+     29,
+     null
+    ],
+    "hvl.stations.mas": [
+     130,
+     null,
+     60,
+     null
+    ],
+    "aec.contact.step": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aec.dbt.step": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "artifact.targets.ex": [
+     30,
+     30,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.ey": [
+     40,
+     40,
+     null,
+     null,
+     null,
+     null
+    ],
+    "artifact.targets.ez": [
+     50,
+     50,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "assembly": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "biopsyWindow": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "collimationLight": {
+     "value": 1.9277,
+     "status": "Pass"
+    },
+    "resolution": {
+     "value": 9,
+     "status": "Pass"
+    },
+    "resolutionDbt": {
+     "value": 8,
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "value": 0.8824,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.1771,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.099,
+     "status": "Pass"
+    },
+    "aecContact": {
+     "value": 3.43461,
+     "status": "Pass"
+    },
+    "aecDbt": {
+     "value": 1.35194,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 4.6553,
+     "status": "Pass"
+    },
+    "beeRepro": {
+     "value": 1.4078,
+     "status": "Pass"
+    },
+    "aecRepro": {
+     "value": 1.4078,
+     "status": "Pass"
+    },
+    "beeReproDbt": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "aecReproDbt": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "phantomIq": {
+     "status": "Pass"
+    },
+    "phantomIqDbt": {
+     "status": "Pass"
+    },
+    "artifact": {
+     "value": 1,
+     "status": "Fail"
+    },
+    "localization": {
+     "value": 1,
+     "status": "Pass"
+    },
+    "qcHardcopy": {
+     "status": "N/A"
+    },
+    "agdCedm": {
+     "status": "N/A"
+    },
+    "beeReproCedm": {
+     "status": "N/A"
+    },
+    "aecReproCedm": {
+     "status": "N/A"
+    },
+    "agdAccuracyCedm": {
+     "status": "N/A"
+    },
+    "dcfCedmLow": {
+     "status": "N/A"
+    },
+    "dcfCedmHigh": {
+     "status": "N/A"
+    },
+    "agdCedmLow": {
+     "status": "N/A"
+    },
+    "agdCedmHigh": {
+     "status": "N/A"
+    }
+   },
+   "skip": {
+    "agd": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracy": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracyDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "collimationReceptor": "The prone template's field-to-image-receptor formulas point at the wrong cells (they read 0.0 mm for every edge), so the Excel never tests this alignment.",
+    "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md."
+   }
+  },
+  {
+   "case": "stx-ge-01",
+   "suite": "stereo.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Pristina Serena",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "geFlat.n2d.val": [
+     0.01,
+     0.29,
+     12.87,
+     0.01,
+     0.01,
+     0,
+     0,
+     0.01,
+     0.29,
+     12.6,
+     0.01,
+     0.01,
+     0,
+     0
+    ],
+    "geFlat.n3d.val": [
+     3.98,
+     11.15,
+     3.17,
+     11.92
+    ],
+    "geFlat.nCesm.val": [
+     0.01,
+     0.36,
+     10.44,
+     0.01,
+     0.01,
+     0.01,
+     0.34,
+     10.67,
+     0.01,
+     0.01
+    ],
+    "uniformity.roi.avg": [
+     2807.56,
+     2803.64,
+     2804.87,
+     2802.41,
+     2799.87
+    ],
+    "uniformity.roi.dev": [
+     41.21,
+     40.48,
+     40.17,
+     40.55,
+     38.87
+    ],
+    "uniformity.settings.kvp": [
+     34
+    ],
+    "uniformity.settings.mas": [
+     23.6
+    ],
+    "resolution.res.kvp": [
+     26,
+     34,
+     26,
+     34
+    ],
+    "resolution.res.mas": [
+     125,
+     28,
+     125,
+     28
+    ],
+    "resolution.res.par": [
+     6,
+     6,
+     6,
+     6
+    ],
+    "resolution.res.perp": [
+     6,
+     6,
+     5,
+     5
+    ],
+    "geAop.snr.snr": [
+     95.4,
+     228.54,
+     118.35,
+     225.26
+    ],
+    "geAop.snr.mas": [
+     37.47,
+     71.71,
+     31.26,
+     110.95
+    ],
+    "geAop.dev.dev": [
+     0.0276,
+     0.0433
+    ],
+    "geBee.setup.shotMas": [
+     25.9
+    ],
+    "geBee.setup.eseSys": [
+     3.87
+    ],
+    "geBee.setup.agdSys": [
+     1.49
+    ],
+    "geBee.setup.hvl": [
+     0.486
+    ],
+    "geBee.setup.gc": [
+     0.274
+    ],
+    "geBee.exposures.kvp": [
+     33.5,
+     33.5,
+     33.4
+    ],
+    "geBee.exposures.ese": [
+     4.508,
+     4.516,
+     4.508
+    ],
+    "geBee.exposures.mas": [
+     25,
+     25,
+     25
+    ],
+    "geBee.exposures.eseSys": [
+     3.45,
+     3.45,
+     3.45
+    ],
+    "geBee.exposures.agdSys": [
+     1.38,
+     1.38,
+     1.38
+    ],
+    "geBee.setup3d.totalMas": [
+     26
+    ],
+    "geBee.setup3d.dispEse": [
+     3.62
+    ],
+    "geBee.setup3d.dispAgd": [
+     1.37
+    ],
+    "geBee.setup3d.manMas": [
+     25
+    ],
+    "geBee.setup3d.measEse": [
+     4.474
+    ],
+    "geBee.setup3d.hvl": [
+     0.487
+    ],
+    "geBee.setup3d.gc": [
+     0.279
+    ],
+    "kvp.stations.m1": [
+     null,
+     33.5,
+     null,
+     null
+    ],
+    "kvp.stations.m2": [
+     null,
+     33.6,
+     null,
+     null
+    ],
+    "kvp.stations.m3": [
+     null,
+     33.5,
+     null,
+     null
+    ],
+    "kvp.stations.reps": [
+     1,
+     3,
+     1,
+     1
+    ],
+    "hvl.stations.hvl": [
+     null,
+     0.51,
+     null,
+     null
+    ],
+    "phantom.conv.kvp": [
+     34,
+     34
+    ],
+    "phantom.conv.mas": [
+     27.1,
+     25.9
+    ],
+    "phantom.conv.zoom": [
+     1.19,
+     2.64
+    ],
+    "phantom.conv.ww": [
+     184,
+     308
+    ],
+    "phantom.conv.wl": [
+     2083,
+     2023
+    ],
+    "phantom.conv.fibers": [
+     3,
+     3
+    ],
+    "phantom.conv.specks": [
+     3,
+     4
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.kvp": [
+     34,
+     34
+    ],
+    "phantom.dbt.mas": [
+     27.1,
+     26
+    ],
+    "phantom.dbt.slice": [
+     37,
+     36
+    ],
+    "phantom.dbt.zoom": [
+     2.4,
+     1.39
+    ],
+    "phantom.dbt.ww": [
+     null,
+     361
+    ],
+    "phantom.dbt.wl": [
+     null,
+     2357
+    ],
+    "phantom.dbt.fibers": [
+     3,
+     3
+    ],
+    "phantom.dbt.specks": [
+     3,
+     4
+    ],
+    "phantom.dbt.masses": [
+     3,
+     3.5
+    ],
+    "geNeedle.targets.dx": [
+     0,
+     0.4,
+     0,
+     0.1
+    ],
+    "geNeedle.targets.dy": [
+     -0.1,
+     -0.2,
+     0,
+     0
+    ],
+    "geNeedle.targets.dz": [
+     0.1,
+     0,
+     0.3,
+     0
+    ],
+    "resolution.res.fs": [
+     0.3,
+     0.3,
+     0.3,
+     0.3
+    ],
+    "kvp.stations.nom": [
+     null,
+     34,
+     null,
+     null
+    ],
+    "kvp.stations.mas": [
+     null,
+     50,
+     null,
+     null
+    ],
+    "hvl.stations.nom": [
+     null,
+     34,
+     null,
+     null
+    ],
+    "hvl.stations.mas": [
+     null,
+     90,
+     null,
+     null
+    ],
+    "geFlat.n2d.limit": [
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     90,
+     0,
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     90,
+     0
+    ],
+    "geFlat.n3d.limit": [
+     15,
+     50,
+     15,
+     50
+    ],
+    "geFlat.nCesm.limit": [
+     10,
+     0.8,
+     50,
+     10,
+     10,
+     10,
+     0.8,
+     50,
+     10,
+     10
+    ],
+    "geAop.snr.snrMin": [
+     50,
+     165,
+     65,
+     173
+    ],
+    "geAop.snr.masMin": [
+     20,
+     34,
+     18,
+     58
+    ],
+    "geAop.snr.masMax": [
+     60,
+     121,
+     51,
+     190
+    ],
+    "geAop.dev.lo": [
+     -0.15,
+     -0.15
+    ],
+    "geAop.dev.hi": [
+     0.15,
+     0.15
+    ]
+   },
+   "expected": {
+    "assembly": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "biopsyWindow": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "value": 1.3725,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.1722,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.17,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 5.7297,
+     "status": "Pass"
+    },
+    "resolution": {
+     "value": 6,
+     "status": "Pass"
+    },
+    "resolutionDbt": {
+     "value": 6,
+     "status": "Pass"
+    },
+    "geSnr": {
+     "value": 45.4,
+     "status": "Pass"
+    },
+    "geAopMas": {
+     "value": 13.26,
+     "status": "Pass"
+    },
+    "geSnrDev": {
+     "value": 0.1067,
+     "status": "Pass"
+    },
+    "geAgd2d": {
+     "value": 1.39181,
+     "status": "Pass"
+    },
+    "geBeeRepro": {
+     "value": 0.1024,
+     "status": "Pass"
+    },
+    "geEseDev": {
+     "value": 14.7147,
+     "status": "Pass"
+    },
+    "geAgdDev": {
+     "value": 7.3087,
+     "status": "Pass"
+    },
+    "geAgd3d": {
+     "value": 1.41112,
+     "status": "Pass"
+    },
+    "geNeedleGantry": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "geLocalization": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "geFlat2d": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "geFlat3d": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "geFlatCesm": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "phantomIq": {
+     "status": "Pass"
+    },
+    "phantomIqDbt": {
+     "status": "Pass"
+    }
+   },
+   "skip": {}
+  },
+  {
+   "case": "stx-upright-02",
+   "suite": "stereo.olympus-suite.json",
+   "make": "Hologic",
+   "model": "Affirm",
+   "unit": {
+    "stxDbt": "Yes",
+    "stxCedm": "Yes",
+    "stxPrinter": "No"
+   },
+   "tables": {
+    "collimation.light.lf": [
+     1.5,
+     0,
+     0,
+     1.5
+    ],
+    "collimation.receptor.meas": [
+     -7,
+     -6.5,
+     -11,
+     -3
+    ],
+    "resolution.res.kvp": [
+     25,
+     30
+    ],
+    "resolution.res.mas": [
+     30,
+     50
+    ],
+    "resolution.res.par": [
+     8,
+     8
+    ],
+    "resolution.res.perp": [
+     8,
+     7
+    ],
+    "resolution.prev.kvp": [
+     25,
+     30
+    ],
+    "resolution.prev.mas": [
+     30,
+     50
+    ],
+    "resolution.prev.par": [
+     8,
+     7
+    ],
+    "resolution.prev.perp": [
+     8,
+     7
+    ],
+    "kvp.stations.reps": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "hvl.stations.hvl": [
+     0.519,
+     0.625,
+     0.462,
+     null
+    ],
+    "aec.contact.kvp": [
+     25,
+     28,
+     31,
+     32
+    ],
+    "aec.contact.mas": [
+     62,
+     111,
+     235,
+     305
+    ],
+    "aec.contact.ei": [
+     715,
+     769,
+     1010,
+     1408
+    ],
+    "aec.contact.cnr": [
+     0.91,
+     1,
+     1.32,
+     1.88
+    ],
+    "aec.dbt.kvp": [
+     26,
+     29,
+     33,
+     38
+    ],
+    "aec.dbt.mas": [
+     33,
+     52,
+     70,
+     88
+    ],
+    "aec.dbt.ei": [
+     193,
+     258,
+     405,
+     697
+    ],
+    "aec.dbt.cnr": [
+     0.64,
+     0.91,
+     1.55,
+     2.78
+    ],
+    "uniformity.roi.mn": [
+     708,
+     707,
+     700,
+     707,
+     709
+    ],
+    "uniformity.roi.mx": [
+     772,
+     765,
+     761,
+     765,
+     763
+    ],
+    "uniformity.roi.avg": [
+     736.75,
+     731.68,
+     732.53,
+     735.56,
+     736.12
+    ],
+    "uniformity.roi.dev": [
+     7.95,
+     8.04,
+     8.16,
+     7.94,
+     8.01
+    ],
+    "uniformity.settings.kvp": [
+     28
+    ],
+    "uniformity.settings.mas": [
+     124
+    ],
+    "bee.setup.kvp": [
+     28
+    ],
+    "bee.setup.manMas": [
+     130
+    ],
+    "bee.setup.hvl": [
+     0.519
+    ],
+    "bee.setup.expMr": [
+     631.2
+    ],
+    "bee.exposures.mas": [
+     129,
+     130,
+     129,
+     130
+    ],
+    "bee.exposures.agd": [
+     1.34,
+     1.34,
+     1.34,
+     1.35
+    ],
+    "beeDbt.setup.kvp": [
+     29
+    ],
+    "beeDbt.setup.manMas": [
+     60
+    ],
+    "beeDbt.setup.hvl": [
+     0.462
+    ],
+    "beeDbt.setup.expMr": [
+     688.5
+    ],
+    "beeDbt.exposures.mas": [
+     61,
+     60,
+     60,
+     60
+    ],
+    "beeDbt.exposures.agd": [
+     1.55,
+     1.53,
+     1.54,
+     1.54
+    ],
+    "beeCedm.lowSetup.kvp": [
+     28
+    ],
+    "beeCedm.lowSetup.manMas": [
+     134
+    ],
+    "beeCedm.lowSetup.hvl": [
+     0.519
+    ],
+    "beeCedm.lowSetup.expMr": [
+     650.4
+    ],
+    "beeCedm.highSetup.manMas": [
+     45
+    ],
+    "beeCedm.highSetup.hvl": [
+     50
+    ],
+    "beeCedm.highSetup.expMr": [
+     2.88
+    ],
+    "phantom.conv.kvp": [
+     28,
+     28
+    ],
+    "phantom.conv.mas": [
+     137,
+     129
+    ],
+    "phantom.conv.agd": [
+     0,
+     0
+    ],
+    "phantom.conv.step": [
+     827,
+     790
+    ],
+    "phantom.conv.ei": [
+     3,
+     3.5
+    ],
+    "phantom.conv.fibers": [
+     3,
+     3.5
+    ],
+    "phantom.conv.specks": [
+     4,
+     3.5
+    ],
+    "phantom.conv.masses": [
+     3.5,
+     4
+    ],
+    "phantom.dbt.kvp": [
+     54,
+     60
+    ],
+    "phantom.dbt.mas": [
+     0,
+     0
+    ],
+    "phantom.dbt.agd": [
+     285,
+     255
+    ],
+    "phantom.dbt.step": [
+     37,
+     37
+    ],
+    "phantom.dbt.ei": [
+     3.5,
+     3.5
+    ],
+    "phantom.dbt.slice": [
+     3,
+     3.5
+    ],
+    "phantom.dbt.fibers": [
+     null,
+     0.5
+    ],
+    "phantom.dbt.specks": [
+     null,
+     0.5
+    ],
+    "phantom.dbt.masses": [
+     null,
+     0
+    ],
+    "artifact.images.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "collimation.light.fg": [
+     1.038,
+     1.038,
+     1.038,
+     1.038
+    ],
+    "collimation.light.sid": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "collimation.receptor.fermf": [
+     1.035,
+     1.035,
+     1.035,
+     1.035
+    ],
+    "resolution.res.fs": [
+     0.3,
+     0.3
+    ],
+    "hvl.stations.nom": [
+     28,
+     32,
+     29,
+     null
+    ],
+    "hvl.stations.mas": [
+     130,
+     130,
+     60,
+     null
+    ],
+    "aec.contact.step": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aec.dbt.step": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "assembly": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "biopsyWindow": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "collimationLight": {
+     "value": 0.2224,
+     "status": "Pass"
+    },
+    "collimationReceptor": {
+     "value": 1.6882,
+     "status": "Pass"
+    },
+    "resolution": {
+     "value": 8,
+     "status": "Pass"
+    },
+    "resolutionDbt": {
+     "value": 8,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.142,
+     "status": "Pass"
+    },
+    "aecContact": {
+     "value": 0.81723,
+     "status": "Pass"
+    },
+    "aecDbt": {
+     "value": 2.19146,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 3.1316,
+     "status": "Pass"
+    },
+    "beeRepro": {
+     "value": 0.4458,
+     "status": "Pass"
+    },
+    "aecRepro": {
+     "value": 0.4458,
+     "status": "Pass"
+    },
+    "beeReproDbt": {
+     "value": 0.8299,
+     "status": "Pass"
+    },
+    "aecReproDbt": {
+     "value": 0.8299,
+     "status": "Pass"
+    },
+    "phantomIq": {
+     "status": "Pass"
+    },
+    "artifact": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "qcHardcopy": {
+     "status": "N/A"
+    }
+   },
+   "skip": {
+    "agd": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracy": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracyDbt": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfCedmLow": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcfCedmHigh": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedmLow": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedmHigh": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "agdAccuracyCedm": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "dcf": "The Excel's VBA BILINTERP finds the kVp column in the wrong range (Resize), so its dose conversion factor, and the AGD and accuracy that follow, are wrong; the suite interpolates correctly. See PracticeSuites/README.md.",
+    "phantomIqDbt": "The V5 sheet lays its tomosynthesis phantom block out differently from V10, so its readings are only partly extracted; the Excel's Pass is kept only in the V10 cases."
+   }
+  }
+ ]
+}
