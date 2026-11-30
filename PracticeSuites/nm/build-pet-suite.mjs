@@ -8,7 +8,8 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reading, calc, choice, fixed, constants, writeSuite } from "../common/suite-kit.mjs";
-import { PFN, VIS, same, failCount, text, findings, test, pages as gammaPages, tests as gammaTests } from "./build-suites.mjs";
+import { addComments } from "./notes.mjs";
+import { PFN, VIS, same, failCount, text, test, pages as gammaPages, tests as gammaTests } from "./build-suites.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pages = [];
@@ -18,13 +19,13 @@ const setup = (cols) => ({ id: "setup", label: "Acquisition parameters", rowLabe
 const petCols = [reading("beds", "Beds"), reading("timeBed", "Time/Bed", "min"), text("matrix", "Matrix"), reading("zoom", "Zoom"), text("isotope", "Isotope"), reading("activity", "Activity", "mCi")];
 const ctCols = [reading("topoMas", "Topo mAs"), reading("topoKvp", "Topo kVp"), reading("mas", "mAs"), reading("kvp", "kVp"), reading("slices", "No. slices"), reading("thickness", "Slice thickness", "mm")];
 const reconCols = [text("recon", "Reconstruction"), reading("iterations", "Iterations"), reading("subsets", "Subsets"), text("filter", "Filter"), text("setting", "Setting")];
-const answer = (n, items = PFN) => [choice("answer", "Pass / Fail", items), findings(n)];
+const answer = (n, items = PFN) => [choice("answer", "Pass / Fail", items)];
 const ROD_ROWS = ["12.7 mm", "11.1 mm", "9.5 mm", "7.9 mm", "6.4 mm", "4.8 mm"];
 
 const ct = { id: "ct", label: "CT acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: ctCols };
 const recon = { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]), columns: reconCols.concat([reading("thickness", "Slice thickness", "mm")]) };
 pages.push({ id: "resolution", name: "Spatial Resolution", tables: [setup(petCols), ct, { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]), columns: reconCols.concat([reading("thickness", "Slice thickness", "mm")]) },
-  { id: "rods", label: "Rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS), findings(6)] }] });
+  { id: "rods", label: "Rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS)] }] });
 pages.push({ id: "countRate", name: "Count Rate Performance", tables: [
   { id: "run", label: "Count rate", rowLabel: "Phantom", rows: fixed(["Count rate run"]), columns: [text("mode", "Mode"), reading("activity", "Phantom activity", "mCi"), reading("time", "Time", "min"),
     reading("total", "Total counts"), reading("randoms", "Randoms"), reading("rate", "Count rate", "kcps")] },
@@ -45,8 +46,8 @@ pages.push({ id: "imageQuality", name: "Image Quality Phantom",
   setup(petCols), ct, recon,
   { id: "doses", label: "Doses", rowLabel: "Dose", rows: fixed(["Patient dose", "FDG dose (A)", "FDG dose (B)", "Test dose 1", "Test dose 2", "Actual start time"]), columns: [reading("dose", "Dose"), text("time", "Time")] },
   { id: "uniformity", label: "Uniformity", rowLabel: "Check", rows: fixed(["Coefficient of variation", "Visual inspection"]), columns: answer(2) },
-  { id: "rods", label: "Resolution rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS), findings(6)] },
-  { id: "cylinders", label: "Contrast cylinders", rowLabel: "Cylinders", rows: fixed(["25 mm", "16 mm", "12 mm", "8 mm", "Bone", "Air", "Water"]), columns: [choice("seen", "Visualized", VIS), findings(7)] }] });
+  { id: "rods", label: "Resolution rods", rowLabel: "Rods", rows: fixed(ROD_ROWS), columns: [choice("seen", "Visualized", VIS)] },
+  { id: "cylinders", label: "Contrast cylinders", rowLabel: "Cylinders", rows: fixed(["25 mm", "16 mm", "12 mm", "8 mm", "Bone", "Air", "Water"]), columns: [choice("seen", "Visualized", VIS)] }] });
 pages.push({ id: "ctNumber", name: "Accuracy of CT Number", tables: [
   { id: "materials", label: "CT numbers", rowLabel: "Phantom material", rows: fixed(["Bone", "Air", "Water"]), columns: [reading("hu", "CT number", "HU"),
     calc("lo", "Minimum", 'cases({const.boneMin} "if" {row.n} = 1, {const.airMin} "if" {row.n} = 2, {const.waterMin} "otherwise")', "HU", 0),
@@ -64,7 +65,7 @@ pages.push({ id: "suv", name: "Accuracy of SUV Measurement", cells: [
 pages.push({ id: "coreg", name: "Image Co-registration", tables: [
   { id: "alignment", label: "PET/CT gantry alignment", rowLabel: "Result", rows: fixed(["Adequate alignment between the fused PET and CT data sets"]), columns: answer(1) },
   { id: "position", label: "Distance between PET and CT", rowLabel: "Point source position", rows: fixed(["Center of FOV (0,1)", "Center of FOV (0,10)", "Center of FOV (10,0)", "1/4 of FOV (0,1)", "1/4 of FOV (0,10)", "1/4 of FOV (10,0)"]),
-    columns: [reading("distance", "Distance", "mm"), reading("tolerance", "Tolerance (pixel size)", "mm"), calc("over", "Over tolerance", "cases({distance} - {tolerance} + 0.0001 \"if\" {distance} >= {tolerance}, 0 \"otherwise\")", "mm", 2)] }] });
+    columns: [reading("distance", "Distance", "mm"), reading("tolerance", "Tolerance (pixel size)", "mm"), calc("over", "Distance minus tolerance", "{distance} - {tolerance}", "mm", 2)] }] });
 const monitor = JSON.parse(JSON.stringify(gammaPages.find((p) => p.id === "monitor"))); monitor.name = "Processing Monitor"; pages.push(monitor);
 const INTERLOCKS = [["Gantry Housing", "Gantry housing inspected for damage"], ["Gantry Housing", "Gantry housing intact and adequately secured"], ["Cables", "Cables inspected for damage"], ["Cables", "Cables secured and void of fraying or exposed wiring"],
   ["Switches", "All switches functioning correctly"], ["Switches", "No errors noted when powering the camera on/off"], ["Gantry Controls & Motions", "Gantry controls functioning as designed"], ["Gantry Controls & Motions", "Gantry motions performed as designed"],
@@ -77,7 +78,7 @@ pages.push({ id: "doseCal", name: "Dose Calibrator", tables: [{ id: "calibrator"
 const QC = [["Daily QA (DQA)", "Daily"], ["Normalization", "Weekly"], ["Well Counter Calibration", "Quarterly"], ["PET Jaszczak Phantom", "Biannually"], ["CT Calibration/Checks", "Daily"], ["CT DQA", "Daily"], ["CT Monthly QA", "Monthly"], ["Display QC (SMPTE evaluation)", "Annually"]];
 pages.push({ id: "techQc", name: "Technologist QC Evaluation", tables: [
   { id: "qc", label: "Technologist QC evaluation", rowLabel: "Test", rows: fixed(QC.map((r) => r[0])), columns: [text("frequency", "Test Frequency", QC.map((r) => r[1])), text("lastDone", "Last Performed"), ...answer(QC.length)] },
-  { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]), columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"]), reading("weeks", "Weeks reviewed")] }] });
+  { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]), columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"])] }] });
 
 const T = (p, t, c, i) => `{data.${p}.${t}.${c}${i ? `.${i}` : ""}}`;
 const bad = (c) => `cases(1 "if" ${c}, 0 "otherwise")`;
@@ -102,8 +103,10 @@ const tests = [
     `${bad(`${suv(1, "maxSuv")} <= {const.suvLow} or ${suv(1, "maxSuv")} >= {const.suvHigh}`)} + ${bad(`${suv(8, "meanSuv")} < {const.suvBkgLow} or ${suv(8, "meanSuv")} > {const.suvBkgHigh}`)} + ${bad(`${suv(2, "maxSuv")} / ${suv(1, "maxSuv")} <= {const.suvRatio}`)} + ${failCount("suv.check.answer", 1)}`,
     { unit: "failed", decimals: 0, max: 0, criteria: "25 mm cylinder max SUV above 1.8 and below 2.8, mean background SUV 0.85 to 1.15, 16 mm / 25 mm ratio above 0.7 (ACR PET Phantom Instructions, SUV Analysis Worksheet)",
       reference: "ACR PET Phantom Instructions (PETPhantomInstructions.pdf), Evaluation of SUV Analysis Worksheet: Mean Bkgd 0.85 - 1.15; 25 mm cylinder >1.8 - <2.8; 16/25 ratio >.7" }),
-  test("coRegistration", "Image Co-registration", "Image co-registration", `max({data.coreg.position.over}) + ${failCount("coreg.alignment.answer", 1)}`,
-    { unit: "mm over", decimals: 2, max: 0, criteria: "PET to CT distance below the pixel size at every point source position", reference: REF, ...CT }),
+  test("coRegistrationAlignment", "Image Co-registration: Gantry Alignment", "Image co-registration", failCount("coreg.alignment.answer", 1),
+    { unit: "failed", decimals: 0, max: 0, criteria: "Adequate alignment between the fused PET and CT data sets", reference: REF, ...CT }),
+  test("coRegistration", "Image Co-registration: PET to CT Distance", "Image co-registration", "max({data.coreg.position.over})",
+    { unit: "mm", decimals: 2, max: 0, maxExclusive: true, criteria: "PET to CT distance below the pixel size at every point source position (distance equal to the pixel size fails)", reference: REF, ...CT }),
   { ...gammaTests.find((t) => t.id === "videoDisplay"), name: "Processing Monitor", section: "Processing monitor" },
   test("interlocks", "Camera Interlocks", "Camera interlocks and safety", failCount("interlocks.items.answer", INTERLOCKS.length), { unit: "failed", decimals: 0, max: 0, criteria: "Every item passes or is not applicable", reference: REF }),
   test("doseCal", "Dose Calibrator", "Dose calibrator", failCount("doseCal.calibrator.answer", 3), { unit: "failed", decimals: 0, max: 0, criteria: "Constancy, linearity and accuracy records pass", reference: REF }),
@@ -118,7 +121,8 @@ const wt = {
   imageQuality: ["Evaluate the ACR PET phantom image.", ["Judge the uniform section, rods, cylinders and inserts."]],
   ctNumber: ["Measure the CT numbers of the bone, air and water inserts.", ["Enter the mean HU of each insert."]],
   suvAccuracy: ["Check the SUV accuracy.", ["Enter the min, mean and max SUV of each cylinder and the background."]],
-  coRegistration: ["Check the PET to CT registration.", ["Enter the distance between the PET and CT point source centers and the tolerance (pixel size)."]],
+  coRegistrationAlignment: ["Check the PET/CT gantry alignment.", ["Review the fused images of the point source and answer whether the PET and CT data sets are adequately aligned."]],
+  coRegistration: ["Check the PET to CT registration.", ["Enter the distance between the PET and CT point source centers and the tolerance (pixel size).", "The largest distance minus the tolerance must be below zero."]],
   videoDisplay: ["Check the display with the SMPTE pattern.", ["Measure the luminance of each SMPTE step and the five uniformity patches.", "Check the 95 % and 5 % patches, distortion, tearing and focus."]],
   interlocks: ["Inspect the gantry, cables, switches, table and emergency stops.", ["Answer Pass, Fail or N/A for each item."]],
   doseCal: ["Review the dose calibrator records.", ["Enter the test dates and Pass or Fail."]],
@@ -138,6 +142,7 @@ const overrides = [
   { make: "Canon", note: "Canon: the quantity is the Volume SUV Bias; the template has no limits (informational)", ops: [named("Volume SUV Bias")] },
 ];
 
+addComments(pages, tests, { fixed, textCol: (id, label) => ({ id, label, kind: "text" }) });
 writeSuite({ dir: here, file: "nm-pet.olympus-suite.json", modality: "Nuclear Medicine (PET)", name: "PET",
   description: "Annual PET/CT physics evaluation (AAPM Report 126, ACR PET Accreditation Program)",
   changeNote: "From the practice's PET Template V2 (Apr 2025).",

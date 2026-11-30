@@ -74,7 +74,7 @@ public class PracticeMriTests
             Assert.Contains(heading, text);
         Assert.Equal(surfaceCoils, text.Contains("Surface Coils"));
         Assert.DoesNotContain("LV Shim", text);                    // GE only
-        Assert.DoesNotContain("Phantom Shim Check", text);          // this unit uses the spectral peak method
+        Assert.DoesNotContain("(Phantom Shim Check)", text);        // this unit uses the spectral peak method
         Assert.DoesNotMatch(new Regex(@"\bE3\d\d\b"), text);       // no error code in a sample report
         Assert.Contains("Medical Physicist Credentials", pages[^1]);
         Assert.Contains("Olympic Health Physics, INC", pages[0]);

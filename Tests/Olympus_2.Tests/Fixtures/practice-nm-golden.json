@@ -455,29 +455,6 @@
      "Pass",
      "Pass"
     ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
-    ],
-    "intrinsicRes.bars.findings": [
-     0,
-     0,
-     0,
-     0
-    ],
-    "intrinsicRes.linearity.findings": [
-     0
-    ],
-    "extrinsicRes.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
     "spect.spheres.size": [
      31.8,
      25.4,
@@ -485,55 +462,6 @@
      15.9,
      12.7,
      null
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -1044,29 +972,6 @@
      "Pass",
      "Pass"
     ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
-    ],
-    "intrinsicRes.bars.findings": [
-     0,
-     0,
-     0,
-     0
-    ],
-    "intrinsicRes.linearity.findings": [
-     0
-    ],
-    "extrinsicRes.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
     "spect.spheres.size": [
      31.8,
      25.4,
@@ -1074,55 +979,6 @@
      15.9,
      12.7,
      null
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -1655,29 +1511,6 @@
     "techQc.review.dates": [
      "November 2024 - October 2025"
     ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
-    ],
-    "intrinsicRes.bars.findings": [
-     0,
-     0,
-     0,
-     null
-    ],
-    "intrinsicRes.linearity.findings": [
-     0
-    ],
-    "extrinsicRes.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
     "spect.spheres.size": [
      31.8,
      25.4,
@@ -1685,35 +1518,6 @@
      15.9,
      12.7,
      null
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -2250,29 +2054,6 @@
     "techQc.review.dates": [
      "November 2024 - October 2025"
     ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
-    ],
-    "intrinsicRes.bars.findings": [
-     0,
-     0,
-     0,
-     null
-    ],
-    "intrinsicRes.linearity.findings": [
-     0
-    ],
-    "extrinsicRes.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
     "spect.spheres.size": [
      31.8,
      25.4,
@@ -2280,35 +2061,6 @@
      15.9,
      12.7,
      9.5
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -2650,9 +2402,6 @@
     "techQc.review.dates": [
      "May 2024 - May 2025"
     ],
-    "systemFlood.check.findings": [
-     0
-    ],
     "spect.spheres.size": [
      null,
      25.4,
@@ -2660,35 +2409,6 @@
      15.9,
      12.7,
      null
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -3139,58 +2859,6 @@
      15.9,
      null,
      null
-    ],
-    "spect.alignment.findings": [
-     0,
-     0
-    ],
-    "spect.artifact.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "cztFlood.check.findings": [
-     0
     ]
    },
    "expected": {
@@ -3506,40 +3174,6 @@
     ],
     "techQc.review.dates": [
      "November 2024 - November 2025"
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "mbiFlood.check.findings": [
-     0
-    ],
-    "mbiBars.bars.findings": [
-     0,
-     0,
-     0,
-     0
-    ],
-    "mbiBars.linearity.findings": [
-     0
     ]
    },
    "expected": {
@@ -3674,40 +3308,6 @@
     ],
     "techQc.review.dates": [
      "12/1/2021 - 12/1/2022"
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.well.findings": [
-     0,
-     0,
-     0
-    ],
-    "doseCal.uptake.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "dsFlood.indices.findings": [
-     0,
-     0,
-     0
-    ],
-    "dsFlood.check.findings": [
-     0
-    ],
-    "dsJig.jig.findings": [
-     0,
-     0
     ]
    },
    "expected": {
@@ -3857,12 +3457,6 @@
     "countRate.rate.peak": [
      252,
      247
-    ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
     ]
    },
    "expected": {
@@ -3957,12 +3551,6 @@
     "sensitivity.det.counts": [
      75407,
      75220
-    ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
     ]
    },
    "expected": {
@@ -4127,12 +3715,6 @@
     "countRate.rate.peak": [
      252,
      138
-    ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
     ]
    },
    "expected": {
@@ -4227,12 +3809,6 @@
     "sensitivity.det.counts": [
      75407,
      75220
-    ],
-    "intrinsicFlood.check.findings": [
-     0
-    ],
-    "systemFlood.check.findings": [
-     0
     ]
    },
    "expected": {
@@ -4555,74 +4131,6 @@
      "June 5, 2019",
      "June 3, 2019",
      "June 3, 2019"
-    ],
-    "resolution.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "countRate.check.findings": [
-     0
-    ],
-    "imageQuality.uniformity.findings": [
-     0,
-     0
-    ],
-    "imageQuality.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "imageQuality.cylinders.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "suv.check.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -5246,77 +4754,6 @@
      2.0,
      2.0,
      2.0
-    ],
-    "resolution.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "countRate.check.findings": [
-     0
-    ],
-    "imageQuality.uniformity.findings": [
-     0,
-     0
-    ],
-    "imageQuality.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "imageQuality.cylinders.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "suv.check.findings": [
-     0
-    ],
-    "coreg.alignment.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {
@@ -5333,8 +4770,8 @@
      "value": 2
     },
     "coRegistration": {
-     "status": "Fail",
-     "value": 0.4001
+     "value": 0.4,
+     "status": "Fail"
     },
     "suvAccuracy": {
      "status": "Fail",
@@ -5639,74 +5076,6 @@
      910,
      -990,
      3
-    ],
-    "resolution.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "countRate.check.findings": [
-     0
-    ],
-    "imageQuality.uniformity.findings": [
-     0,
-     0
-    ],
-    "imageQuality.rods.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "imageQuality.cylinders.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "suv.check.findings": [
-     0
-    ],
-    "interlocks.items.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "doseCal.calibrator.findings": [
-     0,
-     0,
-     0
-    ],
-    "techQc.qc.findings": [
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
     ]
    },
    "expected": {

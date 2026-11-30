@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's GE mammography Excel templates.",
-    "contentHash": "6450ff35dc68f960ea1f27fa0b6ae183d2adfee8b87a21aa20df5a008c9416d8"
+    "contentHash": "599a4cc6fdf698f1b811a74100071dca166c6f7f940242952cc6da98b67840e6"
   },
   "layout": {
     "page": {
@@ -457,7 +457,7 @@
       },
       {
         "type": "heading",
-        "id": "b110",
+        "id": "b115",
         "props": {
           "text": "GE Collimation and Compression Paddle",
           "level": 2,
@@ -470,7 +470,7 @@
       },
       {
         "type": "pageData",
-        "id": "b111",
+        "id": "b116",
         "props": {
           "page": "geColl",
           "table": "light",
@@ -492,7 +492,7 @@
       },
       {
         "type": "pageData",
-        "id": "b112",
+        "id": "b117",
         "props": {
           "page": "geColl",
           "table": "ir",
@@ -513,7 +513,7 @@
       },
       {
         "type": "pageData",
-        "id": "b113",
+        "id": "b118",
         "props": {
           "page": "geCw",
           "table": "paddle",
@@ -530,7 +530,7 @@
       },
       {
         "type": "heading",
-        "id": "b114",
+        "id": "b119",
         "props": {
           "text": "GE Artifacts and Flat Field",
           "level": 2,
@@ -543,7 +543,7 @@
       },
       {
         "type": "pageData",
-        "id": "b115",
+        "id": "b120",
         "props": {
           "page": "geArt",
           "table": "a2d",
@@ -566,7 +566,7 @@
       },
       {
         "type": "pageData",
-        "id": "b116",
+        "id": "b121",
         "props": {
           "page": "geArt",
           "table": "a3d",
@@ -589,7 +589,7 @@
       },
       {
         "type": "heading",
-        "id": "b117",
+        "id": "b122",
         "props": {
           "text": "GE IQST, Sub-System MTF and Phantom Image Quality",
           "level": 2,
@@ -602,7 +602,7 @@
       },
       {
         "type": "pageData",
-        "id": "b118",
+        "id": "b123",
         "props": {
           "page": "geIqst",
           "table": "contact",
@@ -619,7 +619,7 @@
       },
       {
         "type": "pageData",
-        "id": "b119",
+        "id": "b124",
         "props": {
           "page": "geIqst",
           "table": "mag",
@@ -636,7 +636,7 @@
       },
       {
         "type": "pageData",
-        "id": "b120",
+        "id": "b125",
         "props": {
           "page": "geMtf",
           "table": "large",
@@ -656,7 +656,7 @@
       },
       {
         "type": "pageData",
-        "id": "b121",
+        "id": "b126",
         "props": {
           "page": "geMtf",
           "table": "small",
@@ -676,7 +676,7 @@
       },
       {
         "type": "pageData",
-        "id": "b122",
+        "id": "b127",
         "props": {
           "page": "gePhantom",
           "table": "p2d",
@@ -697,7 +697,7 @@
       },
       {
         "type": "pageData",
-        "id": "b123",
+        "id": "b128",
         "props": {
           "page": "gePhantom",
           "table": "p3d",
@@ -718,7 +718,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b124",
+        "id": "b129",
         "props": {
           "title": "",
           "columns": [
@@ -738,7 +738,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b125",
+        "id": "b130",
         "props": {
           "title": "",
           "columns": [
@@ -758,7 +758,7 @@
       },
       {
         "type": "heading",
-        "id": "b126",
+        "id": "b131",
         "props": {
           "text": "GE AOP, SNR, Dose, kVp, HVL and Output",
           "level": 2,
@@ -771,7 +771,7 @@
       },
       {
         "type": "pageData",
-        "id": "b127",
+        "id": "b132",
         "props": {
           "page": "geAop",
           "table": "snr",
@@ -790,7 +790,7 @@
       },
       {
         "type": "pageData",
-        "id": "b128",
+        "id": "b133",
         "props": {
           "page": "geAop",
           "table": "aop3d",
@@ -807,7 +807,7 @@
       },
       {
         "type": "pageData",
-        "id": "b129",
+        "id": "b134",
         "props": {
           "page": "geDose",
           "table": "exp",
@@ -827,7 +827,7 @@
       },
       {
         "type": "pageData",
-        "id": "b130",
+        "id": "b135",
         "props": {
           "page": "geDose",
           "table": "exp3d",
@@ -847,7 +847,7 @@
       },
       {
         "type": "pageData",
-        "id": "b131",
+        "id": "b136",
         "props": {
           "page": "geDose",
           "table": "exp2d",
@@ -867,7 +867,7 @@
       },
       {
         "type": "pageData",
-        "id": "b132",
+        "id": "b137",
         "props": {
           "page": "geKvp",
           "table": "kvp",
@@ -885,7 +885,7 @@
       },
       {
         "type": "pageData",
-        "id": "b133",
+        "id": "b138",
         "props": {
           "page": "geKvp",
           "table": "hvl",
@@ -904,7 +904,7 @@
       },
       {
         "type": "pageData",
-        "id": "b134",
+        "id": "b139",
         "props": {
           "page": "geOutput",
           "table": "rate",
@@ -924,7 +924,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b135",
+        "id": "b140",
         "props": {
           "title": "",
           "columns": [
@@ -944,7 +944,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b136",
+        "id": "b141",
         "props": {
           "title": "",
           "columns": [
@@ -964,7 +964,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b137",
+        "id": "b142",
         "props": {
           "title": "",
           "columns": [
@@ -984,7 +984,7 @@
       },
       {
         "type": "heading",
-        "id": "b138",
+        "id": "b143",
         "props": {
           "text": "GE Tomosynthesis",
           "level": 2,
@@ -997,7 +997,7 @@
       },
       {
         "type": "pageData",
-        "id": "b139",
+        "id": "b144",
         "props": {
           "page": "geVol",
           "table": "cover",
@@ -1014,7 +1014,7 @@
       },
       {
         "type": "pageData",
-        "id": "b140",
+        "id": "b145",
         "props": {
           "page": "geVol",
           "table": "deflect",
@@ -1031,7 +1031,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b141",
+        "id": "b146",
         "props": {
           "title": "",
           "columns": [
@@ -1051,7 +1051,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b142",
+        "id": "b147",
         "props": {
           "title": "",
           "columns": [
@@ -1071,7 +1071,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b143",
+        "id": "b148",
         "props": {
           "title": "",
           "columns": [
@@ -1091,7 +1091,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b150",
+        "id": "b156",
         "props": {},
         "when": null,
         "tags": [],
@@ -1099,7 +1099,7 @@
       },
       {
         "type": "text",
-        "id": "b151",
+        "id": "b157",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1113,7 +1113,7 @@
       },
       {
         "type": "columns",
-        "id": "b157",
+        "id": "b163",
         "props": {
           "widths": [
             3,
@@ -1126,7 +1126,7 @@
           [
             {
               "type": "heading",
-              "id": "b152",
+              "id": "b158",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1139,7 +1139,7 @@
             },
             {
               "type": "text",
-              "id": "b153",
+              "id": "b159",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1151,7 +1151,7 @@
             },
             {
               "type": "spacer",
-              "id": "b154",
+              "id": "b160",
               "props": {
                 "height": 14
               },
@@ -1161,7 +1161,7 @@
             },
             {
               "type": "text",
-              "id": "b155",
+              "id": "b161",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1175,7 +1175,7 @@
           [
             {
               "type": "image",
-              "id": "b156",
+              "id": "b162",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1191,7 +1191,7 @@
       },
       {
         "type": "spacer",
-        "id": "b158",
+        "id": "b164",
         "props": {
           "height": 6
         },
@@ -1201,7 +1201,7 @@
       },
       {
         "type": "text",
-        "id": "b159",
+        "id": "b165",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1215,7 +1215,7 @@
       },
       {
         "type": "columns",
-        "id": "b164",
+        "id": "b170",
         "props": {
           "widths": [
             3,
@@ -1228,7 +1228,7 @@
           [
             {
               "type": "text",
-              "id": "b160",
+              "id": "b166",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1240,7 +1240,7 @@
             },
             {
               "type": "spacer",
-              "id": "b161",
+              "id": "b167",
               "props": {
                 "height": 14
               },
@@ -1250,7 +1250,7 @@
             },
             {
               "type": "text",
-              "id": "b162",
+              "id": "b168",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1264,7 +1264,7 @@
           [
             {
               "type": "image",
-              "id": "b163",
+              "id": "b169",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1280,7 +1280,7 @@
       },
       {
         "type": "spacer",
-        "id": "b165",
+        "id": "b171",
         "props": {
           "height": 10
         },
@@ -1290,7 +1290,7 @@
       },
       {
         "type": "image",
-        "id": "b166",
+        "id": "b172",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

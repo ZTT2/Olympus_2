@@ -60,14 +60,6 @@
                   "Annual survey",
                   "Mammography equipment evaluation (MEE)"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -92,17 +84,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
                 ]
               }
             ]
@@ -568,6 +549,24 @@
                 "kind": "calculated",
                 "formula": "cases(1 \"if\" {visible} = \"Yes\", 0 \"otherwise\")",
                 "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1729,6 +1728,24 @@
                 "unit": "cycles/mm"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -2014,11 +2031,50 @@
                 "decimals": 2
               },
               {
+                "id": "loText",
+                "label": "Allowed from",
+                "kind": "calculated",
+                "formula": "cases(\"-\" \"if\" {row.n} = 4 or {row.n} = 5, \"0.56\" \"if\" {row.n} = 1, \"0.66\" \"if\" {row.n} = 2, \"0.78\" \"if\" {row.n} = 3, \"1.06\" \"if\" {row.n} = 6, \"1.22\" \"if\" {row.n} = 7, \"1.40\" \"if\" {row.n} = 8, \"1.61\" \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "hiText",
+                "label": "Allowed to",
+                "kind": "calculated",
+                "formula": "cases(\"-\" \"if\" {row.n} = 4 or {row.n} = 5, \"0.66\" \"if\" {row.n} = 1, \"0.78\" \"if\" {row.n} = 2, \"0.92\" \"if\" {row.n} = 3, \"1.24\" \"if\" {row.n} = 6, \"1.43\" \"if\" {row.n} = 7, \"1.64\" \"if\" {row.n} = 8, \"1.89\" \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "verdict",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"-\" \"if\" {row.n} = 4 or {row.n} = 5, \"Pass\" \"if\" {ratio} >= {lo} and {ratio} <= {hi}, \"Fail\" \"otherwise\")",
+                "decimals": 2
+              },
+              {
                 "id": "out",
                 "label": "Out of range",
                 "kind": "calculated",
                 "formula": "cases(1 \"if\" {ratio} < {lo} or {ratio} > {hi}, 0 \"otherwise\")",
                 "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2182,6 +2238,24 @@
                 "kind": "reading"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -2214,14 +2288,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -2299,6 +2365,24 @@
                 "kind": "calculated",
                 "formula": "cases({data.snr.baselineCnr} \"if\" {row.n} = 1, ({bgMean} - {sigMean}) / {bgSd} \"otherwise\")",
                 "decimals": 2
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2398,6 +2482,24 @@
                 "formula": "max({lo} - {measured}, {measured} - {hi}, 0)",
                 "decimals": 2,
                 "unit": "cm"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2695,7 +2797,8 @@
         "resultUnit": "cycles/mm over the minimum",
         "decimals": 1,
         "limits": {
-          "min": "0.0001"
+          "min": "0",
+          "minExclusive": true
         },
         "criteria": "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)",
         "reference": "Hologic QC manual MAN-03706",
@@ -3564,7 +3667,7 @@
                 "limiting": {
                   "columns": {
                     "margin": {
-                      "formula": "cases({lp} - 6 + 0.0001 \"if\" {row.n} = 1, {lp} - 3 \"otherwise\")"
+                      "formula": "cases({lp} - 6 \"if\" {row.n} = 1, {lp} - 3 \"otherwise\")"
                     }
                   }
                 }
@@ -3575,7 +3678,12 @@
             "op": "patch",
             "id": "resolution",
             "set": {
-              "criteria": "Limiting resolution ≥ 6 cycles/mm (conventional), > 3 (tomosynthesis)",
+              "name": "Evaluation of System Resolution (Conventional)",
+              "formula": "{data.resolution.limiting.margin.1}",
+              "limits": {
+                "min": "0"
+              },
+              "criteria": "Limiting resolution ≥ 6 cycles/mm (conventional)",
               "reference": "Siemens Mammomat QC manual"
             }
           },
@@ -4606,6 +4714,31 @@
                 "purpose": "Review the technologist's QC program.",
                 "steps": [
                   "Review the QC records at the frequency stated for each item."
+                ]
+              }
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "resolutionTomo",
+              "name": "Evaluation of System Resolution (Tomosynthesis)",
+              "section": "Resolution",
+              "inputs": [],
+              "formula": "{data.resolution.limiting.margin.2}",
+              "resultUnit": "cycles/mm over the minimum",
+              "decimals": 1,
+              "limits": {
+                "min": "0",
+                "minExclusive": true
+              },
+              "applies": "{unit.dbt}",
+              "criteria": "Limiting resolution > 3 cycles/mm (tomosynthesis)",
+              "reference": "Siemens Mammomat QC manual",
+              "walkthrough": {
+                "purpose": "Image the resolution pattern in tomosynthesis mode.",
+                "steps": [
+                  "Enter the highest resolved line-pair group in the Tomosynthesis row; it must be above 3 cycles/mm."
                 ]
               }
             }

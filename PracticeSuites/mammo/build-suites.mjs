@@ -19,8 +19,7 @@ const dcfPage = (id, name, t, from) =>
 // Pages
 // ---------------------------------------------------------------------------------------------------------------------
 const G = (c) => `{data.geometry.${c}}`;
-// A table of choices needs one reading column; this one is not printed.
-const FINDINGS = (n) => reading("findings", "Findings noted", null, Array(n).fill(0));
+const comments = () => ({ id: "comments", label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
 // Survey type (Data Page J6) and new components (AS13 to AS16). An unanswered survey type leaves the MEE tests Incomplete, not N/A.
 const ANNUAL = "Annual survey", MEE = "Mammography equipment evaluation (MEE)";
 const KIND = "{data.survey.type.kind.1}";
@@ -52,9 +51,9 @@ const pages = [
   { id: "survey", name: "Survey",
     tables: [
       { id: "type", label: "Type of survey", rowLabel: "Question", rows: fixed(["Survey type"]),
-        columns: [choice("kind", "Survey type", [ANNUAL, MEE]), FINDINGS(1)] },
+        columns: [choice("kind", "Survey type", [ANNUAL, MEE])] },
       { id: "parts", label: "Components replaced (a new generator alone leaves the collimation tests not applicable)", rowLabel: "Component", rows: fixed(["New x-ray tube or filter", "New detector", "New high-voltage generator", "New collimator"]),
-        columns: [choice("answer", "Replaced?", ["Yes", "No"]), FINDINGS(4)] }] },
+        columns: [choice("answer", "Replaced?", ["Yes", "No"])] }] },
 
   { id: "geometry", name: "Geometry",
     cells: [reading("sid", "Source to image receptor distance (SID)", "cm"), reading("sbpd", "Source to breast support platform distance (SBPD)", "cm"),
@@ -158,6 +157,10 @@ const pages = [
           calc("ratio", "Ratio to mean", "({ei} - 50) / (mean({data.aec.conv.ei.2}, {data.aec.comp.ei.4}, {data.aec.comp.ei.5}) - 50)", null, 2),
           calc("lo", "Allowed ratio from", 'cases(0.56 "if" {row.n} = 1, 0.66 "if" {row.n} = 2, 0.78 "if" {row.n} = 3, 1.06 "if" {row.n} = 6, 1.22 "if" {row.n} = 7, 1.4 "if" {row.n} = 8, 1.61 "if" {row.n} = 9, 0 "otherwise")', null, 2),
           calc("hi", "Allowed ratio to", 'cases(0.66 "if" {row.n} = 1, 0.78 "if" {row.n} = 2, 0.92 "if" {row.n} = 3, 1.24 "if" {row.n} = 6, 1.43 "if" {row.n} = 7, 1.64 "if" {row.n} = 8, 1.89 "if" {row.n} = 9, 100 "otherwise")', null, 2),
+          // Printed as text: steps 0 and 0 are the reference and have no limit.
+          calc("loText", "Allowed from", 'cases("-" "if" {row.n} = 4 or {row.n} = 5, "0.56" "if" {row.n} = 1, "0.66" "if" {row.n} = 2, "0.78" "if" {row.n} = 3, "1.06" "if" {row.n} = 6, "1.22" "if" {row.n} = 7, "1.40" "if" {row.n} = 8, "1.61" "otherwise")'),
+          calc("hiText", "Allowed to", 'cases("-" "if" {row.n} = 4 or {row.n} = 5, "0.66" "if" {row.n} = 1, "0.78" "if" {row.n} = 2, "0.92" "if" {row.n} = 3, "1.24" "if" {row.n} = 6, "1.43" "if" {row.n} = 7, "1.64" "if" {row.n} = 8, "1.89" "otherwise")'),
+          calc("verdict", "Pass / Fail", 'cases("-" "if" {row.n} = 4 or {row.n} = 5, "Pass" "if" {ratio} >= {lo} and {ratio} <= {hi}, "Fail" "otherwise")'),
           calc("out", "Out of range", 'cases(1 "if" {ratio} < {lo} or {ratio} > {hi}, 0 "otherwise")', null, 0)] },
     ] },
 
@@ -176,7 +179,7 @@ const pages = [
   { id: "snr", name: "SNR and CNR",
     cells: [reading("baselineCnr", "Technologist CNR baseline", null)],
     tables: [{ id: "reset", label: "CNR baseline", rowLabel: "Question", rows: fixed(["Are you resetting the CNR baseline?"]),
-      columns: [choice("answer", "Answer", ["Yes", "No"]), FINDINGS(1)] },
+      columns: [choice("answer", "Answer", ["Yes", "No"])] },
       { id: "meas", label: "Signal-to-noise and contrast-to-noise measurements", rowLabel: "Image", rows: fixed(["Baseline", "Previous", "Current"]),
       columns: [reading("kvp", "kVp setting", "kV"), reading("mas", "mAs setting", "mAs"), reading("expComp", "Exp. comp. step", null, [0, 0, 0]), reading("ei", "Exposure index", null),
         reading("bgMean", "Background mean value", null), reading("bgSd", "Background standard deviation", null),
@@ -195,6 +198,8 @@ const pages = [
     ],
     cells: [reading("illumination", "Average light field illumination", "lux")] },
 ];
+// A Comments box under these sections (the Excel sheets have one): a one-row table with a text column.
+for (const id of ["artifact", "resolution", "aec", "phantom", "snr", "mee"]) pages.find((p) => p.id === id).tables.push(comments());
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Tests
@@ -208,6 +213,8 @@ const test = (id, name, section, formula, o = {}) => {
   const limits = {};
   if (o.min != null) limits.min = String(o.min);
   if (o.max != null) limits.max = String(o.max);
+  if (o.minExclusive) limits.minExclusive = true;   // strict: a result equal to min fails; the report prints "> min"
+  if (o.maxExclusive) limits.maxExclusive = true;
   if (Object.keys(limits).length) t.limits = limits;
   for (const k of ["applies", "when", "criteria", "reference"]) if (o[k]) t[k] = o[k];
   if (o.kind === "checklist") t.inputs = o.items.map((label, i) => ({ id: `i${i + 1}`, label }));
@@ -253,7 +260,7 @@ const tests = [
   test("kvpRepro", "kVp Reproducibility", "kVp", "max({data.kvp.stations.covar}) times 100", { unit: "% COV", max: 2, criteria: "COV ≤ 0.02 where repeated", reference: "21 CFR 900.12(e)(5)(ii); ACR Mammography QC Manual" }),
   test("hvl", "Beam Quality Assessment: Half-Value Layer", "Beam quality", 'min({data.agd.sConv.margin}, {data.agd.hvlExtra.margin}, cases(min({data.agd.sTomo.margin}) "if" {unit.dbt}, 100 "otherwise"), cases(min({data.agd.sCedm.margin}) "if" {unit.cedm}, 100 "otherwise"))',
     { unit: "mm Al", decimals: 3, min: 0, criteria: "HVL ≥ kVp/100 + 0.03 mm Al at every station (the regulation requires kVp/100; the + 0.03 is the manufacturer and ACR value with the paddle in the beam)", reference: "21 CFR 900.12(e)(5)(iv); Hologic QC manual" }),
-  test("resolution", "Evaluation of System Resolution", "Resolution", "min({data.resolution.limiting.margin})", { unit: "cycles/mm over the minimum", decimals: 1, min: 0.0001, criteria: "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)", reference: "Hologic QC manual MAN-03706" }),
+  test("resolution", "Evaluation of System Resolution", "Resolution", "min({data.resolution.limiting.margin})", { unit: "cycles/mm over the minimum", decimals: 1, min: 0, minExclusive: true, criteria: "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)", reference: "Hologic QC manual MAN-03706" }),
   test("aecPerformance", "AEC Function Performance (Contact and Magnification)", "AEC",
     `cases(max(max(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) / mean(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) - 1, 1 - min(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")}) / mean(${D("aec.conv.cpv")}, ${D("aec.mag.cpv")})) times 100 "if" {unit.magMode}, ` +
     `max(max(${D("aec.conv.cpv")}) / mean(${D("aec.conv.cpv")}) - 1, 1 - min(${D("aec.conv.cpv")}) / mean(${D("aec.conv.cpv")})) times 100 "otherwise")`,

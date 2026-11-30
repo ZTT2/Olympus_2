@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Ultrasound template V5.",
-    "contentHash": "647cf28cb2e195e6d9a1ba5d5a277945d3197ce5826d2011c8ecd6e43891a201"
+    "contentHash": "3c5fac2cb789a3c5ffaa4997d6c7fd045c07d705b16229156a3b4765ecb160e6"
   },
   "layout": {
     "page": {
@@ -428,8 +428,22 @@
         "children": null
       },
       {
-        "type": "heading",
+        "type": "notes",
         "id": "b30",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "transducers.inventoryComments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b31",
         "props": {
           "text": "Ultrasound System Mechanical Inspection",
           "level": 2,
@@ -442,7 +456,7 @@
       },
       {
         "type": "text",
-        "id": "b31",
+        "id": "b32",
         "props": {
           "text": "Power cord: no visible cracks, discoloration, or damage to the cable and plug. Controls: no dirty or broken switches or knobs, no burned out lights. Wheels and wheel locks: all wheels rotate freely, the unit is easy to maneuver, and the wheels and wheel locks are seated securely. Scanner housing: in good repair, with no dents or other cosmetic damage that indicates possible damage to internal electronics.",
           "style": "caption"
@@ -453,7 +467,7 @@
       },
       {
         "type": "pageData",
-        "id": "b32",
+        "id": "b33",
         "props": {
           "page": "inspection",
           "table": "items",
@@ -470,7 +484,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b33",
+        "id": "b34",
         "props": {
           "title": "",
           "columns": [
@@ -490,7 +504,7 @@
       },
       {
         "type": "heading",
-        "id": "b34",
+        "id": "b35",
         "props": {
           "text": "Transducer Evaluation",
           "level": 2,
@@ -503,7 +517,7 @@
       },
       {
         "type": "pageData",
-        "id": "b35",
+        "id": "b36",
         "props": {
           "page": "transducers",
           "table": "inventory",
@@ -525,7 +539,7 @@
       },
       {
         "type": "heading",
-        "id": "b36",
+        "id": "b37",
         "props": {
           "text": "Uniformity and Artifact Evaluation and Transducer Sensitivity",
           "level": 3,
@@ -538,7 +552,7 @@
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b38",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -563,7 +577,7 @@
       },
       {
         "type": "pageData",
-        "id": "b38",
+        "id": "b39",
         "props": {
           "page": "transducers",
           "table": "inventory",
@@ -580,7 +594,7 @@
       },
       {
         "type": "heading",
-        "id": "b39",
+        "id": "b40",
         "props": {
           "text": "Geometric Accuracy",
           "level": 3,
@@ -593,7 +607,7 @@
       },
       {
         "type": "pageData",
-        "id": "b40",
+        "id": "b41",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -615,7 +629,7 @@
       },
       {
         "type": "heading",
-        "id": "b41",
+        "id": "b42",
         "props": {
           "text": "Resolution & Contrast",
           "level": 3,
@@ -628,7 +642,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b43",
         "props": {
           "page": "transducers",
           "table": "eval",
@@ -648,7 +662,7 @@
       },
       {
         "type": "pageData",
-        "id": "b43",
+        "id": "b44",
         "props": {
           "page": "transducers",
           "table": "inventory",
@@ -664,8 +678,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b45",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "transducers.evalComments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b44",
+        "id": "b46",
         "props": {
           "title": "",
           "columns": [
@@ -685,7 +713,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b45",
+        "id": "b47",
         "props": {},
         "when": null,
         "tags": [],
@@ -693,7 +721,7 @@
       },
       {
         "type": "heading",
-        "id": "b46",
+        "id": "b48",
         "props": {
           "text": "Image Display",
           "level": 2,
@@ -706,7 +734,7 @@
       },
       {
         "type": "columns",
-        "id": "b50",
+        "id": "b52",
         "props": {
           "widths": [
             1,
@@ -719,7 +747,7 @@
           [
             {
               "type": "pageData",
-              "id": "b47",
+              "id": "b49",
               "props": {
                 "page": "monitor",
                 "table": "steps",
@@ -735,7 +763,7 @@
             },
             {
               "type": "pageData",
-              "id": "b48",
+              "id": "b50",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -754,7 +782,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b49",
+              "id": "b51",
               "props": {
                 "title": "Luminance Response Curve",
                 "kind": "line",
@@ -774,7 +802,7 @@
       },
       {
         "type": "columns",
-        "id": "b55",
+        "id": "b57",
         "props": {
           "widths": [
             1,
@@ -787,7 +815,7 @@
           [
             {
               "type": "pageData",
-              "id": "b51",
+              "id": "b53",
               "props": {
                 "page": "monitor",
                 "table": "visual",
@@ -805,7 +833,7 @@
           [
             {
               "type": "heading",
-              "id": "b52",
+              "id": "b54",
               "props": {
                 "text": "Luminance Uniformity",
                 "level": 3,
@@ -818,7 +846,7 @@
             },
             {
               "type": "pageData",
-              "id": "b53",
+              "id": "b55",
               "props": {
                 "page": "monitor",
                 "table": "uniformity",
@@ -834,7 +862,7 @@
             },
             {
               "type": "pageData",
-              "id": "b54",
+              "id": "b56",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -854,8 +882,22 @@
         ]
       },
       {
+        "type": "notes",
+        "id": "b58",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "monitor.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b56",
+        "id": "b59",
         "props": {
           "title": "",
           "columns": [
@@ -875,7 +917,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b57",
+        "id": "b60",
         "props": {},
         "when": null,
         "tags": [],
@@ -883,7 +925,7 @@
       },
       {
         "type": "text",
-        "id": "b58",
+        "id": "b61",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -897,7 +939,7 @@
       },
       {
         "type": "columns",
-        "id": "b64",
+        "id": "b67",
         "props": {
           "widths": [
             3,
@@ -910,7 +952,7 @@
           [
             {
               "type": "heading",
-              "id": "b59",
+              "id": "b62",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -923,7 +965,7 @@
             },
             {
               "type": "text",
-              "id": "b60",
+              "id": "b63",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -935,7 +977,7 @@
             },
             {
               "type": "spacer",
-              "id": "b61",
+              "id": "b64",
               "props": {
                 "height": 14
               },
@@ -945,7 +987,7 @@
             },
             {
               "type": "text",
-              "id": "b62",
+              "id": "b65",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -959,7 +1001,7 @@
           [
             {
               "type": "image",
-              "id": "b63",
+              "id": "b66",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -975,7 +1017,7 @@
       },
       {
         "type": "spacer",
-        "id": "b65",
+        "id": "b68",
         "props": {
           "height": 6
         },
@@ -985,7 +1027,7 @@
       },
       {
         "type": "text",
-        "id": "b66",
+        "id": "b69",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -999,7 +1041,7 @@
       },
       {
         "type": "columns",
-        "id": "b71",
+        "id": "b74",
         "props": {
           "widths": [
             3,
@@ -1012,7 +1054,7 @@
           [
             {
               "type": "text",
-              "id": "b67",
+              "id": "b70",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1024,7 +1066,7 @@
             },
             {
               "type": "spacer",
-              "id": "b68",
+              "id": "b71",
               "props": {
                 "height": 14
               },
@@ -1034,7 +1076,7 @@
             },
             {
               "type": "text",
-              "id": "b69",
+              "id": "b72",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1048,7 +1090,7 @@
           [
             {
               "type": "image",
-              "id": "b70",
+              "id": "b73",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1064,7 +1106,7 @@
       },
       {
         "type": "spacer",
-        "id": "b72",
+        "id": "b75",
         "props": {
           "height": 10
         },
@@ -1074,7 +1116,7 @@
       },
       {
         "type": "image",
-        "id": "b73",
+        "id": "b76",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

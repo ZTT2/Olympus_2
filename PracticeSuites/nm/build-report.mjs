@@ -8,6 +8,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
+import { withNotes } from "./notes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "Gamma Camera Physics Evaluation" });
@@ -242,7 +243,7 @@ const checklist = [
 ];
 
 // ---- annual performance test descriptions (the Excel's Annual Tests sheet) -------------------------------------------
-const describe = (title, body, when = null) => [heading(title, 3, when), block("text", { text: body, style: "caption" }, when)];
+const describe = (title, body, when = null) => [heading(title, 3, when), block("text", { text: body, style: "caption", size: 7.5 }, when)];
 const descriptions = [
   heading("Annual Performance Test Descriptions"),
   ...describe("Intrinsic Uniformity & Artifact Evaluation", "Intrinsic uniformity is performed to ensure that the intrinsic detector integral and differential uniformity are sufficient to minimize the production of artifacts and ensure that patient abnormalities can be visualized without interference from the imaging system. These tests also monitor a scintillation unit for electronic problems and crystal deterioration (hydration).", P("intrinsicUniformity")),
@@ -260,10 +261,9 @@ const descriptions = [
   ...describe("Dose Calibrator & Counting Systems", "Dose calibrators are tested annually to verify that readings from the instruments are accurate. All basic measurements of performance are done at the time of installation and repeated after major repair. Other tests include voltage checks, background, linearity, constancy, and geometry. Thyroid uptake and other counting systems are tested to ensure adequate function.", P("doseCal")),
   ...describe("Technologist Quality Control Evaluation", "Routine quality control is performed to ensure adequate operation on a daily, weekly, and monthly basis. Historical records are reviewed to evaluate implementation of Quality Control Program.", `${P("techQc")} and ${not(IS_CZT)}`),
   ...describe("Technologist Quality Control Evaluation", "Routine quality control is performed to ensure adequate operation on a daily and as needed basis. Historical records are reviewed to evaluate implementation of Quality Control Program.", and(P("techQc"), IS_CZT)),
-  heading("References", 1),
-  text("American College of Radiology Nuclear Medicine Accreditation Program: https://accreditationsupport.acr.org/support/solutions/articles/11000063279-complete-accreditation-information-nuclear-medicine-and-pet", "small", { color: "accent" }),
-  spacer(4),
-  text("AAPM Report No. 177 - Acceptance Testing and Annual Physics Survey Recommendations for Gamma Camera, SPECT, and SPECT/CT Systems: https://www.aapm.org/pubs/reports/RPT_177.pdf", "small", { color: "accent" }),
+  heading("References", 3),
+  text("American College of Radiology Nuclear Medicine Accreditation Program: https://accreditationsupport.acr.org/support/solutions/articles/11000063279-complete-accreditation-information-nuclear-medicine-and-pet\n"
+    + "AAPM Report No. 177 - Acceptance Testing and Annual Physics Survey Recommendations for Gamma Camera, SPECT, and SPECT/CT Systems: https://www.aapm.org/pubs/reports/RPT_177.pdf", "small", { color: "accent", size: 7 }),
 ];
 
 // Page breaks: a break comes before a group of sections only when the group is printed and an earlier group was too, so a break never
@@ -282,7 +282,7 @@ const breakBefore = (name) => {
   return pageBreak(and(GROUPS[at][1], GROUPS.slice(0, at).map((g) => g[1]).join(" or ")));
 };
 
-const body = [...k.front(),
+const body = withNotes(k, [...k.front(),
   ...intrinsic, ...system, ...czt, ...mbiFlood,
   ...dspect,
   ...intrinsicRes, ...extrinsicRes, ...mbi,
@@ -290,7 +290,7 @@ const body = [...k.front(),
   breakBefore("video"), ...video,
   breakBefore("spect"), ...spect,
   breakBefore("lists"), ...checklist,
-  ...descriptions, ...k.back()];
+  ...descriptions, ...k.back()], here, "nm-gamma-camera.olympus-suite.json");
 
 k.writeTemplate({ file: "nm-gamma-camera.olympus-template.json", name: "Gamma Camera", scope: "Nuclear Medicine (Gamma Camera)", body,
   description: "Gamma camera annual physics evaluation report: floods, spatial resolution, sensitivity, energy resolution, count rate, video display, SPECT, interlocks, dose calibrator, technologist QC.",

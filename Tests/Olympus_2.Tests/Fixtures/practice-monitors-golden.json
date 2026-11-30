@@ -524,13 +524,13 @@
     "acrMfrTest": {
      "status": "Pass"
     },
-    "uniformity": {
-     "status": "Pass",
-     "value": 3.77
-    },
     "pattern": {
      "status": "Pass",
      "value": 0
+    },
+    "uniformityAcr": {
+     "status": "Pass",
+     "value": 3.77
     }
    },
    "notPerformed": [
@@ -774,9 +774,6 @@
     "whiteLevel": {
      "status": "Incomplete"
     },
-    "uniformity": {
-     "status": "Incomplete"
-    },
     "pattern": {
      "status": "Incomplete"
     },
@@ -808,6 +805,9 @@
      "status": "Incomplete"
     },
     "acrMfrTest": {
+     "status": "Incomplete"
+    },
+    "uniformityAcr": {
      "status": "Incomplete"
     }
    },
@@ -2158,13 +2158,13 @@
      "status": "Pass",
      "value": 0
     },
-    "uniformity": {
-     "status": "Pass",
-     "value": 3.94
-    },
     "pattern": {
      "status": "Pass",
      "value": 0
+    },
+    "uniformityAcr": {
+     "status": "Pass",
+     "value": 3.94
     }
    },
    "notPerformed": [
@@ -2324,13 +2324,13 @@
      "status": "Fail",
      "value": 1
     },
-    "uniformity": {
-     "status": "Pass",
-     "value": 4.84
-    },
     "pattern": {
      "status": "Pass",
      "value": 0
+    },
+    "uniformityAcr": {
+     "status": "Pass",
+     "value": 4.84
     }
    },
    "notPerformed": [

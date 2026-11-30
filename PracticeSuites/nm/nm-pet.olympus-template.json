@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's PET Template V2 (Apr 2025).",
-    "contentHash": "e864e103bd9d64cb7b6dc30221b835fb71190ab1685391cd62d835bb327a2078"
+    "contentHash": "70231ffb86999f4dff4a8778876cc29640c5ce4e4d357ff9a6fa2dc915a8d161"
   },
   "layout": {
     "page": {
@@ -511,6 +511,20 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b143",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "resolution.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.spatialResolution.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
         "id": "b34",
         "props": {
@@ -583,6 +597,20 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b144",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "countRate.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.countRate.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
         "id": "b38",
         "props": {
@@ -637,6 +665,20 @@
           "section": "Sensitivity",
           "groupBySection": false,
           "testColor": "accent"
+        },
+        "when": "{test.sensitivity.performed} or {test.activityFactor.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b145",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "sensitivity.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
         },
         "when": "{test.sensitivity.performed} or {test.activityFactor.performed}",
         "tags": [],
@@ -725,6 +767,20 @@
           "section": "Image uniformity",
           "groupBySection": false,
           "testColor": "accent"
+        },
+        "when": "{test.imageUniformity.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b146",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "uniformity.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
         },
         "when": "{test.imageUniformity.performed}",
         "tags": [],
@@ -935,6 +991,20 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b147",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "imageQuality.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.imageQuality.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "keyImages",
         "id": "b58",
         "props": {
@@ -1031,6 +1101,20 @@
           "section": "Accuracy of CT number",
           "groupBySection": false,
           "testColor": "accent"
+        },
+        "when": "{test.ctNumber.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b148",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "ctNumber.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
         },
         "when": "{test.ctNumber.performed}",
         "tags": [],
@@ -1188,6 +1272,20 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b149",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "suv.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.suvAccuracy.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
         "id": "b75",
         "props": {},
@@ -1204,7 +1302,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1217,7 +1315,7 @@
           "showCaptions": true,
           "hideWhenEmpty": true
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1233,7 +1331,7 @@
           ],
           "skipUnusedRows": false
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1253,7 +1351,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1264,7 +1362,7 @@
           "text": "Pass criteria: distance below the pixel size (tolerance) at every point source position.",
           "style": "caption"
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1284,7 +1382,21 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b150",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "coreg.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1292,7 +1404,7 @@
         "type": "pageBreak",
         "id": "b82",
         "props": {},
-        "when": "{test.coRegistration.performed}",
+        "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
         "children": null
       },
@@ -1420,6 +1532,20 @@
           "section": "Processing monitor",
           "groupBySection": false,
           "testColor": "accent"
+        },
+        "when": "{test.videoDisplay.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b151",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "monitor.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
         },
         "when": "{test.videoDisplay.performed}",
         "tags": [],

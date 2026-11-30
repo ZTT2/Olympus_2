@@ -214,6 +214,24 @@
                 "kind": "text"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -287,9 +305,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {change} <= {limit}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {change} <= {limit}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -349,9 +367,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" abs({error}) <= {const.geometryTolerance}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" abs({error}) <= {const.geometryTolerance}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -414,9 +432,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {resolution} <= {const.resolutionLimit}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {resolution} <= {const.resolutionLimit}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -485,9 +503,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {total} >= {criteria}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {total} >= {criteria}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -511,11 +529,6 @@
               ]
             },
             "columns": [
-              {
-                "id": "findings",
-                "label": "Findings",
-                "kind": "reading"
-              },
               {
                 "id": "result",
                 "label": "Pass / Fail",
@@ -581,11 +594,6 @@
                   "Facility Safety",
                   "Facility Safety"
                 ]
-              },
-              {
-                "id": "reading",
-                "label": "Reading",
-                "kind": "reading"
               },
               {
                 "id": "result",
@@ -667,9 +675,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {ppm} <= {spec}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {ppm} <= {spec}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -738,9 +746,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {excess} <= 0, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {excess} <= 0, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -798,9 +806,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {ppm} <= {spec}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" {ppm} <= {spec}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -875,9 +883,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" abs({diff}) <= {const.slicePositionLimit}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" abs({diff}) <= {const.slicePositionLimit}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -947,9 +955,9 @@
               },
               {
                 "id": "result",
-                "label": "Within Limit (1 = yes)",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" abs({thickness} - {const.nominalThickness}) <= {const.thicknessTolerance}, 0 \"otherwise\")",
+                "formula": "cases(\"Pass\" \"if\" abs({thickness} - {const.nominalThickness}) <= {const.thicknessTolerance}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -980,11 +988,6 @@
               ]
             },
             "columns": [
-              {
-                "id": "measured",
-                "label": "Measured",
-                "kind": "reading"
-              },
               {
                 "id": "value",
                 "label": "Result",
@@ -1031,11 +1034,6 @@
             },
             "columns": [
               {
-                "id": "weeks",
-                "label": "Weeks Reviewed",
-                "kind": "reading"
-              },
-              {
                 "id": "dates",
                 "label": "Review Dates",
                 "kind": "text"
@@ -1047,6 +1045,24 @@
                 "defaults": [
                   "None"
                 ]
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1076,7 +1092,7 @@
             "id": "luminanceResult",
             "label": "Within Limit (1 = yes)",
             "kind": "calculated",
-            "formula": "cases(1 \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, 0 \"otherwise\")",
+            "formula": "cases(\"Pass\" \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, \"Fail\" \"otherwise\")",
             "decimals": 0
           },
           {
@@ -1107,7 +1123,7 @@
             "id": "uniformityResult",
             "label": "Within Limit (1 = yes)",
             "kind": "calculated",
-            "formula": "cases(1 \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, 0 \"otherwise\")",
+            "formula": "cases(\"Pass\" \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, \"Fail\" \"otherwise\")",
             "decimals": 0
           }
         ],
@@ -1165,11 +1181,6 @@
             },
             "columns": [
               {
-                "id": "score",
-                "label": "Score",
-                "kind": "reading"
-              },
-              {
                 "id": "result",
                 "label": "Pass / Fail",
                 "kind": "choice",
@@ -1200,6 +1211,162 @@
                 "label": "Measured Luminance",
                 "kind": "reading",
                 "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "siemensChecks",
+        "name": "Siemens System Status and Quality Assurance Checks",
+        "tables": [
+          {
+            "id": "status",
+            "label": "System status",
+            "rowLabel": "System Status",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Startup: Status",
+                "Environment: Helium Level",
+                "Environment: Helium Trend",
+                "Environment: Cooling",
+                "Periphery: Control System",
+                "Periphery: Cooling System",
+                "Periphery: Magnet",
+                "Periphery: Patient Table",
+                "Periphery: Gradient System",
+                "Periphery: Receive System",
+                "Periphery: Transmit System",
+                "Periphery: Miscellaneous",
+                "Host Information: Disk Space"
+              ]
+            },
+            "columns": [
+              {
+                "id": "state",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              },
+              {
+                "id": "bad",
+                "label": "Not OK",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {state} = \"Not OK\", 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "qa",
+            "label": "Siemens quality assurance checks",
+            "rowLabel": "QA Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Feedback Loop Calibration Check",
+                "RX Gain Calibration Check",
+                "BC Tuning Check*",
+                "Cable Length Check",
+                "Gradient Regulator Check",
+                "Phantom Shim Check",
+                "BC Power Lossess Check*",
+                "Cross Term Compensation Check",
+                "Eddy Current Compensation Check",
+                "Gradient Delay Check",
+                "Gradient Sensitivity Check",
+                "Image Brightness Check",
+                "Image Orientation Check",
+                "Gradient Risetime Check",
+                "Spike Check",
+                "RF Noise Check",
+                "Dynamic Pulse Check",
+                "Stability Check",
+                "Synthesizer Check"
+              ]
+            },
+            "columns": [
+              {
+                "id": "description",
+                "label": "Description",
+                "kind": "text",
+                "defaults": [
+                  "",
+                  "",
+                  "Checks central resonance frequencies of the Body Coil resonator systems and their coupling",
+                  "",
+                  "",
+                  "Checks magnetic field homogeneity for spatial integrity",
+                  "Checks Body Coil power loss & forward and reflected TX channel voltages",
+                  "",
+                  "Checks eddy currents are compensated",
+                  "Checks timing of gradient pulses",
+                  "Checks gradient strengths for spatial integrity",
+                  "",
+                  "Checks RF coils and gardients are properly oriented",
+                  "",
+                  "Checks for spikes and RF interference",
+                  "",
+                  "",
+                  "Checks magnetic field stability from external time-varying magnetic fields",
+                  "Checks frequency and phase quality for spatial integrity"
+                ]
+              },
+              {
+                "id": "state",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              },
+              {
+                "id": "bad",
+                "label": "Not OK",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {state} = \"Not OK\", 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1238,11 +1405,6 @@
             },
             "columns": [
               {
-                "id": "findings",
-                "label": "Findings",
-                "kind": "reading"
-              },
-              {
                 "id": "result",
                 "label": "Yes / No / NA",
                 "kind": "choice",
@@ -1273,11 +1435,6 @@
             },
             "columns": [
               {
-                "id": "findings",
-                "label": "Findings",
-                "kind": "reading"
-              },
-              {
                 "id": "result",
                 "label": "Yes / No / NA",
                 "kind": "choice",
@@ -1289,6 +1446,24 @@
               },
               {
                 "id": "comment",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
                 "label": "Comments",
                 "kind": "text"
               }
@@ -1617,11 +1792,6 @@
             },
             "columns": [
               {
-                "id": "tested",
-                "label": "Coils Evaluated",
-                "kind": "reading"
-              },
-              {
                 "id": "result",
                 "label": "Yes / No",
                 "kind": "choice",
@@ -1629,6 +1799,42 @@
                   "Yes",
                   "No"
                 ]
+              }
+            ]
+          },
+          {
+            "id": "volumeComments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "surfaceComments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2127,6 +2333,26 @@
         }
       },
       {
+        "id": "siemensChecks",
+        "name": "Siemens System Status and QA Checks",
+        "section": "Siemens system checks",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "mean({data.siemensChecks.status.bad}) times count({data.siemensChecks.status.bad}) + mean({data.siemensChecks.qa.bad}) times count({data.siemensChecks.qa.bad})",
+        "resultUnit": "checks Not OK",
+        "decimals": 0,
+        "when": "{unit.brand} = \"Siemens\"",
+        "criteria": "Recorded, not judged: the System Status overview and the Siemens QA checks (run only Checks, never anything that adjusts the system; starred checks are performed by the service engineer)",
+        "walkthrough": {
+          "purpose": "Record the Siemens system status and quality assurance check results.",
+          "steps": [
+            "On the scanner open the System Status overview and note each item that is not OK.",
+            "Run the Siemens QA checks listed (only Checks, never anything that adjusts the system; the starred ones are for the service engineer) and record each result.",
+            "Not OK results are printed for information; add a comment on any that need service."
+          ]
+        }
+      },
+      {
         "id": "safetyProgram",
         "name": "MRI Safety Program Assessment",
         "section": "MRI Safety Program",
@@ -2180,22 +2406,30 @@
       {
         "make": "Siemens",
         "model": "MAGNETOM Free.Max",
-        "note": "0.55 T: spectral peak method only (no Phantom Shim Check); criteria follow the unit's field strength",
+        "note": "0.55 T: spectral peak method only (no Phantom Shim Check, no System Status / QA checks sheet); criteria follow the unit's field strength",
         "ops": [
           {
             "op": "remove",
             "id": "phantomShim"
+          },
+          {
+            "op": "remove",
+            "id": "siemensChecks"
           }
         ]
       },
       {
         "make": "Siemens",
         "model": "MAGNETOM Free.Star",
-        "note": "0.55 T: spectral peak method only (no Phantom Shim Check); criteria follow the unit's field strength",
+        "note": "0.55 T: spectral peak method only (no Phantom Shim Check, no System Status / QA checks sheet); criteria follow the unit's field strength",
         "ops": [
           {
             "op": "remove",
             "id": "phantomShim"
+          },
+          {
+            "op": "remove",
+            "id": "siemensChecks"
           }
         ]
       }

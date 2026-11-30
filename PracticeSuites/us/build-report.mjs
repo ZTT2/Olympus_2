@@ -12,6 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "Ultrasound Physics Evaluation" });
 const { text, heading, pageData, pageCells, chart, results, pageBreak, columns } = k;
 
+const notes = (page, table) => k.block("notes", { title: "Comments", source: "page", pageItem: `${page}.${table}.text`, style: "practice", hideWhenEmpty: true });
 const inv = (cols, group = []) => pageData("transducers", "inventory", ["#row | No.", "model | Transducer Model", ...cols], group);
 const ev = (cols, group = []) => pageData("transducers", "eval", ["#row | Transducer No.", ...cols], group);
 
@@ -22,6 +23,7 @@ const body = [...k.front({
   // Inventory and mechanical inspection
   heading("Transducer Inventory and Summary"),
   inv(["array | Array Type", "serial | Serial No.", "setting | Exam Setting", "overall | Pass/Fail", "comments | Comments"]),
+  notes("transducers", "inventoryComments"),
   heading("Ultrasound System Mechanical Inspection"),
   text("Power cord: no visible cracks, discoloration, or damage to the cable and plug. Controls: no dirty or broken switches or knobs, no burned out "
     + "lights. Wheels and wheel locks: all wheels rotate freely, the unit is easy to maneuver, and the wheels and wheel locks are seated securely. "
@@ -42,6 +44,7 @@ const body = [...k.front({
   ev(["axial | Vertical Cyst Diameter | mm", "lateral | Horizontal Cyst Diameter | mm", "targets | 1 mm Targets Observed?",
     "grayscale | -6, -3, 3, 6 dB Targets Observed?", "rc | All Targets Observed"]),
   inv(["res | Spatial Resolution Pass/Fail"]),
+  notes("transducers", "evalComments"),
   results("Transducers"),
   pageBreak(),
   // Image display: one page, as the Excel's Monitor sheet (SMPTE table with the chart beside it, visual assessment and uniformity side by side)
@@ -56,6 +59,7 @@ const body = [...k.front({
     [heading("Luminance Uniformity", 3),
      pageData("monitor", "uniformity", ["#row | Pattern", "lum | Measured Luminance (Cd/m2)"], [], null, { skipUnusedRows: false }),
      pageCells("monitor", ["umax | Lmax | Cd/m2", "umin | Lmin | Cd/m2", "deviation | % Deviation | %", "uniOk | Within Limit"], null, { cellLayout: "column" })]),
+  notes("monitor", "comments"),
   results("Image display"),
   ...k.back()];
 

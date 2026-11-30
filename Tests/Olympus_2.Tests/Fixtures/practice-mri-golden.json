@@ -2233,6 +2233,45 @@
     "coils.volume.snrResult": [
      "Pass",
      "Pass"
+    ],
+    "siemensChecks.status.state": [
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK"
+    ],
+    "siemensChecks.qa.state": [
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "Not OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK",
+     "OK"
+    ],
+    "protocols.comments.text": [
+     "25 cm FOV used for site T1 & T2 sequences"
     ]
    },
    "notPerformed": [
@@ -2311,9 +2350,13 @@
     },
     "snrChange": {
      "value": 55.9
+    },
+    "siemensChecks": {
+     "value": 1,
+     "status": "Recorded"
     }
    },
-   "source": "Siemens Sola 1.5 T, Apr 2026 workbook (vendor coil QA list). The Excel types Pass for the center frequency although it moved 440 Hz from the weekly QC (limit 128 Hz at 1.5 T): expected Fail. Safety Program: all Yes as typed."
+   "source": "Siemens Sola 1.5 T, Apr 2026 workbook (vendor coil QA list). The Excel types Pass for the center frequency although it moved 440 Hz from the weekly QC (limit 128 Hz at 1.5 T): expected Fail. Safety Program: all Yes as typed. Siemens System Status and QA checks from the 2026 Acceptance Checks sheet: all OK except the Phantom Shim Check (Not OK, informational)."
   },
   {
    "case": "mri-06",

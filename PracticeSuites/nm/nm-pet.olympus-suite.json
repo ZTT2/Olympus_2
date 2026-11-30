@@ -297,19 +297,24 @@
                   "Not Visualized",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -385,14 +390,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -413,7 +428,26 @@
             "kind": "reading"
           }
         ],
-        "tables": []
+        "tables": [
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "uniformity",
@@ -531,6 +565,24 @@
                 "formula": "(max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) - min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) / (max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) + min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) times 100",
                 "decimals": 2,
                 "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -738,15 +790,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -774,19 +817,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
                 ]
               }
             ]
@@ -817,20 +847,24 @@
                   "Not Visualized",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -882,6 +916,24 @@
                 "formula": "{hu} times 0.096 / 1000 + 0.096",
                 "decimals": 4,
                 "unit": "1/cm"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -997,14 +1049,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1033,14 +1095,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -1075,11 +1129,29 @@
               },
               {
                 "id": "over",
-                "label": "Over tolerance",
+                "label": "Distance minus tolerance",
                 "kind": "calculated",
-                "formula": "cases({distance} - {tolerance} + 0.0001 \"if\" {distance} >= {tolerance}, 0 \"otherwise\")",
+                "formula": "{distance} - {tolerance}",
                 "decimals": 2,
                 "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1221,6 +1293,24 @@
                 "unit": "Cd/m2"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -1296,29 +1386,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1355,16 +1440,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1421,21 +1514,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -1462,11 +1540,24 @@
                 "defaults": [
                   "None"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "weeks",
-                "label": "Weeks reviewed",
-                "kind": "reading"
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1638,23 +1729,46 @@
         }
       },
       {
-        "id": "coRegistration",
-        "name": "Image Co-registration",
+        "id": "coRegistrationAlignment",
+        "name": "Image Co-registration: Gantry Alignment",
         "section": "Image co-registration",
         "inputs": [],
-        "formula": "max({data.coreg.position.over}) + cases(1 \"if\" {data.coreg.alignment.answer.1} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "mm over",
-        "decimals": 2,
+        "formula": "cases(1 \"if\" {data.coreg.alignment.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
         "limits": {
           "max": "0"
         },
         "when": "{unit.hybrid} = \"PET/CT\"",
-        "criteria": "PET to CT distance below the pixel size at every point source position",
+        "criteria": "Adequate alignment between the fused PET and CT data sets",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the PET/CT gantry alignment.",
+          "steps": [
+            "Review the fused images of the point source and answer whether the PET and CT data sets are adequately aligned."
+          ]
+        }
+      },
+      {
+        "id": "coRegistration",
+        "name": "Image Co-registration: PET to CT Distance",
+        "section": "Image co-registration",
+        "inputs": [],
+        "formula": "max({data.coreg.position.over})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "0",
+          "maxExclusive": true
+        },
+        "when": "{unit.hybrid} = \"PET/CT\"",
+        "criteria": "PET to CT distance below the pixel size at every point source position (distance equal to the pixel size fails)",
         "reference": "AAPM Report 126; ACR PET Accreditation Program",
         "walkthrough": {
           "purpose": "Check the PET to CT registration.",
           "steps": [
-            "Enter the distance between the PET and CT point source centers and the tolerance (pixel size)."
+            "Enter the distance between the PET and CT point source centers and the tolerance (pixel size).",
+            "The largest distance minus the tolerance must be below zero."
           ]
         }
       },

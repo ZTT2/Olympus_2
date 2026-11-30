@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Monitors templates: ACR V1, Barco V9, DBI V4, Eizo V1, JVC V1.",
-    "contentHash": "f586042efdd067647a55b4ff943b2189f304ed1b02a2c93e2beac34f3565767a"
+    "contentHash": "156b54755328d09ecb12128b7aead6a89d17a8bb8a8317d13cae22530d768111"
   },
   "layout": {
     "page": {
@@ -532,8 +532,22 @@
         "children": null
       },
       {
-        "type": "pageBreak",
+        "type": "notes",
         "id": "b37",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "conditions.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageBreak",
+        "id": "b38",
         "props": {},
         "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
@@ -541,7 +555,7 @@
       },
       {
         "type": "heading",
-        "id": "b38",
+        "id": "b39",
         "props": {
           "text": "Compliance Test",
           "level": 2,
@@ -554,7 +568,7 @@
       },
       {
         "type": "pageData",
-        "id": "b39",
+        "id": "b40",
         "props": {
           "page": "luminance",
           "table": "lum",
@@ -576,7 +590,7 @@
       },
       {
         "type": "heading",
-        "id": "b40",
+        "id": "b41",
         "props": {
           "text": "Image Quality (Visual Test)",
           "level": 2,
@@ -589,7 +603,7 @@
       },
       {
         "type": "heading",
-        "id": "b41",
+        "id": "b42",
         "props": {
           "text": "TG18 Pattern Assessment",
           "level": 3,
@@ -602,7 +616,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b43",
         "props": {
           "page": "image",
           "table": "pattern",
@@ -619,7 +633,7 @@
       },
       {
         "type": "heading",
-        "id": "b43",
+        "id": "b44",
         "props": {
           "text": "Visual Check of Temporal Response*",
           "level": 2,
@@ -632,7 +646,7 @@
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b45",
         "props": {
           "page": "image",
           "table": "temporal",
@@ -648,7 +662,7 @@
       },
       {
         "type": "text",
-        "id": "b45",
+        "id": "b46",
         "props": {
           "text": "*Not required for MDNC-6121 & MDNG-6221",
           "style": "caption"
@@ -659,7 +673,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b46",
+        "id": "b47",
         "props": {
           "title": "",
           "columns": [
@@ -678,8 +692,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b48",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "image.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b47",
+        "id": "b49",
         "props": {
           "text": "Luminance Check**",
           "level": 2,
@@ -692,7 +720,7 @@
       },
       {
         "type": "pageData",
-        "id": "b48",
+        "id": "b50",
         "props": {
           "page": "luminance",
           "table": "ageCheck",
@@ -711,7 +739,7 @@
       },
       {
         "type": "text",
-        "id": "b49",
+        "id": "b51",
         "props": {
           "text": "**Only performed on equipment greater than five years old.",
           "style": "caption"
@@ -722,7 +750,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b50",
+        "id": "b52",
         "props": {
           "title": "",
           "columns": [
@@ -741,8 +769,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b53",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "luminance.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b51",
+        "id": "b54",
         "props": {
           "text": "DICOM GSDF Calibration and Conformance Test",
           "level": 2,
@@ -755,7 +797,7 @@
       },
       {
         "type": "pageData",
-        "id": "b52",
+        "id": "b55",
         "props": {
           "page": "luminance",
           "table": "lum",
@@ -777,7 +819,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b53",
+        "id": "b56",
         "props": {
           "title": "",
           "columns": [
@@ -796,21 +838,35 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b57",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "luminance.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b54",
+        "id": "b58",
         "props": {
           "text": "Uniformity Test",
           "level": 2,
           "color": "accent",
           "rule": false
         },
-        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed} or {test.uniformityAcr.performed})",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b55",
+        "id": "b59",
         "props": {
           "page": "uniformity",
           "table": "readings",
@@ -826,13 +882,13 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed} or {test.uniformityAcr.performed})",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b56",
+        "id": "b60",
         "props": {
           "title": "",
           "columns": [
@@ -846,13 +902,27 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed} or {test.uniformityAcr.performed})",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b61",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "uniformity.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
         "children": null
       },
       {
         "type": "heading",
-        "id": "b57",
+        "id": "b62",
         "props": {
           "text": "Visual Acceptance Check",
           "level": 2,
@@ -865,7 +935,7 @@
       },
       {
         "type": "heading",
-        "id": "b58",
+        "id": "b63",
         "props": {
           "text": "TG18-QC Pattern Assessment",
           "level": 3,
@@ -878,7 +948,7 @@
       },
       {
         "type": "pageData",
-        "id": "b59",
+        "id": "b64",
         "props": {
           "page": "image",
           "table": "pattern",
@@ -895,7 +965,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b60",
+        "id": "b65",
         "props": {
           "title": "",
           "columns": [
@@ -914,8 +984,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b66",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "image.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b61",
+        "id": "b67",
         "props": {
           "text": "Viewing Conditions Check and Setting",
           "level": 2,
@@ -928,7 +1012,7 @@
       },
       {
         "type": "pageData",
-        "id": "b62",
+        "id": "b68",
         "props": {
           "page": "conditions",
           "table": "setup",
@@ -944,7 +1028,7 @@
       },
       {
         "type": "text",
-        "id": "b63",
+        "id": "b69",
         "props": {
           "text": "A room layout is not required by the manufacturer's QC Manual.",
           "style": "caption"
@@ -955,7 +1039,7 @@
       },
       {
         "type": "pageData",
-        "id": "b64",
+        "id": "b70",
         "props": {
           "page": "conditions",
           "table": "illuminance",
@@ -972,7 +1056,7 @@
       },
       {
         "type": "pageData",
-        "id": "b65",
+        "id": "b71",
         "props": {
           "page": "conditions",
           "table": "stable",
@@ -988,7 +1072,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b66",
+        "id": "b72",
         "props": {
           "title": "",
           "columns": [
@@ -1007,8 +1091,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b73",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "conditions.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Eizo\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b67",
+        "id": "b74",
         "props": {
           "text": "Luminance & Grayscale Calibration",
           "level": 2,
@@ -1021,7 +1119,7 @@
       },
       {
         "type": "pageData",
-        "id": "b68",
+        "id": "b75",
         "props": {
           "page": "luminance",
           "table": "lum",
@@ -1044,7 +1142,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b69",
+        "id": "b76",
         "props": {
           "title": "",
           "columns": [
@@ -1063,8 +1161,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b77",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "luminance.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Eizo\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b70",
+        "id": "b78",
         "props": {
           "text": "Image Quality Check",
           "level": 2,
@@ -1077,7 +1189,7 @@
       },
       {
         "type": "heading",
-        "id": "b71",
+        "id": "b79",
         "props": {
           "text": "SMPTE Pattern Assessment",
           "level": 3,
@@ -1090,7 +1202,7 @@
       },
       {
         "type": "pageData",
-        "id": "b72",
+        "id": "b80",
         "props": {
           "page": "image",
           "table": "pattern",
@@ -1107,20 +1219,20 @@
       },
       {
         "type": "heading",
-        "id": "b73",
+        "id": "b81",
         "props": {
           "text": "Luminance Uniformity",
           "level": 3,
           "color": "accent",
           "rule": false
         },
-        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityAcr.performed} or {test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
       {
         "type": "pageData",
-        "id": "b74",
+        "id": "b82",
         "props": {
           "page": "image",
           "table": "un80",
@@ -1137,7 +1249,7 @@
       },
       {
         "type": "pageData",
-        "id": "b75",
+        "id": "b83",
         "props": {
           "page": "uniformity",
           "table": "readings",
@@ -1153,13 +1265,13 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityAcr.performed})",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b76",
+        "id": "b84",
         "props": {
           "title": "",
           "columns": [
@@ -1173,13 +1285,13 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
+        "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityAcr.performed} or {test.uniformityVisual.performed})",
         "tags": [],
         "children": null
       },
       {
         "type": "summaryTable",
-        "id": "b77",
+        "id": "b85",
         "props": {
           "title": "",
           "columns": [
@@ -1198,8 +1310,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b86",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "image.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"Eizo\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b78",
+        "id": "b87",
         "props": {
           "text": "Viewing Conditions Check and Setting",
           "level": 2,
@@ -1212,7 +1338,7 @@
       },
       {
         "type": "pageData",
-        "id": "b79",
+        "id": "b88",
         "props": {
           "page": "conditions",
           "table": "setup",
@@ -1228,7 +1354,7 @@
       },
       {
         "type": "text",
-        "id": "b80",
+        "id": "b89",
         "props": {
           "text": "A room layout is not required by the manufacturer's QC Manual.",
           "style": "caption"
@@ -1239,7 +1365,7 @@
       },
       {
         "type": "pageData",
-        "id": "b81",
+        "id": "b90",
         "props": {
           "page": "conditions",
           "table": "illuminance",
@@ -1256,7 +1382,7 @@
       },
       {
         "type": "pageData",
-        "id": "b82",
+        "id": "b91",
         "props": {
           "page": "conditions",
           "table": "stable",
@@ -1272,7 +1398,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b83",
+        "id": "b92",
         "props": {
           "title": "",
           "columns": [
@@ -1291,8 +1417,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b93",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "conditions.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"JVC\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b84",
+        "id": "b94",
         "props": {
           "text": "Calibration",
           "level": 2,
@@ -1305,7 +1445,7 @@
       },
       {
         "type": "pageData",
-        "id": "b85",
+        "id": "b95",
         "props": {
           "page": "luminance",
           "table": "lum",
@@ -1328,7 +1468,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b86",
+        "id": "b96",
         "props": {
           "title": "",
           "columns": [
@@ -1347,8 +1487,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b97",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "luminance.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"JVC\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b87",
+        "id": "b98",
         "props": {
           "text": "Image Quality Check",
           "level": 2,
@@ -1361,7 +1515,7 @@
       },
       {
         "type": "heading",
-        "id": "b88",
+        "id": "b99",
         "props": {
           "text": "SMPTE Pattern Assessment",
           "level": 3,
@@ -1374,7 +1528,7 @@
       },
       {
         "type": "pageData",
-        "id": "b89",
+        "id": "b100",
         "props": {
           "page": "image",
           "table": "pattern",
@@ -1391,7 +1545,7 @@
       },
       {
         "type": "pageData",
-        "id": "b90",
+        "id": "b101",
         "props": {
           "page": "image",
           "table": "un80",
@@ -1408,7 +1562,7 @@
       },
       {
         "type": "pageData",
-        "id": "b91",
+        "id": "b102",
         "props": {
           "page": "uniformity",
           "table": "readings",
@@ -1430,7 +1584,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b92",
+        "id": "b103",
         "props": {
           "title": "",
           "columns": [
@@ -1450,7 +1604,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b93",
+        "id": "b104",
         "props": {
           "title": "",
           "columns": [
@@ -1469,8 +1623,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b105",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "image.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.brand} = \"JVC\"",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
-        "id": "b94",
+        "id": "b106",
         "props": {},
         "when": "{unit.acrForm}",
         "tags": [],
@@ -1478,7 +1646,7 @@
       },
       {
         "type": "heading",
-        "id": "b95",
+        "id": "b107",
         "props": {
           "text": "Radiologist Workstation (RW) Monitor QC",
           "level": 2,
@@ -1491,7 +1659,7 @@
       },
       {
         "type": "pageData",
-        "id": "b96",
+        "id": "b108",
         "props": {
           "page": "acr",
           "table": "ambient",
@@ -1507,7 +1675,7 @@
       },
       {
         "type": "pageData",
-        "id": "b97",
+        "id": "b109",
         "props": {
           "page": "acr",
           "table": "condition",
@@ -1523,7 +1691,7 @@
       },
       {
         "type": "heading",
-        "id": "b98",
+        "id": "b110",
         "props": {
           "text": "ACR DM Phantom Evaluation and Distance Measurement",
           "level": 3,
@@ -1536,7 +1704,7 @@
       },
       {
         "type": "pageData",
-        "id": "b99",
+        "id": "b111",
         "props": {
           "page": "acr",
           "table": "monitor",
@@ -1548,7 +1716,7 @@
             "mass | Mass Score",
             "dist | Distance Parallel to A-C Axis | mm",
             "gsdf | GSDF Within ±10 %",
-            "mfrTest | Manufacturer Automated Tests"
+            "mfrTest | Mfr. Automated Tests"
           ],
           "skipUnusedRows": true
         },
@@ -1558,7 +1726,7 @@
       },
       {
         "type": "heading",
-        "id": "b100",
+        "id": "b112",
         "props": {
           "text": "Test Pattern Image Quality",
           "level": 3,
@@ -1571,7 +1739,7 @@
       },
       {
         "type": "pageData",
-        "id": "b101",
+        "id": "b113",
         "props": {
           "page": "acr",
           "table": "pattern",
@@ -1588,7 +1756,7 @@
       },
       {
         "type": "heading",
-        "id": "b102",
+        "id": "b114",
         "props": {
           "text": "Luminance Check",
           "level": 3,
@@ -1601,7 +1769,7 @@
       },
       {
         "type": "pageData",
-        "id": "b103",
+        "id": "b115",
         "props": {
           "page": "luminance",
           "table": "lum",
@@ -1620,7 +1788,7 @@
       },
       {
         "type": "heading",
-        "id": "b104",
+        "id": "b116",
         "props": {
           "text": "Luminance Uniformity and Matching",
           "level": 3,
@@ -1633,7 +1801,7 @@
       },
       {
         "type": "pageData",
-        "id": "b105",
+        "id": "b117",
         "props": {
           "page": "uniformity",
           "table": "readings",
@@ -1654,8 +1822,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b118",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "acr.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{unit.acrForm}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b106",
+        "id": "b119",
         "props": {
           "title": "",
           "columns": [
@@ -1675,7 +1857,7 @@
       },
       {
         "type": "text",
-        "id": "b107",
+        "id": "b120",
         "props": {
           "text": "Required: any identified monitor blemish that could interfere with clinical information must be removed; the ACR DM phantom image must be free of clinically significant artifacts; fiber score ≥ 2.0, speck group score ≥ 3.0, mass score ≥ 2.0; measured distance of the wax insert 70.0 ± 14.0 mm; test pattern image quality must pass all visual tests; Lmin within ±30 % and Lmax within ±10 % of the manufacturer's specifications (or, if not available, Lmin ≤ 1.5 cd/m² and Lmax ≥ 420 cd/m²); luminance uniformity ≤ 30 % and luminance matching ≤ 20 %; GSDF within ±10 % of the targeted contrast response; the manufacturer's automated tests must pass. Recommended: ambient light appropriate for mammography, 45 lux maximum. Phantom failures and significant monitor cleanliness defects must be corrected before clinical use; all other required tests within 30 days.",
           "style": "caption"
@@ -1686,7 +1868,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b108",
+        "id": "b121",
         "props": {},
         "when": null,
         "tags": [],
@@ -1694,7 +1876,7 @@
       },
       {
         "type": "text",
-        "id": "b109",
+        "id": "b122",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1708,7 +1890,7 @@
       },
       {
         "type": "columns",
-        "id": "b115",
+        "id": "b128",
         "props": {
           "widths": [
             3,
@@ -1721,7 +1903,7 @@
           [
             {
               "type": "heading",
-              "id": "b110",
+              "id": "b123",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1734,7 +1916,7 @@
             },
             {
               "type": "text",
-              "id": "b111",
+              "id": "b124",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1746,7 +1928,7 @@
             },
             {
               "type": "spacer",
-              "id": "b112",
+              "id": "b125",
               "props": {
                 "height": 14
               },
@@ -1756,7 +1938,7 @@
             },
             {
               "type": "text",
-              "id": "b113",
+              "id": "b126",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1770,7 +1952,7 @@
           [
             {
               "type": "image",
-              "id": "b114",
+              "id": "b127",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1786,7 +1968,7 @@
       },
       {
         "type": "spacer",
-        "id": "b116",
+        "id": "b129",
         "props": {
           "height": 6
         },
@@ -1796,7 +1978,7 @@
       },
       {
         "type": "text",
-        "id": "b117",
+        "id": "b130",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1810,7 +1992,7 @@
       },
       {
         "type": "columns",
-        "id": "b122",
+        "id": "b135",
         "props": {
           "widths": [
             3,
@@ -1823,7 +2005,7 @@
           [
             {
               "type": "text",
-              "id": "b118",
+              "id": "b131",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1835,7 +2017,7 @@
             },
             {
               "type": "spacer",
-              "id": "b119",
+              "id": "b132",
               "props": {
                 "height": 14
               },
@@ -1845,7 +2027,7 @@
             },
             {
               "type": "text",
-              "id": "b120",
+              "id": "b133",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1859,7 +2041,7 @@
           [
             {
               "type": "image",
-              "id": "b121",
+              "id": "b134",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1875,7 +2057,7 @@
       },
       {
         "type": "spacer",
-        "id": "b123",
+        "id": "b136",
         "props": {
           "height": 10
         },
@@ -1885,7 +2067,7 @@
       },
       {
         "type": "image",
-        "id": "b124",
+        "id": "b137",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,
