@@ -1,0 +1,538 @@
+{
+ "source": "Completed/sample data saved in the practice's Monitors templates (Barco V3-V9, Barco Oversight V6, ACR V1, DBI V4; Eizo V1 and JVC V1 hold template defaults only). Readings and the Excel results only.",
+ "cases": [
+  {
+   "case": "barco-v3-2024",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Barco",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.source.answer": [
+     "Photometer"
+    ],
+    "luminance.lum.cal": [
+     1000
+    ],
+    "luminance.lum.lmax": [
+     1000.44
+    ],
+    "luminance.lum.lamb": [
+     0.07
+    ],
+    "luminance.lum.gsdfErr": [
+     1.5
+    ],
+    "luminance.lum.lmin": [
+     1.14
+    ],
+    "conditions.illuminance.lux": [
+     11
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "whiteLevel": {
+     "status": "Pass",
+     "value": 0.04
+    },
+    "luminanceResponse": {
+     "status": "Pass",
+     "value": 1.5
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "Pass"
+    },
+    "illuminance": {
+     "status": "Pass",
+     "value": 11
+    },
+    "ageCheck": {
+     "status": "N/A"
+    }
+   },
+   "notPerformed": []
+  },
+  {
+   "case": "barco-v5-2025",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Barco",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.source.answer": [
+     "Photometer"
+    ],
+    "luminance.lum.cal": [
+     1000
+    ],
+    "luminance.lum.lmax": [
+     999.77
+    ],
+    "luminance.lum.lamb": [
+     0.07
+    ],
+    "luminance.lum.gsdfErr": [
+     -6.4
+    ],
+    "luminance.lum.lmin": [
+     1.13
+    ],
+    "conditions.illuminance.lux": [
+     7.23
+    ],
+    "luminance.ageCheck.performed": [
+     "Yes"
+    ],
+    "luminance.ageCheck.calLum": [
+     1000
+    ],
+    "luminance.ageCheck.measLum": [
+     1010
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "whiteLevel": {
+     "status": "Pass",
+     "value": 0.02
+    },
+    "luminanceResponse": {
+     "status": "Pass",
+     "value": 6.4
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "Pass"
+    },
+    "illuminance": {
+     "status": "Pass",
+     "value": 7.23
+    },
+    "ageCheck": {
+     "status": "Pass",
+     "value": 1.0
+    }
+   },
+   "notPerformed": []
+  },
+  {
+   "case": "barco-v6-2025",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Barco",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.source.answer": [
+     "Photometer"
+    ],
+    "luminance.lum.cal": [
+     600
+    ],
+    "luminance.lum.lmax": [
+     599.98
+    ],
+    "luminance.lum.lamb": [
+     0.277
+    ],
+    "luminance.lum.gsdfErr": [
+     3.4
+    ],
+    "conditions.illuminance.lux": [
+     1.32
+    ],
+    "luminance.ageCheck.performed": [
+     "Yes"
+    ],
+    "luminance.ageCheck.calLum": [
+     600
+    ],
+    "luminance.ageCheck.measLum": [
+     600
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "whiteLevel": {
+     "status": "Pass",
+     "value": 0.0
+    },
+    "luminanceResponse": {
+     "status": "Pass",
+     "value": 3.4
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "Pass"
+    },
+    "illuminance": {
+     "status": "Pass",
+     "value": 1.32
+    },
+    "ageCheck": {
+     "status": "Pass",
+     "value": 0.0
+    }
+   },
+   "notPerformed": []
+  },
+  {
+   "case": "hologic-v8-2025",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Hologic",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.source.answer": [
+     "Photometer"
+    ],
+    "luminance.lum.cal": [
+     1000.266
+    ],
+    "luminance.lum.lmax": [
+     1000.34
+    ],
+    "luminance.lum.lamb": [
+     0.07
+    ],
+    "luminance.lum.gsdfErr": [
+     1.7
+    ],
+    "luminance.lum.lmin": [
+     0.57
+    ],
+    "conditions.illuminance.lux": [
+     1.02
+    ],
+    "luminance.ageCheck.performed": [
+     "Yes"
+    ],
+    "luminance.ageCheck.calLum": [
+     1000
+    ],
+    "luminance.ageCheck.measLum": [
+     992
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "whiteLevel": {
+     "status": "Pass",
+     "value": 0.01
+    },
+    "luminanceResponse": {
+     "status": "Pass",
+     "value": 1.7
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "Pass"
+    },
+    "illuminance": {
+     "status": "Pass",
+     "value": 1.02
+    },
+    "ageCheck": {
+     "status": "Pass",
+     "value": 0.8
+    }
+   },
+   "notPerformed": []
+  },
+  {
+   "case": "oversight-v6-2025",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Barco",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.source.answer": [
+     "Oversight"
+    ],
+    "luminance.lum.cal": [
+     1000.38
+    ],
+    "luminance.lum.lmax": [
+     1000.048
+    ],
+    "luminance.lum.lamb": [
+     0.07
+    ],
+    "luminance.lum.gsdfErr": [
+     2.91
+    ],
+    "luminance.lum.lmin": [
+     1.133
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "whiteLevel": {
+     "status": "Pass",
+     "value": 0.03
+    },
+    "luminanceResponse": {
+     "status": "Pass",
+     "value": 2.91
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "N/A"
+    },
+    "illuminance": {
+     "status": "N/A"
+    },
+    "ageCheck": {
+     "status": "N/A"
+    }
+   },
+   "notPerformed": []
+  },
+  {
+   "case": "barco-v9-2026",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Barco",
+   "model": "MDMC-12133",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {
+    "conditions.illuminance.lux": [
+     1.02
+    ],
+    "luminance.ageCheck.performed": [
+     "Yes"
+    ],
+    "luminance.ageCheck.calLum": [
+     1000
+    ],
+    "luminance.ageCheck.measLum": [
+     992
+    ]
+   },
+   "expected": {
+    "cleanliness": {
+     "status": "Pass"
+    },
+    "illuminance": {
+     "status": "Pass",
+     "value": 1.02
+    },
+    "pattern": {
+     "status": "Pass"
+    },
+    "temporal": {
+     "status": "Pass"
+    },
+    "ageCheck": {
+     "status": "Pass",
+     "value": 0.8
+    }
+   },
+   "notPerformed": [
+    "whiteLevel",
+    "luminanceResponse"
+   ]
+  },
+  {
+   "case": "acr-dbi-2024",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Double Black Imaging",
+   "model": "31HN713D",
+   "unit": {
+    "acrForm": "Yes"
+   },
+   "tables": {
+    "luminance.lum.lmin": [
+     0.375
+    ],
+    "luminance.lum.lmax": [
+     460
+    ],
+    "luminance.lum.mfrLmin": [
+     0.37
+    ],
+    "luminance.lum.mfrLmax": [
+     450
+    ],
+    "acr.monitor.fiber": [
+     4.5
+    ],
+    "acr.monitor.speck": [
+     5
+    ],
+    "acr.monitor.mass": [
+     5
+    ],
+    "acr.monitor.dist": [
+     74.5
+    ],
+    "uniformity.readings.center": [
+     460
+    ],
+    "uniformity.readings.ul": [
+     459
+    ],
+    "uniformity.readings.ur": [
+     447
+    ],
+    "uniformity.readings.lr": [
+     456
+    ],
+    "uniformity.readings.ll": [
+     443
+    ]
+   },
+   "expected": {
+    "acrAmbient": {
+     "status": "Pass"
+    },
+    "acrCondition": {
+     "status": "Pass"
+    },
+    "acrPhantom": {
+     "status": "Pass",
+     "value": 0
+    },
+    "acrDistance": {
+     "status": "Pass",
+     "value": 4.5
+    },
+    "acrPattern": {
+     "status": "Pass",
+     "value": 0
+    },
+    "acrLmin": {
+     "status": "Pass",
+     "value": 0
+    },
+    "acrLmax": {
+     "status": "Pass",
+     "value": 0
+    },
+    "acrMatching": {
+     "status": "Pass",
+     "value": 0
+    },
+    "acrGsdf": {
+     "status": "Pass"
+    },
+    "acrMfrTest": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass",
+     "value": 3.77
+    }
+   },
+   "notPerformed": [
+    "whiteLevel"
+   ]
+  },
+  {
+   "case": "dbi-v4-2026",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Double Black Imaging",
+   "model": "C5MPn",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {},
+   "expected": {
+    "pattern": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "whiteLevel",
+    "uniformity"
+   ]
+  },
+  {
+   "case": "eizo-template-2025",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "Eizo",
+   "model": "RadiForce RX1270",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {},
+   "expected": {
+    "pattern": {
+     "status": "Pass"
+    },
+    "uniformityVisual": {
+     "status": "Pass"
+    },
+    "illuminanceStable": {
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "N/A"
+    }
+   },
+   "notPerformed": [
+    "illuminance",
+    "whiteLevel",
+    "luminanceResponse",
+    "eizoRatio",
+    "eizoLmax",
+    "eizoAmbient"
+   ]
+  },
+  {
+   "case": "jvc-template-2024",
+   "suite": "mammography-monitor.olympus-suite.json",
+   "make": "JVC",
+   "model": "CL-S1200",
+   "unit": {
+    "acrForm": "No"
+   },
+   "tables": {},
+   "expected": {
+    "pattern": {
+     "status": "Pass"
+    },
+    "uniformityVisual": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "illuminance",
+    "whiteLevel",
+    "luminanceResponse"
+   ]
+  }
+ ]
+}
