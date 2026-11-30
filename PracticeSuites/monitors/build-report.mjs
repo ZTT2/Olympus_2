@@ -60,10 +60,12 @@ function build({ title, file, name, description, changeNote }) {
     results("Luminance and calibration", BARCO),
 
     // ---- Double Black Imaging ----------------------------------------------------------------------------------------------
-    heading("DICOM GSDF Calibration and Conformance Test", 2, DBI),
+    // The deviation column divides by the entered values: print the table only when the white level test was performed (an ACR-only DBI
+    // workstation has no white luminance target, and the empty calculation would print as an error code).
+    heading("DICOM GSDF Calibration and Conformance Test", 2, and(DBI, performed("whiteLevel"))),
     lum(["serial | Monitor Serial Number", "cal | White Luminance Target | cd/m²", "lmax | White Luminance Value | cd/m²", "whiteDiff | Luminance Deviation Percentage | %",
-      "lmin | Black Luminance Value | cd/m²", "offset | Low-Level Luminance Offset | cd/m²", "lamb | Ambient Luminance Sense | cd/m²"], DBI),
-    results("Luminance and calibration", DBI),
+      "lmin | Black Luminance Value | cd/m²", "offset | Low-Level Luminance Offset | cd/m²", "lamb | Ambient Luminance Sense | cd/m²"], and(DBI, performed("whiteLevel"))),
+    results("Luminance and calibration", and(DBI, performed("whiteLevel"))),
     heading("Uniformity Test", 2, and(DBI, performed("uniformity"))),
     uniformityReadings(and(DBI, performed("uniformity"))),
     results("Luminance uniformity", and(DBI, performed("uniformity"))),

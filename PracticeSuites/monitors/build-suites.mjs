@@ -35,7 +35,8 @@ const SMPTE_EIZO = ["High-contrast bar patterns", "Low-contrast patterns", "Shad
 const SMPTE_JVC = ["Black-in-White & White-in-Black Levels", "Grayscale Display Function", "0-5%, 95-100% Contrast", "Artifact / Noise"];
 const ACR_PATTERN = ["Test pattern centered appropriately?", "0%-5% contrast boxes visible?", "95%-100% contrast boxes visible?", "Alphanumerics sharp and legible?",
   "3 \"Quality Control\" patches visible (TG18)?", "Line-pair images distinct (center)?", "Line-pair images distinct (corners)?", "Grayscale ramps smooth?"];
-const monitorPair = (n) => [choice("m1", "Monitor 1 (left or only)", PF, same(n, "Pass")), choice("m2", "Monitor 2 (right)", PF, same(n, "N/A")), findings(n)];
+// No answer defaults to Pass (an untouched session is Incomplete). Monitor 2 defaults to N/A (the single-monitor workstation).
+const monitorPair = (n) => [choice("m1", "Monitor 1 (left or only)", PF), choice("m2", "Monitor 2 (right)", PF, same(n, "N/A")), findings(n)];
 
 // ---- pages -------------------------------------------------------------------------------------------------------
 const pages = [
@@ -43,13 +44,13 @@ const pages = [
     { id: "source", label: "Measurement source", rowLabel: "Question", rows: fixed(["Measurements made with"]),
       columns: [choice("answer", "Source", ["Photometer", "Oversight"], ["Photometer"]), findings(1)] },
     { id: "cleanliness", label: "Display screen cleanliness", rowLabel: "Check", rows: fixed(["Are all monitors free from dust, fingerprints and other marks?"]),
-      columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
     { id: "setup", label: "Environmental conditions", rowLabel: "Condition", rows: fixed(["Display position(s)", "Room light(s)", "Desk light(s)", "Other light(s)"]),
       columns: [textCol("value", "Setting"), findings(4)] },
     { id: "illuminance", label: "Ambient illuminance on the surface of the display(s)", rowLabel: "Measurement location", rows: fixed(MON),
       columns: [reading("lux", "Measured illuminance", "lux"), textCol("note", "Notes")] },
     { id: "stable", label: "Illuminance stability", rowLabel: "Check", rows: fixed(["Measurement is stable, ± 5 lux over 1 minute"]),
-      columns: [choice("answer", "Yes / No", ["Yes", "No"], ["Yes"]), findings(1)] },
+      columns: [choice("answer", "Yes / No", ["Yes", "No"]), findings(1)] },
   ] },
   { id: "luminance", name: "Luminance and Calibration", tables: [
     { id: "lum", label: "Compliance test / luminance and grayscale calibration", rowLabel: "Monitor", rows: fixed(MON), columns: [
@@ -75,7 +76,7 @@ const pages = [
     { id: "pattern", label: "Pattern assessment (TG18 or SMPTE)", rowLabel: "Check", rows: fixed(TG18_BARCO), columns: monitorPair(TG18_BARCO.length) },
     { id: "un80", label: "Uniformity pattern assessment (visual)", rowLabel: "Check", rows: fixed(["TG18-UN80 pattern assessment"]), columns: monitorPair(1) },
     { id: "temporal", label: "Visual check of temporal response", rowLabel: "Check",
-      rows: fixed(["RapidFrame-corrected half of the display is brighter than the uncorrected half?"]), columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+      rows: fixed(["RapidFrame-corrected half of the display is brighter than the uncorrected half?"]), columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
   ] },
   { id: "uniformity", name: "Luminance Uniformity", tables: [
     { id: "method", label: "Uniformity assessment", rowLabel: "Question", rows: fixed(["Uniformity assessed by"]),
@@ -90,13 +91,13 @@ const pages = [
   ] },
   { id: "acr", name: "ACR Workstation Form", tables: [
     { id: "ambient", label: "Ambient light", rowLabel: "Check", rows: fixed(["Are ambient light conditions adequate for DM?"]),
-      columns: [choice("answer", "Yes / No", ["Yes", "No"], ["Yes"]), findings(1)] },
+      columns: [choice("answer", "Yes / No", ["Yes", "No"]), findings(1)] },
     { id: "condition", label: "Monitor condition", rowLabel: "Check", rows: fixed(["Significant findings"]),
-      columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
     { id: "monitor", label: "ACR DM phantom, distance, GSDF and manufacturer tests", rowLabel: "Monitor", rows: fixed(MON), columns: [
-      choice("artifacts", "Artifacts", ["Pass", "Fail"], same(2, "Pass")), reading("fiber", "Fiber score"), reading("speck", "Speck group score"), reading("mass", "Mass score"),
+      choice("artifacts", "Artifacts", ["Pass", "Fail"]), reading("fiber", "Fiber score"), reading("speck", "Speck group score"), reading("mass", "Mass score"),
       reading("dist", "Distance parallel to A-C axis", "mm"),
-      choice("gsdf", "GSDF within ±10 % of target", PF, same(2, "Pass")), choice("mfrTest", "Manufacturer automated tests", PF, same(2, "Pass")),
+      choice("gsdf", "GSDF within ±10 % of target", PF), choice("mfrTest", "Manufacturer automated tests", PF),
       calc("phantomFail", "Phantom checks failed",
         'cases(1 "if" {artifacts} = "Fail", 0 "otherwise") + cases(1 "if" {fiber} < {const.fiberMin}, 0 "otherwise") + cases(1 "if" {speck} < {const.speckMin}, 0 "otherwise") + cases(1 "if" {mass} < {const.massMin}, 0 "otherwise")', null, 0),
       calc("distErr", "Deviation from 70 mm", "abs({dist} - {const.distanceNominal})", "mm", 1),
@@ -104,7 +105,7 @@ const pages = [
       calc("mfrFail", "Manufacturer test failed (1 = yes)", 'cases(1 "if" {mfrTest} = "Fail", 0 "otherwise")', null, 0),
     ] },
     { id: "pattern", label: "Test pattern image quality", rowLabel: "Check", rows: fixed(ACR_PATTERN), columns: [
-      choice("m1", "Monitor 1 (left or only)", YN, same(ACR_PATTERN.length, "Yes")), choice("m2", "Monitor 2 (right)", YN, same(ACR_PATTERN.length, "N/A")), findings(ACR_PATTERN.length)] },
+      choice("m1", "Monitor 1 (left or only)", YN), choice("m2", "Monitor 2 (right)", YN, same(ACR_PATTERN.length, "N/A")), findings(ACR_PATTERN.length)] },
   ] },
 ];
 
@@ -180,7 +181,7 @@ tests.push(
     { unit: "monitors outside limit", decimals: 0, max: 0, criteria: "Lmax within ±10 % of the manufacturer's value (or, if not available, ≥ 420 cd/m²)", reference: ACR, when: acrOnly,
       walkthrough: wt("Compare the measured maximum luminance with the manufacturer's recommendation.", ["Measure Lmax with the photometer.", "Enter Lmax and the manufacturer's recommended Lmax (leave 0 when it is not available)."]) }),
   test("acrMatching", "ACR: Luminance Matching", "ACR workstation form",
-    'cases(0 "if" count({data.uniformity.readings.center}) < 2, abs({data.uniformity.readings.center.1} - {data.uniformity.readings.center.2}) / mean({data.uniformity.readings.center}) times 100 "otherwise")',
+    'cases(0 "if" count({data.uniformity.readings.center}) = 1, abs({data.uniformity.readings.center.1} - {data.uniformity.readings.center.2}) / mean({data.uniformity.readings.center}) times 100 "otherwise")',
     { unit: "%", decimals: 2, max: "{const.matchingLimit}", criteria: "Center luminance of the left and right monitors differs by ≤ 20 % (a single monitor passes)", reference: ACR, when: acrOnly,
       walkthrough: wt("Compare the luminance of the two monitors of the workstation.", ["Enter the centre luminance of each monitor on the Luminance Uniformity page.", "The percent difference of the two centre values is the result; a single-monitor workstation needs no entry."]) }),
   test("acrGsdf", "ACR: DICOM GSDF Contrast Response", "ACR workstation form", "max({data.acr.monitor.gsdfFail})",
@@ -193,7 +194,7 @@ tests.push(
 
 // ---- layers: the vendor templates --------------------------------------------------------------------------------
 const patchPattern = (labels) => ({ op: "patchPage", id: "image", set: { tables: { pattern: { rows: { labels },
-  columns: { m1: { defaults: same(labels.length, "Pass") }, m2: { defaults: same(labels.length, "N/A") }, findings: { defaults: same(labels.length, 0) } } } } } });
+  columns: { m2: { defaults: same(labels.length, "N/A") }, findings: { defaults: same(labels.length, 0) } } } } } });
 const patchPatternTest = (labels, name, purposeSteps) => ({ op: "patch", id: "pattern", set: { name, formula: failsPair("image", "pattern", labels.length),
   walkthrough: wt(`Look at the ${name.includes("SMPTE") ? "SMPTE" : "TG18"} test pattern on each display and judge each item.`, purposeSteps) } });
 const patchMethod = (method) => ({ op: "patchPage", id: "uniformity", set: { tables: { method: { columns: { answer: { defaults: [method] } } } } } });
@@ -221,29 +222,35 @@ const eizoTests = [
     { unit: "failed checks", decimals: 0, max: 0, criteria: "Measurement is stable, ± 5 lux over 1 minute", reference: "Eizo MQSA quality control manual", applies: photometer,
       walkthrough: wt("Check that the illuminance reading is steady.", ["Watch the illuminance reading for one minute.", "Answer Yes when it stays within ± 5 lux."]) }),
   test("eizoRatio", "L'max / L'min", "Luminance and calibration", "min({data.luminance.lum.ratio})",
-    { unit: "", decimals: 0, min: "{const.eizoRatioMin}", criteria: "L'max / L'min > 250", reference: "Eizo MQSA quality control manual",
+    { unit: "", decimals: 2, min: "{const.eizoRatioMin} + 0.01", criteria: "L'max / L'min > 250 (exactly 250 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check the luminance ratio of the display.", ["Enter L'max and L'min for each monitor.", "The ratio is calculated; the smallest of the monitors is the result."]) }),
   test("eizoLmax", "L'max", "Luminance and calibration", "min({data.luminance.lum.lmax})",
-    { unit: "cd/m²", decimals: 1, min: "{const.eizoLmaxMin}", criteria: "L'max > 450 cd/m²", reference: "Eizo MQSA quality control manual",
+    { unit: "cd/m²", decimals: 2, min: "{const.eizoLmaxMin} + 0.01", criteria: "L'max > 450 cd/m² (exactly 450 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check the maximum luminance of the display.", ["Enter L'max for each monitor.", "The smallest of the monitors is the result."]) }),
   test("eizoAmbient", "Lamb Relative to L'min", "Luminance and calibration", "min({data.luminance.lum.ambRatio})",
-    { unit: "", decimals: 2, min: "{const.eizoAmbientFactor}", criteria: "Lamb < L'min / 1.5 (L'min / Lamb > 1.5)", reference: "Eizo MQSA quality control manual",
+    { unit: "", decimals: 2, min: "{const.eizoAmbientFactor} + 0.01", criteria: "Lamb < L'min / 1.5 (L'min / Lamb > 1.5; exactly 1.5 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check that room light reflected from the display is small against the darkest luminance.", ["Enter L'min and Lamb for each monitor.", "L'min / Lamb is calculated; the smallest of the monitors is the result."]) }),
 ];
 
+// DBI (`O38 < 0.3`) and Eizo (`>= 30` fails) pass the uniformity strictly below 30 %; the ACR form says "<= 30 %", so the ACR units keep 30.
+// A strict limit is the next step under the displayed precision (2 decimals): 29.99.
+const UNI_STRICT = { limits: { max: 'cases(30 "if" {unit.acrForm}, 29.99 "otherwise")' }, criteria: "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)" };
 const overrides = [
   barcoLayer("Barco"), barcoLayer("Hologic"),
   ...["Barco", "Hologic"].flatMap((make) => ["MDMC-12133", "MDNC-12130", "MDMC-32133"].map((model) => twelveMp(make, model))),
   { make: "Double Black Imaging", note: "Double Black Imaging: GSDF calibration and conformance (white luminance within 10 % of target), five-point uniformity (test level IS 100 %), nine-item visual acceptance check; no viewing conditions test",
     ops: [{ op: "remove", id: "cleanliness" }, { op: "remove", id: "illuminance" }, { op: "remove", id: "luminanceResponse" }, { op: "remove", id: "uniformityVisual" },
       { op: "patch", id: "whiteLevel", set: { limits: { max: "10" }, criteria: "|White luminance value - target| / value ≤ 10 % (percentage deviation from nominal)" } },
+      { op: "patch", id: "uniformity", set: UNI_STRICT },
       patchPattern(TG18_DBI), patchPatternTest(TG18_DBI, "Visual Acceptance Check (TG18-QC Pattern Assessment)",
         ["Display the TG18-QC pattern.", "Judge each item of the visual acceptance check and choose Pass or Fail for each monitor.", "Choose N/A for monitor 2 when the workstation has one monitor."]),
       { op: "patchPage", id: "uniformity", set: { tables: { readings: { columns: { level: { defaults: same(2, "IS 100%") } } } } } }] },
   { make: "Eizo", note: "Eizo: SMPTE pattern assessment, uniformity by visual TG18-UN80 or measured TG18-UNL80, luminance and grayscale calibration criteria",
     ops: [{ op: "remove", id: "cleanliness" }, { op: "add", after: "illuminance", test: eizoTests[0] }, { op: "add", after: "whiteLevel", test: eizoTests[1] },
       { op: "add", after: "eizoRatio", test: eizoTests[2] }, { op: "add", after: "eizoLmax", test: eizoTests[3] },
-      { op: "patch", id: "whiteLevel", set: { limits: { max: "10" }, criteria: "|L'max - calibration level| / L'max < 10 %" } },
+      { op: "patch", id: "whiteLevel", set: { limits: { max: "9.99" }, criteria: "|L'max - calibration level| / L'max < 10 % (exactly 10 % fails)" } },
+      { op: "patch", id: "luminanceResponse", set: { limits: { max: "9.99" }, criteria: "Luminance response error < 10 % (exactly 10 % fails)" } },
+      { op: "patch", id: "uniformity", set: UNI_STRICT },
       patchPattern(SMPTE_EIZO), patchPatternTest(SMPTE_EIZO, "Image Quality Check (SMPTE Pattern Assessment)",
         ["Display the SMPTE pattern.", "Judge each item and choose Pass or Fail for each monitor.", "Choose N/A for monitor 2 when the workstation has one monitor."]),
       patchMethod("Visual")] },

@@ -185,9 +185,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -275,9 +272,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               },
               {
@@ -496,16 +490,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -564,9 +548,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -611,9 +592,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -772,9 +750,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               },
               {
@@ -806,9 +781,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -840,10 +812,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -875,10 +843,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -889,10 +853,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -952,16 +912,6 @@
                   "Yes",
                   "No",
                   "N/A"
-                ],
-                "defaults": [
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes",
-                  "Yes"
                 ]
               },
               {
@@ -1322,7 +1272,7 @@
         "name": "ACR: Luminance Matching",
         "section": "ACR workstation form",
         "inputs": [],
-        "formula": "cases(0 \"if\" count({data.uniformity.readings.center}) < 2, abs({data.uniformity.readings.center.1} - {data.uniformity.readings.center.2}) / mean({data.uniformity.readings.center}) times 100 \"otherwise\")",
+        "formula": "cases(0 \"if\" count({data.uniformity.readings.center}) = 1, abs({data.uniformity.readings.center.1} - {data.uniformity.readings.center.2}) / mean({data.uniformity.readings.center}) times 100 \"otherwise\")",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
@@ -1670,6 +1620,16 @@
             }
           },
           {
+            "op": "patch",
+            "id": "uniformity",
+            "set": {
+              "limits": {
+                "max": "cases(30 \"if\" {unit.acrForm}, 29.99 \"otherwise\")"
+              },
+              "criteria": "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)"
+            }
+          },
+          {
             "op": "patchPage",
             "id": "image",
             "set": {
@@ -1689,19 +1649,6 @@
                     ]
                   },
                   "columns": {
-                    "m1": {
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass"
-                      ]
-                    },
                     "m2": {
                       "defaults": [
                         "N/A",
@@ -1813,11 +1760,11 @@
               "inputs": [],
               "formula": "min({data.luminance.lum.ratio})",
               "resultUnit": "",
-              "decimals": 0,
+              "decimals": 2,
               "limits": {
-                "min": "{const.eizoRatioMin}"
+                "min": "{const.eizoRatioMin} + 0.01"
               },
-              "criteria": "L'max / L'min > 250",
+              "criteria": "L'max / L'min > 250 (exactly 250 fails)",
               "reference": "Eizo MQSA quality control manual",
               "walkthrough": {
                 "purpose": "Check the luminance ratio of the display.",
@@ -1838,11 +1785,11 @@
               "inputs": [],
               "formula": "min({data.luminance.lum.lmax})",
               "resultUnit": "cd/m²",
-              "decimals": 1,
+              "decimals": 2,
               "limits": {
-                "min": "{const.eizoLmaxMin}"
+                "min": "{const.eizoLmaxMin} + 0.01"
               },
-              "criteria": "L'max > 450 cd/m²",
+              "criteria": "L'max > 450 cd/m² (exactly 450 fails)",
               "reference": "Eizo MQSA quality control manual",
               "walkthrough": {
                 "purpose": "Check the maximum luminance of the display.",
@@ -1865,9 +1812,9 @@
               "resultUnit": "",
               "decimals": 2,
               "limits": {
-                "min": "{const.eizoAmbientFactor}"
+                "min": "{const.eizoAmbientFactor} + 0.01"
               },
-              "criteria": "Lamb < L'min / 1.5 (L'min / Lamb > 1.5)",
+              "criteria": "Lamb < L'min / 1.5 (L'min / Lamb > 1.5; exactly 1.5 fails)",
               "reference": "Eizo MQSA quality control manual",
               "walkthrough": {
                 "purpose": "Check that room light reflected from the display is small against the darkest luminance.",
@@ -1883,9 +1830,29 @@
             "id": "whiteLevel",
             "set": {
               "limits": {
-                "max": "10"
+                "max": "9.99"
               },
-              "criteria": "|L'max - calibration level| / L'max < 10 %"
+              "criteria": "|L'max - calibration level| / L'max < 10 % (exactly 10 % fails)"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "luminanceResponse",
+            "set": {
+              "limits": {
+                "max": "9.99"
+              },
+              "criteria": "Luminance response error < 10 % (exactly 10 % fails)"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "uniformity",
+            "set": {
+              "limits": {
+                "max": "cases(30 \"if\" {unit.acrForm}, 29.99 \"otherwise\")"
+              },
+              "criteria": "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)"
             }
           },
           {
@@ -1903,14 +1870,6 @@
                     ]
                   },
                   "columns": {
-                    "m1": {
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass"
-                      ]
-                    },
                     "m2": {
                       "defaults": [
                         "N/A",
@@ -1990,14 +1949,6 @@
                     ]
                   },
                   "columns": {
-                    "m1": {
-                      "defaults": [
-                        "Pass",
-                        "Pass",
-                        "Pass",
-                        "Pass"
-                      ]
-                    },
                     "m2": {
                       "defaults": [
                         "N/A",

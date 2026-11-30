@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Barco Oversight template V6 (May 2025).",
-    "contentHash": "aadd704390264dd1c76d99ad2865a79a0698d9ecb7d667c44c3a0e5b3d630036"
+    "contentHash": "6ab3896f8374aaeb5b1be12a835d457353f3b49f549874f2b7943b1ff6a1a286"
   },
   "layout": {
     "page": {
@@ -749,7 +749,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },
@@ -771,7 +771,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },
@@ -791,7 +791,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },

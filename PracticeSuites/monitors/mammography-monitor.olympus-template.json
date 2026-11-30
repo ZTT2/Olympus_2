@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Monitors templates: ACR V1, Barco V9, DBI V4, Eizo V1, JVC V1.",
-    "contentHash": "5c128b2ccceab71d5069e8653b59daf7ca86e167b5b961dc147c3a61f42f1135"
+    "contentHash": "f586042efdd067647a55b4ff943b2189f304ed1b02a2c93e2beac34f3565767a"
   },
   "layout": {
     "page": {
@@ -749,7 +749,7 @@
           "color": "accent",
           "rule": false
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },
@@ -771,7 +771,7 @@
           ],
           "skipUnusedRows": true
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },
@@ -791,7 +791,7 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": "{unit.brand} = \"Double Black Imaging\"",
+        "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
         "children": null
       },

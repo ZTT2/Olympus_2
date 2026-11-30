@@ -235,11 +235,23 @@ Monitors are rows (monitor 2 is left empty on a single monitor); item lists carr
 | ACR Lmin / Lmax vs manufacturer | #DIV/0! when the manufacturer value is blank | Falls back to the printed action limits (Lmin ≤ 1.5, Lmax ≥ 420 cd/m²); enter 0 when not available |
 | ACR test pattern formula | Repeats the "alphanumerics" cell | Eight items, each counted once |
 | Typed Pass/Fail cells (ACR overall, JVC and Eizo "Calibration", Eizo "Overall") | Typed | Left to the test statuses and the summary page |
+| Visual checks and checklists (cleanliness, pattern assessment, TG18-UN80, temporal response, illuminance stable, ACR ambient / condition / phantom artifacts / GSDF / manufacturer tests / test pattern) | Pre-filled "Pass" / "Yes" (and a typed "Overall Pass") | No default: the test is Incomplete until answered; an untouched session passes nothing. Only monitor 2 defaults to N/A |
+| Eizo L'max / L'min > 250, L'max > 450, Lamb < L'min / 1.5, white level and GSDF < 10 %, MLD < 30 %; DBI uniformity < 30 % | Strict: the exact limit fails (`<= 250`, `<= 450`, `>= 0.1`, `>= 30`, DBI `< 0.3`) | Limit set one step inside (limit + 0.01, or 9.99 / 29.99) so the exact limit fails; the report prints that limit (for example "≥ 250.01"). The ACR form keeps its own "≤ 30 %" |
+| ACR luminance matching with no monitor entered | A blank workstation matches ("P") | Incomplete; a single monitor still passes |
+| DBI calibration table on an ACR-only workstation | Prints the deviation as an error when the target is empty | The table prints only when the white level test was performed |
 | Layout | One column per monitor, pattern names down the rows | Monitors down the rows in measurement tables |
 | Not printed | Comments boxes per section, the room-layout drawing, "Insert Room Layout drawing", Barco Oversight comment paragraph, workstation serial, QC software and manual lines, on-/off-site location | Use the session notes and the unit record |
 
-Gaps: report blocks cannot hide the Monitor 2 column of an item table on a single-monitor workstation (it prints N/A); the Eizo/JVC workbooks hold template
-defaults only, so their golden cases check only the layers and default visual checks.
+Convention: the monitor suite keeps limits in suite constants (`{const.whiteLevelLimit}`) and vendor differences in layers (`when: {unit.acrForm}` only for the
+ACR form); the mammography and stereotactic suites hard-code limits in the test. Manufacturer Lmin / Lmax use 0 for "not available" (an empty cell would raise
+an error in the ACR calculation), so a 0 can print.
+
+Golden cases: the Barco, Hologic and ACR cases carry readings from the workbooks (the `origin` of each case names the template version; the V9 case takes
+its luminance readings from the V8 workbook because V9 leaves them blank). The DBI (V2 to V4), Eizo V1 and JVC V1 workbooks hold no readings at all, so their
+numeric tests, the two-monitor workstation, the ACR matching test and every Fail and boundary value are covered by hand-built cases marked SYNTHETIC in `origin`,
+with expected values worked out from the Excel's printed limits. `untouched-*` cases check that nothing passes with no entry.
+
+Gaps: report blocks cannot hide the Monitor 2 column of an item table on a single-monitor workstation (it prints N/A).
 ## Nuclear Medicine (`nm/`)
 
 Gamma camera: one suite, `nm-gamma-camera.olympus-suite.json` (37 tests, 19 input pages), built by `build-suites.mjs`; PET:

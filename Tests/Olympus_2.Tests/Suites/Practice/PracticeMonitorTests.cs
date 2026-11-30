@@ -48,10 +48,27 @@ public class PracticeMonitorTests
 
     private static void AssertFrame(List<string> pages, string title = "Monitor")
     {
+        // No error code (E3xx) may print in a sample report.
+        Assert.DoesNotMatch(@"\bE3\d\d\b", string.Join("\n", pages));
         Assert.Contains(title, pages[0]);                                // cover on its own page
         Assert.Contains("Olympic Health Physics, INC", pages[0]);
         Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
         Assert.Contains("Medical Physicist Credentials", pages[^1]);     // the Credentials sheet is the last page
+    }
+
+    /// <summary>An untouched session has no answers: nothing may pass or fail (the Excel templates pre-fill Pass; the suite does not).</summary>
+    [Theory]
+    [InlineData("untouched-barco-v9")]
+    [InlineData("untouched-dbi-v4")]
+    [InlineData("untouched-eizo-v1")]
+    [InlineData("untouched-jvc-v1")]
+    [InlineData("untouched-acr-v1")]
+    public void An_untouched_session_passes_nothing(string caseId)
+    {
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, caseId));
+        var decided = run.Results.Values.Where(r => !(r.NotApplicable || r.MarkedNotPerformed) && r.Evaluation.Status is "Pass" or "Fail").Select(r => r.TestId).ToList();
+        Assert.True(decided.Count == 0, $"{caseId} decided without any entry: {string.Join(", ", decided)}");
+        Assert.Contains(run.Results.Values, r => r.Evaluation.Status == "Incomplete");
     }
 
     [Fact]
@@ -82,20 +99,30 @@ public class PracticeMonitorTests
     {
         var (pages, text) = Render("acr-dbi-2024");
         AssertFrame(pages);
-        foreach (var heading in new[] { "DICOM GSDF Calibration and Conformance Test", "Uniformity Test", "Visual Acceptance Check", "Radiologist Workstation (RW) Monitor QC" })
+        foreach (var heading in new[] { "Uniformity Test", "Visual Acceptance Check", "Radiologist Workstation (RW) Monitor QC" })
             Assert.Contains(heading, text);
+        Assert.DoesNotContain("DICOM GSDF Calibration and Conformance Test", text);   // the white level test was not performed: no calibration table
         Assert.DoesNotContain("Compliance Test", text);
         Assert.DoesNotContain("Display Screen Cleanliness", text);
     }
 
     [Fact]
+    public void A_Double_Black_Imaging_report_prints_the_calibration_table_when_the_white_level_was_measured()
+    {
+        var (pages, text) = Render("dbi-synth-pass");
+        AssertFrame(pages);
+        foreach (var heading in new[] { "DICOM GSDF Calibration and Conformance Test", "Uniformity Test", "Visual Acceptance Check" }) Assert.Contains(heading, text);
+        Assert.DoesNotContain("Radiologist Workstation (RW) Monitor QC", text);
+    }
+
+    [Fact]
     public void An_Eizo_and_a_JVC_report_render_their_own_pages()
     {
-        var (pages, text) = Render("eizo-template-2025");
+        var (pages, text) = Render("eizo-synth-pass");
         AssertFrame(pages);
         foreach (var heading in new[] { "Luminance & Grayscale Calibration", "SMPTE Pattern Assessment", "Image Quality Check" }) Assert.Contains(heading, text);
         Assert.DoesNotContain("Compliance Test", text);
-        (pages, text) = Render("jvc-template-2024");
+        (pages, text) = Render("jvc-synth-pass");
         AssertFrame(pages);
         foreach (var heading in new[] { "Calibration", "SMPTE Pattern Assessment", "Image Quality Check" }) Assert.Contains(heading, text);
         Assert.DoesNotContain("Radiologist Workstation (RW) Monitor QC", text);
