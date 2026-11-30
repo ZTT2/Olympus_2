@@ -1539,7 +1539,7 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | [LayoutJson.cs](#layoutjsoncs) | 442 |
 | [PropertyRules.cs](#propertyrulescs) | 160 |
 | [ReportLayout.cs](#reportlayoutcs) | 139 |
-| [ReportTemplateManager.cs](#reporttemplatemanagercs) | 600 |
+| [ReportTemplateManager.cs](#reporttemplatemanagercs) | 611 |
 | [ReportTokenNames.cs](#reporttokennamescs) | 75 |
 | [TemplateDiff.cs](#templatediffcs) | 269 |
 | [TemplateExchange.cs](#templateexchangecs) | 353 |
@@ -1765,7 +1765,7 @@ The in-memory form of a template version: `PageSettings` (Letter, portrait, marg
 
 ### ReportTemplateManager.cs
 
-`Models/Reporting/ReportTemplateManager.cs` · 600 lines
+`Models/Reporting/ReportTemplateManager.cs` · 611 lines
 
 Storage and lifecycle of report templates (`ReportTemplates`: Name unique, Scope "Any" or a modality, Description, Created*) and versions (`ReportTemplateVersions`: number assigned at publish, state Draft/Published/Retired, SchemaVersion, Layout JSON, ContentHash, BasedOnVersionID, ChangeNote, Source, dates/users; unique index on (TemplateID, VersionNumber) and one draft per template). All writes require an administrator, run in a transaction, and publish/retire/import are audited. Published versions are immutable (only the built-in Standard v1 is refreshed once at start). Seeds the embedded "Standard" template (`ReportTemplates.standard.json`) once, guarded by the AppSettings key `ReportTemplateSeedCompleted`. Null `TemplateVersionID` on sessions/releases means Standard version 1.
 
@@ -1783,7 +1783,8 @@ Storage and lifecycle of report templates (`ReportTemplates`: Name unique, Scope
 | `ReportTemplateManager.GetVersion` | `id` | ReportTemplateVersion? | One version. |
 | `ReportTemplateManager.GetStandardVersion1` | - | ReportTemplateVersion? | The Standard template's version 1 or null. |
 | `ReportTemplateManager.GetDraft` | `templateId` | ReportTemplateVersion? | The template's draft (private). |
-| `ReportTemplateManager.InsertTemplate` / `InsertVersion` | transaction, entity, optional `uid` | int | Insert and return the new row id (explicit Uid only for seeded rows). |
+| `ReportTemplateManager.InsertTemplate` / `InsertVersion` (internal) | transaction, entity, optional `uid` | int | Insert and return the new row id (explicit Uid only for seeded rows; `PracticeDefaults` uses them). |
+| `ReportTemplateManager.StoreTemplateImage` / `TemplateImageExists` (internal) | PNG bytes / stored path | `string?` / bool | Stores a stored-format template picture in `ReportTemplates/images`, or checks one exists (for `PracticeDefaults`). |
 | `ReportTemplateManager.StateOf` | `t`, `id` | string? | State through the shared `VersionedStore`. |
 | `ReportTemplateManager.RequireDraft` | `t`, `versionId`, `refusal` | void | Throws `TemplateLifecycleException` if missing or not Draft. |
 | `ReportTemplateManager.CreateTemplate` | `name`, `scope`, `description` | ReportTemplate | Admin only; validates name and scope ("Any" or known modality), rejects case-insensitive duplicate names, inserts. |
@@ -2725,7 +2726,8 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [ReadingKeys.cs](#readingkeyscs) | 76 |
 | [ReleaseBundle.cs](#releasebundlecs) | 628 |
 | [ReleaseDiff.cs](#releasediffcs) | 42 |
-| [ReleaseManager.cs](#releasemanagercs) | 619 |
+| [PracticeDefaults.cs](#practicedefaultscs) | 397 |
+| [ReleaseManager.cs](#releasemanagercs) | 631 |
 | [ResolvedSuite.cs](#resolvedsuitecs) | 71 |
 | [SuiteAssignment.cs](#suiteassignmentcs) | 115 |
 | [SuiteDefinition.cs](#suitedefinitioncs) | 211 |
@@ -2739,7 +2741,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuitePages.cs](#suitepagescs) | 78 |
 | [SuiteProblem.cs](#suiteproblemcs) | 33 |
 | [SuiteResolver.cs](#suiteresolvercs) | 477 |
-| [SuiteSeeder.cs](#suiteseedercs) | 477 |
+| [SuiteSeeder.cs](#suiteseedercs) | 502 |
 | [SuiteValidator.cs](#suitevalidatorcs) | 621 |
 | [TestLibrary.cs](#testlibrarycs) | 273 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
@@ -3042,6 +3044,25 @@ Compares the items of two releases for the release-notes and "what changed" view
 | `ReleaseDiff.Compare` | `a`, `b` (item lists) | `IReadOnlyList<ReleaseItemChange>` | Per modality (case-insensitive, first item wins), the suite version ids that differ, sorted by modality; absent side = null. |
 | `ReleaseDiff.CompareTemplates` | `a`, `b` | `IReadOnlyList<ReleaseTemplateChange>` | Only modalities in both releases whose template version id differs. |
 
+### PracticeDefaults.cs
+
+`Models/Testing/Suites/PracticeDefaults.cs` · 397 lines
+
+The practice defaults (D140): the practice suites and report templates in `PracticeSuites/` ship as embedded resources (`PracticeSuites.<file>`) and are written into the database once, after the suite seed, in one transaction behind `AppSettings['PracticeDefaultsCompleted']`. Each practice suite becomes a new published version of its modality's suite (every earlier version kept; change note "Practice suite from …", source "Built-in practice suite (<file>)"); each template file a published template version; the published release "Practice defaults" holds one item per modality with the first template of the suite that fits its base suite (R603) and becomes the practice default (release pins untouched). A suite or template version with the same content hash is reused, not duplicated; a release with exactly the same items is reused. Rows carry the fixed `SeedDate` (2026-11-30) and computed Uids (taken only when free). A failure rolls back and is stored in `PracticeDefaultsLastError`; testing keeps the current release. Off in the test run (`Enabled`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PracticeSuiteFile` (record) | `Modality`, `SuiteFile`, `TemplateFiles` | - | One shipped practice suite and its template files (first that fits = the release template). |
+| `PracticeDefaults` members | - | - | Const `ReleaseName` ("Practice defaults"); `SeedDate`; `Files` (19, in `Modalities.All` order); `Enabled` (internal); `LastResult`, `PostponedReason`, `LastError` (from AppSettings). |
+| `PracticeDefaults.ResetState` (internal) | - | void | Clears `LastResult` and `PostponedReason`. |
+| `PracticeDefaults.ReadResource` (internal) | file name | byte[] | The embedded file; throws when missing. |
+| `PracticeDefaults.Pending` | - | bool | Enabled, the suite seed is done and the practice defaults are not (an existing installation to back up). |
+| `PracticeDefaults.TryBackupBeforeUpgrade` | `now` | bool | Reuses a before-upgrade copy with the seed marker and no practice marker, or takes one; false and `PostponedReason` on failure. |
+| `PracticeDefaults.Run` (internal) | `connection` | `SeedResult` | Never throws. AlreadySeeded when disabled or done, Postponed when the backup failed; else builds the plan (reads, validates suites with `SuiteValidator` and templates with `TemplateValidator`, stores template pictures), applies it in one transaction and sets the marker; Failed with the stored error. |
+| `Apply` / `SuiteVersionFor` / `TemplateVersionFor` / `TemplateIdFor` / `ReleaseFor` (private) | transaction, planned rows | ids | Write or reuse the suite versions, templates (a name taken by another scope gets " (practice)"), template versions and the release; audit each publish and the practice-default change; a modality with no practice suite keeps its item from the previous default. |
+| `FreeUid` (private) | table, uid | `string?` | The computed Uid, or null when taken. |
+| `Plan` (private) | - | - | `Build` reads every file before the transaction; `ChangeNoteFrom` turns "From the practice's …" into "Practice suite from the practice's …". |
+
 ### ReleaseManager.cs
 
 `Models/Testing/Suites/ReleaseManager.cs` · 619 lines
@@ -3072,7 +3093,8 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.DeleteDraftRelease` | `releaseId` | void | Admin only; only a draft; deletes items and the release. |
 | `ReleaseManager.PublishRelease` | `releaseId` | `ReleasePublishResult` | Admin only; draft only. Collects problems (no items; a vanished, non-published or hash-failing suite version; template problems) and returns them without writing; else marks Published with date/user and audits a summary naming the template of each item. |
 | `ReleaseManager.TemplateLabel` (private) | `templateVersionId` | string | "Name vN" for the audit text; falls back to "version id"; never throws. |
-| `ReleaseManager.TemplateProblems` (private) | `modality`, `version`, `templateVersionId` | `List<string>` | Reasons a template version cannot be released: missing, not published, unreadable layout, scope mismatch with the modality, or (R603 errors) naming a test/section the base suite lacks. Never throws. |
+| `ReleaseManager.TemplateProblems` (private) | `modality`, `version`, `templateVersionId` | `List<string>` | Reasons a template version cannot be released: missing, not published, unreadable layout, or `TemplateFitProblems`. Never throws. |
+| `ReleaseManager.TemplateFitProblems` (internal) | `modality`, `definition`, `suiteName`, `templateName`, `scope`, `layout` | `List<string>` | Scope mismatch with the modality, or (R603 errors) a test/section the definition's base suite (no layers) lacks; shared by the release publish and `PracticeDefaults`. |
 | `ReleaseManager.RetireRelease` | `releaseId`, `confirmedPinnedUsers` | `ReleaseRetireResult` | Admin only; published only. Refuses (no change) when it is the practice default, or when users are pinned and not confirmed; else marks Retired and audits. |
 | `ReleaseManager.PinnedUserIds` | `releaseId` | `List<int>` | Users pinned to the release. |
 | `ReleaseManager.CoverageGaps` | `releaseId` | `List<ReleaseCoverageGap>` | Modalities of existing units (`EquipmentManager.GetUnits`, all units) that the release has no item for, in modality order. |
@@ -3371,7 +3393,7 @@ Applies override layers (base, then make, then make + model) to a suite definiti
 
 ### SuiteSeeder.cs
 
-`Models/Testing/Suites/SuiteSeeder.cs` · 477 lines
+`Models/Testing/Suites/SuiteSeeder.cs` · 502 lines
 
 First start-up after the suite upgrade (spec 2.3). Backs the database up, creates the suite tables and columns, imports the 14 effective legacy test protocols as published version 1 of each suite, groups them in the release "Imported protocols" made the practice default, back-fills `TestSessions.SuiteVersionID`, and self-checks completed sessions against version 1. Guarded by `AppSettings['SuiteSeedCompleted']`; runs the whole seed in one transaction and rolls back on failure (the next start retries). Seeded rows carry the fixed `SeedDate` and deterministic uids so two installations produce identical rows for sync. Static; in-memory state (`State`, `LastResult`) guarded by a lock only in `Finish`/`ResetState`.
 
@@ -3381,14 +3403,15 @@ First start-up after the suite upgrade (spec 2.3). Backs the database up, create
 | `SeedResult` (record) | `Outcome`, `Error?` | - | Result of `Run`/`TryAgain`. |
 | `SeedState` (record) | `Pending`, `PostponedReason?` | - | In-memory view: seed not completed; backup error while postponed. |
 | `SuiteSeeder` members | - | - | Consts `ImportedReleaseName`, `SystemUser`; `SeedDate`; properties `State`, `LastResult`, `LastSelfCheck` (internal), `LastError` (from AppSettings), `Fallbacks` (modalities whose local protocol file fell back to the built-in one). |
-| `SuiteSeeder.ResetState` | - | void | Clears the state and the cached pending answer (tests, new database). |
-| `SuiteSeeder.PrepareStartup` | `desktopLifetime` (bool), `now` | bool | Reads `SuiteSeedPending`, sets `State`, and returns whether `EnsureCreated` may include the suite steps: false when a desktop start had to back up and the backup failed. |
+| `SuiteSeeder.ResetState` | - | void | Clears the state, the cached pending answer and `PracticeDefaults`' state (tests, new database). |
+| `SuiteSeeder.PrepareStartup` | `desktopLifetime` (bool), `now` | bool | Reads `SuiteSeedPending`, sets `State`, and returns whether `EnsureCreated` may include the suite steps: false when a desktop start had to back up and the backup failed. With no seed pending but `PracticeDefaults.Pending()`, a desktop start takes the practice defaults backup (`PracticeDefaults.TryBackupBeforeUpgrade`); its failure postpones only the practice defaults and still returns true. |
 | `SuiteSeeder.TryBackupBeforeUpgrade` | `now` | bool | Reuses the pending upgrade backup or creates one (prefix includes the database file name); false and `State.PostponedReason` on failure. |
 | `SuiteSeeder.UpgradePrefix` (internal) | - | string | Backup name prefix for this database file. |
 | `SuiteSeeder.FindPendingUpgradeBackup` | - | `BackupInfo?` | Newest valid backup with this prefix whose copy has no seed marker, only when the live database already has the suite tables. |
-| `SuiteSeeder.LiveHasSuiteTables` / `IsPreUpgradeCopy` (private) | - / backup | bool | `TestSuites` exists; backup validates and has no `SuiteSeedCompleted`. |
-| `SuiteSeeder.TryAgain` | `now` | `SeedResult` | Admin only. Ensures a backup, then runs `DatabaseSchema.EnsureCreated(true)` and returns its result. |
-| `SuiteSeeder.Run` | - | `SeedResult` | Never throws. Creates the schema, returns AlreadySeeded (also seeding the Standard report template) or builds the import plan, seeds in one transaction, logs fallbacks, runs the self-check, seeds the Standard template, and records failure text in AppSettings. |
+| `SuiteSeeder.FindBeforeUpgradeCopy` (internal) | `isPendingCopy` (Func<SqliteConnection,bool>) | `BackupInfo?` | Newest valid before-upgrade copy of this database file whose read-only connection satisfies the predicate (the suite seed's and the practice defaults' reuse rule). |
+| `SuiteSeeder.LiveHasSuiteTables` / `IsPreUpgradeCopy` (private) | - / backup, predicate | bool | `TestSuites` exists; backup validates and satisfies the predicate. |
+| `SuiteSeeder.TryAgain` | `now` | `SeedResult` | Admin only. Ensures a backup, then runs `DatabaseSchema.EnsureCreated(true)` and returns its result. When only the practice defaults are left (seed done, `PracticeDefaults.Pending()`), takes their backup (Postponed on failure, the seed state untouched) and returns `PracticeDefaults.LastResult`. |
+| `SuiteSeeder.Run` | - | `SeedResult` | Never throws. Creates the schema, returns AlreadySeeded (also seeding the Standard report template) or builds the import plan, seeds in one transaction, logs fallbacks, runs the self-check, seeds the Standard template, and records failure text in AppSettings. Either way it then runs `PracticeDefaults.Run` (its own transaction, marker and error; the seed result is not changed by it). |
 | `SuiteSeeder.Finish` (private) | `result` | `SeedResult` | Stores `LastResult` and clears the pending state on success. |
 | `SuiteSeeder.RememberError` (private) | `message` | void | Writes `SuiteSeedLastError` outside the rolled-back transaction. |
 | `SuiteSeeder.CreateSuiteSchema` (internal) | `connection` | void | Creates `AppSettings`, suite, release, template and library tables; adds `TemplateVersionID` to `ReleaseItems`/`TestSessions`, the stamp columns and then `FormulaRules INTEGER` (WP-69, NULL for existing rows) to `TestSessions` (`Db.EnsureColumns`); then `SyncStore.EnsureSchema`. |

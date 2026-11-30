@@ -6,7 +6,7 @@ namespace Olympus_2.Data;
 /// <summary>
 /// Small key/value settings kept in the database (not the settings file), so they travel with
 /// backups: <c>DefaultReleaseID</c>, <c>SuiteSeedCompleted</c>, <c>SuiteSeedLastError</c>,
-/// <c>SuiteSeedFallbacks</c>. The table exists only once the suite steps of
+/// <c>SuiteSeedFallbacks</c>, <c>PracticeDefaultsCompleted</c>, <c>PracticeDefaultsLastError</c>. The table exists only once the suite steps of
 /// <see cref="DatabaseSchema.EnsureCreated(bool)"/> have run; reading before that answers null.
 /// </summary>
 public static class AppSettings
@@ -15,6 +15,12 @@ public static class AppSettings
     public const string SuiteSeedCompleted = "SuiteSeedCompleted";
     public const string SuiteSeedLastError = "SuiteSeedLastError";
     public const string SuiteSeedFallbacks = "SuiteSeedFallbacks";
+
+    /// <summary>Set when the built-in practice defaults (suites, templates, release) were written; <c>PracticeDefaults</c>.</summary>
+    public const string PracticeDefaultsCompleted = "PracticeDefaultsCompleted";
+
+    /// <summary>The message of the last failed practice defaults step, or no row.</summary>
+    public const string PracticeDefaultsLastError = "PracticeDefaultsLastError";
 
     // The table is created without a Uid column: SyncStore.EnsureSchema adds it. The Uid of a setting is computed from
     // its key (design OLY-19 §4.5): every installation names it the same.
@@ -42,6 +48,10 @@ public static class AppSettings
             return null;
         }
     }
+
+    /// <summary>The stored value inside the caller's transaction, or null when the key doesn't exist.</summary>
+    public static string? Get(SqliteTransaction transaction, string key) =>
+        Db.Scalar<string>(transaction, "SELECT Value FROM AppSettings WHERE Key = $k", ("$k", key));
 
     public static void Set(SqliteConnection connection, string key, string? value) =>
         Db.Execute(connection, Upsert, ("$k", key), ("$v", value), ("$uid", SyncStore.SettingUid(key)));

@@ -111,6 +111,12 @@ public static class ReportTemplateManager
 
     private static readonly ContentImageStore TemplateImages = new("ReportTemplates/images");
 
+    /// <summary>Stores the PNG bytes of a template picture (stored-format, from a template file) and returns its stored path, or null when they are not a PNG.</summary>
+    internal static string? StoreTemplateImage(byte[] png) => TemplateImages.AddStoredAsync(png, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>Whether a template picture's stored path names a stored file (what R606 checks at publish).</summary>
+    internal static bool TemplateImageExists(string storedPath) => TemplateImages.Exists(storedPath);
+
     internal static void CreateTables(SqliteConnection connection)
     {
         Db.Execute(connection, """
@@ -195,7 +201,7 @@ public static class ReportTemplateManager
     private static ReportTemplateVersion? GetDraft(int templateId) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", ReadVersion, ("$t", templateId)).FirstOrDefault();
 
-    private static int InsertTemplate(SqliteTransaction t, ReportTemplate template, string? uid = null)
+    internal static int InsertTemplate(SqliteTransaction t, ReportTemplate template, string? uid = null)
     {
         return (int)Db.Insert(t, """
                       INSERT INTO ReportTemplates (Name, Scope, Description, CreatedDate, CreatedBy, Uid)
@@ -205,7 +211,7 @@ public static class ReportTemplateManager
             ("$cb", template.CreatedBy), ("$uid", uid));
     }
 
-    private static int InsertVersion(SqliteTransaction t, ReportTemplateVersion v, string? uid = null)
+    internal static int InsertVersion(SqliteTransaction t, ReportTemplateVersion v, string? uid = null)
     {
         return (int)Db.Insert(t, """
                       INSERT INTO ReportTemplateVersions (TemplateID, VersionNumber, State, SchemaVersion, Layout, ContentHash,

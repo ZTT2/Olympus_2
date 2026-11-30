@@ -21,12 +21,32 @@ the scripts that write the files, the files themselves and the pictures the temp
 
 ## Use them
 
-1. Test Suites page › Suites › **Import** each `*.olympus-suite.json` (it arrives as a draft).
-2. Report Templates page › **Import** each `*.olympus-template.json`.
-3. Review, publish both, then add them to a release on the Releases tab (nothing changes for anyone
-   until that release is published and made the practice default).
-4. Fill in the **capability fields** on each X-ray reference model (below). Blank counts as "not set":
-   the test shows a notice instead of N/A.
+They are built into Olympus (2.16.0, architecture D140). The `*.olympus-suite.json` and `*.olympus-template.json` files are
+embedded in the app, and once per database, after the suite seed, Olympus writes them in:
+
+- each suite as a new **published version** of its modality's suite (version 2 on a new database; the old sample protocol stays as
+  version 1, and every test session keeps the version it was stamped with), change note "Practice suite from the practice's …";
+- each report template as a **published** template version (the template is created when missing);
+- the published release **Practice defaults**, one item per modality, made the **practice default**. Release pins are left alone:
+  a user pinned to another release keeps it until an administrator clears the pin.
+
+An existing installation is backed up first (Admin › Backups, "Before upgrade"). A file already imported and published by hand
+(same content hash) is reused, not added again. If the step fails, nothing is written, testing goes on with the current release,
+and the banner on Home and Admin offers **Try Again**.
+
+**One report template per modality in a release.** A release item carries one template, and the release check (R603) compares it
+with the base suite only, so "Practice defaults" uses: Mammography (Hologic, the base); Mammography (Monitor) (the evaluation);
+no practice template for DEXA (both DEXA templates name one make's pages, so DEXA reports use Standard). The other templates —
+Mammography (Siemens), Mammography (GE), DEXA (GE), DEXA (Hologic), Mammography (Monitor) Oversight — are published and can be
+put in a release of their own on the Releases tab (for example one pinned to the physicist who tests those units).
+
+To change a suite or template after this: edit the script, run it (below), and **Import** the new file on the Test Suites or
+Report Templates page; publish it and add it to a release as before. To ship the change as the new built-in default, the file in
+this folder is what the app embeds, but the practice defaults run only once per database, so an existing database gets it only
+by import.
+
+Then fill in the **capability fields** on each X-ray reference model (below). Blank counts as "not set": the test shows a notice
+instead of N/A.
 
 ## Shared kits (`common/`)
 

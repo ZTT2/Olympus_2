@@ -397,25 +397,37 @@ public static class ReleaseManager
             }
 
             var template = ReportTemplateManager.GetTemplate(templateVersion.TemplateId);
-            var scope = template?.Scope ?? "Any";
-            if (!string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(Modalities.Normalize(scope), Modalities.Normalize(modality), StringComparison.Ordinal))
-            {
-                problems.Add($"The test report template '{template?.Name}' is for {scope} units only, so it can't be used for {modality}.");
-                return problems;
-            }
-
-            var resolved = SuiteResolver.Resolve(version.ParseDefinition(), null, null);
             var suiteName = version.VersionNumber is { } number ? $"{modality} suite version {number.ToString(CultureInfo.InvariantCulture)}" : $"the {modality} suite version";
-            foreach (var problem in TemplateValidator.Validate(read.Layout, scope, resolved, new TemplateChecks(SuiteReferencesAreErrors: true, SuiteName: suiteName)))
-                if (problem.Code == "R603" && problem.Severity == ProblemSeverity.Error)
-                    problems.Add($"The {modality} report template doesn't fit its suite version: {problem.Message} (R603).");
+            problems.AddRange(TemplateFitProblems(modality, version.ParseDefinition(), suiteName, template?.Name, template?.Scope ?? "Any", read.Layout));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             problems.Add($"The {modality} report template version could not be checked: {e.Message}");
         }
 
+        return problems;
+    }
+
+    /// <summary>
+    /// Why a template layout can't be a release item's template for a suite definition (empty when it can): its scope is another
+    /// modality, or it names a test or section the definition's base suite (no make or model override layers) doesn't have (R603).
+    /// The release publish check; the built-in practice defaults use it too, before they are written.
+    /// </summary>
+    internal static List<string> TemplateFitProblems(string modality, SuiteDefinition definition, string suiteName, string? templateName, string scope,
+        ReportLayout layout)
+    {
+        var problems = new List<string>();
+        if (!string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(Modalities.Normalize(scope), Modalities.Normalize(modality), StringComparison.Ordinal))
+        {
+            problems.Add($"The test report template '{templateName}' is for {scope} units only, so it can't be used for {modality}.");
+            return problems;
+        }
+
+        var resolved = SuiteResolver.Resolve(definition, null, null);
+        foreach (var problem in TemplateValidator.Validate(layout, scope, resolved, new TemplateChecks(SuiteReferencesAreErrors: true, SuiteName: suiteName)))
+            if (problem.Code == "R603" && problem.Severity == ProblemSeverity.Error)
+                problems.Add($"The {modality} report template doesn't fit its suite version: {problem.Message} (R603).");
         return problems;
     }
 

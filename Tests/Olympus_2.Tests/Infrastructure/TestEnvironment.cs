@@ -61,6 +61,9 @@ public static class TestEnvironment
         // No built-in reference models (D118): hundreds of them would change what most tests see; ReferenceModelSeederTests turn them on.
         Olympus_2.Models.ReferenceModelSeeder.Enabled = false;
 
+        // No built-in practice defaults either: each seeded database would import about 20 MB of practice templates; PracticeDefaultsTests turn them on.
+        Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;
+
         // No background simulation work behind the study screens the tests open: no CPU benchmark (estimates use the fixed rate),
         // no CTDI table made, and no Preview Image when a Draft study opens (the Preview tests start their own, with a fake runner).
         Olympus_2.Services.Simulation.SimulationEstimates.RunBenchmark = false;

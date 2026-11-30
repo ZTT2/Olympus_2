@@ -3603,7 +3603,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [SuiteListViewModel.cs](#suitelistviewmodelcs) | 451 |
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
-| [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
+| [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 66 |
 | [TestEditorViewModel.cs](#testeditorviewmodelcs) | 660 |
 | [TestEditorViewModel.Contexts.cs](#testeditorviewmodelcontextscs) | 82 |
 | [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 65 |
@@ -4452,16 +4452,16 @@ Enum of the full-page steps of the Test Suites page.
 
 ### SuiteSeedBannerViewModel.cs
 
-`ViewModels/Designer/SuiteSeedBannerViewModel.cs` · 60 lines
+`ViewModels/Designer/SuiteSeedBannerViewModel.cs` · 66 lines
 
-The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder` (state, last error stored in AppSettings, fallback modalities) and shows a message when the seed failed, is postponed because the backup failed, or when a local protocol file was replaced by the built-in one. Try Again (administrators only) re-runs the seed through an injectable delegate.
+The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder` (state, last error stored in AppSettings, fallback modalities) and shows a message when the seed failed, is postponed because the backup failed, when the practice defaults failed or were postponed (`PracticeDefaults`), or when a local protocol file was replaced by the built-in one. Try Again (administrators only) re-runs the seed through an injectable delegate.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteSeedBannerViewModel` (class) | `tryAgain` (Func<DateTime, SeedResult>?) | - | Banner view model |
 | `SuiteSeedBannerViewModel.ctor` | `tryAgain` - the seed re-run; null uses `SuiteSeeder.TryAgain` | - | Stores the delegate and calls `Refresh()` |
 | State properties | - | - | Observable `Message`, `IsVisible`, `CanTryAgain` |
-| `Refresh` | - | void | Builds up to two lines (postponed-backup reason or last seed error; fallback modalities), joins them into `Message`, sets `IsVisible` when there is a line, and `CanTryAgain` when visible, a postponed reason or error exists and `HomeViewModel.CanOpenAdmin` |
+| `Refresh` | - | void | Builds up to three lines (postponed-backup reason or last seed error; practice defaults postponed reason or last error; fallback modalities), joins them into `Message`, sets `IsVisible` when there is a line, and `CanTryAgain` when visible, a postponed reason or error (seed or practice defaults) exists and `HomeViewModel.CanOpenAdmin` |
 | `TryAgain` | - | void ([RelayCommand], CanExecute = `CanTryAgain`) | Runs the delegate with `DateTime.Now`; IOException or UnauthorizedAccessException put the exception message in `Message` and stay visible; otherwise calls `Refresh()` |
 | `OnCanTryAgainChanged` | `value` (bool) | void | Notifies `TryAgainCommand.CanExecuteChanged` |
 

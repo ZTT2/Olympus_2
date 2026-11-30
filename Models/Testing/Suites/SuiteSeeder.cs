@@ -83,6 +83,7 @@ public static class SuiteSeeder
             LastResult = null;
             LastSelfCheck = Array.Empty<string>();
             DatabaseSchema.SetSuiteSeedPendingCache(null);
+            PracticeDefaults.ResetState();
         }
     }
 
@@ -94,11 +95,19 @@ public static class SuiteSeeder
     /// <c>includeSuites</c> value for <see cref="DatabaseSchema.EnsureCreated(bool)"/>: false when the backup
     /// failed (the upgrade is postponed). Headless runs and tests take no backup.
     /// </summary>
+    /// <remarks>
+    /// An installation that already went through the suite seed but not the practice defaults (<see cref="PracticeDefaults.Pending"/>) is
+    /// backed up too; when that backup fails only the practice defaults are postponed, and testing goes on with the current release.
+    /// </remarks>
     public static bool PrepareStartup(bool desktopLifetime, DateTime now)
     {
         var pending = DatabaseSchema.SuiteSeedPending();
         State = new SeedState(pending, null);
-        return !(desktopLifetime && pending) || TryBackupBeforeUpgrade(now);
+        PracticeDefaults.ResetState();
+        if (!desktopLifetime) return true;
+        if (pending) return TryBackupBeforeUpgrade(now);
+        if (PracticeDefaults.Pending()) PracticeDefaults.TryBackupBeforeUpgrade(now);
+        return true;
     }
 
     /// <summary>
@@ -139,13 +148,16 @@ public static class SuiteSeeder
     /// so a live database without them (a first attempt, or a restore after an earlier upgrade) gets a new
     /// copy instead of a stale one. It is found from the Backups folder, so it survives a restart.
     /// </summary>
-    public static BackupInfo? FindPendingUpgradeBackup()
+    public static BackupInfo? FindPendingUpgradeBackup() =>
+        LiveHasSuiteTables() ? FindBeforeUpgradeCopy(copy => AppSettings.Get(copy, AppSettings.SuiteSeedCompleted) is null) : null;
+
+    /// <summary>The newest valid before-upgrade copy of this database file whose (read-only) connection satisfies <paramref name="isPendingCopy"/>.</summary>
+    internal static BackupInfo? FindBeforeUpgradeCopy(Func<SqliteConnection, bool> isPendingCopy)
     {
-        if (!LiveHasSuiteTables()) return null;
         var prefix = UpgradePrefix();
         return BackupService.GetBackups()
             .Where(b => b.FileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault(IsPreUpgradeCopy);
+            .FirstOrDefault(b => IsPreUpgradeCopy(b, isPendingCopy));
     }
 
     private static bool LiveHasSuiteTables()
@@ -155,7 +167,7 @@ public static class SuiteSeeder
         return Db.ScalarLong(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'TestSuites'") > 0;
     }
 
-    private static bool IsPreUpgradeCopy(BackupInfo backup)
+    private static bool IsPreUpgradeCopy(BackupInfo backup, Func<SqliteConnection, bool> isPendingCopy)
     {
         if (!BackupService.Validate(backup.Path).IsValid) return false;
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -163,7 +175,7 @@ public static class SuiteSeeder
             DataSource = backup.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
         }.ToString());
         connection.Open();
-        return AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is null;
+        return isPendingCopy(connection);
     }
 
     /// <summary>
@@ -174,6 +186,15 @@ public static class SuiteSeeder
     public static SeedResult TryAgain(DateTime now)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can set up the test suites.");
+        if (!State.Pending && PracticeDefaults.Pending())
+        {
+            // Only the practice defaults are left: their own backup, and the suite seed stays done whatever happens.
+            if (!PracticeDefaults.TryBackupBeforeUpgrade(now))
+                return LastResult = new SeedResult(SeedOutcome.Postponed, PracticeDefaults.PostponedReason);
+            DatabaseSchema.EnsureCreated(includeSuites: true);
+            return PracticeDefaults.LastResult ?? new SeedResult(SeedOutcome.Failed, "The practice defaults did not run.");
+        }
+
         if (!TryBackupBeforeUpgrade(now))
             return LastResult = new SeedResult(SeedOutcome.Postponed, State.PostponedReason);
         LastResult = null;
@@ -197,6 +218,7 @@ public static class SuiteSeeder
             if (AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null)
             {
                 ReportTemplateManager.SeedStandard(connection);
+                PracticeDefaults.Run(connection);
                 return Finish(new SeedResult(SeedOutcome.AlreadySeeded));
             }
 
@@ -212,7 +234,10 @@ public static class SuiteSeeder
                 LogService.Warn($"{fallback.File}: {fallback.FallbackReason}; the built-in protocol was imported instead");
             RunSelfCheck(plan, versionIds);
             ReportTemplateManager.SeedStandard(connection);
-            return Finish(new SeedResult(SeedOutcome.Seeded));
+            var result = Finish(new SeedResult(SeedOutcome.Seeded));
+            // The practice suites become version 2 and the practice default; a failure there leaves this seed done.
+            PracticeDefaults.Run(connection);
+            return result;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

@@ -2889,7 +2889,7 @@ Covers `WindowPresetManager` (per-user custom window presets stored in `WindowLe
 | [SignedOutAfterEachTest.cs](#signedoutaftereachtestcs) | 18 |
 | [StressData.cs](#stressdatacs) | 148 |
 | [TestDatabaseTests.cs](#testdatabasetestscs) | 44 |
-| [TestEnvironment.cs](#testenvironmentcs) | 254 |
+| [TestEnvironment.cs](#testenvironmentcs) | 263 |
 
 ### DebtRatchetTests.cs
 
@@ -2942,7 +2942,7 @@ Tests of the `TestDatabase` fixture itself.
 
 ### TestEnvironment.cs
 
-`Tests/Olympus_2.Tests/Infrastructure/TestEnvironment.cs` · 254 lines
+`Tests/Olympus_2.Tests/Infrastructure/TestEnvironment.cs` · 263 lines
 
 Infrastructure for the whole test assembly: disables xUnit parallelisation, registers the headless Avalonia app, and defines `TestEnvironment` and `TestDatabase`.
 
@@ -2950,7 +2950,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 |---|---|---|
 | `[assembly: CollectionBehavior(DisableTestParallelization = true)]`, `AvaloniaTestApplication(typeof(TestAppBuilder))` | assembly attributes | tests run serially; headless Skia app with Olympus fonts |
 | `TestAppBuilder.BuildAvaloniaApp` | builds `App` with Skia, fonts, headless (real drawing) | AppBuilder |
-| `TestEnvironment.Initialise` (module initializer) | sets `OLYMPUS_DATA_DIR` to a fresh temp root, clears UI scale; lowers password hash iterations to 1000; turns off DICOM warm-up, reference-model seeding, simulation benchmark/CTDI tables/preview-on-open/auto-preview, GPU probe; SQLite `synchronous = OFF`; en-US default culture; `EnsureFolders`; deletes the root at process exit | n/a |
+| `TestEnvironment.Initialise` (module initializer) | sets `OLYMPUS_DATA_DIR` to a fresh temp root, clears UI scale; lowers password hash iterations to 1000; turns off DICOM warm-up, reference-model seeding, the practice defaults (`PracticeDefaults.Enabled`), simulation benchmark/CTDI tables/preview-on-open/auto-preview, GPU probe; SQLite `synchronous = OFF`; en-US default culture; `EnsureFolders`; deletes the root at process exit | n/a |
 | `UseInvariantNumbers` | none | sets current culture and UI culture to en-US on the calling thread (name says invariant but value is en-US) |
 | `TestDatabase.Create(includeSuites=false, fromEmpty=false)` | resets suite seeder state, signs out, picks a new db file, sets `appState` "Design", own simulation cache folder; copies the once-built plain template, optionally runs the suite seed (or builds the schema from empty) | disposable DB |
 | `TestDatabase.EnsureTemplate` (private) | builds `template_plain.db` once, checkpoints WAL, clears pools | path |
@@ -7669,6 +7669,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [PageFormulaEndToEndTests.cs](#pageformulaendtoendtestscs) | 53 |
 | [PageGuardTests.cs](#pageguardtestscs) | 11 |
 | [PageValidationTests.cs](#pagevalidationtestscs) | 42 |
+| [PracticeDefaultsTests.cs](#practicedefaultstestscs) | 268 |
 | [PreviousIdHistoryTests.cs](#previousidhistorytestscs) | 139 |
 | [ReadingKeysPageKeyTests.cs](#readingkeyspagekeytestscs) | 43 |
 | [RecordedStatisticsTests.cs](#recordedstatisticstestscs) | 117 |
@@ -8003,6 +8004,25 @@ Covers page-related `SuiteValidator` codes S417, W509, W510, W511, F218, S425, S
 | `S425_is_not_raised_for_applies_at_publish_or_save` | test with applies "1=1" | no S425 either way |
 | `The_D2_example_has_only_the_expected_page_warnings` | D2 | one W509, two W510, no F-codes |
 | `The_data_root_is_reserved_for_constants_only_when_pages_exist` | constant id "data" with and without pages | S414 with pages; none after Pages cleared |
+
+### PracticeDefaultsTests.cs
+
+`Tests/Olympus_2.Tests/Suites/PracticeDefaultsTests.cs` · 268 lines
+
+Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade of an existing one, deduplication, rollback, the backup gate and Try Again. Each test that writes the defaults turns them on with the `On` helper (they are off in the test run) and imports the real embedded files, so these tests take a few seconds each.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `On` (helper, IDisposable) | `PracticeDefaults.Enabled = true` | Dispose turns it off; both reset the state |
+| `Every_practice_suite_and_template_file_ships_and_every_modality_has_a_practice_suite` | `PracticeSuites/**/*.olympus-*.json` | the manifest lists exactly those files, each embedded byte for byte; one suite per `Modalities.All`, same order |
+| `A_new_database_gets_the_practice_suites_their_templates_and_the_practice_defaults_release_as_default` | empty database, suites on | release "Practice defaults" published and default, one item per modality at version 2 with the practice change note and source, valid hash; "Imported protocols" kept; every template file published; Mammography item uses "Mammography"; every modality but DEXA has a template; DEXA has none |
+| `The_practice_defaults_release_would_pass_the_release_publish_check` | admin copies the release to a draft | `PublishRelease` succeeds (no template R603 problem) |
+| `A_unit_is_tested_with_the_practice_suite_and_its_report_template` | X-ray room unit | `ResolveFor` gives the practice release, version 2 and "Radiographic" |
+| `An_existing_database_gets_new_versions_keeps_the_old_ones_and_the_pins_and_a_second_run_changes_nothing` | seeded database with a pin, then the step | default changed (audited from the old id), pin kept, old versions unchanged, 19 new versions audited; a second run and a run without the marker add nothing |
+| `A_practice_file_the_administrator_already_imported_and_published_is_reused_not_duplicated` | CT suite and template imported and published by hand | no third CT version; the release uses the hand-published suite and template versions |
+| `A_failure_rolls_back_keeps_testing_on_the_old_release_and_the_next_run_retries` | trigger aborting `Releases` inserts | Failed, error stored, nothing written, old default, units testable, banner line; after the fix Seeded and error cleared |
+| `Start_up_backs_up_an_existing_database_first_and_a_failed_backup_postpones_only_the_practice_defaults` | blocked backups, then a restart | suites not pending, Postponed, no marker; next start takes one before-upgrade copy and writes the defaults |
+| `Try_again_takes_the_backup_and_writes_the_practice_defaults` | postponed, admin Try Again | Seeded, one backup, practice default set |
 
 ### PreviousIdHistoryTests.cs
 

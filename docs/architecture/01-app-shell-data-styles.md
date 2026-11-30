@@ -92,7 +92,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | File | Lines |
 |---|---|
 | [ApplicationPageNames.cs](#applicationpagenamescs) | 23 |
-| [AppSettings.cs](#appsettingscs) | 62 |
+| [AppSettings.cs](#appsettingscs) | 72 |
 | [DatabaseSchema.cs](#databaseschemacs) | 285 |
 | [Db.cs](#dbcs) | 288 |
 | [DbErrors.cs](#dberrorscs) | 15 |
@@ -122,9 +122,9 @@ Enum of every navigable page. Used by `PageFactory`, the sidebar/navigation code
 
 ### AppSettings.cs
 
-`Data/AppSettings.cs` · 62 lines
+`Data/AppSettings.cs` · 72 lines
 
-Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT, Uid)` so settings travel with backups. Keys: `DefaultReleaseID`, `SuiteSeedCompleted`, `SuiteSeedLastError`, `SuiteSeedFallbacks`. The table is created by `SuiteSeeder.CreateSuiteSchema` (`TableSql`); `Uid` is added by `SyncStore.EnsureSchema` and set to a deterministic value computed from the key.
+Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT, Uid)` so settings travel with backups. Keys: `DefaultReleaseID`, `SuiteSeedCompleted`, `SuiteSeedLastError`, `SuiteSeedFallbacks`, `PracticeDefaultsCompleted`, `PracticeDefaultsLastError`. The table is created by `SuiteSeeder.CreateSuiteSchema` (`TableSql`); `Uid` is added by `SyncStore.EnsureSchema` and set to a deterministic value computed from the key.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -133,6 +133,7 @@ Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT
 | `AppSettings.TableSql` | - | internal `const string` | `CREATE TABLE IF NOT EXISTS AppSettings` (no Uid column) |
 | `AppSettings.Get(string)` | `key` (string) | `string?` - value or null | Opens a connection and reads; null when key or table is missing |
 | `AppSettings.Get(SqliteConnection, string)` | `connection`, `key` | `string?` | `SELECT Value`; catches "no such table" (`DatabaseSchema.IsMissingTable`) and answers null; value non-string returns null |
+| `AppSettings.Get(SqliteTransaction, string)` | `transaction`, `key` | `string?` | `SELECT Value` inside the caller's transaction |
 | `AppSettings.Set(SqliteConnection, string, string?)` | `connection`, `key`, `value` (null stores NULL) | void | Upsert with `Uid = SyncStore.SettingUid(key)`; updates only Value on conflict |
 | `AppSettings.Set(SqliteTransaction, string, string?)` | `transaction`, `key`, `value` | void | Same upsert inside a transaction |
 | `AppSettings.Remove(SqliteTransaction, string)` | `transaction`, `key` | void | `DELETE ... WHERE Key = $k` |

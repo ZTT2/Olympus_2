@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.15.0</Version>
+        <Version>2.16.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -27,6 +27,8 @@
         <EmbeddedResource Include="TestProtocols\*.json" LogicalName="TestProtocols.%(Filename)%(Extension)" />
         <!-- Test report template layouts (Standard), read by ReportTemplateManager. -->
         <EmbeddedResource Include="ReportTemplates\*.json" LogicalName="ReportTemplates.%(Filename)%(Extension)" />
+        <!-- The practice suites and their report templates, written once into the database as the practice defaults (PracticeDefaults). -->
+        <EmbeddedResource Include="PracticeSuites\*\*.olympus-suite.json;PracticeSuites\*\*.olympus-template.json" LogicalName="PracticeSuites.%(Filename)%(Extension)" />
         <!-- Report fonts that ship with Olympus (Montserrat, SIL OFL 1.1), registered by Services/Reporting/ReportFonts.cs. -->
         <EmbeddedResource Include="ReportFonts\*.ttf" LogicalName="ReportFonts.%(Filename)%(Extension)" />
         <EmbeddedResource Include="ReferenceModels\*.json" LogicalName="ReferenceModels.%(Filename)%(Extension)" />
