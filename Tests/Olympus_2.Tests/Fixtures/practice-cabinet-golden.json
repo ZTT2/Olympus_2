@@ -1,0 +1,677 @@
+{
+ "source": "No completed cabinet, specimen or baggage reports exist in the data resources. Cases cab-01 to cab-04 use the sample data saved in the practice's templates (Radiographic Cabinet V6 Jan 2026 for a Faxitron BioVision, Cabinet X-ray Template V3 Feb 2023 for the second Faxitron, Cabinet Brevera V1, Baggage Scanner V1 Aug 2026); the Excel's typed Pass/Fail and its ROI numbers are the expected results. Cases cab-05 to cab-07 are synthetic (named so): they exercise the failing side of the suite's limits, which the Excel never computes (its Pass/Fail is typed). No site, serial or staff data.",
+ "cases": [
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-01",
+   "make": "Faxitron",
+   "model": "BioVision",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "conditioning.steps.time": [
+     6.5,
+     6.5,
+     6.5,
+     6.5,
+     6.5
+    ],
+    "conditioning.steps.kvp": [
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "conditioning.steps.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "phantom.setup.mode": [
+     "Full Manual"
+    ],
+    "phantom.setup.kvp": [
+     25
+    ],
+    "phantom.setup.time": [
+     5
+    ],
+    "phantom.features.observed": [
+     4,
+     4,
+     4
+    ],
+    "phantom.roi.roiMean": [
+     5242.83,
+     5282.12,
+     5284.37,
+     5287.32
+    ],
+    "phantom.roi.roiSd": [
+     37.02,
+     37.36,
+     39.32,
+     39.56
+    ],
+    "uniformity.blocks.artifacts": [
+     "No",
+     "No",
+     "No",
+     "No"
+    ],
+    "survey.setup.phantom": [
+     "Specimen Wheel"
+    ],
+    "survey.points.rate": [
+     0.02,
+     0.02,
+     0.04,
+     0.01,
+     0.02,
+     0.01,
+     0.01,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "cleaning": {
+     "status": "Pass"
+    },
+    "maintenance": {
+     "status": "Pass"
+    },
+    "lights": {
+     "status": "Pass"
+    },
+    "conditioning": {
+     "status": "Pass"
+    },
+    "phantomMeanDiff": {
+     "value": 0.5958,
+     "status": "Pass"
+    },
+    "phantomSnrDiff": {
+     "value": 3.0286,
+     "status": "Pass"
+    },
+    "phantomSnr": {
+     "value": 137.763,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "survey": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-02",
+   "make": "Faxitron",
+   "model": "BioVision",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "conditioning.steps.time": [
+     6.5,
+     6.5,
+     6.5,
+     6.5,
+     6.5
+    ],
+    "conditioning.steps.kvp": [
+     15,
+     20,
+     25,
+     30,
+     25
+    ],
+    "conditioning.steps.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "phantom.setup.mode": [
+     "Full Manual"
+    ],
+    "phantom.setup.kvp": [
+     25
+    ],
+    "phantom.setup.time": [
+     5
+    ],
+    "phantom.features.observed": [
+     4,
+     4,
+     4
+    ],
+    "phantom.roi.roiMean": [
+     4821,
+     4799,
+     4815,
+     4807
+    ],
+    "phantom.roi.roiSd": [
+     52.1,
+     51.09,
+     53.22,
+     52.7
+    ],
+    "uniformity.blocks.artifacts": [
+     "No",
+     "No",
+     "No",
+     "No"
+    ],
+    "survey.setup.phantom": [
+     "1/2\" Acrylic Block"
+    ],
+    "survey.setup.kvp": [
+     40
+    ],
+    "survey.setup.time": [
+     15
+    ],
+    "survey.points.rate": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "cleaning": {
+     "status": "Pass"
+    },
+    "maintenance": {
+     "status": "Pass"
+    },
+    "lights": {
+     "status": "Pass"
+    },
+    "conditioning": {
+     "status": "Pass"
+    },
+    "phantomMeanDiff": {
+     "value": 0.2393,
+     "status": "Pass"
+    },
+    "phantomSnrDiff": {
+     "value": 2.038,
+     "status": "Pass"
+    },
+    "phantomSnr": {
+     "value": 92.035,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "status": "Pass"
+    },
+    "survey": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-03",
+   "make": "Hologic",
+   "model": "Brevera",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "gain.result.answer": [
+     "Pass"
+    ],
+    "survey.setup.phantom": [
+     "Specimen Wheel"
+    ],
+    "survey.points.rate": [
+     0.02,
+     null,
+     0.07,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "cleaning": {
+     "status": "Pass"
+    },
+    "maintenance": {
+     "status": "Pass"
+    },
+    "lights": {
+     "status": "Pass"
+    },
+    "conditioning": {
+     "status": "N/A"
+    },
+    "phantomMeanDiff": {
+     "status": "N/A"
+    },
+    "phantomSnrDiff": {
+     "status": "N/A"
+    },
+    "phantomSnr": {
+     "status": "N/A"
+    },
+    "uniformity": {
+     "status": "N/A"
+    },
+    "gainCalibration": {
+     "status": "Pass"
+    },
+    "survey": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-04",
+   "make": "Smiths Heimann",
+   "model": "HS7555i",
+   "unit": {
+    "cabinetUse": "Baggage / parcel inspection"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "Pass",
+     "Pass",
+     "N/A"
+    ],
+    "survey.setup.phantom": [
+     "11\" x 11\" Lead"
+    ],
+    "survey.setup.kvp": [
+     160
+    ],
+    "survey.setup.ma": [
+     1
+    ],
+    "survey.setup.bg": [
+     0.02
+    ],
+    "survey.points.rate": [
+     0.02,
+     0.02,
+     null,
+     null,
+     0.02,
+     null,
+     null,
+     0.02,
+     0.02,
+     0.02
+    ]
+   },
+   "expected": {
+    "cleaning": {
+     "status": "Pass"
+    },
+    "maintenance": {
+     "status": "Pass"
+    },
+    "lights": {
+     "status": "Pass"
+    },
+    "conditioning": {
+     "status": "N/A"
+    },
+    "phantomMeanDiff": {
+     "status": "N/A"
+    },
+    "phantomSnrDiff": {
+     "status": "N/A"
+    },
+    "phantomSnr": {
+     "status": "N/A"
+    },
+    "uniformity": {
+     "status": "N/A"
+    },
+    "survey": {
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-05-synthetic",
+   "make": "Faxitron",
+   "model": "BioVision",
+   "unit": {
+    "cabinetUse": "Specimen imaging"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "No"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Fail",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Fail",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "conditioning.steps.time": [
+     6.5,
+     6.5,
+     6.5,
+     6.5,
+     6.5
+    ],
+    "conditioning.steps.kvp": [
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "conditioning.steps.answer": [
+     "Pass",
+     "Pass",
+     "Fail",
+     "Pass",
+     "Pass"
+    ],
+    "phantom.roi.roiMean": [
+     5000,
+     5000,
+     5000,
+     5000
+    ],
+    "phantom.roi.roiSd": [
+     125,
+     125,
+     125,
+     125
+    ],
+    "uniformity.blocks.artifacts": [
+     "No",
+     "Yes",
+     "No",
+     "No"
+    ],
+    "uniformity.blocks.answer": [
+     "Pass",
+     "Fail",
+     "Pass",
+     "Pass"
+    ],
+    "survey.points.rate": [
+     0.02,
+     null,
+     0.35,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "cleaning": {
+     "status": "Fail"
+    },
+    "maintenance": {
+     "status": "Fail"
+    },
+    "lights": {
+     "status": "Fail"
+    },
+    "conditioning": {
+     "status": "Fail"
+    },
+    "phantomMeanDiff": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "phantomSnrDiff": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "phantomSnr": {
+     "value": 40,
+     "status": "Fail"
+    },
+    "uniformity": {
+     "status": "Fail"
+    },
+    "survey": {
+     "value": 117,
+     "status": "Fail"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-06-synthetic",
+   "make": "Rapiscan",
+   "model": "620DV",
+   "unit": {
+    "cabinetUse": "Baggage / parcel inspection"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "survey.points.rate": [
+     0.25,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.12,
+     0.09,
+     null
+    ],
+    "survey.points.dist": [
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "10 cm",
+     "10 cm",
+     "5 cm"
+    ]
+   },
+   "expected": {
+    "survey": {
+     "value": 120,
+     "status": "Fail"
+    },
+    "conditioning": {
+     "status": "N/A"
+    }
+   }
+  },
+  {
+   "suite": "xray-cabinet.olympus-suite.json",
+   "case": "cab-07-synthetic",
+   "make": "Rapiscan",
+   "model": "620DV",
+   "unit": {
+    "cabinetUse": "Baggage / parcel inspection"
+   },
+   "tables": {
+    "cleaning.cleaned.answer": [
+     "Yes",
+     "Yes"
+    ],
+    "cleaning.maintenance.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "lights.lights.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "survey.points.rate": [
+     0.25,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.09,
+     null
+    ],
+    "survey.points.dist": [
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "5 cm",
+     "10 cm",
+     "5 cm"
+    ]
+   },
+   "expected": {
+    "survey": {
+     "value": 90,
+     "status": "Pass"
+    }
+   }
+  }
+ ]
+}

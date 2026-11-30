@@ -14,6 +14,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
 | `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
 | `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
+| `cabinet/` | Radiographic Cabinet V6 Jan 2026 (Faxitron BioVision, the base), Cabinet Brevera V1 Jan 2026 (layer), Baggage Scanner V1 Aug 2026 (selected by the Cabinet use field) | X-Ray (Cabinet) — 9 tests, 7 input pages, a Hologic Brevera layer | Cabinet X-Ray (one template for every cabinet) |
 
 ## Use them
 
@@ -324,3 +325,40 @@ Report differences from the Excel's 21 printed pages (the report prints about 22
 shielding floor plan picture, the Technologist QC review dates and per-item comments, and the per-section Comments boxes (the summary page
 Comments carry them). Each dosimetry sheet (one page per protocol in the Excel) is three compact tables per phantom with a row per protocol.
 Readings that the Excel pre-fills (chamber length 100 mm, correction factor 1, actual distance 100 mm, SMPTE step values) are column defaults.
+
+## Cabinet X-ray (`cabinet/`)
+
+The three Excel templates have no macros and no Data Entry sheet: the only switches are hand-made. The Brevera template hides the tube
+conditioning rows and the Phantom & Uniformity sheet and adds a gain calibration; the baggage scanner template has no conditioning, phantom or
+uniformity sheets, fewer indicator lights and different survey settings. Baggage scanners come from many makes, so they are not a make layer.
+
+| Excel difference | Reference field / layer | Effect |
+|---|---|---|
+| Baggage scanner template | Cabinet use (`cabinetUse`, existing) = Baggage / parcel inspection | Tube conditioning, ACR wax phantom (3 tests) and uniformity are Not performed; the report prints the baggage survey setup (kV, mA, background) and picture. Leave the other lights N/A by hand (a baggage scanner has Power, X-Ray On, Stop) |
+| Brevera template | Make Hologic, model Brevera (suite layer) | Tube conditioning, ACR wax phantom and uniformity are Not performed (N/A, as the Excel summary); the Gain Calibration test is added; the report prints the Brevera picture and Gain Calibration |
+| Faxitron BioVision (V6) | base | Nothing to switch; the Faxitron picture prints when Cabinet use is not Baggage and the model is not a Brevera |
+
+Set **Cabinet use** on every cabinet model: with it blank the baggage switch cannot be evaluated, so the conditioning, phantom and uniformity
+tests are kept with a notice and the report prints both the specimen and the baggage picture. The existing conveyor, interlocks, tunnel opening
+and beam views fields are not used: none of the templates tests them (see the gaps below).
+
+### Where the cabinet suite differs from the Excel
+
+No completed cabinet, specimen or baggage reports exist in the data resources, so the golden cases are the sample data saved in the
+templates (V6 Faxitron, V3 2023 Faxitron, Brevera V1, Baggage V1) plus three synthetic cases (`cab-05` to `cab-07`) for the failing side.
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Every Pass / Fail on the summary and on the pages | Typed by hand | Worked out: any Fail answer fails the test; phantom and survey limits are computed |
+| Radiation survey | One typed reading per location, two typed criteria (< 0.3 mR/hr at 5 cm, < 0.1 mR/hr at 10 cm) | Each location has a distance (5 or 10 cm, default 5); the result is the highest reading as a percentage of its limit (≤ 100 %). 21 CFR 1020.40 allows 0.5 mR in an hour at 5 cm; the practice's 0.3 and 0.1 are kept |
+| ACR wax phantom | Three typed Pass cells; SNR and the two % differences computed | The three criteria are three tests (Mean % difference ≤ 5, SNR % difference ≤ 10, average SNR ≥ 50), so the summary lists three rows where the Excel lists one |
+| System Cleaning / Maintenance | One summary row, "System Cleaning" | Two tests (cleaning, maintenance), so two summary rows |
+| Gain Calibration (Brevera) | A Result cell on the Cleaning sheet that the summary does not list | A test, listed on the summary |
+| Indicator lights | Rows deleted or N/A per template | All eight rows; the physicist sets N/A for lights the unit lacks (the report prints the N/A rows, as the Brevera Excel does) |
+| Baggage survey picture | Readings typed over the picture | The picture's printed "0.02" values are blanked; readings are in the table below it (likewise the Faxitron and Brevera pictures, whose readings were text boxes) |
+| Survey meter and background | Typed on the survey sheet | The Survey meter is a text column; the Excel's meter is also an instrument on the summary |
+
+Gaps against the Excel: the cleaning and survey Comments boxes are not printed (the session notes carry them); per-section results tables are left off
+the cleaning, lights and conditioning sections so the page matches the Excel's; 21 CFR 1020.40 interlock, warning-label and conveyor checks are not in any
+of the three templates, so the suite has no such tests (the conveyor and interlocks reference fields exist for when they are added); layers match a
+make and model only, so a layer for Brevera is a layer and a baggage scanner uses the Cabinet use field.

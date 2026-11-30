@@ -1,0 +1,908 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "X-Ray (Cabinet)",
+    "name": "Cabinet X-Ray",
+    "description": "Annual cabinet x-ray system evaluation"
+  },
+  "version": {
+    "changeNote": "From the practice's Cabinet V6, Brevera V1 and Baggage Scanner V1 Excel templates."
+  },
+  "definition": {
+    "equipment": [
+      "Survey meter (Ludlum 14C, Unfors scatter probe)",
+      "ACR wax phantom (specimen cabinets)",
+      "1/2 in acrylic block, specimen wheel or 11 in x 11 in lead sheet"
+    ],
+    "generalNotes": [
+      "Built from the practice's Radiographic Cabinet V6 (Jan 2026), Cabinet Brevera V1 (Jan 2026) and Baggage Scanner V1 (Aug 2026) templates.",
+      "Baggage scanners are selected with the unit's Cabinet use field (Baggage / parcel inspection): tube conditioning, the phantom and the uniformity evaluation are Not performed."
+    ],
+    "constants": [
+      {
+        "id": "limit5",
+        "value": 0.3,
+        "unit": "mR/hr",
+        "label": "Practice limit at 5 cm (21 CFR 1020.40 allows 0.5 mR in one hour)"
+      },
+      {
+        "id": "limit10",
+        "value": 0.1,
+        "unit": "mR/hr",
+        "label": "Practice limit at 10 cm"
+      }
+    ],
+    "pages": [
+      {
+        "id": "cleaning",
+        "name": "Cleaning and Maintenance",
+        "tables": [
+          {
+            "id": "cleaned",
+            "label": "System cleaning",
+            "rowLabel": "Evaluation",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Were all system surfaces cleaned?",
+                "Was the X-Ray chamber interior floor cleaned?"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Yes / No",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "maintenance",
+            "label": "System maintenance",
+            "rowLabel": "System",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Cabinet Housing",
+                "Cables",
+                "Switches"
+              ]
+            },
+            "columns": [
+              {
+                "id": "notes",
+                "label": "Notes",
+                "kind": "text",
+                "defaults": [
+                  "Cabinet housing was inspected for damage.  The cabinet housing appears to be intact and adequately secured.",
+                  "Cables were inspected for damage.  Cables are secure and void of fraying or exposed wiring.",
+                  "All switches are functioning correctly.  No errors were noted when powering the unit on/off."
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lights",
+        "name": "Indicator Lights",
+        "tables": [
+          {
+            "id": "lights",
+            "label": "Indicator light testing",
+            "rowLabel": "Light",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Power",
+                "Standby",
+                "Door Open",
+                "Ready",
+                "X-Ray",
+                "X-Ray On",
+                "Stop",
+                "Error"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "conditioning",
+        "name": "X-Ray Tube Conditioning",
+        "tables": [
+          {
+            "id": "steps",
+            "label": "X-ray tube conditioning",
+            "rowLabel": "Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            },
+            "columns": [
+              {
+                "id": "time",
+                "label": "Exposure Time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "avg",
+                "label": "Image Averaging",
+                "kind": "choice",
+                "items": [
+                  "None",
+                  "2x",
+                  "4x",
+                  "8x",
+                  "16x"
+                ],
+                "defaults": [
+                  "8x",
+                  "8x",
+                  "8x",
+                  "8x",
+                  "8x"
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kV",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phantom",
+        "name": "ACR Wax Phantom",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "features",
+            "label": "Features observed",
+            "rowLabel": "Object",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Masses",
+                "Fibers",
+                "Specks"
+              ]
+            },
+            "columns": [
+              {
+                "id": "observed",
+                "label": "Observed",
+                "kind": "reading"
+              },
+              {
+                "id": "total",
+                "label": "Total Features",
+                "kind": "reading",
+                "defaults": [
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "id": "roi",
+            "label": "ROI measurements",
+            "rowLabel": "ROI",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "roiMean",
+                "label": "Mean ROI",
+                "kind": "reading"
+              },
+              {
+                "id": "roiSd",
+                "label": "STD ROI",
+                "kind": "reading"
+              },
+              {
+                "id": "snr",
+                "label": "SNR",
+                "kind": "calculated",
+                "formula": "{roiMean} / {roiSd}",
+                "decimals": 2
+              },
+              {
+                "id": "meanDiff",
+                "label": "Mean % Difference",
+                "kind": "calculated",
+                "formula": "abs({roiMean} - mean({data.phantom.roi.roiMean})) / (({roiMean} + mean({data.phantom.roi.roiMean})) / 2) times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "snrDiff",
+                "label": "SNR % Difference",
+                "kind": "calculated",
+                "formula": "abs({snr} - mean({data.phantom.roi.snr})) / (({snr} + mean({data.phantom.roi.snr})) / 2) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "uniformity",
+        "name": "Field-of-View Uniformity",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Technique",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "blocks",
+            "label": "Uniformity test",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Manual Exposure",
+                "Manual Exposure",
+                "Auto Exposure",
+                "Auto Exposure"
+              ]
+            },
+            "columns": [
+              {
+                "id": "block",
+                "label": "Block",
+                "kind": "choice",
+                "items": [
+                  "Without",
+                  "With"
+                ],
+                "defaults": [
+                  "Without",
+                  "With",
+                  "Without",
+                  "With"
+                ]
+              },
+              {
+                "id": "artifacts",
+                "label": "Artifacts Observed?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "No",
+                  "No",
+                  "No",
+                  "No"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gain",
+        "name": "Gain Calibration",
+        "tables": [
+          {
+            "id": "result",
+            "label": "Gain calibration (Hologic Brevera)",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Gain calibration"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "survey",
+        "name": "Radiation Survey",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Survey setup",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              },
+              {
+                "id": "meter",
+                "label": "Survey Meter",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kV",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "ma",
+                "label": "mA",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "bg",
+                "label": "Background",
+                "kind": "reading",
+                "unit": "mR/hr"
+              },
+              {
+                "id": "settings",
+                "label": "Settings",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "points",
+            "label": "Exposure rate at the accessible surfaces",
+            "rowLabel": "Location",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Top",
+                "Control Panel",
+                "Door",
+                "Front",
+                "Back",
+                "Left Side",
+                "Right Side",
+                "Entrance",
+                "Exit",
+                "Bottom"
+              ]
+            },
+            "columns": [
+              {
+                "id": "rate",
+                "label": "Measured",
+                "kind": "reading",
+                "unit": "mR/hr"
+              },
+              {
+                "id": "dist",
+                "label": "Distance from surface",
+                "kind": "choice",
+                "items": [
+                  "5 cm",
+                  "10 cm"
+                ],
+                "defaults": [
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm",
+                  "5 cm"
+                ]
+              },
+              {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "cases({const.limit5} \"if\" {dist} = \"5 cm\", {const.limit10} \"otherwise\")",
+                "decimals": 2,
+                "unit": "mR/hr"
+              },
+              {
+                "id": "pct",
+                "label": "% of Limit",
+                "kind": "calculated",
+                "formula": "{rate} / {limit} times 100",
+                "decimals": 0,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "cleaning",
+        "name": "System Cleaning",
+        "section": "System Cleaning",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.cleaning.cleaned.answer.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.cleaning.cleaned.answer.2} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "items not done",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "System surfaces and the chamber floor cleaned",
+        "walkthrough": {
+          "purpose": "Clean the system and record it.",
+          "steps": [
+            "Clean all surfaces and the chamber floor with isopropyl alcohol wipes.",
+            "Answer Yes or No for each item on the Cleaning and Maintenance page."
+          ]
+        }
+      },
+      {
+        "id": "maintenance",
+        "name": "System Maintenance",
+        "section": "System Cleaning",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.cleaning.maintenance.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.cleaning.maintenance.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.cleaning.maintenance.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Housing, cables and switches intact and working",
+        "reference": "21 CFR 1020.40; state regulations",
+        "walkthrough": {
+          "purpose": "Inspect the cabinet housing, cables and switches.",
+          "steps": [
+            "Look for damage to the housing and check it is secured.",
+            "Check cables for fraying or exposed wiring and that every switch works when powering the unit on and off.",
+            "Choose Pass or Fail for each system and edit the notes."
+          ]
+        }
+      },
+      {
+        "id": "lights",
+        "name": "Indicator Light Testing",
+        "section": "Indicator Lights",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.lights.lights.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.lights.lights.answer.8} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed lights",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every indicator light fitted works (N/A for lights the unit does not have)",
+        "reference": "21 CFR 1020.40; state regulations",
+        "walkthrough": {
+          "purpose": "Check every indicator light the unit has.",
+          "steps": [
+            "Operate the unit and watch each light (power, standby, door open, ready, x-ray, x-ray on, stop, error).",
+            "Choose Pass or Fail; choose N/A for a light the unit does not have (a baggage scanner has Power, X-Ray On and Stop)."
+          ]
+        }
+      },
+      {
+        "id": "conditioning",
+        "name": "X-Ray Tube Conditioning",
+        "section": "X-Ray Tube Conditioning",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.conditioning.steps.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.conditioning.steps.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed steps",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "criteria": "Every conditioning step completes without error",
+        "walkthrough": {
+          "purpose": "Condition the x-ray tube before imaging.",
+          "steps": [
+            "Run the unit's conditioning sequence at each kV step with the exposure time and image averaging shown.",
+            "Enter the time and kV of each step and choose Pass or Fail; leave unused steps empty."
+          ]
+        }
+      },
+      {
+        "id": "phantomMeanDiff",
+        "name": "ACR Wax Phantom: Mean ROI % Difference",
+        "section": "ACR Wax Phantom",
+        "inputs": [],
+        "formula": "max({data.phantom.roi.meanDiff})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "criteria": "Mean % difference ≤ 5 %",
+        "walkthrough": {
+          "purpose": "Image the ACR wax phantom and measure four ROIs.",
+          "steps": [
+            "Expose the phantom in full manual at the kVp and time of the technique.",
+            "Draw an ROI in each quadrant and enter the mean and the standard deviation of each.",
+            "Record the masses, fibers and specks observed; the SNR and differences are worked out."
+          ]
+        }
+      },
+      {
+        "id": "phantomSnrDiff",
+        "name": "ACR Wax Phantom: SNR % Difference",
+        "section": "ACR Wax Phantom",
+        "inputs": [],
+        "formula": "max({data.phantom.roi.snrDiff})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "criteria": "SNR % difference ≤ 10 %",
+        "walkthrough": {
+          "purpose": "Compare each ROI's SNR with the average SNR.",
+          "steps": [
+            "Use the four ROIs entered for the phantom evaluation."
+          ]
+        }
+      },
+      {
+        "id": "phantomSnr",
+        "name": "ACR Wax Phantom: SNR",
+        "section": "ACR Wax Phantom",
+        "inputs": [],
+        "formula": "mean({data.phantom.roi.snr})",
+        "resultUnit": "",
+        "decimals": 2,
+        "limits": {
+          "min": "50"
+        },
+        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "criteria": "Average SNR ≥ 50",
+        "walkthrough": {
+          "purpose": "Check the average SNR is at least 50.",
+          "steps": [
+            "Use the four ROIs entered for the phantom evaluation."
+          ]
+        }
+      },
+      {
+        "id": "uniformity",
+        "name": "Field-of-View Uniformity Evaluation",
+        "section": "Field-of-View Uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.uniformity.blocks.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.uniformity.blocks.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.uniformity.blocks.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.uniformity.blocks.answer.4} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed exposures",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.cabinetUse} != \"Baggage / parcel inspection\"",
+        "criteria": "No artifacts that affect the image",
+        "walkthrough": {
+          "purpose": "Image a uniform field and look for artifacts.",
+          "steps": [
+            "Expose with and without the block, in manual and in auto exposure.",
+            "Mark whether artifacts are seen and choose Pass or Fail for each exposure."
+          ]
+        }
+      },
+      {
+        "id": "survey",
+        "name": "Radiation Survey",
+        "section": "Radiation Survey",
+        "inputs": [],
+        "formula": "max({data.survey.points.pct})",
+        "resultUnit": "% of limit",
+        "decimals": 0,
+        "limits": {
+          "max": "100"
+        },
+        "criteria": "< 0.3 mR/hr at ≤ 5 cm, < 0.1 mR/hr at ≤ 10 cm from any accessible surface",
+        "reference": "21 CFR 1020.40(c)(1): 0.5 mR in 1 hour at 5 cm",
+        "walkthrough": {
+          "purpose": "Survey the accessible surfaces of the cabinet while it exposes the phantom.",
+          "steps": [
+            "Put the phantom in the chamber (specimen wheel, 1/2 in acrylic block or an 11 in x 11 in lead sheet) and expose at the technique entered.",
+            "With the survey meter, measure at each accessible surface (top, control panel, door, front, back, sides, entrance, exit, bottom) and note the background.",
+            "Enter each reading; choose 10 cm for a reading taken at 10 cm. The result is the highest reading as a share of its limit."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "Hologic",
+        "model": "Brevera",
+        "note": "Hologic Brevera: gain calibration replaces tube conditioning, the ACR wax phantom and uniformity",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "conditioning",
+            "set": {
+              "applies": "1 = 2"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "phantomMeanDiff",
+            "set": {
+              "applies": "1 = 2"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "phantomSnrDiff",
+            "set": {
+              "applies": "1 = 2"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "phantomSnr",
+            "set": {
+              "applies": "1 = 2"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "uniformity",
+            "set": {
+              "applies": "1 = 2"
+            }
+          },
+          {
+            "op": "add",
+            "test": {
+              "id": "gainCalibration",
+              "name": "Gain Calibration",
+              "section": "Gain Calibration",
+              "inputs": [],
+              "formula": "cases(1 \"if\" {data.gain.result.answer.1} = \"Fail\", 0 \"otherwise\")",
+              "resultUnit": "failed",
+              "decimals": 0,
+              "limits": {
+                "max": "0"
+              },
+              "criteria": "Gain calibration completed without error",
+              "walkthrough": {
+                "purpose": "Run the Brevera gain calibration procedure.",
+                "steps": [
+                  "Run the gain calibration procedure from the system's settings.",
+                  "Choose Pass when it completes, Fail if it reports an error."
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
