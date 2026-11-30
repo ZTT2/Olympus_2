@@ -155,7 +155,7 @@
       },
       {
         "id": "lMax",
-        "value": 90,
+        "value": 100,
         "unit": "cd/m2",
         "label": "Display maximum luminance, at least"
       },
@@ -280,28 +280,52 @@
         "label": "ACR reference level, pediatric head"
       },
       {
-        "id": "refPedAbd",
+        "id": "refPedAbd32",
         "value": 7.5,
         "unit": "mGy",
-        "label": "ACR reference level, pediatric abdomen"
+        "label": "ACR reference level, pediatric abdomen (32 cm phantom)"
       },
       {
-        "id": "canonKHead",
+        "id": "refPedAbd16",
+        "value": 15,
+        "unit": "mGy",
+        "label": "ACR reference level, pediatric abdomen (16 cm phantom)"
+      },
+      {
+        "id": "limAdultHead",
+        "value": 80,
+        "unit": "mGy",
+        "label": "ACR pass/fail limit, adult head"
+      },
+      {
+        "id": "limAdultAbd",
+        "value": 30,
+        "unit": "mGy",
+        "label": "ACR pass/fail limit, adult abdomen"
+      },
+      {
+        "id": "limPedHead",
+        "value": 40,
+        "unit": "mGy",
+        "label": "ACR pass/fail limit, pediatric head"
+      },
+      {
+        "id": "limPedAbd32",
+        "value": 10,
+        "unit": "mGy",
+        "label": "ACR pass/fail limit, pediatric abdomen (32 cm phantom)"
+      },
+      {
+        "id": "limPedAbd16",
+        "value": 20,
+        "unit": "mGy",
+        "label": "ACR pass/fail limit, pediatric abdomen (16 cm phantom)"
+      },
+      {
+        "id": "helicalK",
         "value": 0.00869,
         "unit": "mGy/mR",
-        "label": "Canon: exposure to dose, adult head and abdomen"
-      },
-      {
-        "id": "canonKPedHeadCentre",
-        "value": 0.00875,
-        "unit": "mGy/mR",
-        "label": "Canon: pediatric head, centre"
-      },
-      {
-        "id": "canonKPedHeadPeriphery",
-        "value": 0.008675,
-        "unit": "mGy/mR",
-        "label": "Canon: pediatric head, periphery"
+        "label": "Helical CTDI measurement: exposure to dose factor (as the Excel's Canon sheets)"
       }
     ],
     "pages": [
@@ -320,8 +344,8 @@
                 "Adult Abdomen (Mid-Liver)",
                 "Pediatric Head",
                 "Pediatric Abdomen",
-                "High Resolution Chest",
-                "Additional Protocol"
+                "Protocol 5",
+                "Protocol 6"
               ]
             },
             "columns": [
@@ -418,8 +442,8 @@
                 "Adult Abdomen (Mid-Liver)",
                 "Pediatric Head",
                 "Pediatric Abdomen",
-                "High Resolution Chest",
-                "Additional Protocol"
+                "Protocol 5",
+                "Protocol 6"
               ]
             },
             "columns": [
@@ -564,6 +588,88 @@
       {
         "id": "phantom",
         "name": "Phantom Tests",
+        "cells": [
+          {
+            "id": "waterMin",
+            "label": "Water minimum",
+            "kind": "calculated",
+            "formula": "{const.waterMin}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "waterMax",
+            "label": "Water maximum",
+            "kind": "calculated",
+            "formula": "{const.waterMax}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "polyMin",
+            "label": "Polyethylene minimum",
+            "kind": "calculated",
+            "formula": "{const.polyMin}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "polyMax",
+            "label": "Polyethylene maximum",
+            "kind": "calculated",
+            "formula": "{const.polyMax}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "acrylicMin",
+            "label": "Acrylic minimum",
+            "kind": "calculated",
+            "formula": "{const.acrylicMin}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "acrylicMax",
+            "label": "Acrylic maximum",
+            "kind": "calculated",
+            "formula": "{const.acrylicMax}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "teflonMin",
+            "label": "Teflon minimum",
+            "kind": "calculated",
+            "formula": "{const.teflonMin}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "teflonMax",
+            "label": "Teflon maximum",
+            "kind": "calculated",
+            "formula": "{const.teflonMax}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "airMin",
+            "label": "Air minimum",
+            "kind": "calculated",
+            "formula": "{const.airMin}",
+            "decimals": 0,
+            "unit": "HU"
+          },
+          {
+            "id": "airMax",
+            "label": "Air maximum",
+            "kind": "calculated",
+            "formula": "{const.airMax}",
+            "decimals": 0,
+            "unit": "HU"
+          }
+        ],
         "tables": [
           {
             "id": "thickness",
@@ -781,82 +887,26 @@
             ]
           },
           {
-            "id": "ctLimits",
-            "label": "Acceptable values",
-            "rowLabel": "",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "Minimum",
-                "Maximum"
-              ]
-            },
-            "columns": [
-              {
-                "id": "water",
-                "label": "Water",
-                "kind": "reading",
-                "unit": "HU",
-                "defaults": [
-                  -7,
-                  7
-                ]
-              },
-              {
-                "id": "poly",
-                "label": "Polyethylene",
-                "kind": "reading",
-                "unit": "HU",
-                "defaults": [
-                  -107,
-                  -84
-                ]
-              },
-              {
-                "id": "acrylic",
-                "label": "Acrylic",
-                "kind": "reading",
-                "unit": "HU",
-                "defaults": [
-                  110,
-                  135
-                ]
-              },
-              {
-                "id": "teflon",
-                "label": "Teflon",
-                "kind": "reading",
-                "unit": "HU",
-                "defaults": [
-                  850,
-                  970
-                ]
-              },
-              {
-                "id": "air",
-                "label": "Air",
-                "kind": "reading",
-                "unit": "HU",
-                "defaults": [
-                  -1005,
-                  -970
-                ]
-              }
-            ]
-          },
-          {
             "id": "ctKvp",
             "label": "CT number dependency on kVp",
-            "rowLabel": "kVp",
+            "rowLabel": "Measurement",
             "rows": {
               "mode": "fixed",
               "labels": [
-                "80 kVp",
-                "100 kVp",
-                "140 kVp"
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
               ]
             },
             "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
               {
                 "id": "technique",
                 "label": "Technique",
@@ -872,7 +922,7 @@
                 "id": "bad",
                 "label": "Failed (1 = yes)",
                 "kind": "calculated",
-                "formula": "cases(0 \"if\" {water} > {const.waterMin} and {water} < {const.waterMax}, 1 \"otherwise\")",
+                "formula": "cases(0 \"if\" {water} >= {const.waterMin} and {water} <= {const.waterMax}, 1 \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -977,10 +1027,10 @@
                 "unit": "%"
               },
               {
-                "id": "excess",
-                "label": "Beyond 3 mm or 30%",
+                "id": "margin",
+                "label": "Within Limit By",
                 "kind": "calculated",
-                "formula": "abs({diff}) - cases({const.beamRel} times {nominal} \"if\" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} \"otherwise\")",
+                "formula": "cases({const.beamRel} times {nominal} \"if\" {const.beamRel} times {nominal} > {const.beamAbs}, {const.beamAbs} \"otherwise\") - abs({diff})",
                 "decimals": 1,
                 "unit": "mm"
               }
@@ -993,8 +1043,8 @@
         "name": "CT Dosimetry",
         "tables": [
           {
-            "id": "head",
-            "label": "CTDI head phantom (16 cm diameter PMMA phantom)",
+            "id": "headSetup",
+            "label": "CTDI head phantom (16 cm diameter PMMA phantom): setup",
             "rowLabel": "Protocol",
             "rows": {
               "mode": "fixed",
@@ -1004,6 +1054,19 @@
               ]
             },
             "columns": [
+              {
+                "id": "meas",
+                "label": "Measurement",
+                "kind": "choice",
+                "items": [
+                  "Axial",
+                  "Helical"
+                ],
+                "defaults": [
+                  "Axial",
+                  "Axial"
+                ]
+              },
               {
                 "id": "nCh",
                 "label": "No. data channels used (N)",
@@ -1034,6 +1097,26 @@
                   1
                 ]
               },
+              {
+                "id": "notif",
+                "label": "Dose Notification Value",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "head",
+            "label": "CTDI head phantom (16 cm diameter PMMA phantom)",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Head",
+                "Pediatric Head"
+              ]
+            },
+            "columns": [
               {
                 "id": "c1",
                 "label": "Center 1",
@@ -1074,7 +1157,7 @@
                 "id": "cCtdi",
                 "label": "CTDI at isocenter",
                 "kind": "calculated",
-                "formula": "{const.ctdiK} times {cf} times {len} times mean({c1}, {c2}, {c3}) / ({nCh} times {tCol}) / 100",
+                "formula": "cases({const.helicalK} times cases({data.dosimetry.headSetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.cf.2} \"otherwise\") times mean({c1}, {c2}, {c3}) \"if\" (({row.n} = 1 and {data.dosimetry.headSetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.headSetup.meas.2} = \"Helical\")), {const.ctdiK} times cases({data.dosimetry.headSetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.cf.2} \"otherwise\") times cases({data.dosimetry.headSetup.len.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.len.2} \"otherwise\") times mean({c1}, {c2}, {c3}) / (cases({data.dosimetry.headSetup.nCh.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.nCh.2} \"otherwise\") times cases({data.dosimetry.headSetup.tCol.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.tCol.2} \"otherwise\")) / 100 \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1082,7 +1165,7 @@
                 "id": "pCtdi",
                 "label": "CTDI at 12 o'clock",
                 "kind": "calculated",
-                "formula": "{const.ctdiK} times {cf} times {len} times mean({p1}, {p2}, {p3}) / ({nCh} times {tCol}) / 100",
+                "formula": "cases({const.helicalK} times cases({data.dosimetry.headSetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.cf.2} \"otherwise\") times mean({p1}, {p2}, {p3}) \"if\" (({row.n} = 1 and {data.dosimetry.headSetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.headSetup.meas.2} = \"Helical\")), {const.ctdiK} times cases({data.dosimetry.headSetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.cf.2} \"otherwise\") times cases({data.dosimetry.headSetup.len.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.len.2} \"otherwise\") times mean({p1}, {p2}, {p3}) / (cases({data.dosimetry.headSetup.nCh.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.nCh.2} \"otherwise\") times cases({data.dosimetry.headSetup.tCol.1} \"if\" {row.n} = 1, {data.dosimetry.headSetup.tCol.2} \"otherwise\")) / 100 \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1098,7 +1181,7 @@
                 "id": "vol",
                 "label": "CTDIvol",
                 "kind": "calculated",
-                "formula": "{ctdiw} / cases({data.protocols.acq.pitch.1} \"if\" {row.n} = 1, {data.protocols.acq.pitch.3} \"otherwise\")",
+                "formula": "cases({ctdiw} \"if\" (({row.n} = 1 and {data.dosimetry.headSetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.headSetup.meas.2} = \"Helical\")), {ctdiw} / cases({data.protocols.acq.pitch.1} \"if\" {row.n} = 1, {data.protocols.acq.pitch.3} \"otherwise\") \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1127,10 +1210,20 @@
                 "unit": "mSv"
               },
               {
-                "id": "notif",
-                "label": "Dose Notification Value",
-                "kind": "reading",
+                "id": "lim",
+                "label": "ACR pass/fail limit",
+                "kind": "calculated",
+                "formula": "cases({const.limAdultHead} \"if\" {row.n} = 1, {const.limPedHead} \"otherwise\")",
+                "decimals": 0,
                 "unit": "mGy"
+              },
+              {
+                "id": "pctLim",
+                "label": "CTDIvol of ACR pass/fail limit",
+                "kind": "calculated",
+                "formula": "{vol} / cases({const.limAdultHead} \"if\" {row.n} = 1, {const.limPedHead} \"otherwise\") times 100",
+                "decimals": 0,
+                "unit": "%"
               },
               {
                 "id": "pctRef",
@@ -1143,8 +1236,8 @@
             ]
           },
           {
-            "id": "body",
-            "label": "CTDI body phantom (32 cm diameter PMMA phantom)",
+            "id": "bodySetup",
+            "label": "CTDI body phantom (32 cm diameter PMMA phantom; the 16 cm phantom for a pediatric abdomen reported on it): setup",
             "rowLabel": "Protocol",
             "rows": {
               "mode": "fixed",
@@ -1154,6 +1247,32 @@
               ]
             },
             "columns": [
+              {
+                "id": "meas",
+                "label": "Measurement",
+                "kind": "choice",
+                "items": [
+                  "Axial",
+                  "Helical"
+                ],
+                "defaults": [
+                  "Axial",
+                  "Axial"
+                ]
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom CTDIvol is reported on",
+                "kind": "choice",
+                "items": [
+                  "32 cm",
+                  "16 cm"
+                ],
+                "defaults": [
+                  "32 cm",
+                  "32 cm"
+                ]
+              },
               {
                 "id": "nCh",
                 "label": "No. data channels used (N)",
@@ -1184,6 +1303,26 @@
                   1
                 ]
               },
+              {
+                "id": "notif",
+                "label": "Dose Notification Value",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "body",
+            "label": "CTDI body phantom (32 cm diameter PMMA phantom; the 16 cm phantom for a pediatric abdomen reported on it)",
+            "rowLabel": "Protocol",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adult Abdomen",
+                "Pediatric Abdomen"
+              ]
+            },
+            "columns": [
               {
                 "id": "c1",
                 "label": "Center 1",
@@ -1224,7 +1363,7 @@
                 "id": "cCtdi",
                 "label": "CTDI at isocenter",
                 "kind": "calculated",
-                "formula": "{const.ctdiK} times {cf} times {len} times mean({c1}, {c2}, {c3}) / ({nCh} times {tCol}) / 100",
+                "formula": "cases({const.helicalK} times cases({data.dosimetry.bodySetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.cf.2} \"otherwise\") times mean({c1}, {c2}, {c3}) \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.bodySetup.meas.2} = \"Helical\")), {const.ctdiK} times cases({data.dosimetry.bodySetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.cf.2} \"otherwise\") times cases({data.dosimetry.bodySetup.len.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.len.2} \"otherwise\") times mean({c1}, {c2}, {c3}) / (cases({data.dosimetry.bodySetup.nCh.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.nCh.2} \"otherwise\") times cases({data.dosimetry.bodySetup.tCol.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.tCol.2} \"otherwise\")) / 100 \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1232,7 +1371,7 @@
                 "id": "pCtdi",
                 "label": "CTDI at 12 o'clock",
                 "kind": "calculated",
-                "formula": "{const.ctdiK} times {cf} times {len} times mean({p1}, {p2}, {p3}) / ({nCh} times {tCol}) / 100",
+                "formula": "cases({const.helicalK} times cases({data.dosimetry.bodySetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.cf.2} \"otherwise\") times mean({p1}, {p2}, {p3}) \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.bodySetup.meas.2} = \"Helical\")), {const.ctdiK} times cases({data.dosimetry.bodySetup.cf.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.cf.2} \"otherwise\") times cases({data.dosimetry.bodySetup.len.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.len.2} \"otherwise\") times mean({p1}, {p2}, {p3}) / (cases({data.dosimetry.bodySetup.nCh.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.nCh.2} \"otherwise\") times cases({data.dosimetry.bodySetup.tCol.1} \"if\" {row.n} = 1, {data.dosimetry.bodySetup.tCol.2} \"otherwise\")) / 100 \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1248,7 +1387,7 @@
                 "id": "vol",
                 "label": "CTDIvol",
                 "kind": "calculated",
-                "formula": "{ctdiw} / cases({data.protocols.acq.pitch.2} \"if\" {row.n} = 1, {data.protocols.acq.pitch.4} \"otherwise\")",
+                "formula": "cases({ctdiw} \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.meas.1} = \"Helical\") or ({row.n} = 2 and {data.dosimetry.bodySetup.meas.2} = \"Helical\")), {ctdiw} / cases({data.protocols.acq.pitch.2} \"if\" {row.n} = 1, {data.protocols.acq.pitch.4} \"otherwise\") \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1272,7 +1411,7 @@
                 "id": "ssde",
                 "label": "SSDE",
                 "kind": "calculated",
-                "formula": "cases({vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdeAdult}) \"if\" {row.n} = 1, {vol} times {const.ssdeA16} times exp(-{const.ssdeB16} times {const.ssdePed}) \"if\" {unit.smallBodyPhantom} = \"16 cm\", {vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdePed}) \"otherwise\")",
+                "formula": "cases({vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdeAdult}) \"if\" {row.n} = 1, {vol} times {const.ssdeA16} times exp(-{const.ssdeB16} times {const.ssdePed}) \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.phantom.1} = \"16 cm\") or ({row.n} = 2 and {data.dosimetry.bodySetup.phantom.2} = \"16 cm\")), {vol} times {const.ssdeA32} times exp(-{const.ssdeB32} times {const.ssdePed}) \"otherwise\")",
                 "decimals": 2,
                 "unit": "mGy"
               },
@@ -1285,16 +1424,26 @@
                 "unit": "mSv"
               },
               {
-                "id": "notif",
-                "label": "Dose Notification Value",
-                "kind": "reading",
+                "id": "lim",
+                "label": "ACR pass/fail limit",
+                "kind": "calculated",
+                "formula": "cases({const.limAdultAbd} \"if\" {row.n} = 1, {const.limPedAbd16} \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.phantom.1} = \"16 cm\") or ({row.n} = 2 and {data.dosimetry.bodySetup.phantom.2} = \"16 cm\")), {const.limPedAbd32} \"otherwise\")",
+                "decimals": 0,
                 "unit": "mGy"
+              },
+              {
+                "id": "pctLim",
+                "label": "CTDIvol of ACR pass/fail limit",
+                "kind": "calculated",
+                "formula": "{vol} / cases({const.limAdultAbd} \"if\" {row.n} = 1, {const.limPedAbd16} \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.phantom.1} = \"16 cm\") or ({row.n} = 2 and {data.dosimetry.bodySetup.phantom.2} = \"16 cm\")), {const.limPedAbd32} \"otherwise\") times 100",
+                "decimals": 0,
+                "unit": "%"
               },
               {
                 "id": "pctRef",
                 "label": "CTDIvol of ACR reference level",
                 "kind": "calculated",
-                "formula": "{vol} / cases({const.refAdultAbd} \"if\" {row.n} = 1, {const.refPedAbd} \"otherwise\") times 100",
+                "formula": "{vol} / cases({const.refAdultAbd} \"if\" {row.n} = 1, {const.refPedAbd16} \"if\" (({row.n} = 1 and {data.dosimetry.bodySetup.phantom.1} = \"16 cm\") or ({row.n} = 2 and {data.dosimetry.bodySetup.phantom.2} = \"16 cm\")), {const.refPedAbd32} \"otherwise\") times 100",
                 "decimals": 0,
                 "unit": "%"
               }
@@ -1305,6 +1454,48 @@
       {
         "id": "monitor",
         "name": "Video Display",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.smpte.lum})",
+            "decimals": 1,
+            "unit": "cd/m2"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.smpte.lum})",
+            "decimals": 2,
+            "unit": "cd/m2"
+          },
+          {
+            "id": "ulmax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "cd/m2"
+          },
+          {
+            "id": "ulmin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "cd/m2"
+          },
+          {
+            "id": "dev",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "200 times (max({data.monitor.uniformity.lum}) - min({data.monitor.uniformity.lum})) / (max({data.monitor.uniformity.lum}) + min({data.monitor.uniformity.lum}))",
+            "decimals": 1,
+            "unit": "%"
+          }
+        ],
         "tables": [
           {
             "id": "smpte",
@@ -1705,35 +1896,35 @@
           },
           {
             "id": "p5acq",
-            "label": "High Resolution Chest: Acquisition Parameters"
+            "label": "Protocol 5: Acquisition Parameters"
           },
           {
             "id": "p5reco",
-            "label": "High Resolution Chest: Reconstruction Parameters"
+            "label": "Protocol 5: Reconstruction Parameters"
           },
           {
             "id": "p5dose",
-            "label": "High Resolution Chest: Dose Reduction Techniques"
+            "label": "Protocol 5: Dose Reduction Techniques"
           },
           {
             "id": "p5ctdi",
-            "label": "High Resolution Chest: CTDIvol Within Limits"
+            "label": "Protocol 5: CTDIvol Within Limits"
           },
           {
             "id": "p6acq",
-            "label": "Additional Protocol: Acquisition Parameters"
+            "label": "Protocol 6: Acquisition Parameters"
           },
           {
             "id": "p6reco",
-            "label": "Additional Protocol: Reconstruction Parameters"
+            "label": "Protocol 6: Reconstruction Parameters"
           },
           {
             "id": "p6dose",
-            "label": "Additional Protocol: Dose Reduction Techniques"
+            "label": "Protocol 6: Dose Reduction Techniques"
           },
           {
             "id": "p6ctdi",
-            "label": "Additional Protocol: CTDIvol Within Limits"
+            "label": "Protocol 6: CTDIvol Within Limits"
           }
         ],
         "criteria": "Acquisition, reconstruction, dose reduction and CTDIvol acceptable for every protocol reviewed",
@@ -1916,7 +2107,7 @@
         "walkthrough": {
           "purpose": "Look for streak, ring and other artifacts in the uniform module.",
           "steps": [
-            "Review the uniform images at a narrow window, then mark each artifact type Present and Pass or Fail, describing any artifact."
+            "Review the uniform images at a narrow window, mark each artifact type Pass or Fail and describe any artifact in the test's notes."
           ]
         }
       },
@@ -1958,7 +2149,29 @@
           "purpose": "Measure CTDIvol in the head and body phantoms and compare it with the console.",
           "steps": [
             "Scan the protocols with a 100 mm pencil chamber at the centre and at 12 o'clock of the head and body phantoms, three exposures each.",
-            "Enter N, T, chamber length and the readings; the pitch and displayed CTDIvol come from the Protocol Review page."
+            "Choose Axial or Helical for each protocol, then enter N, T, chamber length and the readings; the pitch and displayed CTDIvol come from the Protocol Review page.",
+            "For the pediatric abdomen, choose the phantom the scanner uses to report CTDIvol (32 cm or 16 cm)."
+          ]
+        }
+      },
+      {
+        "id": "doseLimit",
+        "name": "CTDIvol Within ACR Dose Limits",
+        "section": "Dosimetry",
+        "inputs": [],
+        "formula": "max({data.dosimetry.head.pctLim}, {data.dosimetry.body.pctLim})",
+        "resultUnit": "% of ACR pass/fail limit",
+        "decimals": 1,
+        "limits": {
+          "max": "100"
+        },
+        "criteria": "Measured CTDIvol not above the ACR pass/fail limits: adult head 80, adult abdomen 30, pediatric head 40 mGy; pediatric abdomen 10 mGy (32 cm phantom) or 20 mGy (16 cm phantom)",
+        "reference": "ACR CT Accreditation Program Testing Instructions (Radiation Dosimetry)",
+        "walkthrough": {
+          "purpose": "Check the measured CTDIvol is within the ACR accreditation dose limits.",
+          "steps": [
+            "The measured CTDIvol of the head and body phantoms (CTDI Dosimetry page) is compared with the ACR pass/fail limit of each protocol.",
+            "For the pediatric abdomen, choose the phantom (32 cm or 16 cm) the scanner reports CTDIvol on; its limit is 10 or 20 mGy."
           ]
         }
       },
@@ -1987,11 +2200,11 @@
         "name": "Radiation Beam Width",
         "section": "Beam Width",
         "inputs": [],
-        "formula": "max({data.phantom.beam.excess})",
-        "resultUnit": "mm over the limit",
+        "formula": "min({data.phantom.beam.margin})",
+        "resultUnit": "mm within the limit",
         "decimals": 1,
         "limits": {
-          "max": "0"
+          "min": "0"
         },
         "criteria": "Within 3 mm or 30 % of N x T, whichever is greater",
         "reference": "ACR CT Quality Control Manual",
@@ -2013,12 +2226,12 @@
         "limits": {
           "max": "0"
         },
-        "criteria": "Lmax ≥ 90 cd/m2, Lmin ≤ 1.2 cd/m2 and luminance non-uniformity ≤ 15 %",
+        "criteria": "Lmax ≥ 100 cd/m2, Lmin ≤ 1.2 cd/m2 and luminance non-uniformity ≤ 15 %",
         "reference": "ACR CT Quality Control Manual",
         "walkthrough": {
           "purpose": "Check the acquisition display with the SMPTE pattern and a photometer.",
           "steps": [
-            "Enter the luminance of every SMPTE step, the five uniformity patches, and answer the five visual checks."
+            "Enter the luminance of every SMPTE step and of the five uniformity patches (the visual checks are the separate test above)."
           ]
         }
       },
@@ -2189,7 +2402,7 @@
       {
         "id": "compliance",
         "name": "Regulatory Compliance",
-        "section": "Radiation Safety",
+        "section": "Regulatory Compliance",
         "kind": "checklist",
         "inputs": [
           {
@@ -2269,7 +2482,7 @@
       {
         "id": "shielding",
         "name": "Radiation Shielding Evaluation",
-        "section": "Radiation Safety",
+        "section": "Shielding and Scatter",
         "kind": "checklist",
         "inputs": [
           {
@@ -2290,7 +2503,7 @@
       {
         "id": "scatter",
         "name": "Scatter Measurements",
-        "section": "Radiation Safety",
+        "section": "Shielding and Scatter",
         "kind": "checklist",
         "inputs": [
           {
@@ -2310,20 +2523,21 @@
       {
         "id": "benchmarking",
         "name": "Radiation Dose Benchmarking",
-        "section": "Radiation Safety",
-        "inputs": [],
-        "formula": "max({data.dosimetry.head.pctRef}, {data.dosimetry.body.pctRef})",
-        "resultUnit": "% of ACR reference level",
-        "decimals": 0,
-        "limits": {
-          "max": "100"
-        },
-        "criteria": "Measured CTDIvol not above the ACR reference level of each protocol",
+        "section": "Dose Benchmarking",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "benchmark",
+            "label": "Dose benchmarking reviewed"
+          }
+        ],
+        "criteria": "Measured and displayed CTDIvol reviewed against the ACR reference levels, achievable doses and diagnostic reference levels; a value above a reference level calls for review, not failure",
         "reference": "ACR CT Accreditation Program",
         "walkthrough": {
-          "purpose": "Compare the measured CTDIvol with the ACR reference levels.",
+          "purpose": "Compare the measured and displayed CTDIvol with the benchmarks.",
           "steps": [
-            "The CTDIvol measured on the Dosimetry page is compared with the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table."
+            "The measured CTDIvol of the Dosimetry page is shown as a percent of the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table.",
+            "Mark Pass when the review shows no concern. A value above a reference level calls for review, not failure; the ACR pass/fail limits are tested under Dosimetry."
           ]
         }
       }
@@ -2331,7 +2545,7 @@
     "overrides": [
       {
         "make": "GE",
-        "note": "GE labels: Smart mA noise index and ASiR; the pediatric dosimetry and shielding sheets are hidden in the template (leave them empty when not performed).",
+        "note": "GE labels: Smart mA noise index and ASiR. The GE template hides the pediatric dosimetry and shielding sheets when they are not performed: leave those rows empty and their sections do not print.",
         "ops": [
           {
             "op": "patchPage",
@@ -2358,7 +2572,7 @@
       },
       {
         "make": "Canon",
-        "note": "Canon dosimetry: the CTDI readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement); SURE Exposure labels; 135 kVp in place of 140 kVp.",
+        "note": "Canon labels: SURE Exposure. (The Canon template sample measured CTDI helically: choose Helical in the dosimetry tables.)",
         "ops": [
           {
             "op": "patchPage",
@@ -2376,57 +2590,6 @@
                     "ref3": {
                       "label": "Noise Setting"
                     }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "dosimetry",
-            "set": {
-              "tables": {
-                "head": {
-                  "columns": {
-                    "cCtdi": {
-                      "formula": "mean({c1}, {c2}, {c3}) times cases({const.canonKHead} \"if\" {row.n} = 1, {const.canonKPedHeadCentre} \"otherwise\")"
-                    },
-                    "pCtdi": {
-                      "formula": "mean({p1}, {p2}, {p3}) times cases({const.canonKHead} \"if\" {row.n} = 1, {const.canonKPedHeadPeriphery} \"otherwise\")"
-                    },
-                    "vol": {
-                      "formula": "{ctdiw}"
-                    }
-                  }
-                },
-                "body": {
-                  "columns": {
-                    "cCtdi": {
-                      "formula": "mean({c1}, {c2}, {c3}) times {const.canonKHead}"
-                    },
-                    "pCtdi": {
-                      "formula": "mean({p1}, {p2}, {p3}) times {const.canonKHead}"
-                    },
-                    "vol": {
-                      "formula": "{ctdiw}"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "op": "patchPage",
-            "id": "phantom",
-            "set": {
-              "tables": {
-                "ctKvp": {
-                  "rows": {
-                    "labels": [
-                      "80 kVp",
-                      "100 kVp",
-                      "135 kVp"
-                    ]
                   }
                 }
               }

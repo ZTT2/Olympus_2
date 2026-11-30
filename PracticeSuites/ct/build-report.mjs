@@ -2,14 +2,19 @@
 // (Siemens V3, GE V3, Canon V1, Philips V1, Fuji V1). Run: node build-report.mjs
 // Writes ct.olympus-template.json. The cover, header, footer, summary page and credentials page come from ../common/report-kit.mjs.
 // One template for every make: the vendor differences are in the suite's override layers (labels, formulas) and in the
-// sections gated here with `when` on {unit.make} or on the test performed.
+// sections gated here with `when` on {unit.brand} or on the test performed.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "CT Physics Evaluation" });
-const { block, text, heading, spacer, pageData, chart, results, performed, pageBreak } = k;
+const { block, text, heading, spacer, chart, results, performed, pageBreak } = k;
+
+// Units go in the column header ("Mean CT Number (HU)"), as in the Excel, not in every cell: "id | Header | unit" becomes "id | Header (unit)".
+const header = (c) => { const [id, h, u] = c.split(" | "); return u ? `${id} | ${h} (${u})` : c; };
+const pageData = (page, table, cols, group = [], when = null, extra = {}) => k.pageData(page, table, cols.map(header), group, when, extra);
+const pageCells = (page, cells, when = null, extra = {}) => k.pageCells(page, cells.map(header), when, extra);
 
 const make = (m) => `{unit.brand} = "${m}"`;
 const note = (t, when) => block("text", { text: t, style: "caption" }, when);
@@ -24,32 +29,35 @@ const reconA = ["#row | Protocol", "dfov | DFOV (cm)", "sfov | SFOV (cm)", "reco
 const reconB = ["#row | Protocol", "doseRed | Dose Reduction Techniques", "ref1 | Quality Reference mAs", "ref2 | Reference kV", "ref3 | SAFIRE Strength"];
 
 // Dosimetry: the Excel prints one vertical form per protocol; here one table per phantom with a row per protocol.
-const dosimetry = (table, title, section) => [
-  heading(title, 2, performed("dosimetry")),
-  pageData("dosimetry", table, ["#row | Protocol", "nCh | No. data channels (N)", "tCol | Z-axis collimation (T) | mm", "len | Active Chamber Length | mm", "cf | Chamber Correction Factor"]),
+const dosimetry = (table, title) => [
+  heading(title, 2, performed("dosimetry", "doseLimit")),
+  pageData("dosimetry", table + "Setup", ["#row | Protocol", "meas | Method", ...(table === "body" ? ["phantom | CTDIvol Reported On"] : []),
+    "nCh | No. data channels (N)", "tCol | Z-axis collimation (T) | mm", "len | Active Chamber Length | mm", "cf | Chamber Correction Factor",
+    "notif | Dose Notification Value | mGy"], [], performed("dosimetry", "doseLimit")),
   pageData("dosimetry", table, ["#row | Protocol", "c1 | Center 1 | mR", "c2 | Center 2 | mR", "c3 | Center 3 | mR", "cCtdi | CTDI at isocenter | mGy",
-    "p1 | 12 o'clock 1 | mR", "p2 | 12 o'clock 2 | mR", "p3 | 12 o'clock 3 | mR", "pCtdi | CTDI at 12 o'clock | mGy"]),
-  pageData("dosimetry", table, ["#row | Protocol", "ctdiw | CTDIw | mGy", "vol | CTDIvol | mGy", "diff | Difference from displayed | %", "notif | Dose Notification Value | mGy",
-    "dlp | DLP | mGy-cm", ...(table === "body" ? ["ssde | SSDE | mGy"] : []), "eff | Effective Dose | mSv"]),
+    "p1 | 12 o'clock 1 | mR", "p2 | 12 o'clock 2 | mR", "p3 | 12 o'clock 3 | mR", "pCtdi | CTDI at 12 o'clock | mGy"], [], performed("dosimetry", "doseLimit")),
+  pageData("dosimetry", table, ["#row | Protocol", "ctdiw | CTDIw | mGy", "vol | CTDIvol | mGy", "diff | Difference from displayed | %",
+    "dlp | DLP | mGy-cm", ...(table === "body" ? ["ssde | SSDE | mGy"] : []), "eff | Effective Dose | mSv"], [], performed("dosimetry", "doseLimit")),
+  pageData("dosimetry", table, ["#row | Protocol", "vol | CTDIvol | mGy", "lim | ACR Pass/Fail Limit | mGy", "pctLim | % of Pass/Fail Limit | %"], [], performed("doseLimit")),
 ];
+const qcTests = ["qcWater", "qcArtifact", "qcWetLaser", "qcVisual", "qcDryLaser", "qcDisplay"];
 
 const mid = [
-  // ACR data sheet (pages 3 and 4)
+  // ACR data sheet and technique
   heading("ACR Data Sheet"),
   pageData("acrdata", "equipment", ["ctap | CTAP No.", "phantomSn | Phantom Serial No.", "geometry | Geometry", "spiral | Spiral Helical", "multislice | Multi Slice",
     "nmax | Nmax", "minRotation | Minimum Rotation Time | s"]),
   heading("Technique", 3),
   pageData("protocols", "acq", acqA),
   pageData("protocols", "acq", acqB),
-  pageBreak(),
-  // CT protocols (page 5)
+  // CT protocols
+  pageBreak(performed("protocolReview")),
   heading("CT Protocols", 2, performed("protocolReview")),
   text("The following protocols were reviewed during this evaluation. Protocols are reviewed in accordance with ACR requirements.", "caption", {}),
   pageData("protocols", "recon", reconA, [], performed("protocolReview")),
   pageData("protocols", "recon", reconB, [], performed("protocolReview")),
   judged("CT Protocols", performed("protocolReview")),
-  pageBreak(performed("protocolReview")),
-  // Alignment, thickness, table travel, uniformity (page 6)
+  // Alignment, thickness, table travel, uniformity
   heading("Scout Prescription and Alignment Light Accuracy", 2, performed("scoutAccuracy", "alignmentLight")),
   note("Philips: the alignment evaluation covers the internal alignment light only.", make("Philips")),
   judged("Alignment", performed("scoutAccuracy", "alignmentLight")),
@@ -62,8 +70,7 @@ const mid = [
   heading("CT Number Uniformity", 2, performed("uniformity")),
   pageData("phantom", "uniformity", ["#row | Position", "avg | Mean CT Number | HU", "var | Variance | HU"], [], performed("uniformity")),
   results("CT Number Uniformity", performed("uniformity")),
-  pageBreak(),
-  // Low contrast, spatial resolution, artifacts (page 7)
+  // Low contrast, spatial resolution, artifacts
   heading("Low Contrast Performance", 2, performed("lowContrast")),
   pageData("phantom", "contrast", ["#row | Technique", "obj | 25 mm Object Mean CT No. | HU", "bkg | Background Mean CT No. | HU", "bsd | Background Standard Deviation | HU",
     "crit | Pass Criteria", "cnr | Measured CNR"], [], performed("lowContrast")),
@@ -75,55 +82,51 @@ const mid = [
   results("Spatial Resolution", performed("spatialResolution")),
   heading("Artifact Evaluation", 2, performed("artifacts")),
   judged("Artifacts", performed("artifacts")),
-  pageBreak(),
-  // CT number accuracy, distance, beam width (page 8)
+  // CT number accuracy, distance, beam width
   heading("CT Number Accuracy (Calibration)", 2, performed("ctNumbers")),
-  pageData("phantom", "ctLimits", ["#row | Acceptable Values", "water | Water | HU", "poly | Polyethylene | HU", "acrylic | Acrylic | HU", "teflon | Teflon | HU", "air | Air | HU"], [], performed("ctNumbers"),
-    { skipUnusedRows: false }),
+  pageCells("phantom", ["waterMin | Water Min | HU", "waterMax | Water Max | HU", "polyMin | Poly Min | HU", "polyMax | Poly Max | HU",
+    "acrylicMin | Acrylic Min | HU", "acrylicMax | Acrylic Max | HU", "teflonMin | Teflon Min | HU", "teflonMax | Teflon Max | HU", "airMin | Air Min | HU", "airMax | Air Max | HU"],
+    performed("ctNumbers"), { cellLayout: "row" }),
   pageData("phantom", "ctNumbers", ["#row | Technique", "water | Water | HU", "poly | Polyethylene | HU", "acrylic | Acrylic | HU", "teflon | Teflon | HU", "air | Air | HU"], [], performed("ctNumbers")),
   heading("CT Number Dependency on kVp", 3, performed("ctNumbers")),
-  pageData("phantom", "ctKvp", ["#row | kVp", "technique | Technique", "water | Water CT Number | HU"], [], performed("ctNumbers")),
+  pageData("phantom", "ctKvp", ["kvp | kVp", "technique | Technique", "water | Water CT Number | HU"], [], performed("ctNumbers")),
   results("CT Number Accuracy", performed("ctNumbers")),
   heading("Distance Measurement Accuracy", 2, performed("distance")),
   pageData("phantom", "distance", ["actual | Actual Distance | mm", "meas | Measured Distance | mm", "err | Measurement Error | mm", "pct | Percent Variance | %"], [], performed("distance")),
   results("Distance Accuracy", performed("distance")),
   heading("Radiation Beam Width", 2, performed("beamWidth")),
   pageData("phantom", "beam", ["chan | Channels (N)", "t | Channel Width (T) | mm", "nominal | Nominal Beam Width (N x T) | mm", "meas | Measured Width | mm",
-    "diff | Difference | mm", "pct | Percent Error | %", "excess | Beyond 3 mm or 30% | mm"], [], performed("beamWidth")),
+    "diff | Difference | mm", "pct | Percent Error | %", "margin | Within 3 mm or 30% By | mm"], [], performed("beamWidth")),
   results("Beam Width", performed("beamWidth")),
-  pageBreak(),
-  // Dosimetry (pages 9 to 12)
+  // Dosimetry
   ...dosimetry("head", "Head Dosimetry (16 cm diameter PMMA phantom)"),
-  note("Canon: the chamber readings are converted with the practice's fixed mR to mGy factors and CTDIvol equals CTDIw (helical measurement).", make("Canon")),
-  note("GE: the pediatric dosimetry and shielding sheets are hidden in the GE template; leave those rows empty when they were not performed.", make("GE")),
-  ...dosimetry("body", "Body Dosimetry (32 cm diameter PMMA phantom)"),
-  results("Dosimetry", performed("dosimetry")),
-  pageBreak(performed("dosimetry")),
-  // Technologist QC (page 13)
-  heading("Technologist QC Evaluation", 2, performed("qcWater", "qcArtifact", "qcWetLaser", "qcVisual", "qcDryLaser", "qcDisplay")),
-  judged("Technologist QC", performed("qcWater", "qcArtifact", "qcWetLaser", "qcVisual", "qcDryLaser", "qcDisplay")),
-  pageBreak(performed("qcWater", "qcArtifact", "qcWetLaser", "qcVisual", "qcDryLaser", "qcDisplay")),
-  // Video display (page 14)
+  ...dosimetry("body", "Body Dosimetry (PMMA body phantom)"),
+  results("Dosimetry", performed("dosimetry", "doseLimit")),
+  // Technologist QC
+  heading("Technologist QC Evaluation", 2, performed(...qcTests)),
+  judged("Technologist QC", performed(...qcTests)),
+  // Video display
   heading("Video Display", 2, performed("display", "displayVisual")),
   pageData("monitor", "smpte", ["#row | SMPTE Step", "lum | Measured Luminance (Cd/m2)"], [], performed("display"), { skipUnusedRows: true }),
+  pageCells("monitor", ["lmax | Max. Luminance | Cd/m2", "lmin | Min. Luminance | Cd/m2"], performed("display"), { cellLayout: "row" }),
   chart("Luminance Response Curve", "line", ["Luminance | {data.monitor.smpte.step} | {data.monitor.smpte.lum} | points"], { xLabel: "SMPTE Pattern Luminance Steps", yLabel: "Cd/m2" }, performed("display")),
   judged("Acquisition Display Visual", performed("displayVisual")),
   heading("Luminance Uniformity", 3, performed("display")),
   pageData("monitor", "uniformity", ["#row | Pattern", "lum | Measured Luminance (Cd/m2)"], [], performed("display")),
+  pageCells("monitor", ["ulmax | Lmax | Cd/m2", "ulmin | Lmin | Cd/m2", "dev | % Deviation | %"], performed("display"), { cellLayout: "row" }),
   results("Acquisition Display", performed("display")),
-  pageBreak(performed("display", "displayVisual")),
-  // Regulatory compliance (page 15)
+  // Regulatory compliance
   heading("Regulatory Compliance Assessment", 2, performed("compliance")),
-  judged("Radiation Safety", performed("compliance")),
-  pageBreak(performed("compliance")),
-  // Shielding and scatter (page 16)
+  judged("Regulatory Compliance", performed("compliance")),
+  // Shielding and scatter
   heading("Radiation Shielding Verification and Scatter Measurements", 2, performed("shielding", "scatter")),
   text("Radiation shielding evaluation performed with a scatter probe. Two measurements were performed at each location with the probe positioned in front and behind "
     + "the shielded wall or barrier (Unshielded vs. Shielded), where applicable. Total exposure and exposure rates are reported.", "caption", {}, ),
   pageData("shielding", "technique", ["kvp | kVp", "mas | mAs", "collimation | Collimation | mm", "phantom | Phantom", "probe | Detection Equipment"], [], performed("shielding", "scatter")),
   pageData("shielding", "locations", ["#row | No.", "location | Location", "status | Shielding Status", "rate | Rate | mR/hr", "exposure | Exposure per Scan | µR"], [], performed("shielding", "scatter")),
-  pageBreak(performed("shielding", "scatter")),
-  // Benchmarking (pages 17 and 18)
+  judged("Shielding and Scatter", performed("shielding", "scatter")),
+  pageBreak(),
+  // Benchmarking
   heading("Radiation Dose Benchmarking", 2, performed("benchmarking")),
   text("In modern CT scanners, CTDIvol and/or DLP are reported for each CT scan. Although these parameters are tagged to individual patient exams, they do not represent the "
     + "patient's dose but rather the radiation dose to one of two standard phantoms. CTDIvol is primarily used as a quality assurance tool to compare the dose from "
@@ -135,14 +138,13 @@ const mid = [
   pageData("benchmark", "phantoms", ["#row | Protocol", "ad | Achievable Dose | mGy", "drl | Diagnostic Reference Level | mGy", "dirMean | ACR DIR Mean | mGy", "dir75 | ACR DIR 75th Percentile | mGy"],
     [], performed("benchmarking"), { skipUnusedRows: false }),
   chart("Measured CTDIvol Benchmarking", "bar", ["Head phantom | | {data.dosimetry.head.vol}", "Body phantom | | {data.dosimetry.body.vol}"], { yLabel: "mGy", height: 120 }, performed("benchmarking")),
-  note("ACR Reference Levels: adult head 75 mGy, adult abdomen 25 mGy, pediatric head 35 mGy, pediatric abdomen 7.5 mGy. Achievable Dose and Diagnostic Reference Level: Kanal KM et al., Radiology 2017; Goske MJ et al., Radiology 2013. ACR DIR: January to December 2022 data.", performed("benchmarking")),
-  pageBreak(performed("benchmarking")),
+  note("ACR reference levels (a value above one calls for review): adult head 75 mGy, adult abdomen 25 mGy, pediatric head 35 mGy, pediatric abdomen 7.5 mGy (32 cm phantom) or 15 mGy (16 cm phantom). ACR pass/fail limits: 80, 30, 40, and 10 or 20 mGy. Achievable Dose and Diagnostic Reference Level: Kanal KM et al., Radiology 2017; Goske MJ et al., Radiology 2013. ACR DIR: January to December 2022 data.", performed("benchmarking")),
   heading("Displayed Radiation Dosimetry Benchmarking", 2, performed("benchmarking")),
   pageData("benchmark", "exams", ["#row | Exam", "ctdi | This Scanner | mGy", "ad | Achievable Dose | mGy", "drl | Diagnostic Reference Level | mGy", "dirMean | ACR DIR Mean | mGy", "dir75 | ACR DIR 75th Percentile | mGy"],
     [], performed("benchmarking")),
   chart("Displayed CTDIvol Benchmarking", "bar", ["This Scanner | | {data.benchmark.exams.ctdi}", "ACR DIR Mean | | {data.benchmark.exams.dirMean}"], { yLabel: "mGy", height: 120 }, performed("benchmarking")),
   text("Representative mA and/or mAs values were used when tube current modulation was employed to more accurately reflect the CTDIvol typically encountered in the clinical setting.", "caption", {}),
-  results("Radiation Safety"),
+  judged("Dose Benchmarking", performed("benchmarking")),
   pageBreak(),
   // Static descriptions (pages 19 and 20)
   heading("Annual Performance Test Descriptions"),
@@ -157,17 +159,20 @@ const mid = [
     ["Spatial Resolution", "Spatial resolution is evaluated to verify that the spatial resolution performance of clinical protocols is adequate for diagnosis. In the Gammex 464 phantom, 6 lp/cm should be visualized in the Adult Abdomen protocol and 8 lp/cm should be visualized in the High Resolution Chest protocol."],
     ["CT Number Accuracy", "An evaluation of the CT numbers ensures that the CT numbers reported by the CT scanner are acceptably accurate and vary as expected. Acceptable values for various protocols are published by the ACR and are used as performance criteria. CT numbers are also evaluated as a function of kV."],
     ["Artifact Evaluation", "The purpose of this test is to identify and correct artifacts in images of a uniform test phantom before they become severe enough to be detected in patient images. Artifacts includes streaks and rings, cupping, or capping."],
-    ["Dosimetry", "Dosimetry measurements are obtained to verify scanner performance and to allow for calculation of dosimetric quantities relevant to patient exam estimates. This is performed for relevant protocols performed at the site. These typically include Adult Head, Adult Abdomen, Pediatric Head, and Pediatric Abdomen protocols."],
+    ["Dosimetry", "Dosimetry measurements are obtained to verify scanner performance and to allow for calculation of dosimetric quantities relevant to patient exam estimates. This is performed for relevant protocols performed at the site. These typically include Adult Head, Adult Abdomen, Pediatric Head, and Pediatric Abdomen protocols. The measured CTDIvol is also compared with the ACR CT Accreditation Program pass/fail limits (adult head 80 mGy, adult abdomen 30 mGy, pediatric head 40 mGy, pediatric abdomen 10 mGy on the 32 cm phantom or 20 mGy on the 16 cm phantom); a value above a reference level but within its limit calls for review."],
     ["Distance Measurement Accuracy", "A distance measurement is obtained using the Gammex 464 phantom and measuring the distance between two pins located 100 mm apart. The distance measurement should be accurate to within ± 1.5 mm."],
     ["Radiation Beam Width", "The radiation beam width is measured to assess its relationship to the nominal collimated beam width. It is expected that the measured radiation beam width will be wider than the nominal collimated beam width. The measured radiation beam width should be accurate to within 3 mm or 30% of the total nominal collimated beam width (N x T), whichever is greater."],
-    ["Acquisition Display Calibration", "The acquisition display monitor is evaluated to ensure that images on the CT scanner monitors display the entire range of gray shades produced by the CT scanner. Evaluation is typically performed using a photometer and SMPTE pattern. The minimum brightness must be ≤ 1.2 Cd/m2 and the maximum brightness must be ≥ 90 Cd/m2. The nonuniformity should not exceed ± 15% for flat panel displays."],
+    ["Acquisition Display Calibration", "The acquisition display monitor is evaluated to ensure that images on the CT scanner monitors display the entire range of gray shades produced by the CT scanner. Evaluation is typically performed using a photometer and SMPTE pattern. The minimum brightness must be ≤ 1.2 Cd/m2 and the maximum brightness must be ≥ 100 Cd/m2. The nonuniformity should not exceed ± 15% for flat panel displays."],
     ["Technologist QC Evaluation", "The QC program is evaluated to assess ongoing performance of routine quality control. This evaluation includes Water CT Number & Standard Deviation, Artifact Evaluation, Laser Printer Quality Control (if applicable), Visual Checklist, and Gray Level Performance of CT Acquisition Display Monitors."],
     ["Regulatory Compliance Assessment", "A compliance assessment is completed to ensure all required regulatory items as well as accrediting body standards are satisfied."],
     ["Radiation Shielding Evaluation", "The radiation shielding evaluation is used to determine typical exposure rates in various locations throughout the CT department. Additionally, this evaluation is used to determine the effectiveness of essential barriers necessary for the protection of staff."],
     ["Radiation Dose Benchmarking", "Radiation Dose Benchmarking is performed using both the measured CTDIvol and displayed CTDIvol and comparing to appropriate external benchmarks for the most commonly used protocols. Recommendations for improvements may be made from this data."],
   ].flatMap(([h, t]) => [heading(h, 3), text(t, "caption", {})]),
 ];
-const body = [...k.front(), ...mid, ...k.back()];
+// The summary page's statement is the Excel's own (Summary!O12).
+const statement = "The following performance testing and reviews were performed in accordance with American College of Radiology (ACR) CT Accreditation Program "
+  + "Testing Instructions and ACR Computed Tomography Quality Control Manual.";
+const body = [...k.front({ statement }), ...mid, ...k.back()];
 
 k.writeTemplate({ file: "ct.olympus-template.json", name: "CT Physics Evaluation", scope: "CT",
   description: "CT annual physics evaluation report: ACR data sheet, protocols, phantom tests, dosimetry, display, compliance, shielding, benchmarking.",

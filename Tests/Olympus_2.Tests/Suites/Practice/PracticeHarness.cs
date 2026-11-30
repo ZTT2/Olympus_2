@@ -82,7 +82,8 @@ internal static class PracticeHarness
     }
 
     internal sealed record Run(JsonElement Case, ResolvedSuite Suite, Dictionary<string, SuiteTestResult> Results,
-        Dictionary<string, PageEntries> Entries, Dictionary<string, UnitAttributeValue> Unit, ISet<string> NotPerformed);
+        Dictionary<string, PageEntries> Entries, Dictionary<string, UnitAttributeValue> Unit, ISet<string> NotPerformed,
+        IReadOnlyDictionary<string, PageSlots>? Pages = null);
 
     /// <summary>Evaluates one case's readings with its suite, for its unit's make, model and fields.</summary>
     internal static Run Evaluate(string folder, JsonElement c)
@@ -114,7 +115,7 @@ internal static class PracticeHarness
             StringComparer.Ordinal);
         var results = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, definition.Constants,
             new Dictionary<string, IReadOnlyDictionary<string, string?>>(), notPerformed: marked, unit: unit, pages: pages).ToDictionary(r => r.TestId);
-        return new Run(c, resolved, results, entries, unit, marked);
+        return new Run(c, resolved, results, entries, unit, marked, pages);
     }
 
     /// <summary>Where the suite's results differ from the Excel's expected numbers and pass/fail (empty when they all match).</summary>
@@ -148,7 +149,7 @@ internal static class PracticeHarness
     /// practice-&lt;case&gt;.pdf to OLYMPUS_PRACTICE_PDF_DIR when that is set. Returns the PDF and its pages' text.
     /// </summary>
     internal static (byte[] Pdf, List<string> Pages) Render(string folder, string templateFile, string modality, Run run,
-        string localId = "EQ-01", IReadOnlyList<SessionInstrument>? instruments = null)
+        string localId = "EQ-01", IReadOnlyList<SessionInstrument>? instruments = null, Action<TestSession>? prepare = null)
     {
         var read = ReadTemplate(folder, templateFile);
         var c = run.Case;
@@ -185,6 +186,7 @@ internal static class PracticeHarness
             session.Results.Add(result);
         }
 
+        prepare?.Invoke(session);   // a suite's own touches, e.g. checklist answers the fixture cannot hold
         var sample = ReportTestContext.Sample();
         sample.Site.AddressLine1 = "200 Medical Center Way";
         var context = sample with

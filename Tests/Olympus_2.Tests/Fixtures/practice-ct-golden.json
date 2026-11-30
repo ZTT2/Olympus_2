@@ -1,5 +1,5 @@
 {
- "source": "Completed CT workbooks (Siemens, 2025 and 2026) and the practice's Canon, Fuji and Siemens template samples: readings and the Excel's typed Pass/Fail",
+ "source": "Completed CT workbooks (Siemens 2025 and 2026; GE Revolution 2021; Philips Big Bore 2022), the practice's Canon, Fuji and Siemens template samples (readings and the Excel's own results) and three clearly marked synthetic cases derived from them. Expected numbers: the Excel's cached values where it has them (dosimetry cells), otherwise worked out from the Excel's own formulas; every case names its source.",
  "cases": [
   {
    "case": "ct-01",
@@ -251,22 +251,6 @@
     "phantom.beam.meas": [
      44.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1123.0,
      527.6
@@ -290,22 +274,6 @@
     "dosimetry.head.p3": [
      1193.0,
      576.6
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
     ],
     "dosimetry.body.c1": [
      277.1,
@@ -406,46 +374,151 @@
      13.4,
      13.4,
      13.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 1.0,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 1.0,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.2,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 1.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
-     "status": "Pass"
+     "value": 3.0,
+     "status": "Fail"
     },
     "distance": {
+     "value": 0.5,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 5.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 19.6,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 60.3,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2025 go.Top workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     26.5179,
+     12.7003
+    ],
+    "dosimetry.body.ctdiw": [
+     10.3562,
+     2.054
+    ],
+    "dosimetry.head.vol": [
+     48.2143,
+     23.0915
+    ],
+    "dosimetry.body.vol": [
+     12.9452,
+     1.7117
+    ],
+    "dosimetry.head.diff": [
+     2.9893,
+     0.8947
+    ],
+    "dosimetry.body.diff": [
+     3.3939,
+     19.6385
+    ],
+    "dosimetry.head.dlp": [
+     843.7508,
+     277.0983
+    ],
+    "dosimetry.body.dlp": [
+     323.6304,
+     25.6755
+    ],
+    "dosimetry.head.eff": [
+     1.7719,
+     1.8566
+    ],
+    "dosimetry.body.eff": [
+     4.8545,
+     0.3851
+    ],
+    "dosimetry.body.ssde": [
+     13.2641,
+     3.2146
+    ],
+    "dosimetry.head.pctLim": [
+     60.2679,
+     57.7288
+    ],
+    "dosimetry.body.pctLim": [
+     43.1507,
+     17.117
+    ],
+    "dosimetry.head.pctRef": [
+     64.2858,
+     65.9758
+    ],
+    "dosimetry.body.pctRef": [
+     51.7809,
+     22.8227
+    ]
    },
-   "skip": {
-    "ctNumbers": "The physicist typed Pass although the Excel's own Pass/Fail for a technique is Fail (water or air outside the ACR range)"
-   }
+   "comment": "ctNumbers Fail: the Excel's own pass/fail for a technique is Fail (water or air outside the ACR range) although the physicist typed Pass."
   },
   {
    "case": "ct-02",
@@ -697,22 +770,6 @@
     "phantom.beam.meas": [
      42.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1145.0,
      642.1
@@ -737,26 +794,6 @@
      1257.0,
      712.4
     ],
-    "dosimetry.head.notif": [
-     80.0,
-     50.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.body.c1": [
      213.2,
      224.1
@@ -780,10 +817,6 @@
     "dosimetry.body.p3": [
      424.7,
      440.7
-    ],
-    "dosimetry.body.notif": [
-     50.0,
-     10.0
     ],
     "monitor.smpte.lum": [
      0.627,
@@ -868,46 +901,159 @@
      14.9,
      14.4,
      13.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.25,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 0.2,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.4,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 0.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
-     "status": "Pass"
+     "value": 1.0,
+     "status": "Fail"
     },
     "distance": {
+     "value": 0.1,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 7.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 14.0,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 69.6,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2025 Definition AS Room 2 workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     27.6255,
+     15.6137
+    ],
+    "dosimetry.body.ctdiw": [
+     8.0236,
+     8.3531
+    ],
+    "dosimetry.head.vol": [
+     50.2282,
+     19.5171
+    ],
+    "dosimetry.body.vol": [
+     13.3726,
+     6.9609
+    ],
+    "dosimetry.head.diff": [
+     11.1005,
+     14.0216
+    ],
+    "dosimetry.body.diff": [
+     5.8265,
+     11.5533
+    ],
+    "dosimetry.head.dlp": [
+     878.9938,
+     234.2052
+    ],
+    "dosimetry.body.dlp": [
+     334.316,
+     104.4138
+    ],
+    "dosimetry.head.eff": [
+     1.8459,
+     1.5692
+    ],
+    "dosimetry.body.eff": [
+     5.0147,
+     1.5662
+    ],
+    "dosimetry.body.ssde": [
+     13.7021,
+     13.0726
+    ],
+    "dosimetry.head.pctLim": [
+     62.7853,
+     48.7928
+    ],
+    "dosimetry.body.pctLim": [
+     44.5755,
+     69.6092
+    ],
+    "dosimetry.head.pctRef": [
+     66.971,
+     55.7631
+    ],
+    "dosimetry.body.pctRef": [
+     53.4906,
+     92.8123
+    ]
    },
-   "skip": {
-    "ctNumbers": "The physicist typed Pass although the Excel's own Pass/Fail for a technique is Fail (water or air outside the ACR range)"
-   }
+   "comment": "ctNumbers Fail: the Excel's own pass/fail for a technique is Fail (water or air outside the ACR range) although the physicist typed Pass."
   },
   {
    "case": "ct-03",
@@ -1159,22 +1305,6 @@
     "phantom.beam.meas": [
      41.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1239.0,
      675.4
@@ -1199,26 +1329,6 @@
      1314.0,
      748.7
     ],
-    "dosimetry.head.notif": [
-     80.0,
-     50.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.body.c1": [
      220.4,
      292.3
@@ -1242,10 +1352,6 @@
     "dosimetry.body.p3": [
      432.8,
      559.3
-    ],
-    "dosimetry.body.notif": [
-     50.0,
-     10.0
     ],
     "monitor.smpte.lum": [
      0.805,
@@ -1330,42 +1436,157 @@
      14.93,
      14.39,
      13.37
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.25,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 0.4,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.05,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 0.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.1,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 8.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 14.0,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 71.0,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2025 Definition Edge workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     29.2064,
+     16.419
+    ],
+    "dosimetry.body.ctdiw": [
+     8.2028,
+     10.6557
+    ],
+    "dosimetry.head.vol": [
+     53.1026,
+     20.5237
+    ],
+    "dosimetry.body.vol": [
+     13.6714,
+     7.1038
+    ],
+    "dosimetry.head.diff": [
+     6.8376,
+     9.5871
+    ],
+    "dosimetry.body.diff": [
+     3.7228,
+     14.0261
+    ],
+    "dosimetry.head.dlp": [
+     929.2953,
+     246.2848
+    ],
+    "dosimetry.body.dlp": [
+     341.7842,
+     106.5574
+    ],
+    "dosimetry.head.eff": [
+     1.9515,
+     1.6501
+    ],
+    "dosimetry.body.eff": [
+     5.1268,
+     1.5984
+    ],
+    "dosimetry.body.ssde": [
+     14.0081,
+     13.3409
+    ],
+    "dosimetry.head.pctLim": [
+     66.3782,
+     51.3093
+    ],
+    "dosimetry.body.pctLim": [
+     45.5712,
+     71.0383
+    ],
+    "dosimetry.head.pctRef": [
+     70.8035,
+     58.6392
+    ],
+    "dosimetry.body.pctRef": [
+     54.6855,
+     94.7177
+    ]
    }
   },
   {
@@ -1618,22 +1839,6 @@
     "phantom.beam.meas": [
      41.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     null
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     null
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     null
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     null
-    ],
     "dosimetry.head.c1": [
      1574.0,
      null
@@ -1656,22 +1861,6 @@
     ],
     "dosimetry.head.p3": [
      1739.0,
-     null
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     null
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     null
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     null
-    ],
-    "dosimetry.body.cf": [
-     1.0,
      null
     ],
     "dosimetry.body.c1": [
@@ -1770,42 +1959,149 @@
      9.68,
      9.68,
      9.68
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     null
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     null
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     null
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     null
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     null
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     null
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     null
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     null
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.5,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 1.0,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.0,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 1.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.0,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 8.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 4.4,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 86.7,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2025 Sim workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     38.1456,
+     null
+    ],
+    "dosimetry.body.ctdiw": [
+     8.0858,
+     null
+    ],
+    "dosimetry.head.vol": [
+     69.3556,
+     null
+    ],
+    "dosimetry.body.vol": [
+     10.1072,
+     null
+    ],
+    "dosimetry.head.diff": [
+     2.9015,
+     null
+    ],
+    "dosimetry.body.diff": [
+     4.4133,
+     null
+    ],
+    "dosimetry.head.dlp": [
+     1213.7228,
+     null
+    ],
+    "dosimetry.body.dlp": [
+     252.6801,
+     null
+    ],
+    "dosimetry.head.eff": [
+     2.5488,
+     null
+    ],
+    "dosimetry.body.eff": [
+     3.7902,
+     null
+    ],
+    "dosimetry.body.ssde": [
+     10.3562,
+     null
+    ],
+    "dosimetry.head.pctLim": [
+     86.6945,
+     null
+    ],
+    "dosimetry.body.pctLim": [
+     33.6907,
+     null
+    ],
+    "dosimetry.head.pctRef": [
+     92.4741,
+     null
+    ],
+    "dosimetry.body.pctRef": [
+     40.4288,
+     null
+    ]
    }
   },
   {
@@ -2058,22 +2354,6 @@
     "phantom.beam.meas": [
      42.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1201.0,
      644.4
@@ -2098,26 +2378,6 @@
      1269.0,
      703.5
     ],
-    "dosimetry.head.notif": [
-     80.0,
-     50.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.body.c1": [
      237.9,
      153.2
@@ -2141,10 +2401,6 @@
     "dosimetry.body.p3": [
      439.0,
      256.5
-    ],
-    "dosimetry.body.notif": [
-     50.0,
-     10.0
     ],
     "monitor.smpte.lum": [
      0.384,
@@ -2229,42 +2485,157 @@
      21.49,
      15.58,
      7.41
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.75,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 0.4,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.27,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 1.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.2,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 7.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 14.3,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 64.3,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2026 Room 2 workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     28.28,
+     15.4916
+    ],
+    "dosimetry.body.ctdiw": [
+     8.4284,
+     5.0357
+    ],
+    "dosimetry.head.vol": [
+     51.4182,
+     19.3645
+    ],
+    "dosimetry.body.vol": [
+     14.0473,
+     4.1964
+    ],
+    "dosimetry.head.diff": [
+     10.577,
+     14.3164
+    ],
+    "dosimetry.body.diff": [
+     9.3723,
+     10.3325
+    ],
+    "dosimetry.head.dlp": [
+     899.8193,
+     232.3738
+    ],
+    "dosimetry.body.dlp": [
+     351.1824,
+     62.9466
+    ],
+    "dosimetry.head.eff": [
+     1.8896,
+     1.5569
+    ],
+    "dosimetry.body.eff": [
+     5.2677,
+     0.9442
+    ],
+    "dosimetry.body.ssde": [
+     14.3933,
+     7.8809
+    ],
+    "dosimetry.head.pctLim": [
+     64.2728,
+     48.4112
+    ],
+    "dosimetry.body.pctLim": [
+     46.8243,
+     41.9644
+    ],
+    "dosimetry.head.pctRef": [
+     68.5577,
+     55.3271
+    ],
+    "dosimetry.body.pctRef": [
+     56.1892,
+     55.9525
+    ]
    }
   },
   {
@@ -2517,22 +2888,6 @@
     "phantom.beam.meas": [
      41.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1201.0,
      550.4
@@ -2557,26 +2912,6 @@
      1240.0,
      591.6
     ],
-    "dosimetry.head.notif": [
-     80.0,
-     50.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.body.c1": [
      214.8,
      140.3
@@ -2600,10 +2935,6 @@
     "dosimetry.body.p3": [
      396.6,
      235.2
-    ],
-    "dosimetry.body.notif": [
-     50.0,
-     10.0
     ],
     "monitor.smpte.lum": [
      0.444,
@@ -2685,42 +3016,157 @@
      14.9,
      14.4,
      13.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.75,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 0.8,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.16,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 1.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.1,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 8.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 12.0,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 63.2,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2026 Edge workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     27.8194,
+     13.0936
+    ],
+    "dosimetry.body.ctdiw": [
+     7.6148,
+     4.61
+    ],
+    "dosimetry.head.vol": [
+     50.5807,
+     16.3669
+    ],
+    "dosimetry.body.vol": [
+     12.6913,
+     3.0734
+    ],
+    "dosimetry.head.diff": [
+     12.0337,
+     10.5632
+    ],
+    "dosimetry.body.diff": [
+     10.6248,
+     6.0134
+    ],
+    "dosimetry.head.dlp": [
+     885.1614,
+     196.4033
+    ],
+    "dosimetry.body.dlp": [
+     317.2819,
+     46.1004
+    ],
+    "dosimetry.head.eff": [
+     1.8588,
+     1.3159
+    ],
+    "dosimetry.body.eff": [
+     4.7592,
+     0.6915
+    ],
+    "dosimetry.body.ssde": [
+     13.0039,
+     5.7718
+    ],
+    "dosimetry.head.pctLim": [
+     63.2258,
+     40.9173
+    ],
+    "dosimetry.body.pctLim": [
+     42.3043,
+     30.7336
+    ],
+    "dosimetry.head.pctRef": [
+     67.4409,
+     46.7627
+    ],
+    "dosimetry.body.pctRef": [
+     50.7651,
+     40.9782
+    ]
    }
   },
   {
@@ -2973,22 +3419,6 @@
     "phantom.beam.meas": [
      45.0
     ],
-    "dosimetry.head.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1592.0,
      1595.0
@@ -3012,22 +3442,6 @@
     "dosimetry.head.p3": [
      1751.0,
      1746.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
     ],
     "dosimetry.body.c1": [
      220.3,
@@ -3125,47 +3539,151 @@
      9.68,
      9.68,
      null
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.5,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 1.0,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.2,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 1.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.5,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 4.9,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
-     "status": "Pass"
+    "dosimetry": {
+     "value": 799.0,
+     "status": "Fail"
+    },
+    "doseLimit": {
+     "value": 480.1,
+     "status": "Fail"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "Alaska Medical Center CT 2026 Sim workbook",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     38.4628,
+     38.4049
+    ],
+    "dosimetry.body.ctdiw": [
+     8.2056,
+     38.4049
+    ],
+    "dosimetry.head.vol": [
+     69.9323,
+     48.0061
+    ],
+    "dosimetry.body.vol": [
+     10.257,
+     48.0061
+    ],
+    "dosimetry.head.diff": [
+     3.7571,
+     366.0784
+    ],
+    "dosimetry.body.diff": [
+     5.9606,
+     798.9902
+    ],
+    "dosimetry.head.dlp": [
+     1223.8151,
+     576.0729
+    ],
+    "dosimetry.body.dlp": [
+     256.4247,
+     720.0911
+    ],
+    "dosimetry.head.eff": [
+     2.57,
+     3.8597
+    ],
+    "dosimetry.body.eff": [
+     3.8464,
+     10.8014
+    ],
+    "dosimetry.body.ssde": [
+     10.5097,
+     90.1552
+    ],
+    "dosimetry.head.pctLim": [
+     87.4154,
+     120.0152
+    ],
+    "dosimetry.body.pctLim": [
+     34.19,
+     480.0608
+    ],
+    "dosimetry.head.pctRef": [
+     93.2431,
+     137.1602
+    ],
+    "dosimetry.body.pctRef": [
+     41.028,
+     640.081
+    ]
    },
-   "skip": {
-    "dosimetry": "The physicist typed Pass although the Excel's own percent difference for a dosimetry sheet is over 20 (leftover or demonstration readings)",
-    "benchmarking": "The physicist typed Pass although the Excel's own percent difference for a dosimetry sheet is over 20 (leftover or demonstration readings)"
-   }
+   "comment": "Leftover pediatric readings (CTDIvol 48 mGy against displayed 10 mGy): the Excel's own percent difference is over 20 and over the ACR pediatric limits; the physicist typed Pass."
   },
   {
    "case": "ct-08",
@@ -3423,22 +3941,6 @@
      20.0,
      10.5
     ],
-    "dosimetry.head.nCh": [
-     40.0,
-     40.0
-    ],
-    "dosimetry.head.tCol": [
-     0.5,
-     0.5
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      6279.0,
      3197.0
@@ -3462,22 +3964,6 @@
     "dosimetry.head.p3": [
      6572.0,
      3549.0
-    ],
-    "dosimetry.body.nCh": [
-     80.0,
-     80.0
-    ],
-    "dosimetry.body.tCol": [
-     0.5,
-     0.5
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
     ],
     "dosimetry.body.c1": [
      852.9,
@@ -3583,43 +4069,159 @@
      10.4,
      10.4,
      10.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     135.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     40.0,
+     40.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     80.0,
+     80.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.meas": [
+     "Helical",
+     "Helical"
+    ],
+    "dosimetry.bodySetup.meas": [
+     "Helical",
+     "Helical"
     ]
    },
    "expected": {
     "imageThickness": {
+     "value": 0.25,
      "status": "Pass"
     },
     "uniformity": {
+     "value": 1.09,
      "status": "Pass"
     },
     "lowContrast": {
+     "value": 0.39,
      "status": "Pass"
     },
     "spatialResolution": {
+     "value": 2.0,
      "status": "Pass"
     },
     "ctNumbers": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 0.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.6,
      "status": "Pass"
     },
     "beamWidth": {
+     "value": 0.5,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
      "status": "Pass"
     },
-    "benchmarking": {
+    "dosimetry": {
+     "value": 9.0,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 74.7,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
-   }
+   "source": "practice Canon V1 template sample (typed in the template)",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.ctdiw": [
+     11.3407,
+     3.8351
+    ],
+    "dosimetry.head.vol": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.vol": [
+     11.3407,
+     3.8351
+    ],
+    "dosimetry.head.diff": [
+     7.1546,
+     null
+    ],
+    "dosimetry.body.diff": [
+     9.0456,
+     6.4612
+    ],
+    "dosimetry.head.dlp": [
+     982.6073,
+     null
+    ],
+    "dosimetry.body.dlp": [
+     283.5185,
+     57.5264
+    ],
+    "dosimetry.head.eff": [
+     2.0635,
+     null
+    ],
+    "dosimetry.body.eff": [
+     4.2528,
+     0.8629
+    ],
+    "dosimetry.body.ssde": [
+     11.6201,
+     7.2023
+    ],
+    "dosimetry.head.pctLim": [
+     70.1862,
+     74.6688
+    ],
+    "dosimetry.body.pctLim": [
+     37.8025,
+     38.3509
+    ],
+    "dosimetry.head.pctRef": [
+     74.8653,
+     85.3358
+    ],
+    "dosimetry.body.pctRef": [
+     45.363,
+     51.1345
+    ]
+   },
+   "comment": "Pediatric head: the Canon sheet multiplies centre and periphery readings by two different hand-typed factors (0.00875 and 0.008675); the suite uses 0.00869 throughout, so that row's calculated cells are not asserted."
   },
   {
    "case": "ct-09",
@@ -3792,22 +4394,6 @@
     "phantom.distance.actual": [
      100.0
     ],
-    "dosimetry.head.nCh": [
-     32.0,
-     32.0
-    ],
-    "dosimetry.head.tCol": [
-     0.625,
-     0.625
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      1216.0,
      479.1
@@ -3832,26 +4418,6 @@
      1314.0,
      513.0
     ],
-    "dosimetry.head.notif": [
-     75.0,
-     50.0
-    ],
-    "dosimetry.body.nCh": [
-     64.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.625,
-     0.625
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.body.c1": [
      313.7,
      101.9
@@ -3875,10 +4441,6 @@
     "dosimetry.body.p3": [
      680.4,
      190.7
-    ],
-    "dosimetry.body.notif": [
-     25.0,
-     25.0
     ],
     "monitor.smpte.lum": [
      0.513,
@@ -3960,24 +4522,132 @@
      15.5,
      13.91,
      12.66
+    ],
+    "dosimetry.headSetup.nCh": [
+     32.0,
+     32.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.625,
+     0.625
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     75.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.625,
+     0.625
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     25.0,
+     25.0
     ]
    },
    "expected": {
     "spatialResolution": {
-     "status": "Pass"
-    },
-    "dosimetry": {
+     "value": 2.0,
      "status": "Pass"
     },
     "distance": {
+     "value": 0.5,
      "status": "Pass"
     },
     "display": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "dosimetry": {
+     "value": 6.0,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 69.6,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "source": "practice Fuji V1 template sample",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     55.6945,
+     21.9777
+    ],
+    "dosimetry.body.ctdiw": [
+     12.1387,
+     3.5039
+    ],
+    "dosimetry.head.vol": [
+     55.6945,
+     21.9777
+    ],
+    "dosimetry.body.vol": [
+     14.6585,
+     4.2313
+    ],
+    "dosimetry.head.diff": [
+     2.632,
+     3.1822
+    ],
+    "dosimetry.body.diff": [
+     5.4293,
+     5.9715
+    ],
+    "dosimetry.head.dlp": [
+     974.6537,
+     263.7318
+    ],
+    "dosimetry.body.dlp": [
+     366.4616,
+     63.4692
+    ],
+    "dosimetry.head.eff": [
+     2.0468,
+     1.767
+    ],
+    "dosimetry.body.eff": [
+     5.4969,
+     0.952
+    ],
+    "dosimetry.body.ssde": [
+     15.0196,
+     7.9463
+    ],
+    "dosimetry.head.pctLim": [
+     69.6181,
+     54.9441
+    ],
+    "dosimetry.body.pctLim": [
+     48.8616,
+     42.3128
+    ],
+    "dosimetry.head.pctRef": [
+     74.2593,
+     62.7933
+    ],
+    "dosimetry.body.pctRef": [
+     58.6339,
+     56.4171
+    ]
    }
   },
   {
@@ -4133,22 +4803,6 @@
      "mod Adult Abdomen",
      "mod Adult Abdomen"
     ],
-    "dosimetry.head.nCh": [
-     32.0,
-     64.0
-    ],
-    "dosimetry.head.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.head.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.head.cf": [
-     1.0,
-     1.0
-    ],
     "dosimetry.head.c1": [
      671.4,
      1595.0
@@ -4172,22 +4826,6 @@
     "dosimetry.head.p3": [
      705.0,
      1746.0
-    ],
-    "dosimetry.body.nCh": [
-     32.0,
-     64.0
-    ],
-    "dosimetry.body.tCol": [
-     0.6,
-     0.6
-    ],
-    "dosimetry.body.len": [
-     100.0,
-     100.0
-    ],
-    "dosimetry.body.cf": [
-     1.0,
-     1.0
     ],
     "dosimetry.body.c1": [
      116.2,
@@ -4218,22 +4856,2787 @@
     ],
     "shielding.technique.mas": [
      250.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     32.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     32.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
     ]
    },
    "expected": {
     "dosimetry": {
+     "value": 418.3,
+     "status": "Fail"
+    },
+    "doseLimit": {
+     "value": 480.1,
+     "status": "Fail"
+    }
+   },
+   "source": "practice Siemens V3 template sample (partly leftover demonstration readings)",
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     31.4585,
+     38.4049
+    ],
+    "dosimetry.body.ctdiw": [
+     8.3229,
+     38.4049
+    ],
+    "dosimetry.head.vol": [
+     37.0099,
+     38.4049
+    ],
+    "dosimetry.body.vol": [
+     10.4036,
+     48.0061
+    ],
+    "dosimetry.head.diff": [
+     26.5676,
+     418.2842
+    ],
+    "dosimetry.body.diff": [
+     26.735,
+     332.4872
+    ],
+    "dosimetry.head.dlp": [
+     647.6741,
+     460.8583
+    ],
+    "dosimetry.body.dlp": [
+     260.0906,
+     720.0911
+    ],
+    "dosimetry.head.eff": [
+     1.3601,
+     3.0878
+    ],
+    "dosimetry.body.eff": [
+     3.9014,
+     10.8014
+    ],
+    "dosimetry.body.ssde": [
+     10.6599,
+     90.1552
+    ],
+    "dosimetry.head.pctLim": [
+     46.2624,
+     96.0122
+    ],
+    "dosimetry.body.pctLim": [
+     34.6787,
+     480.0608
+    ],
+    "dosimetry.head.pctRef": [
+     49.3466,
+     109.7282
+    ],
+    "dosimetry.body.pctRef": [
+     41.6145,
+     640.081
+    ]
+   },
+   "comment": "Second dosimetry row holds leftover demonstration readings: the Excel's own percent difference is over 20 (Fail); the physicist typed Pass."
+  },
+  {
+   "case": "ct-11",
+   "suite": "ct.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Revolution",
+   "comment": "ctNumbers Fail: Excel's own Pass/Fail for the pediatric head technique is Fail (water 7.2 HU). The physicist typed Pass for the pediatric abdomen column whose Teflon is out of range (not judged by this suite, as in the Siemens templates).",
+   "tables": {
+    "protocols.acq.name": [
+     "HEAD",
+     "ABD/PELVIS W",
+     "PED HEAD 0-18 MONTHS",
+     "CT ABDOMEN 18.5-22.5 kg",
+     "CHEST WO",
+     "PERFUSION"
+    ],
+    "protocols.acq.scan": [
+     "Axial",
+     "Helical",
+     "Axial",
+     "Axial",
+     "Helical",
+     "Axial"
+    ],
+    "protocols.acq.kvp": [
+     120.0,
+     120.0,
+     120.0,
+     100.0,
+     120.0,
+     80.0
+    ],
+    "protocols.acq.ma": [
+     320.0,
+     400.0,
+     175.0,
+     195.0,
+     250.0,
+     500.0
+    ],
+    "protocols.acq.rot": [
+     1.0,
+     0.28,
+     0.5,
+     0.35,
+     0.28,
+     0.28
+    ],
+    "protocols.acq.chan": [
+     256.0,
+     128.0,
+     224.0,
+     192.0,
+     128.0,
+     160.0
+    ],
+    "protocols.acq.t": [
+     0.625,
+     0.625,
+     0.625,
+     0.625,
+     0.625,
+     0.625
+    ],
+    "protocols.acq.pitch": [
+     1.0,
+     0.9921875,
+     1.0,
+     1.0,
+     0.99225,
+     1.0
+    ],
+    "protocols.recon.dfov": [
+     25.0,
+     35.0,
+     20.0,
+     25.0,
+     32.0,
+     22.0
+    ],
+    "protocols.recon.recoW": [
+     5.0,
+     5.0,
+     2.5,
+     2.5,
+     2.5,
+     5.0
+    ],
+    "protocols.recon.recoI": [
+     5.0,
+     5.0,
+     2.5,
+     2.5,
+     2.5,
+     5.0
+    ],
+    "protocols.recon.ctdi": [
+     45.08,
+     7.61,
+     10.97,
+     2.54,
+     4.76,
+     190.9
+    ],
+    "protocols.recon.doseRed": [
+     "ASiR-V 30%",
+     "kV Assist, Smart mA, ODM, ASiR-V 50%",
+     "ASiR-V 50%",
+     "ASiR-V 50%",
+     "kV Assist, Smart mA, ODM, ASiR-V 50%",
+     "None"
+    ],
+    "protocols.recon.ref1": [
+     "N/A",
+     "9.7",
+     "N/A",
+     "N/A",
+     "15.4",
+     "N/A"
+    ],
+    "protocols.recon.algo": [
+     "Stnd#",
+     "Stnd",
+     "Stnd#",
+     "Stnd",
+     "Stnd",
+     "Stnd"
+    ],
+    "acrdata.equipment.nmax": [
+     256.0
+    ],
+    "acrdata.equipment.minRotation": [
+     0.28
+    ],
+    "phantom.thickness.sel": [
+     1.25,
+     2.5,
+     5.0
+    ],
+    "phantom.thickness.meas": [
+     1.75,
+     2.5,
+     5.5
+    ],
+    "phantom.uniformity.avg": [
+     1.2,
+     2.8,
+     3.9,
+     2.9,
+     3.2
+    ],
+    "phantom.contrast.obj": [
+     94.0,
+     95.7,
+     93.1,
+     83.6
+    ],
+    "phantom.contrast.bkg": [
+     87.2,
+     88.7,
+     86.3,
+     78.3
+    ],
+    "phantom.contrast.bsd": [
+     4.0,
+     6.2,
+     9.0,
+     12.6
+    ],
+    "phantom.resolution.lp": [
+     7.0,
+     null
+    ],
+    "phantom.ctNumbers.water": [
+     -3.1,
+     3.0,
+     7.2,
+     5.5
+    ],
+    "phantom.ctNumbers.poly": [
+     -99.3,
+     -92.4,
+     -96.4,
+     -103.2
+    ],
+    "phantom.ctNumbers.acrylic": [
+     115.0,
+     123.8,
+     126.6,
+     120.3
+    ],
+    "phantom.ctNumbers.teflon": [
+     900.9,
+     866.8,
+     940.9,
+     1122.9
+    ],
+    "phantom.ctNumbers.air": [
+     -996.8,
+     -991.5,
+     -986.8,
+     -993.7
+    ],
+    "phantom.ctKvp.kvp": [
+     70.0,
+     80.0,
+     100.0,
+     120.0,
+     140.0
+    ],
+    "phantom.ctKvp.technique": [
+     "modified Adult Head",
+     "modified Adult Head",
+     "modified Adult Head",
+     "Adult Head",
+     "modified Adult Head"
+    ],
+    "phantom.ctKvp.water": [
+     -0.519,
+     1.1,
+     0.887,
+     -3.1,
+     1.9
+    ],
+    "phantom.distance.actual": [
+     100.0
+    ],
+    "phantom.distance.meas": [
+     100.2
+    ],
+    "phantom.beam.chan": [
+     256.0,
+     192.0,
+     128.0,
+     64.0
+    ],
+    "phantom.beam.t": [
+     0.625,
+     0.625,
+     0.625,
+     0.625
+    ],
+    "phantom.beam.meas": [
+     162.0,
+     118.0,
+     82.0,
+     41.0
+    ],
+    "monitor.smpte.step": [
+     0.0,
+     10.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "monitor.smpte.lum": [
+     0.421,
+     1.05,
+     4.56,
+     10.7,
+     20.0,
+     31.4,
+     46.9,
+     64.6,
+     87.8,
+     113.0,
+     141.0
+    ],
+    "monitor.uniformity.lum": [
+     140.0,
+     133.0,
+     141.0,
+     138.0,
+     142.0
+    ],
+    "dosimetry.head.c1": [
+     4221.0,
+     1082.0
+    ],
+    "dosimetry.head.p1": [
+     5097.0,
+     1197.0
+    ],
+    "dosimetry.head.c2": [
+     4173.0,
+     1083.0
+    ],
+    "dosimetry.head.p2": [
+     5092.0,
+     1198.0
+    ],
+    "dosimetry.head.c3": [
+     4174.0,
+     1083.0
+    ],
+    "dosimetry.head.p3": [
+     5094.0,
+     1198.0
+    ],
+    "dosimetry.body.c1": [
+     365.4,
+     147.7
+    ],
+    "dosimetry.body.p1": [
+     782.7,
+     326.5
+    ],
+    "dosimetry.body.c2": [
+     366.0,
+     148.5
+    ],
+    "dosimetry.body.p2": [
+     771.3,
+     329.8
+    ],
+    "dosimetry.body.c3": [
+     366.2,
+     147.9
+    ],
+    "dosimetry.body.p3": [
+     782.3,
+     326.3
+    ],
+    "shielding.technique.kvp": [
+     120.0
+    ],
+    "shielding.technique.mas": [
+     250.0
+    ],
+    "shielding.technique.collimation": [
+     160.0
+    ],
+    "shielding.locations.location": [
+     "Control Window",
+     "Control Window",
+     "Doorway to CT Room",
+     "Doorway to CT Room",
+     "Doorway to Control Room",
+     "Doorway to Control Room"
+    ],
+    "shielding.locations.status": [
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded"
+    ],
+    "shielding.locations.rate": [
+     0.23,
+     2993.0,
+     1.51,
+     1765.0,
+     0.01,
+     201.9
+    ],
+    "shielding.locations.exposure": [
+     0.3,
+     311.1,
+     0.6,
+     430.4,
+     0.1,
+     47.1
+    ],
+    "benchmark.exams.ctdi": [
+     45.08,
+     10.2,
+     16.78,
+     4.76,
+     4.76,
+     7.61,
+     7.61,
+     7.61
+    ],
+    "dosimetry.headSetup.nCh": [
+     160.0,
+     160.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.625,
+     0.625
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.headSetup.meas": [
+     "Axial",
+     "Axial"
+    ],
+    "dosimetry.bodySetup.nCh": [
+     128.0,
+     160.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.625,
+     0.625
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
+    ],
+    "dosimetry.bodySetup.meas": [
+     "Axial",
+     "Axial"
+    ],
+    "dosimetry.bodySetup.phantom": [
+     "32 cm",
+     "32 cm"
+    ]
+   },
+   "source": "Cherry Hill GE Revolution 2021 workbook (older layout: its ped abd effective-dose factor 0.02 and 8-channel beam row are not carried over)",
+   "expected": {
+    "imageThickness": {
+     "value": 0.5,
      "status": "Pass"
     },
-    "benchmarking": {
+    "uniformity": {
+     "value": 2.7,
+     "status": "Pass"
+    },
+    "lowContrast": {
+     "value": 0.02,
+     "status": "Pass"
+    },
+    "spatialResolution": {
+     "value": 1.0,
+     "status": "Pass"
+    },
+    "ctNumbers": {
+     "value": 1.0,
+     "status": "Fail"
+    },
+    "distance": {
+     "value": 0.2,
+     "status": "Pass"
+    },
+    "beamWidth": {
+     "value": 11.0,
+     "status": "Pass"
+    },
+    "display": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "dosimetry": {
+     "value": 8.3,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 52.1,
      "status": "Pass"
     }
    },
-   "unit": {
-    "smallBodyPhantom": "32 cm"
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     41.6962,
+     10.0862
+    ],
+    "dosimetry.body.ctdiw": [
+     6.9723,
+     2.329
+    ],
+    "dosimetry.head.vol": [
+     41.6962,
+     10.0862
+    ],
+    "dosimetry.body.vol": [
+     7.0272,
+     2.329
+    ],
+    "dosimetry.head.diff": [
+     7.5062,
+     8.0565
+    ],
+    "dosimetry.body.diff": [
+     7.658,
+     8.3075
+    ],
+    "dosimetry.head.dlp": [
+     729.6835,
+     121.0344
+    ],
+    "dosimetry.body.dlp": [
+     175.6806,
+     34.9348
+    ],
+    "dosimetry.head.eff": [
+     1.5323,
+     0.8109
+    ],
+    "dosimetry.body.ssde": [
+     7.2003,
+     4.3738
+    ],
+    "dosimetry.head.pctLim": [
+     52.1202,
+     25.2155
+    ],
+    "dosimetry.body.pctLim": [
+     23.4241,
+     23.2899
+    ],
+    "dosimetry.head.pctRef": [
+     55.5949,
+     28.8177
+    ],
+    "dosimetry.body.pctRef": [
+     28.1089,
+     31.0532
+    ]
+   }
+  },
+  {
+   "case": "ct-12",
+   "suite": "ct.olympus-suite.json",
+   "make": "Philips",
+   "model": "Big Bore",
+   "comment": "ctNumbers Fail: Excel's own Pass/Fail for 140 kVp water (11.4 HU) is Fail.",
+   "tables": {
+    "protocols.acq.name": [
+     "Onco Brain/Onco Head",
+     "Onco Abdomen / Onco Body",
+     "Onco Ped Brain / Onco Head",
+     "Onco - Ped Abdomen / Onco Body",
+     "Onco Chest / Onco Body",
+     "Onco Extremity / Onco Extremity"
+    ],
+    "protocols.acq.scan": [
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical"
+    ],
+    "protocols.acq.kvp": [
+     120.0,
+     120.0,
+     120.0,
+     120.0,
+     120.0,
+     120.0
+    ],
+    "protocols.acq.ma": [
+     375.0,
+     320.8,
+     229.0,
+     337.5,
+     275.0,
+     375.0
+    ],
+    "protocols.acq.rot": [
+     0.75,
+     0.75,
+     0.75,
+     0.5,
+     0.75,
+     0.75
+    ],
+    "protocols.acq.chan": [
+     16.0,
+     16.0,
+     16.0,
+     16.0,
+     16.0,
+     16.0
+    ],
+    "protocols.acq.t": [
+     0.75,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "protocols.acq.pitch": [
+     0.5625,
+     0.6875,
+     0.6875,
+     0.9375,
+     0.6875,
+     0.9375
+    ],
+    "protocols.recon.dfov": [
+     35.0,
+     50.0,
+     35.0,
+     35.0,
+     50.0,
+     35.0
+    ],
+    "protocols.recon.recoW": [
+     2.0,
+     2.0,
+     3.0,
+     3.0,
+     2.0,
+     5.0
+    ],
+    "protocols.recon.recoI": [
+     2.0,
+     2.0,
+     3.0,
+     3.0,
+     2.0,
+     5.0
+    ],
+    "protocols.recon.ctdi": [
+     59.4,
+     20.7,
+     26.5,
+     10.7,
+     17.8,
+     17.8
+    ],
+    "protocols.recon.doseRed": [
+     "None",
+     "None",
+     "None",
+     "None",
+     "None",
+     "None"
+    ],
+    "protocols.recon.ref1": [
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A",
+     "N/A"
+    ],
+    "protocols.recon.algo": [
+     "Brain Standard (UB)",
+     "Standard (B)",
+     "Brain Standard (UB)",
+     "Standard (B)",
+     "Standard (B)",
+     "Standard (B)"
+    ],
+    "acrdata.equipment.nmax": [
+     16.0
+    ],
+    "acrdata.equipment.minRotation": [
+     0.44
+    ],
+    "phantom.thickness.sel": [
+     1.5,
+     3.0,
+     6.0
+    ],
+    "phantom.thickness.meas": [
+     2.0,
+     3.0,
+     5.5
+    ],
+    "phantom.uniformity.avg": [
+     -5.8,
+     -4.9,
+     -3.9,
+     -4.3,
+     -4.4
+    ],
+    "phantom.contrast.obj": [
+     101.9,
+     91.7,
+     null,
+     null
+    ],
+    "phantom.contrast.bkg": [
+     95.0,
+     86.2,
+     null,
+     null
+    ],
+    "phantom.contrast.bsd": [
+     4.3,
+     4.0,
+     null,
+     null
+    ],
+    "phantom.resolution.lp": [
+     6.0,
+     10.0
+    ],
+    "phantom.ctNumbers.water": [
+     4.9,
+     -2.7,
+     null,
+     null
+    ],
+    "phantom.ctNumbers.poly": [
+     -88.5,
+     -93.9,
+     null,
+     null
+    ],
+    "phantom.ctNumbers.acrylic": [
+     128.9,
+     118.3,
+     null,
+     null
+    ],
+    "phantom.ctNumbers.teflon": [
+     838.8,
+     876.4,
+     null,
+     null
+    ],
+    "phantom.ctNumbers.air": [
+     -988.6,
+     -980.0,
+     null,
+     null
+    ],
+    "phantom.ctKvp.kvp": [
+     90.0,
+     120.0,
+     140.0
+    ],
+    "phantom.ctKvp.technique": [
+     "modified Adult Head",
+     "Adult Head",
+     "modified Adult Head"
+    ],
+    "phantom.ctKvp.water": [
+     3.1,
+     4.9,
+     11.4
+    ],
+    "phantom.distance.actual": [
+     100.0
+    ],
+    "phantom.distance.meas": [
+     99.5
+    ],
+    "phantom.beam.chan": [
+     16.0,
+     4.0,
+     16.0
+    ],
+    "phantom.beam.t": [
+     1.5,
+     4.5,
+     0.75
+    ],
+    "phantom.beam.meas": [
+     26.0,
+     21.0,
+     14.0
+    ],
+    "monitor.smpte.step": [
+     0.0,
+     10.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "monitor.smpte.lum": [
+     0.302,
+     2.27,
+     5.64,
+     10.7,
+     19.0,
+     29.9,
+     47.0,
+     70.2,
+     106.0,
+     157.0,
+     226.0
+    ],
+    "monitor.uniformity.lum": [
+     218.0,
+     216.0,
+     227.0,
+     224.0,
+     232.0
+    ],
+    "dosimetry.head.c1": [
+     466.2,
+     null
+    ],
+    "dosimetry.head.p1": [
+     468.4,
+     null
+    ],
+    "dosimetry.head.c2": [
+     466.8,
+     null
+    ],
+    "dosimetry.head.p2": [
+     464.3,
+     null
+    ],
+    "dosimetry.head.c3": [
+     452.7,
+     null
+    ],
+    "dosimetry.head.p3": [
+     481.6,
+     null
+    ],
+    "dosimetry.body.c1": [
+     243.7,
+     null
+    ],
+    "dosimetry.body.p1": [
+     514.6,
+     null
+    ],
+    "dosimetry.body.c2": [
+     243.6,
+     null
+    ],
+    "dosimetry.body.p2": [
+     513.2,
+     null
+    ],
+    "dosimetry.body.c3": [
+     243.3,
+     null
+    ],
+    "dosimetry.body.p3": [
+     520.2,
+     null
+    ],
+    "shielding.technique.kvp": [
+     120.0
+    ],
+    "shielding.technique.mas": [
+     250.0
+    ],
+    "shielding.technique.collimation": [
+     24.0
+    ],
+    "shielding.locations.location": [
+     "Control Window",
+     "Control Window",
+     "Doorway to CT Room",
+     "Doorway to CT Room",
+     "Doorway to Control Room",
+     "Doorway to Control Room"
+    ],
+    "shielding.locations.status": [
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded"
+    ],
+    "shielding.locations.rate": [
+     0.04,
+     109.5,
+     0.0,
+     55.69,
+     0.01,
+     487.2
+    ],
+    "shielding.locations.exposure": [
+     0.0,
+     33.5,
+     0.0,
+     18.7,
+     0.0,
+     17.7
+    ],
+    "benchmark.exams.ctdi": [
+     59.4,
+     19.2,
+     null,
+     17.8,
+     17.8,
+     20.7,
+     20.7,
+     20.7
+    ],
+    "dosimetry.headSetup.nCh": [
+     16.0,
+     null
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.75,
+     null
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     null
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     null
+    ],
+    "dosimetry.headSetup.meas": [
+     "Axial",
+     "Axial"
+    ],
+    "dosimetry.bodySetup.nCh": [
+     16.0,
+     null
+    ],
+    "dosimetry.bodySetup.tCol": [
+     1.5,
+     null
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     null
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     null
+    ],
+    "dosimetry.bodySetup.meas": [
+     "Axial",
+     "Axial"
+    ],
+    "dosimetry.bodySetup.phantom": [
+     "32 cm",
+     "32 cm"
+    ]
    },
-   "skip": {
-    "dosimetry": "The physicist typed Pass although the Excel's own percent difference for a dosimetry sheet is over 20 (leftover or demonstration readings)",
-    "benchmarking": "The physicist typed Pass although the Excel's own percent difference for a dosimetry sheet is over 20 (leftover or demonstration readings)"
+   "source": "Issaquah Philips Big Bore CT Sim 2022 workbook (adult dosimetry sheets only)",
+   "expected": {
+    "imageThickness": {
+     "value": 0.5,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 1.9,
+     "status": "Pass"
+    },
+    "lowContrast": {
+     "value": 0.38,
+     "status": "Pass"
+    },
+    "spatialResolution": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "ctNumbers": {
+     "value": 1.0,
+     "status": "Fail"
+    },
+    "distance": {
+     "value": 0.5,
+     "status": "Pass"
+    },
+    "beamWidth": {
+     "value": 1.6,
+     "status": "Pass"
+    },
+    "display": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "dosimetry": {
+     "value": 8.3,
+     "status": "Pass"
+    },
+    "doseLimit": {
+     "value": 75.4,
+     "status": "Pass"
+    }
+   },
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     33.9485,
+     null
+    ],
+    "dosimetry.body.ctdiw": [
+     15.4127,
+     null
+    ],
+    "dosimetry.head.vol": [
+     60.3529,
+     null
+    ],
+    "dosimetry.body.vol": [
+     22.4185,
+     null
+    ],
+    "dosimetry.head.diff": [
+     1.6043,
+     null
+    ],
+    "dosimetry.body.diff": [
+     8.3018,
+     null
+    ],
+    "dosimetry.head.dlp": [
+     1056.1764,
+     null
+    ],
+    "dosimetry.body.dlp": [
+     560.4616,
+     null
+    ],
+    "dosimetry.head.eff": [
+     2.218,
+     null
+    ],
+    "dosimetry.body.eff": [
+     8.4069,
+     null
+    ],
+    "dosimetry.body.ssde": [
+     22.9707,
+     null
+    ],
+    "dosimetry.head.pctLim": [
+     75.4412,
+     null
+    ],
+    "dosimetry.body.pctLim": [
+     74.7282,
+     null
+    ],
+    "dosimetry.head.pctRef": [
+     80.4706,
+     null
+    ],
+    "dosimetry.body.pctRef": [
+     89.6739,
+     null
+    ]
+   }
+  },
+  {
+   "case": "ct-13",
+   "suite": "ct.olympus-suite.json",
+   "make": "Siemens",
+   "model": "SOMATOM Definition AS",
+   "tables": {
+    "protocols.acq.name": [
+     "HEAD_ROUTINE",
+     "ABDPEL_WITH",
+     "HEAD_ROUTINE",
+     "ABD_PEL_WITH",
+     "HR_CHEST",
+     "SHOULDER"
+    ],
+    "protocols.acq.scan": [
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Axial",
+     "Helical"
+    ],
+    "protocols.acq.kvp": [
+     120.0,
+     120.0,
+     100.0,
+     100.0,
+     120.0,
+     120.0
+    ],
+    "protocols.acq.ma": [
+     220.0,
+     276.0,
+     206.0,
+     360.0,
+     220.0,
+     132.0
+    ],
+    "protocols.acq.rot": [
+     1.0,
+     0.5,
+     1.0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    "protocols.acq.chan": [
+     64.0,
+     64.0,
+     64.0,
+     64.0,
+     2.0,
+     64.0
+    ],
+    "protocols.acq.t": [
+     0.6,
+     0.6,
+     0.6,
+     0.6,
+     1.0,
+     0.6
+    ],
+    "protocols.acq.pitch": [
+     0.55,
+     0.6,
+     0.8,
+     1.2,
+     1.0,
+     0.8
+    ],
+    "protocols.recon.dfov": [
+     22.4,
+     43.2,
+     21.1,
+     18.0,
+     30.0,
+     20.0
+    ],
+    "protocols.recon.sfov": [
+     30.0,
+     50.0,
+     30.0,
+     50.0,
+     50.0,
+     50.0
+    ],
+    "protocols.recon.recoW": [
+     3.0,
+     5.0,
+     3.0,
+     5.0,
+     1.0,
+     3.0
+    ],
+    "protocols.recon.recoI": [
+     3.0,
+     5.0,
+     3.0,
+     5.0,
+     10.0,
+     3.0
+    ],
+    "protocols.recon.ctdi": [
+     57.5,
+     15.5,
+     22.6,
+     4.68,
+     1.45,
+     11.1
+    ],
+    "protocols.recon.doseRed": [
+     "N/A",
+     "CARE Dose4D, CARE kV, SAFIRE",
+     "CARE Dose4D, CARE kV",
+     "CARE Dose4D, CARE kV, SAFIRE",
+     "CARE Dose4D CARE kV",
+     "CARE Dose4D CARE kV"
+    ],
+    "protocols.recon.ref1": [
+     "N/A",
+     "210",
+     "291",
+     "148",
+     "110",
+     "165"
+    ],
+    "protocols.recon.ref2": [
+     "N/A",
+     "120",
+     "100",
+     "100",
+     "120",
+     "120"
+    ],
+    "protocols.recon.ref3": [
+     "N/A",
+     "3",
+     "N/A",
+     "3",
+     "N/A",
+     "N/A"
+    ],
+    "protocols.recon.algo": [
+     "Hr40",
+     "Br40",
+     "Hr40",
+     "Br38",
+     "Bl57",
+     "Br62"
+    ],
+    "acrdata.equipment.nmax": [
+     64.0
+    ],
+    "acrdata.equipment.minRotation": [
+     0.5
+    ],
+    "phantom.thickness.sel": [
+     2.0,
+     3.0,
+     5.0
+    ],
+    "phantom.thickness.meas": [
+     4.0,
+     3.5,
+     5.0
+    ],
+    "phantom.uniformity.avg": [
+     2.5,
+     2.8,
+     9.5,
+     2.9,
+     2.3
+    ],
+    "phantom.contrast.obj": [
+     100.8,
+     100.1,
+     91.8,
+     91.6
+    ],
+    "phantom.contrast.bkg": [
+     93.8,
+     93.5,
+     85.1,
+     85.1
+    ],
+    "phantom.contrast.bsd": [
+     20.0,
+     3.7,
+     6.9,
+     5.3
+    ],
+    "phantom.resolution.lp": [
+     5.0,
+     9.0
+    ],
+    "phantom.ctNumbers.water": [
+     9.0,
+     5.0,
+     5.3,
+     2.7
+    ],
+    "phantom.ctNumbers.poly": [
+     -85.0,
+     -82.7,
+     -101.9,
+     -94.4
+    ],
+    "phantom.ctNumbers.acrylic": [
+     130.9,
+     131.1,
+     133.9,
+     120.8
+    ],
+    "phantom.ctNumbers.teflon": [
+     899.6,
+     879.5,
+     1080.8,
+     976.7
+    ],
+    "phantom.ctNumbers.air": [
+     -1000.5,
+     -992.4,
+     -1003.8,
+     -989.3
+    ],
+    "phantom.ctKvp.technique": [
+     "mod Adult Abdomen",
+     "mod Adult Abdomen",
+     "mod Adult Abdomen"
+    ],
+    "phantom.ctKvp.water": [
+     2.2,
+     2.5,
+     8.5
+    ],
+    "phantom.distance.meas": [
+     97.5
+    ],
+    "phantom.distance.actual": [
+     100.0
+    ],
+    "phantom.beam.chan": [
+     64.0
+    ],
+    "phantom.beam.t": [
+     0.6
+    ],
+    "phantom.beam.meas": [
+     55.0
+    ],
+    "dosimetry.head.c1": [
+     2041.7,
+     1095.5
+    ],
+    "dosimetry.head.c2": [
+     2043.4,
+     1096.2
+    ],
+    "dosimetry.head.c3": [
+     2048.5,
+     1096.3
+    ],
+    "dosimetry.head.p1": [
+     2162.4,
+     1194.9
+    ],
+    "dosimetry.head.p2": [
+     2162.4,
+     1196.0
+    ],
+    "dosimetry.head.p3": [
+     2157.3,
+     1196.0
+    ],
+    "dosimetry.body.c1": [
+     237.9,
+     153.2
+    ],
+    "dosimetry.body.c2": [
+     238.1,
+     153.2
+    ],
+    "dosimetry.body.c3": [
+     238.1,
+     153.4
+    ],
+    "dosimetry.body.p1": [
+     438.9,
+     256.6
+    ],
+    "dosimetry.body.p2": [
+     439.1,
+     257.2
+    ],
+    "dosimetry.body.p3": [
+     439.0,
+     256.5
+    ],
+    "monitor.smpte.lum": [
+     0.24,
+     0.8125,
+     1.8375,
+     4.2625,
+     7.625,
+     12.5,
+     19.125,
+     28.5,
+     40.5625,
+     58.6875,
+     80.0
+    ],
+    "monitor.smpte.step": [
+     0.0,
+     10.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "monitor.uniformity.lum": [
+     160.0,
+     200.0,
+     180.0,
+     170.0,
+     190.0
+    ],
+    "shielding.technique.kvp": [
+     120.0
+    ],
+    "shielding.technique.mas": [
+     250.0
+    ],
+    "shielding.technique.collimation": [
+     38.4
+    ],
+    "shielding.locations.location": [
+     "Control Window",
+     "Control Window",
+     "Doorway to CT Room",
+     "Doorway to CT Room",
+     "Doorway to Control Room",
+     "Doorway to Control Room"
+    ],
+    "shielding.locations.status": [
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded"
+    ],
+    "shielding.locations.rate": [
+     0.0,
+     414.4,
+     0.0,
+     687.4,
+     0.0,
+     347.4
+    ],
+    "shielding.locations.exposure": [
+     0.1,
+     89.5,
+     0.1,
+     158.7,
+     0.1,
+     68.8
+    ],
+    "benchmark.exams.ctdi": [
+     57.24,
+     10.78,
+     25.26,
+     null,
+     13.08,
+     21.49,
+     15.58,
+     7.41
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     140.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.notif": [
+     80.0,
+     50.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     64.0,
+     64.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.6,
+     0.6
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.notif": [
+     50.0,
+     10.0
+    ]
+   },
+   "source": "SYNTHETIC: ct-05 (Rm2 2026) with readings pushed over every limit",
+   "comment": "Synthetic Fail case: thickness slice 1 +2.0 mm, 6 o'clock uniformity +7 HU, adult head CNR below 1, abdomen resolution 5 lp/cm, adult head water 9 HU, 140 kVp water 8.5 HU, distance 97.5 mm, beam width 55 mm for 38.4 mm, Lmax 80, uniformity patches 160 to 200, head readings x1.7 (CTDIvol over 80 mGy and 20 % from displayed).",
+   "expected": {
+    "imageThickness": {
+     "value": 2.0,
+     "status": "Fail"
+    },
+    "uniformity": {
+     "value": 7.0,
+     "status": "Fail"
+    },
+    "lowContrast": {
+     "value": -0.65,
+     "status": "Fail"
+    },
+    "spatialResolution": {
+     "value": -1.0,
+     "status": "Fail"
+    },
+    "ctNumbers": {
+     "value": 2.0,
+     "status": "Fail"
+    },
+    "distance": {
+     "value": 2.5,
+     "status": "Fail"
+    },
+    "beamWidth": {
+     "value": -5.1,
+     "status": "Fail"
+    },
+    "display": {
+     "value": 2.0,
+     "status": "Fail"
+    },
+    "dosimetry": {
+     "value": 52.0,
+     "status": "Fail"
+    },
+    "doseLimit": {
+     "value": 109.3,
+     "status": "Fail"
+    }
+   },
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     48.0761,
+     26.3361
+    ],
+    "dosimetry.body.ctdiw": [
+     8.4284,
+     5.0357
+    ],
+    "dosimetry.head.vol": [
+     87.411,
+     32.9202
+    ],
+    "dosimetry.body.vol": [
+     14.0473,
+     4.1964
+    ],
+    "dosimetry.head.diff": [
+     52.0192,
+     45.6644
+    ],
+    "dosimetry.body.diff": [
+     9.3723,
+     10.3325
+    ],
+    "dosimetry.head.dlp": [
+     1529.6928,
+     395.0419
+    ],
+    "dosimetry.body.dlp": [
+     351.1824,
+     62.9466
+    ],
+    "dosimetry.head.eff": [
+     3.2124,
+     2.6468
+    ],
+    "dosimetry.body.eff": [
+     5.2677,
+     0.9442
+    ],
+    "dosimetry.body.ssde": [
+     14.3933,
+     7.8809
+    ],
+    "dosimetry.head.pctLim": [
+     109.2638,
+     82.3004
+    ],
+    "dosimetry.body.pctLim": [
+     46.8243,
+     41.9644
+    ],
+    "dosimetry.head.pctRef": [
+     116.548,
+     94.0576
+    ],
+    "dosimetry.body.pctRef": [
+     56.1892,
+     55.9525
+    ]
+   }
+  },
+  {
+   "case": "ct-14",
+   "suite": "ct.olympus-suite.json",
+   "make": "Canon",
+   "model": "Aquilion Serve SP",
+   "tables": {
+    "protocols.acq.name": [
+     "Brain W/O",
+     "Abdomen W",
+     "Brain Baby 0-2 years",
+     "Abdomen Child WO 16-30 kg",
+     "High Resolution Chest",
+     "Cervical Spine WO"
+    ],
+    "protocols.acq.scan": [
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical"
+    ],
+    "protocols.acq.kvp": [
+     120.0,
+     120.0,
+     100.0,
+     100.0,
+     120.0,
+     120.0
+    ],
+    "protocols.acq.ma": [
+     300.0,
+     330.0,
+     270.0,
+     200.0,
+     80.0,
+     310.0
+    ],
+    "protocols.acq.rot": [
+     0.75,
+     0.5,
+     0.75,
+     0.5,
+     0.35,
+     0.75
+    ],
+    "protocols.acq.chan": [
+     40.0,
+     80.0,
+     40.0,
+     80.0,
+     80.0,
+     80.0
+    ],
+    "protocols.acq.t": [
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "protocols.acq.pitch": [
+     0.625,
+     0.812,
+     0.625,
+     0.812,
+     0.813,
+     0.637
+    ],
+    "protocols.recon.dfov": [
+     23.0,
+     23.0,
+     23.0,
+     23.0,
+     23.0,
+     23.0
+    ],
+    "protocols.recon.sfov": [
+     50.0,
+     50.0,
+     50.0,
+     50.0,
+     50.0,
+     50.0
+    ],
+    "protocols.recon.recoW": [
+     3.0,
+     5.0,
+     5.0,
+     3.0,
+     1.0,
+     2.0
+    ],
+    "protocols.recon.recoI": [
+     3.0,
+     5.0,
+     5.0,
+     3.0,
+     10.0,
+     2.0
+    ],
+    "protocols.recon.ctdi": [
+     52.4,
+     10.4,
+     28.3,
+     4.1,
+     1.8,
+     18.6
+    ],
+    "protocols.recon.doseRed": [
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AiCE",
+     "AIDR 3D Enhanced",
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AIDR"
+    ],
+    "protocols.recon.ref1": [
+     "High Quality",
+     "Standard",
+     "Detail",
+     "Standard",
+     "Standard",
+     "Quality"
+    ],
+    "protocols.recon.ref2": [
+     "40 - 440",
+     "80 - 580",
+     "N/A",
+     "40 - 200",
+     "80 - 580",
+     "100 - 580"
+    ],
+    "protocols.recon.ref3": [
+     "2",
+     "2",
+     "2",
+     "2",
+     "2",
+     "2"
+    ],
+    "protocols.recon.algo": [
+     "Brain A2",
+     "Body Sharp",
+     "Brain Pediatric",
+     "Body Sharp",
+     "Lung Sharp",
+     "Bone"
+    ],
+    "acrdata.equipment.nmax": [
+     80.0
+    ],
+    "acrdata.equipment.minRotation": [
+     0.23
+    ],
+    "phantom.thickness.sel": [
+     3.0,
+     5.0,
+     10.0
+    ],
+    "phantom.thickness.meas": [
+     3.125,
+     5.0,
+     9.75
+    ],
+    "phantom.uniformity.avg": [
+     0.81,
+     1.9,
+     1.51,
+     0.81,
+     1.5
+    ],
+    "phantom.contrast.obj": [
+     98.28,
+     99.9,
+     89.25,
+     87.66
+    ],
+    "phantom.contrast.bkg": [
+     91.1,
+     92.98,
+     81.93,
+     80.03
+    ],
+    "phantom.contrast.bsd": [
+     5.02,
+     4.77,
+     6.56,
+     9.71
+    ],
+    "phantom.resolution.lp": [
+     9.0,
+     10.0
+    ],
+    "phantom.ctNumbers.water": [
+     1.49,
+     0.85,
+     0.79,
+     -1.23
+    ],
+    "phantom.ctNumbers.poly": [
+     -90.9,
+     -84.21,
+     -100.29,
+     -99.41
+    ],
+    "phantom.ctNumbers.acrylic": [
+     126.57,
+     126.16,
+     119.02,
+     115.81
+    ],
+    "phantom.ctNumbers.teflon": [
+     916.22,
+     900.28,
+     1092.18,
+     1078.44
+    ],
+    "phantom.ctNumbers.air": [
+     -1000.54,
+     -993.39,
+     -1000.71,
+     -992.48
+    ],
+    "phantom.ctKvp.technique": [
+     "modified Adult Body",
+     "modified Adult Body",
+     "modified Adult Body"
+    ],
+    "phantom.ctKvp.water": [
+     -0.21,
+     0.1,
+     -0.6
+    ],
+    "phantom.distance.meas": [
+     99.4
+    ],
+    "phantom.distance.actual": [
+     100.0
+    ],
+    "phantom.beam.chan": [
+     8.0,
+     4.0,
+     2.0
+    ],
+    "phantom.beam.t": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "phantom.beam.meas": [
+     36.0,
+     20.0,
+     10.5
+    ],
+    "dosimetry.head.c1": [
+     6279.0,
+     3197.0
+    ],
+    "dosimetry.head.c2": [
+     6270.0,
+     3192.0
+    ],
+    "dosimetry.head.c3": [
+     6267.0,
+     3198.0
+    ],
+    "dosimetry.head.p1": [
+     6540.0,
+     3573.0
+    ],
+    "dosimetry.head.p2": [
+     6556.0,
+     3551.0
+    ],
+    "dosimetry.head.p3": [
+     6572.0,
+     3549.0
+    ],
+    "dosimetry.body.c1": [
+     852.9,
+     836.4
+    ],
+    "dosimetry.body.c2": [
+     852.3,
+     837.6
+    ],
+    "dosimetry.body.c3": [
+     852.1,
+     835.5
+    ],
+    "dosimetry.body.p1": [
+     1532.0,
+     1577.7
+    ],
+    "dosimetry.body.p2": [
+     1532.0,
+     1560.6
+    ],
+    "dosimetry.body.p3": [
+     1530.0,
+     1564.8
+    ],
+    "monitor.smpte.lum": [
+     0.199,
+     1.16,
+     3.31,
+     7.28,
+     13.4,
+     23.1,
+     37.4,
+     58.3,
+     87.3,
+     128.0,
+     184.0
+    ],
+    "monitor.smpte.step": [
+     0.0,
+     10.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "monitor.uniformity.lum": [
+     182.0,
+     173.0,
+     193.0,
+     183.0,
+     190.0
+    ],
+    "shielding.technique.kvp": [
+     120.0
+    ],
+    "shielding.technique.mas": [
+     250.0
+    ],
+    "shielding.locations.location": [
+     "Control Window",
+     "Control Window",
+     "Doorway to CT Room",
+     "Doorway to CT Room",
+     "Doorway to Control Room",
+     "Doorway to Control Room"
+    ],
+    "shielding.locations.status": [
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded"
+    ],
+    "shielding.locations.rate": [
+     0.0,
+     636.1,
+     0.0,
+     189.4,
+     0.1,
+     170.1
+    ],
+    "shielding.locations.exposure": [
+     0.1,
+     138.9,
+     0.1,
+     28.2,
+     0.2,
+     22.8
+    ],
+    "benchmark.exams.ctdi": [
+     52.4,
+     9.4,
+     18.6,
+     8.4,
+     8.4,
+     10.4,
+     10.4,
+     10.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     135.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     40.0,
+     40.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     80.0,
+     80.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.meas": [
+     "Helical",
+     "Helical"
+    ],
+    "dosimetry.bodySetup.meas": [
+     "Helical",
+     "Helical"
+    ],
+    "dosimetry.bodySetup.phantom": [
+     "32 cm",
+     "16 cm"
+    ]
+   },
+   "source": "SYNTHETIC: ct-08 (Canon template sample) with the pediatric abdomen readings x3, CTDIvol reported on the 16 cm phantom",
+   "comment": "Synthetic: pediatric abdomen CTDIvol about 11.5 mGy is within the ACR pass/fail limit on the 16 cm phantom (20 mGy) and over it on the 32 cm phantom (10 mGy); SSDE follows the phantom.",
+   "expected": {
+    "imageThickness": {
+     "value": 0.25,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 1.09,
+     "status": "Pass"
+    },
+    "lowContrast": {
+     "value": 0.39,
+     "status": "Pass"
+    },
+    "spatialResolution": {
+     "value": 2.0,
+     "status": "Pass"
+    },
+    "ctNumbers": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "distance": {
+     "value": 0.6,
+     "status": "Pass"
+    },
+    "beamWidth": {
+     "value": 0.5,
+     "status": "Pass"
+    },
+    "display": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "dosimetry": {
+     "value": 180.6,
+     "status": "Fail"
+    },
+    "doseLimit": {
+     "value": 74.7,
+     "status": "Pass"
+    }
+   },
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.ctdiw": [
+     11.3407,
+     11.5053
+    ],
+    "dosimetry.head.vol": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.vol": [
+     11.3407,
+     11.5053
+    ],
+    "dosimetry.head.diff": [
+     7.1546,
+     null
+    ],
+    "dosimetry.body.diff": [
+     9.0456,
+     180.6163
+    ],
+    "dosimetry.head.dlp": [
+     982.6073,
+     null
+    ],
+    "dosimetry.body.dlp": [
+     283.5185,
+     172.5791
+    ],
+    "dosimetry.head.eff": [
+     2.0635,
+     null
+    ],
+    "dosimetry.body.eff": [
+     4.2528,
+     2.5887
+    ],
+    "dosimetry.body.ssde": [
+     11.6201,
+     10.5393
+    ],
+    "dosimetry.head.pctLim": [
+     70.1862,
+     74.6688
+    ],
+    "dosimetry.body.pctLim": [
+     37.8025,
+     57.5264
+    ],
+    "dosimetry.head.pctRef": [
+     74.8653,
+     85.3358
+    ],
+    "dosimetry.body.pctRef": [
+     45.363,
+     76.7018
+    ]
+   }
+  },
+  {
+   "case": "ct-15",
+   "suite": "ct.olympus-suite.json",
+   "make": "Canon",
+   "model": "Aquilion Serve SP",
+   "tables": {
+    "protocols.acq.name": [
+     "Brain W/O",
+     "Abdomen W",
+     "Brain Baby 0-2 years",
+     "Abdomen Child WO 16-30 kg",
+     "High Resolution Chest",
+     "Cervical Spine WO"
+    ],
+    "protocols.acq.scan": [
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical",
+     "Helical"
+    ],
+    "protocols.acq.kvp": [
+     120.0,
+     120.0,
+     100.0,
+     100.0,
+     120.0,
+     120.0
+    ],
+    "protocols.acq.ma": [
+     300.0,
+     330.0,
+     270.0,
+     200.0,
+     80.0,
+     310.0
+    ],
+    "protocols.acq.rot": [
+     0.75,
+     0.5,
+     0.75,
+     0.5,
+     0.35,
+     0.75
+    ],
+    "protocols.acq.chan": [
+     40.0,
+     80.0,
+     40.0,
+     80.0,
+     80.0,
+     80.0
+    ],
+    "protocols.acq.t": [
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "protocols.acq.pitch": [
+     0.625,
+     0.812,
+     0.625,
+     0.812,
+     0.813,
+     0.637
+    ],
+    "protocols.recon.dfov": [
+     23.0,
+     23.0,
+     23.0,
+     23.0,
+     23.0,
+     23.0
+    ],
+    "protocols.recon.sfov": [
+     50.0,
+     50.0,
+     50.0,
+     50.0,
+     50.0,
+     50.0
+    ],
+    "protocols.recon.recoW": [
+     3.0,
+     5.0,
+     5.0,
+     3.0,
+     1.0,
+     2.0
+    ],
+    "protocols.recon.recoI": [
+     3.0,
+     5.0,
+     5.0,
+     3.0,
+     10.0,
+     2.0
+    ],
+    "protocols.recon.ctdi": [
+     52.4,
+     10.4,
+     28.3,
+     4.1,
+     1.8,
+     18.6
+    ],
+    "protocols.recon.doseRed": [
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AiCE",
+     "AIDR 3D Enhanced",
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AIDR 3D Enhanced",
+     "SURE Exposure, AIDR"
+    ],
+    "protocols.recon.ref1": [
+     "High Quality",
+     "Standard",
+     "Detail",
+     "Standard",
+     "Standard",
+     "Quality"
+    ],
+    "protocols.recon.ref2": [
+     "40 - 440",
+     "80 - 580",
+     "N/A",
+     "40 - 200",
+     "80 - 580",
+     "100 - 580"
+    ],
+    "protocols.recon.ref3": [
+     "2",
+     "2",
+     "2",
+     "2",
+     "2",
+     "2"
+    ],
+    "protocols.recon.algo": [
+     "Brain A2",
+     "Body Sharp",
+     "Brain Pediatric",
+     "Body Sharp",
+     "Lung Sharp",
+     "Bone"
+    ],
+    "acrdata.equipment.nmax": [
+     80.0
+    ],
+    "acrdata.equipment.minRotation": [
+     0.23
+    ],
+    "phantom.thickness.sel": [
+     3.0,
+     5.0,
+     10.0
+    ],
+    "phantom.thickness.meas": [
+     3.125,
+     5.0,
+     9.75
+    ],
+    "phantom.uniformity.avg": [
+     0.81,
+     1.9,
+     1.51,
+     0.81,
+     1.5
+    ],
+    "phantom.contrast.obj": [
+     98.28,
+     99.9,
+     89.25,
+     87.66
+    ],
+    "phantom.contrast.bkg": [
+     91.1,
+     92.98,
+     81.93,
+     80.03
+    ],
+    "phantom.contrast.bsd": [
+     5.02,
+     4.77,
+     6.56,
+     9.71
+    ],
+    "phantom.resolution.lp": [
+     9.0,
+     10.0
+    ],
+    "phantom.ctNumbers.water": [
+     1.49,
+     0.85,
+     0.79,
+     -1.23
+    ],
+    "phantom.ctNumbers.poly": [
+     -90.9,
+     -84.21,
+     -100.29,
+     -99.41
+    ],
+    "phantom.ctNumbers.acrylic": [
+     126.57,
+     126.16,
+     119.02,
+     115.81
+    ],
+    "phantom.ctNumbers.teflon": [
+     916.22,
+     900.28,
+     1092.18,
+     1078.44
+    ],
+    "phantom.ctNumbers.air": [
+     -1000.54,
+     -993.39,
+     -1000.71,
+     -992.48
+    ],
+    "phantom.ctKvp.technique": [
+     "modified Adult Body",
+     "modified Adult Body",
+     "modified Adult Body"
+    ],
+    "phantom.ctKvp.water": [
+     -0.21,
+     0.1,
+     -0.6
+    ],
+    "phantom.distance.meas": [
+     99.4
+    ],
+    "phantom.distance.actual": [
+     100.0
+    ],
+    "phantom.beam.chan": [
+     8.0,
+     4.0,
+     2.0
+    ],
+    "phantom.beam.t": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "phantom.beam.meas": [
+     36.0,
+     20.0,
+     10.5
+    ],
+    "dosimetry.head.c1": [
+     6279.0,
+     3197.0
+    ],
+    "dosimetry.head.c2": [
+     6270.0,
+     3192.0
+    ],
+    "dosimetry.head.c3": [
+     6267.0,
+     3198.0
+    ],
+    "dosimetry.head.p1": [
+     6540.0,
+     3573.0
+    ],
+    "dosimetry.head.p2": [
+     6556.0,
+     3551.0
+    ],
+    "dosimetry.head.p3": [
+     6572.0,
+     3549.0
+    ],
+    "dosimetry.body.c1": [
+     852.9,
+     836.4
+    ],
+    "dosimetry.body.c2": [
+     852.3,
+     837.6
+    ],
+    "dosimetry.body.c3": [
+     852.1,
+     835.5
+    ],
+    "dosimetry.body.p1": [
+     1532.0,
+     1577.7
+    ],
+    "dosimetry.body.p2": [
+     1532.0,
+     1560.6
+    ],
+    "dosimetry.body.p3": [
+     1530.0,
+     1564.8
+    ],
+    "monitor.smpte.lum": [
+     0.199,
+     1.16,
+     3.31,
+     7.28,
+     13.4,
+     23.1,
+     37.4,
+     58.3,
+     87.3,
+     128.0,
+     184.0
+    ],
+    "monitor.smpte.step": [
+     0.0,
+     10.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "monitor.uniformity.lum": [
+     182.0,
+     173.0,
+     193.0,
+     183.0,
+     190.0
+    ],
+    "shielding.technique.kvp": [
+     120.0
+    ],
+    "shielding.technique.mas": [
+     250.0
+    ],
+    "shielding.locations.location": [
+     "Control Window",
+     "Control Window",
+     "Doorway to CT Room",
+     "Doorway to CT Room",
+     "Doorway to Control Room",
+     "Doorway to Control Room"
+    ],
+    "shielding.locations.status": [
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded",
+     "Shielded",
+     "Unshielded"
+    ],
+    "shielding.locations.rate": [
+     0.0,
+     636.1,
+     0.0,
+     189.4,
+     0.1,
+     170.1
+    ],
+    "shielding.locations.exposure": [
+     0.1,
+     138.9,
+     0.1,
+     28.2,
+     0.2,
+     22.8
+    ],
+    "benchmark.exams.ctdi": [
+     52.4,
+     9.4,
+     18.6,
+     8.4,
+     8.4,
+     10.4,
+     10.4,
+     10.4
+    ],
+    "phantom.ctKvp.kvp": [
+     80.0,
+     100.0,
+     135.0
+    ],
+    "dosimetry.headSetup.nCh": [
+     40.0,
+     40.0
+    ],
+    "dosimetry.headSetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.headSetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.headSetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.bodySetup.nCh": [
+     80.0,
+     80.0
+    ],
+    "dosimetry.bodySetup.tCol": [
+     0.5,
+     0.5
+    ],
+    "dosimetry.bodySetup.len": [
+     100.0,
+     100.0
+    ],
+    "dosimetry.bodySetup.cf": [
+     1.0,
+     1.0
+    ],
+    "dosimetry.headSetup.meas": [
+     "Helical",
+     "Helical"
+    ],
+    "dosimetry.bodySetup.meas": [
+     "Helical",
+     "Helical"
+    ],
+    "dosimetry.bodySetup.phantom": [
+     "32 cm",
+     "32 cm"
+    ]
+   },
+   "source": "SYNTHETIC: ct-08 (Canon template sample) with the pediatric abdomen readings x3, CTDIvol reported on the 32 cm phantom",
+   "comment": "Synthetic: pediatric abdomen CTDIvol about 11.5 mGy is within the ACR pass/fail limit on the 16 cm phantom (20 mGy) and over it on the 32 cm phantom (10 mGy); SSDE follows the phantom.",
+   "expected": {
+    "imageThickness": {
+     "value": 0.25,
+     "status": "Pass"
+    },
+    "uniformity": {
+     "value": 1.09,
+     "status": "Pass"
+    },
+    "lowContrast": {
+     "value": 0.39,
+     "status": "Pass"
+    },
+    "spatialResolution": {
+     "value": 2.0,
+     "status": "Pass"
+    },
+    "ctNumbers": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "distance": {
+     "value": 0.6,
+     "status": "Pass"
+    },
+    "beamWidth": {
+     "value": 0.5,
+     "status": "Pass"
+    },
+    "display": {
+     "value": 0.0,
+     "status": "Pass"
+    },
+    "dosimetry": {
+     "value": 180.6,
+     "status": "Fail"
+    },
+    "doseLimit": {
+     "value": 115.1,
+     "status": "Fail"
+    }
+   },
+   "calc": {
+    "dosimetry.head.ctdiw": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.ctdiw": [
+     11.3407,
+     11.5053
+    ],
+    "dosimetry.head.vol": [
+     56.149,
+     null
+    ],
+    "dosimetry.body.vol": [
+     11.3407,
+     11.5053
+    ],
+    "dosimetry.head.diff": [
+     7.1546,
+     null
+    ],
+    "dosimetry.body.diff": [
+     9.0456,
+     180.6163
+    ],
+    "dosimetry.head.dlp": [
+     982.6073,
+     null
+    ],
+    "dosimetry.body.dlp": [
+     283.5185,
+     172.5791
+    ],
+    "dosimetry.head.eff": [
+     2.0635,
+     null
+    ],
+    "dosimetry.body.eff": [
+     4.2528,
+     2.5887
+    ],
+    "dosimetry.body.ssde": [
+     11.6201,
+     21.6068
+    ],
+    "dosimetry.head.pctLim": [
+     70.1862,
+     74.6688
+    ],
+    "dosimetry.body.pctLim": [
+     37.8025,
+     115.0527
+    ],
+    "dosimetry.head.pctRef": [
+     74.8653,
+     85.3358
+    ],
+    "dosimetry.body.pctRef": [
+     45.363,
+     153.4036
+    ]
    }
   }
  ]
