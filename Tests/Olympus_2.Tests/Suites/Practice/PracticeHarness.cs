@@ -177,7 +177,7 @@ internal static class PracticeHarness
             {
                 Id = ++order, SessionId = 1, TestId = test.Id, TestName = test.Name, Section = test.Section, SortOrder = order,
                 ResultValue = r.StoredValue, ResultUnit = test.ResultUnit, Decimals = test.Decimals,
-                LimitMin = r.LimitMin, LimitMax = r.LimitMax,
+                LimitMin = r.LimitMin, LimitMax = r.LimitMax, LimitMinExclusive = r.LimitMinExclusive, LimitMaxExclusive = r.LimitMaxExclusive,
                 Status = r.NotApplicable || r.MarkedNotPerformed ? TestStatus.NotPerformed : r.Evaluation.Status,
             };
             foreach (var (page, pageEntries) in run.Entries)
