@@ -9,7 +9,7 @@
              x:DataType="vm:SimulationViewModel"
              x:Class="Olympus_2.Views.Simulation.SimulationView">
 
-    <!-- The Simulation page: a header (title and lead), then the tabs Studies · Phantoms · Simulated Units (Ctrl+1/2/3).
+    <!-- The Simulation page (sidebar "Sim Rad"): a header (title and lead), then the tabs Studies · Phantoms · Simulated Units (Ctrl+1/2/3).
          Open shows the study screen full width in place of the tabs; Back to Studies brings them back. -->
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowTabCommand}" CommandParameter="0" />
@@ -24,7 +24,7 @@
         <Grid x:Name="ListScreen" RowDefinitions="Auto,*" IsVisible="{Binding !IsStudyOpen}">
             <Border Grid.Row="0" Classes="ScreenHeader Large">
                 <StackPanel Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Simulation" />
+                    <TextBlock Classes="PageTitle" Text="Sim Rad" />
                     <TextBlock x:Name="PageLead" Classes="ScreenLead" Text="{x:Static vm:SimulationViewModel.Lead}" />
                 </StackPanel>
             </Border>

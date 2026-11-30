@@ -251,7 +251,7 @@ public class SimulationPageTests
                 var home = new HomeViewModel(new PageFactory(name => new PageViewModel { PageName = name }));
                 home.GoToSimulationCommand.Execute(null);
                 Assert.Equal(opens, home.CurrentPageName == ApplicationPageNames.Simulation);
-                if (opens) Assert.Equal("Simulation", home.ViewTitleName);
+                if (opens) Assert.Equal("Sim Rad", home.ViewTitleName);
             }
             finally { GlobalConfig.currentUser = null; }
         }

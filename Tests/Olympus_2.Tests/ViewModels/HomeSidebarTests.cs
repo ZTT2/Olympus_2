@@ -33,12 +33,13 @@ public class HomeSidebarTests
         ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
-        ("DicomViewer", "DICOM Viewer"), ("Simulation", "Simulation"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
+        ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
         ("ReportTemplates", "Report Templates"),
+        ("Simulation", "Sim Rad"), ("SimMed", "Sim Med"), ("Cbt", "CBT"),
         ("ClientReportViewer", "Client Report Viewer"),
     ];
 
-    private static readonly string[] SectionLabels = ["PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "CLIENT APPLICATIONS"];
+    private static readonly string[] SectionLabels = ["PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "EDUCATION AND TRAINING", "CLIENT APPLICATIONS"];
 
     /// <summary>A home page whose pages are empty stand-ins, signed in at <paramref name="level"/>.</summary>
     private static HomeViewModel NewHome(int level)
@@ -80,7 +81,9 @@ public class HomeSidebarTests
             (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
             (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),
             (home.GoToDicomViewerCommand, ApplicationPageNames.DicomViewer, "DICOM Viewer"),
-            (home.GoToSimulationCommand, ApplicationPageNames.Simulation, "Simulation"),
+            (home.GoToSimulationCommand, ApplicationPageNames.Simulation, "Sim Rad"),
+            (home.GoToSimMedCommand, ApplicationPageNames.SimMed, "Sim Med"),
+            (home.GoToCbtCommand, ApplicationPageNames.Cbt, "CBT"),
             (home.GoToResourcesCommand, ApplicationPageNames.Resource, "Resources"),
             (home.GoToTestSuitesCommand, ApplicationPageNames.TestSuites, "Test Suites"),
             (home.GoToReportTemplatesCommand, ApplicationPageNames.ReportTemplates, "Report Templates"),
@@ -139,6 +142,8 @@ public class HomeSidebarTests
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
         home.GoToSimulationCommand.Execute(null);
+        home.GoToSimMedCommand.Execute(null);
+        home.GoToCbtCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
     }
 
@@ -176,7 +181,7 @@ public class HomeSidebarTests
         Assert.Single(items, i => i.IsChecked == true);
 
         // Every sidebar item's own command opens the page its route names.
-        Assert.Equal(14, items.Count);
+        Assert.Equal(SidebarPages.Length, items.Count);
         foreach (var item in items)
         {
             item.Command!.Execute(null);
@@ -249,7 +254,7 @@ public class HomeSidebarTests
     }
 
     [AvaloniaFact]
-    public void A_physicist_sees_twelve_pages_and_an_account_menu_without_Administration()
+    public void A_physicist_sees_fourteen_pages_and_an_account_menu_without_Administration()
     {
         using var db = TestDatabase.Create();
         UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
@@ -262,7 +267,7 @@ public class HomeSidebarTests
         Assert.Equal(new[]
         {
             "Dashboard", "Boards", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
-            "DICOM Viewer", "Simulation", "Resources", "Client Report Viewer",
+            "DICOM Viewer", "Resources", "Sim Rad", "Sim Med", "CBT", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);
