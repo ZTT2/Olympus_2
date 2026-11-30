@@ -7,6 +7,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | Folder | Excel template | Suites | Report templates |
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
+| `mammo/` | Hologic Mammo V21 Jan 2026 (Hologic Selenia Dimensions base) | Mammography (Room) — 40 tests | Mammography |
 
 ## Use them
 
@@ -50,6 +51,11 @@ numbered from the summary page. Montserrat ships with Olympus (`ReportFonts/`), 
 | N11 Small focal spot? | — (leave the small focal spot rows empty) | — | — |
 | N12 Linearity (mAs) control? | Selectable mAs (`selectableMas`) | Exposure linearity | Exposure Linearity |
 | N13 Timer control? | Selectable exposure time (`selectableTimer`) | Timer accuracy | Timer accuracy chart |
+| Hologic Data Entry: DBT | Digital breast tomosynthesis (`dbt`, Mammography room) | Tomosynthesis collimation, AEC, BEE/AGD, combo, phantom | Tomosynthesis sections |
+| Hologic Data Entry: CEDM | Contrast-enhanced mammography (`cedm`) | CEDM BEE/AGD | CEDM section |
+| Hologic Data Entry: SmartCurve | SmartCurve paddle (`smartCurve`) | SmartCurve paddle alignment | SmartCurve table |
+| Hologic Data Entry: magnification | Magnification mode (`magMode`) | Magnification AEC row | Magnification AEC table |
+| Hologic Data Entry: film printer | Film printer (`filmPrinter`) | Printer QC | — |
 
 A test the physicist marks Not performed hides its report section the same way (e.g. a handheld with no
 collimator light).
@@ -74,3 +80,14 @@ reproduce the Excel's numbers and pass/fail, except for these template faults, w
 Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
 (1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
 fit with inverse square from 28 in and 0.0087 mGy/mR.
+
+
+## Mammography (`mammo/`): design and differences from the Excel
+
+One Mammography (Room) suite with Hologic as the base; the DBT, CEDM, SmartCurve, magnification and printer macro switches become capability fields (see above), so one suite and one report template cover every Hologic configuration. GE Pristina / SenoClaire and Siemens override layers, the Hologic Dimensions Upgrade workbook and the whole Mammography (Stereotactic) modality are NOT built yet.
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Hologic AGD dose conversion factor | BILINTERP VBA extrapolates incorrectly (e.g. 287.92 where the table gives 277.92); some table typos | Correct bilinear interpolation over HVL and kVp (tables in `dcf-hologic.json`); the golden case carries the corrected values. The CEDM low-energy displayed-AGD error is 26.9 % (Fail) where the Excel shows Pass |
+| kVp and BEE COV | STDEV.S | Sample standard deviation (`sd`) |
+| Report layout | Excel print pages | Same sections, tables and headers; the Hologic Data Page (logins) is never copied; baseline/previous-visit layout and RWS detail are checklists only |

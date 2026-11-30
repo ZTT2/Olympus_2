@@ -1,0 +1,3165 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Mammography (Room)",
+    "name": "Mammography",
+    "description": "Annual mammography physics survey and equipment evaluation"
+  },
+  "version": {
+    "changeNote": "From the practice's Hologic mammography template V21 (Jan 2026)."
+  },
+  "definition": {
+    "equipment": [
+      "Unfors X2 with MAM sensor",
+      "Acrylic (PMMA) or BR-12 phantom, 2 to 8 cm",
+      "Accreditation phantom",
+      "Bar pattern",
+      "Compression scale",
+      "Light meter",
+      "Attenuator and ruler"
+    ],
+    "generalNotes": [
+      "Built from the practice's Hologic mammography template V21 (Jan 2026). Vendor make/model layers add the GE and Siemens differences."
+    ],
+    "constants": [],
+    "pages": [
+      {
+        "id": "geometry",
+        "name": "Geometry",
+        "cells": [
+          {
+            "id": "sid",
+            "label": "Source to image receptor distance (SID)",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "sbpd",
+            "label": "Source to breast support platform distance (SBPD)",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "sdd",
+            "label": "Source to radiation detector distance (SDD)",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "thick",
+            "label": "Breast thickness (phantom)",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "xltHeight",
+            "label": "Light field test height above platform",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "xirHeight",
+            "label": "Image receptor test height above platform",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "cpirHeight",
+            "label": "Paddle test height above platform",
+            "kind": "reading",
+            "unit": "cm"
+          },
+          {
+            "id": "ermf",
+            "label": "Edge response marker factor (EMRF)",
+            "kind": "reading"
+          },
+          {
+            "id": "attenWidth",
+            "label": "Attenuator edge to image receptor edge",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "fLight",
+            "label": "f(geom) for light field",
+            "kind": "calculated",
+            "formula": "{data.geometry.sid} / ({data.geometry.sbpd} - {data.geometry.xltHeight})",
+            "decimals": 3
+          },
+          {
+            "id": "fIrErmf",
+            "label": "f(ERMF) for image receptor alignment",
+            "kind": "calculated",
+            "formula": "({data.geometry.sbpd} - {data.geometry.xirHeight}) times {data.geometry.ermf} / {data.geometry.sid}",
+            "decimals": 3
+          },
+          {
+            "id": "fIrGeom",
+            "label": "f(geom) for image receptor alignment",
+            "kind": "calculated",
+            "formula": "{data.geometry.sid} / ({data.geometry.sbpd} - {data.geometry.xirHeight})",
+            "decimals": 3
+          },
+          {
+            "id": "fCpErmf",
+            "label": "f(ERMF) for paddle alignment",
+            "kind": "calculated",
+            "formula": "({data.geometry.sbpd} - {data.geometry.cpirHeight}) times {data.geometry.ermf} / {data.geometry.sid}",
+            "decimals": 3
+          },
+          {
+            "id": "fCpGeom",
+            "label": "f(geom) for paddle alignment",
+            "kind": "calculated",
+            "formula": "{data.geometry.sid} / ({data.geometry.sbpd} - {data.geometry.cpirHeight})",
+            "decimals": 3
+          }
+        ],
+        "tables": []
+      },
+      {
+        "id": "collimation",
+        "name": "Collimation",
+        "tables": [
+          {
+            "id": "light",
+            "label": "X-ray field to light field coincidence",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "phys",
+                "label": "Physical measurement",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "corr",
+                "label": "Corrected deviation",
+                "kind": "calculated",
+                "formula": "{phys} times {data.geometry.fLight}",
+                "decimals": 1,
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "ir",
+            "label": "X-ray field to image receptor alignment",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Measured deviation 1",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "p1",
+                "label": "% SID 1",
+                "kind": "calculated",
+                "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "d2",
+                "label": "Measured deviation 2",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "p2",
+                "label": "% SID 2",
+                "kind": "calculated",
+                "formula": "(({d2} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "d3",
+                "label": "Measured deviation 3",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "p3",
+                "label": "% SID 3",
+                "kind": "calculated",
+                "formula": "(({d3} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "d4",
+                "label": "Measured deviation 4",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "p4",
+                "label": "% SID 4",
+                "kind": "calculated",
+                "formula": "(({d4} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "irTomo",
+            "label": "X-ray field to image receptor alignment (18 x 29 tomosynthesis)",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Measured deviation 1",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "p1",
+                "label": "% SID 1",
+                "kind": "calculated",
+                "formula": "(({d1} times {data.geometry.fIrErmf}) times {data.geometry.fIrGeom} - cases({data.collimation.light.phys.1} \"if\" {row.n} = 1, {data.collimation.light.phys.2} \"if\" {row.n} = 2, {data.collimation.light.phys.3} \"if\" {row.n} = 3, {data.collimation.light.phys.4} \"otherwise\")) / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "paddle",
+            "label": "Compression paddle to image receptor alignment",
+            "rowLabel": "Paddle",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "24 x 29 cm",
+                "18 x 24 cm",
+                "Small breast"
+              ]
+            },
+            "columns": [
+              {
+                "id": "visible",
+                "label": "Visible edge?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              {
+                "id": "prev",
+                "label": "Preview measurement",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "corr",
+                "label": "f(ERMF) corrected",
+                "kind": "calculated",
+                "formula": "{prev} times {data.geometry.fCpErmf}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "att",
+                "label": "Attenuator difference",
+                "kind": "calculated",
+                "formula": "{data.geometry.attenWidth} - {corr}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "tot",
+                "label": "Total deviation",
+                "kind": "calculated",
+                "formula": "{att} times {data.geometry.fCpGeom}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "pct",
+                "label": "% SID",
+                "kind": "calculated",
+                "formula": "{tot} / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "smart",
+            "label": "SmartCurve compression paddle to image receptor alignment",
+            "rowLabel": "Paddle",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "24 x 29 SmartCurve",
+                "18 x 24 SmartCurve"
+              ]
+            },
+            "columns": [
+              {
+                "id": "flat",
+                "label": "Flat measurement",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "curved",
+                "label": "Curved measurement",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "ruler",
+                "label": "Ruler difference",
+                "kind": "calculated",
+                "formula": "{curved} - {flat}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "att",
+                "label": "Attenuator difference",
+                "kind": "calculated",
+                "formula": "cases({data.collimation.paddle.att.1} \"if\" {row.n} = 1, {data.collimation.paddle.att.2} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "tot",
+                "label": "Total deviation",
+                "kind": "calculated",
+                "formula": "({att} + {ruler}) times {data.geometry.fCpGeom}",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "pct",
+                "label": "% SID",
+                "kind": "calculated",
+                "formula": "{tot} / ({data.geometry.sid} times 10) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "artifact",
+        "name": "Artifacts",
+        "cells": [
+          {
+            "id": "thickness",
+            "label": "Attenuator thickness",
+            "kind": "reading",
+            "unit": "cm"
+          }
+        ],
+        "tables": [
+          {
+            "id": "config",
+            "label": "Artifact evaluation (acrylic phantom)",
+            "rowLabel": "Configuration",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "24 x 29 W/Rh",
+                "24 x 29 W/Ag",
+                "24 x 29 W/Al (tomosynthesis)",
+                "18 x 24 W/Rh (diagnostic)",
+                "18 x 24 W/Ag (diagnostic)",
+                "24 x 29 W/Rh & Cu (CEDM)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "focal",
+                "label": "Focal spot",
+                "kind": "choice",
+                "items": [
+                  "Large",
+                  "Small"
+                ]
+              },
+              {
+                "id": "visible",
+                "label": "Artifacts visible",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ]
+              },
+              {
+                "id": "bad",
+                "label": "Artifact flag",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {visible} = \"Yes\", 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kvp",
+        "name": "kVp accuracy and reproducibility",
+        "tables": [
+          {
+            "id": "stations",
+            "label": "kVp accuracy and reproducibility",
+            "rowLabel": "Station",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Conv 25 kV",
+                "Tomo 26 kV",
+                "Conv 28 kV",
+                "Tomo 29 kV",
+                "Conv 32 kV",
+                "Tomo 38 kV",
+                "CEDM 45 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "nominal",
+                "label": "Nominal kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  25,
+                  26,
+                  28,
+                  29,
+                  32,
+                  38,
+                  45
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "m1",
+                "label": "Measured 1",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m2",
+                "label": "Measured 2",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m3",
+                "label": "Measured 3",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m4",
+                "label": "Measured 4",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "avg",
+                "label": "Mean kVp",
+                "kind": "calculated",
+                "formula": "cases(mean({m1}, {m2}, {m3}, {m4}) \"if\" {row.n} = 3 or {row.n} = 4 or {row.n} = 7, {m1} \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "sdev",
+                "label": "Standard deviation",
+                "kind": "calculated",
+                "formula": "cases(sd({m1}, {m2}, {m3}, {m4}) \"if\" {row.n} = 3 or {row.n} = 4 or {row.n} = 7, 0 \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "diff",
+                "label": "Mean - nominal",
+                "kind": "calculated",
+                "formula": "{avg} - {nominal}",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "lim",
+                "label": "0.05 x nominal",
+                "kind": "calculated",
+                "formula": "0.05 times {nominal}",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "% error",
+                "kind": "calculated",
+                "formula": "{diff} / {nominal} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "covar",
+                "label": "COV",
+                "kind": "calculated",
+                "formula": "cases({sdev} / {avg} \"if\" {row.n} = 3 or {row.n} = 4 or {row.n} = 7, 0 \"otherwise\")",
+                "decimals": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "agd",
+        "name": "Dose and beam quality",
+        "cells": [],
+        "tables": [
+          {
+            "id": "sConv",
+            "label": "Flat field conventional: settings and dose conversion",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Conventional"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  28
+                ]
+              },
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "choice",
+                "items": [
+                  "W",
+                  "Rh",
+                  "Ag",
+                  "Mo"
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "aecMode",
+                "label": "AEC mode",
+                "kind": "choice",
+                "items": [
+                  "Auto-Filter",
+                  "Auto-kV",
+                  "Auto-Time",
+                  "Manual"
+                ],
+                "defaults": [
+                  "Auto-Filter"
+                ]
+              },
+              {
+                "id": "aecPos",
+                "label": "AEC position",
+                "kind": "reading",
+                "defaults": [
+                  2
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "minHvl",
+                "label": "Minimum allowed HVL",
+                "kind": "calculated",
+                "formula": "{kvp} / 100 + 0.03",
+                "decimals": 3,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "HVL margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {minHvl}",
+                "decimals": 3,
+                "unit": "mm Al"
+              }
+            ]
+          },
+          {
+            "id": "sTomo",
+            "label": "Tomosynthesis: settings and dose conversion",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  29
+                ]
+              },
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "choice",
+                "items": [
+                  "W",
+                  "Rh",
+                  "Ag",
+                  "Mo"
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "aecMode",
+                "label": "AEC mode",
+                "kind": "choice",
+                "items": [
+                  "Auto-Filter",
+                  "Auto-kV",
+                  "Auto-Time",
+                  "Manual"
+                ],
+                "defaults": [
+                  "Auto-Filter"
+                ]
+              },
+              {
+                "id": "aecPos",
+                "label": "AEC position",
+                "kind": "reading",
+                "defaults": [
+                  2
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "minHvl",
+                "label": "Minimum allowed HVL",
+                "kind": "calculated",
+                "formula": "{kvp} / 100 + 0.03",
+                "decimals": 3,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "HVL margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {minHvl}",
+                "decimals": 3,
+                "unit": "mm Al"
+              }
+            ]
+          },
+          {
+            "id": "sCedm",
+            "label": "CEDM high energy: settings and dose conversion",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "CEDM high energy"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  45
+                ]
+              },
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "choice",
+                "items": [
+                  "W",
+                  "Rh",
+                  "Ag",
+                  "Mo"
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "aecMode",
+                "label": "AEC mode",
+                "kind": "choice",
+                "items": [
+                  "Auto-Filter",
+                  "Auto-kV",
+                  "Auto-Time",
+                  "Manual"
+                ],
+                "defaults": [
+                  "Auto-Filter"
+                ]
+              },
+              {
+                "id": "aecPos",
+                "label": "AEC position",
+                "kind": "reading",
+                "defaults": [
+                  2
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "minHvl",
+                "label": "Minimum allowed HVL",
+                "kind": "calculated",
+                "formula": "{kvp} / 100 + 0.03",
+                "decimals": 3,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "HVL margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {minHvl}",
+                "decimals": 3,
+                "unit": "mm Al"
+              }
+            ]
+          },
+          {
+            "id": "hvlExtra",
+            "label": "Additional HVL station",
+            "rowLabel": "Station",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Conventional"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  32
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "choice",
+                "items": [
+                  "W",
+                  "Rh",
+                  "Ag"
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al"
+                ]
+              },
+              {
+                "id": "paddle",
+                "label": "Paddle in place?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "minHvl",
+                "label": "Minimum allowed HVL",
+                "kind": "calculated",
+                "formula": "{kvp} / 100 + 0.03",
+                "decimals": 3,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "HVL margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {minHvl}",
+                "decimals": 3,
+                "unit": "mm Al"
+              }
+            ]
+          },
+          {
+            "id": "flat",
+            "label": "Flat field conventional: breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "Measured kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mr",
+                "label": "Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "tomoExp",
+            "label": "Tomosynthesis: breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "Measured kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mr",
+                "label": "Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "combo",
+            "label": "Combo mode: single exposure of each part",
+            "rowLabel": "Part",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Conventional",
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mr",
+                "label": "Measured exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "Reported mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "Displayed AGD",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "cedmLe",
+            "label": "CEDM low energy: breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mr",
+                "label": "Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "cedmHe",
+            "label": "CEDM high energy: breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "Measured kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mr",
+                "label": "Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dcfConv",
+        "name": "Dose conversion factor (conventional)",
+        "cells": [
+          {
+            "id": "c22",
+            "label": "DCF at 22 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(152 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 163 + 480 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 175 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 186 + 480 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 198 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 209 + 480 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 221 + 480 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 233 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 244 + 480 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 256 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 267 + 480 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 279 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 290 + 440 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 301 + 440 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 312 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 322 + 440 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 333 + 360 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 342 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 352 + 360 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 361 + 320 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c23",
+            "label": "DCF at 23 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(157 + 480 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 169 + 440 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 180 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 191 + 480 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 203 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 214 + 480 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 226 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 237 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 248 + 480 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 260 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 271 + 440 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 282 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 293 + 440 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 304 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 314 + 440 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 325 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 335 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 345 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 355 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 365 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c24",
+            "label": "DCF at 24 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(163 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 174 + 440 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 185 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 196 + 440 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 207 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 218 + 480 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 230 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 241 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 252 + 440 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 263 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 274 + 440 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 285 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 296 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 306 + 440 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 317 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 327 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 337 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 347 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 357 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 367 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c25",
+            "label": "DCF at 25 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(166 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 177 + 440 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 188 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 199 + 440 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 210 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 221 + 440 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 232 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 243 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 254 + 440 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 265 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 276 + 440 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 287 + 400 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 297 + 440 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 308 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 318 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 328 + 440 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 339 + 360 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 348 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 358 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 368 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c26",
+            "label": "DCF at 26 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(170 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 181 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 191 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 202 + 440 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 213 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 224 + 440 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 235 + 400 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 245 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 256 + 440 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 267 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 278 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 288 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 299 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 309 + 440 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 320 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 330 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 340 + 360 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 349 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 359 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 369 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c27",
+            "label": "DCF at 27 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(173 + 400 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 183 + 440 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 194 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 205 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 215 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 226 + 440 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 237 + 400 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 247 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 258 + 440 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 269 + 400 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 279 + 440 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 290 + 400 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 300 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 310 + 440 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 321 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 331 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 341 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 351 + 360 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 360 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 370 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c28",
+            "label": "DCF at 28 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(175 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 186 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 196 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 207 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 217 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 228 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 238 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 249 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 260 + 400 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 270 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 281 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 291 + 400 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 301 + 440 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 312 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 322 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 332 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 342 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 352 + 360 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 361 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 371 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c29",
+            "label": "DCF at 29 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(177 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 188 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 198 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 209 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 219 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 230 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 240 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 251 + 400 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 261 + 440 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 272 + 400 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 282 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 292 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 303 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 313 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 323 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 333 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 343 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 353 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 363 + 360 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 372 + 400 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c30",
+            "label": "DCF at 30 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(179 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 190 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 200 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 211 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 221 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 232 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 242 + 440 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 253 + 400 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 263 + 400 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 273 + 440 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 284 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 294 + 400 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 304 + 440 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 315 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 325 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 335 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 345 + 360 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 354 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 364 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 374 + 360 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c31",
+            "label": "DCF at 31 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(182 + 400 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 192 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 202 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 213 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 223 + 440 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 234 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 244 + 400 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 254 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 265 + 400 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 275 + 400 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 285 + 440 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 296 + 400 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 306 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 316 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 326 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 336 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 346 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 356 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 366 + 360 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 375 + 400 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c32",
+            "label": "DCF at 32 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(184 + 440 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 195 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 205 + 400 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 215 + 440 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 226 + 400 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 236 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 246 + 400 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 256 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 267 + 400 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 277 + 400 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 287 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 297 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 308 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 318 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 328 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 338 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 348 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 358 + 400 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 368 + 360 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 377 + 400 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c33",
+            "label": "DCF at 33 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(187 + 400 times ({data.agd.sConv.hvl.1} - 0.3) \"if\" {data.agd.sConv.hvl.1} <= 0.325, 197 + 400 times ({data.agd.sConv.hvl.1} - 0.325) \"if\" {data.agd.sConv.hvl.1} <= 0.35, 207 + 440 times ({data.agd.sConv.hvl.1} - 0.35) \"if\" {data.agd.sConv.hvl.1} <= 0.375, 218 + 400 times ({data.agd.sConv.hvl.1} - 0.375) \"if\" {data.agd.sConv.hvl.1} <= 0.4, 228 + 400 times ({data.agd.sConv.hvl.1} - 0.4) \"if\" {data.agd.sConv.hvl.1} <= 0.425, 238 + 400 times ({data.agd.sConv.hvl.1} - 0.425) \"if\" {data.agd.sConv.hvl.1} <= 0.45, 248 + 400 times ({data.agd.sConv.hvl.1} - 0.45) \"if\" {data.agd.sConv.hvl.1} <= 0.475, 258 + 440 times ({data.agd.sConv.hvl.1} - 0.475) \"if\" {data.agd.sConv.hvl.1} <= 0.5, 269 + 400 times ({data.agd.sConv.hvl.1} - 0.5) \"if\" {data.agd.sConv.hvl.1} <= 0.525, 279 + 400 times ({data.agd.sConv.hvl.1} - 0.525) \"if\" {data.agd.sConv.hvl.1} <= 0.55, 289 + 400 times ({data.agd.sConv.hvl.1} - 0.55) \"if\" {data.agd.sConv.hvl.1} <= 0.575, 299 + 440 times ({data.agd.sConv.hvl.1} - 0.575) \"if\" {data.agd.sConv.hvl.1} <= 0.6, 310 + 400 times ({data.agd.sConv.hvl.1} - 0.6) \"if\" {data.agd.sConv.hvl.1} <= 0.625, 320 + 400 times ({data.agd.sConv.hvl.1} - 0.625) \"if\" {data.agd.sConv.hvl.1} <= 0.65, 330 + 400 times ({data.agd.sConv.hvl.1} - 0.65) \"if\" {data.agd.sConv.hvl.1} <= 0.675, 340 + 400 times ({data.agd.sConv.hvl.1} - 0.675) \"if\" {data.agd.sConv.hvl.1} <= 0.7, 350 + 400 times ({data.agd.sConv.hvl.1} - 0.7) \"if\" {data.agd.sConv.hvl.1} <= 0.725, 360 + 360 times ({data.agd.sConv.hvl.1} - 0.725) \"if\" {data.agd.sConv.hvl.1} <= 0.75, 369 + 400 times ({data.agd.sConv.hvl.1} - 0.75) \"if\" {data.agd.sConv.hvl.1} <= 0.775, 379 + 400 times ({data.agd.sConv.hvl.1} - 0.775) \"otherwise\") \"if\" {data.agd.sConv.hvl.1} >= 0.3 and {data.agd.sConv.hvl.1} <= 0.8, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "s1",
+            "label": "DCF for 22 to 32 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfConv.c22} + ({data.agd.sConv.kvp.1} - 22) times ({data.dcfConv.c23} - {data.dcfConv.c22}) \"if\" {data.agd.sConv.kvp.1} < 23, {data.dcfConv.c23} + ({data.agd.sConv.kvp.1} - 23) times ({data.dcfConv.c24} - {data.dcfConv.c23}) \"if\" {data.agd.sConv.kvp.1} < 24, {data.dcfConv.c24} + ({data.agd.sConv.kvp.1} - 24) times ({data.dcfConv.c25} - {data.dcfConv.c24}) \"if\" {data.agd.sConv.kvp.1} < 25, {data.dcfConv.c25} + ({data.agd.sConv.kvp.1} - 25) times ({data.dcfConv.c26} - {data.dcfConv.c25}) \"if\" {data.agd.sConv.kvp.1} < 26, {data.dcfConv.c26} + ({data.agd.sConv.kvp.1} - 26) times ({data.dcfConv.c27} - {data.dcfConv.c26}) \"if\" {data.agd.sConv.kvp.1} < 27, {data.dcfConv.c27} + ({data.agd.sConv.kvp.1} - 27) times ({data.dcfConv.c28} - {data.dcfConv.c27}) \"if\" {data.agd.sConv.kvp.1} < 28, {data.dcfConv.c28} + ({data.agd.sConv.kvp.1} - 28) times ({data.dcfConv.c29} - {data.dcfConv.c28}) \"if\" {data.agd.sConv.kvp.1} < 29, {data.dcfConv.c29} + ({data.agd.sConv.kvp.1} - 29) times ({data.dcfConv.c30} - {data.dcfConv.c29}) \"if\" {data.agd.sConv.kvp.1} < 30, {data.dcfConv.c30} + ({data.agd.sConv.kvp.1} - 30) times ({data.dcfConv.c31} - {data.dcfConv.c30}) \"if\" {data.agd.sConv.kvp.1} < 31, {data.dcfConv.c31} + ({data.agd.sConv.kvp.1} - 31) times ({data.dcfConv.c32} - {data.dcfConv.c31}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "s2",
+            "label": "DCF for 32 to 33 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfConv.c32} + ({data.agd.sConv.kvp.1} - 32) times ({data.dcfConv.c33} - {data.dcfConv.c32}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "dcf",
+            "label": "Dose conversion factor",
+            "kind": "calculated",
+            "formula": "cases(cases({data.dcfConv.s1} \"if\" {data.agd.sConv.kvp.1} < 32, {data.dcfConv.s2} \"otherwise\") \"if\" {data.agd.sConv.kvp.1} >= 22 and {data.agd.sConv.kvp.1} <= 33, 1 / 0 \"otherwise\")",
+            "decimals": 2
+          }
+        ],
+        "tables": []
+      },
+      {
+        "id": "dcfTomo",
+        "name": "Dose conversion factor (tomosynthesis)",
+        "cells": [
+          {
+            "id": "c25",
+            "label": "DCF at 25 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(120 + 460 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 143 + 460 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 166 + 460 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 189 + 460 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 212 + 440 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 234 + 440 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 256 + 440 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 278 + 440 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 300 + 420 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 321 + 400 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 341 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 360 + 380 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 379 + 380 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 398 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 415 + 340 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 432 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c26",
+            "label": "DCF at 26 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(125 + 460 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 148 + 460 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 171 + 480 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 195 + 440 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 217 + 440 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 239 + 440 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 261 + 420 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 282 + 420 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 303 + 420 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 324 + 400 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 344 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 363 + 380 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 382 + 360 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 400 + 360 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 418 + 340 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 435 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c27",
+            "label": "DCF at 27 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(133 + 440 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 155 + 440 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 177 + 460 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 200 + 440 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 222 + 440 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 244 + 420 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 265 + 420 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 286 + 420 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 307 + 400 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 327 + 400 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 347 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 366 + 380 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 385 + 360 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 403 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 420 + 340 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 437 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c28",
+            "label": "DCF at 28 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(138 + 440 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 160 + 440 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 182 + 440 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 204 + 440 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 226 + 440 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 248 + 420 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 269 + 420 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 290 + 400 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 310 + 400 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 330 + 400 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 350 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 369 + 360 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 387 + 360 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 405 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 422 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 438 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c29",
+            "label": "DCF at 29 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(143 + 440 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 165 + 440 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 187 + 440 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 209 + 440 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 231 + 420 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 252 + 420 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 273 + 400 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 293 + 400 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 313 + 400 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 333 + 380 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 352 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 371 + 360 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 389 + 360 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 407 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 424 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 440 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c30",
+            "label": "DCF at 30 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(148 + 420 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 169 + 440 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 191 + 440 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 213 + 440 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 235 + 420 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 256 + 420 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 277 + 400 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 297 + 400 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 317 + 380 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 336 + 380 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 355 + 380 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 374 + 360 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 392 + 340 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 409 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 426 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 442 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c31",
+            "label": "DCF at 31 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(156 + 400 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 176 + 420 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 197 + 420 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 218 + 420 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 239 + 420 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 260 + 400 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 280 + 400 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 300 + 400 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 320 + 380 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 339 + 380 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 358 + 360 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 376 + 360 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 394 + 340 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 411 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 428 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 444 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c32",
+            "label": "DCF at 32 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(160 + 420 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 181 + 420 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 202 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 222 + 420 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 243 + 420 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 264 + 400 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 284 + 400 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 304 + 380 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 323 + 380 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 342 + 380 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 361 + 360 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 379 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 396 + 340 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 413 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 430 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 446 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c33",
+            "label": "DCF at 33 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(165 + 400 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 185 + 420 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 206 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 226 + 420 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 247 + 420 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 268 + 400 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 288 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 307 + 380 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 326 + 380 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 345 + 360 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 363 + 360 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 381 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 398 + 340 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 415 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 432 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 448 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c34",
+            "label": "DCF at 34 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(169 + 400 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 189 + 420 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 210 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 230 + 420 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 251 + 400 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 271 + 400 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 291 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 310 + 380 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 329 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 347 + 380 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 366 + 340 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 383 + 360 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 401 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 417 + 340 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 434 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 449 + 320 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c35",
+            "label": "DCF at 35 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(177 + 380 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 196 + 400 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 216 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 236 + 380 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 255 + 400 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 275 + 380 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 294 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 313 + 380 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 332 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 350 + 360 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 368 + 360 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 386 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 403 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 419 + 320 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 435 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 451 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c36",
+            "label": "DCF at 36 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(181 + 380 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 200 + 400 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 220 + 380 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 239 + 380 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 258 + 400 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 278 + 380 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 297 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 316 + 380 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 335 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 353 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 370 + 360 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 388 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 405 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 421 + 320 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 437 + 320 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 453 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c37",
+            "label": "DCF at 37 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(185 + 380 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 204 + 380 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 223 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 243 + 380 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 262 + 380 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 281 + 380 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 300 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 319 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 337 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 355 + 360 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 373 + 340 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 390 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 407 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 423 + 320 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 439 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 454 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c38",
+            "label": "DCF at 38 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(188 + 380 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 207 + 380 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 226 + 400 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 246 + 380 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 265 + 380 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 284 + 380 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 303 + 380 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 322 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 340 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 358 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 375 + 340 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 392 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 408 + 340 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 425 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 440 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 455 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c39",
+            "label": "DCF at 39 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(195 + 360 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 213 + 380 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 232 + 360 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 250 + 380 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 269 + 360 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 287 + 380 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 306 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 324 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 342 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 360 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 377 + 340 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 394 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 410 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 426 + 320 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 442 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 457 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c40",
+            "label": "DCF at 40 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(198 + 360 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 216 + 380 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 235 + 360 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 253 + 360 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 271 + 380 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 290 + 360 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 308 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 326 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 344 + 360 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 362 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 379 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 395 + 340 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 412 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 427 + 320 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 443 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 458 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c41",
+            "label": "DCF at 41 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(200 + 380 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 219 + 360 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 237 + 360 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 255 + 360 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 273 + 380 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 292 + 360 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 310 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 328 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 346 + 340 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 363 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 380 + 340 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 397 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 413 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 429 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 444 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 459 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c42",
+            "label": "DCF at 42 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(203 + 360 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 221 + 360 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 239 + 360 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 257 + 360 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 275 + 380 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 294 + 360 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 312 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 330 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 348 + 340 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 365 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 382 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 398 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 414 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 430 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 445 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 460 + 300 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c43",
+            "label": "DCF at 43 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(208 + 360 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 226 + 360 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 244 + 360 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 262 + 360 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 280 + 360 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 298 + 360 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 316 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 334 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 351 + 340 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 368 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 385 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 401 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 417 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 432 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 447 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 462 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c44",
+            "label": "DCF at 44 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(216 + 340 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 233 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 250 + 340 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 267 + 360 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 285 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 302 + 340 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 319 + 340 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 336 + 360 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 354 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 370 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 387 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 403 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 418 + 320 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 434 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 449 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 463 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c45",
+            "label": "DCF at 45 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(219 + 340 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 236 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 253 + 340 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 270 + 340 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 287 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 304 + 340 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 321 + 360 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 339 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 356 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 372 + 340 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 389 + 300 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 404 + 320 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 420 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 435 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 450 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 464 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c46",
+            "label": "DCF at 46 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(222 + 340 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 239 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 256 + 340 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 273 + 340 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 290 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 307 + 340 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 324 + 340 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 341 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 358 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 374 + 320 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 390 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 406 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 421 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 436 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 451 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 465 + 280 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c47",
+            "label": "DCF at 47 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(225 + 320 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 241 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 258 + 340 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 275 + 340 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 292 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 309 + 340 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 326 + 340 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 343 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 360 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 376 + 320 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 392 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 408 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 423 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 438 + 280 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 452 + 300 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 467 + 260 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c48",
+            "label": "DCF at 48 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(231 + 320 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 247 + 340 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 264 + 300 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 279 + 340 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 296 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 313 + 320 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 329 + 320 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 345 + 340 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 362 + 320 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 378 + 320 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 394 + 300 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 409 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 424 + 300 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 439 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 454 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 468 + 260 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c49",
+            "label": "DCF at 49 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(234 + 320 times ({data.agd.sTomo.hvl.1} - 0.2) \"if\" {data.agd.sTomo.hvl.1} <= 0.25, 250 + 320 times ({data.agd.sTomo.hvl.1} - 0.25) \"if\" {data.agd.sTomo.hvl.1} <= 0.3, 266 + 320 times ({data.agd.sTomo.hvl.1} - 0.3) \"if\" {data.agd.sTomo.hvl.1} <= 0.35, 282 + 320 times ({data.agd.sTomo.hvl.1} - 0.35) \"if\" {data.agd.sTomo.hvl.1} <= 0.4, 298 + 340 times ({data.agd.sTomo.hvl.1} - 0.4) \"if\" {data.agd.sTomo.hvl.1} <= 0.45, 315 + 320 times ({data.agd.sTomo.hvl.1} - 0.45) \"if\" {data.agd.sTomo.hvl.1} <= 0.5, 331 + 320 times ({data.agd.sTomo.hvl.1} - 0.5) \"if\" {data.agd.sTomo.hvl.1} <= 0.55, 347 + 320 times ({data.agd.sTomo.hvl.1} - 0.55) \"if\" {data.agd.sTomo.hvl.1} <= 0.6, 363 + 340 times ({data.agd.sTomo.hvl.1} - 0.6) \"if\" {data.agd.sTomo.hvl.1} <= 0.65, 380 + 300 times ({data.agd.sTomo.hvl.1} - 0.65) \"if\" {data.agd.sTomo.hvl.1} <= 0.7, 395 + 320 times ({data.agd.sTomo.hvl.1} - 0.7) \"if\" {data.agd.sTomo.hvl.1} <= 0.75, 411 + 300 times ({data.agd.sTomo.hvl.1} - 0.75) \"if\" {data.agd.sTomo.hvl.1} <= 0.8, 426 + 280 times ({data.agd.sTomo.hvl.1} - 0.8) \"if\" {data.agd.sTomo.hvl.1} <= 0.85, 440 + 300 times ({data.agd.sTomo.hvl.1} - 0.85) \"if\" {data.agd.sTomo.hvl.1} <= 0.9, 455 + 280 times ({data.agd.sTomo.hvl.1} - 0.9) \"if\" {data.agd.sTomo.hvl.1} <= 0.95, 469 + 260 times ({data.agd.sTomo.hvl.1} - 0.95) \"otherwise\") \"if\" {data.agd.sTomo.hvl.1} >= 0.2 and {data.agd.sTomo.hvl.1} <= 1, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "s1",
+            "label": "DCF for 25 to 35 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfTomo.c25} + ({data.agd.sTomo.kvp.1} - 25) times ({data.dcfTomo.c26} - {data.dcfTomo.c25}) \"if\" {data.agd.sTomo.kvp.1} < 26, {data.dcfTomo.c26} + ({data.agd.sTomo.kvp.1} - 26) times ({data.dcfTomo.c27} - {data.dcfTomo.c26}) \"if\" {data.agd.sTomo.kvp.1} < 27, {data.dcfTomo.c27} + ({data.agd.sTomo.kvp.1} - 27) times ({data.dcfTomo.c28} - {data.dcfTomo.c27}) \"if\" {data.agd.sTomo.kvp.1} < 28, {data.dcfTomo.c28} + ({data.agd.sTomo.kvp.1} - 28) times ({data.dcfTomo.c29} - {data.dcfTomo.c28}) \"if\" {data.agd.sTomo.kvp.1} < 29, {data.dcfTomo.c29} + ({data.agd.sTomo.kvp.1} - 29) times ({data.dcfTomo.c30} - {data.dcfTomo.c29}) \"if\" {data.agd.sTomo.kvp.1} < 30, {data.dcfTomo.c30} + ({data.agd.sTomo.kvp.1} - 30) times ({data.dcfTomo.c31} - {data.dcfTomo.c30}) \"if\" {data.agd.sTomo.kvp.1} < 31, {data.dcfTomo.c31} + ({data.agd.sTomo.kvp.1} - 31) times ({data.dcfTomo.c32} - {data.dcfTomo.c31}) \"if\" {data.agd.sTomo.kvp.1} < 32, {data.dcfTomo.c32} + ({data.agd.sTomo.kvp.1} - 32) times ({data.dcfTomo.c33} - {data.dcfTomo.c32}) \"if\" {data.agd.sTomo.kvp.1} < 33, {data.dcfTomo.c33} + ({data.agd.sTomo.kvp.1} - 33) times ({data.dcfTomo.c34} - {data.dcfTomo.c33}) \"if\" {data.agd.sTomo.kvp.1} < 34, {data.dcfTomo.c34} + ({data.agd.sTomo.kvp.1} - 34) times ({data.dcfTomo.c35} - {data.dcfTomo.c34}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "s2",
+            "label": "DCF for 35 to 45 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfTomo.c35} + ({data.agd.sTomo.kvp.1} - 35) times ({data.dcfTomo.c36} - {data.dcfTomo.c35}) \"if\" {data.agd.sTomo.kvp.1} < 36, {data.dcfTomo.c36} + ({data.agd.sTomo.kvp.1} - 36) times ({data.dcfTomo.c37} - {data.dcfTomo.c36}) \"if\" {data.agd.sTomo.kvp.1} < 37, {data.dcfTomo.c37} + ({data.agd.sTomo.kvp.1} - 37) times ({data.dcfTomo.c38} - {data.dcfTomo.c37}) \"if\" {data.agd.sTomo.kvp.1} < 38, {data.dcfTomo.c38} + ({data.agd.sTomo.kvp.1} - 38) times ({data.dcfTomo.c39} - {data.dcfTomo.c38}) \"if\" {data.agd.sTomo.kvp.1} < 39, {data.dcfTomo.c39} + ({data.agd.sTomo.kvp.1} - 39) times ({data.dcfTomo.c40} - {data.dcfTomo.c39}) \"if\" {data.agd.sTomo.kvp.1} < 40, {data.dcfTomo.c40} + ({data.agd.sTomo.kvp.1} - 40) times ({data.dcfTomo.c41} - {data.dcfTomo.c40}) \"if\" {data.agd.sTomo.kvp.1} < 41, {data.dcfTomo.c41} + ({data.agd.sTomo.kvp.1} - 41) times ({data.dcfTomo.c42} - {data.dcfTomo.c41}) \"if\" {data.agd.sTomo.kvp.1} < 42, {data.dcfTomo.c42} + ({data.agd.sTomo.kvp.1} - 42) times ({data.dcfTomo.c43} - {data.dcfTomo.c42}) \"if\" {data.agd.sTomo.kvp.1} < 43, {data.dcfTomo.c43} + ({data.agd.sTomo.kvp.1} - 43) times ({data.dcfTomo.c44} - {data.dcfTomo.c43}) \"if\" {data.agd.sTomo.kvp.1} < 44, {data.dcfTomo.c44} + ({data.agd.sTomo.kvp.1} - 44) times ({data.dcfTomo.c45} - {data.dcfTomo.c44}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "s3",
+            "label": "DCF for 45 to 49 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfTomo.c45} + ({data.agd.sTomo.kvp.1} - 45) times ({data.dcfTomo.c46} - {data.dcfTomo.c45}) \"if\" {data.agd.sTomo.kvp.1} < 46, {data.dcfTomo.c46} + ({data.agd.sTomo.kvp.1} - 46) times ({data.dcfTomo.c47} - {data.dcfTomo.c46}) \"if\" {data.agd.sTomo.kvp.1} < 47, {data.dcfTomo.c47} + ({data.agd.sTomo.kvp.1} - 47) times ({data.dcfTomo.c48} - {data.dcfTomo.c47}) \"if\" {data.agd.sTomo.kvp.1} < 48, {data.dcfTomo.c48} + ({data.agd.sTomo.kvp.1} - 48) times ({data.dcfTomo.c49} - {data.dcfTomo.c48}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "dcf",
+            "label": "Dose conversion factor",
+            "kind": "calculated",
+            "formula": "cases(cases({data.dcfTomo.s1} \"if\" {data.agd.sTomo.kvp.1} < 35, {data.dcfTomo.s2} \"if\" {data.agd.sTomo.kvp.1} < 45, {data.dcfTomo.s3} \"otherwise\") \"if\" {data.agd.sTomo.kvp.1} >= 25 and {data.agd.sTomo.kvp.1} <= 49, 1 / 0 \"otherwise\")",
+            "decimals": 2
+          }
+        ],
+        "tables": []
+      },
+      {
+        "id": "dcfCedm",
+        "name": "Dose conversion factor (CEDM)",
+        "cells": [
+          {
+            "id": "c40",
+            "label": "DCF at 40 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(677 + 170 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 694 + 170 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 711 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 726 + 140 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 740 + 130 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 753 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 766 + 110 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 777 + 110 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 788 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 799 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 809 + 90 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 818 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 827 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 836 + 70 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 843 + 60 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 849 + 50 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 854 + 40 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 858 + 40 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 862 + 30 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 865 + 30 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c41",
+            "label": "DCF at 41 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(675 + 170 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 692 + 170 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 709 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 724 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 739 + 130 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 752 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 765 + 120 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 777 + 110 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 788 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 799 + 90 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 808 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 818 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 827 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 836 + 80 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 844 + 70 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 851 + 70 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 858 + 50 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 863 + 40 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 867 + 40 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 871 + 40 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c42",
+            "label": "DCF at 42 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(674 + 160 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 690 + 170 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 707 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 722 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 737 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 751 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 764 + 120 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 776 + 110 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 787 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 798 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 808 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 818 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 827 + 80 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 835 + 90 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 844 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 852 + 70 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 859 + 60 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 865 + 60 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 871 + 50 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 876 + 40 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c43",
+            "label": "DCF at 43 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(672 + 170 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 689 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 705 + 160 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 721 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 736 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 750 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 763 + 120 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 775 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 787 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 798 + 90 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 807 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 817 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 826 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 835 + 80 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 843 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 851 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 859 + 70 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 866 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 873 + 50 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 878 + 50 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c44",
+            "label": "DCF at 44 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(671 + 160 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 687 + 170 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 704 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 719 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 734 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 748 + 140 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 762 + 120 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 774 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 786 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 797 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 807 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 817 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 826 + 80 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 834 + 90 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 843 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 851 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 859 + 70 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 866 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 873 + 60 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 879 + 60 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c45",
+            "label": "DCF at 45 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(669 + 170 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 686 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 702 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 717 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 732 + 150 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 747 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 760 + 130 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 773 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 785 + 110 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 796 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 806 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 816 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 825 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 834 + 80 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 842 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 850 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 858 + 70 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 865 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 872 + 70 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 879 + 60 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c46",
+            "label": "DCF at 46 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(668 + 160 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 684 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 700 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 715 + 160 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 731 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 745 + 130 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 758 + 130 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 771 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 783 + 120 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 795 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 805 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 815 + 90 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 824 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 833 + 90 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 842 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 850 + 70 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 857 + 80 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 865 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 872 + 70 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 879 + 60 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c47",
+            "label": "DCF at 47 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(667 + 160 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 683 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 699 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 714 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 729 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 743 + 140 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 757 + 130 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 770 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 782 + 120 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 794 + 100 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 804 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 814 + 100 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 824 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 833 + 80 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 841 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 849 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 857 + 70 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 864 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 871 + 70 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 878 + 70 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c48",
+            "label": "DCF at 48 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(666 + 150 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 681 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 697 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 712 + 150 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 727 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 741 + 140 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 755 + 130 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 768 + 120 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 780 + 120 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 792 + 110 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 803 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 813 + 100 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 823 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 832 + 80 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 840 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 848 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 856 + 80 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 864 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 871 + 60 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 877 + 70 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "c49",
+            "label": "DCF at 49 kVp",
+            "kind": "calculated",
+            "formula": "cases(cases(665 + 150 times ({data.agd.sCedm.hvl.1} - 2) \"if\" {data.agd.sCedm.hvl.1} <= 2.1, 680 + 160 times ({data.agd.sCedm.hvl.1} - 2.1) \"if\" {data.agd.sCedm.hvl.1} <= 2.2, 696 + 150 times ({data.agd.sCedm.hvl.1} - 2.2) \"if\" {data.agd.sCedm.hvl.1} <= 2.3, 711 + 140 times ({data.agd.sCedm.hvl.1} - 2.3) \"if\" {data.agd.sCedm.hvl.1} <= 2.4, 725 + 140 times ({data.agd.sCedm.hvl.1} - 2.4) \"if\" {data.agd.sCedm.hvl.1} <= 2.5, 739 + 140 times ({data.agd.sCedm.hvl.1} - 2.5) \"if\" {data.agd.sCedm.hvl.1} <= 2.6, 753 + 130 times ({data.agd.sCedm.hvl.1} - 2.6) \"if\" {data.agd.sCedm.hvl.1} <= 2.7, 766 + 130 times ({data.agd.sCedm.hvl.1} - 2.7) \"if\" {data.agd.sCedm.hvl.1} <= 2.8, 779 + 120 times ({data.agd.sCedm.hvl.1} - 2.8) \"if\" {data.agd.sCedm.hvl.1} <= 2.9, 791 + 110 times ({data.agd.sCedm.hvl.1} - 2.9) \"if\" {data.agd.sCedm.hvl.1} <= 3, 802 + 100 times ({data.agd.sCedm.hvl.1} - 3) \"if\" {data.agd.sCedm.hvl.1} <= 3.1, 812 + 100 times ({data.agd.sCedm.hvl.1} - 3.1) \"if\" {data.agd.sCedm.hvl.1} <= 3.2, 822 + 90 times ({data.agd.sCedm.hvl.1} - 3.2) \"if\" {data.agd.sCedm.hvl.1} <= 3.3, 831 + 90 times ({data.agd.sCedm.hvl.1} - 3.3) \"if\" {data.agd.sCedm.hvl.1} <= 3.4, 840 + 80 times ({data.agd.sCedm.hvl.1} - 3.4) \"if\" {data.agd.sCedm.hvl.1} <= 3.5, 848 + 80 times ({data.agd.sCedm.hvl.1} - 3.5) \"if\" {data.agd.sCedm.hvl.1} <= 3.6, 856 + 70 times ({data.agd.sCedm.hvl.1} - 3.6) \"if\" {data.agd.sCedm.hvl.1} <= 3.7, 863 + 70 times ({data.agd.sCedm.hvl.1} - 3.7) \"if\" {data.agd.sCedm.hvl.1} <= 3.8, 870 + 70 times ({data.agd.sCedm.hvl.1} - 3.8) \"if\" {data.agd.sCedm.hvl.1} <= 3.9, 877 + 60 times ({data.agd.sCedm.hvl.1} - 3.9) \"otherwise\") \"if\" {data.agd.sCedm.hvl.1} >= 2 and {data.agd.sCedm.hvl.1} <= 4, 1 / 0 \"otherwise\")",
+            "decimals": 1
+          },
+          {
+            "id": "s1",
+            "label": "DCF for 40 to 49 kVp",
+            "kind": "calculated",
+            "formula": "cases({data.dcfCedm.c40} + ({data.agd.sCedm.kvp.1} - 40) times ({data.dcfCedm.c41} - {data.dcfCedm.c40}) \"if\" {data.agd.sCedm.kvp.1} < 41, {data.dcfCedm.c41} + ({data.agd.sCedm.kvp.1} - 41) times ({data.dcfCedm.c42} - {data.dcfCedm.c41}) \"if\" {data.agd.sCedm.kvp.1} < 42, {data.dcfCedm.c42} + ({data.agd.sCedm.kvp.1} - 42) times ({data.dcfCedm.c43} - {data.dcfCedm.c42}) \"if\" {data.agd.sCedm.kvp.1} < 43, {data.dcfCedm.c43} + ({data.agd.sCedm.kvp.1} - 43) times ({data.dcfCedm.c44} - {data.dcfCedm.c43}) \"if\" {data.agd.sCedm.kvp.1} < 44, {data.dcfCedm.c44} + ({data.agd.sCedm.kvp.1} - 44) times ({data.dcfCedm.c45} - {data.dcfCedm.c44}) \"if\" {data.agd.sCedm.kvp.1} < 45, {data.dcfCedm.c45} + ({data.agd.sCedm.kvp.1} - 45) times ({data.dcfCedm.c46} - {data.dcfCedm.c45}) \"if\" {data.agd.sCedm.kvp.1} < 46, {data.dcfCedm.c46} + ({data.agd.sCedm.kvp.1} - 46) times ({data.dcfCedm.c47} - {data.dcfCedm.c46}) \"if\" {data.agd.sCedm.kvp.1} < 47, {data.dcfCedm.c47} + ({data.agd.sCedm.kvp.1} - 47) times ({data.dcfCedm.c48} - {data.dcfCedm.c47}) \"if\" {data.agd.sCedm.kvp.1} < 48, {data.dcfCedm.c48} + ({data.agd.sCedm.kvp.1} - 48) times ({data.dcfCedm.c49} - {data.dcfCedm.c48}) \"otherwise\")",
+            "decimals": 2
+          },
+          {
+            "id": "dcf",
+            "label": "Dose conversion factor",
+            "kind": "calculated",
+            "formula": "cases(cases({data.dcfCedm.s1} \"otherwise\") \"if\" {data.agd.sCedm.kvp.1} >= 40 and {data.agd.sCedm.kvp.1} <= 49, 1 / 0 \"otherwise\")",
+            "decimals": 2
+          }
+        ],
+        "tables": []
+      },
+      {
+        "id": "resolution",
+        "name": "System resolution",
+        "tables": [
+          {
+            "id": "limiting",
+            "label": "System limiting spatial resolution",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field conventional",
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "fs",
+                "label": "Nominal focal spot",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  0.3,
+                  0.3
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Al",
+                  "Ag"
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "lp",
+                "label": "Limiting resolution",
+                "kind": "reading",
+                "unit": "cycles/mm"
+              },
+              {
+                "id": "margin",
+                "label": "Margin over minimum",
+                "kind": "calculated",
+                "formula": "cases({lp} - 7 \"if\" {row.n} = 1, {lp} - 3 \"otherwise\")",
+                "decimals": 1,
+                "unit": "cycles/mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aec",
+        "name": "AEC performance",
+        "cells": [
+          {
+            "id": "detDigit",
+            "label": "Detector serial number, third character (6 or 8)",
+            "kind": "reading"
+          },
+          {
+            "id": "swOld",
+            "label": "Software 1.10.x, 1.11.x or 2.1.x to 2.3.x (1 = yes, 0 = no)",
+            "kind": "reading"
+          }
+        ],
+        "tables": [
+          {
+            "id": "conv",
+            "label": "Contact imaging, large focal spot with grid",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "2 cm",
+                "4 cm",
+                "6 cm",
+                "8 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "cf",
+                "label": "CNR correction factor",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {row.n} = 1 or {row.n} = 2, cases(1.3 \"if\" {data.aec.detDigit} = 6, 1.35 \"otherwise\") \"if\" {row.n} = 3, cases(1.7 \"if\" {data.aec.detDigit} = 6, 1.82 \"otherwise\") \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "cpv",
+                "label": "Corrected pixel value",
+                "kind": "calculated",
+                "formula": "({ei} - 50) / {cf}",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "mag",
+            "label": "Magnification imaging, small focal spot without grid",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "4 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "cf",
+                "label": "CNR correction factor",
+                "kind": "calculated",
+                "formula": "1.5",
+                "decimals": 2
+              },
+              {
+                "id": "cpv",
+                "label": "Corrected pixel value",
+                "kind": "calculated",
+                "formula": "({ei} - 50) / {cf}",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "tomo",
+            "label": "Tomosynthesis imaging, large focal spot with grid",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "2 cm",
+                "4 cm",
+                "6 cm",
+                "8 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Al"
+                ],
+                "defaults": [
+                  "Al",
+                  "Al",
+                  "Al",
+                  "Al"
+                ]
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "cf",
+                "label": "CNR correction factor",
+                "kind": "calculated",
+                "formula": "cases(cases(0.64 \"if\" {data.aec.swOld} = 1, 0.7 \"otherwise\") \"if\" {row.n} = 1, 0.91 \"if\" {row.n} = 2, cases(1.46 \"if\" {data.aec.detDigit} = 6, 1.55 \"otherwise\") \"if\" {row.n} = 3, cases(2.37 \"if\" {data.aec.detDigit} = 6, 2.78 \"otherwise\") \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "cpv",
+                "label": "Corrected pixel value",
+                "kind": "calculated",
+                "formula": "({ei} - 50) / {cf}",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "comp",
+            "label": "Exposure compensation",
+            "rowLabel": "Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "-3",
+                "-2",
+                "-1",
+                "0",
+                "0",
+                "+1",
+                "+2",
+                "+3",
+                "+4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  -3,
+                  -2,
+                  -1,
+                  0,
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "ratio",
+                "label": "Ratio to mean",
+                "kind": "calculated",
+                "formula": "({ei} - 50) / (mean({data.aec.conv.ei.2}, {data.aec.comp.ei.4}, {data.aec.comp.ei.5}) - 50)",
+                "decimals": 2
+              },
+              {
+                "id": "lo",
+                "label": "Allowed ratio from",
+                "kind": "calculated",
+                "formula": "cases(0.56 \"if\" {row.n} = 1, 0.66 \"if\" {row.n} = 2, 0.78 \"if\" {row.n} = 3, 1.06 \"if\" {row.n} = 6, 1.22 \"if\" {row.n} = 7, 1.4 \"if\" {row.n} = 8, 1.61 \"if\" {row.n} = 9, 0 \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "hi",
+                "label": "Allowed ratio to",
+                "kind": "calculated",
+                "formula": "cases(0.66 \"if\" {row.n} = 1, 0.78 \"if\" {row.n} = 2, 0.92 \"if\" {row.n} = 3, 1.24 \"if\" {row.n} = 6, 1.43 \"if\" {row.n} = 7, 1.64 \"if\" {row.n} = 8, 1.89 \"if\" {row.n} = 9, 100 \"otherwise\")",
+                "decimals": 2
+              },
+              {
+                "id": "out",
+                "label": "Out of range",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {ratio} < {lo} or {ratio} > {hi}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "output",
+        "name": "Radiation output",
+        "tables": [
+          {
+            "id": "rate",
+            "label": "Radiation output rate, 4.5 cm above the breast support",
+            "rowLabel": "Setting",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setting"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "anode",
+                "label": "Anode",
+                "kind": "choice",
+                "items": [
+                  "W",
+                  "Rh",
+                  "Mo"
+                ]
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Cu"
+                ]
+              },
+              {
+                "id": "mr",
+                "label": "Exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "rate",
+                "label": "Exposure rate",
+                "kind": "calculated",
+                "formula": "{mr} / {time}",
+                "decimals": 0,
+                "unit": "mR/s"
+              },
+              {
+                "id": "kerma",
+                "label": "Air kerma rate",
+                "kind": "calculated",
+                "formula": "{mr} / {time} times 0.00873",
+                "decimals": 2,
+                "unit": "mGy/s"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phantom",
+        "name": "Phantom image quality",
+        "tables": [
+          {
+            "id": "scores",
+            "label": "Phantom image quality evaluation",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field conventional",
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "slice",
+                "label": "Image slice number",
+                "kind": "reading"
+              },
+              {
+                "id": "pFibers",
+                "label": "Previous fibers",
+                "kind": "reading"
+              },
+              {
+                "id": "pSpecks",
+                "label": "Previous speck groups",
+                "kind": "reading"
+              },
+              {
+                "id": "pMasses",
+                "label": "Previous masses",
+                "kind": "reading"
+              },
+              {
+                "id": "fibers",
+                "label": "Fibers seen after deduction",
+                "kind": "reading"
+              },
+              {
+                "id": "specks",
+                "label": "Speck groups after deduction",
+                "kind": "reading"
+              },
+              {
+                "id": "masses",
+                "label": "Masses seen after deduction",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "snr",
+        "name": "SNR and CNR",
+        "cells": [
+          {
+            "id": "baselineCnr",
+            "label": "Technologist CNR baseline",
+            "kind": "reading"
+          }
+        ],
+        "tables": [
+          {
+            "id": "meas",
+            "label": "Signal-to-noise and contrast-to-noise measurements",
+            "rowLabel": "Image",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Baseline",
+                "Previous",
+                "Current"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "expComp",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "bgMean",
+                "label": "Background mean value",
+                "kind": "reading"
+              },
+              {
+                "id": "bgSd",
+                "label": "Background standard deviation",
+                "kind": "reading"
+              },
+              {
+                "id": "snr",
+                "label": "Signal-to-noise ratio",
+                "kind": "calculated",
+                "formula": "({bgMean} - 50) / {bgSd}",
+                "decimals": 2
+              },
+              {
+                "id": "sigMean",
+                "label": "Mean value on top of disk",
+                "kind": "reading"
+              },
+              {
+                "id": "sigSd",
+                "label": "Standard deviation on top of disk",
+                "kind": "reading"
+              },
+              {
+                "id": "cnr",
+                "label": "Contrast-to-noise ratio",
+                "kind": "calculated",
+                "formula": "cases({data.snr.baselineCnr} \"if\" {row.n} = 1, ({bgMean} - {sigMean}) / {bgSd} \"otherwise\")",
+                "decimals": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mee",
+        "name": "Equipment evaluation",
+        "tables": [
+          {
+            "id": "compression",
+            "label": "Compression",
+            "rowLabel": "Power drive setting",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Automatic",
+                "Manual"
+              ]
+            },
+            "columns": [
+              {
+                "id": "force",
+                "label": "Measured compression",
+                "kind": "reading",
+                "unit": "lb"
+              },
+              {
+                "id": "lo",
+                "label": "Minimum",
+                "kind": "reading",
+                "unit": "lb",
+                "defaults": [
+                  25,
+                  25
+                ]
+              },
+              {
+                "id": "hi",
+                "label": "Maximum",
+                "kind": "reading",
+                "unit": "lb",
+                "defaults": [
+                  45,
+                  1000
+                ]
+              },
+              {
+                "id": "miss",
+                "label": "Amount outside the range",
+                "kind": "calculated",
+                "formula": "max({lo} - {force}, {force} - {hi}, 0)",
+                "decimals": 1,
+                "unit": "lb"
+              }
+            ]
+          },
+          {
+            "id": "thickness",
+            "label": "Compression thickness indicator",
+            "rowLabel": "Equipment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field phantom"
+              ]
+            },
+            "columns": [
+              {
+                "id": "measured",
+                "label": "Measured thickness",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "lo",
+                "label": "Minimum",
+                "kind": "reading",
+                "unit": "cm",
+                "defaults": [
+                  3.5
+                ]
+              },
+              {
+                "id": "hi",
+                "label": "Maximum",
+                "kind": "reading",
+                "unit": "cm",
+                "defaults": [
+                  4.5
+                ]
+              },
+              {
+                "id": "miss",
+                "label": "Amount outside the range",
+                "kind": "calculated",
+                "formula": "max({lo} - {measured}, {measured} - {hi}, 0)",
+                "decimals": 2,
+                "unit": "cm"
+              }
+            ]
+          }
+        ],
+        "cells": [
+          {
+            "id": "illumination",
+            "label": "Average light field illumination",
+            "kind": "reading",
+            "unit": "lux"
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "assembly",
+        "name": "Mammographic Unit Assembly Evaluation",
+        "section": "Unit assembly",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "Free-standing unit is mechanically stable"
+          },
+          {
+            "id": "i2",
+            "label": "All moving parts move smoothly, without obstructions to motion"
+          },
+          {
+            "id": "i3",
+            "label": "All locks and detents work properly"
+          },
+          {
+            "id": "i4",
+            "label": "Image receptor holder assembly is free from vibrations"
+          },
+          {
+            "id": "i5",
+            "label": "Compressed breast thickness scale accurate to ± 0.5 cm, reproducible to ± 0.2 cm"
+          },
+          {
+            "id": "i6",
+            "label": "Patient or operator is not exposed to sharp or rough edges, or other hazards"
+          },
+          {
+            "id": "i7",
+            "label": "Operator technique control charts are posted"
+          },
+          {
+            "id": "i8",
+            "label": "Operator protected during exposure by adequate radiation shielding"
+          },
+          {
+            "id": "i9",
+            "label": "All indicator lights are working properly"
+          },
+          {
+            "id": "i10",
+            "label": "Autodecompression can be overridden to maintain compression (and status displayed)"
+          },
+          {
+            "id": "i11",
+            "label": "Manual emergency compression release can be activated in the event of a power failure"
+          }
+        ],
+        "kind": "checklist",
+        "criteria": "Every item passes",
+        "reference": "21 CFR 900.12(e); ACR Mammography QC Manual",
+        "walkthrough": {
+          "purpose": "Check the mechanical condition and safety of the unit.",
+          "steps": [
+            "Work through the checklist with the unit powered and the compression device in use.",
+            "Mark any item that fails and describe it in the comments."
+          ]
+        }
+      },
+      {
+        "id": "lightFieldLR",
+        "name": "X-Ray Field to Light Field: Left and Right",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "(abs({data.collimation.light.corr.1}) + abs({data.collimation.light.corr.2})) / ({data.geometry.sid} times 10) times 100",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "Total left + right deviation ≤ 2 % of SID",
+        "reference": "21 CFR 1020.31(f)",
+        "walkthrough": {
+          "purpose": "Compare the light field with the x-ray field at the left and right edges.",
+          "steps": [
+            "Place the attenuator and a ruler or film at the test height on the breast support.",
+            "Enter the physical measurement of each edge in mm (the corrected value uses f(geom))."
+          ]
+        }
+      },
+      {
+        "id": "lightFieldAC",
+        "name": "X-Ray Field to Light Field: Anterior and Chest Wall",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "(abs({data.collimation.light.corr.3}) + abs({data.collimation.light.corr.4})) / ({data.geometry.sid} times 10) times 100",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "Total anterior + chest wall deviation ≤ 2 % of SID",
+        "reference": "21 CFR 1020.31(f)",
+        "walkthrough": {
+          "purpose": "Compare the light field with the x-ray field at the anterior and chest wall edges.",
+          "steps": [
+            "Use the same exposure as for the left and right edges.",
+            "Enter the physical measurement of each edge in mm."
+          ]
+        }
+      },
+      {
+        "id": "irAlign",
+        "name": "X-Ray Field to Image Receptor Alignment",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(max({data.collimation.ir.p1}, {data.collimation.ir.p2}, {data.collimation.ir.p3}, {data.collimation.ir.p4}), -min({data.collimation.ir.p1}, {data.collimation.ir.p2}, {data.collimation.ir.p3}, {data.collimation.ir.p4}))",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "Deviation at every edge ≤ 2 % of SID",
+        "reference": "21 CFR 1020.31(f)",
+        "walkthrough": {
+          "purpose": "Check the x-ray field against the image receptor edges for each field size.",
+          "steps": [
+            "Expose each collimation size and measure the deviation at each edge in mm.",
+            "Edges are corrected with f(ERMF) and f(geom) and compared with the light field result."
+          ]
+        }
+      },
+      {
+        "id": "irAlignTomo",
+        "name": "X-Ray Field to Image Receptor Alignment (Tomosynthesis)",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(max({data.collimation.irTomo.p1}), -min({data.collimation.irTomo.p1}))",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "Deviation at every edge ≤ 2 % of SID",
+        "reference": "21 CFR 1020.31(f)",
+        "walkthrough": {
+          "purpose": "Check the 18 x 29 tomosynthesis field against the image receptor.",
+          "steps": [
+            "Expose the tomosynthesis field and measure the deviation at each edge in mm."
+          ]
+        }
+      },
+      {
+        "id": "paddle",
+        "name": "Compression Paddle to Image Receptor Alignment",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(max({data.collimation.paddle.pct}), -min({data.collimation.paddle.pct}))",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "1"
+        },
+        "criteria": "Chest wall edge deviation ≤ 1 % of SID",
+        "reference": "21 CFR 900.12(e)(5)(iii)",
+        "walkthrough": {
+          "purpose": "Check that the compression paddle does not appear in the image at the chest wall edge.",
+          "steps": [
+            "Place the attenuator under each paddle and measure the preview distance in mm.",
+            "Record whether the paddle edge is visible."
+          ]
+        }
+      },
+      {
+        "id": "paddleSmart",
+        "name": "SmartCurve Compression Paddle to Image Receptor Alignment",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(max({data.collimation.smart.pct}), -min({data.collimation.smart.pct}))",
+        "resultUnit": "% SID",
+        "decimals": 2,
+        "limits": {
+          "max": "1"
+        },
+        "applies": "{unit.smartCurve}",
+        "criteria": "Chest wall edge deviation ≤ 1 % of SID",
+        "reference": "21 CFR 900.12(e)(5)(iii)",
+        "walkthrough": {
+          "purpose": "Repeat the paddle alignment for SmartCurve paddles.",
+          "steps": [
+            "Measure the flat and curved readings in mm for each SmartCurve paddle."
+          ]
+        }
+      },
+      {
+        "id": "artifacts",
+        "name": "Artifact Evaluation",
+        "section": "Artifacts",
+        "inputs": [],
+        "formula": "max({data.artifact.config.bad})",
+        "resultUnit": "configurations with artifacts",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No artifacts visible in any configuration",
+        "reference": "21 CFR 900.12(e); ACR Mammography QC Manual",
+        "walkthrough": {
+          "purpose": "Image the acrylic phantom in each configuration and look for artifacts.",
+          "steps": [
+            "Use the technique listed for each row and view the image on the acquisition workstation.",
+            "Answer Yes when an artifact is visible."
+          ]
+        }
+      },
+      {
+        "id": "kvpAccuracy",
+        "name": "kVp Accuracy",
+        "section": "kVp",
+        "inputs": [],
+        "formula": "max(max({data.kvp.stations.err}), -min({data.kvp.stations.err}))",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Mean kVp within ± 5 % of nominal at every station",
+        "reference": "21 CFR 900.12(e)(5)(vi)",
+        "walkthrough": {
+          "purpose": "Compare measured kVp with nominal at each station.",
+          "steps": [
+            "Place the kV meter at the breast support and expose at each listed technique.",
+            "At 28 kV, 29 kV (tomosynthesis) and 45 kV (CEDM) make four exposures; other stations need one."
+          ]
+        }
+      },
+      {
+        "id": "kvpRepro",
+        "name": "kVp Reproducibility",
+        "section": "kVp",
+        "inputs": [],
+        "formula": "max({data.kvp.stations.covar}) times 100",
+        "resultUnit": "% COV",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "COV ≤ 0.02 where repeated",
+        "reference": "ACR Mammography QC Manual",
+        "walkthrough": {
+          "purpose": "Check kVp reproducibility from the repeated exposures.",
+          "steps": [
+            "Use the four exposures at 28 kV, 29 kV (tomosynthesis) and 45 kV (CEDM)."
+          ]
+        }
+      },
+      {
+        "id": "hvl",
+        "name": "Beam Quality Assessment: Half-Value Layer",
+        "section": "Beam quality",
+        "inputs": [],
+        "formula": "min(min({data.agd.sConv.margin}, {data.agd.sTomo.margin}, {data.agd.sCedm.margin}), {data.agd.hvlExtra.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 3,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "HVL ≥ kVp/100 + 0.03 mm Al at every station",
+        "reference": "21 CFR 900.12(e)(5)(iv)",
+        "walkthrough": {
+          "purpose": "Check beam quality at each target/filter.",
+          "steps": [
+            "Measure HVL with the paddle in place for each listed technique.",
+            "Enter the HVL in the settings table of each mode."
+          ]
+        }
+      },
+      {
+        "id": "resolution",
+        "name": "Evaluation of System Resolution",
+        "section": "Resolution",
+        "inputs": [],
+        "formula": "min({data.resolution.limiting.margin})",
+        "resultUnit": "cycles/mm",
+        "decimals": 1,
+        "limits": {
+          "min": "0.0001"
+        },
+        "criteria": "Limiting resolution > 7 cycles/mm (conventional), > 3 (tomosynthesis)",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Measure the limiting spatial resolution with a bar pattern.",
+          "steps": [
+            "Place the bar pattern on the breast support and read the highest resolved group in cycles/mm."
+          ]
+        }
+      },
+      {
+        "id": "aecPerformance",
+        "name": "AEC Function Performance (Contact and Magnification)",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "cases(max(max({data.aec.conv.cpv}, {data.aec.mag.cpv}) / mean({data.aec.conv.cpv}, {data.aec.mag.cpv}) - 1, 1 - min({data.aec.conv.cpv}, {data.aec.mag.cpv}) / mean({data.aec.conv.cpv}, {data.aec.mag.cpv})) times 100 \"if\" {unit.magMode}, max(max({data.aec.conv.cpv}) / mean({data.aec.conv.cpv}) - 1, 1 - min({data.aec.conv.cpv}) / mean({data.aec.conv.cpv})) times 100 \"otherwise\")",
+        "resultUnit": "% from mean",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "Corrected pixel value within 10 % of the mean",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Check AEC consistency over phantom thickness.",
+          "steps": [
+            "Expose 2, 4, 6 and 8 cm of BR-12 with the AEC in the clinical mode.",
+            "Enter the exposure index; the table applies the CNR correction factor."
+          ]
+        }
+      },
+      {
+        "id": "aecTomo",
+        "name": "AEC Function Performance (Tomosynthesis)",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max(max({data.aec.tomo.cpv}) / mean({data.aec.tomo.cpv}) - 1, 1 - min({data.aec.tomo.cpv}) / mean({data.aec.tomo.cpv})) times 100",
+        "resultUnit": "% from mean",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "Corrected pixel value within 10 % of the mean",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Check the tomosynthesis AEC over phantom thickness.",
+          "steps": [
+            "Expose 2, 4, 6 and 8 cm of BR-12 in tomosynthesis mode."
+          ]
+        }
+      },
+      {
+        "id": "aecExpComp",
+        "name": "AEC Exposure Compensation",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max({data.aec.comp.out})",
+        "resultUnit": "steps out of range",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Pixel value ratio within the allowed range at every compensation step",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Check the AEC exposure compensation steps.",
+          "steps": [
+            "Expose 4 cm of BR-12 at -3 to +4 steps and three times at 0.",
+            "Enter each exposure index."
+          ]
+        }
+      },
+      {
+        "id": "beeReproConv",
+        "name": "Conventional: BEE and AEC Reproducibility",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "max(sd({data.agd.flat.mr}) / mean({data.agd.flat.mr}), sd({data.agd.flat.mas}) / mean({data.agd.flat.mas})) times 100",
+        "resultUnit": "% COV",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "COV of exposure and of mAs ≤ 0.05",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
+        "walkthrough": {
+          "purpose": "Check exposure and mAs reproducibility.",
+          "steps": [
+            "Make four exposures of the phantom in the clinical AEC mode and record mR, mAs and the displayed AGD."
+          ]
+        }
+      },
+      {
+        "id": "agdConv",
+        "name": "Average Glandular Dose (Conventional)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "mean({data.agd.flat.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "3"
+        },
+        "criteria": "AGD for the average breast ≤ 3 mGy",
+        "reference": "21 CFR 900.12(e)(5)(vi)",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose from the measured exposure.",
+          "steps": [
+            "Record the measured HVL and the exposure; the dose conversion factor comes from the manufacturer's table."
+          ]
+        }
+      },
+      {
+        "id": "agdAccConv",
+        "name": "Displayed AGD Accuracy (Conventional)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "abs((mean({data.agd.flat.agd}) - (mean({data.agd.flat.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) / (mean({data.agd.flat.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "20"
+        },
+        "criteria": "Displayed AGD within 20 % of the computed AGD",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Compare the displayed AGD with the computed AGD.",
+          "steps": [
+            "Enter the AGD displayed by the unit for each exposure."
+          ]
+        }
+      },
+      {
+        "id": "beeReproTomo",
+        "name": "Tomosynthesis: BEE and AEC Reproducibility",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "max(sd({data.agd.tomoExp.mr}) / mean({data.agd.tomoExp.mr}), sd({data.agd.tomoExp.mas}) / mean({data.agd.tomoExp.mas})) times 100",
+        "resultUnit": "% COV",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "COV of exposure and of mAs ≤ 0.05",
+        "walkthrough": {
+          "purpose": "Check exposure and mAs reproducibility.",
+          "steps": [
+            "Make four exposures of the phantom in the clinical AEC mode and record mR, mAs and the displayed AGD."
+          ]
+        }
+      },
+      {
+        "id": "agdTomo",
+        "name": "Average Glandular Dose (Tomosynthesis)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "mean({data.agd.tomoExp.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "AGD for the average breast ≤ 3 mGy",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose from the measured exposure.",
+          "steps": [
+            "Record the measured HVL and the exposure; the dose conversion factor comes from the manufacturer's table."
+          ]
+        }
+      },
+      {
+        "id": "agdAccTomo",
+        "name": "Displayed AGD Accuracy (Tomosynthesis)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "abs((mean({data.agd.tomoExp.agd}) - (mean({data.agd.tomoExp.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000)) / (mean({data.agd.tomoExp.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000)) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "20"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "Displayed AGD within 20 % of the computed AGD",
+        "walkthrough": {
+          "purpose": "Compare the displayed AGD with the computed AGD.",
+          "steps": [
+            "Enter the AGD displayed by the unit for each exposure."
+          ]
+        }
+      },
+      {
+        "id": "agdCombo",
+        "name": "Total Average Glandular Dose (Combo Mode)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "{data.agd.combo.mr.1} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000 + {data.agd.combo.mr.2} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "Conventional + tomosynthesis AGD ≤ 3 mGy",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose from the measured exposure.",
+          "steps": [
+            "Record the measured HVL and the exposure; the dose conversion factor comes from the manufacturer's table."
+          ]
+        }
+      },
+      {
+        "id": "agdAccCombo",
+        "name": "Displayed AGD Accuracy (Combo Mode)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "max(abs(({data.agd.combo.agd.1} - ({data.agd.combo.mr.1} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) / ({data.agd.combo.mr.1} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) times 100, abs(({data.agd.combo.agd.2} - ({data.agd.combo.mr.2} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000)) / ({data.agd.combo.mr.2} / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfTomo.dcf} / 100000)) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "20"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "Displayed AGD of each part within 20 % of the computed AGD",
+        "walkthrough": {
+          "purpose": "Compare the displayed AGD with the computed AGD.",
+          "steps": [
+            "Enter the AGD displayed by the unit for each exposure."
+          ]
+        }
+      },
+      {
+        "id": "beeReproCedm",
+        "name": "CEDM: BEE and AEC Reproducibility",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "max(sd({data.agd.cedmLe.mr}) / mean({data.agd.cedmLe.mr}), sd({data.agd.cedmLe.mas}) / mean({data.agd.cedmLe.mas}), sd({data.agd.cedmHe.mr}) / mean({data.agd.cedmHe.mr}), sd({data.agd.cedmHe.mas}) / mean({data.agd.cedmHe.mas})) times 100",
+        "resultUnit": "% COV",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.cedm}",
+        "criteria": "COV of exposure and of mAs ≤ 0.05 at both energies",
+        "walkthrough": {
+          "purpose": "Check exposure and mAs reproducibility.",
+          "steps": [
+            "Make four exposures of the phantom in the clinical AEC mode and record mR, mAs and the displayed AGD."
+          ]
+        }
+      },
+      {
+        "id": "agdCedm",
+        "name": "Total Average Glandular Dose (CEDM)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "mean({data.agd.cedmLe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000 + mean({data.agd.cedmHe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfCedm.dcf} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 2,
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{unit.cedm}",
+        "criteria": "Low + high energy AGD ≤ 3 mGy",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose from the measured exposure.",
+          "steps": [
+            "Record the measured HVL and the exposure; the dose conversion factor comes from the manufacturer's table."
+          ]
+        }
+      },
+      {
+        "id": "agdAccCedm",
+        "name": "Displayed AGD Accuracy (CEDM)",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "max(abs((mean({data.agd.cedmLe.agd}) - (mean({data.agd.cedmLe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) / (mean({data.agd.cedmLe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfConv.dcf} / 100000)) times 100, abs((mean({data.agd.cedmHe.agd}) - (mean({data.agd.cedmHe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfCedm.dcf} / 100000)) / (mean({data.agd.cedmHe.mr}) / ((({data.geometry.sbpd} - {data.geometry.thick})^2) / ({data.geometry.sdd}^2)) times {data.dcfCedm.dcf} / 100000)) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "applies": "{unit.cedm}",
+        "criteria": "Displayed AGD within 25 % of the computed AGD at both energies",
+        "walkthrough": {
+          "purpose": "Compare the displayed AGD with the computed AGD.",
+          "steps": [
+            "Enter the AGD displayed by the unit for each exposure."
+          ]
+        }
+      },
+      {
+        "id": "outputRate",
+        "name": "Radiation Output Rate",
+        "section": "Dose",
+        "inputs": [],
+        "formula": "{data.output.rate.rate.1}",
+        "resultUnit": "mR/s",
+        "decimals": 2,
+        "limits": {
+          "min": "230"
+        },
+        "criteria": "Exposure rate ≥ 230 mR/s",
+        "reference": "21 CFR 900.12(e)(5)(vii)",
+        "walkthrough": {
+          "purpose": "Measure the radiation output rate.",
+          "steps": [
+            "Place the dosimeter 4.5 cm above the breast support, expose in a high-rate technique and record exposure and time."
+          ]
+        }
+      },
+      {
+        "id": "phantomConv",
+        "name": "Phantom Image Quality (Conventional)",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "max(min({data.phantom.scores.fibers.1} - 5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 4), min({data.phantom.scores.fibers.1} - 4.5, {data.phantom.scores.specks.1} - 4, {data.phantom.scores.masses.1} - 3.5))",
+        "resultUnit": "score margin",
+        "decimals": 1,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "At least 5 fibers, 4 speck groups, 4 masses (or 4.5, 4, 3.5)",
+        "reference": "ACR Mammography QC Manual",
+        "walkthrough": {
+          "purpose": "Score the accreditation phantom image.",
+          "steps": [
+            "Image the phantom, view it and count fibers, speck groups and masses after deductions."
+          ]
+        }
+      },
+      {
+        "id": "phantomTomo",
+        "name": "Phantom Image Quality (Tomosynthesis)",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "min({data.phantom.scores.fibers.2} - 4, {data.phantom.scores.specks.2} - 3, {data.phantom.scores.masses.2} - 3)",
+        "resultUnit": "score margin",
+        "decimals": 1,
+        "limits": {
+          "min": "0.1"
+        },
+        "applies": "{unit.dbt}",
+        "criteria": "More than 4 fibers, 3 speck groups and 3 masses",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Score the phantom image in tomosynthesis mode.",
+          "steps": [
+            "Find the best slice and count fibers, speck groups and masses after deductions."
+          ]
+        }
+      },
+      {
+        "id": "snr",
+        "name": "Signal-to-Noise Ratio",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "{data.snr.meas.snr.3}",
+        "resultUnit": "SNR",
+        "decimals": 2,
+        "limits": {
+          "min": "40"
+        },
+        "criteria": "SNR ≥ 40",
+        "reference": "Manufacturer QC manual",
+        "walkthrough": {
+          "purpose": "Measure signal-to-noise ratio on the phantom image.",
+          "steps": [
+            "Measure mean and standard deviation of the background ROI."
+          ]
+        }
+      },
+      {
+        "id": "cnr",
+        "name": "Contrast-to-Noise Ratio",
+        "section": "Image quality",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.snr.meas.cnr.3}",
+        "resultUnit": "CNR",
+        "decimals": 2,
+        "criteria": "Value required for annual survey and equipment evaluation",
+        "walkthrough": {
+          "purpose": "Record the contrast-to-noise ratio of the current image.",
+          "steps": [
+            "Measure the mean and standard deviation on the disk and in the background."
+          ]
+        }
+      },
+      {
+        "id": "cnrChange",
+        "name": "CNR Change from Baseline",
+        "section": "Image quality",
+        "inputs": [],
+        "formula": "abs(({data.snr.meas.cnr.3} - {data.snr.baselineCnr}) / {data.snr.baselineCnr}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "15"
+        },
+        "criteria": "CNR within ± 15 % of the baseline (N/A for equipment evaluation)",
+        "walkthrough": {
+          "purpose": "Compare today's CNR with the baseline.",
+          "steps": [
+            "Enter the technologist's CNR baseline and the current measurement.",
+            "When the baseline is being reset, mark this test not performed."
+          ]
+        }
+      },
+      {
+        "id": "compression",
+        "name": "Compression",
+        "section": "Equipment evaluation",
+        "inputs": [],
+        "formula": "max({data.mee.compression.miss})",
+        "resultUnit": "lb outside range",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Automatic 25-45 lb; manual ≥ 25 lb (equipment evaluation only)",
+        "reference": "21 CFR 900.12(e)(5)(ix)",
+        "walkthrough": {
+          "purpose": "Check the compression force.",
+          "steps": [
+            "Use a compression scale and record the automatic and manual power drive force in lb."
+          ]
+        }
+      },
+      {
+        "id": "thicknessIndicator",
+        "name": "Compression Thickness Indicator",
+        "section": "Equipment evaluation",
+        "inputs": [],
+        "formula": "{data.mee.thickness.miss.1}",
+        "resultUnit": "cm outside range",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Within 3.5-4.5 cm on the flat field phantom (equipment evaluation only)",
+        "walkthrough": {
+          "purpose": "Check the compression thickness indicator.",
+          "steps": [
+            "Compress a flat field phantom of known thickness and record the display."
+          ]
+        }
+      },
+      {
+        "id": "lightIllumination",
+        "name": "Collimator Light Illumination",
+        "section": "Equipment evaluation",
+        "inputs": [],
+        "formula": "{data.mee.illumination}",
+        "resultUnit": "lux",
+        "decimals": 0,
+        "limits": {
+          "min": "160"
+        },
+        "criteria": "Average light field illumination ≥ 160 lux (equipment evaluation only)",
+        "reference": "21 CFR 1020.31(g)",
+        "walkthrough": {
+          "purpose": "Measure the light field illumination.",
+          "steps": [
+            "Measure with the light meter at the breast support."
+          ]
+        }
+      },
+      {
+        "id": "geometryCal",
+        "name": "Geometry Calibration for Tomosynthesis",
+        "section": "Equipment evaluation",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "Did the geometry calibration complete successfully?"
+          }
+        ],
+        "kind": "checklist",
+        "applies": "{unit.dbt}",
+        "criteria": "Equipment evaluation only",
+        "walkthrough": {
+          "purpose": "Confirm the tomosynthesis geometry calibration.",
+          "steps": [
+            "Run the calibration and confirm it completes."
+          ]
+        }
+      },
+      {
+        "id": "flatFieldCal",
+        "name": "Detector Flat Field Calibration",
+        "section": "Equipment evaluation",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "Are the images free from foreign objects?"
+          },
+          {
+            "id": "i2",
+            "label": "Are the images free from artifacts other than non-uniformities?"
+          },
+          {
+            "id": "i3",
+            "label": "Are collimator blades not visible in the field of view?"
+          },
+          {
+            "id": "i4",
+            "label": "Did the gain calibration complete successfully?"
+          }
+        ],
+        "kind": "checklist",
+        "criteria": "Equipment evaluation only",
+        "walkthrough": {
+          "purpose": "Confirm the detector flat field calibration.",
+          "steps": [
+            "Run the calibration and review the images."
+          ]
+        }
+      },
+      {
+        "id": "printerQc",
+        "name": "DICOM Printer QC",
+        "section": "Equipment evaluation",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "DICOM printer QC performed and within tolerance"
+          }
+        ],
+        "kind": "checklist",
+        "applies": "{unit.filmPrinter}",
+        "criteria": "Equipment evaluation only",
+        "walkthrough": {
+          "purpose": "Check the DICOM printer QC.",
+          "steps": [
+            "Review the printer test image and the technologist's printer QC."
+          ]
+        }
+      },
+      {
+        "id": "techQc",
+        "name": "Evaluation of Technologist QC Program",
+        "section": "Technologist QC",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "DICOM printer quality control (weekly, if applicable)"
+          },
+          {
+            "id": "i2",
+            "label": "Viewboxes and viewing conditions (weekly)"
+          },
+          {
+            "id": "i3",
+            "label": "Artifact evaluation (weekly)"
+          },
+          {
+            "id": "i4",
+            "label": "Signal-to-noise and contrast-to-noise measurements (weekly)"
+          },
+          {
+            "id": "i5",
+            "label": "Phantom image quality evaluation (weekly)"
+          },
+          {
+            "id": "i6",
+            "label": "Detector flat-field calibration (weekly)"
+          },
+          {
+            "id": "i7",
+            "label": "Compression thickness indicator (bi-weekly)"
+          },
+          {
+            "id": "i8",
+            "label": "Visual checklist (monthly)"
+          },
+          {
+            "id": "i9",
+            "label": "Repeat/reject analysis (quarterly)"
+          },
+          {
+            "id": "i10",
+            "label": "Compression (semi-annually)"
+          },
+          {
+            "id": "i11",
+            "label": "Geometry calibration, tomosynthesis option (semi-annually)"
+          },
+          {
+            "id": "i12",
+            "label": "Diagnostic review workstation QC (see the Mammography Monitors report)"
+          },
+          {
+            "id": "i13",
+            "label": "Mobile unit quality control (after every move, if applicable)"
+          }
+        ],
+        "kind": "checklist",
+        "criteria": "Every applicable item passes",
+        "reference": "Manufacturer QC manual; 21 CFR 900.12(d)",
+        "walkthrough": {
+          "purpose": "Review the technologist's QC program.",
+          "steps": [
+            "Review the QC records at the frequency stated for each item."
+          ]
+        }
+      },
+      {
+        "id": "rws",
+        "name": "Diagnostic Review Workstation (RWS) QC",
+        "section": "Technologist QC",
+        "inputs": [
+          {
+            "id": "i1",
+            "label": "Review workstation QC performed and within tolerance (details in the Mammography Monitors report)"
+          }
+        ],
+        "kind": "checklist",
+        "criteria": "Performed for every review workstation, on-site or off-site",
+        "reference": "Manufacturer QC manual; AAPM MPPG 17",
+        "walkthrough": {
+          "purpose": "Confirm review workstation QC was done.",
+          "steps": [
+            "The detailed monitor tests belong to the Mammography (Monitor) report."
+          ]
+        }
+      }
+    ],
+    "overrides": []
+  }
+}
