@@ -16,6 +16,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 25 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
 | `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests, Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
 | `cabinet/` | Radiographic Cabinet V6 Jan 2026 (Faxitron BioVision, the base), Cabinet Brevera V1 Jan 2026 (layer), Baggage Scanner V1 Aug 2026 (selected by the Cabinet use field) | X-Ray (Cabinet) — 9 tests, 7 input pages, a Hologic Brevera layer | Cabinet X-Ray (one template for every cabinet) |
+| `dental/` | Dental Dexcowin V2 (Jun 2026), KaVo V1 and MidmarkProgeny V1 (Aug 2026) | Dental (Intraoral), (Panoramic) and (CBCT): the same 8 tests and 2 input pages each, make layers for Dexcowin and Progeny / Midmark | Dental (Intraoral), (Panoramic), (CBCT): one template per modality, same pages |
 
 ## Use them
 
@@ -402,3 +403,50 @@ Gaps against the Excel: the cleaning and survey Comments boxes are not printed (
 the cleaning, lights and conditioning sections so the page matches the Excel's; 21 CFR 1020.40 interlock, warning-label and conveyor checks are not in any
 of the three templates, so the suite has no such tests (the conveyor and interlocks reference fields exist for when they are added); layers match a
 make and model only, so a layer for Brevera is a layer and a baggage scanner uses the Cabinet use field.
+## Dental (`dental/`)
+
+One shared definition builds the three dental suites (`dental-intraoral`, `dental-panoramic`, `dental-cbct`) and three report templates (same pages, titled
+"Dental Physics Evaluation"). **The three Excel templates are all intraoral-style forms**: each is the Radiographic (portable) workbook cut down to the generator
+tests, with the AEC, ESE, collimator and kVp-vs-mR/mAs sheets hidden. Dexcowin V2 (Cocoon DX-7017 handheld), KaVo V1 (NOMAD Pro handheld) and MidmarkProgeny V1
+(Preva) differ only in their default stations (kV and time per station, linearity mAs steps) and their sample data; their formulas, pages and macro are the same.
+KaVo's template holds no panoramic or CBCT content, and no panoramic or CBCT workbook or template exists in the data, so the panoramic and CBCT suites reuse the same
+eight tests (a unit's capability fields still switch them). They will need their own tests (KAP, CTDI or dose-width, collimation, image quality) once the practice has
+a form for them. The Excel's own page set: summary, kVp and timer (with HVL), linearity with exposure reproducibility.
+
+The Excel's macro (`HideSections`, on the Data Entry sheet) hides rows by five Yes/No cells; the other macro is a copy-from-previous-report routine.
+
+| Excel Data Entry cell | Reference field | Tests that become N/A when No | Report sections hidden |
+|---|---|---|---|
+| N9 Wall AEC? / N10 Table AEC? | none (dental units have no AEC; the AEC Balance sheet is hidden in all three templates and both cells default to No) | no AEC tests are built | none |
+| N11 Small focal spot? | none (leave the small focal spot rows empty, as X-ray) | none | none |
+| N12 Linearity (mAs) control? | Selectable mAs (`selectableMas`, new for dental, same key and label as X-ray) | Exposure Linearity | Exposure Linearity (table and chart) |
+| N13 Timer control? | Selectable exposure time (`selectableTimer`, new for dental, same key and label as X-ray) | Timer Accuracy | The "Timer Accuracy and Reproducibility" heading and chart become "Timer Reproducibility" with the four readings only |
+
+`maMode` ("mA setting: Fixed / Selectable") is not used for linearity: a fixed-mA handheld (NOMAD Pro) steps the mAs by exposure time, and the Excel still tests linearity on it,
+so the Excel's switch is "can the mAs be stepped", not "can the mA be set". `kvpMode` is not used (the Excel always lists four kV settings; unused rows stay empty).
+Make layers (`Dexcowin`, `Progeny` and `Midmark`, which both name the Preva) patch the default stations and linearity steps; KaVo is the base.
+
+### Where the dental suite differs from the Excel
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| kVp accuracy and reproducibility | One-sided (`AE<=0.05`): a −7 % error passes; Reproducibility and Accuracy rows on the summary are the same AND of every row (COV included) | Each row's error within ±5 % (Accuracy); COV of the four exposures at station 2 at most 5 % (Reproducibility) |
+| kVp pass criterion text | KaVo V1 and MidmarkProgeny V1 print "Error ≤ 10% & COV ≤ 5%" beside kVp; the formula tests 5 % | 5 % (the formula, and the Dexcowin template's printed criterion) |
+| Timer accuracy | `ABS(AE>0.1)` is the absolute value of a comparison: only a positive error over 10 % fails | Absolute error ≤ 10 % at every station |
+| Timer reproducibility | COV compared with 0.1 (10 %) although the page prints "COV ≤ 5%" | COV ≤ 5 % |
+| Timer Accuracy N/A | Gated on the Linearity (mAs) flag, N12 | Gated on Selectable exposure time |
+| Exposure Variability | Typed "Pass" | Checklist answered by the physicist |
+| kVp vs. mR/mAs | Typed "Pass"; its sheet is hidden and the fit is undefined when the four stations share one kV | Not built (a test of a fit over one kV has no meaning) |
+| HVL pass criteria | Strict `>` against the template's table (60 kV 1.3, 70 kV 1.8, 80 kV 2.3, 100 kV 2.7, 120 kV 3.2 mm Al) | `≥` against the same table (approximate lookup: a kV between two rows uses the lower row) |
+| Linearity rows | mR column links to the station mR cells (row 36) and the mAs column to mA × time | The linearity table is entered directly (the station mR cells are not modelled) |
+| Exposure reproducibility mAs and kVp | Calculated from the technique cells | mAs is entered (page cell); the kVp printed with the table is not repeated |
+| Summary rows for Wall / Table AEC (4), light field vs. indicator, alignment, brightness, ESE | Typed or gated "N/A" in every dental template | Not listed: no such tests exist for dental units |
+| Credentials page | Hidden in the KaVo and Midmark templates, shown in Dexcowin | Always printed (shared kit) |
+| Comments boxes per section | Printed ("None") | Not printed; the session notes on the summary page carry the comments |
+| Timer table | Rows in a fixed order (shortest time first) | Same; the repeated station is row 3 |
+
+Golden cases (`Fixtures/practice-dental-golden.json`, 6): `dental-dex-2025` (completed Dexcowin Cocoon report, V1 June 2025), `dental-kavo-sample` and
+`dental-midmark-sample` (the sample readings saved in the KaVo V1 and MidmarkProgeny V1 templates, with the Excel's cached results), `dental-nomad-2026` (completed
+NOMAD Pro report, timer not selectable), and two `dental-shared-*` cases that replay the KaVo and Midmark readings against the panoramic and CBCT suites (no real panoramic
+or CBCT report exists). Not used: the Dexcowin V2 template (blank), the 2025 NOMAD report (an older template layout with a mistyped 50.87 kV reading) and the 2015 to 2020 Swedish
+Health Services workbooks (a different form with different criteria: ±10 % kV accuracy, a linearity ratio and a bitewing ESE). `tools/extract-golden.py` rebuilds the fixture.

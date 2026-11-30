@@ -303,6 +303,8 @@ public static partial class ReferenceModelSchema
         new("minKvp", "Min tube potential", "Generator", ReferenceFieldKind.Number, Unit: "kV") { Tier = ReferenceFieldTier.Core, Why = "kV accuracy test range." },
         new("maxKvp", "Max tube potential", "Generator", ReferenceFieldKind.Number, Unit: "kV") { Tier = ReferenceFieldTier.Core, Why = "kV accuracy test range; shielding." },
         new("maxMa", "Max tube current", "Generator", ReferenceFieldKind.Number, Unit: "mA") { Tier = ReferenceFieldTier.Core, Why = "Output linearity test range." },
+        new("selectableTimer", "Selectable exposure time", "Generator", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Core, Why = "Timer accuracy applies only when the exposure time can be set." },
+        new("selectableMas", "Selectable mAs", "Generator", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Core, Why = "Exposure linearity applies only when the mAs can be stepped (by mA or by exposure time)." },
         new("minExposureTime", "Shortest exposure time", "Generator", ReferenceFieldKind.Number, Unit: "ms") { Tier = ReferenceFieldTier.Recommended, Why = "Timer accuracy test range." },
         new("focalSpot", "Nominal focal spot", "X-ray tube", ReferenceFieldKind.Number, Unit: "mm") { Tier = ReferenceFieldTier.Recommended, Why = "Focal spot size limit (21 CFR 1020.31 / manufacturer)." },
         new("totalFiltration", "Total permanent filtration", "X-ray tube", ReferenceFieldKind.Number, Unit: "mm Al eq") { Tier = ReferenceFieldTier.Recommended, Why = "HVL interpretation and minimum-HVL check." },
