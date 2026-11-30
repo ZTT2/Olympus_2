@@ -47,7 +47,7 @@ PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync
 
 ### SyncSchema.cs
 
-`Olympus.Sync.Contracts/SyncSchema.cs` · 406 lines
+`Olympus.Sync.Contracts/SyncSchema.cs` · 410 lines
 
 The shared sync catalogue (design OLY-19): every table and every column classified, so the app can generate Uid columns/triggers and the service can derive access, site paths, natural keys and lock rules. Declares enums `SyncGroup` (A locked, B editable, C append-only, D accounts, E local with synced keys), `ColumnKind`, `PushLevel`, records `ColumnDef` and `TableDef`, and static `SyncSchema` (catalogue version 6, built once into a frozen dictionary). Columns are written in a compact one-word-per-column syntax (`ID#` local key, `Col>Table` link, `Col>?Table` optional link, `Col*pattern` embedded link, `Col@rule` path, `Col!` local only, `Col~` derived, `Col^year` transform, `Col$admin` admin-only). Children (for example `TestResults`, `TestSessionInstruments`) have no Uid and follow their root's group. Pure data; no IO.
 
@@ -58,7 +58,7 @@ The shared sync catalogue (design OLY-19): every table and every column classifi
 | `TableDef` (record) | Name, Group, Columns, Parent, ParentColumn, SortKey, NaturalKey, SitePath, LockPredicate, VersionColumn, LocalOnlyRows, HasUid, ClientCanPush, UidBeforeSync, SyncedKeys, Note | - | One catalogue table; `IsChild`, `IsRecord` (has Uid and no parent). |
 | `TableDef.Column` | `name` | ColumnDef? | Case-insensitive column lookup. |
 | `TableDef.LocalKeyColumn` | - | string? | Name of the LocalKey column. |
-| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 8 (7: `QcChecks.WorkingDays`; 8: `TestSessions.FormulaRules`, WP-69, and `Users.Password` / `PasswordResetFlag` local-only, WP-73), "Sync" prefix of local bookkeeping tables, "Uid". |
+| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 9 (7: `QcChecks.WorkingDays`; 8: `TestSessions.FormulaRules`, WP-69, and `Users.Password` / `PasswordResetFlag` local-only, WP-73; 9: `ReleaseItemTemplates`, a child of `Releases`, D141), "Sync" prefix of local bookkeeping tables, "Uid". |
 | `SyncSchema.Tables` / `Find` | `table` | list / TableDef? | All tables; case-insensitive lookup. |
 | `SyncSchema.IsLocalTable` | `table` | bool | Starts with "Sync" and is not catalogued. |
 | `SyncSchema.UidTables` | - | IEnumerable<TableDef> | Record roots that get a Uid column added at migration (those that did not have one before sync). |

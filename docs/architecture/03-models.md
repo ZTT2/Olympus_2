@@ -1792,7 +1792,7 @@ Storage and lifecycle of report templates (`ReportTemplates`: Name unique, Scope
 | `ReportTemplateManager.SaveDraft` | `versionId`, `layout` | void | Admin only; writes `LayoutJson.Write(layout)` and ModifiedDate to a Draft only; not audited. |
 | `ReportTemplateManager.DeleteDraft` | `versionId` | void | Admin only; deletes a draft. |
 | `ReportTemplateManager.DeleteTemplate` | `templateId` | bool | Admin only; false if any non-draft version exists; otherwise deletes drafts and the template. |
-| `ReportTemplateManager.Retire` | `versionId` | void | Admin only; must be Published; refused while a published release includes the version (a null `TemplateVersionID` counts as Standard v1); marks Retired and audits. |
+| `ReportTemplateManager.Retire` | `versionId` | void | Admin only; must be Published; refused while a published release includes the version as an item's default or make template (a null `TemplateVersionID` counts as Standard v1); marks Retired and audits. |
 | `ReportTemplateManager.Publish` | `versionId`, `changeNote` | TemplatePublishResult | Admin only; requires a draft and a note; reads the layout (read errors returned with their codes), runs `TemplateValidator.Validate` with the template scope and the image-exists check, stops on any error; otherwise assigns the next version number, content hash and publishes with an audit entry (note as new value). |
 | `ReportTemplateManager.GetTemplateByName` | `name` | ReportTemplate? | Case-insensitive lookup. |
 | `ReportTemplateManager.ExportVersionFile` | `versionId`, out `isZip`, out `missingImages` | byte[] | Builds the exchange file via `TemplateExchange.Export` with pictures from the template image store. |
@@ -2724,15 +2724,15 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [PageRowRule.cs](#pagerowrulecs) | 24 |
 | [PageSchema.cs](#pageschemacs) | 54 |
 | [ReadingKeys.cs](#readingkeyscs) | 76 |
-| [ReleaseBundle.cs](#releasebundlecs) | 628 |
-| [ReleaseDiff.cs](#releasediffcs) | 42 |
-| [PracticeDefaults.cs](#practicedefaultscs) | 397 |
-| [ReleaseManager.cs](#releasemanagercs) | 631 |
+| [ReleaseBundle.cs](#releasebundlecs) | 706 |
+| [ReleaseDiff.cs](#releasediffcs) | 61 |
+| [PracticeDefaults.cs](#practicedefaultscs) | 489 |
+| [ReleaseManager.cs](#releasemanagercs) | 720 |
 | [ResolvedSuite.cs](#resolvedsuitecs) | 71 |
 | [SuiteAssignment.cs](#suiteassignmentcs) | 115 |
 | [SuiteDefinition.cs](#suitedefinitioncs) | 211 |
 | [SuiteDiff.cs](#suitediffcs) | 500 |
-| [SuiteEntities.cs](#suiteentitiescs) | 107 |
+| [SuiteEntities.cs](#suiteentitiescs) | 127 |
 | [SuiteIds.cs](#suiteidscs) | 60 |
 | [SuiteJson.cs](#suitejsoncs) | 794 |
 | [SuiteJson.Images.cs](#suitejsonimagescs) | 159 |
@@ -2999,83 +2999,85 @@ The keys of a test's readings in `TestResult.Inputs`: `id` for a single reading,
 
 ### ReleaseBundle.cs
 
-`Models/Testing/Suites/ReleaseBundle.cs` · 628 lines
+`Models/Testing/Suites/ReleaseBundle.cs` · 706 lines
 
-Release bundles: `*.olympus-release.zip` holding `release.json` (name, notes, and per modality the content hash and file of its suite version and optional template version) plus the suite files (`suites/...`) and template files (`templates/...`). Export builds a bundle from a release; `Read` opens and strictly validates one; `Import` adds the files as drafts; `Status` reports where each item stands; `CreateRelease` makes a draft release once every item has a published version with the bundle's hash. Static, no state; touches `Releases`, `ReleaseItems`, suites, report templates through their managers. Used by `ReleasesViewModel`.
+Release bundles: `*.olympus-release.zip` holding `release.json` (name, notes, and per modality the content hash and file of its suite version, optional template version and make templates, D141) plus the suite files (`suites/...`) and template files (`templates/...`). Export builds a bundle from a release; `Read` opens and strictly validates one; `Import` adds the files as drafts; `Status` reports where each item stands; `CreateRelease` makes a draft release once every item has a published version with the bundle's hash. Static, no state; touches `Releases`, `ReleaseItems`, suites, report templates through their managers. Used by `ReleasesViewModel`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `BundleItem` (record) | `Modality`, `SuiteFile`, `SuiteHash`, `TemplateFile?`, `TemplateName?`, `TemplateHash?` | - | One modality of a bundle (template fields null when the item uses Standard version 1). |
+| `BundleItem` (record) | `Modality`, `SuiteFile`, `SuiteHash`, `TemplateFile?`, `TemplateName?`, `TemplateHash?`, `MakeTemplates?` | - | One modality of a bundle (template fields null when the item uses Standard version 1); `MakeTemplateList` is the make templates, empty when none. |
+| `BundleMakeTemplate` (record) | `Make`, `File`, `Name?`, `Hash` | - | One make template of a bundle item. |
+| `BundleMakeTemplateStatus` (record) | `Make`, `State`, `TemplateVersionId?` | - | Where one make template stands here. |
 | `ReleaseBundleRead` (class) | - | - | Result of reading: `Ok` (no errors), `Errors` (one line each with JSON path), `Name`, `Notes`, `Items` (modality order), `Files` (entry name to bytes). |
 | `BundleSideState` (enum) | - | - | `Published`, `DraftImported`, `Missing`. |
-| `BundleItemStatus` (record) | `Modality`, `Suite` (state), `SuiteText`, `SuiteVersionId?`, `Template` (state), `TemplateText`, `TemplateVersionId?` | - | `Ready` = both sides Published. |
+| `BundleItemStatus` (record) | `Modality`, `Suite` (state), `SuiteText`, `SuiteVersionId?`, `Template` (state), `TemplateText` (plus one "Make: …" line per make template), `TemplateVersionId?`, `MakeTemplates?` | - | `Ready` = the suite, the default template and every make template Published. |
 | `BundleImportResult` (record) | `Lines` (report lines), `ImportedDrafts` (int) | - | What an import did. |
-| `ReleaseBundle` constants | - | - | `FormatName` "olympus-release-bundle", `ExtensionKind`, `JsonEntryName`, `SchemaVersion` 1, `StandardTemplateText`, `MaxEntryBytes` 64 MB. |
+| `ReleaseBundle` constants | - | - | `FormatName` "olympus-release-bundle", `ExtensionKind`, `JsonEntryName`, `SchemaVersion`, `StandardTemplateText`, `MaxEntryBytes` 64 MB. `SchemaVersion` is 2 (the newest read); a bundle is written as 2 only when it has a make template, else 1. |
 | `ReleaseBundle.SuggestedFileName` | `releaseName` (string) | string | `Safe(name)` + `.olympus-release.zip`. |
 | `ReleaseBundle.Safe` (private) | `name` | string | Replaces invalid file-name characters, `/`, `\` by `-` and spaces by `-`; "release" when empty. |
-| `ReleaseBundle.Export` | `releaseId` (int) (the never-filled `notices` out parameter was removed, A08-03) | byte[] - the zip | Loads the release and its items (throws `SuiteLifecycleException` for an unknown or empty release, a vanished or draft suite/template version, or any missing step picture). For each modality (ordinal order) adds `suites/<file>` from `SuiteManager.ExportVersionFile`; adds the template file once per template version (not for Standard); writes `release.json` (format, schema, exportedAt UTC, exportedBy, app version, release name/notes, items). Compresses with Fastest. |
+| `ReleaseBundle.Export` | `releaseId` (int) (the never-filled `notices` out parameter was removed, A08-03) | byte[] - the zip | Loads the release and its items (throws `SuiteLifecycleException` for an unknown or empty release, a vanished or draft suite/template version, or any missing step picture). For each modality (ordinal order) adds `suites/<file>` from `SuiteManager.ExportVersionFile`; adds the template file once per template version (not for Standard; `TemplateEntry`), and an item's `makeTemplates` (`{make, file, name, contentHash}`); writes `release.json` (format, schema, exportedAt UTC, exportedBy, app version, release name/notes, items). Compresses with Fastest. |
 | `ReleaseBundle.Add` (private) | `zip`, `name`, `bytes` | void | Writes one zip entry. |
 | `ReleaseBundle.Read` | `bundleBytes` (byte[]) | `ReleaseBundleRead` | Never throws (except out of memory): any exception becomes one refusal line. |
-| `ReleaseBundle.ReadCore` (private) | `bundleBytes` | `ReleaseBundleRead` | Checks the `PK` header, unpacks every entry into memory (each <= 64 MB, total <= `ExportEnvelope.MaxTotalBytes`; names normalised to `/`, case-insensitive), parses `release.json` and validates strictly: unknown properties at every level, format, schemaVersion (number, not newer), release name, each item's modality (known, not repeated), suite file+hash (required) and template file+hash(+name) (optional). Errors carry JSON paths; any error returns only errors. |
+| `ReleaseBundle.ReadCore` (private) | `bundleBytes` | `ReleaseBundleRead` | Checks the `PK` header, unpacks every entry into memory (each <= 64 MB, total <= `ExportEnvelope.MaxTotalBytes`; names normalised to `/`, case-insensitive), parses `release.json` and validates strictly: unknown properties at every level, format, schemaVersion (number, not newer), release name, each item's modality (known, not repeated), suite file+hash (required), template file+hash(+name) (optional) and `makeTemplates` (`MakeTemplates`: a make once per brand, each with file+hash(+name)). Errors carry JSON paths; any error returns only errors. |
 | `ReleaseBundle.Refuse` (private) | `error` | `ReleaseBundleRead` | A result holding one error. |
 | `ReleaseBundle.ReadBounded` (private) | `entry` (ZipArchiveEntry) | byte[]? | Reads an entry in chunks and returns null as soon as it passes 64 MB (also when the declared length does). |
 | `ReleaseBundle.Text` (private) | `o` (JsonObject), `path` (string), `errors` (list), `node` (JsonNode?) | string? | Reads a required string property (key = last path segment), adding "is required" / "must be text" errors. |
 | `ReleaseBundle.FileAndHash` (private) | `node`, `path`, `files`, `errors`, `optional` (bool), `name` (out string?) | (string? File, string? Hash) | Reads `{file, contentHash[, name]}`: allowed keys only, the file must be in the bundle, the hash must be 64 hex digits (lower-cased). A missing node is an error unless optional. |
-| `ReleaseBundle.Import` | `bundle` (ReleaseBundleRead) | `BundleImportResult` | Administrators only (`ClientAccess.EnsureAdministrator`); throws `SuiteLifecycleException` for an unreadable bundle. Imports each item's suite and, once per distinct template hash, its template; each through `Guarded`, so one failure is a line and the rest continue. |
+| `ReleaseBundle.Import` | `bundle` (ReleaseBundleRead) | `BundleImportResult` | Administrators only (`ClientAccess.EnsureAdministrator`); throws `SuiteLifecycleException` for an unreadable bundle. Imports each item's suite and, once per distinct template hash, its template and its make templates; each through `Guarded`, so one failure is a line and the rest continue. |
 | `ReleaseBundle.Guarded` (private) | `label`, `lines`, `import` (Func<int>) | int | Runs an import and turns `InvalidOperationException`, `ArgumentException`, `SqliteException` or `IOException` into a "refused" line (0). |
 | `ReleaseBundle.ImportSuite` (private) | `bundle`, `item`, `source` (note), `lines` | int (1 when a draft was made) | Skips when a published version with the hash exists or a draft exists (says whether it matches); otherwise reads the file (`SuiteJson.ReadFile`), requires the computed canonical hash to equal the bundle's, the same modality, stores step pictures (any missing picture refuses), then `SuiteManager.ImportDraft`. Writes `TestSuites`, `TestSuiteVersions` (via the manager) and the image folder. |
-| `ReleaseBundle.ImportTemplate` (private) | `bundle`, `item`, `fileName`, `hash`, `source`, `lines` | int | Same for a report-template file: read, check layout hash, skip when a published version fits the modality scope or a draft exists on that template, store pictures, `ReportTemplateManager.ImportDraft`. |
+| `ReleaseBundle.ImportTemplate` (private) | `bundle`, `modality`, `templateName`, `fileName`, `hash`, `source`, `lines` | int | Same for a report-template file: read, check layout hash, skip when a published version fits the modality scope or a draft exists on that template, store pictures, `ReportTemplateManager.ImportDraft`. |
 | `ReleaseBundle.SuiteDraftHash` (private) | `draft` (SuiteVersion) | string? | Canonical hash of a stored draft; null when unreadable. |
 | `ReleaseBundle.TemplateDraftHash` (private) | `draft` (ReportTemplateVersion) | string? | Canonical layout hash of a draft template; null when unreadable. |
 | `ReleaseBundle.FindPublishedTemplate` (private) | `name`, `hash`, `modality` | ReportTemplateVersion? | A published template version with the hash among templates whose scope is "Any" or the modality, the one named `name` first. |
-| `ReleaseBundle.Status` | `bundle` | `IReadOnlyList<BundleItemStatus>` | Read-only: per item, the suite is Published (hash found), DraftImported (a draft has the content) or Missing; the template side is Published for Standard, else found/draft/missing likewise, with display text. |
-| `ReleaseBundle.CreateRelease` | `bundle` | `Release` | Administrators only. Refuses (naming modalities) unless every item is Ready. Picks a free name ("Name (2)" ...), creates a draft release, then saves the items (published suite version id and template version id per modality); on failure deletes the new empty draft and rethrows. |
+| `ReleaseBundle.Status` | `bundle` | `IReadOnlyList<BundleItemStatus>` | Read-only: per item, the suite is Published (hash found), DraftImported (a draft has the content) or Missing; the template side is Published for Standard, else found/draft/missing likewise (`TemplateStatus`), with display text; each make template likewise. |
+| `ReleaseBundle.CreateRelease` | `bundle` | `Release` | Administrators only. Refuses (naming modalities) unless every item is Ready. Picks a free name ("Name (2)" ...), creates a draft release, then saves the items (published suite version id, template version id and make templates per modality); on failure deletes the new empty draft and rethrows. |
 
 ### ReleaseDiff.cs
 
-`Models/Testing/Suites/ReleaseDiff.cs` · 42 lines
+`Models/Testing/Suites/ReleaseDiff.cs` · 61 lines
 
 Compares the items of two releases for the release-notes and "what changed" views.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ReleaseItemChange` (record) | `Modality`, `OldVersionId?`, `NewVersionId?` | - | One modality added, removed or pointing at another suite version. |
-| `ReleaseTemplateChange` (record) | `Modality`, `OldTemplateVersionId?`, `NewTemplateVersionId?` | - | A modality whose report template version differs (null = Standard). |
+| `ReleaseTemplateChange` (record) | `Modality`, `OldTemplateVersionId?`, `NewTemplateVersionId?`, `Make?` | - | A modality whose default template version differs (`Make` null; null version = Standard), or whose make template for `Make` was added, removed or changed (null version = none). |
 | `ReleaseDiff.Compare` | `a`, `b` (item lists) | `IReadOnlyList<ReleaseItemChange>` | Per modality (case-insensitive, first item wins), the suite version ids that differ, sorted by modality; absent side = null. |
-| `ReleaseDiff.CompareTemplates` | `a`, `b` | `IReadOnlyList<ReleaseTemplateChange>` | Only modalities in both releases whose template version id differs. |
+| `ReleaseDiff.CompareTemplates` | `a`, `b` | `IReadOnlyList<ReleaseTemplateChange>` | Only modalities in both releases: the default template change, then each make (by brand) whose make template differs. |
 
 ### PracticeDefaults.cs
 
-`Models/Testing/Suites/PracticeDefaults.cs` · 397 lines
+`Models/Testing/Suites/PracticeDefaults.cs` · 489 lines
 
-The practice defaults (D140): the practice suites and report templates in `PracticeSuites/` ship as embedded resources (`PracticeSuites.<file>`) and are written into the database once, after the suite seed, in one transaction behind `AppSettings['PracticeDefaultsCompleted']`. Each practice suite becomes a new published version of its modality's suite (every earlier version kept; change note "Practice suite from …", source "Built-in practice suite (<file>)"); each template file a published template version; the published release "Practice defaults" holds one item per modality with the first template of the suite that fits its base suite (R603) and becomes the practice default (release pins untouched). A suite or template version with the same content hash is reused, not duplicated; a release with exactly the same items is reused. Rows carry the fixed `SeedDate` (2026-11-30) and computed Uids (taken only when free). A failure rolls back and is stored in `PracticeDefaultsLastError`; testing keeps the current release. Off in the test run (`Enabled`).
+The practice defaults (D140): the practice suites and report templates in `PracticeSuites/` ship as embedded resources (`PracticeSuites.<file>`) and are written into the database once, after the suite seed, in one transaction behind `AppSettings['PracticeDefaultsCompleted']`. Each practice suite becomes a new published version of its modality's suite (every earlier version kept; change note "Practice suite from …", source "Built-in practice suite (<file>)"); each template file a published template version; the published release "Practice defaults" holds one item per modality with the first template of the suite that fits its base suite (R603) and becomes the practice default (release pins untouched). A suite or template version with the same content hash is reused, not duplicated; a release with exactly the same items is reused. Rows carry the fixed `SeedDate` (2026-11-30) and computed Uids (taken only when free). Each item also gets its make templates (D141; `PracticeSuiteFile.Makes`), each checked against the suite with that make's layer. A database that got the practice defaults before make templates (marker `PracticeMakeTemplatesCompleted` missing) gets them once in the same way: a new published release "Practice defaults 2" (published releases never change), made the practice default only when the default is still the built-in release unchanged. A failure rolls back and is stored in `PracticeDefaultsLastError`; testing keeps the current release. Off in the test run (`Enabled`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `PracticeSuiteFile` (record) | `Modality`, `SuiteFile`, `TemplateFiles` | - | One shipped practice suite and its template files (first that fits = the release template). |
+| `PracticeSuiteFile` (record) | `Modality`, `SuiteFile`, `TemplateFiles`, `Makes?` (template file → make) | - | One shipped practice suite and its template files (first that fits the base = the default template; a file in `Makes` = that make's template). `MakeOf(file)`. |
 | `PracticeDefaults` members | - | - | Const `ReleaseName` ("Practice defaults"); `SeedDate`; `Files` (19, in `Modalities.All` order); `Enabled` (internal); `LastResult`, `PostponedReason`, `LastError` (from AppSettings). |
 | `PracticeDefaults.ResetState` (internal) | - | void | Clears `LastResult` and `PostponedReason`. |
 | `PracticeDefaults.ReadResource` (internal) | file name | byte[] | The embedded file; throws when missing. |
-| `PracticeDefaults.Pending` | - | bool | Enabled, the suite seed is done and the practice defaults are not (an existing installation to back up). |
-| `PracticeDefaults.TryBackupBeforeUpgrade` | `now` | bool | Reuses a before-upgrade copy with the seed marker and no practice marker, or takes one; false and `PostponedReason` on failure. |
-| `PracticeDefaults.Run` (internal) | `connection` | `SeedResult` | Never throws. AlreadySeeded when disabled or done, Postponed when the backup failed; else builds the plan (reads, validates suites with `SuiteValidator` and templates with `TemplateValidator`, stores template pictures), applies it in one transaction and sets the marker; Failed with the stored error. |
-| `Apply` / `SuiteVersionFor` / `TemplateVersionFor` / `TemplateIdFor` / `ReleaseFor` (private) | transaction, planned rows | ids | Write or reuse the suite versions, templates (a name taken by another scope gets " (practice)"), template versions and the release; audit each publish and the practice-default change; a modality with no practice suite keeps its item from the previous default. |
+| `PracticeDefaults.Pending` | - | bool | Enabled, the suite seed is done and the practice defaults or their make templates are not (an existing installation to back up). `Step` (private) names what is left. |
+| `PracticeDefaults.TryBackupBeforeUpgrade` | `now` | bool | Reuses a before-upgrade copy with the seed marker that waits for the same step as the live database (`IsCopyBefore`), or takes one; false and `PostponedReason` on failure. |
+| `PracticeDefaults.Run` (internal) | `connection` | `SeedResult` | Never throws. AlreadySeeded when disabled or done, Postponed when the backup failed; else builds the plan (reads, validates suites with `SuiteValidator` and templates with `TemplateValidator`, stores template pictures), applies it in one transaction (`Apply` on a database without the practice defaults, `AddMakeTemplates` on one that has them without make templates) and sets the markers; Failed with the stored error. |
+| `Apply` / `AddMakeTemplates` / `Items` / `SuiteVersionFor` / `TemplateVersionFor` / `TemplateIdFor` / `ReleaseFor` / `Key` / `SetDefault` / `Complete` (private) | transaction, planned rows | ids | Write or reuse the suite versions, templates (a name taken by another scope gets " (practice)"), template versions and the release (a published release with the same `Key`, make templates included, is reused); audit each publish and the practice-default change; a modality with no practice suite keeps its item from the previous default. |
 | `FreeUid` (private) | table, uid | `string?` | The computed Uid, or null when taken. |
 | `Plan` (private) | - | - | `Build` reads every file before the transaction; `ChangeNoteFrom` turns "From the practice's …" into "Practice suite from the practice's …". |
 
 ### ReleaseManager.cs
 
-`Models/Testing/Suites/ReleaseManager.cs` · 619 lines
+`Models/Testing/Suites/ReleaseManager.cs` · 720 lines
 
-Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleasePins`, `UserReleaseNotices`; the practice default (`AppSettings['DefaultReleaseID']`); the release lifecycle (draft, publish, retire); pins; coverage gaps; and the assignment rules that decide which suite version a unit is tested with. Static. Every write checks `ClientAccess.EnsureAdministrator` (except a user recording their own notice) and runs in one transaction; reads of a missing table answer empty. Used by the release/suite designer view models, the unit Testing tab, `TestSessionFactory`, demo data.
+Storage and rules for releases: tables `Releases`, `ReleaseItems`, `ReleaseItemTemplates` (make templates, D141), `UserReleasePins`, `UserReleaseNotices`; the practice default (`AppSettings['DefaultReleaseID']`); the release lifecycle (draft, publish, retire); pins; coverage gaps; and the assignment rules that decide which suite version a unit is tested with. Static. Every write checks `ClientAccess.EnsureAdministrator` (except a user recording their own notice) and runs in one transaction; reads of a missing table answer empty. Used by the release/suite designer view models, the unit Testing tab, `TestSessionFactory`, demo data.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReleaseManager.CreateTables` | `connection` | void | Creates the four tables (`TemplateVersionID` and `Uid` columns are added by `SuiteSeeder.CreateSuiteSchema`/`SyncStore`). |
+| `ReleaseManager.CreateTables` | `connection` | void | Creates the five tables (`TemplateVersionID` and `Uid` columns are added by `SuiteSeeder.CreateSuiteSchema`/`SyncStore`). |
 | `ReleaseManager.ReadRelease` / `ReadItem` (private) | `r` (reader) | `Release` / `ReleaseItem` | Row mappers. |
 | `ReleaseManager.GetReleases` | - | `List<Release>` | All, by id. |
 | `ReleaseManager.GetRelease` | `id` (int?) | `Release?` | One, null for null id/unknown. |
-| `ReleaseManager.GetItems` | `releaseId` | `List<ReleaseItem>` | Items ordered by modality. |
+| `ReleaseManager.GetItems` | `releaseId` (an internal overload takes the caller's `transaction`) | `List<ReleaseItem>` | Items ordered by modality, each with its `MakeTemplates` (`Attach`). |
 | `ReleaseManager.DefaultRelease` | - | `Release?` | The release whose id is in AppSettings, or null. |
 | `ReleaseManager.GetPin` | `userId` | `UserReleasePin?` | The user's pin. |
 | `ReleaseManager.SetPin` | `userId`, `releaseId` | void | Admin only. Requires a Published release (else `SuiteLifecycleException`); upserts the pin; audits Created or Changed. An internal overload takes the caller's `transaction` (no access check; `UserManager.SaveAccount`). |
@@ -3083,18 +3085,19 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.NotSetUpText` (const) | - | string | Text for the disabled New Test buttons. |
 | `ReleaseManager.ResolveFor(int?, Units)` | `userId`, `unit` | `AssignmentResult` | Never throws. NotSetUp when the seed is pending, the tables are missing or the seed marker is unset (or a missing-table error occurs); else `Resolve`. |
 | `ReleaseManager.SuiteTablesExist` (private) | - | bool | True when `Releases`, `TestSuites`, `TestSuiteVersions` all exist. |
-| `ReleaseManager.Resolve` (private) | `userId`, `unit` | `AssignmentResult` | Rules 1-3: unknown modality is not testable; the user's pin if the release is Published and has the modality (retired or lacking it sets a notice and falls back); else the practice default's item (none = not testable, with the notice); loads the suite version, parses it, reads unit attributes, resolves make/model layers (`SuiteResolver.Resolve`), builds the attribute snapshot (`UnitAttributeReader.ToSnapshot` plus component/hybrid values), expands for-each tests, and returns a `SuiteAssignment` (source Pin, Default or PinFallback). |
+| `ReleaseManager.Resolve` (private) | `userId`, `unit` | `AssignmentResult` | Rules 1-3: unknown modality is not testable; the user's pin if the release is Published and has the modality (retired or lacking it sets a notice and falls back); else the practice default's item (none = not testable, with the notice); loads the suite version, parses it, reads unit attributes, resolves make/model layers (`SuiteResolver.Resolve`), builds the attribute snapshot (`UnitAttributeReader.ToSnapshot` plus component/hybrid values), expands for-each tests, and returns a `SuiteAssignment` (source Pin, Default or PinFallback) whose template version is `item.TemplateVersionFor(unit.Make)` (the make template of the unit's brand, else the default). |
 | `ReleaseManager.ResolveFor(User?, Units)` | `user`, `unit` | `AssignmentResult` | Uses `user?.UserId`. |
 | `ReleaseManager.AssignmentFor` | `session` (TestSession), `source` (string?), `rules` (FormulaRuleSet?) | `SuiteAssignment?` | Rebuilds the assignment of an existing session from its stamped suite version, override make/model and stored attribute snapshot (source Retest unless given), resolving the conditions with `rules` or else the session's own `Rules` (WP-69; a retest passes the newest); null when the session has no suite version. |
 | `ReleaseManager.WithNotices` (private) | `notice`, `resolved` | string? | Joins the pin notice and the resolved suite's notices with newlines; null when none. |
-| `ReleaseManager.CreateDraftRelease` | `name`, `notes`, `copyFromReleaseId` (int?) | `Release` | Admin only. Name must be non-blank and free (case-insensitive). Optionally copies another release's report template and items. One transaction. |
+| `ReleaseManager.CreateDraftRelease` | `name`, `notes`, `copyFromReleaseId` (int?) | `Release` | Admin only. Name must be non-blank and free (case-insensitive). Optionally copies another release's report template and items (with their make templates). One transaction. |
 | `ReleaseManager.RequireName` / `RequireNameFree` / `RequireState` (private) | name / transaction, name, exceptId / transaction, id | string / void / string | Trim or `ArgumentException`; `SuiteLifecycleException` when taken; state text or "no such release". |
-| `ReleaseManager.SaveDraftRelease` | `releaseId`, `name`, `notes`, `reportTemplate`, `items` | void | Admin only; draft only. Each item must name a known modality (once) and a Published suite version of that suite; rewrites the row and replaces all items. Template versions are not checked here (checked at publish). Not audited. |
-| `ReleaseManager.DeleteDraftRelease` | `releaseId` | void | Admin only; only a draft; deletes items and the release. |
-| `ReleaseManager.PublishRelease` | `releaseId` | `ReleasePublishResult` | Admin only; draft only. Collects problems (no items; a vanished, non-published or hash-failing suite version; template problems) and returns them without writing; else marks Published with date/user and audits a summary naming the template of each item. |
+| `ReleaseManager.SaveDraftRelease` | `releaseId`, `name`, `notes`, `reportTemplate`, `items` | void | Admin only; draft only. Each item must name a known modality (once) and a Published suite version of that suite, and each make template a make (not blank, once per brand); rewrites the row and replaces all items and make templates. Template versions are not checked here (checked at publish). Not audited. |
+| `ReleaseManager.DeleteDraftRelease` | `releaseId` | void | Admin only; only a draft; deletes make templates, items and the release. |
+| `ReleaseManager.PublishRelease` | `releaseId` | `ReleasePublishResult` | Admin only; draft only. Collects problems (no items; a vanished, non-published or hash-failing suite version; template problems of the default and of each make template) and returns them without writing; else marks Published with date/user and audits a summary naming the template of each item and each make template. |
+| `ReleaseManager.LayerMakes` | `version` (SuiteVersion) | `IReadOnlyList<string>` | The makes of the version's override layers, distinct, in suite order (the Releases tab's make suggestions); empty when the definition can't be read. |
 | `ReleaseManager.TemplateLabel` (private) | `templateVersionId` | string | "Name vN" for the audit text; falls back to "version id"; never throws. |
-| `ReleaseManager.TemplateProblems` (private) | `modality`, `version`, `templateVersionId` | `List<string>` | Reasons a template version cannot be released: missing, not published, unreadable layout, or `TemplateFitProblems`. Never throws. |
-| `ReleaseManager.TemplateFitProblems` (internal) | `modality`, `definition`, `suiteName`, `templateName`, `scope`, `layout` | `List<string>` | Scope mismatch with the modality, or (R603 errors) a test/section the definition's base suite (no layers) lacks; shared by the release publish and `PracticeDefaults`. |
+| `ReleaseManager.TemplateProblems` (private) | `modality`, `version`, `templateVersionId`, `make?` | `List<string>` | Reasons a template version cannot be released: missing, not published, unreadable layout, or `TemplateFitProblems`. Never throws. |
+| `ReleaseManager.TemplateFitProblems` (internal) | `modality`, `definition`, `suiteName`, `templateName`, `scope`, `layout`, `make?` | `List<string>` | Scope mismatch with the modality, or (R603 errors) a test/section the suite resolved for it lacks (the base, no layers, when `make` is null; else with that make's layer); shared by the release publish and `PracticeDefaults`. |
 | `ReleaseManager.RetireRelease` | `releaseId`, `confirmedPinnedUsers` | `ReleaseRetireResult` | Admin only; published only. Refuses (no change) when it is the practice default, or when users are pinned and not confirmed; else marks Retired and audits. |
 | `ReleaseManager.PinnedUserIds` | `releaseId` | `List<int>` | Users pinned to the release. |
 | `ReleaseManager.CoverageGaps` | `releaseId` | `List<ReleaseCoverageGap>` | Modalities of existing units (`EquipmentManager.GetUnits`, all units) that the release has no item for, in modality order. |
@@ -3104,7 +3107,7 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.EffectiveRelease` | `userId` | `Release?` | The pinned release if Published, else the practice default. |
 | `ReleaseManager.GetPins` | - | `List<UserReleasePin>` | All pins. |
 | `ReleaseManager.DeletePin` / `DeleteNotice` (internal) | `transaction`, `userId` | void | Used when a user is deleted; ignore a missing table; the pin delete is audited. |
-| `ReleaseManager.InsertRelease` / `InsertItem` (internal) | `transaction`, release / item (and `uid`) | int (new id) / void | Raw inserts used by the seeder and by the sync-compatible create path. |
+| `ReleaseManager.InsertRelease` / `InsertItem` (internal) | `transaction`, release / item (and `uid`) | int (new id) / void | Raw inserts (an item with its make templates) used by the seeder and by the sync-compatible create path. |
 | `ReleaseManager.Read<T>` (private) | `sql`, `map`, `parameters` | `List<T>` | `Db.Query` with the missing-table-means-empty rule. |
 
 ### ResolvedSuite.cs
@@ -3199,7 +3202,7 @@ Compares two suite definitions field by field and renders a plain-English summar
 
 ### SuiteEntities.cs
 
-`Models/Testing/Suites/SuiteEntities.cs` · 107 lines
+`Models/Testing/Suites/SuiteEntities.cs` · 127 lines
 
 Plain data classes of the suite tables.
 
@@ -3209,7 +3212,8 @@ Plain data classes of the suite tables.
 | `TestSuite` | - | - | One per modality: `Id`, `Modality`, `Name`, `Description`, created date/by. |
 | `SuiteVersion` | - | - | A version row: ids, `VersionNumber` (null while draft), `State`, `SchemaVersion`, `Definition` JSON, `ContentHash`, `BasedOnVersionId`, `ChangeNote`, `Source`, created/modified/published/retired dates and users. `ParseDefinition()` returns `SuiteDefinition.FromJson(Definition)`. |
 | `Release` | - | - | `StandardTemplate` const "standard"; `Id`, `Name`, `State`, `Notes`, `ReportTemplate`, created/published/retired dates and users. |
-| `ReleaseItem` | - | - | `ReleaseId`, `Modality`, `SuiteVersionId`, `TemplateVersionID?` (null = Standard version 1). |
+| `ReleaseItem` | - | - | `ReleaseId`, `Modality`, `SuiteVersionId`, `TemplateVersionID?` (null = Standard version 1), `MakeTemplates`; `TemplateVersionFor(make)` = the make template of that brand, else `TemplateVersionID`. |
+| `ReleaseMakeTemplate` (record) | `Make`, `TemplateVersionID` | - | One make template of a release item (`ReleaseItemTemplates`). |
 | `UserReleasePin` / `UserReleaseNotice` | - | - | A user's pinned release with date/by; the release a user last saw notes for with date. |
 
 ### SuiteIds.cs

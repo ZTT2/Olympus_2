@@ -11,6 +11,6 @@ public sealed class FormulaRulesSyncSchemaTests
         var column = SyncSchema.Find("TestSessions")!.Column("FormulaRules");
         Assert.NotNull(column);
         Assert.Equal(ColumnKind.Synced, column!.Kind);
-        Assert.Equal(8, SyncSchema.Version);
+        Assert.True(SyncSchema.Version >= 8);   // 8 added the column; later versions keep it
     }
 }

@@ -3593,7 +3593,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [PageOrigin.cs](#pageorigincs) | 2 |
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 334 |
-| [ReleasesViewModel.cs](#releasesviewmodelcs) | 604 |
+| [ReleasesViewModel.cs](#releasesviewmodelcs) | 701 |
 | [ScopeViewModel.cs](#scopeviewmodelcs) | 653 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
 | [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
@@ -4167,21 +4167,22 @@ View model of the Publish screen/dialog for a draft suite version (spec section 
 | `LoadReleaseChoices` (private) | - | void | Lists draft releases (SqliteException gives none), appends "Create next release (Release N)", reselects the previous choice or the first. |
 | `NextReleaseName` (private) | - | string | "Release n" with n = release count + 1, incremented until unused (ignore case). |
 | `CanAddToRelease` (private) | - | bool | Published, not yet added and a choice selected. |
-| `AddToRelease` ([RelayCommand]) | - | void | Needs the suite modality; for create-next calls `ReleaseManager.CreateDraftRelease(name, null, default release id)`; replaces the target release's item of the suite's modality with one for the draft/published version id (keeping the template version), saves with `SaveDraftRelease`, sets notice and flags, reloads choices. Runs the database work inside `Attempt`; a failure goes to `ReleaseNotice` and a release this click created is discarded. |
+| `AddToRelease` ([RelayCommand]) | - | void | Needs the suite modality; for create-next calls `ReleaseManager.CreateDraftRelease(name, null, default release id)`; replaces the target release's item of the suite's modality with one for the draft/published version id (keeping the template version and the make templates), saves with `SaveDraftRelease`, sets notice and flags, reloads choices. Runs the database work inside `Attempt`; a failure goes to `ReleaseNotice` and a release this click created is discarded. |
 | `DiscardCreated` (private) | `created` (Release?) | void | Deletes a release this click created after a failure (through `Attempt`, so a failed discard is logged, not thrown). |
 
 ### ReleasesViewModel.cs
 
-`ViewModels/Designer/ReleasesViewModel.cs` · 604 lines
+`ViewModels/Designer/ReleasesViewModel.cs` · 701 lines
 
-View model of the Releases tab of the Test Suites page. It lists releases (`ReleaseManager`, tables Releases/ReleaseItems), shows for the selected release one row per modality with a suite-version picker and a report-template-version picker (editable only for drafts), and offers New Draft, Save Draft, Delete Draft, Publish, Retire (with a pinned-users confirmation), Set Practice Default (with a coverage-gap confirmation), and release bundle Export/Import/Check/Create (`ReleaseBundle`). Declares `ReleaseVersionOption`, `ReleaseTemplateOption`, `ReleaseItemRow`, `ReleaseListRow`. It derives from `ObservableObject` (not `ViewModelBase`) and handles failures with its own `Run`. File pickers are supplied by the view (`PickSavePath`, `PickOpenPath`).
+View model of the Releases tab of the Test Suites page. It lists releases (`ReleaseManager`, tables Releases/ReleaseItems), shows for the selected release one row per modality with a suite-version picker, a report-template-version picker and its make templates ("Templates for specific makes": make + template, add and remove; D141) (editable only for drafts), and offers New Draft, Save Draft, Delete Draft, Publish, Retire (with a pinned-users confirmation), Set Practice Default (with a coverage-gap confirmation), and release bundle Export/Import/Check/Create (`ReleaseBundle`). Declares `ReleaseVersionOption`, `ReleaseTemplateOption`, `ReleaseMakeTemplateRow`, `ReleaseItemRow`, `ReleaseListRow`. It derives from `ObservableObject` (not `ViewModelBase`) and handles failures with its own `Run`. File pickers are supplied by the view (`PickSavePath`, `PickOpenPath`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ReleaseVersionOption` (record) | `VersionId` (int?), `Label` | - | Suite version choice (null = "None"); `ToString` = label. |
 | `ReleaseTemplateOption` (record) | `VersionId` (int?), `Label` | - | Template version choice (null = Standard); `ToString` = label. |
-| `ReleaseItemRow` ctor | `modality` (string), `options` (IReadOnlyList<ReleaseVersionOption>), `selected` (ReleaseVersionOption), `templateOptions` (list?), `selectedTemplate` (option?), `isEditable` (bool) | - | Row for one modality; defaults the template list to "Standard (default)". |
-| `ReleaseItemRow` properties | - | - | `Modality`, `Options`, `SelectedOption` ([ObservableProperty], notifies IsTemplateEditable), `TemplateOptions`, `SelectedTemplate`, `IsEditable`, `IsTemplateEditable` (editable and a suite version chosen). |
+| `ReleaseMakeTemplateRow` | `owner` (ReleaseItemRow), `make`, `template` (option) | - | One make template: `Owner`, `Make` and `SelectedTemplate` ([ObservableProperty]). |
+| `ReleaseItemRow` ctor | `modality` (string), `options` (IReadOnlyList<ReleaseVersionOption>), `selected` (ReleaseVersionOption), `templateOptions` (list?), `selectedTemplate` (option?), `isEditable` (bool), `makeTemplates` (stored, list?), `layerMakes` (suite version id → its make layers' makes) | - | Row for one modality; defaults the template list to "Standard (default)"; builds a `ReleaseMakeTemplateRow` per stored make template. |
+| `ReleaseItemRow` properties | - | - | `Modality`, `Options`, `SelectedOption` ([ObservableProperty], notifies IsTemplateEditable), `TemplateOptions`, `SelectedTemplate`, `IsEditable`, `IsTemplateEditable` (editable and a suite version chosen), `MakeTemplates`, `MakeTemplateOptions` (the template list without Standard), `MakeOptions` (the chosen suite version's make layers, suggested), `HasMakeTemplates`, `CanAddMakeTemplate`, `ShowsMakeTemplates`. Commands `AddMakeTemplate` (the first suggested make not used yet, the first template) and `RemoveMakeTemplate(row)`; `ChosenMakeTemplates()` gives the rows to save. |
 | `ReleaseListRow` | `release` (Release), `isPracticeDefault` (bool) | - | List line: `Release`, `IsPracticeDefault`, `Name`, `IsDraft`, `IsPublished`, `IsRetired`, `Display` ("name (State[, practice default])"). |
 | `ReleasesViewModel()` | - | - | Calls `Refresh`. |
 | `StandardTemplateText` (const) | - | string | "Standard (default)". |
@@ -4189,13 +4190,13 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 | `OnConfirmationTextChanged` / `OnBundleTitleChanged` | `value` | void | Raise `HasConfirmation` / `HasBundle`. |
 | `OnSelectedReleaseChanged` | `value` (ReleaseListRow?) | void | Clears any confirmation, calls `LoadItems`, raises selection flags. |
 | `Refresh` | - | void | Reads default release id and all releases (DB), rebuilds the list (keeping selection or the first), `LoadItems`, raises flags and refreshes an open bundle. |
-| `LoadItems` (private) | - | void | Fills `Name`, `Notes` and one `ReleaseItemRow` per modality in `Modalities.All`: suite options "None" plus published versions (and the stored one) of the modality's suite, template options (Standard plus published template versions whose scope is Any or the modality, plus the stored one via `KeptTemplateOption`). Rows are added for drafts, or for modalities that have a chosen suite version. |
+| `LoadItems` (private) | - | void | Fills `Name`, `Notes` and one `ReleaseItemRow` per modality in `Modalities.All`: suite options "None" plus published versions (and the stored one) of the modality's suite, template options (Standard plus published template versions whose scope is Any or the modality, plus the stored ones via `KeptTemplateOption`, the make templates' included) and the make templates with the make layers of each offered suite version (`ReleaseManager.LayerMakes`). Rows are added for drafts, or for modalities that have a chosen suite version. |
 | `KeptTemplateOption` (private) | `versionId` (int) | ReleaseTemplateOption | Keeps a stored template version visible, labelled "(retired)", "(not available for this modality)" or "(missing)". |
 | `Run` (private) | `action` (Action), `failed` (string) | bool | Runs an action through `Attempt` (the class derives `ViewModelBase`), so only our own messages are shown (`UserMessages.For`); any failure is logged and its plain message goes to `StatusMessage` (our own messages as written, a busy database as "try again", anything else `failed` plus what to do); returns false. |
 | `ClearConfirmation` / `Reselect` (private) | - / `id` (int) | void | Clears the pending question; refreshes and reselects the release by id. |
 | `NewDraft` ([RelayCommand]) | - | void | Creates "New release"/"New release n" as a copy of the selected release (`ReleaseManager.CreateDraftRelease`), selects it. |
 | `SaveDraftCore` (private) | - | bool | The save below; true when it was saved. |
-| `SaveDraft` ([RelayCommand]) | - | void | Draft only: saves name, notes and the rows with a chosen suite version (with template version) via `ReleaseManager.SaveDraftRelease`; status "Saved the draft." |
+| `SaveDraft` ([RelayCommand]) | - | void | Draft only: saves name, notes and the rows with a chosen suite version (with template version and make templates) via `ReleaseManager.SaveDraftRelease`; status "Saved the draft." |
 | `DeleteDraft` ([RelayCommand]) | - | void | Draft only: `ReleaseManager.DeleteDraftRelease`, refresh. |
 | `Publish` ([RelayCommand]) | - | void | Saves first (`SaveDraftCore`; continues only when it returned true), then `ReleaseManager.PublishRelease`; reports published or the problems; reselects. |
 | `Retire` ([RelayCommand]) | - | void | Published only: `RetireRelease(id, false)`; retired, or refused for the practice default, or asks (naming pinned users via `PinnedUserNames`) with "Retire Anyway" that retires with force. |
@@ -5091,7 +5092,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | `OnSelectedTemplateChanged` | `value` | void | Loads that template's versions and selects the first (unless reloading). |
 | `OnSelectedRowReplaced` / `OnCompareWithRowReplaced` / `OnDiffContentReplaced` | `value` | void | Raise the typed property change (SelectedVersion not while reloading). |
 | `LoadVersions` | - | void | Clears `Versions`/`Rows` and refills them from `ReportTemplateManager.GetVersions`, with release counts when a non-draft exists. |
-| `CountReleaseUse` | - | `Dictionary<int,int>` | For each release reads its items and counts releases per template version id (items without a template version count for Standard version 1); a DB error yields no counts. |
+| `CountReleaseUse` | - | `Dictionary<int,int>` | For each release reads its items and counts releases per template version id, make templates included (items without a template version count for Standard version 1); a DB error yields no counts. |
 | `ReplaceDraftQuestion`, `RetireQuestion` | `row` | `string` | Confirmation sentences. |
 | `OwnerHasDraft` | - | `bool` | The selected template has a Draft version. |
 | `CreateDraftFrom` | `row`, `replaceExisting` | void | `ReportTemplateManager.CreateDraft(templateId, versionId, replaceExisting)`. |

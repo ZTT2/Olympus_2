@@ -311,7 +311,12 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
                     : choice.Release!;
                 var existing = ReleaseManager.GetItems(target.Id);
                 var items = existing.Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
-                items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal))?.TemplateVersionID });
+                var replaced = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal));
+                items.Add(new ReleaseItem
+                {
+                    ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = replaced?.TemplateVersionID,
+                    MakeTemplates = replaced?.MakeTemplates ?? new List<ReleaseMakeTemplate>()
+                });
                 ReleaseManager.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
             }, "The version could not be added to the release. Nothing was changed. Try again in a moment.") is { } failure)
         {

@@ -31,12 +31,38 @@ public sealed record ReleaseTemplateOption(int? VersionId, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>One modality row of the selected release: the suite version and the template version chosen for it.</summary>
-public sealed partial class ReleaseItemRow : ObservableObject
+/// <summary>One make template of a release item row: the make (matched by brand) and the template version its units get.</summary>
+public sealed partial class ReleaseMakeTemplateRow : ObservableObject
 {
     /// <summary>Creates a row.</summary>
+    public ReleaseMakeTemplateRow(ReleaseItemRow owner, string make, ReleaseTemplateOption template)
+    {
+        Owner = owner;
+        _make = make;
+        _selectedTemplate = template;
+    }
+
+    /// <summary>The release item row this make template belongs to (its template list, makes and editability).</summary>
+    public ReleaseItemRow Owner { get; }
+
+    /// <summary>The make, as typed or picked ("GE" also matches a unit of make "GE HealthCare").</summary>
+    [ObservableProperty] private string _make;
+
+    /// <summary>The chosen template version.</summary>
+    [ObservableProperty] private ReleaseTemplateOption _selectedTemplate;
+}
+
+/// <summary>One modality row of the selected release: the suite version and the template versions chosen for it (the default and one per make).</summary>
+public sealed partial class ReleaseItemRow : ObservableObject
+{
+    private readonly IReadOnlyDictionary<int, IReadOnlyList<string>> _layerMakes;
+
+    /// <summary>Creates a row.</summary>
+    /// <param name="makeTemplates">The item's stored make templates; each template version must be in <paramref name="templateOptions"/>.</param>
+    /// <param name="layerMakes">Per suite version, the makes of its make layers (the makes suggested for a make template).</param>
     public ReleaseItemRow(string modality, IReadOnlyList<ReleaseVersionOption> options, ReleaseVersionOption selected,
-        IReadOnlyList<ReleaseTemplateOption>? templateOptions = null, ReleaseTemplateOption? selectedTemplate = null, bool isEditable = true)
+        IReadOnlyList<ReleaseTemplateOption>? templateOptions = null, ReleaseTemplateOption? selectedTemplate = null, bool isEditable = true,
+        IReadOnlyList<ReleaseMakeTemplate>? makeTemplates = null, IReadOnlyDictionary<int, IReadOnlyList<string>>? layerMakes = null)
     {
         Modality = modality;
         Options = options;
@@ -44,7 +70,64 @@ public sealed partial class ReleaseItemRow : ObservableObject
         TemplateOptions = templateOptions ?? new[] { new ReleaseTemplateOption(null, ReleasesViewModel.StandardTemplateText) };
         _selectedTemplate = selectedTemplate ?? TemplateOptions[0];
         IsEditable = isEditable;
+        _layerMakes = layerMakes ?? new Dictionary<int, IReadOnlyList<string>>();
+        MakeTemplateOptions = TemplateOptions.Where(o => o.VersionId is not null).ToList();
+        foreach (var stored in makeTemplates ?? Array.Empty<ReleaseMakeTemplate>())
+            MakeTemplates.Add(new ReleaseMakeTemplateRow(this, stored.Make,
+                TemplateOptions.FirstOrDefault(o => o.VersionId == stored.TemplateVersionID) ?? new ReleaseTemplateOption(stored.TemplateVersionID, $"Template version {stored.TemplateVersionID}")));
+        MakeTemplates.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasMakeTemplates));
+            OnPropertyChanged(nameof(ShowsMakeTemplates));
+        };
     }
+
+    /// <summary>The make templates: units whose make has the brand of one of these get its template version instead of the default.</summary>
+    public ObservableCollection<ReleaseMakeTemplateRow> MakeTemplates { get; } = new();
+
+    /// <summary>The published template versions a make template can use (the template list without Standard).</summary>
+    public IReadOnlyList<ReleaseTemplateOption> MakeTemplateOptions { get; }
+
+    /// <summary>The makes of the chosen suite version's make layers, suggested when typing a make.</summary>
+    public IReadOnlyList<string> MakeOptions => SelectedOption.VersionId is { } id && _layerMakes.TryGetValue(id, out var makes) ? makes : Array.Empty<string>();
+
+    /// <summary>True when the item has at least one make template (its list shows).</summary>
+    public bool HasMakeTemplates => MakeTemplates.Count > 0;
+
+    /// <summary>True when a make template can be added: the template list can be edited and there is a template to choose.</summary>
+    public bool CanAddMakeTemplate => IsTemplateEditable && MakeTemplateOptions.Count > 0;
+
+    /// <summary>True when the "Templates for specific makes" part of the row shows: it has make templates, or one can be added.</summary>
+    public bool ShowsMakeTemplates => HasMakeTemplates || CanAddMakeTemplate;
+
+    /// <summary>Adds a make template: the first suggested make not used yet (or none), with the first template version.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddMakeTemplate))]
+    private void AddMakeTemplate()
+    {
+        var make = MakeOptions.FirstOrDefault(m => MakeTemplates.All(t => !MakeNames.SameBrand(t.Make, m))) ?? string.Empty;
+        MakeTemplates.Add(new ReleaseMakeTemplateRow(this, make, MakeTemplateOptions[0]));
+    }
+
+    /// <summary>Removes one make template; its make's units then get the default template.</summary>
+    [RelayCommand(CanExecute = nameof(IsTemplateEditable))]
+    private void RemoveMakeTemplate(ReleaseMakeTemplateRow? row)
+    {
+        if (row is not null) MakeTemplates.Remove(row);
+    }
+
+    partial void OnSelectedOptionChanged(ReleaseVersionOption value)
+    {
+        OnPropertyChanged(nameof(MakeOptions));
+        OnPropertyChanged(nameof(CanAddMakeTemplate));
+        OnPropertyChanged(nameof(ShowsMakeTemplates));
+        AddMakeTemplateCommand.NotifyCanExecuteChanged();
+        RemoveMakeTemplateCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The make templates to save: the rows with a template, the make trimmed.</summary>
+    public List<ReleaseMakeTemplate> ChosenMakeTemplates() =>
+        MakeTemplates.Where(m => m.SelectedTemplate?.VersionId is not null)
+            .Select(m => new ReleaseMakeTemplate((m.Make ?? string.Empty).Trim(), m.SelectedTemplate.VersionId!.Value)).ToList();
 
     /// <summary>The empty "Standard (default)" entry first, then the published template versions that fit this modality.</summary>
     public IReadOnlyList<ReleaseTemplateOption> TemplateOptions { get; }
@@ -205,7 +288,8 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         int? StandardId,
         List<(ReportTemplate Template, ReportTemplateVersion Version)> PublishedTemplates,
         Dictionary<string, List<SuiteVersion>> SuiteVersions,
-        Dictionary<int, ReleaseTemplateOption> KeptTemplates);
+        Dictionary<int, ReleaseTemplateOption> KeptTemplates,
+        Dictionary<int, IReadOnlyList<string>> LayerMakes);
 
     private static ItemsRead ReadItems(int releaseId)
     {
@@ -218,9 +302,13 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         foreach (var modality in Modalities.All)
             if (SuiteManager.GetSuiteByModality(modality) is { } suite) suiteVersions[modality] = SuiteManager.GetVersions(suite.Id);
         var kept = new Dictionary<int, ReleaseTemplateOption>();
-        foreach (var id in stored.Select(i => i.TemplateVersionID).OfType<int>().Distinct())
+        foreach (var id in stored.Select(i => i.TemplateVersionID).OfType<int>().Concat(stored.SelectMany(i => i.MakeTemplates.Select(m => m.TemplateVersionID))).Distinct())
             if (id != standardId) kept[id] = KeptTemplateOption(id);
-        return new ItemsRead(stored, standardId, published, suiteVersions, kept);
+        var chosen = stored.Select(i => i.SuiteVersionId).ToHashSet();
+        var layerMakes = new Dictionary<int, IReadOnlyList<string>>();
+        foreach (var version in suiteVersions.Values.SelectMany(v => v).Where(v => v.State == SuiteStates.Published || chosen.Contains(v.Id)))
+            layerMakes[version.Id] = ReleaseManager.LayerMakes(version);
+        return new ItemsRead(stored, standardId, published, suiteVersions, kept, layerMakes);
     }
 
     private void LoadItems()
@@ -250,6 +338,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     {
         var chosen = read.Stored.ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
         var chosenTemplate = read.Stored.ToDictionary(i => i.Modality, i => i.TemplateVersionID, StringComparer.Ordinal);
+        var chosenMakes = read.Stored.ToDictionary(i => i.Modality, i => i.MakeTemplates, StringComparer.Ordinal);
         var draft = release.State == SuiteStates.Draft;
         var rows = new List<ReleaseItemRow>();
         foreach (var modality in Modalities.All)
@@ -273,7 +362,12 @@ public sealed partial class ReleasesViewModel : ViewModelBase
                 selectedTemplate = templateOptions.FirstOrDefault(o => o.VersionId == templateId) ?? read.KeptTemplates[templateId];
                 if (!templateOptions.Contains(selectedTemplate)) templateOptions.Add(selectedTemplate);
             }
-            if (draft || selected.VersionId is not null) rows.Add(new ReleaseItemRow(modality, options, selected, templateOptions, selectedTemplate, draft));
+            var makeTemplates = chosenMakes.GetValueOrDefault(modality) ?? new List<ReleaseMakeTemplate>();
+            foreach (var makeTemplate in makeTemplates)
+                if (templateOptions.All(o => o.VersionId != makeTemplate.TemplateVersionID) && read.KeptTemplates.TryGetValue(makeTemplate.TemplateVersionID, out var keptOption))
+                    templateOptions.Add(keptOption);
+            if (draft || selected.VersionId is not null)
+                rows.Add(new ReleaseItemRow(modality, options, selected, templateOptions, selectedTemplate, draft, makeTemplates, read.LayerMakes));
         }
         foreach (var r in rows) Items.Add(r);
         _itemsLoaded = true;
@@ -349,7 +443,11 @@ public sealed partial class ReleasesViewModel : ViewModelBase
             return false;
         }
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
-            .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
+            .Select(i => new ReleaseItem
+            {
+                ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId,
+                MakeTemplates = i.ChosenMakeTemplates()
+            }).ToList();
         if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items), "The draft could not be saved.")) return false;
         StatusMessage = "Saved the draft.";
         Reselect(row.Release.Id);

@@ -14,17 +14,33 @@ namespace Olympus_2.Models.Testing.Suites;
 /// <summary>One practice suite file that ships with Olympus and the report template files that go with it.</summary>
 /// <param name="Modality">The canonical modality of the suite.</param>
 /// <param name="SuiteFile">The suite file name (<c>PracticeSuites/&lt;group&gt;/&lt;file&gt;</c>, embedded as <c>PracticeSuites.&lt;file&gt;</c>).</param>
-/// <param name="TemplateFiles">Its report template files. The first that fits the base suite is the release template; the others are published for the user to choose.</param>
-public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadOnlyList<string> TemplateFiles);
+/// <param name="TemplateFiles">
+/// Its report template files. The first that fits the base suite is the release item's default template; a file named in
+/// <paramref name="Makes"/> is also the item's make template for that make (it must fit the suite with that make's layer); the others are
+/// published for the user to choose.
+/// </param>
+/// <param name="Makes">Template file → make, for the files that are a make's own template (matched by brand, as the suite's make layers).</param>
+public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadOnlyList<string> TemplateFiles, IReadOnlyDictionary<string, string>? Makes = null)
+{
+    /// <summary>The make whose template <paramref name="templateFile"/> is, or null.</summary>
+    public string? MakeOf(string templateFile) => Makes is not null && Makes.TryGetValue(templateFile, out var make) ? make : null;
+}
 
 /// <summary>
 /// The practice defaults: the practice suites and their report templates (<c>PracticeSuites/</c>) are built into Olympus. Once per
 /// database, after the suite seed, this step adds each practice suite as a new published version of its modality's suite (every
 /// earlier version is kept), publishes the report templates, and creates the published release "Practice defaults" and makes it the
-/// practice default. Release pins are not touched. It runs in one transaction behind the marker <c>PracticeDefaultsCompleted</c>, is
-/// idempotent (a suite or template version with the same content hash is reused, not duplicated) and never throws: a failure rolls
-/// back, is stored in <c>PracticeDefaultsLastError</c> for the suite seed banner, and the next start (or Try Again) retries.
-/// An existing database is backed up first (<see cref="TryBackupBeforeUpgrade"/>).
+/// practice default; each release item names its default template and its make templates (D141). Release pins are not touched. It runs
+/// in one transaction behind the marker <c>PracticeDefaultsCompleted</c>, is idempotent (a suite or template version with the same content
+/// hash is reused, not duplicated) and never throws: a failure rolls back, is stored in <c>PracticeDefaultsLastError</c> for the suite seed
+/// banner, and the next start (or Try Again) retries. An existing database is backed up first (<see cref="TryBackupBeforeUpgrade"/>).
+/// <para>
+/// A database that got the practice defaults before make templates existed (2.16.0) gets them once (marker
+/// <c>PracticeMakeTemplatesCompleted</c>, same transaction, backup and retry rules). A published release never changes, so the step
+/// publishes a new release with the same suite versions and default templates plus the make templates ("Practice defaults 2") and makes it the
+/// practice default only when the default is still the built-in practice defaults release unchanged; when an administrator chose another
+/// default, the new release is published for them to choose and the default is left alone.
+/// </para>
 /// </summary>
 public static class PracticeDefaults
 {
@@ -51,7 +67,8 @@ public static class PracticeDefaults
         new PracticeSuiteFile(Modalities.MRI, "mri.olympus-suite.json", new[] { "mri.olympus-template.json" }),
         new PracticeSuiteFile(Modalities.Ultrasound, "ultrasound.olympus-suite.json", new[] { "ultrasound.olympus-template.json" }),
         new PracticeSuiteFile(Modalities.MammoRoom, "mammo-room.olympus-suite.json",
-            new[] { "mammography.olympus-template.json", "mammography-siemens.olympus-template.json", "mammography-ge.olympus-template.json" }),
+            new[] { "mammography.olympus-template.json", "mammography-siemens.olympus-template.json", "mammography-ge.olympus-template.json" },
+            new Dictionary<string, string> { ["mammography-siemens.olympus-template.json"] = "Siemens", ["mammography-ge.olympus-template.json"] = "GE" }),
         new PracticeSuiteFile(Modalities.MammoStereotactic, "stereo.olympus-suite.json", new[] { "stereo.olympus-template.json" }),
         new PracticeSuiteFile(Modalities.MammoMonitor, "mammography-monitor.olympus-suite.json",
             new[] { "mammography-monitor.olympus-template.json", "mammography-monitor-oversight.olympus-template.json" }),
@@ -61,7 +78,8 @@ public static class PracticeDefaults
         new PracticeSuiteFile(Modalities.DentalIntraoral, "dental-intraoral.olympus-suite.json", new[] { "dental-intraoral.olympus-template.json" }),
         new PracticeSuiteFile(Modalities.DentalPanoramic, "dental-panoramic.olympus-suite.json", new[] { "dental-panoramic.olympus-template.json" }),
         new PracticeSuiteFile(Modalities.DentalCBCT, "dental-cbct.olympus-suite.json", new[] { "dental-cbct.olympus-template.json" }),
-        new PracticeSuiteFile(Modalities.DEXA, "dexa.olympus-suite.json", new[] { "dexa-ge.olympus-template.json", "dexa-hologic.olympus-template.json" })
+        new PracticeSuiteFile(Modalities.DEXA, "dexa.olympus-suite.json", new[] { "dexa-ge.olympus-template.json", "dexa-hologic.olympus-template.json" },
+            new Dictionary<string, string> { ["dexa-ge.olympus-template.json"] = "GE", ["dexa-hologic.olympus-template.json"] = "Hologic" })
     };
 
     /// <summary>The result of the latest <see cref="Run"/>, or null when it hasn't run in this process.</summary>
@@ -93,20 +111,26 @@ public static class PracticeDefaults
     // ------------------------------------------------------------------ start-up and backup
 
     /// <summary>
-    /// True when this database already went through the suite seed and the practice defaults haven't been written yet: an existing
-    /// installation that is about to be upgraded (a new database gets them in the same start as its seed, with nothing to protect).
+    /// True when this database already went through the suite seed and the practice defaults, or their make templates, haven't been
+    /// written yet: an existing installation that is about to be upgraded (a new database gets them in the same start as its seed, with
+    /// nothing to protect).
     /// </summary>
     public static bool Pending()
     {
         if (!Enabled || !File.Exists(GlobalConfig.currentDBPath)) return false;
         using var connection = Db.Open();
-        return AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null
-               && AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null;
+        return AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null && Step(connection) is not null;
     }
+
+    /// <summary>What is left to write on this database: "defaults" (everything), "make templates" (only the make templates), or null.</summary>
+    private static string? Step(SqliteConnection connection) =>
+        AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
+        : AppSettings.Get(connection, AppSettings.PracticeMakeTemplatesCompleted) is null ? "make templates"
+        : null;
 
     /// <summary>
     /// Takes the copy that protects an existing database before the practice defaults change it, or reuses the one already taken for this
-    /// pending step (a before-upgrade copy that has the suite seed but not the practice defaults). Returns false (logged as <c>[ERROR]</c>)
+    /// pending step (a before-upgrade copy that has the suite seed and is waiting for the same step as the live database). Returns false (logged as <c>[ERROR]</c>)
     /// when the backup fails: the step is then postponed for this run (<see cref="PostponedReason"/>) and testing goes on with the
     /// current release.
     /// </summary>
@@ -114,7 +138,9 @@ public static class PracticeDefaults
     {
         try
         {
-            if (SuiteSeeder.FindBeforeUpgradeCopy(IsCopyBeforePracticeDefaults) is { } existing)
+            string? pending;
+            using (var live = Db.Open()) pending = Step(live);
+            if (SuiteSeeder.FindBeforeUpgradeCopy(copy => IsCopyBefore(copy, pending)) is { } existing)
                 LogService.Info($"Reusing {existing.FileName}, the backup taken before the practice defaults");
             else
                 BackupService.CreateBackup(SuiteSeeder.UpgradePrefix(), now);
@@ -129,14 +155,18 @@ public static class PracticeDefaults
         }
     }
 
-    private static bool IsCopyBeforePracticeDefaults(SqliteConnection copy) =>
-        AppSettings.Get(copy, AppSettings.SuiteSeedCompleted) is not null && AppSettings.Get(copy, AppSettings.PracticeDefaultsCompleted) is null;
+    /// <summary>
+    /// True when the copy was taken before the step the live database is waiting for: it has the suite seed and is waiting for the same
+    /// step (a copy from before the practice defaults does not protect a later make templates step: it lacks what was entered since).
+    /// </summary>
+    private static bool IsCopyBefore(SqliteConnection copy, string? pending) =>
+        pending is not null && AppSettings.Get(copy, AppSettings.SuiteSeedCompleted) is not null && Step(copy) == pending;
 
     // ------------------------------------------------------------------ the step
 
     /// <summary>
-    /// Writes the practice defaults once (see the class summary). Called by <see cref="SuiteSeeder.Run"/> after the suite seed, with the
-    /// suite tables in place. Never throws.
+    /// Writes the practice defaults once, or only their make templates on a database that already has the practice defaults (see the class
+    /// summary). Called by <see cref="SuiteSeeder.Run"/> after the suite seed, with the suite tables in place. Never throws.
     /// </summary>
     internal static SeedResult Run(SqliteConnection connection)
     {
@@ -144,18 +174,22 @@ public static class PracticeDefaults
         if (PostponedReason is not null) return LastResult = new SeedResult(SeedOutcome.Postponed, PostponedReason);
         try
         {
-            if (AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is not null)
-                return LastResult = new SeedResult(SeedOutcome.AlreadySeeded);
+            var step = Step(connection);
+            if (step is null) return LastResult = new SeedResult(SeedOutcome.AlreadySeeded);
 
             var plan = Plan.Build();   // reads and checks every file and stores the template pictures, before the transaction opens
+            string releaseName;
             using (var transaction = connection.BeginTransaction())
             {
-                Apply(transaction, plan, DateTime.UtcNow);
+                releaseName = step == "defaults" ? Apply(transaction, plan, DateTime.UtcNow) : AddMakeTemplates(transaction, plan, DateTime.UtcNow);
                 transaction.Commit();
             }
 
-            LogService.Info($"Practice defaults set up: {plan.Suites.Count.ToString(CultureInfo.InvariantCulture)} practice suites, " +
-                            $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates, release '{ReleaseName}'");
+            var makeTemplates = plan.Suites.Sum(s => s.Templates.Count(t => t.FitsMake)).ToString(CultureInfo.InvariantCulture);
+            LogService.Info(step == "defaults"
+                ? $"Practice defaults set up: {plan.Suites.Count.ToString(CultureInfo.InvariantCulture)} practice suites, " +
+                  $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates ({makeTemplates} for specific makes), release '{releaseName}'"
+                : $"Practice defaults' make templates added: {makeTemplates} templates for specific makes, release '{releaseName}'");
             return LastResult = new SeedResult(SeedOutcome.Seeded);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
@@ -179,39 +213,83 @@ public static class PracticeDefaults
         }
     }
 
-    private static void Apply(SqliteTransaction t, Plan plan, DateTime now)
+    /// <summary>The practice defaults on a database that has none: versions, templates, the release as practice default, both markers. Returns the release's name.</summary>
+    private static string Apply(SqliteTransaction t, Plan plan, DateTime now)
     {
-        var items = new List<ReleaseItem>();
-        foreach (var suite in plan.Suites)
-        {
-            var versionId = SuiteVersionFor(t, suite, now);
-            int? releaseTemplate = null;
-            foreach (var template in suite.Templates)
-            {
-                var templateVersionId = TemplateVersionFor(t, template, now);
-                if (template.FitsRelease && releaseTemplate is null) releaseTemplate = templateVersionId;
-            }
-
-            items.Add(new ReleaseItem { Modality = suite.File.Modality, SuiteVersionId = versionId, TemplateVersionID = releaseTemplate });
-        }
+        var items = Items(t, plan, now);
 
         // A modality with no practice suite keeps the item it has in the current practice default, so nothing loses its suite.
         var before = AppSettings.Get(t, AppSettings.DefaultReleaseId);
         if (int.TryParse(before, NumberStyles.Integer, CultureInfo.InvariantCulture, out var previousDefault))
-            foreach (var old in Db.Query(t, "SELECT Modality, SuiteVersionID, TemplateVersionID FROM ReleaseItems WHERE ReleaseID = $r",
-                         r => new ReleaseItem { Modality = r.GetString(0), SuiteVersionId = r.GetInt32(1), TemplateVersionID = r.Int(2) }, ("$r", previousDefault)))
+            foreach (var old in ReleaseManager.GetItems(t, previousDefault))
                 if (items.All(i => i.Modality != old.Modality))
                     items.Add(old);
 
-        var releaseId = ReleaseFor(t, items, now);
-        if (before != Id(releaseId))
+        var (releaseId, name) = ReleaseFor(t, items, now, Notes);
+        SetDefault(t, before, releaseId, now);
+        Complete(t, now, AppSettings.PracticeDefaultsCompleted);
+        return name;
+    }
+
+    /// <summary>
+    /// The make templates on a database that already has the practice defaults (written before make templates existed): a published
+    /// release is never changed, so a new release with the practice items and their make templates is published (or an identical one
+    /// reused), and it becomes the practice default only when the default is still the built-in release unchanged (the same suite
+    /// versions and default templates, no make templates). Returns the release's name.
+    /// </summary>
+    private static string AddMakeTemplates(SqliteTransaction t, Plan plan, DateTime now)
+    {
+        var items = Items(t, plan, now);
+        var before = AppSettings.Get(t, AppSettings.DefaultReleaseId);
+        var defaultIsBuiltIn = int.TryParse(before, NumberStyles.Integer, CultureInfo.InvariantCulture, out var previousDefault)
+                               && ReleaseManager.GetItems(t, previousDefault) is { } current
+                               && current.All(i => i.MakeTemplates.Count == 0)
+                               && Key(current, withMakes: false) == Key(items, withMakes: false);
+        var (releaseId, name) = ReleaseFor(t, items, now, MakeTemplatesNotes);
+        if (defaultIsBuiltIn) SetDefault(t, before, releaseId, now);
+        else LogService.Info($"The practice default is not the built-in practice defaults release, so it was left alone; '{name}' is published for an administrator to choose");
+        Complete(t, now, null);
+        return name;
+    }
+
+    private const string Notes = "The practice's own test suites and test report templates, built into Olympus.";
+
+    private const string MakeTemplatesNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates " +
+                                              "for specific makes: Siemens and GE mammography units and GE and Hologic DEXA units get their own test report.";
+
+    /// <summary>Every practice suite's item: its suite version, its default template (the first that fits the base suite) and its make templates.</summary>
+    private static List<ReleaseItem> Items(SqliteTransaction t, Plan plan, DateTime now)
+    {
+        var items = new List<ReleaseItem>();
+        foreach (var suite in plan.Suites)
         {
-            AppSettings.Set(t, AppSettings.DefaultReleaseId, Id(releaseId));
-            AuditTrail.Record(t, "PracticeDefaultRelease", "default", AuditTrail.Changed, "ReleaseID", before, Id(releaseId), now, SuiteSeeder.SystemUser);
+            var item = new ReleaseItem { Modality = suite.File.Modality, SuiteVersionId = SuiteVersionFor(t, suite, now) };
+            foreach (var template in suite.Templates)
+            {
+                var templateVersionId = TemplateVersionFor(t, template, now);
+                if (template.FitsRelease && item.TemplateVersionID is null) item.TemplateVersionID = templateVersionId;
+                if (template.FitsMake) item.MakeTemplates.Add(new ReleaseMakeTemplate(template.Make!, templateVersionId));
+            }
+
+            items.Add(item);
         }
 
+        return items;
+    }
+
+    private static void SetDefault(SqliteTransaction t, string? before, int releaseId, DateTime now)
+    {
+        if (before == Id(releaseId)) return;
+        AppSettings.Set(t, AppSettings.DefaultReleaseId, Id(releaseId));
+        AuditTrail.Record(t, "PracticeDefaultRelease", "default", AuditTrail.Changed, "ReleaseID", before, Id(releaseId), now, SuiteSeeder.SystemUser);
+    }
+
+    private static void Complete(SqliteTransaction t, DateTime now, string? marker)
+    {
+        var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         AppSettings.Remove(t, AppSettings.PracticeDefaultsLastError);
-        AppSettings.Set(t, AppSettings.PracticeDefaultsCompleted, now.ToString("O", CultureInfo.InvariantCulture));
+        if (marker is not null) AppSettings.Set(t, marker, stamp);
+        AppSettings.Set(t, AppSettings.PracticeMakeTemplatesCompleted, stamp);
     }
 
     /// <summary>The published version of the modality's suite with the practice suite's content: an existing one, or a new version after the last.</summary>
@@ -279,18 +357,18 @@ public static class PracticeDefaults
         throw new InvalidOperationException($"The test report templates '{template.Name}' and '{template.Name} (practice)' both exist for other modalities.");
     }
 
+    /// <summary>What a release's items hold, for comparing two releases: per modality the suite version, the default template and (with makes) the make templates.</summary>
+    private static string Key(IEnumerable<ReleaseItem> list, bool withMakes = true) => string.Join("|", list.OrderBy(i => i.Modality, StringComparer.Ordinal)
+        .Select(i => $"{i.Modality}={i.SuiteVersionId.ToString(CultureInfo.InvariantCulture)}/{i.TemplateVersionID?.ToString(CultureInfo.InvariantCulture)}" +
+                     (withMakes ? string.Concat(i.MakeTemplates.OrderBy(m => m.Make, StringComparer.OrdinalIgnoreCase)
+                         .Select(m => $";{MakeNames.Brand(m.Make).ToUpperInvariant()}:{m.TemplateVersionID.ToString(CultureInfo.InvariantCulture)}")) : string.Empty)));
+
     /// <summary>The published release with exactly these items (one an administrator already made), or a new "Practice defaults" release.</summary>
-    private static int ReleaseFor(SqliteTransaction t, List<ReleaseItem> items, DateTime now)
+    private static (int Id, string Name) ReleaseFor(SqliteTransaction t, List<ReleaseItem> items, DateTime now, string notes)
     {
-        static string Key(IEnumerable<ReleaseItem> list) => string.Join("|", list.OrderBy(i => i.Modality, StringComparer.Ordinal)
-            .Select(i => $"{i.Modality}={i.SuiteVersionId.ToString(CultureInfo.InvariantCulture)}/{i.TemplateVersionID?.ToString(CultureInfo.InvariantCulture)}"));
         var wanted = Key(items);
-        foreach (var releaseId in Db.Query(t, "SELECT ID FROM Releases WHERE State = $s ORDER BY ID", r => r.GetInt32(0), ("$s", SuiteStates.Published)))
-        {
-            var have = Db.Query(t, "SELECT Modality, SuiteVersionID, TemplateVersionID FROM ReleaseItems WHERE ReleaseID = $r",
-                r => new ReleaseItem { Modality = r.GetString(0), SuiteVersionId = r.GetInt32(1), TemplateVersionID = r.Int(2) }, ("$r", releaseId));
-            if (Key(have) == wanted) return releaseId;
-        }
+        foreach (var (releaseId, releaseName) in Db.Query(t, "SELECT ID, Name FROM Releases WHERE State = $s ORDER BY ID", r => (r.GetInt32(0), r.GetString(1)), ("$s", SuiteStates.Published)))
+            if (Key(ReleaseManager.GetItems(t, releaseId)) == wanted) return (releaseId, releaseName);
 
         var name = ReleaseName;
         for (var n = 2; Db.ScalarLong(t, "SELECT COUNT(*) FROM Releases WHERE Name = $n COLLATE NOCASE", ("$n", name)) > 0; n++)
@@ -298,16 +376,22 @@ public static class PracticeDefaults
         var id = ReleaseManager.InsertRelease(t, new Release
         {
             Name = name, State = SuiteStates.Published, ReportTemplate = Release.StandardTemplate,
-            Notes = "The practice's own test suites and test report templates, built into Olympus.",
+            Notes = notes,
             CreatedDate = SeedDate, CreatedBy = SuiteSeeder.SystemUser, PublishedDate = SeedDate, PublishedBy = SuiteSeeder.SystemUser
         }, FreeUid(t, "Releases", SyncStore.Seeded("Releases", name)));
         foreach (var item in items)
-            ReleaseManager.InsertItem(t, new ReleaseItem { ReleaseId = id, Modality = item.Modality, SuiteVersionId = item.SuiteVersionId, TemplateVersionID = item.TemplateVersionID });
+            ReleaseManager.InsertItem(t, new ReleaseItem
+            {
+                ReleaseId = id, Modality = item.Modality, SuiteVersionId = item.SuiteVersionId, TemplateVersionID = item.TemplateVersionID,
+                MakeTemplates = item.MakeTemplates.ToList()
+            });
         var withTemplates = items.Count(i => i.TemplateVersionID is not null);
+        var makeTemplates = items.SelectMany(i => i.MakeTemplates.Select(m => $"{i.Modality} {m.Make}")).ToList();
         AuditTrail.Record(t, "Release", Id(id), "Published", null, null,
-            $"{name}: {items.Count.ToString(CultureInfo.InvariantCulture)} suite versions, {withTemplates.ToString(CultureInfo.InvariantCulture)} with a practice report template",
+            $"{name}: {items.Count.ToString(CultureInfo.InvariantCulture)} suite versions, {withTemplates.ToString(CultureInfo.InvariantCulture)} with a practice report template" +
+            (makeTemplates.Count == 0 ? string.Empty : "; templates for specific makes: " + string.Join(", ", makeTemplates)),
             now, SuiteSeeder.SystemUser);
-        return id;
+        return (id, name);
     }
 
     /// <summary>The computed Uid, or null (the trigger then gives the row a random one) when another row already has it.</summary>
@@ -318,8 +402,11 @@ public static class PracticeDefaults
 
     // ------------------------------------------------------------------ what to write
 
+    /// <param name="FitsRelease">True when it fits the base suite (a candidate for the item's default template).</param>
+    /// <param name="Make">The make it is the template of, or null.</param>
+    /// <param name="FitsMake">True when it is a make's template and fits the suite with that make's layer (the item's make template).</param>
     private sealed record PlannedTemplate(string File, string Name, string Scope, string? Description, string Json, string ContentHash,
-        string ChangeNote, string Source, bool FitsRelease);
+        string ChangeNote, string Source, bool FitsRelease, string? Make, bool FitsMake);
 
     private sealed record PlannedSuite(PracticeSuiteFile File, string Name, string? Description, string Json, string ContentHash, string ChangeNote,
         string Source, List<PlannedTemplate> Templates);
@@ -376,12 +463,17 @@ public static class PracticeDefaults
             if (problems.FirstOrDefault(p => p.Severity == ProblemSeverity.Error) is { } error)
                 throw new InvalidOperationException($"The built-in practice template {templateFile} has a problem: {error.Text}");
 
-            var fits = ReleaseManager.TemplateFitProblems(suiteFile.Modality, definition, $"the {suiteFile.Modality} practice suite", read.Name, read.Scope, layout);
-            if (fits.Count > 0)
+            var suiteName = $"the {suiteFile.Modality} practice suite";
+            var fits = ReleaseManager.TemplateFitProblems(suiteFile.Modality, definition, suiteName, read.Name, read.Scope, layout);
+            var make = suiteFile.MakeOf(templateFile);
+            var makeFits = make is null ? null : ReleaseManager.TemplateFitProblems(suiteFile.Modality, definition, suiteName, read.Name, read.Scope, layout, make);
+            if (makeFits is { Count: > 0 })
+                LogService.Warn($"{templateFile} is published but is not the {make} template of the release: {makeFits[0]}");
+            else if (make is null && fits.Count > 0)
                 LogService.Info($"{templateFile} is published but not put in the release: {fits[0]}");
             return new PlannedTemplate(templateFile, read.Name, read.Scope, read.Description, LayoutJson.Write(layout),
                 LayoutJson.ComputeHash(LayoutJson.Canonical(layout)), ChangeNoteFrom(read.ChangeNote, "report template", templateFile),
-                $"Built-in practice report template ({templateFile})", fits.Count == 0);
+                $"Built-in practice report template ({templateFile})", fits.Count == 0, make, makeFits is { Count: 0 });
         }
 
         /// <summary>"Practice suite from the practice's CT templates (…)." from the file's own "From the practice's CT templates (…).".</summary>

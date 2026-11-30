@@ -20,7 +20,26 @@ namespace Olympus_2.Models.Testing.Suites;
 /// <param name="TemplateFile">The bundle entry holding the template file; null when the release item uses Standard version 1.</param>
 /// <param name="TemplateName">The test report template's name; null when the item uses Standard version 1.</param>
 /// <param name="TemplateHash">The content hash of the template version; null when the item uses Standard version 1.</param>
-public sealed record BundleItem(string Modality, string SuiteFile, string SuiteHash, string? TemplateFile, string? TemplateName, string? TemplateHash);
+/// <param name="MakeTemplates">The item's make templates (none in a schema 1 bundle).</param>
+public sealed record BundleItem(string Modality, string SuiteFile, string SuiteHash, string? TemplateFile, string? TemplateName, string? TemplateHash,
+    IReadOnlyList<BundleMakeTemplate>? MakeTemplates = null)
+{
+    /// <summary>The item's make templates; empty when it has none.</summary>
+    public IReadOnlyList<BundleMakeTemplate> MakeTemplateList => MakeTemplates ?? Array.Empty<BundleMakeTemplate>();
+}
+
+/// <summary>One make template of a bundle item: the make and the template version for its units, by file and content hash.</summary>
+/// <param name="Make">The make as the release names it (matched by brand).</param>
+/// <param name="File">The bundle entry holding the template file.</param>
+/// <param name="Name">The test report template's name, or null.</param>
+/// <param name="Hash">The content hash of the template version.</param>
+public sealed record BundleMakeTemplate(string Make, string File, string? Name, string Hash);
+
+/// <summary>Where one make template of a bundle item stands in this database.</summary>
+/// <param name="Make">The make.</param>
+/// <param name="State">The template version's state.</param>
+/// <param name="TemplateVersionId">The published template version with the bundle's hash; null when not published.</param>
+public sealed record BundleMakeTemplateStatus(string Make, BundleSideState State, int? TemplateVersionId);
 
 /// <summary>A release bundle opened and checked: the release's name and notes, its items and the files it carries, or the problems that refused it.</summary>
 public sealed class ReleaseBundleRead
@@ -65,11 +84,13 @@ public enum BundleSideState
 /// <param name="Template">The template version's state; Published when the item uses Standard.</param>
 /// <param name="TemplateText">The line shown, "Standard (default)" when the item uses Standard version 1.</param>
 /// <param name="TemplateVersionId">The published template version with the bundle's hash; null for Standard or when not published.</param>
+/// <param name="MakeTemplates">Where each make template stands (its line is in <paramref name="TemplateText"/>).</param>
 public sealed record BundleItemStatus(string Modality, BundleSideState Suite, string SuiteText, int? SuiteVersionId,
-    BundleSideState Template, string TemplateText, int? TemplateVersionId)
+    BundleSideState Template, string TemplateText, int? TemplateVersionId, IReadOnlyList<BundleMakeTemplateStatus>? MakeTemplates = null)
 {
-    /// <summary>True when both sides have a published version with the bundle's content hash.</summary>
-    public bool Ready => Suite == BundleSideState.Published && Template == BundleSideState.Published;
+    /// <summary>True when the suite, the default template and every make template have a published version with the bundle's content hash.</summary>
+    public bool Ready => Suite == BundleSideState.Published && Template == BundleSideState.Published
+                         && (MakeTemplates ?? Array.Empty<BundleMakeTemplateStatus>()).All(m => m.State == BundleSideState.Published);
 }
 
 /// <summary>What importing a release bundle did: one line for each suite and template file, and how many became drafts.</summary>
@@ -79,7 +100,7 @@ public sealed record BundleImportResult(IReadOnlyList<string> Lines, int Importe
 
 /// <summary>
 /// Release bundles: <c>*.olympus-release.zip</c> holding <c>release.json</c> (the release's name and notes and, per modality, the content hashes
-/// of its suite version and template version) and the suite and template files themselves. Import adds each as a <b>draft</b> and says what
+/// of its suite version, its template version and its make templates) and the suite and template files themselves. Import adds each as a <b>draft</b> and says what
 /// still has to be published; Create Release From Bundle then makes a draft release once every item has a published version with the
 /// bundle's content hash, so a release made on one computer is rebuilt on another from identical content, never from a copy that drifted.
 /// A published release is never made or changed by an import.
@@ -95,8 +116,8 @@ public static class ReleaseBundle
     /// <summary>The bundle entry that describes the release.</summary>
     public const string JsonEntryName = "release.json";
 
-    /// <summary>The schema version written by this build.</summary>
-    public const int SchemaVersion = 1;
+    /// <summary>The newest schema version this build reads: 2 adds the items' <c>makeTemplates</c>. A bundle with no make template is written as 1, so an older Olympus still reads it.</summary>
+    public const int SchemaVersion = 2;
 
     /// <summary>The line shown for a bundle item that uses Standard version 1 (no template file).</summary>
     public const string StandardTemplateText = "Standard (default)";
@@ -135,6 +156,7 @@ public static class ReleaseBundle
         if (items.Count == 0) throw new SuiteLifecycleException("A release with no suite versions has nothing to export.");
         var files = new List<(string Name, byte[] Bytes)>();
         var templateFiles = new Dictionary<int, string>();
+        var makeTemplatesWritten = false;
         var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
         var entries = new JsonArray();
         foreach (var item in items.OrderBy(i => i.Modality, StringComparer.Ordinal))
@@ -156,25 +178,20 @@ public static class ReleaseBundle
                 ["suite"] = new JsonObject { ["file"] = suiteName, ["contentHash"] = version.ContentHash }
             };
             if (item.TemplateVersionID is { } templateVersionId && templateVersionId != standardId)
+                entry["template"] = TemplateEntry(item.Modality, templateVersionId, files, templateFiles);
+            if (item.MakeTemplates.Count > 0)
             {
-                var templateVersion = ReportTemplateManager.GetVersion(templateVersionId)
-                                      ?? throw new SuiteLifecycleException($"The {item.Modality} template version of this release no longer exists.");
-                var template = ReportTemplateManager.GetTemplate(templateVersion.TemplateId)
-                               ?? throw new SuiteLifecycleException($"The {item.Modality} test report template of this release no longer exists.");
-                if (string.IsNullOrEmpty(templateVersion.ContentHash))
-                    throw new SuiteLifecycleException($"The {item.Modality} template version is a draft; only published template versions can be exported in a bundle.");
-                if (!templateFiles.TryGetValue(templateVersionId, out var templateName))
+                var makes = new JsonArray();
+                foreach (var makeTemplate in item.MakeTemplates.OrderBy(m => m.Make, StringComparer.OrdinalIgnoreCase))
                 {
-                    var bytes = ReportTemplateManager.ExportVersionFile(templateVersionId, out var templateZip, out var templateMissing);
-                    var baseName = Safe(template.Name + "-v" + (templateVersion.VersionNumber?.ToString(CultureInfo.InvariantCulture) ?? "0"));
-                    templateName = "templates/" + TemplateExchange.SuggestedFileName(baseName, templateZip);
-                    templateFiles[templateVersionId] = templateName;
-                    files.Add((templateName, bytes));
-                    if (templateMissing.Count > 0)
-                        throw new SuiteLifecycleException($"{templateMissing.Count} picture(s) of the template {template.Name} are missing from the Assets folder, so this release cannot be exported as a bundle.");
+                    var makeEntry = new JsonObject { ["make"] = makeTemplate.Make };
+                    foreach (var (key, value) in TemplateEntry($"{item.Modality} {makeTemplate.Make}", makeTemplate.TemplateVersionID, files, templateFiles))
+                        makeEntry[key] = value?.DeepClone();
+                    makes.Add(makeEntry);
                 }
 
-                entry["template"] = new JsonObject { ["file"] = templateName, ["name"] = template.Name, ["contentHash"] = templateVersion.ContentHash };
+                entry["makeTemplates"] = makes;
+                makeTemplatesWritten = true;
             }
 
             entries.Add(entry);
@@ -185,7 +202,7 @@ public static class ReleaseBundle
         var root = new JsonObject
         {
             ["format"] = FormatName,
-            ["schemaVersion"] = SchemaVersion,
+            ["schemaVersion"] = makeTemplatesWritten ? SchemaVersion : 1,
             ["exportedAt"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
             ["exportedBy"] = AuditTrail.CurrentUserName,
             ["app"] = "Olympus " + (typeof(ReleaseBundle).Assembly.GetName().Version?.ToString(3) ?? "2"),
@@ -201,6 +218,32 @@ public static class ReleaseBundle
         }
 
         return stream.ToArray();
+    }
+
+    /// <summary>
+    /// The <c>{file, name, contentHash}</c> object of one template version of the release, adding its file to <paramref name="files"/> once
+    /// (a template version used twice is written once).
+    /// </summary>
+    private static JsonObject TemplateEntry(string what, int templateVersionId, List<(string Name, byte[] Bytes)> files, Dictionary<int, string> templateFiles)
+    {
+        var templateVersion = ReportTemplateManager.GetVersion(templateVersionId)
+                              ?? throw new SuiteLifecycleException($"The {what} template version of this release no longer exists.");
+        var template = ReportTemplateManager.GetTemplate(templateVersion.TemplateId)
+                       ?? throw new SuiteLifecycleException($"The {what} test report template of this release no longer exists.");
+        if (string.IsNullOrEmpty(templateVersion.ContentHash))
+            throw new SuiteLifecycleException($"The {what} template version is a draft; only published template versions can be exported in a bundle.");
+        if (!templateFiles.TryGetValue(templateVersionId, out var templateName))
+        {
+            var bytes = ReportTemplateManager.ExportVersionFile(templateVersionId, out var templateZip, out var templateMissing);
+            var baseName = Safe(template.Name + "-v" + (templateVersion.VersionNumber?.ToString(CultureInfo.InvariantCulture) ?? "0"));
+            templateName = "templates/" + TemplateExchange.SuggestedFileName(baseName, templateZip);
+            templateFiles[templateVersionId] = templateName;
+            files.Add((templateName, bytes));
+            if (templateMissing.Count > 0)
+                throw new SuiteLifecycleException($"{templateMissing.Count} picture(s) of the template {template.Name} are missing from the Assets folder, so this release cannot be exported as a bundle.");
+        }
+
+        return new JsonObject { ["file"] = templateName, ["name"] = template.Name, ["contentHash"] = templateVersion.ContentHash };
     }
 
     private static void Add(ZipArchive zip, string name, byte[] bytes)
@@ -295,15 +338,16 @@ public static class ReleaseBundle
             {
                 var path = $"items[{i}]";
                 if (array[i] is not JsonObject o) { errors.Add($"{path}: Each item must be an object."); continue; }
-                foreach (var key in o.Select(p => p.Key).Where(k => k is not ("modality" or "suite" or "template"))) errors.Add($"{path}.{key}: Unknown property '{key}'.");
+                foreach (var key in o.Select(p => p.Key).Where(k => k is not ("modality" or "suite" or "template" or "makeTemplates"))) errors.Add($"{path}.{key}: Unknown property '{key}'.");
                 var modality = Modalities.Normalize(Text(o, path + ".modality", errors, o["modality"]));
                 if (modality is null || Array.IndexOf(Modalities.All, modality) < 0) { errors.Add($"{path}.modality: Not a known modality."); continue; }
                 if (!seen.Add(modality)) errors.Add($"{path}.modality: {modality} appears twice; a release has one suite version per modality.");
 
                 var (suiteFile, suiteHash) = FileAndHash(o["suite"], path + ".suite", files, errors, false, out _);
                 var (templateFile, templateHash) = FileAndHash(o["template"], path + ".template", files, errors, true, out var templateName);
+                var makeTemplates = MakeTemplates(o["makeTemplates"], path + ".makeTemplates", files, errors);
                 if (suiteFile is not null && suiteHash is not null)
-                    items.Add(new BundleItem(modality, suiteFile, suiteHash, templateFile, templateName, templateHash));
+                    items.Add(new BundleItem(modality, suiteFile, suiteHash, templateFile, templateName, templateHash, makeTemplates));
             }
         }
         else
@@ -320,6 +364,29 @@ public static class ReleaseBundle
     }
 
     private static ReleaseBundleRead Refuse(string error) => new() { Errors = new[] { error } };
+
+    /// <summary>Reads an item's <c>makeTemplates</c> array (absent: none): each a make (once per brand) and a template's file and content hash.</summary>
+    private static List<BundleMakeTemplate> MakeTemplates(JsonNode? node, string path, Dictionary<string, byte[]> files, List<string> errors)
+    {
+        var list = new List<BundleMakeTemplate>();
+        if (node is null) return list;
+        if (node is not JsonArray array) { errors.Add($"{path}: Must be a list."); return list; }
+        var brands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < array.Count; i++)
+        {
+            var at = $"{path}[{i}]";
+            if (array[i] is not JsonObject o) { errors.Add($"{at}: Each make template must be an object."); continue; }
+            var make = Text(o, at + ".make", errors, o["make"])?.Trim();
+            if (make is { Length: 0 }) { errors.Add($"{at}.make: The make is required."); make = null; }
+            if (make is not null && !brands.Add(MakeNames.Brand(make))) errors.Add($"{at}.make: {make} appears twice; an item has one template per make.");
+            var template = new JsonObject();
+            foreach (var (key, value) in o.Where(p => p.Key != "make")) template[key] = value?.DeepClone();
+            var (file, hash) = FileAndHash(template, at, files, errors, true, out var name);
+            if (make is not null && file is not null && hash is not null) list.Add(new BundleMakeTemplate(make, file, name, hash));
+        }
+
+        return list;
+    }
 
     private static byte[]? ReadBounded(ZipArchiveEntry entry)
     {
@@ -393,7 +460,10 @@ public static class ReleaseBundle
             // line and the others still go ahead, so the list shown afterwards is always complete.
             imported += Guarded(item.Modality + " suite", lines, () => ImportSuite(bundle, item, source, lines));
             if (item.TemplateFile is { } file && item.TemplateHash is { } hash && doneTemplates.Add(hash))
-                imported += Guarded("Template " + (item.TemplateName ?? "(unnamed)"), lines, () => ImportTemplate(bundle, item, file, hash, source, lines));
+                imported += Guarded("Template " + (item.TemplateName ?? "(unnamed)"), lines, () => ImportTemplate(bundle, item.Modality, item.TemplateName, file, hash, source, lines));
+            foreach (var makeTemplate in item.MakeTemplateList.Where(m => doneTemplates.Add(m.Hash)))
+                imported += Guarded("Template " + (makeTemplate.Name ?? "(unnamed)"), lines,
+                    () => ImportTemplate(bundle, item.Modality, makeTemplate.Name, makeTemplate.File, makeTemplate.Hash, source, lines));
         }
 
         return new BundleImportResult(lines, imported);
@@ -468,9 +538,9 @@ public static class ReleaseBundle
         return 1;
     }
 
-    private static int ImportTemplate(ReleaseBundleRead bundle, BundleItem item, string fileName, string hash, string source, List<string> lines)
+    private static int ImportTemplate(ReleaseBundleRead bundle, string modality, string? templateName, string fileName, string hash, string source, List<string> lines)
     {
-        var label = "Template " + (item.TemplateName ?? "(unnamed)");
+        var label = "Template " + (templateName ?? "(unnamed)");
         var read = TemplateExchange.Read(bundle.Files[fileName]);
         if (!read.Ok)
         {
@@ -485,7 +555,7 @@ public static class ReleaseBundle
             return 0;
         }
 
-        if (FindPublishedTemplate(read.Name, hash, item.Modality) is { } have)
+        if (FindPublishedTemplate(read.Name, hash, modality) is { } have)
         {
             lines.Add($"{label}: already here as version {have.VersionNumber}.");
             return 0;
@@ -563,29 +633,38 @@ public static class ReleaseBundle
                 _ => "Not here yet: import the bundle"
             };
 
-            var templateState = BundleSideState.Published;
-            var templateText = StandardTemplateText;
-            int? templateVersionId = null;
-            if (item.TemplateHash is { } hash)
+            var (templateState, templateText, templateVersionId) = item.TemplateHash is { } hash
+                ? TemplateStatus(item.TemplateName, hash, item.Modality)
+                : (BundleSideState.Published, StandardTemplateText, (int?)null);
+            var makeStatus = new List<BundleMakeTemplateStatus>();
+            foreach (var makeTemplate in item.MakeTemplateList)
             {
-                var found = FindPublishedTemplate(item.TemplateName, hash, item.Modality);
-                templateVersionId = found?.Id;
-                var draftExists = found is null && ReportTemplateManager.GetTemplates().Any(t => ReportTemplateManager.GetVersions(t.Id)
-                    .Any(v => v.State == SuiteStates.Draft && TemplateDraftHash(v) == hash));
-                templateState = found is not null ? BundleSideState.Published : draftExists ? BundleSideState.DraftImported : BundleSideState.Missing;
-                var label = item.TemplateName ?? "Template";
-                templateText = templateState switch
-                {
-                    BundleSideState.Published => $"{label} v{found!.VersionNumber} is published",
-                    BundleSideState.DraftImported => $"{label}: imported as a draft: publish it",
-                    _ => $"{label}: not here yet: import the bundle"
-                };
+                var (state, text, id) = TemplateStatus(makeTemplate.Name, makeTemplate.Hash, item.Modality);
+                makeStatus.Add(new BundleMakeTemplateStatus(makeTemplate.Make, state, id));
+                templateText += $"\n{makeTemplate.Make}: {text}";
             }
 
-            list.Add(new BundleItemStatus(item.Modality, suiteState, suiteText, published?.Id, templateState, templateText, templateVersionId));
+            list.Add(new BundleItemStatus(item.Modality, suiteState, suiteText, published?.Id, templateState, templateText, templateVersionId, makeStatus));
         }
 
         return list;
+    }
+
+    /// <summary>Where one template of a bundle stands: a published version with the hash, a draft with that content, or nothing yet; with its line.</summary>
+    private static (BundleSideState State, string Text, int? VersionId) TemplateStatus(string? name, string hash, string modality)
+    {
+        var found = FindPublishedTemplate(name, hash, modality);
+        var draftExists = found is null && ReportTemplateManager.GetTemplates().Any(t => ReportTemplateManager.GetVersions(t.Id)
+            .Any(v => v.State == SuiteStates.Draft && TemplateDraftHash(v) == hash));
+        var state = found is not null ? BundleSideState.Published : draftExists ? BundleSideState.DraftImported : BundleSideState.Missing;
+        var label = name ?? "Template";
+        var text = state switch
+        {
+            BundleSideState.Published => $"{label} v{found!.VersionNumber} is published",
+            BundleSideState.DraftImported => $"{label}: imported as a draft: publish it",
+            _ => $"{label}: not here yet: import the bundle"
+        };
+        return (state, text, found?.Id);
     }
 
     /// <summary>
@@ -608,7 +687,8 @@ public static class ReleaseBundle
         var release = ReleaseManager.CreateDraftRelease(name, bundle.Notes, null);
         var items = status.Select(s => new ReleaseItem
         {
-            ReleaseId = release.Id, Modality = s.Modality, SuiteVersionId = s.SuiteVersionId!.Value, TemplateVersionID = s.TemplateVersionId
+            ReleaseId = release.Id, Modality = s.Modality, SuiteVersionId = s.SuiteVersionId!.Value, TemplateVersionID = s.TemplateVersionId,
+            MakeTemplates = (s.MakeTemplates ?? Array.Empty<BundleMakeTemplateStatus>()).Select(m => new ReleaseMakeTemplate(m.Make, m.TemplateVersionId!.Value)).ToList()
         }).ToList();
         try
         {

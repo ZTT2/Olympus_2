@@ -13,7 +13,7 @@
         <Border Grid.Row="0" Classes="ScreenHeader Large">
             <StackPanel Classes="StackSm">
                 <TextBlock Classes="PageTitle" Text="Releases" />
-                <TextBlock Classes="ScreenLead" Text="A release is one published suite version per modality plus a report template version. The practice default applies unless a user is pinned to another release." />
+                <TextBlock Classes="ScreenLead" Text="A release is one published suite version per modality plus a report template version, and optionally a template for specific makes. The practice default applies unless a user is pinned to another release." />
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             </StackPanel>
         </Border>
@@ -150,12 +150,45 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ReleaseItemRow">
                                         <Border Classes="ZebraRow">
-                                            <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="ItemModality" MinWidth="{DynamicResource DetailLabelWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Grid ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="ItemModality" MinWidth="{DynamicResource DetailLabelWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Classes="RowTitle" Text="{Binding Modality}" VerticalAlignment="Center" />
                                                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}"
                                                           SelectedItem="{Binding SelectedOption}" />
                                                 <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding TemplateOptions}"
-                                                          SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsTemplateEditable}" />
+                                                          SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsTemplateEditable}"
+                                                          AutomationProperties.Name="Report template" />
+                                                <!-- Make templates: units of these makes (matched by brand) get their own template version. -->
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="StackSm" Margin="{DynamicResource RowGapY}"
+                                                            IsVisible="{Binding ShowsMakeTemplates}">
+                                                    <TextBlock Classes="FieldLabel" Text="Templates for specific makes" IsVisible="{Binding HasMakeTemplates}" />
+                                                    <ItemsControl ItemsSource="{Binding MakeTemplates}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:ReleaseMakeTemplateRow">
+                                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource RowGapY}">
+                                                                    <AutoCompleteBox Grid.Column="0" VerticalAlignment="Center" FilterMode="Contains" MinimumPrefixLength="0"
+                                                                                     Text="{Binding Make}" ItemsSource="{Binding Owner.MakeOptions}"
+                                                                                     IsEnabled="{Binding Owner.IsTemplateEditable}" AutomationProperties.Name="Make"
+                                                                                     ToolTip.Tip="The make, matched by brand: GE also means GE HealthCare." />
+                                                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Owner.MakeTemplateOptions}"
+                                                                              SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding Owner.IsTemplateEditable}"
+                                                                              AutomationProperties.Name="Report template for this make" />
+                                                                    <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove the template for this make"
+                                                                            Command="{Binding Owner.RemoveMakeTemplateCommand}" CommandParameter="{Binding}"
+                                                                            IsVisible="{Binding Owner.IsTemplateEditable}">
+                                                                        <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
+                                                                    </Button>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding AddMakeTemplateCommand}" IsVisible="{Binding CanAddMakeTemplate}"
+                                                            ToolTip.Tip="Give the units of one make their own report template">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Plus" />
+                                                            <TextBlock Text="Add Make Template" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </StackPanel>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

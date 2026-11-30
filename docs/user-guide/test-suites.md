@@ -313,14 +313,19 @@ when you are done and the draft is as it was.
 
 1. **Publish a release.** Create a release from the published suite versions with **New Draft**, then click
    **Publish Release**. A published release can no longer be changed.
-2. **Set as practice default.** Select a published release and click **Practice Default**.
+2. **Give one make its own report template.** In a draft release, under a modality's report template, click
+   **Add Make Template**, type or pick the make (for example GE) and choose its template. Units of that make
+   get it for their test reports; every other make gets the modality's report template. A make matches by
+   brand, so GE also covers GE HealthCare and GE Medical Systems. Publishing checks that the template fits
+   the suite with that make's tests. Remove one with the bin button.
+3. **Set as practice default.** Select a published release and click **Practice Default**.
    Every user without a release pin uses it for new test sessions. Sessions already started keep
    the release they were started on.
-3. **Retire.** Select a release and click **Retire Release**, then confirm.
-4. **Export Release.** Select a published release and click **Export…**. Choose a file name;
+4. **Retire.** Select a release and click **Retire Release**, then confirm.
+5. **Export Release.** Select a published release and click **Export…**. Choose a file name;
    Olympus writes a `*.olympus-release.zip` release bundle holding the suite versions and template
    versions of the release.
-5. **Import Release.** Click **Import…** and choose a release bundle. Its suite and template
+6. **Import Release.** Click **Import…** and choose a release bundle. Its suite and template
    files come in as drafts, and Olympus lists what still has to be published. After publishing
    them, click **Check Again**, then **Create Release From Bundle** to make a draft release from
    the published versions.

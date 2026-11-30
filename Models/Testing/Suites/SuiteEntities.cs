@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -87,7 +89,25 @@ public sealed class ReleaseItem
 
     /// <summary>The published template version the release item's test reports use (<c>ReleaseItems.TemplateVersionID</c>); null means Standard version 1.</summary>
     public int? TemplateVersionID { get; set; }
+
+    /// <summary>
+    /// The make templates of the item (<c>ReleaseItemTemplates</c>): a template version for the units of one make, matched by brand
+    /// (<see cref="MakeNames.SameBrand"/>); a unit of any other make gets <see cref="TemplateVersionID"/>.
+    /// </summary>
+    public List<ReleaseMakeTemplate> MakeTemplates { get; set; } = new();
+
+    /// <summary>
+    /// The template version a unit of this make gets: the make template whose make is the unit's brand, else
+    /// <see cref="TemplateVersionID"/> (null means Standard version 1).
+    /// </summary>
+    public int? TemplateVersionFor(string? make) =>
+        MakeTemplates.FirstOrDefault(m => MakeNames.SameBrand(m.Make, make))?.TemplateVersionID ?? TemplateVersionID;
 }
+
+/// <summary>One make template of a release item: the published template version the test reports of units of <see cref="Make"/> use.</summary>
+/// <param name="Make">The make as written in the release (matched by brand: "GE" also means "GE HealthCare").</param>
+/// <param name="TemplateVersionID">The published template version (<c>ReleaseItemTemplates.TemplateVersionID</c>).</param>
+public sealed record ReleaseMakeTemplate(string Make, int TemplateVersionID);
 
 /// <summary>A published release assigned to one user, overriding the practice default. Not a floorplan marker.</summary>
 public sealed class UserReleasePin

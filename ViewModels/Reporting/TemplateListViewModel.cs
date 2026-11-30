@@ -266,7 +266,7 @@ public partial class TemplateListViewModel : VersionListViewModel
             foreach (var release in ReleaseManager.GetReleases())
             {
                 var ids = ReleaseManager.GetItems(release.Id)
-                    .Select(i => i.TemplateVersionID ?? standardId)
+                    .SelectMany(i => i.MakeTemplates.Select(m => (int?)m.TemplateVersionID).Prepend(i.TemplateVersionID ?? standardId))
                     .Where(id => id is not null)
                     .Select(id => id!.Value)
                     .Distinct();

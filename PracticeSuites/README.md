@@ -34,11 +34,21 @@ An existing installation is backed up first (Admin › Backups, "Before upgrade"
 (same content hash) is reused, not added again. If the step fails, nothing is written, testing goes on with the current release,
 and the banner on Home and Admin offers **Try Again**.
 
-**One report template per modality in a release.** A release item carries one template, and the release check (R603) compares it
-with the base suite only, so "Practice defaults" uses: Mammography (Hologic, the base); Mammography (Monitor) (the evaluation);
-no practice template for DEXA (both DEXA templates name one make's pages, so DEXA reports use Standard). The other templates —
-Mammography (Siemens), Mammography (GE), DEXA (GE), DEXA (Hologic), Mammography (Monitor) Oversight — are published and can be
-put in a release of their own on the Releases tab (for example one pinned to the physicist who tests those units).
+**A default template and templates for specific makes.** A release item carries a default template, checked (R603) against the
+base suite, and any number of make templates, each checked against the suite with that make's layer; a unit gets the make template
+of its brand ("GE" also matches "GE HealthCare"), else the default, else Standard (D141). "Practice defaults" maps:
+
+| Modality | Default | Templates for specific makes |
+|---|---|---|
+| Mammography (Room) | Mammography (Hologic, the base) | Siemens → Mammography (Siemens); GE → Mammography (GE) |
+| Bone Densitometry (DEXA) | none (Standard): both DEXA templates name one make's pages, so neither fits the base | GE → DEXA (GE); Hologic → DEXA (Hologic) |
+| Mammography (Monitor) | the evaluation template | none: Oversight is a visit type, not a make, so Mammography (Monitor) Oversight is published only, for a release of its own |
+
+The mapping is `PracticeDefaults.Files` (`Makes`: template file → make). A database that got the practice defaults from 2.16.0
+(before make templates) gets them once at the next start: a published release never changes, so a new published release
+"Practice defaults 2" (the same suite versions and default templates, plus the make templates) is made and becomes the practice
+default when the default was still the unchanged "Practice defaults"; when an administrator chose another default it is left
+alone and "Practice defaults 2" waits on the Releases tab.
 
 To change a suite or template after this: edit the script, run it (below), and **Import** the new file on the Test Suites or
 Report Templates page; publish it and add it to a release as before. To ship the change as the new built-in default, the file in
@@ -260,7 +270,7 @@ instruments panel lists the session's instruments (the Excel prints one fixed in
 
 One Mammography (Room) suite with Hologic as the base; the DBT, CEDM, SmartCurve, magnification and printer macro switches become capability fields (see above), so one suite covers every Hologic configuration.
 
-**Vendor layers.** Override layers patch, add and remove tests and pages by make and model: `Siemens` patches the Hologic base (it keeps the collimation, artifact, kVp, HVL, resolution and phantom pages, replaces some limits, removes the Hologic-only dose, AEC and SNR tests and adds the Siemens dose, AEC stability, SNR/CNR repeatability, uniformity and DBT tests); `GE` removes every Hologic test and page and adds the GE ones (collimation, CWC, artifacts, IQST, sub-system MTF, phantom, AOP/SNR, BEE/AGD, kVp, HVL, output, DBT, volume coverage, paddle deflection); `GE / SenoClaire` adds the MTD tests on top. The Rev 5 and Rev 6 GE manuals differ in a few tests, selected with the `qcManual` field and `when`. Because the report validator checks a template against one make's pages, there is one report template per vendor family (`mammography`, `mammography-siemens`, `mammography-ge`); each hides its DBT, CEDM and magnification sections with `when` on the capability fields and its Not-performed sections with `{test.<id>.performed}`.
+**Vendor layers.** Override layers patch, add and remove tests and pages by make and model: `Siemens` patches the Hologic base (it keeps the collimation, artifact, kVp, HVL, resolution and phantom pages, replaces some limits, removes the Hologic-only dose, AEC and SNR tests and adds the Siemens dose, AEC stability, SNR/CNR repeatability, uniformity and DBT tests); `GE` removes every Hologic test and page and adds the GE ones (collimation, CWC, artifacts, IQST, sub-system MTF, phantom, AOP/SNR, BEE/AGD, kVp, HVL, output, DBT, volume coverage, paddle deflection); `GE / SenoClaire` adds the MTD tests on top. The Rev 5 and Rev 6 GE manuals differ in a few tests, selected with the `qcManual` field and `when`. Because the report validator checks a template against one make's pages, there is one report template per vendor family (`mammography`, `mammography-siemens`, `mammography-ge`; the last two are the release item's make templates for Siemens and GE, D141); each hides its DBT, CEDM and magnification sections with `when` on the capability fields and its Not-performed sections with `{test.<id>.performed}`.
 
 **Hologic Dimensions Upgrade V2 May 2025 (not built).** It is one customer's multi-room software-upgrade comparison (Post-Upgrade SNR Eval and Pre-Upgrade Accept Values sheets, many sites and rooms, engineer values), not an evaluation of one unit: it does not map to a suite or a test type, and its limits are simple (mAs and displayed dose of 2D and 3D at most 1.07 times the pre-upgrade values, CNR within 0.85 to 1.15 of the baseline). It holds site names, so it has no fixture. A software-upgrade acceptance would be a new test type with a before/after table if the practice wants it.
 
@@ -502,7 +512,8 @@ Radiation Scatter Measurements table. So the base suite holds those two pages wi
 make), and the **GE** (Lunar) and **Hologic** layers each remove those two tests and add their whole test list in the order of that Excel's summary page
 (so the summary and the testing order match). Each layer adds its own pages. A report template may only name pages of one make's resolved suite, so there is
 one template per make: `dexa-ge.olympus-template.json` (QA summary, DEXA results, BMD calibration, composition calibration, scatter) and
-`dexa-hologic.olympus-template.json` (trend, DEXA results, BMD change, body composition calibration, radiographic uniformity, scatter). Both are titled "DEXA Physics Evaluation".
+`dexa-hologic.olympus-template.json` (trend, DEXA results, BMD change, body composition calibration, radiographic uniformity, scatter). Both are titled "DEXA Physics Evaluation",
+and "Practice defaults" gives each to its make's units as a make template (D141); a unit of any other make gets Standard.
 
 **Macro switches.** None. Both templates contain no VBA (olevba finds nothing). The only controls are Pass / Fail / N/A drop-downs (typed results), the physicist and instrument
 pickers on the Summary sheet (the kit's summary page covers them) and the Hologic "Pass/Fail/N/A" on each control plot. So no capability fields were added and the existing DEXA

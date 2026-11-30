@@ -342,7 +342,10 @@ public static class ReportTemplateManager
             ("$v", versionId), ("$n", StandardName)) > 0;
         if (Db.ScalarLong(transaction,
                 "SELECT COUNT(*) FROM ReleaseItems i JOIN Releases r ON r.ID = i.ReleaseID WHERE (i.TemplateVersionID = $v OR ($std = 1 AND i.TemplateVersionID IS NULL)) AND r.State = 'Published'",
-                ("$v", versionId), ("$std", isStandardVersion1 ? 1 : 0)) > 0)
+                ("$v", versionId), ("$std", isStandardVersion1 ? 1 : 0)) > 0
+            || Db.ScalarLong(transaction,
+                "SELECT COUNT(*) FROM ReleaseItemTemplates i JOIN Releases r ON r.ID = i.ReleaseID WHERE i.TemplateVersionID = $v AND r.State = 'Published'",
+                ("$v", versionId)) > 0)
             throw new TemplateLifecycleException("A published release includes this template version, so it cannot be retired.");
         var now = DateTime.UtcNow;
         Store.MarkRetired(transaction, versionId, AuditTrail.CurrentUserName, now);

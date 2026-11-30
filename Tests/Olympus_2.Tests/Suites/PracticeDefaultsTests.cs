@@ -85,8 +85,40 @@ public class PracticeDefaultsTests
         Assert.NotNull(ReportTemplateManager.GetTemplateByName("DEXA (Hologic)"));
         foreach (var file in PracticeDefaults.Files.Where(f => f.Modality != Modalities.DEXA))
             Assert.True(items.Single(i => i.Modality == file.Modality).TemplateVersionID is not null, file.Modality);
-        // The DEXA base suite has only the generic tests; both DEXA templates name a make layer's pages, so neither fits a release item (R603).
+        // The DEXA base suite has only the generic tests; both DEXA templates name a make layer's pages, so neither is the default (R603).
         Assert.Null(items.Single(i => i.Modality == Modalities.DEXA).TemplateVersionID);
+
+        // Make templates (D141): each make's own template, checked against that make's layer.
+        Assert.NotNull(AppSettings.Get(AppSettings.PracticeMakeTemplatesCompleted));
+        Assert.Equal(new[] { "GE=Mammography (GE)", "Siemens=Mammography (Siemens)" }, MakeTemplates(items, Modalities.MammoRoom));
+        Assert.Equal(new[] { "GE=DEXA (GE)", "Hologic=DEXA (Hologic)" }, MakeTemplates(items, Modalities.DEXA));
+        Assert.Equal(4, items.Sum(i => i.MakeTemplates.Count));   // the monitor Oversight template is a visit type, not a make: published only
+    }
+
+    private static string[] MakeTemplates(List<ReleaseItem> items, string modality) =>
+        items.Single(i => i.Modality == modality).MakeTemplates
+            .Select(m => $"{m.Make}={TemplateName(m.TemplateVersionID)}").OrderBy(s => s, StringComparer.Ordinal).ToArray();
+
+    private static string? TemplateName(int? templateVersionId) =>
+        templateVersionId is { } id ? ReportTemplateManager.GetTemplate(ReportTemplateManager.GetVersion(id)!.TemplateId)!.Name : null;
+
+    [Theory]
+    [InlineData(Modalities.MammoRoom, "GE HealthCare", "Mammography (GE)")]
+    [InlineData(Modalities.MammoRoom, "Siemens Healthineers", "Mammography (Siemens)")]
+    [InlineData(Modalities.MammoRoom, "Hologic", "Mammography")]
+    [InlineData(Modalities.MammoRoom, "Fujifilm", "Mammography")]
+    [InlineData(Modalities.DEXA, "GE Medical Systems", "DEXA (GE)")]
+    [InlineData(Modalities.DEXA, "Hologic", "DEXA (Hologic)")]
+    [InlineData(Modalities.DEXA, "Norland", null)]
+    public void A_unit_gets_its_makes_practice_template_and_any_other_make_the_default(string modality, string make, string? template)
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+
+        var result = ReleaseManager.ResolveFor((int?)null, new Units { Modality = modality, Make = make, Model = "Any" });
+
+        Assert.True(result.IsTestable, result.DisabledReason);
+        Assert.Equal(template, TemplateName(result.Assignment!.TemplateVersionID));
     }
 
     [Fact]
@@ -153,6 +185,101 @@ public class PracticeDefaultsTests
         Assert.Equal(counts.Item1, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
         Assert.Equal(counts.Item2, Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions"));
         Assert.Equal(counts.Item3, Scalar(db, "SELECT COUNT(*) FROM Releases"));
+    }
+
+    // ------------------------------------------------------------------ a database from 2.16.0 (practice defaults without make templates)
+
+    /// <summary>Turns a database with the practice defaults back into one that got them from 2.16.0: no make templates table, no marker.</summary>
+    private static void AsFrom2160(TestDatabase db)
+    {
+        using var c = db.Open();
+        Db.Execute(c, "DROP TABLE ReleaseItemTemplates");
+        AppSettings.Remove(c, AppSettings.PracticeMakeTemplatesCompleted);
+    }
+
+    [Fact]
+    public void A_database_from_2_16_0_gets_the_make_templates_once_in_a_new_release_that_becomes_the_default()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        AsFrom2160(db);
+        var builtIn = PracticeRelease();
+        var oldItems = ReleaseManager.GetItems(builtIn.Id);
+        var templates = Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions");
+        PracticeDefaults.ResetState();
+        Assert.True(PracticeDefaults.Pending());
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // the first start of this version
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.False(PracticeDefaults.Pending());
+        var release = ReleaseManager.DefaultRelease()!;
+        Assert.Equal(PracticeDefaults.ReleaseName + " 2", release.Name);
+        Assert.Equal(SuiteStates.Published, release.State);
+        var items = ReleaseManager.GetItems(release.Id);
+        Assert.Equal(oldItems.Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)), items.Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)));
+        Assert.Equal(new[] { "GE=Mammography (GE)", "Siemens=Mammography (Siemens)" }, MakeTemplates(items, Modalities.MammoRoom));
+        Assert.Equal(new[] { "GE=DEXA (GE)", "Hologic=DEXA (Hologic)" }, MakeTemplates(items, Modalities.DEXA));
+        // The built-in release is published, so it is never changed: still published, still without make templates.
+        Assert.Equal(SuiteStates.Published, ReleaseManager.GetRelease(builtIn.Id)!.State);
+        Assert.All(ReleaseManager.GetItems(builtIn.Id), i => Assert.Empty(i.MakeTemplates));
+        Assert.Equal(templates, Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions"));   // every template version reused by its hash
+        Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM AuditLog WHERE Entity = 'PracticeDefaultRelease' AND OldValue = '{builtIn.Id}' AND NewValue = '{release.Id}'"));
+        Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Release' AND EntityID = '{release.Id}' AND NewValue LIKE '%templates for specific makes: Mammography (Room) Siemens%'"));
+
+        var releases = Scalar(db, "SELECT COUNT(*) FROM Releases");
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // the next start
+        Assert.Equal(SeedOutcome.AlreadySeeded, PracticeDefaults.LastResult!.Outcome);
+        using (var c = db.Open()) AppSettings.Remove(c, AppSettings.PracticeMakeTemplatesCompleted);   // even with the marker gone, nothing is duplicated
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Equal(releases, Scalar(db, "SELECT COUNT(*) FROM Releases"));
+        Assert.Equal(release.Id, ReleaseManager.DefaultRelease()!.Id);
+    }
+
+    [Fact]
+    public void When_an_administrator_chose_another_default_the_make_templates_release_is_published_and_the_default_left_alone()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        AsFrom2160(db);
+        var imported = ReleaseManager.GetReleases().Single(r => r.Name == SuiteSeeder.ImportedReleaseName);
+        using (var c = db.Open()) AppSettings.Set(c, AppSettings.DefaultReleaseId, imported.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        PracticeDefaults.ResetState();
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Equal(imported.Id, ReleaseManager.DefaultRelease()!.Id);
+        var added = ReleaseManager.GetReleases().Single(r => r.Name == PracticeDefaults.ReleaseName + " 2");
+        Assert.Equal(SuiteStates.Published, added.State);
+        Assert.Equal(4, ReleaseManager.GetItems(added.Id).Sum(i => i.MakeTemplates.Count));
+    }
+
+    [Fact]
+    public void Start_up_backs_up_a_2_16_0_database_before_the_make_templates_and_reuses_that_copy_while_pending()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        AsFrom2160(db);
+        ResetBackups();
+        SuiteSeeder.ResetState();
+
+        using (BlockBackups())
+            Assert.True(SuiteSeeder.PrepareStartup(desktopLifetime: true, Now));   // the suites stay set up
+        Assert.NotNull(PracticeDefaults.PostponedReason);
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Postponed, PracticeDefaults.LastResult!.Outcome);
+        Assert.Null(AppSettings.Get(AppSettings.PracticeMakeTemplatesCompleted));
+
+        SuiteSeeder.ResetState();
+        Assert.True(SuiteSeeder.PrepareStartup(desktopLifetime: true, Now.AddMinutes(5)));
+        SuiteSeeder.ResetState();
+        Assert.True(SuiteSeeder.PrepareStartup(desktopLifetime: true, Now.AddMinutes(10)));   // still pending: the copy is reused
+        Assert.Single(UpgradeBackups());
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.False(PracticeDefaults.Pending());
     }
 
     private static List<string> Rows(TestDatabase db)

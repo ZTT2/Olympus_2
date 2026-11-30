@@ -4069,6 +4069,7 @@ Covers `TemplateListViewModel`, `TemplateVersionRow`, the draft view model (Appl
 | [PageTableLayoutTests.cs](#pagetablelayouttestscs) | 93 |
 | [PageTablesReportTests.cs](#pagetablesreporttestscs) | 168 |
 | [PanelBlocksTests.cs](#panelblockstestscs) | 181 |
+| [ReleaseMakeTemplateTests.cs](#releasemaketemplatetestscs) | 430 |
 | [ReleaseTemplateTests.cs](#releasetemplatetestscs) | 435 |
 | [ReportContextBuilderTests.cs](#reportcontextbuildertestscs) | 319 |
 | [ReportFixtureSessions.cs](#reportfixturesessionscs) | 280 |
@@ -4444,6 +4445,31 @@ Covers the letterhead, resultBadge, infoPanel and instruments renderers through 
 | `Instruments_block_with_hide_when_empty_on_is_left_out_when_there_are_no_instruments` | No instruments, hideWhenEmpty | No header; following block printed |
 | `Instruments_block_with_hide_when_empty_off_draws_the_header` | hideWhenEmpty false | Header present |
 | `Instruments_table_draws_without_stripes_when_table_stripe_is_off` | tableStripe false | No failed box; rows present |
+
+### ReleaseMakeTemplateTests.cs
+
+`Tests/Olympus_2.Tests/Reporting/ReleaseMakeTemplateTests.cs` · 430 lines
+
+Make templates (D141): the `ReleaseItemTemplates` table, storage with a draft release, resolution by brand (`ReleaseItem.TemplateVersionFor` via `ReleaseManager.ResolveFor`), the publish check against the make's layer (R603), audit, retire, `ReleaseDiff.CompareTemplates`, the release bundle round trip and the Releases tab's add and remove. Uses a TestDatabase with suites and Admin signed in.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `NewCtVersion` / `Template` / `Item` / `Draft` / `Published` / `Unit` (helpers) | - | CT suite version with base test "kvp" and a GE layer adding "mtf"; a published CT template naming one test; release items with make templates |
+| `The_table_is_created_with_the_suite_tables_and_comes_back_on_a_database_without_it` | table dropped, next start | columns ReleaseID, Modality, Make, TemplateVersionID; recreated; no make templates |
+| `Make_templates_are_saved_loaded_copied_and_deleted_with_their_draft` | GE and " Siemens " | stored in make order, make trimmed; copied by New Draft; deleted with the draft |
+| `A_make_is_refused_when_blank_or_when_the_item_already_has_a_template_for_its_brand` | GE + GE HealthCare; blank | "two templates" / "needs the make"; nothing saved |
+| `A_unit_gets_the_make_template_of_its_brand_and_any_other_make_the_default` | default + GE template | GE HealthCare and GE Medical Systems get GE; Fujifilm and no make get the default |
+| `A_unit_of_another_make_gets_Standard_when_the_item_has_no_default_template` | GE template only | Canon null (Standard); "ge" GE |
+| `The_stamped_template_version_reaches_the_test_session` | `TestSessionFactory.Stamp` | the GE template version on the session |
+| `A_make_template_is_checked_against_the_suite_with_that_makes_layer` | template naming the GE-only test | passes as GE make template; R603 as default and as Siemens make template ("for Siemens") |
+| `A_retired_or_missing_make_template_refuses_the_publish` | retired and missing versions | problems "for GE … retired", "for Siemens … no longer exists" |
+| `Publishing_audits_the_make_templates_and_a_template_version_in_one_cannot_be_retired` | published release | audit "CT GE units use test report template"; Retire throws |
+| `The_release_diff_lists_a_make_template_added_changed_or_removed` | two item lists | Canon removed, GE changed (by brand), Siemens added; none for equal lists |
+| `A_bundle_carries_the_make_templates_and_rebuilds_them_on_another_computer` | export, second database | schemaVersion 2 with `makeTemplates`; import makes two drafts; status lines; created release has the GE make template |
+| `A_bundle_without_make_templates_stays_schema_1_and_a_make_template_twice_is_refused` | plain export; edited bundle | schemaVersion 1; `items[0].makeTemplates[1].make` error |
+| `The_releases_tab_adds_saves_and_removes_a_make_template` (Avalonia) | `ReleasesViewModel`, CT row | no add without a suite version; suggested make GE; saved and shown again; removed and saved |
+| `The_pane_draws_a_make_template_row_under_the_default_template` (Avalonia) | `ReleasesPane` with a draft holding a GE make template | one make box "GE" with a size; "Templates for specific makes" and Add Make Template shown |
+| `A_published_release_shows_its_make_templates_read_only` (Avalonia) | published release | row shows it; add and remove disabled |
 
 ### ReleaseTemplateTests.cs
 
@@ -7669,7 +7695,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [PageFormulaEndToEndTests.cs](#pageformulaendtoendtestscs) | 53 |
 | [PageGuardTests.cs](#pageguardtestscs) | 11 |
 | [PageValidationTests.cs](#pagevalidationtestscs) | 42 |
-| [PracticeDefaultsTests.cs](#practicedefaultstestscs) | 268 |
+| [PracticeDefaultsTests.cs](#practicedefaultstestscs) | 395 |
 | [PreviousIdHistoryTests.cs](#previousidhistorytestscs) | 139 |
 | [ReadingKeysPageKeyTests.cs](#readingkeyspagekeytestscs) | 43 |
 | [RecordedStatisticsTests.cs](#recordedstatisticstestscs) | 117 |
@@ -8007,7 +8033,7 @@ Covers page-related `SuiteValidator` codes S417, W509, W510, W511, F218, S425, S
 
 ### PracticeDefaultsTests.cs
 
-`Tests/Olympus_2.Tests/Suites/PracticeDefaultsTests.cs` · 268 lines
+`Tests/Olympus_2.Tests/Suites/PracticeDefaultsTests.cs` · 395 lines
 
 Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade of an existing one, deduplication, rollback, the backup gate and Try Again. Each test that writes the defaults turns them on with the `On` helper (they are off in the test run) and imports the real embedded files, so these tests take a few seconds each.
 
@@ -8015,7 +8041,7 @@ Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade
 |---|---|---|
 | `On` (helper, IDisposable) | `PracticeDefaults.Enabled = true` | Dispose turns it off; both reset the state |
 | `Every_practice_suite_and_template_file_ships_and_every_modality_has_a_practice_suite` | `PracticeSuites/**/*.olympus-*.json` | the manifest lists exactly those files, each embedded byte for byte; one suite per `Modalities.All`, same order |
-| `A_new_database_gets_the_practice_suites_their_templates_and_the_practice_defaults_release_as_default` | empty database, suites on | release "Practice defaults" published and default, one item per modality at version 2 with the practice change note and source, valid hash; "Imported protocols" kept; every template file published; Mammography item uses "Mammography"; every modality but DEXA has a template; DEXA has none |
+| `A_new_database_gets_the_practice_suites_their_templates_and_the_practice_defaults_release_as_default` | empty database, suites on | release "Practice defaults" published and default, one item per modality at version 2 with the practice change note and source, valid hash; "Imported protocols" kept; every template file published; Mammography item uses "Mammography"; every modality but DEXA has a template; DEXA has none; make templates: Mammography Siemens / GE, DEXA GE / Hologic (4 in all) and the marker set |
 | `The_practice_defaults_release_would_pass_the_release_publish_check` | admin copies the release to a draft | `PublishRelease` succeeds (no template R603 problem) |
 | `A_unit_is_tested_with_the_practice_suite_and_its_report_template` | X-ray room unit | `ResolveFor` gives the practice release, version 2 and "Radiographic" |
 | `An_existing_database_gets_new_versions_keeps_the_old_ones_and_the_pins_and_a_second_run_changes_nothing` | seeded database with a pin, then the step | default changed (audited from the old id), pin kept, old versions unchanged, 19 new versions audited; a second run and a run without the marker add nothing |
@@ -8023,6 +8049,11 @@ Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade
 | `A_failure_rolls_back_keeps_testing_on_the_old_release_and_the_next_run_retries` | trigger aborting `Releases` inserts | Failed, error stored, nothing written, old default, units testable, banner line; after the fix Seeded and error cleared |
 | `Start_up_backs_up_an_existing_database_first_and_a_failed_backup_postpones_only_the_practice_defaults` | blocked backups, then a restart | suites not pending, Postponed, no marker; next start takes one before-upgrade copy and writes the defaults |
 | `Try_again_takes_the_backup_and_writes_the_practice_defaults` | postponed, admin Try Again | Seeded, one backup, practice default set |
+| `A_unit_gets_its_makes_practice_template_and_any_other_make_the_default` (theory) | mammography and DEXA units of several makes | GE HealthCare → Mammography (GE), Siemens Healthineers → (Siemens), Hologic / Fujifilm → Mammography; DEXA GE / Hologic → their own, Norland → Standard |
+| `AsFrom2160` (helper) | - | drops `ReleaseItemTemplates` and the make templates marker (a database from 2.16.0) |
+| `A_database_from_2_16_0_gets_the_make_templates_once_in_a_new_release_that_becomes_the_default` | 2.16.0 state, next start | "Practice defaults 2" published and default with the same items plus make templates; the built-in release unchanged; template versions reused; audited; idempotent |
+| `When_an_administrator_chose_another_default_the_make_templates_release_is_published_and_the_default_left_alone` | default "Imported protocols" | default unchanged; "Practice defaults 2" published with 4 make templates |
+| `Start_up_backs_up_a_2_16_0_database_before_the_make_templates_and_reuses_that_copy_while_pending` | blocked backup, then two starts | Postponed and no marker; one before-upgrade copy, reused; then Seeded |
 
 ### PreviousIdHistoryTests.cs
 
@@ -8987,7 +9018,7 @@ Covers the shipped example `docs/examples/xray-room-suite/*.json`. Locates the r
 | [DatabaseIntegrityTests.cs](#databaseintegritytestscs) | 28 |
 | [FixtureMigrationTests.cs](#fixturemigrationtestscs) | 351 |
 | [FormulaRulesSyncSchemaTests.cs](#formularulessyncschematestscs) | 16 |
-| [SyncSchemaTests.cs](#syncschematestscs) | 220 |
+| [SyncSchemaTests.cs](#syncschematestscs) | 252 |
 | [UidMigrationTests.cs](#uidmigrationtestscs) | 257 |
 
 ### DatabaseIntegrityTests.cs
@@ -9032,7 +9063,7 @@ Covers the first-start upgrade (`DatabaseSchema.EnsureCreated`) of two historica
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `The_catalogue_syncs_the_formula_rules_of_a_test_session` | `SyncSchema.Find("TestSessions")` | `FormulaRules` is Synced; catalogue version 8 |
+| `The_catalogue_syncs_the_formula_rules_of_a_test_session` | `SyncSchema.Find("TestSessions")` | `FormulaRules` is Synced; catalogue version 8 or later |
 
 ### SyncSchemaTests.cs
 
@@ -9044,7 +9075,7 @@ Covers the `SyncSchema` catalogue (which tables and columns sync) against a real
 |---|---|---|
 | `DatabaseColumns` (helper) | table and column lists from sqlite_master | n/a |
 | `Every_table_and_column_in_a_new_database_is_classified_and_every_classified_column_exists` | new DB with suites | every non-local table and column is in the catalogue and vice versa |
-| `The_catalogue_has_the_shape_of_the_design` | `SyncSchema.Tables` | exactly 56 tables; counts of roots and children as designed |
+| `The_catalogue_has_the_shape_of_the_design` | `SyncSchema.Tables` | exactly 57 tables (17 children); catalogue version 9; counts of roots and children as designed |
 | `Every_table_is_declared_consistently` | each table | one LocalKey on a record table, at most one otherwise; other declaration rules |
 | `A_local_only_column_is_nullable_or_has_a_placeholder` | new DB | each LocalOnly column nullable or has a default placeholder |
 | `Board_decisions_D1_and_D7_are_in_the_catalogue` | DoseReports columns | PatientMRN, PatientName, PatientDOB, Notes are LocalOnly with placeholder "" |
