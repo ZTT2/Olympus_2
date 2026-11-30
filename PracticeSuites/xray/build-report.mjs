@@ -58,8 +58,8 @@ const eseChart = (id, title, row) => chart(title, "bar",
 
 const makeBody = (portable) => [
   block("coverPage", {
-    lines: ["{site.name}", "{site.address}[[, {site.city}, {site.state} {site.zip}]]"],
-    title: "X-Ray Physics\nEvaluation", subtitle: "Radiographic",
+    lines: ["{site.name}", "[[{site.address}, ]]{site.city}, {site.state} {site.zip}"],
+    title: "X-Ray Physics\nEvaluation", subtitle: "{unit.make} {unit.model}",
     performedBy: ["{session.physicist}", "Medical Physicist"], date: "{session.testDateLong}",
     background: artwork, copyright: "© {session.testYear} | Olympic Health Physics, INC",
     footer: "253.254.6988   |   3781 Rosedale St. Suite 102 Gig Harbor, WA 98335   |   www.olympichp.com",
@@ -68,7 +68,7 @@ const makeBody = (portable) => [
   block("heading", { text: "TEST RESULTS SUMMARY", level: 1 }),
   columns([1, 1],
     [block("infoPanel", { title: "", rows: [
-      { label: "Facility", value: "{site.name}" }, { label: "Address", value: "{site.address}" },
+      { label: "Facility", value: "{site.name}" }, { label: "Address", value: "[[{site.address}, ]]{site.city}, {site.state} {site.zip}" },
       { label: "Room", value: "{unit.room}" }, { label: "Test Date", value: "{session.testDateLong}" },
       { label: "Report Date", value: "{session.signedDate}" }, { label: "Physicist", value: "{session.physicist}" }] })],
     [block("infoPanel", { title: "", rows: [

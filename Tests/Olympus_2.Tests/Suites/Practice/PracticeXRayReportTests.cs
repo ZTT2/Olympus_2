@@ -79,7 +79,9 @@ public class PracticeXRayReportTests
         }
 
         var bitmaps = read.Images.ToDictionary(kv => "image:" + kv.Key, kv => kv.Value);
-        var context = ReportTestContext.Sample() with
+        var sample = ReportTestContext.Sample();
+        sample.Site.AddressLine1 = "200 Medical Center Way";
+        var context = sample with
         {
             Unit = new Units { id = 1, SiteID = 1, Modality = modality, Make = c.GetProperty("make").GetString(), Model = c.GetProperty("model").GetString(), Room = "Room 1", SerialNumber = "SN-1", LocalID = "XR-01" },
             Session = session, Suite = resolved, UnitAttributes = unit, Bitmaps = bitmaps,
@@ -100,5 +102,7 @@ public class PracticeXRayReportTests
         Assert.Contains("Exposure Linearity", text);
         Assert.Contains("Medical Physicist Credentials", pages[^1]);   // the template's Credentials sheet is the last page
         Assert.Contains("Olympic Health Physics, INC", pages[0]);      // the cover's line under the band
+        Assert.Contains($"{c.GetProperty("make").GetString()} {c.GetProperty("model").GetString()}", pages[0]); // cover subtitle: the unit
+        Assert.Contains("200 Medical Center Way, Springfield, IL 62701", pages[0]);
     }
 }

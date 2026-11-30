@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "0782e9fe3a8e50b1ee1d4ffb7c8a82bf5c56c7e2ca299b6180256d3124f60426"
+    "contentHash": "be362601bf518c3c9cbce85acebee8d005c101143777f3663a94f72531815e3f"
   },
   "layout": {
     "page": {
@@ -106,10 +106,10 @@
         "props": {
           "lines": [
             "{site.name}",
-            "{site.address}[[, {site.city}, {site.state} {site.zip}]]"
+            "[[{site.address}, ]]{site.city}, {site.state} {site.zip}"
           ],
           "title": "X-Ray Physics\nEvaluation",
-          "subtitle": "Radiographic",
+          "subtitle": "{unit.make} {unit.model}",
           "performedBy": [
             "{session.physicist}",
             "Medical Physicist"
@@ -159,7 +159,7 @@
                   },
                   {
                     "label": "Address",
-                    "value": "{site.address}"
+                    "value": "[[{site.address}, ]]{site.city}, {site.state} {site.zip}"
                   },
                   {
                     "label": "Room",
