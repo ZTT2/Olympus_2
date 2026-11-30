@@ -1,10 +1,10 @@
 {
- "source": "Completed gamma camera reports (GE Infinia Hawkeye 4 and NM/CT 850, 2026; GE Hawkeye and NM/CT 850, 2025) the sample readings saved in the Digirad CZT, GE Cardiac CZT, GE MBI and D-SPECT templates; readings and the Excel's own results only, no site or serial data. Completed PET/CT report (GE Discovery ST, 2019 layout). Siemens and CardioMD cases: synthetic readings recalculated by the Excel formulas (LibreOffice), since those templates hold no samples.",
+ "source": "Completed gamma camera reports (GE Infinia Hawkeye 4 and NM/CT 850, 2026; GE Hawkeye and NM/CT 850, 2025), the sample readings saved in the Digirad CZT, GE Cardiac CZT, GE MBI and D-SPECT templates, synthetic readings recalculated by LibreOffice in the Siemens / Philips and CardioMD templates (a passing and a failing case each), the completed 2019 GE PET/CT report, the slice rows saved in PET Template V2 and two synthetic PET cases. Readings and the Excel's own results only, no site or serial data. Rebuilt by PracticeSuites/nm/tools/build_golden.py.",
  "cases": [
   {
    "case": "nm-gc-01",
    "suite": "nm-gamma-camera.olympus-suite.json",
-   "make": "GE",
+   "make": "GE HealthCare",
    "model": "Infinia Hawkeye 4",
    "unit": {
     "spect": "Yes"
@@ -92,7 +92,7 @@
      20.0
     ],
     "systemFlood.setup.activity": [
-     6.665757059057343
+     6.6658
     ],
     "systemFlood.setup.collimator": [
      "LEHR"
@@ -361,8 +361,35 @@
      "Pass",
      "Pass"
     ],
+    "monitor2.luminance.lum": [
+     0.105,
+     0.915,
+     3.8,
+     8.93,
+     17.1,
+     28.8,
+     43.8,
+     61,
+     83.2,
+     107,
+     132
+    ],
+    "monitor2.uniformity.lum": [
+     112,
+     126,
+     116,
+     117,
+     136
+    ],
+    "monitor2.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "February 9, 2026",
      "February 9, 2026"
     ],
@@ -372,7 +399,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "August 12, 2026",
      "February 10, 2026"
     ],
@@ -382,7 +409,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      "February 9, 2026",
      "February 9, 2026"
     ],
@@ -427,39 +454,135 @@
      "Pass",
      "Pass",
      "Pass"
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ],
+    "intrinsicRes.bars.findings": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "intrinsicRes.linearity.findings": [
+     0
+    ],
+    "extrinsicRes.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "spect.spheres.size": [
+     31.8,
+     25.4,
+     19.1,
+     15.9,
+     12.7,
+     null
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Fail"
+     "status": "Fail",
+     "value": 0.73
     },
     "intrinsicArtifacts": {
      "status": "Pass"
     },
     "systemUniformity": {
-     "status": "Fail"
+     "status": "Fail",
+     "value": 3.511
     },
     "systemArtifacts": {
      "status": "Pass"
+    },
+    "intrinsicBars": {
+     "status": "Pass",
+     "value": 0
     },
     "intrinsicFwhm": {
      "status": "Pass",
      "value": 3.3003
     },
     "extrinsicRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.592
     },
     "videoDisplay": {
      "status": "Pass"
     },
+    "spectUniformity": {
+     "value": 28.42
+    },
+    "spectNoise": {
+     "value": 8.77
+    },
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.5
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 12.7
     },
     "spectArtifacts": {
      "status": "Pass"
@@ -478,22 +601,26 @@
      "value": 3.023
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 349
     },
     "interlocks": {
+     "status": "Pass"
+    },
+    "videoDisplayRight": {
      "status": "Pass"
     }
    },
    "notPerformed": [
-    "videoDisplayRight",
     "sensitivityAir",
     "countRateSeries"
-   ]
+   ],
+   "source": "Completed report, GE Infinia Hawkeye 4, October 2026"
   },
   {
    "case": "nm-gc-02",
    "suite": "nm-gamma-camera.olympus-suite.json",
-   "make": "GE",
+   "make": "GE HealthCare",
    "model": "NM/CT 850",
    "unit": {
     "spect": "Yes"
@@ -581,7 +708,7 @@
      20.0
     ],
     "systemFlood.setup.activity": [
-     1.5081496988232603
+     1.5081
     ],
     "systemFlood.setup.collimator": [
      "LEHRS"
@@ -851,7 +978,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "February 9, 2026",
      "February 9, 2026"
     ],
@@ -861,7 +988,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "August 12, 2026",
      "February 10, 2026"
     ],
@@ -871,7 +998,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      "February 9, 2026",
      "February 9, 2026"
     ],
@@ -916,39 +1043,135 @@
      "Pass",
      "Pass",
      "Pass"
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ],
+    "intrinsicRes.bars.findings": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "intrinsicRes.linearity.findings": [
+     0
+    ],
+    "extrinsicRes.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "spect.spheres.size": [
+     31.8,
+     25.4,
+     19.1,
+     15.9,
+     12.7,
+     null
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -0.451
     },
     "intrinsicArtifacts": {
      "status": "Pass"
     },
     "systemUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -0.124
     },
     "systemArtifacts": {
      "status": "Pass"
+    },
+    "intrinsicBars": {
+     "status": "Pass",
+     "value": 0
     },
     "intrinsicFwhm": {
      "status": "Pass",
      "value": 3.2283
     },
     "extrinsicRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.155
     },
     "videoDisplay": {
      "status": "Pass"
     },
+    "spectUniformity": {
+     "value": 30.27
+    },
+    "spectNoise": {
+     "value": 8.54
+    },
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.5
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 15.9
     },
     "spectArtifacts": {
      "status": "Pass"
@@ -967,17 +1190,19 @@
      "value": 2.358
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 409
     },
     "interlocks": {
      "status": "Pass"
     }
    },
    "notPerformed": [
-    "videoDisplayRight",
     "sensitivityAir",
-    "countRateSeries"
-   ]
+    "countRateSeries",
+    "videoDisplayRight"
+   ],
+   "source": "Completed report, GE NM/CT 850, October 2026"
   },
   {
    "case": "nm-gc-03",
@@ -1070,7 +1295,7 @@
      20.0
     ],
     "systemFlood.setup.activity": [
-     3.9083561662923447
+     3.9084
     ],
     "systemFlood.setup.collimator": [
      "LEHR"
@@ -1109,13 +1334,13 @@
      "Visualized",
      "Visualized",
      "Visualized",
-     "Not Visualized"
+     null
     ],
     "intrinsicRes.bars.d2": [
      "Visualized",
      "Visualized",
      "Visualized",
-     "Not Visualized"
+     null
     ],
     "intrinsicRes.linearity.answer": [
      "Pass"
@@ -1291,7 +1516,7 @@
      "99mTc"
     ],
     "spect.acq.activity": [
-     18.980431601889453
+     18.9804
     ],
     "spect.acq.peak": [
      140
@@ -1384,7 +1609,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "February 4, 2025",
      "February 4, 2025"
     ],
@@ -1394,7 +1619,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "August 20, 2025",
      "February 4, 2025"
     ],
@@ -1404,7 +1629,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      "February 4, 2025",
      "February 4, 2025"
     ],
@@ -1429,39 +1654,115 @@
     ],
     "techQc.review.dates": [
      "November 2024 - October 2025"
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ],
+    "intrinsicRes.bars.findings": [
+     0,
+     0,
+     0,
+     null
+    ],
+    "intrinsicRes.linearity.findings": [
+     0
+    ],
+    "extrinsicRes.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "spect.spheres.size": [
+     31.8,
+     25.4,
+     19.1,
+     15.9,
+     12.7,
+     null
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Fail"
+     "status": "Fail",
+     "value": 0.302
     },
     "intrinsicArtifacts": {
      "status": "Pass"
     },
     "systemUniformity": {
-     "status": "Fail"
+     "status": "Fail",
+     "value": 2.46
     },
     "systemArtifacts": {
      "status": "Pass"
+    },
+    "intrinsicBars": {
+     "status": "Pass",
+     "value": 0
     },
     "intrinsicFwhm": {
      "status": "Pass",
      "value": 3.2494
     },
     "extrinsicRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.533
     },
     "videoDisplay": {
      "status": "Pass"
     },
+    "spectUniformity": {
+     "value": 19.73
+    },
+    "spectNoise": {
+     "value": 6.68
+    },
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.5
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 12.7
     },
     "spectArtifacts": {
      "status": "Pass"
@@ -1484,16 +1785,19 @@
      "value": 0.499
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 368
     },
     "countRateSeries": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 368
     }
    },
    "notPerformed": [
-    "videoDisplayRight",
-    "interlocks"
-   ]
+    "interlocks",
+    "videoDisplayRight"
+   ],
+   "source": "Completed report, GE Infinia Hawkeye, 2025 layout (copper count rate series, sensitivity in air)"
   },
   {
    "case": "nm-gc-04",
@@ -1586,7 +1890,7 @@
      20.0
     ],
     "systemFlood.setup.activity": [
-     3.9083561662923447
+     3.9084
     ],
     "systemFlood.setup.collimator": [
      "LEHRS"
@@ -1625,13 +1929,13 @@
      "Visualized",
      "Visualized",
      "Visualized",
-     "Not Visualized"
+     null
     ],
     "intrinsicRes.bars.d2": [
      "Visualized",
      "Visualized",
      "Visualized",
-     "Not Visualized"
+     null
     ],
     "intrinsicRes.linearity.answer": [
      "Pass"
@@ -1900,7 +2204,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "February 4, 2025",
      "February 4, 2025"
     ],
@@ -1910,7 +2214,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "August 20, 2025",
      "February 4, 2025"
     ],
@@ -1920,7 +2224,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      "February 4, 2025",
      "February 4, 2025"
     ],
@@ -1945,39 +2249,115 @@
     ],
     "techQc.review.dates": [
      "November 2024 - October 2025"
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ],
+    "intrinsicRes.bars.findings": [
+     0,
+     0,
+     0,
+     null
+    ],
+    "intrinsicRes.linearity.findings": [
+     0
+    ],
+    "extrinsicRes.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "spect.spheres.size": [
+     31.8,
+     25.4,
+     19.1,
+     15.9,
+     12.7,
+     9.5
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -0.008
     },
     "intrinsicArtifacts": {
      "status": "Pass"
     },
     "systemUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -0.056
     },
     "systemArtifacts": {
      "status": "Pass"
+    },
+    "intrinsicBars": {
+     "status": "Pass",
+     "value": 0
     },
     "intrinsicFwhm": {
      "status": "Pass",
      "value": 3.199
     },
     "extrinsicRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.145
     },
     "videoDisplay": {
      "status": "Pass"
     },
+    "spectUniformity": {
+     "value": 27.34
+    },
+    "spectNoise": {
+     "value": 7.8
+    },
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 7.9
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 12.7
     },
     "spectArtifacts": {
      "status": "Fail"
@@ -2000,16 +2380,19 @@
      "value": 1.547
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 384
     },
     "countRateSeries": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 384
     }
    },
    "notPerformed": [
-    "videoDisplayRight",
-    "interlocks"
-   ]
+    "interlocks",
+    "videoDisplayRight"
+   ],
+   "source": "Completed report, GE NM/CT 850, 2025 layout"
   },
   {
    "case": "nm-gc-05",
@@ -2048,7 +2431,7 @@
      20.0
     ],
     "systemFlood.setup.activity": [
-     2.6801830461538474
+     2.6802
     ],
     "systemFlood.setup.time": [
      575
@@ -2056,8 +2439,8 @@
     "systemFlood.setup.collimator": [
      "FB27"
     ],
-    "systemFlood.setup.qcK": [
-     3000
+    "systemFlood.setup.mode": [
+     "Daily QC Results"
     ],
     "systemFlood.results.ufovInt": [
      4.4,
@@ -2161,7 +2544,7 @@
      20634449
     ],
     "spect.acq.proj1": [
-     343907.48333333334
+     343907.4833
     ],
     "spect.recon.filter": [
      "Butterworth"
@@ -2221,7 +2604,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "March 11, 2025",
      "May 28, 2025"
     ],
@@ -2231,7 +2614,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "March 2025",
      "March 2025"
     ],
@@ -2241,7 +2624,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      null,
      null
     ],
@@ -2266,37 +2649,89 @@
     ],
     "techQc.review.dates": [
      "May 2024 - May 2025"
+    ],
+    "systemFlood.check.findings": [
+     0
+    ],
+    "spect.spheres.size": [
+     null,
+     25.4,
+     19.1,
+     15.9,
+     12.7,
+     null
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "expected": {
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 9.5
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 15.9
     },
     "spectArtifacts": {
      "status": "Fail"
     },
-    "systemUniformity": {
+    "spectUniformity": {
+     "value": 29.66
+    },
+    "spectNoise": {
+     "value": 11.26
+    },
+    "headAlignment": {
      "status": "Pass"
+    },
+    "systemUniformity": {
+     "status": "Pass",
+     "value": -1.17
     },
     "systemArtifacts": {
      "status": "Pass"
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 10.7
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 4.12
     },
     "sensitivity": {
-     "status": "Fail"
+     "status": "Fail",
+     "value": 33.697
     },
     "videoDisplay": {
-     "status": "Pass"
-    },
-    "headAlignment": {
      "status": "Pass"
     },
     "techQc": {
@@ -2309,7 +2744,8 @@
    "notPerformed": [
     "videoDisplayRight",
     "interlocks"
-   ]
+   ],
+   "source": "Sample readings saved in Gamma Camera Template (Digirad CZT) V2; rows the template leaves without a Pass / Fail are N/A"
   },
   {
    "case": "nm-gc-06",
@@ -2341,7 +2777,7 @@
      "57Co"
     ],
     "cztFlood.setup.activity": [
-     6.365238867982844
+     6.3652
     ],
     "cztFlood.check.answer": [
      "Yes"
@@ -2630,7 +3066,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      "March 2026",
      "March 2026"
     ],
@@ -2640,7 +3076,7 @@
      "Pass"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "March 2026",
      "March 2026"
     ],
@@ -2650,12 +3086,12 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "N/A",
      null,
      null
     ],
     "doseCal.uptake.answer": [
-     "Pass",
+     "N/A",
      "N/A",
      "N/A"
     ],
@@ -2671,7 +3107,7 @@
      "N/A",
      "N/A",
      "N/A",
-     "Pass"
+     "N/A"
     ],
     "techQc.review.dates": [
      "N/A"
@@ -2695,17 +3131,85 @@
      "Pass",
      "Pass",
      "Pass"
+    ],
+    "spect.spheres.size": [
+     31.8,
+     25.4,
+     19.1,
+     15.9,
+     null,
+     null
+    ],
+    "spect.alignment.findings": [
+     0,
+     0
+    ],
+    "spect.artifact.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "cztFlood.check.findings": [
+     0
     ]
    },
    "expected": {
     "spectRods": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 11.1
     },
     "spectSpheres": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 15.9
     },
     "spectArtifacts": {
      "status": "Pass"
+    },
+    "spectUniformity": {
+     "value": 18.34
+    },
+    "spectNoise": {
+     "value": 7.65
     },
     "czUniformity": {
      "status": "Pass"
@@ -2717,7 +3221,8 @@
      "status": "Pass"
     },
     "czCountRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 390.8
     },
     "czSensitivity": {
      "status": "Pass"
@@ -2738,7 +3243,8 @@
    "notPerformed": [
     "videoDisplayRight",
     "headAlignment"
-   ]
+   ],
+   "source": "Sample readings saved in Gamma Camera Template (GE Cardiac CZT) V2; rows the template leaves without a Pass / Fail are N/A"
   },
   {
    "case": "nm-gc-07",
@@ -2771,7 +3277,7 @@
      30.0
     ],
     "mbiFlood.setup.activity": [
-     8.68344575540733
+     8.6834
     ],
     "mbiFlood.setup.time": [
      271
@@ -2814,7 +3320,7 @@
      30.0
     ],
     "mbiBars.setup.activity": [
-     8.68344575540733
+     8.6834
     ],
     "mbiBars.setup.time": [
      108.8
@@ -2898,8 +3404,20 @@
     "mbiRes.setup.isotope": [
      "99mTc"
     ],
-    "mbiRes.setup.pixel": [
-     2.46
+    "mbiRes.setup.peak": [
+     140.5
+    ],
+    "mbiRes.setup.window": [
+     20.0
+    ],
+    "mbiRes.setup.activity": [
+     71.6
+    ],
+    "mbiRes.setup.time": [
+     60
+    ],
+    "mbiRes.setup.collimator": [
+     "HIGH EFF."
     ],
     "mbiRes.fwhm.d1": [
      1.79,
@@ -2943,7 +3461,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      null,
      null
     ],
@@ -2953,7 +3471,7 @@
      "N/A"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "September 9, 2025",
      "March 11, 2025"
     ],
@@ -2963,7 +3481,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      null,
      null
     ],
@@ -2988,6 +3506,40 @@
     ],
     "techQc.review.dates": [
      "November 2024 - November 2025"
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "mbiFlood.check.findings": [
+     0
+    ],
+    "mbiBars.bars.findings": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mbiBars.linearity.findings": [
+     0
     ]
    },
    "expected": {
@@ -2998,16 +3550,20 @@
      "status": "Pass"
     },
     "mbiBars": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "mbiFwhm": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 4.444
     },
     "mbiRegistration": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 4.844
     },
     "energyRes": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 6.012
     },
     "sensitivity": {
      "status": "Pass",
@@ -3026,7 +3582,8 @@
    "notPerformed": [
     "videoDisplayRight",
     "interlocks"
-   ]
+   ],
+   "source": "Sample readings saved in Gamma Camera Template (GE MBI) V1; rows the template leaves without a Pass / Fail are N/A"
   },
   {
    "case": "nm-gc-08",
@@ -3045,7 +3602,7 @@
      "57Co"
     ],
     "dsFlood.setup.activity": [
-     1.244148997009755
+     1.2441
     ],
     "dsFlood.setup.time": [
      238
@@ -3072,7 +3629,7 @@
      "Pass"
     ],
     "doseCal.well.date": [
-     null,
+     "Daily",
      null,
      null
     ],
@@ -3082,7 +3639,7 @@
      "N/A"
     ],
     "doseCal.calibrator.date": [
-     null,
+     "Daily",
      "September 1, 2022",
      "July 20, 2022"
     ],
@@ -3092,7 +3649,7 @@
      "Pass"
     ],
     "doseCal.uptake.date": [
-     null,
+     "Daily",
      null,
      null
     ],
@@ -3117,6 +3674,40 @@
     ],
     "techQc.review.dates": [
      "12/1/2021 - 12/1/2022"
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.well.findings": [
+     0,
+     0,
+     0
+    ],
+    "doseCal.uptake.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dsFlood.indices.findings": [
+     0,
+     0,
+     0
+    ],
+    "dsFlood.check.findings": [
+     0
+    ],
+    "dsJig.jig.findings": [
+     0,
+     0
     ]
    },
    "expected": {
@@ -3149,13 +3740,14 @@
     "spectSpheres",
     "spectArtifacts",
     "headAlignment"
-   ]
+   ],
+   "source": "Sample readings saved in Gamma Camera Template (DSPECT) V1; rows the template leaves without a Pass / Fail are N/A"
   },
   {
    "case": "nm-gc-09",
    "suite": "nm-gamma-camera.olympus-suite.json",
-   "make": "Siemens",
-   "model": "Symbia",
+   "make": "Siemens Healthineers",
+   "model": "Symbia Intevo",
    "unit": {
     "spect": "Yes"
    },
@@ -3198,6 +3790,9 @@
     ],
     "intrinsicFlood.check.answer": [
      "Pass"
+    ],
+    "energyRes.setup.peak": [
+     140
     ],
     "energyRes.low.kev": [
      120.21,
@@ -3262,14 +3857,22 @@
     "countRate.rate.peak": [
      252,
      247
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -0.99
     },
     "systemUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -1.09
     },
     "intrinsicArtifacts": {
      "status": "Pass"
@@ -3282,7 +3885,8 @@
      "value": 9.86
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 247
     }
    },
    "notPerformed": [
@@ -3303,7 +3907,8 @@
     "interlocks",
     "doseCal",
     "techQc"
-   ]
+   ],
+   "source": "Synthetic readings in the Siemens and Philips V6 template, recalculated by LibreOffice; all within the limits"
   },
   {
    "case": "nm-gc-10",
@@ -3352,14 +3957,22 @@
     "sensitivity.det.counts": [
      75407,
      75220
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
     ]
    },
    "expected": {
     "intrinsicUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -2.09
     },
     "systemUniformity": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": -1.55
     },
     "intrinsicArtifacts": {
      "status": "Pass"
@@ -3372,7 +3985,8 @@
      "value": 9.8
     },
     "countRate": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 236
     },
     "sensitivity": {
      "status": "Pass",
@@ -3396,16 +4010,288 @@
     "interlocks",
     "doseCal",
     "techQc"
-   ]
+   ],
+   "source": "Synthetic readings in the CardioMD / c.cam V2 template, recalculated by LibreOffice; all within the limits"
+  },
+  {
+   "case": "nm-gc-11",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Siemens Healthineers",
+   "model": "Symbia Intevo",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {},
+   "tables": {
+    "systemFlood.results.cfovInt": [
+     5.21,
+     3.34
+    ],
+    "systemFlood.results.cfovX": [
+     1.02,
+     1.11
+    ],
+    "systemFlood.results.cfovY": [
+     1.13,
+     0.98
+    ],
+    "systemFlood.results.ufovInt": [
+     2.56,
+     2.91
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.cfovInt": [
+     1.87,
+     2.04
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     3.11,
+     4.52
+    ],
+    "intrinsicFlood.results.cfovDiff": [
+     1.23,
+     1.51
+    ],
+    "intrinsicFlood.results.ufovDiff": [
+     1.88,
+     3.01
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "energyRes.setup.peak": [
+     140
+    ],
+    "energyRes.low.kev": [
+     120.21,
+     126.82,
+     128.14,
+     130.78,
+     134.75,
+     137.39,
+     138.71,
+     140.03
+    ],
+    "energyRes.low.d1": [
+     1231,
+     5932,
+     7540,
+     11312,
+     17284,
+     20248,
+     21118,
+     21489
+    ],
+    "energyRes.low.d2": [
+     1267,
+     5589,
+     7025,
+     10376,
+     15745,
+     18563,
+     19487,
+     20002
+    ],
+    "energyRes.high.kev": [
+     141.35,
+     142.67,
+     145.31,
+     147.96,
+     149.28,
+     150.6,
+     151.92,
+     153.24
+    ],
+    "energyRes.high.d1": [
+     21333,
+     20661,
+     17997,
+     14186,
+     12141,
+     10138,
+     8259,
+     6563
+    ],
+    "energyRes.high.d2": [
+     20074,
+     19698,
+     17728,
+     14569,
+     12773,
+     10949,
+     9176,
+     7520
+    ],
+    "countRate.rate.peak": [
+     252,
+     138
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Fail",
+     "value": 0.01
+    },
+    "systemUniformity": {
+     "status": "Fail",
+     "value": 0.21
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Fail",
+     "value": 14.833
+    },
+    "countRate": {
+     "status": "Fail",
+     "value": 138
+    }
+   },
+   "notPerformed": [
+    "intrinsicBars",
+    "intrinsicFwhm",
+    "extrinsicRes",
+    "sensitivity",
+    "sensitivityAir",
+    "countRateSeries",
+    "videoDisplay",
+    "videoDisplayRight",
+    "spectUniformity",
+    "spectNoise",
+    "spectRods",
+    "spectSpheres",
+    "spectArtifacts",
+    "headAlignment",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ],
+   "source": "Synthetic failing readings in the Siemens and Philips V6 template (CFOV integral 5.21 %, UFOV differential 3.01 %, FWHM about 13.5 %, count rate 138 kcps), recalculated by LibreOffice"
+  },
+  {
+   "case": "nm-gc-12",
+   "suite": "nm-gamma-camera.olympus-suite.json",
+   "make": "Philips",
+   "model": "CardioMD",
+   "unit": {
+    "spect": "Yes"
+   },
+   "cells": {
+    "sensitivity.drawTime": 12.7667,
+    "sensitivity.assay": 393,
+    "sensitivity.residual": 0
+   },
+   "tables": {
+    "systemFlood.results.ufovInt": [
+     3.12,
+     5.45
+    ],
+    "systemFlood.check.answer": [
+     "Pass"
+    ],
+    "intrinsicFlood.results.ufovInt": [
+     2.68,
+     2.91
+    ],
+    "intrinsicFlood.check.answer": [
+     "Pass"
+    ],
+    "energyRes.results.peak": [
+     141.2,
+     140.6
+    ],
+    "energyRes.results.er": [
+     9.4,
+     11.8
+    ],
+    "countRate.rate.peak": [
+     241,
+     136
+    ],
+    "sensitivity.det.acqTime": [
+     12.8833,
+     12.7833
+    ],
+    "sensitivity.det.counts": [
+     75407,
+     75220
+    ],
+    "intrinsicFlood.check.findings": [
+     0
+    ],
+    "systemFlood.check.findings": [
+     0
+    ]
+   },
+   "expected": {
+    "intrinsicUniformity": {
+     "status": "Pass",
+     "value": -2.09
+    },
+    "systemUniformity": {
+     "status": "Fail",
+     "value": 0.45
+    },
+    "intrinsicArtifacts": {
+     "status": "Pass"
+    },
+    "systemArtifacts": {
+     "status": "Pass"
+    },
+    "energyRes": {
+     "status": "Fail",
+     "value": 11.8
+    },
+    "countRate": {
+     "status": "Fail",
+     "value": 136
+    },
+    "sensitivity": {
+     "status": "Pass",
+     "value": 1.411
+    }
+   },
+   "notPerformed": [
+    "intrinsicBars",
+    "intrinsicFwhm",
+    "extrinsicRes",
+    "sensitivityAir",
+    "countRateSeries",
+    "videoDisplay",
+    "videoDisplayRight",
+    "spectUniformity",
+    "spectNoise",
+    "spectRods",
+    "spectSpheres",
+    "spectArtifacts",
+    "headAlignment",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ],
+   "source": "Synthetic failing readings in the CardioMD / c.cam V2 template (system UFOV integral 5.45 %, energy resolution 11.8 %, count rate 136 kcps), recalculated by LibreOffice"
   },
   {
    "case": "nm-pet-01",
    "suite": "nm-pet.olympus-suite.json",
-   "make": "GE",
+   "make": "GE HealthCare",
    "model": "Discovery ST",
    "unit": {
     "hybrid": "PET/CT"
    },
+   "cells": {},
    "tables": {
     "resolution.setup.beds": [
      2
@@ -3425,6 +4311,96 @@
     "resolution.setup.activity": [
      10
     ],
+    "resolution.ct.topoMas": [
+     10
+    ],
+    "resolution.ct.topoKvp": [
+     120
+    ],
+    "resolution.ct.mas": [
+     120
+    ],
+    "resolution.ct.kvp": [
+     120
+    ],
+    "resolution.ct.slices": [
+     83
+    ],
+    "resolution.ct.thickness": [
+     3.75
+    ],
+    "resolution.recon.recon": [
+     "VUE Point"
+    ],
+    "resolution.recon.iterations": [
+     2
+    ],
+    "resolution.recon.subsets": [
+     30
+    ],
+    "resolution.recon.filter": [
+     "Standard"
+    ],
+    "resolution.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "resolution.recon.thickness": [
+     10.0
+    ],
+    "imageQuality.setup.beds": [
+     2
+    ],
+    "imageQuality.setup.timeBed": [
+     3
+    ],
+    "imageQuality.setup.matrix": [
+     "128 X 128"
+    ],
+    "imageQuality.setup.zoom": [
+     1
+    ],
+    "imageQuality.setup.isotope": [
+     "18F"
+    ],
+    "imageQuality.setup.activity": [
+     10
+    ],
+    "imageQuality.ct.topoMas": [
+     10
+    ],
+    "imageQuality.ct.topoKvp": [
+     120
+    ],
+    "imageQuality.ct.mas": [
+     120
+    ],
+    "imageQuality.ct.kvp": [
+     120
+    ],
+    "imageQuality.ct.slices": [
+     83
+    ],
+    "imageQuality.ct.thickness": [
+     3.75
+    ],
+    "imageQuality.recon.recon": [
+     "VUE Point"
+    ],
+    "imageQuality.recon.iterations": [
+     2
+    ],
+    "imageQuality.recon.subsets": [
+     30
+    ],
+    "imageQuality.recon.filter": [
+     "Standard"
+    ],
+    "imageQuality.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "imageQuality.recon.thickness": [
+     10.0
+    ],
     "resolution.rods.seen": [
      "Visualized",
      "Visualized",
@@ -3439,14 +4415,27 @@
     "countRate.run.activity": [
      1.171
     ],
+    "countRate.run.rate": [
+     164
+    ],
     "countRate.check.answer": [
      "Pass"
     ],
     "imageQuality.doses.dose": [
+     10,
      0.356,
      0.814,
      18.33,
-     7.53
+     7.53,
+     null
+    ],
+    "imageQuality.doses.time": [
+     null,
+     "14:44",
+     "14:44",
+     "14:56",
+     "14:56",
+     "15:49"
     ],
     "imageQuality.uniformity.answer": [
      "Pass",
@@ -3538,14 +4527,14 @@
      "Pass",
      "Pass",
      "Pass",
+     "N/A",
      "Pass",
      "Pass",
      "Pass",
      "Pass",
      "Pass",
-     "Pass",
-     "Pass",
-     "Pass"
+     "N/A",
+     "N/A"
     ],
     "doseCal.calibrator.date": [
      "Daily",
@@ -3564,24 +4553,78 @@
      "February 1, 2019",
      "June 5, 2019",
      "June 5, 2019",
+     "June 3, 2019",
      "June 3, 2019"
     ],
-    "techQc.qc.answer": [
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass",
-     "Pass"
+    "resolution.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "countRate.check.findings": [
+     0
+    ],
+    "imageQuality.uniformity.findings": [
+     0,
+     0
+    ],
+    "imageQuality.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageQuality.cylinders.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "suv.check.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
-   "notPerformed": [
-    "sensitivity",
-    "imageUniformity",
-    "ctNumber",
-    "coRegistration"
-   ],
    "expected": {
     "spatialResolution": {
      "status": "Pass"
@@ -3593,21 +4636,1108 @@
      "status": "Pass"
     },
     "suvAccuracy": {
-     "status": "Pass"
+     "status": "Pass",
+     "value": 0
     },
     "videoDisplay": {
-     "status": "Pass"
-    },
-    "interlocks": {
      "status": "Pass"
     },
     "doseCal": {
      "status": "Pass"
     },
-    "techQc": {
+    "interlocks": {
      "status": "Pass"
     }
-   }
+   },
+   "notPerformed": [
+    "techQc",
+    "sensitivity",
+    "activityFactor",
+    "imageUniformity",
+    "ctNumber",
+    "coRegistration"
+   ],
+   "source": "Completed PET/CT report, GE Discovery ST, 2019 layout (PET/Sample Material); N/A for the interlock rows the 2019 layout lacks"
+  },
+  {
+   "case": "nm-pet-02",
+   "suite": "nm-pet.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Discovery MI",
+   "unit": {
+    "hybrid": "PET/CT"
+   },
+   "cells": {
+    "uniformity.activity": 1.253
+   },
+   "tables": {
+    "uniformity.slices.slice": [
+     56,
+     58,
+     60
+    ],
+    "uniformity.slices.roiTop": [
+     1.073,
+     1.093,
+     1.072
+    ],
+    "uniformity.slices.roiRight": [
+     1.081,
+     1.088,
+     1.104
+    ],
+    "uniformity.slices.roiBottom": [
+     1.085,
+     1.071,
+     1.067
+    ],
+    "uniformity.slices.roiLeft": [
+     1.102,
+     1.114,
+     1.102
+    ],
+    "uniformity.slices.roiCenter": [
+     1.073,
+     1.096,
+     1.104
+    ]
+   },
+   "expected": {
+    "imageUniformity": {
+     "status": "Pass",
+     "value": 1.968
+    }
+   },
+   "notPerformed": [
+    "spatialResolution",
+    "countRate",
+    "sensitivity",
+    "activityFactor",
+    "imageQuality",
+    "ctNumber",
+    "suvAccuracy",
+    "coRegistration",
+    "videoDisplay",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ],
+   "source": "PET Template V2, Sensitivity.Uniformity rows 23 to 25 (the three slices near 1.08 kBq/ml); within-slice results are the template's cached values",
+   "skip": {}
+  },
+  {
+   "case": "nm-pet-03",
+   "suite": "nm-pet.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Discovery MI",
+   "unit": {
+    "hybrid": "PET/CT"
+   },
+   "cells": {
+    "uniformity.activity": 1.253
+   },
+   "tables": {
+    "uniformity.slices.slice": [
+     44,
+     48,
+     52,
+     56,
+     60,
+     64,
+     68,
+     72,
+     76
+    ],
+    "uniformity.slices.roiTop": [
+     2558.72,
+     2543.99,
+     2499.7,
+     2508.45,
+     2536.9,
+     2472.12,
+     2432.82,
+     2391.94,
+     2545.38
+    ],
+    "uniformity.slices.roiRight": [
+     2510.24,
+     2477.67,
+     2520.31,
+     2482.29,
+     2526.19,
+     2432.64,
+     2453,
+     2516.17,
+     2548.71
+    ],
+    "uniformity.slices.roiBottom": [
+     2594.15,
+     2494.68,
+     2534.01,
+     2472.81,
+     2437.97,
+     2465.26,
+     2463.93,
+     2489.41,
+     2416.86
+    ],
+    "uniformity.slices.roiLeft": [
+     2487.22,
+     2488.54,
+     2475.81,
+     2477.01,
+     2558.45,
+     2491.16,
+     2471.63,
+     2496.21,
+     2510.24
+    ],
+    "uniformity.slices.roiCenter": [
+     2585.9,
+     2518.13,
+     2413.29,
+     2512.11,
+     2486.43,
+     2420.39,
+     2388.58,
+     2410.36,
+     2611.77
+    ]
+   },
+   "expected": {
+    "imageUniformity": {
+     "status": "Pass",
+     "value": 4.4635
+    }
+   },
+   "notPerformed": [
+    "spatialResolution",
+    "countRate",
+    "sensitivity",
+    "activityFactor",
+    "imageQuality",
+    "ctNumber",
+    "suvAccuracy",
+    "coRegistration",
+    "videoDisplay",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ],
+   "source": "PET Template V2, Sensitivity.Uniformity rows 26 to 34 (the nine slices near 2500 kBq/ml); within-slice results are the template's cached values",
+   "skip": {}
+  },
+  {
+   "case": "nm-pet-04",
+   "suite": "nm-pet.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Discovery MI",
+   "unit": {
+    "hybrid": "PET/CT"
+   },
+   "cells": {
+    "uniformity.activity": 1.253
+   },
+   "tables": {
+    "uniformity.slices.slice": [
+     56,
+     58,
+     60,
+     44,
+     48,
+     52,
+     56,
+     60,
+     64,
+     68,
+     72,
+     76
+    ],
+    "uniformity.slices.roiTop": [
+     1.073,
+     1.093,
+     1.072,
+     2558.72,
+     2543.99,
+     2499.7,
+     2508.45,
+     2536.9,
+     2472.12,
+     2432.82,
+     2391.94,
+     2545.38
+    ],
+    "uniformity.slices.roiRight": [
+     1.081,
+     1.088,
+     1.104,
+     2510.24,
+     2477.67,
+     2520.31,
+     2482.29,
+     2526.19,
+     2432.64,
+     2453,
+     2516.17,
+     2548.71
+    ],
+    "uniformity.slices.roiBottom": [
+     1.085,
+     1.071,
+     1.067,
+     2594.15,
+     2494.68,
+     2534.01,
+     2472.81,
+     2437.97,
+     2465.26,
+     2463.93,
+     2489.41,
+     2416.86
+    ],
+    "uniformity.slices.roiLeft": [
+     1.102,
+     1.114,
+     1.102,
+     2487.22,
+     2488.54,
+     2475.81,
+     2477.01,
+     2558.45,
+     2491.16,
+     2471.63,
+     2496.21,
+     2510.24
+    ],
+    "uniformity.slices.roiCenter": [
+     1.073,
+     1.096,
+     1.104,
+     2585.9,
+     2518.13,
+     2413.29,
+     2512.11,
+     2486.43,
+     2420.39,
+     2388.58,
+     2410.36,
+     2611.77
+    ]
+   },
+   "expected": {
+    "imageUniformity": {
+     "status": "Fail",
+     "value": 99.9179
+    }
+   },
+   "notPerformed": [
+    "spatialResolution",
+    "countRate",
+    "sensitivity",
+    "activityFactor",
+    "imageQuality",
+    "ctNumber",
+    "suvAccuracy",
+    "coRegistration",
+    "videoDisplay",
+    "interlocks",
+    "doseCal",
+    "techQc"
+   ],
+   "source": "PET Template V2, all twelve slice rows as the template holds them (two magnitudes: Fail across slices)",
+   "skip": {}
+  },
+  {
+   "case": "nm-pet-05",
+   "suite": "nm-pet.olympus-suite.json",
+   "make": "GE HealthCare",
+   "model": "Discovery ST",
+   "unit": {
+    "hybrid": "PET/CT"
+   },
+   "cells": {
+    "sensitivity.factor": 1.62,
+    "sensitivity.activityFactor": 1.5
+   },
+   "tables": {
+    "resolution.setup.beds": [
+     2
+    ],
+    "resolution.setup.timeBed": [
+     3
+    ],
+    "resolution.setup.matrix": [
+     "128 X 128"
+    ],
+    "resolution.setup.zoom": [
+     1
+    ],
+    "resolution.setup.isotope": [
+     "18F"
+    ],
+    "resolution.setup.activity": [
+     10
+    ],
+    "resolution.ct.topoMas": [
+     10
+    ],
+    "resolution.ct.topoKvp": [
+     120
+    ],
+    "resolution.ct.mas": [
+     120
+    ],
+    "resolution.ct.kvp": [
+     120
+    ],
+    "resolution.ct.slices": [
+     83
+    ],
+    "resolution.ct.thickness": [
+     3.75
+    ],
+    "resolution.recon.recon": [
+     "VUE Point"
+    ],
+    "resolution.recon.iterations": [
+     2
+    ],
+    "resolution.recon.subsets": [
+     30
+    ],
+    "resolution.recon.filter": [
+     "Standard"
+    ],
+    "resolution.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "resolution.recon.thickness": [
+     10.0
+    ],
+    "imageQuality.setup.beds": [
+     2
+    ],
+    "imageQuality.setup.timeBed": [
+     3
+    ],
+    "imageQuality.setup.matrix": [
+     "128 X 128"
+    ],
+    "imageQuality.setup.zoom": [
+     1
+    ],
+    "imageQuality.setup.isotope": [
+     "18F"
+    ],
+    "imageQuality.setup.activity": [
+     10
+    ],
+    "imageQuality.ct.topoMas": [
+     10
+    ],
+    "imageQuality.ct.topoKvp": [
+     120
+    ],
+    "imageQuality.ct.mas": [
+     120
+    ],
+    "imageQuality.ct.kvp": [
+     120
+    ],
+    "imageQuality.ct.slices": [
+     83
+    ],
+    "imageQuality.ct.thickness": [
+     3.75
+    ],
+    "imageQuality.recon.recon": [
+     "VUE Point"
+    ],
+    "imageQuality.recon.iterations": [
+     2
+    ],
+    "imageQuality.recon.subsets": [
+     30
+    ],
+    "imageQuality.recon.filter": [
+     "Standard"
+    ],
+    "imageQuality.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "imageQuality.recon.thickness": [
+     10.0
+    ],
+    "resolution.rods.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Not Visualized"
+    ],
+    "countRate.run.mode": [
+     "3D"
+    ],
+    "countRate.run.activity": [
+     1.171
+    ],
+    "countRate.run.rate": [
+     164
+    ],
+    "countRate.check.answer": [
+     "Pass"
+    ],
+    "imageQuality.doses.dose": [
+     10,
+     0.356,
+     0.814,
+     18.33,
+     7.53,
+     null
+    ],
+    "imageQuality.doses.time": [
+     null,
+     "14:44",
+     "14:44",
+     "14:56",
+     "14:56",
+     "15:49"
+    ],
+    "imageQuality.uniformity.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "imageQuality.rods.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Not Visualized"
+    ],
+    "imageQuality.cylinders.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized"
+    ],
+    "suv.values.minSuv": [
+     0.929,
+     0.951,
+     0.953,
+     null,
+     -0.017,
+     0.304,
+     0.147,
+     0.876
+    ],
+    "suv.values.meanSuv": [
+     1.699,
+     1.331,
+     1.156,
+     null,
+     0.204,
+     0.427,
+     0.327,
+     0.87
+    ],
+    "suv.values.maxSuv": [
+     2.95,
+     2.242,
+     1.825,
+     null,
+     0.803,
+     0.588,
+     0.59,
+     1.175
+    ],
+    "suv.check.answer": [
+     "Pass"
+    ],
+    "monitor.luminance.lum": [
+     0.092,
+     0.928,
+     3.7,
+     8.84,
+     16.3,
+     26.7,
+     39,
+     56.1,
+     79.7,
+     110,
+     142
+    ],
+    "monitor.uniformity.lum": [
+     142,
+     137,
+     139,
+     144,
+     139
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "interlocks.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "doseCal.calibrator.date": [
+     "Daily",
+     "June 4, 2019",
+     "December 6, 2018"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.qc.lastDone": [
+     "June 6, 2019",
+     "March 18, 2019",
+     "March 18, 2019",
+     "February 1, 2019",
+     "June 5, 2019",
+     "June 5, 2019",
+     "June 3, 2019",
+     "June 3, 2019"
+    ],
+    "ctNumber.materials.hu": [
+     840,
+     -990,
+     12
+    ],
+    "coreg.alignment.answer": [
+     "Pass"
+    ],
+    "coreg.position.distance": [
+     1.2,
+     1.5,
+     2.4,
+     1.1,
+     1.0,
+     1.3
+    ],
+    "coreg.position.tolerance": [
+     2.0,
+     2.0,
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "resolution.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "countRate.check.findings": [
+     0
+    ],
+    "imageQuality.uniformity.findings": [
+     0,
+     0
+    ],
+    "imageQuality.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageQuality.cylinders.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "suv.check.findings": [
+     0
+    ],
+    "coreg.alignment.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "sensitivity": {
+     "status": "Fail",
+     "value": 1.62
+    },
+    "activityFactor": {
+     "status": "Fail",
+     "value": 1.5
+    },
+    "ctNumber": {
+     "status": "Fail",
+     "value": 2
+    },
+    "coRegistration": {
+     "status": "Fail",
+     "value": 0.4001
+    },
+    "suvAccuracy": {
+     "status": "Fail",
+     "value": 1
+    },
+    "spatialResolution": {
+     "status": "Pass"
+    },
+    "imageQuality": {
+     "status": "Pass"
+    },
+    "doseCal": {
+     "status": "Pass"
+    },
+    "interlocks": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "techQc",
+    "imageUniformity"
+   ],
+   "source": "Synthetic and failing: nm-pet-01 with a failing sensitivity, activity factor, CT numbers, SUV and co-registration; the status follows the limits written in PET Template V2 (CT#!O4:V6, Coregistration!AM37, Sensitivity.Uniformity!T4:AH4) and the ACR PET phantom instructions (SUV)"
+  },
+  {
+   "case": "nm-pet-06",
+   "suite": "nm-pet.olympus-suite.json",
+   "make": "Siemens Healthineers",
+   "model": "Biograph mCT",
+   "unit": {
+    "hybrid": "PET/CT"
+   },
+   "cells": {
+    "sensitivity.factor": 4.2,
+    "sensitivity.activityFactor": 5.5
+   },
+   "tables": {
+    "resolution.setup.beds": [
+     2
+    ],
+    "resolution.setup.timeBed": [
+     3
+    ],
+    "resolution.setup.matrix": [
+     "128 X 128"
+    ],
+    "resolution.setup.zoom": [
+     1
+    ],
+    "resolution.setup.isotope": [
+     "18F"
+    ],
+    "resolution.setup.activity": [
+     10
+    ],
+    "resolution.ct.topoMas": [
+     10
+    ],
+    "resolution.ct.topoKvp": [
+     120
+    ],
+    "resolution.ct.mas": [
+     120
+    ],
+    "resolution.ct.kvp": [
+     120
+    ],
+    "resolution.ct.slices": [
+     83
+    ],
+    "resolution.ct.thickness": [
+     3.75
+    ],
+    "resolution.recon.recon": [
+     "VUE Point"
+    ],
+    "resolution.recon.iterations": [
+     2
+    ],
+    "resolution.recon.subsets": [
+     30
+    ],
+    "resolution.recon.filter": [
+     "Standard"
+    ],
+    "resolution.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "resolution.recon.thickness": [
+     10.0
+    ],
+    "imageQuality.setup.beds": [
+     2
+    ],
+    "imageQuality.setup.timeBed": [
+     3
+    ],
+    "imageQuality.setup.matrix": [
+     "128 X 128"
+    ],
+    "imageQuality.setup.zoom": [
+     1
+    ],
+    "imageQuality.setup.isotope": [
+     "18F"
+    ],
+    "imageQuality.setup.activity": [
+     10
+    ],
+    "imageQuality.ct.topoMas": [
+     10
+    ],
+    "imageQuality.ct.topoKvp": [
+     120
+    ],
+    "imageQuality.ct.mas": [
+     120
+    ],
+    "imageQuality.ct.kvp": [
+     120
+    ],
+    "imageQuality.ct.slices": [
+     83
+    ],
+    "imageQuality.ct.thickness": [
+     3.75
+    ],
+    "imageQuality.recon.recon": [
+     "VUE Point"
+    ],
+    "imageQuality.recon.iterations": [
+     2
+    ],
+    "imageQuality.recon.subsets": [
+     30
+    ],
+    "imageQuality.recon.filter": [
+     "Standard"
+    ],
+    "imageQuality.recon.setting": [
+     "FWHM (mm): 6"
+    ],
+    "imageQuality.recon.thickness": [
+     10.0
+    ],
+    "resolution.rods.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Not Visualized"
+    ],
+    "countRate.run.mode": [
+     "3D"
+    ],
+    "countRate.run.activity": [
+     1.171
+    ],
+    "countRate.run.rate": [
+     164
+    ],
+    "countRate.check.answer": [
+     "Pass"
+    ],
+    "imageQuality.doses.dose": [
+     10,
+     0.356,
+     0.814,
+     18.33,
+     7.53,
+     null
+    ],
+    "imageQuality.doses.time": [
+     null,
+     "14:44",
+     "14:44",
+     "14:56",
+     "14:56",
+     "15:49"
+    ],
+    "imageQuality.uniformity.answer": [
+     "Pass",
+     "Pass"
+    ],
+    "imageQuality.rods.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Not Visualized"
+    ],
+    "imageQuality.cylinders.seen": [
+     "Visualized",
+     "Visualized",
+     "Visualized",
+     "Not Visualized",
+     "Visualized",
+     "Visualized",
+     "Visualized"
+    ],
+    "suv.values.minSuv": [
+     0.929,
+     0.951,
+     0.953,
+     null,
+     -0.017,
+     0.304,
+     0.147,
+     0.876
+    ],
+    "suv.values.meanSuv": [
+     1.699,
+     1.331,
+     1.156,
+     null,
+     0.204,
+     0.427,
+     0.327,
+     1.018
+    ],
+    "suv.values.maxSuv": [
+     2.552,
+     2.242,
+     1.825,
+     null,
+     0.803,
+     0.588,
+     0.59,
+     1.175
+    ],
+    "suv.check.answer": [
+     "Pass"
+    ],
+    "monitor.luminance.lum": [
+     0.092,
+     0.928,
+     3.7,
+     8.84,
+     16.3,
+     26.7,
+     39,
+     56.1,
+     79.7,
+     110,
+     142
+    ],
+    "monitor.uniformity.lum": [
+     142,
+     137,
+     139,
+     144,
+     139
+    ],
+    "monitor.visual.result": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "interlocks.items.answer": [
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "Pass",
+     "N/A",
+     "N/A"
+    ],
+    "doseCal.calibrator.date": [
+     "Daily",
+     "June 4, 2019",
+     "December 6, 2018"
+    ],
+    "doseCal.calibrator.answer": [
+     "Pass",
+     "Pass",
+     "Pass"
+    ],
+    "techQc.qc.lastDone": [
+     "June 6, 2019",
+     "March 18, 2019",
+     "March 18, 2019",
+     "February 1, 2019",
+     "June 5, 2019",
+     "June 5, 2019",
+     "June 3, 2019",
+     "June 3, 2019"
+    ],
+    "ctNumber.materials.hu": [
+     910,
+     -990,
+     3
+    ],
+    "resolution.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "countRate.check.findings": [
+     0
+    ],
+    "imageQuality.uniformity.findings": [
+     0,
+     0
+    ],
+    "imageQuality.rods.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageQuality.cylinders.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "suv.check.findings": [
+     0
+    ],
+    "interlocks.items.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "doseCal.calibrator.findings": [
+     0,
+     0,
+     0
+    ],
+    "techQc.qc.findings": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "sensitivity": {
+     "value": 4.2
+    },
+    "activityFactor": {
+     "status": "Pass",
+     "value": 5.5
+    },
+    "ctNumber": {
+     "status": "Pass",
+     "value": 0
+    },
+    "suvAccuracy": {
+     "status": "Pass",
+     "value": 0
+    },
+    "doseCal": {
+     "status": "Pass"
+    },
+    "interlocks": {
+     "status": "Pass"
+    }
+   },
+   "notPerformed": [
+    "techQc",
+    "imageUniformity",
+    "coRegistration"
+   ],
+   "source": "Synthetic: nm-pet-01 on a Siemens unit, ECAT calibration factor 4.2 (informational: no Siemens limits are known), with a passing activity factor and CT numbers inside the template ranges"
   }
  ]
 }

@@ -2,20 +2,29 @@
 Two layouts: 2026 (one count rate cell per detector, one sensitivity row per detector) and 2025 (copper count rate series 0 to 15 plates,
 sensitivity on the surface and 10 cm in air). In the 2025 layout the rows after the energy resolution move by the length of the count rate
 block, which differs between the Hawkeye (d = 0) and NM/CT 850 (d = -12) workbooks; d is found from the "Count Rate Performance" title."""
-import openpyxl, warnings, json, datetime, sys
+import openpyxl, warnings, json, datetime, sys, re
 warnings.filterwarnings("ignore")
 def hrs(v):
     if isinstance(v, datetime.time): return round(v.hour + v.minute/60 + v.second/3600, 4)
     return None
-def case(path, cid, year):
-    ws = openpyxl.load_workbook(path, data_only=True)["Data Page"]
+# Template limits (Gamma Camera Template (GE) V3): CFOV integral, X, Y, UFOV integral, X, Y. The suite judges every GE model on these;
+# the PAMC workbooks' own system flood limits are hand-edited (AI14, AI17:AI19) and are not followed.
+GE_LIMITS = [3, 2.1, 2.1, 3.6, 2.3, 2.3]
+def excess(rows):
+    """The suite's uniformity result: the worst metric over its limit, in percent (rows: one list of detector values per metric)."""
+    vals = [max(v for v in r if v is not None) - lim for r, lim in zip(rows, GE_LIMITS)]
+    return round(max(vals), 4)
+def status(ok): return "Pass" if ok else "Fail"
+def case(path, cid, year, make="GE"):
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ws = wb["Data Page"]
     g = lambda a: ws[a].value
     pct = lambda a: None if not isinstance(g(a), (int, float)) else round(g(a)*100, 4)
     num = lambda a: g(a) if isinstance(g(a), (int, float)) else None
     txt = lambda a: None if g(a) is None else str(g(a)).strip()
-    vis = lambda a: "Visualized" if str(g(a)).strip() == "Visualized" else "Not Visualized"
+    vis = lambda a: str(g(a)).strip() if str(g(a)).strip() in ("Visualized", "Not Visualized") else None
     date = lambda a: g(a).strftime("%B %d, %Y").replace(" 0", " ") if isinstance(g(a), datetime.datetime) else None
-    pf = lambda a: g(a) if g(a) in ("Pass", "Fail", "N/A") else "Pass"
+    pf = lambda a: g(a) if g(a) in ("Pass", "Fail", "N/A") else None      # a blank or unexpected cell is left empty, never read as a Pass
     t = {}
     y25 = year == 2025
     d = 0
@@ -85,42 +94,70 @@ def case(path, cid, year):
     # video display
     t["monitor.luminance.lum"] = [num(f"J{r+s}") for r in range(188, 199)]
     t["monitor.uniformity.lum"] = [num(f"AA{r+s}") for r in range(189, 194)]
-    t["monitor.visual.result"] = ["Pass"] * 5
-    # dose calibrator and counting systems
-    t["doseCal.well.date"] = [None, date(A("I",207)), date(A("I",208))]
-    t["doseCal.well.answer"] = ["Pass", pf(A("Q",207)), pf(A("Q",208))]
-    t["doseCal.calibrator.date"] = [None, date(A("AF",207)), date(A("AF",208))]; t["doseCal.calibrator.answer"] = ["Pass", pf(A("AN",207)), pf(A("AN",208))]
-    t["doseCal.uptake.date"] = [None, date(A("I",212)), date(A("I",213))]; t["doseCal.uptake.answer"] = ["Pass", pf(A("Q",212)), pf(A("Q",213))]
+    t["monitor.visual.result"] = [pf(A("AB", 198))] * 5          # the Excel's one "SMPTE Pattern OK?" cell feeds all five rows of the printed table
+    if g(A("BF", 188)) is not None:                                # a second display (the "Monitor (2)" sheet)
+        t["monitor2.luminance.lum"] = [num(f"BF{r+s}") for r in range(188, 199)]
+        t["monitor2.uniformity.lum"] = [num(f"BW{r+s}") for r in range(189, 194)]
+        t["monitor2.visual.result"] = [pf(A("BX", 198))] * 5
+    # dose calibrator and counting systems: the first row of each table is printed with fixed text ("Daily", "Pass") on the Interlocks.DoseCal sheet
+    ids = wb["Interlocks.DoseCal"] if "Interlocks.DoseCal" in wb.sheetnames else None
+    def idc(label, nth, dcol, pcol):
+        if ids is None: return None, None
+        hits = [r for r in range(20, 60) if ids[f"A{r}"].value == label]
+        if len(hits) <= nth: return None, None
+        r = hits[nth]; d = ids[f"{dcol}{r}"].value; p = ids[f"{pcol}{r}"].value
+        if isinstance(d, datetime.datetime): d = d.strftime("%B %d, %Y").replace(" 0", " ")
+        return d, p if p in ("Pass", "Fail", "N/A") else None
+    cd, ca = idc("Constancy", 0, "J", "R"); wd, wa = idc("Energy Resolution", 0, "J", "R"); ud, ua = idc("Energy Resolution", 1, "J", "R")
+    t["doseCal.well.date"] = [wd, date(A("I",207)), date(A("I",208))]
+    t["doseCal.well.answer"] = [wa, pf(A("Q",207)), pf(A("Q",208))]
+    t["doseCal.calibrator.date"] = [cd, date(A("AF",207)), date(A("AF",208))]; t["doseCal.calibrator.answer"] = [ca, pf(A("AN",207)), pf(A("AN",208))]
+    t["doseCal.uptake.date"] = [ud, date(A("I",212)), date(A("I",213))]; t["doseCal.uptake.answer"] = [ua, pf(A("Q",212)), pf(A("Q",213))]
     rows = [218, 219, 220, 221, 223]
     t["techQc.qc.lastDone"] = [date(A("S", r)) for r in rows]; t["techQc.qc.answer"] = [pf(A("AB", r)) for r in rows]
     t["techQc.review.dates"] = [txt(A("AH", 218))]
-    if not y25: t["interlocks.items.answer"] = ["Pass"] * 18
+    if not y25 and ids is not None: t["interlocks.items.answer"] = [ids[f"AC{r}"].value if ids[f"AC{r}"].value in ("Pass", "Fail", "N/A") else None for r in range(4, 22)]
     ex = lambda status, value=None: {"status": status, **({"value": value} if value is not None else {})}
+    def allpass(*lists):
+        a = [x for l in lists for x in l]
+        return None if any(x is None for x in a) else status(all(x in ("Pass", "N/A") for x in a))
+    def res(page, cols): return [t[f"{page}.results.{c}"] for c in cols]
+    def notvis(d1, d2, rows): return sum(1 for r in rows if "Not Visualized" in (d1[r-1], d2[r-1]))
+    sysrows, introws = res("systemFlood", ["cfovInt", "cfovX", "cfovY", "ufovInt", "ufovX", "ufovY"]), res("intrinsicFlood", ["cfovInt", "cfovX", "cfovY", "ufovInt", "ufovX", "ufovY"])
+    bars = notvis(t["intrinsicRes.bars.d1"], t["intrinsicRes.bars.d2"], [1, 2, 3])
+    rods = notvis(t["extrinsicRes.rods.d1"], t["extrinsicRes.rods.d2"], [1, 2, 3, 4])
     expected = {
-        "intrinsicUniformity": ex("Pass" if all(g(f"AO{r}") == "Pass" for r in range(34, 40)) else "Fail"),
+        # the Excel's own Pass / Fail per metric (AO column); the value is the suite's excess over the GE V3 template limits, recomputed from the Excel's metrics
+        "intrinsicUniformity": ex(status(all(g(f"AO{r}") == "Pass" for r in range(34, 40))), excess(introws)),
         "intrinsicArtifacts": ex(pf("AO42")),
-        "systemUniformity": ex("Pass" if all(g(f"AO{r}") == "Pass" for r in range(14, 20)) else "Fail"),
+        "systemUniformity": ex(status(all(g(f"AO{r}") == "Pass" for r in range(14, 20))), excess(sysrows)),
         "systemArtifacts": ex(pf("AO22")),
+        "intrinsicBars": ex(pf(f"AR{51+b}"), bars + (0 if pf(f"AR{57+b}") in ("Pass", "N/A") else 1)),
         "intrinsicFwhm": ex(pf(f"Z{60+b}"), round(max(num(f"H{64+b}"), num(f"N{64+b}")), 4)),
-        "extrinsicRes": ex(pf(f"AR{140+s}")),
-        "energyRes": ex(pf(f"W{75+b}")),
+        "extrinsicRes": ex(pf(f"AR{140+s}"), rods),
+        "energyRes": ex(pf(f"W{75+b}"), round(max(pct(f"G{77+b}"), pct(f"L{77+b}")), 3)),
         "videoDisplay": ex(pf(A("J", 201))),
-        "spectRods": ex(pf(A("AR",164))), "spectSpheres": ex(pf(A("AR",167))), "spectArtifacts": ex(pf(A("Q",172))),
-        "headAlignment": ex("Pass" if pf(A("Q",181)) == "Pass" and pf(A("Q",182)) == "Pass" else "Fail"),
-        "techQc": ex("Pass"), "doseCal": ex("Pass")}
+        "spectUniformity": {"value": round(num(A("N", 164)) * 100, 2)}, "spectNoise": {"value": round(num(A("N", 168)) * 100, 2)},
+        "spectRods": ex(pf(A("AR",164)), num(A("AL", 164))), "spectSpheres": ex(pf(A("AR",167)), num(A("AL", 167))), "spectArtifacts": ex(pf(A("Q",172))),
+        "headAlignment": ex(allpass([pf(A("Q",181)), pf(A("Q",182))])),
+        # no Excel cell holds these results: derived from the printed answers (all Pass or N/A)
+        "techQc": ex(allpass(t["techQc.qc.answer"])), "doseCal": ex(allpass(t["doseCal.well.answer"], t["doseCal.calibrator.answer"], t["doseCal.uptake.answer"]))}
     if y25:
         expected["sensitivity"] = ex(pf(f"AS{128+d}"), round(num(f"AI{128+d}")*100, 3))
         air = round(num(f"AI{129+d}")*100, 3)
         expected["sensitivityAir"] = ex("Pass" if air <= 5 else "Fail", air)
-        expected["countRate"] = ex(pf(f"AQ{99+d}"))
-        expected["countRateSeries"] = ex(pf(f"AQ{99+d}"))
+        expected["countRate"] = ex(pf(f"AQ{99+d}"), min(num(f"AC{99+d}"), num(f"AG{99+d}")))
+        expected["countRateSeries"] = ex(pf(f"AQ{99+d}"), min(max(t["countRate.series.d1"]), max(t["countRate.series.d2"])))
     else:
         expected["sensitivity"] = ex(pf("AS123"), round(num("AI123")*100, 3))
-        expected["countRate"] = ex(pf("U100"))
-        expected["interlocks"] = ex("Pass")
-    notp = ["videoDisplayRight"] + (["interlocks"] if y25 else ["sensitivityAir", "countRateSeries"])
-    return {"case": cid, "suite": "nm-gamma-camera.olympus-suite.json", "make": "GE", "model": str(g("AM4")), "unit": {"spect": "Yes"},
+        expected["countRate"] = ex(pf("U100"), min(num("G100"), num("K100")))
+        expected["interlocks"] = ex(allpass(t["interlocks.items.answer"]))
+    notp = ["sensitivityAir", "countRateSeries"] if not y25 else ["interlocks"]
+    if "monitor2.luminance.lum" in t: expected["videoDisplayRight"] = ex(pf(A("BF", 201)))
+    else: notp.append("videoDisplayRight")
+    return {"case": cid, "suite": "nm-gamma-camera.olympus-suite.json", "make": make, "model": str(g("AM4")), "unit": {"spect": "Yes"},
             "cells": cells, "tables": t, "expected": expected, "notPerformed": notp}
+
 if __name__ == "__main__":
     base26, base25, out = sys.argv[1], sys.argv[2], sys.argv[3]
     cases = [case(f"{base26}/PAMC NM Infinia 10_13_26.xlsm", "nm-gc-01", 2026), case(f"{base26}/PAMC NM NMCT850 10_13_26.xlsm", "nm-gc-02", 2026),

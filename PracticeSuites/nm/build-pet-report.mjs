@@ -11,6 +11,8 @@ import { reportKit } from "../common/report-kit.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "PET Physics Evaluation" });
 const { block, text, heading, columns, chart, results, performed: P, pageBreak } = k;
+const cells = (page, spec, when = null, layout = "row") => k.pageCells(page, spec, when, { cellLayout: layout });
+const IS_PETCT = '{unit.hybrid} = "PET/CT"';
 // Choice-only tables (every row has a default answer) print all their rows; tables of readings print only the rows that were entered.
 const CHOICE_TABLES = new Set(["rods", "check", "alignment", "cylinders", "uniformity", "doses", "visual", "items", "calibrator", "qc", "review"]);
 const pageData = (page, table, cols, group = [], when = null, extra = {}) =>
@@ -22,7 +24,7 @@ const RECON = ["recon | Reconstruction", "iterations | Iterations", "subsets | S
 /** The PET acquisition, CT acquisition and reconstruction parameters, printed under their three headers. */
 const acquisition = (page, when) => [
   pageData(page, "setup", PET, ["PET Acquisition Parameters | 6"], when),
-  pageData(page, "ct", CT, ["CT Acquisition Parameters | 6"], when),
+  pageData(page, "ct", CT, ["CT Acquisition Parameters | 6"], `(${when}) and ${IS_PETCT}`),
   pageData(page, "recon", RECON, ["Reconstruction Techniques | 6"], when),
 ];
 
@@ -33,24 +35,27 @@ const body = [...k.front(),
   pageData("resolution", "rods", ["#row | Rods | mm", "seen | Visualized"], ["Resolution | 2"], P("spatialResolution")),
   results("Spatial resolution", P("spatialResolution")),
   heading("Count Rate Performance", 2, P("countRate")),
-  pageData("countRate", "run", ["mode | Mode", "activity | Phantom Activity | mCi", "time | Time | min", "total | Total Counts", "randoms | Randoms", "trues | Net True", "rate | Count Rate | kcps"],
-    ["Results | 7"], P("countRate")),
+  pageData("countRate", "run", ["mode | Mode", "activity | Phantom Activity | mCi", "time | Time | min", "total | Total Counts", "randoms | Randoms", "rate | Count Rate | kcps"],
+    ["Results | 6"], P("countRate")),
   pageData("countRate", "check", ["#row | Count Rate", "answer | Pass / Fail"], [], P("countRate")),
   results("Count rate performance", P("countRate")),
-  pageBreak(P("spatialResolution", "countRate")),
   // Sensitivity and image uniformity
-  heading("Sensitivity", 2, P("sensitivity")),
-  pageData("sensitivity", "check", ["#row | Activity Correction Factor", "answer | Pass / Fail"], [], P("sensitivity")),
-  results("Sensitivity", P("sensitivity")),
+  heading("Sensitivity", 2, P("sensitivity", "activityFactor")),
+  cells("sensitivity", ["factor | Sensitivity Correction Factor / ECAT Calibration Factor / Volume SUV Bias", "activityFactor | Activity Correction Factor"], P("sensitivity", "activityFactor")),
+  block("text", { text: "Pass criteria: activity correction factor 2 to 12; sensitivity correction factor 0.8 to 1.5 (GE; no limits are known for the other vendors).", style: "caption" }, P("sensitivity", "activityFactor")),
+  results("Sensitivity", P("sensitivity", "activityFactor")),
   heading("Image Uniformity", 2, P("imageUniformity")),
   pageData("uniformity", "slices", ["#row | Slice Row", "slice | Slice", "roiTop | ROI 12 o'clock | kBq/ml", "roiRight | ROI 3 o'clock | kBq/ml", "roiBottom | ROI 6 o'clock | kBq/ml",
     "roiLeft | ROI 9 o'clock | kBq/ml", "roiCenter | ROI center | kBq/ml", "integral | Integral Uniformity within Slice | %"], ["Mean Activity Concentration (kBq/ml) | 8"], P("imageUniformity")),
+  cells("uniformity", ["acrossTop | ROI 12 o'clock | %", "acrossRight | ROI 3 o'clock | %", "acrossBottom | ROI 6 o'clock | %", "acrossLeft | ROI 9 o'clock | %", "acrossCenter | ROI center | %"], P("imageUniformity")),
+  block("text", { text: "Integral uniformity across slices (per ROI position). Pass criteria: ± 5.0 % within each slice and across slices.", style: "caption" }, P("imageUniformity")),
   results("Image uniformity", P("imageUniformity")),
   pageBreak(P("sensitivity", "imageUniformity")),
   // Image quality phantom
   heading("Image Quality Phantom", 2, P("imageQuality")),
   ...acquisition("imageQuality", P("imageQuality")),
-  pageData("imageQuality", "doses", ["#row | ACR PET Phantom Dilution", "dose | Dose", "time | Time"], ["ACR PET Phantom Dilution | 3"], P("imageQuality")),
+  pageData("imageQuality", "doses", ["#row | ACR PET Phantom Dilution", "dose | Dose", "time | Time"], ["ACR PET Phantom Dilution | 3"], P("imageQuality"), { shadeBlanks: false }),
+  cells("imageQuality", ["ratioBA | FDG Doses: B/A", "ratioTest | Test Doses: 1/2"], P("imageQuality")),
   pageData("imageQuality", "uniformity", ["#row | Uniformity", "answer | Pass / Fail"], ["Uniformity | 2"], P("imageQuality")),
   pageData("imageQuality", "rods", ["#row | Rods", "seen | Visualized"], ["Resolution | 2"], P("imageQuality")),
   pageData("imageQuality", "cylinders", ["#row | Cylinders", "seen | Visualized"], ["Contrast | 2"], P("imageQuality")),
@@ -69,6 +74,11 @@ const body = [...k.front(),
   // Accuracy of SUV measurement
   heading("Accuracy of Standard Uptake Value (SUV) Measurement", 2, P("suvAccuracy")),
   pageData("suv", "values", ["#row | Cylinders", "minSuv | Min", "meanSuv | Mean", "maxSuv | Max"], ["Measured SUV's | 4"], P("suvAccuracy")),
+  heading("Ratio Calculations", 3, P("suvAccuracy")),
+  cells("suv", ["bk12 | 12 mm / Bkgd", "bk16 | 16 mm / Bkgd", "bk25 | 25 mm / Bkgd"], P("suvAccuracy")),
+  cells("suv", ["r12 | 12 mm / 25 mm", "r16 | 16 mm / 25 mm"], P("suvAccuracy")),
+  cells("suv", ["airBone | Air / Bone", "waterBone | Water / Bone"], P("suvAccuracy")),
+  block("text", { text: "Pass criteria (ACR PET phantom instructions): 25 mm cylinder max SUV above 1.8 and below 2.8; mean background SUV 0.85 to 1.15; 16 mm / 25 mm max SUV ratio above 0.7.", style: "caption" }, P("suvAccuracy")),
   pageData("suv", "check", ["#row | Min. Air or Water to Min. Bone", "answer | Pass / Fail"], [], P("suvAccuracy")),
   results("Accuracy of SUV", P("suvAccuracy")),
   pageBreak(P("suvAccuracy")),
@@ -77,6 +87,7 @@ const body = [...k.front(),
   block("keyImages", { title: "Fused Images", perRow: 2, showCaptions: true, hideWhenEmpty: true }, P("coRegistration")),
   pageData("coreg", "alignment", ["#row | Notes", "answer | Pass / Fail"], [], P("coRegistration")),
   pageData("coreg", "position", ["#row | Point Source Position", "distance | Distance | mm", "tolerance | Tolerance (Pixel Size) | mm"], ["Distance between PET and CT | 3"], P("coRegistration")),
+  block("text", { text: "Pass criteria: distance below the pixel size (tolerance) at every point source position.", style: "caption" }, P("coRegistration")),
   results("Image co-registration", P("coRegistration")),
   pageBreak(P("coRegistration")),
   // Processing monitor

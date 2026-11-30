@@ -106,30 +106,6 @@
         "label": "GE UFOV Y-differential uniformity"
       },
       {
-        "id": "hkCfovInt",
-        "value": 3.5,
-        "unit": "%",
-        "label": "Hawkeye system CFOV integral uniformity"
-      },
-      {
-        "id": "hkUfovInt",
-        "value": 4.5,
-        "unit": "%",
-        "label": "Hawkeye system UFOV integral uniformity"
-      },
-      {
-        "id": "hkUfovX",
-        "value": 2.5,
-        "unit": "%",
-        "label": "Hawkeye system UFOV X-differential uniformity"
-      },
-      {
-        "id": "hkUfovY",
-        "value": 2.5,
-        "unit": "%",
-        "label": "Hawkeye system UFOV Y-differential uniformity"
-      },
-      {
         "id": "cmUfovInt",
         "value": 5,
         "unit": "%",
@@ -139,25 +115,25 @@
         "id": "digiLowInt",
         "value": 6,
         "unit": "%",
-        "label": "Integral uniformity, below 6000 K counts"
+        "label": "Integral uniformity, Daily QC Results (3000 K counts)"
       },
       {
         "id": "digiLowDiff",
         "value": 4,
         "unit": "%",
-        "label": "Differential uniformity, below 6000 K counts"
+        "label": "Differential uniformity, Daily QC Results"
       },
       {
         "id": "digiHighInt",
         "value": 2,
         "unit": "%",
-        "label": "Integral uniformity, 6000 K counts and above"
+        "label": "Integral uniformity, High Count NEMA Results (6000 K counts)"
       },
       {
         "id": "digiHighDiff",
         "value": 1.5,
         "unit": "%",
-        "label": "Differential uniformity, 6000 K counts and above"
+        "label": "Differential uniformity, High Count NEMA Results"
       },
       {
         "id": "digiRate",
@@ -200,12 +176,6 @@
         "value": 25.4,
         "unit": "mm",
         "label": "Smallest SPECT spheres visible"
-      },
-      {
-        "id": "erNominal",
-        "value": 140,
-        "unit": "keV",
-        "label": "Energy resolution reference peak"
       },
       {
         "id": "lmaxMinimum",
@@ -469,6 +439,13 @@
                 "label": "UFOV Differential",
                 "kind": "reading",
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Within limits",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {cfovInt} <= {const.ifCfovInt} and {ufovInt} <= {const.ifUfovInt} and {cfovDiff} <= {const.ifCfovDiff} and {ufovDiff} <= {const.ifUfovDiff}, 0 \"otherwise\") = 1",
+                "decimals": 0
               }
             ]
           },
@@ -490,9 +467,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -573,10 +547,13 @@
                 "unit": "s"
               },
               {
-                "id": "qcK",
-                "label": "Daily QC counts",
-                "kind": "reading",
-                "unit": "K"
+                "id": "mode",
+                "label": "Uniformity criteria (Digirad)",
+                "kind": "choice",
+                "items": [
+                  "Daily QC Results",
+                  "High Count NEMA Results"
+                ]
               }
             ]
           },
@@ -640,6 +617,13 @@
                 "label": "UFOV Differential",
                 "kind": "reading",
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Within limits",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {cfovInt} <= {const.sfCfovInt} and {cfovX} <= {const.sfCfovX} and {cfovY} <= {const.sfCfovY} and {ufovInt} <= {const.sfUfovInt}, 0 \"otherwise\") = 1",
+                "decimals": 0
               }
             ]
           },
@@ -661,9 +645,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -762,12 +743,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -778,12 +753,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -817,9 +786,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -970,14 +936,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -988,14 +946,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -1199,6 +1149,70 @@
       {
         "id": "energyRes",
         "name": "Energy Resolution",
+        "cells": [
+          {
+            "id": "cmax1",
+            "label": "Detector 1 maximum counts",
+            "kind": "calculated",
+            "formula": "max(max({data.energyRes.low.d1}), max({data.energyRes.high.d1}))",
+            "decimals": 0
+          },
+          {
+            "id": "peak1",
+            "label": "Detector 1 measured peak",
+            "kind": "calculated",
+            "formula": "max(cases({data.energyRes.low.kev.1} \"if\" {data.energyRes.low.d1.1} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.2} \"if\" {data.energyRes.low.d1.2} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.3} \"if\" {data.energyRes.low.d1.3} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.4} \"if\" {data.energyRes.low.d1.4} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.5} \"if\" {data.energyRes.low.d1.5} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.6} \"if\" {data.energyRes.low.d1.6} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.7} \"if\" {data.energyRes.low.d1.7} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.low.kev.8} \"if\" {data.energyRes.low.d1.8} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.1} \"if\" {data.energyRes.high.d1.1} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.2} \"if\" {data.energyRes.high.d1.2} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.3} \"if\" {data.energyRes.high.d1.3} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.4} \"if\" {data.energyRes.high.d1.4} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.5} \"if\" {data.energyRes.high.d1.5} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.6} \"if\" {data.energyRes.high.d1.6} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.7} \"if\" {data.energyRes.high.d1.7} = {data.energyRes.cmax1}, 0 \"otherwise\"), cases({data.energyRes.high.kev.8} \"if\" {data.energyRes.high.d1.8} = {data.energyRes.cmax1}, 0 \"otherwise\"))",
+            "decimals": 2,
+            "unit": "keV"
+          },
+          {
+            "id": "fwhm1",
+            "label": "Detector 1 FWHM",
+            "kind": "calculated",
+            "formula": "interpolate({data.energyRes.high.d1}, {data.energyRes.high.kev}, {data.energyRes.cmax1} / 2) - interpolate({data.energyRes.low.d1}, {data.energyRes.low.kev}, {data.energyRes.cmax1} / 2)",
+            "decimals": 2,
+            "unit": "keV"
+          },
+          {
+            "id": "er1",
+            "label": "Detector 1 energy resolution",
+            "kind": "calculated",
+            "formula": "{data.energyRes.fwhm1} / {data.energyRes.setup.peak.1} times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "cmax2",
+            "label": "Detector 2 maximum counts",
+            "kind": "calculated",
+            "formula": "max(max({data.energyRes.low.d2}), max({data.energyRes.high.d2}))",
+            "decimals": 0
+          },
+          {
+            "id": "peak2",
+            "label": "Detector 2 measured peak",
+            "kind": "calculated",
+            "formula": "max(cases({data.energyRes.low.kev.1} \"if\" {data.energyRes.low.d2.1} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.2} \"if\" {data.energyRes.low.d2.2} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.3} \"if\" {data.energyRes.low.d2.3} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.4} \"if\" {data.energyRes.low.d2.4} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.5} \"if\" {data.energyRes.low.d2.5} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.6} \"if\" {data.energyRes.low.d2.6} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.7} \"if\" {data.energyRes.low.d2.7} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.low.kev.8} \"if\" {data.energyRes.low.d2.8} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.1} \"if\" {data.energyRes.high.d2.1} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.2} \"if\" {data.energyRes.high.d2.2} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.3} \"if\" {data.energyRes.high.d2.3} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.4} \"if\" {data.energyRes.high.d2.4} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.5} \"if\" {data.energyRes.high.d2.5} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.6} \"if\" {data.energyRes.high.d2.6} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.7} \"if\" {data.energyRes.high.d2.7} = {data.energyRes.cmax2}, 0 \"otherwise\"), cases({data.energyRes.high.kev.8} \"if\" {data.energyRes.high.d2.8} = {data.energyRes.cmax2}, 0 \"otherwise\"))",
+            "decimals": 2,
+            "unit": "keV"
+          },
+          {
+            "id": "fwhm2",
+            "label": "Detector 2 FWHM",
+            "kind": "calculated",
+            "formula": "interpolate({data.energyRes.high.d2}, {data.energyRes.high.kev}, {data.energyRes.cmax2} / 2) - interpolate({data.energyRes.low.d2}, {data.energyRes.low.kev}, {data.energyRes.cmax2} / 2)",
+            "decimals": 2,
+            "unit": "keV"
+          },
+          {
+            "id": "er2",
+            "label": "Detector 2 energy resolution",
+            "kind": "calculated",
+            "formula": "{data.energyRes.fwhm2} / {data.energyRes.setup.peak.1} times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
         "tables": [
           {
             "id": "setup",
@@ -1600,13 +1614,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -1746,13 +1753,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -1921,7 +1921,7 @@
                 "id": "tpp",
                 "label": "Time per projection",
                 "kind": "calculated",
-                "formula": "32000000 / ({projections} times {rate} times 1000)",
+                "formula": "cases(20000000 \"if\" ({unit.brand} = \"Digirad\" or {unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"), 32000000 \"otherwise\") / ({projections} times {rate} times 1000)",
                 "decimals": 1,
                 "unit": "s"
               },
@@ -2001,9 +2001,30 @@
             },
             "columns": [
               {
+                "id": "size",
+                "label": "Sphere diameter",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  31.8,
+                  25.4,
+                  19.1,
+                  15.9,
+                  12.7,
+                  9.5
+                ]
+              },
+              {
                 "id": "minPx",
                 "label": "Min pixel",
                 "kind": "reading"
+              },
+              {
+                "id": "seen",
+                "label": "Visualized",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {size} >= {data.spect.spheresSeen}, 0 \"otherwise\") = 1",
+                "decimals": 0
               },
               {
                 "id": "contrast",
@@ -2035,10 +2056,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2070,9 +2087,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -2162,26 +2176,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2243,11 +2237,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2288,11 +2277,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2333,11 +2317,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2398,13 +2377,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -2620,9 +2592,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ],
-                "defaults": [
-                  "Yes"
                 ]
               },
               {
@@ -2716,7 +2685,8 @@
               {
                 "id": "counts",
                 "label": "Total counts",
-                "kind": "reading"
+                "kind": "reading",
+                "unit": "kcts"
               },
               {
                 "id": "elapsed",
@@ -2866,9 +2836,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -2972,12 +2939,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -2988,12 +2949,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -3027,9 +2982,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -3116,10 +3068,33 @@
                 "kind": "text"
               },
               {
-                "id": "pixel",
-                "label": "Pixel size",
+                "id": "peak",
+                "label": "Peak",
                 "kind": "reading",
-                "unit": "mm"
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
               }
             ]
           },
@@ -3235,11 +3210,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -3272,9 +3242,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -3317,10 +3284,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -3425,6 +3388,132 @@
         }
       },
       {
+        "id": "czUniformity",
+        "name": "System Uniformity (Detector Modules)",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "mean({data.cztFlood.modules.floodFail}) times count({data.cztFlood.modules.floodFail})",
+        "resultUnit": "modules failing",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Per module: uniformity ≤ 9 %, central bad pixels ≤ 50, clusters ≤ 8 (primary) and ≤ 16 (secondary), peak within 1.5 keV of 122 keV, FWHM ≤ 7.5 %",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Check each CZT detector module with the Co-57 flood and the QC results.",
+          "steps": [
+            "Take the module values from the technologist's daily QC or run the flood (10 million counts).",
+            "Enter uniformity, central bad pixels, cluster sizes, peak and FWHM for every module."
+          ]
+        }
+      },
+      {
+        "id": "czArtifacts",
+        "name": "System Uniformity Artifacts",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.cztFlood.clusters} > {const.czClusters}, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.noise} > 0, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.check.answer.1} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "At most 3 detectors with clusters bigger than 7 bad pixels, noise level 0, images uniform",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Count the detectors with clusters and review the image.",
+          "steps": [
+            "Enter the number of detectors with clusters bigger than 7 bad pixels and the noise level.",
+            "Answer whether the images appear uniform."
+          ]
+        }
+      },
+      {
+        "id": "mbiUniformity",
+        "name": "System Uniformity",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "max(max({data.mbiFlood.results.clusters}) - {const.mbiClusters}, max({data.mbiFlood.results.maxCluster}) - {const.mbiMaxCluster}, max({data.mbiFlood.results.bp}) - {const.mbiBp}, max({data.mbiFlood.results.uniformity}) - {const.mbiUniformity})",
+        "resultUnit": "over limit",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Bad pixel clusters ≤ 24, largest cluster ≤ 3, bad pixels ≤ 100, uniformity ≤ 5 % on every detector",
+        "reference": "GE Discovery NM 750b acceptance",
+        "walkthrough": {
+          "purpose": "Check bad pixels and uniformity with the Co-57 flood.",
+          "steps": [
+            "Acquire the flood and enter the bad pixel counts and uniformity for each detector."
+          ]
+        }
+      },
+      {
+        "id": "mbiArtifacts",
+        "name": "System Uniformity Artifacts",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.mbiFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Images appear uniform and free of artifacts",
+        "walkthrough": {
+          "purpose": "Review the MBI flood for artifacts.",
+          "steps": [
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "dsUniformity",
+        "name": "Uniformity",
+        "section": "Uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsFlood.indices.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"Spectrum Dynamics\" and ({unit.model} = \"D-SPECT\")",
+        "criteria": "Regional and global homogeneity indices and effective FOV marked Pass by the physicist",
+        "walkthrough": {
+          "purpose": "Record the D-SPECT uniformity analysis.",
+          "steps": [
+            "Enter the regional and global homogeneity indices and effective FOV from the flood analysis.",
+            "Mark Pass or Fail against the manufacturer's values."
+          ]
+        }
+      },
+      {
+        "id": "dsArtifacts",
+        "name": "Uniformity Artifacts",
+        "section": "Uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"Spectrum Dynamics\" and ({unit.model} = \"D-SPECT\")",
+        "criteria": "Images appear uniform and free of artifacts",
+        "walkthrough": {
+          "purpose": "Review the D-SPECT flood for artifacts.",
+          "steps": [
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
         "id": "intrinsicBars",
         "name": "Intrinsic Spatial Resolution (Bar Phantom)",
         "section": "Intrinsic spatial resolution",
@@ -3489,6 +3578,68 @@
         }
       },
       {
+        "id": "mbiBars",
+        "name": "Extrinsic Spatial Resolution (Bar Phantom)",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.mbiBars.bars.d1.1} = \"Not Visualized\" or {data.mbiBars.bars.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.2} = \"Not Visualized\" or {data.mbiBars.bars.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.3} = \"Not Visualized\" or {data.mbiBars.bars.d2.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.linearity.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "The 4, 3.5 and 3.18 mm bars are visualized on both detectors and the line pairs appear linear",
+        "walkthrough": {
+          "purpose": "Image the bar phantom with Co-57 and judge the bars.",
+          "steps": [
+            "Choose Visualized or Not Visualized per detector and bar size.",
+            "Enter the profile mean and standard deviation for the FWHM."
+          ]
+        }
+      },
+      {
+        "id": "mbiFwhm",
+        "name": "Extrinsic Spatial Resolution (FWHM)",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "max({data.mbiBars.fwhm.fwhm})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.mbiFwhm}"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "FWHM < 5.0 mm on both detectors",
+        "walkthrough": {
+          "purpose": "Measure the resolution from the bar pattern.",
+          "steps": [
+            "Enter the bar size, mean and standard deviation of each detector."
+          ]
+        }
+      },
+      {
+        "id": "mbiRegistration",
+        "name": "Extrinsic Spatial Resolution and Registration",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "mean({data.mbiRes.fwhm.avg})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.mbiRes}"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Average point source FWHM < 5 mm",
+        "walkthrough": {
+          "purpose": "Measure the resolution and registration with a point source.",
+          "steps": [
+            "Acquire a capillary point source and measure five FWHM values in pixels on each detector.",
+            "Enter the pixel size; the average FWHM is calculated in mm."
+          ]
+        }
+      },
+      {
         "id": "sensitivity",
         "name": "Sensitivity",
         "section": "Sensitivity",
@@ -3530,6 +3681,48 @@
         }
       },
       {
+        "id": "czSensitivity",
+        "name": "Sensitivity",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "{data.cztFlood.source.sens.1}",
+        "resultUnit": "cps/MBq",
+        "decimals": 1,
+        "limits": {
+          "min": "{const.czSensMin}"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "System sensitivity above 400 cps/MBq",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Measure the system sensitivity with a point source.",
+          "steps": [
+            "Place a 1 mCi Tc-99m source at the focal point and acquire 60 s.",
+            "Enter the preparation time, the activity, the start time and the total counts."
+          ]
+        }
+      },
+      {
+        "id": "dsSensitivity",
+        "name": "Sensitivity (QC Jig)",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"Spectrum Dynamics\" and ({unit.model} = \"D-SPECT\")",
+        "criteria": "Scan sensitivity marked Pass by the physicist against the manufacturer's value",
+        "walkthrough": {
+          "purpose": "Record the scan sensitivity from the QC jig.",
+          "steps": [
+            "Enter the scan sensitivity and mark Pass or Fail against the manufacturer's value."
+          ]
+        }
+      },
+      {
         "id": "energyRes",
         "name": "Energy Resolution",
         "section": "Energy resolution",
@@ -3547,6 +3740,47 @@
           "steps": [
             "Acquire a Tc-99m spectrum without the collimator, or use the camera's energy resolution tool.",
             "Enter the measured peak (keV) and the energy resolution (FWHM over peak) in percent for each detector."
+          ]
+        }
+      },
+      {
+        "id": "czEnergy",
+        "name": "Energy Resolution (Detector Modules)",
+        "section": "Energy resolution",
+        "inputs": [],
+        "formula": "mean({data.cztFlood.modules.erFail}) times count({data.cztFlood.modules.erFail})",
+        "resultUnit": "modules over limit",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Energy resolution ≤ 6.2 % on every module",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Calculate the energy resolution of each module.",
+          "steps": [
+            "Enter the Tc-99m peak and FWHM of each module; the Co-57 peak corrects the gain."
+          ]
+        }
+      },
+      {
+        "id": "dsEnergy",
+        "name": "Energy Resolution (QC Jig)",
+        "section": "Energy resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.brand} = \"Spectrum Dynamics\" and ({unit.model} = \"D-SPECT\")",
+        "criteria": "Energy resolution marked Pass by the physicist against the manufacturer's value",
+        "walkthrough": {
+          "purpose": "Record the energy resolution from the QC jig.",
+          "steps": [
+            "Enter the energy resolution and mark Pass or Fail against the manufacturer's value."
           ]
         }
       },
@@ -3589,6 +3823,28 @@
           "steps": [
             "Place 0 to 15 copper plates over the source and record each detector's count rate in kcps.",
             "The maximum of each series is the result."
+          ]
+        }
+      },
+      {
+        "id": "czCountRate",
+        "name": "Count Rate Performance",
+        "section": "Count rate performance",
+        "inputs": [],
+        "formula": "max({data.cztFlood.points.observed})",
+        "resultUnit": "kcps",
+        "decimals": 1,
+        "limits": {
+          "min": "{const.czRateMin}"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Maximum observed count rate ≥ 370 kcps (20 % window)",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Measure the count rate with a decaying source.",
+          "steps": [
+            "Acquire 60 s with decreasing activity (weak source plus strong source).",
+            "Enter the activity and total counts of each acquisition."
           ]
         }
       },
@@ -3821,299 +4077,6 @@
             "Write the dates reviewed and any missing QC."
           ]
         }
-      },
-      {
-        "id": "czUniformity",
-        "name": "System Uniformity (Detector Modules)",
-        "section": "System uniformity",
-        "inputs": [],
-        "formula": "mean({data.cztFlood.modules.floodFail}) times count({data.cztFlood.modules.floodFail})",
-        "resultUnit": "modules failing",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
-        "criteria": "Per module: uniformity ≤ 9 %, central bad pixels ≤ 50, clusters ≤ 8 (primary) and ≤ 16 (secondary), peak within 1.5 keV of 122 keV, FWHM ≤ 7.5 %",
-        "reference": "GE Discovery NM 530c QC",
-        "walkthrough": {
-          "purpose": "Check each CZT detector module with the Co-57 flood and the QC results.",
-          "steps": [
-            "Take the module values from the technologist's daily QC or run the flood (10 million counts).",
-            "Enter uniformity, central bad pixels, cluster sizes, peak and FWHM for every module."
-          ]
-        }
-      },
-      {
-        "id": "czArtifacts",
-        "name": "System Uniformity Artifacts",
-        "section": "System uniformity",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.cztFlood.clusters} > {const.czClusters}, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.noise} > 0, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.check.answer.1} = \"No\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
-        "criteria": "At most 3 detectors with clusters bigger than 7 bad pixels, noise level 0, images uniform",
-        "reference": "GE Discovery NM 530c QC",
-        "walkthrough": {
-          "purpose": "Count the detectors with clusters and review the image.",
-          "steps": [
-            "Enter the number of detectors with clusters bigger than 7 bad pixels and the noise level.",
-            "Answer whether the images appear uniform."
-          ]
-        }
-      },
-      {
-        "id": "czEnergy",
-        "name": "Energy Resolution (Detector Modules)",
-        "section": "Energy resolution",
-        "inputs": [],
-        "formula": "mean({data.cztFlood.modules.erFail}) times count({data.cztFlood.modules.erFail})",
-        "resultUnit": "modules over limit",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
-        "criteria": "Energy resolution ≤ 6.2 % on every module",
-        "reference": "GE Discovery NM 530c QC",
-        "walkthrough": {
-          "purpose": "Calculate the energy resolution of each module.",
-          "steps": [
-            "Enter the Tc-99m peak and FWHM of each module; the Co-57 peak corrects the gain."
-          ]
-        }
-      },
-      {
-        "id": "czCountRate",
-        "name": "Count Rate Performance",
-        "section": "Count rate performance",
-        "inputs": [],
-        "formula": "max({data.cztFlood.points.observed})",
-        "resultUnit": "kcps",
-        "decimals": 1,
-        "limits": {
-          "min": "{const.czRateMin}"
-        },
-        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
-        "criteria": "Maximum observed count rate ≥ 370 kcps (20 % window)",
-        "reference": "GE Discovery NM 530c QC",
-        "walkthrough": {
-          "purpose": "Measure the count rate with a decaying source.",
-          "steps": [
-            "Acquire 60 s with decreasing activity (weak source plus strong source).",
-            "Enter the activity and total counts of each acquisition."
-          ]
-        }
-      },
-      {
-        "id": "czSensitivity",
-        "name": "Sensitivity",
-        "section": "Sensitivity",
-        "inputs": [],
-        "formula": "{data.cztFlood.source.sens.1}",
-        "resultUnit": "cps/MBq",
-        "decimals": 1,
-        "limits": {
-          "min": "{const.czSensMin}"
-        },
-        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
-        "criteria": "System sensitivity above 400 cps/MBq",
-        "reference": "GE Discovery NM 530c QC",
-        "walkthrough": {
-          "purpose": "Measure the system sensitivity with a point source.",
-          "steps": [
-            "Place a 1 mCi Tc-99m source at the focal point and acquire 60 s.",
-            "Enter the preparation time, the activity, the start time and the total counts."
-          ]
-        }
-      },
-      {
-        "id": "mbiUniformity",
-        "name": "System Uniformity",
-        "section": "System uniformity",
-        "inputs": [],
-        "formula": "max(max({data.mbiFlood.results.clusters}) - {const.mbiClusters}, max({data.mbiFlood.results.maxCluster}) - {const.mbiMaxCluster}, max({data.mbiFlood.results.bp}) - {const.mbiBp}, max({data.mbiFlood.results.uniformity}) - {const.mbiUniformity})",
-        "resultUnit": "over limit",
-        "decimals": 2,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
-        "criteria": "Bad pixel clusters ≤ 24, largest cluster ≤ 3, bad pixels ≤ 100, uniformity ≤ 5 % on every detector",
-        "reference": "GE Discovery NM 750b acceptance",
-        "walkthrough": {
-          "purpose": "Check bad pixels and uniformity with the Co-57 flood.",
-          "steps": [
-            "Acquire the flood and enter the bad pixel counts and uniformity for each detector."
-          ]
-        }
-      },
-      {
-        "id": "mbiArtifacts",
-        "name": "System Uniformity Artifacts",
-        "section": "System uniformity",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.mbiFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
-        "criteria": "Images appear uniform and free of artifacts",
-        "walkthrough": {
-          "purpose": "Review the MBI flood for artifacts.",
-          "steps": [
-            "Answer Pass or Fail."
-          ]
-        }
-      },
-      {
-        "id": "mbiBars",
-        "name": "Extrinsic Spatial Resolution (Bar Phantom)",
-        "section": "Extrinsic spatial resolution",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.mbiBars.bars.d1.1} = \"Not Visualized\" or {data.mbiBars.bars.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.2} = \"Not Visualized\" or {data.mbiBars.bars.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.3} = \"Not Visualized\" or {data.mbiBars.bars.d2.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.linearity.answer.1} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
-        "criteria": "The 4, 3.5 and 3.18 mm bars are visualized on both detectors and the line pairs appear linear",
-        "walkthrough": {
-          "purpose": "Image the bar phantom with Co-57 and judge the bars.",
-          "steps": [
-            "Choose Visualized or Not Visualized per detector and bar size.",
-            "Enter the profile mean and standard deviation for the FWHM."
-          ]
-        }
-      },
-      {
-        "id": "mbiFwhm",
-        "name": "Extrinsic Spatial Resolution (FWHM)",
-        "section": "Extrinsic spatial resolution",
-        "inputs": [],
-        "formula": "max({data.mbiBars.fwhm.fwhm})",
-        "resultUnit": "mm",
-        "decimals": 2,
-        "limits": {
-          "max": "{const.mbiFwhm}"
-        },
-        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
-        "criteria": "FWHM < 5.0 mm on both detectors",
-        "walkthrough": {
-          "purpose": "Measure the resolution from the bar pattern.",
-          "steps": [
-            "Enter the bar size, mean and standard deviation of each detector."
-          ]
-        }
-      },
-      {
-        "id": "mbiRegistration",
-        "name": "Extrinsic Spatial Resolution and Registration",
-        "section": "Extrinsic spatial resolution",
-        "inputs": [],
-        "formula": "mean({data.mbiRes.fwhm.avg})",
-        "resultUnit": "mm",
-        "decimals": 2,
-        "limits": {
-          "max": "{const.mbiRes}"
-        },
-        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
-        "criteria": "Average point source FWHM < 5 mm",
-        "walkthrough": {
-          "purpose": "Measure the resolution and registration with a point source.",
-          "steps": [
-            "Acquire a capillary point source and measure five FWHM values in pixels on each detector.",
-            "Enter the pixel size; the average FWHM is calculated in mm."
-          ]
-        }
-      },
-      {
-        "id": "dsUniformity",
-        "name": "Uniformity",
-        "section": "Uniformity",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.dsFlood.indices.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.3} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.brand} = \"Spectrum Dynamics\"",
-        "criteria": "Regional and global homogeneity indices and effective FOV marked Pass by the physicist",
-        "walkthrough": {
-          "purpose": "Record the D-SPECT uniformity analysis.",
-          "steps": [
-            "Enter the regional and global homogeneity indices and effective FOV from the flood analysis.",
-            "Mark Pass or Fail against the manufacturer's values."
-          ]
-        }
-      },
-      {
-        "id": "dsArtifacts",
-        "name": "Uniformity Artifacts",
-        "section": "Uniformity",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.dsFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.brand} = \"Spectrum Dynamics\"",
-        "criteria": "Images appear uniform and free of artifacts",
-        "walkthrough": {
-          "purpose": "Review the D-SPECT flood for artifacts.",
-          "steps": [
-            "Answer Pass or Fail."
-          ]
-        }
-      },
-      {
-        "id": "dsSensitivity",
-        "name": "Sensitivity (QC Jig)",
-        "section": "Sensitivity",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.1} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.brand} = \"Spectrum Dynamics\"",
-        "criteria": "Scan sensitivity marked Pass by the physicist against the manufacturer's value",
-        "walkthrough": {
-          "purpose": "Record the scan sensitivity from the QC jig.",
-          "steps": [
-            "Enter the scan sensitivity and mark Pass or Fail against the manufacturer's value."
-          ]
-        }
-      },
-      {
-        "id": "dsEnergy",
-        "name": "Energy Resolution (QC Jig)",
-        "section": "Energy resolution",
-        "inputs": [],
-        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.2} = \"Fail\", 0 \"otherwise\")",
-        "resultUnit": "failed",
-        "decimals": 0,
-        "limits": {
-          "max": "0"
-        },
-        "when": "{unit.brand} = \"Spectrum Dynamics\"",
-        "criteria": "Energy resolution marked Pass by the physicist against the manufacturer's value",
-        "walkthrough": {
-          "purpose": "Record the energy resolution from the QC jig.",
-          "steps": [
-            "Enter the energy resolution and mark Pass or Fail against the manufacturer's value."
-          ]
-        }
       }
     ],
     "overrides": [
@@ -4125,7 +4088,7 @@
             "op": "patch",
             "id": "energyRes",
             "set": {
-              "formula": "max((interpolate({data.energyRes.high.d1}, {data.energyRes.high.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2) - interpolate({data.energyRes.low.d1}, {data.energyRes.low.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2)) / {const.erNominal} times 100, (interpolate({data.energyRes.high.d2}, {data.energyRes.high.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2) - interpolate({data.energyRes.low.d2}, {data.energyRes.low.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2)) / {const.erNominal} times 100)"
+              "formula": "max({data.energyRes.er1}, {data.energyRes.er2})"
             }
           }
         ]
@@ -4138,14 +4101,14 @@
             "op": "patch",
             "id": "energyRes",
             "set": {
-              "formula": "max((interpolate({data.energyRes.high.d1}, {data.energyRes.high.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2) - interpolate({data.energyRes.low.d1}, {data.energyRes.low.kev}, max({data.energyRes.low.d1}, {data.energyRes.high.d1}) / 2)) / {const.erNominal} times 100, (interpolate({data.energyRes.high.d2}, {data.energyRes.high.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2) - interpolate({data.energyRes.low.d2}, {data.energyRes.low.kev}, max({data.energyRes.low.d2}, {data.energyRes.high.d2}) / 2)) / {const.erNominal} times 100)"
+              "formula": "max({data.energyRes.er1}, {data.energyRes.er2})"
             }
           }
         ]
       },
       {
         "make": "GE",
-        "note": "GE (V3): six uniformity metrics per detector with GE's limits; the same input pages",
+        "note": "GE (V3): six uniformity metrics per detector with GE's limits; the 4 / 3.5 / 3.18 / 2.5 mm bar phantom judged at 3 mm",
         "ops": [
           {
             "op": "patch",
@@ -4162,35 +4125,61 @@
               "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.geCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.geUfovInt}, max({data.systemFlood.results.ufovX}) - {const.geUfovX}, max({data.systemFlood.results.ufovY}) - {const.geUfovY})",
               "criteria": "CFOV integral ≤ 3 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 3.6 %, UFOV X and Y differential ≤ 2.3 % on every detector"
             }
-          }
-        ]
-      },
-      {
-        "make": "GE",
-        "model": "Infinia Hawkeye 4",
-        "note": "Hawkeye: system uniformity limits of the Hawkeye collimated flood",
-        "ops": [
+          },
           {
-            "op": "patch",
-            "id": "systemUniformity",
+            "op": "patchPage",
+            "id": "intrinsicFlood",
             "set": {
-              "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.hkCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.hkUfovInt}, max({data.systemFlood.results.ufovX}) - {const.hkUfovX}, max({data.systemFlood.results.ufovY}) - {const.hkUfovY})",
-              "criteria": "CFOV integral ≤ 3.5 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 4.5 %, UFOV X and Y differential ≤ 2.5 % on every detector"
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
             }
-          }
-        ]
-      },
-      {
-        "make": "GE",
-        "model": "Infinia Hawkeye",
-        "note": "Hawkeye: system uniformity limits of the Hawkeye collimated flood",
-        "ops": [
+          },
+          {
+            "op": "patchPage",
+            "id": "systemFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "intrinsicRes",
+            "set": {
+              "tables": {
+                "bars": {
+                  "rows": {
+                    "labels": [
+                      "4 mm",
+                      "3.5 mm",
+                      "3.18 mm",
+                      "2.5 mm"
+                    ]
+                  }
+                }
+              }
+            }
+          },
           {
             "op": "patch",
-            "id": "systemUniformity",
+            "id": "intrinsicBars",
             "set": {
-              "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.hkCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.hkUfovInt}, max({data.systemFlood.results.ufovX}) - {const.hkUfovX}, max({data.systemFlood.results.ufovY}) - {const.hkUfovY})",
-              "criteria": "CFOV integral ≤ 3.5 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 4.5 %, UFOV X and Y differential ≤ 2.5 % on every detector"
+              "formula": "cases(1 \"if\" {data.intrinsicRes.bars.d1.1} = \"Not Visualized\" or {data.intrinsicRes.bars.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.intrinsicRes.bars.d1.2} = \"Not Visualized\" or {data.intrinsicRes.bars.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.intrinsicRes.bars.d1.3} = \"Not Visualized\" or {data.intrinsicRes.bars.d2.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.intrinsicRes.linearity.answer.1} = \"Fail\", 0 \"otherwise\")",
+              "criteria": "The 4, 3.5 and 3.18 mm bars (3 mm and larger) are visualized on every detector and the line pairs appear linear"
             }
           }
         ]
@@ -4214,6 +4203,36 @@
             "set": {
               "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
               "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "intrinsicFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "systemFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
             }
           },
           {
@@ -4244,6 +4263,36 @@
             "set": {
               "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
               "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "intrinsicFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "systemFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
             }
           },
           {
@@ -4295,8 +4344,8 @@
             "op": "patch",
             "id": "systemUniformity",
             "set": {
-              "formula": "max(max({data.systemFlood.results.ufovInt}) - cases({const.digiHighInt} \"if\" {data.systemFlood.setup.qcK.1} >= 6000, {const.digiLowInt} \"otherwise\"), max({data.systemFlood.results.ufovDiff}) - cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.qcK.1} >= 6000, {const.digiLowDiff} \"otherwise\"))",
-              "criteria": "Integral and differential uniformity within the limits for the Daily QC counts (6 % / 4 % below 6000 K, 2 % / 1.5 % at 6000 K) on every detector"
+              "formula": "max(max({data.systemFlood.results.ufovInt}) - cases({const.digiHighInt} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowInt} \"otherwise\"), max({data.systemFlood.results.ufovDiff}) - cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowDiff} \"otherwise\"))",
+              "criteria": "Integral and differential uniformity within the limits of the chosen criteria (Daily QC Results 6 % / 4 %, High Count NEMA Results 2 % / 1.5 %) on every detector"
             }
           },
           {
@@ -4318,12 +4367,114 @@
               "resultUnit": "Mcps",
               "decimals": 2
             }
+          },
+          {
+            "op": "patchPage",
+            "id": "systemFlood",
+            "set": {
+              "tables": {
+                "results": {
+                  "columns": {
+                    "ok": {
+                      "formula": "cases(1 \"if\" {ufovInt} <= cases({const.digiHighInt} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowInt} \"otherwise\") and {ufovDiff} <= cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowDiff} \"otherwise\"), 0 \"otherwise\") = 1"
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       },
       {
         "make": "GE",
         "model": "MyoSPECT",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "sensitivityAir"
+          },
+          {
+            "op": "remove",
+            "id": "countRateSeries"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "MyoSPECT ES",
         "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
         "ops": [
           {
@@ -4960,6 +5111,7 @@
       },
       {
         "make": "Spectrum Dynamics",
+        "model": "D-SPECT",
         "note": "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
         "ops": [
           {

@@ -34,35 +34,42 @@ const T = (page, table, col) => `{data.${page}.${table}.${col}}`;
 const REF = "AAPM Report 177; ACR Nuclear Medicine Accreditation Program";
 
 // ---- unit conditions for the dedicated systems ---------------------------------------------------------------------
-export const CZT_MODELS = ["MyoSPECT", "Discovery NM 530c", "Discovery NM/CT 570c", "Discovery NM 570c", "Alcyone"];
-export const MBI_MODELS = ["Discovery NM 750b", "Discovery NM750b"];
 const anyModel = (list) => list.map((m) => `{unit.model} = "${m}"`).join(" or ");
+export const CZT_MODELS = ["MyoSPECT", "MyoSPECT ES", "Discovery NM 530c", "Discovery NM/CT 570c", "Discovery NM 570c", "Alcyone"];
+export const MBI_MODELS = ["Discovery NM 750b", "Discovery NM750b"];
 export const IS_CZT = anyModel(CZT_MODELS), IS_MBI = anyModel(MBI_MODELS);
-export const IS_DIGIRAD = '{unit.brand} = "Digirad"', IS_DSPECT = '{unit.brand} = "Spectrum Dynamics"';
+export const DSPECT_MODELS = ["D-SPECT"];
+export const IS_DIGIRAD = '{unit.brand} = "Digirad"', IS_DSPECT = `{unit.brand} = "Spectrum Dynamics" and (${anyModel(DSPECT_MODELS)})`;
 export const IS_DEDICATED = `${IS_CZT} or ${IS_MBI} or ${IS_DIGIRAD} or ${IS_DSPECT}`;
 
 // ---- pages ---------------------------------------------------------------------------------------------------------
 export const pages = [];
+export const DIGIRAD_MODES = ["Daily QC Results", "High Count NEMA Results"];
 const setupTable = (collimator, extra = []) => ({ id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]),
   columns: [text("matrix", "Matrix"), text("counts", "Counts"), text("isotope", "Isotope"), ...(collimator ? [text("collimator", "Collimator")] : []),
     reading("peak", "Peak", "keV"), reading("window", "Window", "%"), reading("activity", "Activity", "µCi"), reading("rate", "Count rate", "kcps"), reading("time", "Acq. time", "s"), ...extra] });
 const artifactTable = { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]),
-  columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] };
+  columns: [choice("answer", "Pass / Fail", PF), findings(1)] };
 const floodColumns = [reading("cfovInt", "CFOV Integral", "%"), reading("cfovX", "CFOV X-Diff", "%"), reading("cfovY", "CFOV Y-Diff", "%"),
   reading("ufovInt", "UFOV Integral", "%"), reading("ufovX", "UFOV X-Diff", "%"), reading("ufovY", "UFOV Y-Diff", "%"),
   reading("cfovDiff", "CFOV Differential", "%"), reading("ufovDiff", "UFOV Differential", "%")];
-const floodPage = (id, name) => ({ id, name, tables: [setupTable(id === "systemFlood", id === "systemFlood" ? [reading("qcK", "Daily QC counts", "K")] : []),
-  { id: "results", label: "Uniformity results", rowLabel: "Detector", rows: fixed(DET), columns: floodColumns }, artifactTable] });
-pages.push(floodPage("intrinsicFlood", "Intrinsic Uniformity & Artifact Evaluation"));
-pages.push(floodPage("systemFlood", "System Uniformity & Artifact Evaluation"));
+// "Within limits" per detector: every metric the make is judged on at or under its limit (yes / no). The base is the Siemens / Philips set; the layers patch it.
+// (a page column may only be a plain comparison to show Yes / No, so the "and" of limits is wrapped as cases(1 if ..., 0 otherwise) = 1)
+export const withinFormula = (pairs) => `cases(1 "if" ${pairs.map(([c, k]) => `{${c}} <= ${k.startsWith("cases(") ? k : `{const.${k}}`}`).join(" and ")}, 0 "otherwise") = 1`;
+export const withinCol = (pairs) => calc("ok", "Within limits", withinFormula(pairs), null, 0);
+const floodPage = (id, name, pairs) => ({ id, name, tables: [setupTable(id === "systemFlood", id === "systemFlood" ? [choice("mode", "Uniformity criteria (Digirad)", DIGIRAD_MODES)] : []),
+  { id: "results", label: "Uniformity results", rowLabel: "Detector", rows: fixed(DET), columns: [...floodColumns, withinCol(pairs)] }, artifactTable] });
+pages.push(floodPage("intrinsicFlood", "Intrinsic Uniformity & Artifact Evaluation", [["cfovInt", "ifCfovInt"], ["ufovInt", "ifUfovInt"], ["cfovDiff", "ifCfovDiff"], ["ufovDiff", "ifUfovDiff"]]));
+pages.push(floodPage("systemFlood", "System Uniformity & Artifact Evaluation", [["cfovInt", "sfCfovInt"], ["cfovX", "sfCfovX"], ["cfovY", "sfCfovY"], ["ufovInt", "sfUfovInt"]]));
 
 const BAR_SIZES = ["3.5 mm", "3 mm", "2.5 mm", "2 mm"];
+export const GE_BAR_SIZES = ["4 mm", "3.5 mm", "3.18 mm", "2.5 mm"];
 pages.push({ id: "intrinsicRes", name: "Intrinsic Spatial Resolution", tables: [
   setupTable(false),
   { id: "bars", label: "Bar phantom", rowLabel: "Bars", rows: fixed(BAR_SIZES),
-    columns: [choice("d1", "Detector 1", VIS, same(4, "Visualized")), choice("d2", "Detector 2", VIS, same(4, "Visualized")), findings(4)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(4)] },
   { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]),
-    columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+    columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
   { id: "fwhm", label: "FWHM from the bar pattern", rowLabel: "Detector", rows: fixed(DET.slice(0, 2)),
     columns: [reading("bar", "Bar size", "mm"), reading("profMean", "Mean"), reading("profSd", "Standard Dev."),
       calc("mtf", "MTF", "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}", null, 3),
@@ -73,7 +80,7 @@ const RODS = ["12.7 mm", "11.1 mm", "9.5 mm", "7.9 mm", "6.4 mm", "4.8 mm"];
 pages.push({ id: "extrinsicRes", name: "Extrinsic Spatial Resolution", tables: [
   setupTable(true),
   { id: "rods", label: "Planar Jaszczak rods", rowLabel: "Rods", rows: fixed(RODS),
-    columns: [choice("d1", "Detector 1", VIS, same(6, "Visualized")), choice("d2", "Detector 2", VIS, same(6, "Visualized")), findings(6)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(6)] },
 ] });
 
 pages.push({ id: "sensitivity", name: "Sensitivity",
@@ -91,7 +98,18 @@ pages.push({ id: "sensitivity", name: "Sensitivity",
 export const SPEC_LOW = [120.21, 126.82, 128.14, 130.78, 134.75, 137.39, 138.71, 140.03], SPEC_HIGH = [141.35, 142.67, 145.31, 147.96, 149.28, 150.6, 151.92, 153.24];
 const specTable = (id, label, energies) => ({ id, label, rowLabel: "Energy", rows: fixed(energies.map((e) => `${e} keV`)),
   columns: [reading("kev", "Energy", "keV", energies), reading("d1", "Detector 1 counts", ""), reading("d2", "Detector 2 counts", "")] });
-pages.push({ id: "energyRes", name: "Energy Resolution", tables: [
+// Siemens and Philips (Excel Z86:AE88): the peak is the energy of the highest count, the FWHM the interpolated half-maximum crossings of the
+// rising and falling edges, the energy resolution the FWHM over the entered peak (H69).
+const spectrumCells = [1, 2].flatMap((n) => {
+  const d = `d${n}`, at = (t, i, c) => `{data.energyRes.${t}.${c}.${i}}`, M = `{data.energyRes.cmax${n}}`;
+  const half = `${M} / 2`;
+  const peak = ["low", "high"].flatMap((t) => [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `cases(${at(t, i, "kev")} "if" ${at(t, i, d)} = ${M}, 0 "otherwise")`)).join(", ");
+  return [calc(`cmax${n}`, `Detector ${n} maximum counts`, `max(max({data.energyRes.low.${d}}), max({data.energyRes.high.${d}}))`, "", 0),
+    calc(`peak${n}`, `Detector ${n} measured peak`, `max(${peak})`, "keV", 2),
+    calc(`fwhm${n}`, `Detector ${n} FWHM`, `interpolate({data.energyRes.high.${d}}, {data.energyRes.high.kev}, ${half}) - interpolate({data.energyRes.low.${d}}, {data.energyRes.low.kev}, ${half})`, "keV", 2),
+    calc(`er${n}`, `Detector ${n} energy resolution`, `{data.energyRes.fwhm${n}} / {data.energyRes.setup.peak.1} times 100`, "%", 2)];
+});
+pages.push({ id: "energyRes", name: "Energy Resolution", cells: spectrumCells, tables: [
   setupTable(true),
   { id: "results", label: "Energy resolution", rowLabel: "Detector", rows: fixed(DET),
     columns: [reading("peak", "Measured peak", "keV"), reading("er", "Energy resolution", "%"), calc("fwhm", "FWHM", "{peak} times {er} / 100", "keV", 1)] },
@@ -117,7 +135,7 @@ pages.push({ id: "monitor", name: "Video Display", cells: [
       columns: [calc("step", "SMPTE Step", "({row.n} - 1) times 10", "%", 0), reading("lum", "Measured Luminance", "Cd/m2")] },
     { id: "visual", label: "Visual assessment", rowLabel: "Visual Assessment",
       rows: fixed(["95% Patch Visible", "5% Patch Visible", "Distortion Acceptable", "Tearing or Blurring", "Focus Acceptable"]),
-      columns: [reading("score", "Score"), choice("result", "Pass / Fail", PF, same(5, "Pass"))] },
+      columns: [reading("score", "Score"), choice("result", "Pass / Fail", PF)] },
     { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Upper Left", "Upper Right", "Lower Left", "Lower Right", "Center"]),
       columns: [reading("lum", "Measured Luminance", "Cd/m2")] },
   ] });
@@ -135,16 +153,18 @@ pages.push({ id: "spect", name: "System Performance for SPECT Systems",
     { id: "acq", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]),
       columns: [text("matrix", "Matrix"), text("isotope", "Isotope"), reading("activity", "Activity", "mCi"), reading("peak", "Peak", "keV"), reading("window", "Window", "%"), reading("zoom", "Zoom"),
         text("orbit", "Acq. orbit"), reading("radius", "Radius of rotation", "cm"), text("technique", "Technique"), text("shape", "Orbit shape"), reading("projections", "Number of projections"),
-        reading("rate", "Count rate", "kcps"), calc("tpp", "Time per projection", "32000000 / ({projections} times {rate} times 1000)", "s", 1),
+        reading("rate", "Count rate", "kcps"), calc("tpp", "Time per projection", `cases(20000000 "if" (${IS_DIGIRAD} or ${IS_CZT}), 32000000 "otherwise") / ({projections} times {rate} times 1000)`, "s", 1),
         reading("total", "Total counts"), reading("proj1", "1st projection counts")] },
     { id: "recon", label: "Reconstruction techniques", rowLabel: "", rows: fixed(["Reconstruction"]),
       columns: [text("filter", "Filter"), reading("order", "Order (slope)"), reading("cutoff", "Cutoff"), reading("pixel", "Pixel size", "mm"),
         calc("thickness", "Slice thickness", "2 times {pixel}", "mm", 2), reading("atten", "Attenuation coefficient")] },
     { id: "spheres", label: "Tomographic contrast", rowLabel: "Sphere", rows: fixed(SPHERES),
-      columns: [reading("minPx", "Min pixel"), calc("contrast", "% Contrast", "({data.spect.bkg} - {minPx}) / {data.spect.bkg} times 100", "%", 1)] },
-    { id: "alignment", label: "Head alignment", rowLabel: "Alignment", rows: fixed(["Sinogram", "Linogram"]), columns: [choice("answer", "Pass / Fail", PFN, same(2, "Pass")), findings(2)] },
+      columns: [reading("size", "Sphere diameter", "mm", [31.8, 25.4, 19.1, 15.9, 12.7, 9.5]), reading("minPx", "Min pixel"),
+        calc("seen", "Visualized", 'cases(1 "if" {size} >= {data.spect.spheresSeen}, 0 "otherwise") = 1', null, 0),
+        calc("contrast", "% Contrast", "({data.spect.bkg} - {minPx}) / {data.spect.bkg} times 100", "%", 1)] },
+    { id: "alignment", label: "Head alignment", rowLabel: "Alignment", rows: fixed(["Sinogram", "Linogram"]), columns: [choice("answer", "Pass / Fail", PFN), findings(2)] },
     { id: "artifact", label: "SPECT artifact evaluation", rowLabel: "Result", rows: fixed(["Tomographic slices are free of clinically significant artifacts"]),
-      columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
   ] });
 
 const INTERLOCKS = [["Camera Housing", "Camera housing inspected for damage"], ["Camera Housing", "Camera housing intact and adequately secured"],
@@ -158,11 +178,11 @@ const INTERLOCKS = [["Camera Housing", "Camera housing inspected for damage"], [
 const CATEGORIES = [...new Set(INTERLOCKS.map((p) => p[0]))];
 pages.push({ id: "interlocks", name: "System Interlocks", tables: [
   { id: "items", label: "System interlocks", rowLabel: "Checklist item", rows: fixed(INTERLOCKS.map((p) => p[1])),
-    columns: [choice("category", "Category", CATEGORIES, INTERLOCKS.map((p) => p[0])), choice("answer", "Pass / Fail", PFN, same(INTERLOCKS.length, "Pass")), findings(INTERLOCKS.length)] },
+    columns: [choice("category", "Category", CATEGORIES, INTERLOCKS.map((p) => p[0])), choice("answer", "Pass / Fail", PFN), findings(INTERLOCKS.length)] },
 ] });
 
 const countingTable = (id, label, rows) => ({ id, label, rowLabel: "Test", rows: fixed(rows),
-  columns: [text("date", "Test Date"), choice("answer", "Pass / Fail", PFN, same(rows.length, "Pass")), findings(rows.length)] });
+  columns: [text("date", "Test Date"), choice("answer", "Pass / Fail", PFN), findings(rows.length)] });
 pages.push({ id: "doseCal", name: "Dose Calibrator & Counting Systems", tables: [
   countingTable("calibrator", "Dose calibrator", ["Constancy", "Linearity", "Accuracy"]),
   countingTable("well", "Well counter", ["Energy Resolution", "Chi Square", "High Voltage"]),
@@ -172,7 +192,7 @@ pages.push({ id: "doseCal", name: "Dose Calibrator & Counting Systems", tables: 
 const QC_ROWS = [["Uniformity", "Daily"], ["Spatial Resolution", "Weekly"], ["Center of Rotation", "Weekly"], ["High Count Uniformity Correction", "Biannually"], ["SPECT Performance", "Biannually"]];
 pages.push({ id: "techQc", name: "Technologist QC Evaluation", tables: [
   { id: "qc", label: "Technologist QC evaluation", rowLabel: "Test", rows: fixed(QC_ROWS.map((r) => r[0])),
-    columns: [text("frequency", "Test Frequency", QC_ROWS.map((r) => r[1])), text("lastDone", "Last Performed"), choice("answer", "Pass / Fail", PFN, same(5, "Pass")), findings(5)] },
+    columns: [text("frequency", "Test Frequency", QC_ROWS.map((r) => r[1])), text("lastDone", "Last Performed"), choice("answer", "Pass / Fail", PFN), findings(5)] },
   { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]), columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"]), reading("weeks", "Weeks reviewed")] },
 ] });
 
@@ -191,7 +211,7 @@ pages.push({ id: "cztFlood", name: "System Uniformity & Artifact Evaluation (CZT
         calc("er", "Energy resolution", "{eFwhm} times ({ePeak} - {floodPeak}) / ({const.czTcPeak} - {const.czCoPeak})", "%", 2),
         calc("erFail", "Over limit (1 = yes)", 'cases(1 "if" {er} > {const.czEnergy}, 0 "otherwise")', null, 0)] },
     { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("matrix", "Matrix"), text("counts", "Counts"), text("isotope", "Isotope"), reading("activity", "Activity", "µCi")] },
-    { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]), columns: [choice("answer", "Yes / No", ["Yes", "No"], ["Yes"]), findings(1)] },
+    { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]), columns: [choice("answer", "Yes / No", ["Yes", "No"]), findings(1)] },
   ] });
 const cztRatePage = { tables: [
   { id: "points", label: "Count rate series", rowLabel: "Acquisition", rows: fixed(POINTS),
@@ -199,7 +219,7 @@ const cztRatePage = { tables: [
       calc("observed", "Observed count rate", "{counts} / {const.czTime}", "kcps", 2), calc("perMci", "Count rate per activity", "{observed} / {activity}", "kcps/mCi", 1)] }] };
 const cztSensPage = { tables: [
   { id: "source", label: "System sensitivity", rowLabel: "Source", rows: fixed(["Source"]),
-    columns: [reading("prep", "Source preparation time", "h"), reading("activity", "Activity at preparation", "mCi"), reading("start", "Acquisition start", "h"), reading("counts", "Total counts"),
+    columns: [reading("prep", "Source preparation time", "h"), reading("activity", "Activity at preparation", "mCi"), reading("start", "Acquisition start", "h"), reading("counts", "Total counts", "kcts"),
       calc("elapsed", "Elapsed", 'cases({start} - {prep} "if" {start} >= {prep}, {start} - {prep} + 24 "otherwise")', "h", 3),
       calc("decayed", "Activity at acquisition", "{activity} times 2^(-{elapsed} times 60 / 360)", "mCi", 3),
       calc("sens", "System sensitivity", "{counts} / ({const.czTime} times {decayed} times 37) times 1000", "cps/MBq", 1)] }] };
@@ -215,13 +235,14 @@ pages.push({ id: "mbiFlood", name: "System Uniformity & Artifact Evaluation (MBI
 pages.push({ id: "mbiBars", name: "Extrinsic Bar Phantom Test", tables: [
   setupTable(true),
   { id: "bars", label: "Bar phantom", rowLabel: "Bars", rows: fixed(["4 mm", "3.5 mm", "3.18 mm", "2.5 mm"]),
-    columns: [choice("d1", "Detector 1", VIS, same(4, "Visualized")), choice("d2", "Detector 2", VIS, same(4, "Visualized")), findings(4)] },
-  { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]), columns: [choice("answer", "Pass / Fail", PF, ["Pass"]), findings(1)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(4)] },
+  { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]), columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
   { id: "fwhm", label: "FWHM from the bar pattern", rowLabel: "Detector", rows: fixed(DET.slice(0, 2)),
     columns: [reading("bar", "Bar size", "mm"), reading("profMean", "Mean"), reading("profSd", "Standard Dev."),
       calc("mtf", "MTF", "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}", null, 3), calc("fwhm", "FWHM", "1.058 times {bar} times sqrt(ln(1 / {mtf}))", "mm", 2)] }] });
 pages.push({ id: "mbiRes", test: "mbiRegistration", name: "Extrinsic Spatial Resolution & Registration", tables: [
-  { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("matrix", "Matrix"), text("isotope", "Isotope"), reading("pixel", "Pixel size", "mm")] },
+  { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("matrix", "Matrix"), text("isotope", "Isotope"), reading("peak", "Peak", "keV"), reading("window", "Window", "%"), reading("activity", "Activity", "µCi"),
+      reading("time", "Acq. time", "s"), text("collimator", "Collimator")] },
   { id: "fwhm", label: "FWHM of a point source", rowLabel: "Measurement", rows: fixed(["FWHM 1", "FWHM 2", "FWHM 3", "FWHM 4", "FWHM 5"]),
     columns: [reading("d1", "Detector 1", "px"), reading("d2", "Detector 2", "px"), calc("avg", "Average", "(({d1} + {d2}) / 2) times {data.mbiRes.pixelSize}", "mm", 2)] }],
   cells: [reading("pixelSize", "Pixel size", "mm")] });
@@ -230,11 +251,11 @@ pages.push({ id: "mbiRes", test: "mbiRegistration", name: "Extrinsic Spatial Res
 pages.push({ id: "dsFlood", name: "Uniformity & Artifact Evaluation (D-SPECT)", tables: [
   { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [reading("counts", "Counts", "M"), text("isotope", "Isotope"), reading("activity", "Activity", "mCi"), reading("time", "Acq. time", "s")] },
   { id: "indices", label: "Homogeneity", rowLabel: "Index", rows: fixed(["Regional Homogeneity Index", "Global Homogeneity Index", "Effective FOV"]),
-    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF, same(3, "Pass")), findings(3)] },
+    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF), findings(3)] },
   artifactTable] });
 pages.push({ id: "dsJig", name: "Sensitivity and Energy Resolution (D-SPECT)", tables: [
   { id: "jig", label: "QC jig", rowLabel: "Test", rows: fixed(["Scan sensitivity", "Energy resolution"]),
-    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF, same(2, "Pass")), findings(2)] }] });
+    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF), findings(2)] }] });
 
 // ---- constants -----------------------------------------------------------------------------------------------------
 const constantList = constants([
@@ -243,21 +264,18 @@ const constantList = constants([
   ["ifCfovDiff", 2.5, "%", "Intrinsic CFOV differential uniformity"], ["ifUfovDiff", 3, "%", "Intrinsic UFOV differential uniformity"],
   ["sfCfovInt", 5, "%", "System CFOV integral uniformity"], ["sfCfovX", 6, "%", "System CFOV X-differential uniformity"],
   ["sfCfovY", 3.5, "%", "System CFOV Y-differential uniformity"], ["sfUfovInt", 4, "%", "System UFOV integral uniformity"],
-  // GE (V3): intrinsic, and system uniformity for NM/CT and Infinia cameras; the Hawkeye model has its own system limits
+  // GE (V3): the same limits for the intrinsic and the system flood of every model
   ["geCfovInt", 3, "%", "GE CFOV integral uniformity"], ["geCfovX", 2.1, "%", "GE CFOV X-differential uniformity"], ["geCfovY", 2.1, "%", "GE CFOV Y-differential uniformity"],
   ["geUfovInt", 3.6, "%", "GE UFOV integral uniformity"], ["geUfovX", 2.3, "%", "GE UFOV X-differential uniformity"], ["geUfovY", 2.3, "%", "GE UFOV Y-differential uniformity"],
-  ["hkCfovInt", 3.5, "%", "Hawkeye system CFOV integral uniformity"], ["hkUfovInt", 4.5, "%", "Hawkeye system UFOV integral uniformity"],
-  ["hkUfovX", 2.5, "%", "Hawkeye system UFOV X-differential uniformity"], ["hkUfovY", 2.5, "%", "Hawkeye system UFOV Y-differential uniformity"],
   // CardioMD and c.cam (V2)
   ["cmUfovInt", 5, "%", "Integral UFOV uniformity"],
   // Digirad: the criteria step with the Daily QC counts
-  ["digiLowInt", 6, "%", "Integral uniformity, below 6000 K counts"], ["digiLowDiff", 4, "%", "Differential uniformity, below 6000 K counts"],
-  ["digiHighInt", 2, "%", "Integral uniformity, 6000 K counts and above"], ["digiHighDiff", 1.5, "%", "Differential uniformity, 6000 K counts and above"],
+  ["digiLowInt", 6, "%", "Integral uniformity, Daily QC Results (3000 K counts)"], ["digiLowDiff", 4, "%", "Differential uniformity, Daily QC Results"],
+  ["digiHighInt", 2, "%", "Integral uniformity, High Count NEMA Results (6000 K counts)"], ["digiHighDiff", 1.5, "%", "Differential uniformity, High Count NEMA Results"],
   ["digiRate", 3.5, "Mcps", "Digirad maximum count rate"],
   // all planar systems
   ["erLimit", 11, "%", "Energy resolution at 140 keV"], ["rateMin", 150, "kcps", "Maximum count rate"], ["sensLimit", 5, "%", "Relative sensitivity between detectors"],
   ["fwhmLimit", 4, "mm", "Intrinsic FWHM from the bar pattern"], ["rodsLimit", 11.1, "mm", "Smallest SPECT rods visible"], ["spheresLimit", 25.4, "mm", "Smallest SPECT spheres visible"],
-  ["erNominal", 140, "keV", "Energy resolution reference peak"],
   ["lmaxMinimum", 90, "Cd/m2", "Minimum of the maximum luminance"], ["lminMaximum", 1.2, "Cd/m2", "Maximum of the minimum luminance"], ["uniformityLimit", 30, "%", "Luminance uniformity limit"],
   // GE cardiac CZT (V2)
   ["czUniformity", 9, "%", "Detector module uniformity"], ["czCentral", 50, "", "Central bad pixels per module"], ["czPrimary", 8, "px", "Max cluster size, primary area"],
@@ -278,11 +296,9 @@ const IF_SIEMENS = flood(IFR, [["cfovInt", "ifCfovInt"], ["ufovInt", "ifUfovInt"
 const SF_SIEMENS = flood(SFR, [["cfovInt", "sfCfovInt"], ["cfovX", "sfCfovX"], ["cfovY", "sfCfovY"], ["ufovInt", "sfUfovInt"]]);
 const IF_GE = flood(IFR, [["cfovInt", "geCfovInt"], ["cfovX", "geCfovX"], ["cfovY", "geCfovY"], ["ufovInt", "geUfovInt"], ["ufovX", "geUfovX"], ["ufovY", "geUfovY"]]);
 const SF_GE = flood(SFR, [["cfovInt", "geCfovInt"], ["cfovX", "geCfovX"], ["cfovY", "geCfovY"], ["ufovInt", "geUfovInt"], ["ufovX", "geUfovX"], ["ufovY", "geUfovY"]]);
-const SF_HAWKEYE = flood(SFR, [["cfovInt", "hkCfovInt"], ["cfovX", "geCfovX"], ["cfovY", "geCfovY"], ["ufovInt", "hkUfovInt"], ["ufovX", "hkUfovX"], ["ufovY", "hkUfovY"]]);
 const CRIT_IF_SIEMENS = "CFOV integral ≤ 5 %, UFOV integral ≤ 6 %, CFOV differential ≤ 2.5 %, UFOV differential ≤ 3 % on every detector";
 const CRIT_SF_SIEMENS = "CFOV integral ≤ 5 %, CFOV X-differential ≤ 6 %, CFOV Y-differential ≤ 3.5 %, UFOV integral ≤ 4 % on every detector";
 const CRIT_GE = "CFOV integral ≤ 3 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 3.6 %, UFOV X and Y differential ≤ 2.3 % on every detector";
-const CRIT_HAWKEYE = "CFOV integral ≤ 3.5 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 4.5 %, UFOV X and Y differential ≤ 2.5 % on every detector";
 const NOT_DEDICATED = `not (${IS_DEDICATED})`;
 const SPECT = { applies: "{unit.spect}" };
 
@@ -353,13 +369,17 @@ insertAfter("sensitivity", test("sensitivityAir", "Sensitivity (10 cm in Air)", 
 { const vd = tests.find((t) => t.id === "videoDisplay");
   insertAfter("videoDisplay", { ...vd, id: "videoDisplayRight", name: "Video Display (Right)", formula: vd.formula.replaceAll("data.monitor.", "data.monitor2.") }); }
 
+// The dedicated systems' tests sit next to their planar counterparts (the summary page lists the tests in this order).
+{ const ORDER = ["intrinsicUniformity", "intrinsicArtifacts", "systemUniformity", "systemArtifacts", "czUniformity", "czArtifacts", "mbiUniformity", "mbiArtifacts", "dsUniformity", "dsArtifacts",
+    "intrinsicBars", "intrinsicFwhm", "extrinsicRes", "mbiBars", "mbiFwhm", "mbiRegistration", "sensitivity", "sensitivityAir", "czSensitivity", "dsSensitivity",
+    "energyRes", "czEnergy", "dsEnergy", "countRate", "countRateSeries", "czCountRate", "videoDisplay", "videoDisplayRight",
+    "spectUniformity", "spectNoise", "spectRods", "spectSpheres", "spectArtifacts", "headAlignment", "interlocks", "doseCal", "techQc"];
+  if (ORDER.length !== tests.length || tests.some((t) => !ORDER.includes(t.id))) throw new Error("test order out of step with the tests");
+  tests.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)); }
+
 // Siemens and Philips energy resolution: the full width at half maximum of the 16-point spectrum, from the interpolated half-maximum
 // crossings of the rising and falling edges, over the 140 keV reference peak (the Excel's SMALL / LARGE / SLOPE / INTERCEPT steps).
-const spectrumEr = (d) => {
-  const low = `{data.energyRes.low.${d}}`, high = `{data.energyRes.high.${d}}`, half = `max(${low}, ${high}) / 2`;
-  return `(interpolate(${high}, {data.energyRes.high.kev}, ${half}) - interpolate(${low}, {data.energyRes.low.kev}, ${half})) / {const.erNominal} times 100`;
-};
-const SPECTRUM_ER = `max(${spectrumEr("d1")}, ${spectrumEr("d2")})`;
+const SPECTRUM_ER = "max({data.energyRes.er1}, {data.energyRes.er2})";
 const ER_DIRECT = tests.find((t) => t.id === "energyRes").formula;
 
 // ---- walkthroughs ----------------------------------------------------------------------------------------------------
@@ -413,28 +433,34 @@ const rm = (ids) => ids.map((id) => ({ op: "remove", id }));
 const rmPages = (ids) => ids.map((id) => ({ op: "removePage", id }));
 const patch = (id, set) => ({ op: "patch", id, set });
 
-const geLayer = { make: "GE", note: "GE (V3): six uniformity metrics per detector with GE's limits; the same input pages", ops: [
+const patchPage = (id, set) => ({ op: "patchPage", id, set });
+const okPatch = (page, pairs) => patchPage(page, { tables: { results: { columns: { ok: { formula: withinFormula(pairs) } } } } });
+const GE_PAIRS = (p) => [["cfovInt", "geCfovInt"], ["cfovX", "geCfovX"], ["cfovY", "geCfovY"], ["ufovInt", "geUfovInt"], ["ufovX", "geUfovX"], ["ufovY", "geUfovY"]];
+const geLayer = { make: "GE", note: "GE (V3): six uniformity metrics per detector with GE's limits; the 4 / 3.5 / 3.18 / 2.5 mm bar phantom judged at 3 mm", ops: [
   patch("intrinsicUniformity", { formula: IF_GE, criteria: CRIT_GE }),
   patch("systemUniformity", { formula: SF_GE, criteria: CRIT_GE }),
+  okPatch("intrinsicFlood", GE_PAIRS()), okPatch("systemFlood", GE_PAIRS()),
+  patchPage("intrinsicRes", { tables: { bars: { rows: { labels: GE_BAR_SIZES } } } }),
+  patch("intrinsicBars", { formula: `${visFail("intrinsicRes.bars", [1, 2, 3])} + ${failCount("intrinsicRes.linearity.answer", 1)}`,
+    criteria: "The 4, 3.5 and 3.18 mm bars (3 mm and larger) are visualized on every detector and the line pairs appear linear" }),
 ] };
-const hawkeyeLayers = ["Infinia Hawkeye 4", "Infinia Hawkeye"].map((model) => ({ make: "GE", model, note: "Hawkeye: system uniformity limits of the Hawkeye collimated flood", ops: [
-  patch("systemUniformity", { formula: SF_HAWKEYE, criteria: CRIT_HAWKEYE }),
-] }));
 const cardioLayers = [["Philips", "CardioMD"], ["Siemens", "c.cam"]].map(([make, model]) => ({ make, model, note: "CardioMD / c.cam (V2): integral UFOV uniformity only, limit 5 %", ops: [
   patch("intrinsicUniformity", { formula: `max({${IFR}.ufovInt}) - {const.cmUfovInt}`, criteria: "UFOV integral ≤ 5 % on every detector" }),
   patch("systemUniformity", { formula: `max({${SFR}.ufovInt}) - {const.cmUfovInt}`, criteria: "UFOV integral ≤ 5 % on every detector" }),
+  okPatch("intrinsicFlood", [["ufovInt", "cmUfovInt"]]), okPatch("systemFlood", [["ufovInt", "cmUfovInt"]]),
 ] }));
 
 // Digirad (V2): a flood under the collimator with integral and differential uniformity whose limits depend on the Daily QC counts; three detectors.
-const DQ = "{data.systemFlood.setup.qcK.1}";
-const digiLimit = (hi, lo) => `cases({const.${hi}} "if" ${DQ} >= 6000, {const.${lo}} "otherwise")`;
+const DQ = '{data.systemFlood.setup.mode.1} = "High Count NEMA Results"';
+const digiLimit = (hi, lo) => `cases({const.${hi}} "if" ${DQ}, {const.${lo}} "otherwise")`;
 const digiradLayer = { make: "Digirad", note: "Digirad CZT/Cardius (V2): three detectors, flood limits step with the Daily QC counts, energy resolution and count rate limits",
   ops: [...rm(["intrinsicUniformity", "intrinsicArtifacts", "intrinsicBars", "intrinsicFwhm", "extrinsicRes"]), ...rmPages(["intrinsicFlood", "intrinsicRes", "extrinsicRes"]),
     patch("systemUniformity", { formula: `max(max({${SFR}.ufovInt}) - ${digiLimit("digiHighInt", "digiLowInt")}, max({${SFR}.ufovDiff}) - ${digiLimit("digiHighDiff", "digiLowDiff")})`,
-      criteria: "Integral and differential uniformity within the limits for the Daily QC counts (6 % / 4 % below 6000 K, 2 % / 1.5 % at 6000 K) on every detector" }),
+      criteria: "Integral and differential uniformity within the limits of the chosen criteria (Daily QC Results 6 % / 4 %, High Count NEMA Results 2 % / 1.5 %) on every detector" }),
     patch("sensitivity", { formula: "max(abs(1 - {data.sensitivity.det.sens.1} / {data.sensitivity.det.sens.2}), abs(1 - {data.sensitivity.det.sens.2} / {data.sensitivity.det.sens.3}), abs(1 - {data.sensitivity.det.sens.1} / {data.sensitivity.det.sens.3})) times 100",
       criteria: "Sensitivity of the three detectors within 5 % of each other" }),
     patch("countRate", { limits: { min: "{const.digiRate}" }, criteria: "Maximum count rate ≥ 3.5 on every detector", resultUnit: "Mcps", decimals: 2 }),
+    okPatch("systemFlood", [["ufovInt", `cases({const.digiHighInt} "if" ${DQ}, {const.digiLowInt} "otherwise")`], ["ufovDiff", `cases({const.digiHighDiff} "if" ${DQ}, {const.digiLowDiff} "otherwise")`]]),
   ] };
 
 // GE cardiac CZT (V2): module-based tests replace the planar ones.
@@ -446,8 +472,8 @@ const mbiOps = [...rm(["intrinsicUniformity", "intrinsicArtifacts", "systemUnifo
   patch("energyRes", { limits: { max: "{const.mbiEr}" }, criteria: "FWHM ≤ 6.5 % at 140 keV on both detectors" })];
 const mbiLayers = MBI_MODELS.map((model) => ({ make: "GE", model, note: "GE MBI (V1): breast-dedicated CZT camera", ops: mbiOps }));
 // D-SPECT (V1): uniformity indices and QC jig tests.
-const dspectLayer = { make: "Spectrum Dynamics", note: "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
-  ops: [...rm([...PLANAR, "headAlignment"]), ...rmPages([...PLANAR_PAGES])] };
+const dspectLayers = DSPECT_MODELS.map((model) => ({ make: "Spectrum Dynamics", model, note: "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
+  ops: [...rm([...PLANAR, "headAlignment"]), ...rmPages([...PLANAR_PAGES])] }));
 
 const spectrumLayers = ["Siemens", "Philips"].map((make) => ({ make, note: "Siemens and Philips (V6): energy resolution from the 16-point spectrum, interpolated at half maximum", ops: [
   patch("energyRes", { formula: SPECTRUM_ER }),
@@ -455,7 +481,7 @@ const spectrumLayers = ["Siemens", "Philips"].map((make) => ({ make, note: "Siem
 // CardioMD and c.cam enter the peak and the energy resolution directly.
 for (const l of cardioLayers) l.ops.push(patch("energyRes", { formula: ER_DIRECT }));
 
-const overrides = [...spectrumLayers, geLayer, ...hawkeyeLayers, ...cardioLayers, digiradLayer, ...cztLayers, ...mbiLayers, dspectLayer];
+const overrides = [...spectrumLayers, geLayer, ...cardioLayers, digiradLayer, ...cztLayers, ...mbiLayers, ...dspectLayers];
 
 writeSuite({ dir: here, file: "nm-gamma-camera.olympus-suite.json", modality: "Nuclear Medicine (Gamma Camera)", name: "Gamma Camera",
   description: "Annual gamma camera, SPECT and SPECT/CT physics evaluation (ACR Nuclear Medicine Accreditation Program, AAPM Report 177)",

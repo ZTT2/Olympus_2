@@ -12,7 +12,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 41 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |
-| `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
+| `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 37 tests, 19 input pages, make and model layers (Siemens; Philips; GE; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics D-SPECT); PET — 13 tests, 12 pages | Gamma Camera; PET |
 | `ct/` | CT Template Siemens V3 May 2026, GE V3 May 2026, Canon V1 Aug 2026, Philips V1 Jun 2026, Fuji V1 Jun 2026 | CT (ACR) — 26 tests, 7 input pages, override layers for GE, Canon, Philips, Fujifilm | CT Physics Evaluation (one template for every make) |
 | `dexa/` | DEXA GE V5 Jul 2026, DEXA Hologic V6 Feb 2026 | Bone Densitometry (DEXA) — 2 generic tests (results, scatter) in the base; GE layer 5 tests (+ a Lunar iDXA layer), Hologic layer 6 tests | DEXA (GE); DEXA (Hologic) |
 | `cabinet/` | Radiographic Cabinet V6 Jan 2026 (Faxitron BioVision, the base), Cabinet Brevera V1 Jan 2026 (layer), Baggage Scanner V1 Aug 2026 (selected by the Cabinet use field) | X-Ray (Cabinet) — 9 tests, 7 input pages, a Hologic Brevera layer | Cabinet X-Ray (one template for every cabinet) |
@@ -317,13 +317,16 @@ Gaps: report blocks cannot hide the Monitor 2 column of an item table on a singl
 ## Nuclear Medicine (`nm/`)
 
 Gamma camera: one suite, `nm-gamma-camera.olympus-suite.json` (37 tests, 19 input pages), built by `build-suites.mjs`; PET:
-`nm-pet.olympus-suite.json` (12 tests, 12 pages), built by `build-pet-suite.mjs`. The report templates are written by hand in
+`nm-pet.olympus-suite.json` (13 tests, 12 pages), built by `build-pet-suite.mjs`. The report templates are written by hand in
 `build-report.mjs` and `build-pet-report.mjs` (the Excel's printed pages in order: floods, spatial resolution, sensitivity, energy
 resolution, count rate, video display, SPECT, head alignment, interlocks, dose calibrator and counting systems, technologist QC, the
 Annual Performance Test Descriptions, references); one gamma camera template serves every make, and the `when` conditions on the unit's
-make and model choose which columns and sections print (for example GE's six uniformity metrics against the Siemens four, the Digirad
+brand (`{unit.brand}`: "GE HealthCare" is GE, "Spectrum Dynamics Medical" is Spectrum Dynamics) and model choose which columns and sections print (for example GE's six uniformity metrics against the Siemens four, the Digirad
 third detector, the CZT module tables, the Siemens spectrum tables). Choice-only tables print all their rows, tables of readings print the
-rows that were entered, and a section prints only when one of its tests was performed.
+rows that were entered, and a section prints only when one of its tests was performed. No choice has a default: an untouched session is
+Incomplete, never Pass. Page cells print (`k.pageCells`): the SPECT uniformity, noise, rods and spheres values, the sensitivity source data,
+the spectrum values and the monitor Lmax, Lmin and deviation. A calculated cell whose input is not entered yet prints blank, not its E3xx code
+(one change in `ReportPageData.CellText`).
 Golden cases come from `tools/extract_ge.py` (the completed GE workbooks, 2026 and 2025 layouts), `tools/extract_templates.py` (the sample
 readings saved in the Digirad, GE Cardiac CZT, GE MBI and D-SPECT templates) and `tools/synthesize_spectrum_cases.py` (Siemens / Philips
 and CardioMD, whose templates hold no samples: synthetic readings recalculated by the Excel's own formulas in LibreOffice).
@@ -331,11 +334,11 @@ and CardioMD, whose templates hold no samples: synthetic readings recalculated b
 The layers do not give a clean split, so the gamma camera suite is a superset. A template may only name tests and sections that the base
 suite has (the harness resolves it as Any make / Any model), so the dedicated systems' tests (cardiac CZT modules, MBI, D-SPECT) are in the
 base with a `when` on the unit's make and model, and the layers remove the planar tests and pages that those systems do not have. The base
-is the Siemens / Philips template. The GE layer swaps the uniformity formulas for GE's six metrics; the Hawkeye layers set the Hawkeye system
-uniformity limits; the CardioMD (Philips) and c.cam (Siemens) layers keep the UFOV integral only; the Digirad layer drops the resolution
+is the Siemens / Philips template. The GE layer swaps the uniformity formulas for GE's six metrics; the CardioMD (Philips) and c.cam (Siemens) layers keep the UFOV integral only; the Digirad layer drops the resolution
 tests and uses three detectors, the Digirad uniformity steps and the Digirad count rate; the CZT (one per model), MBI and Spectrum Dynamics
 layers drop the planar tests. The Gamma Camera QC .xlsx files are routine technologist forms and are not built. PET is one suite for every
-vendor: the Excel's vendor choice only sets the sensitivity limits and only the GE values exist.
+vendor: the Excel's vendor choice only sets the sensitivity limits and only the GE range (0.8 to 1.5) is known: the GE layer judges the sensitivity correction factor, and for Siemens (ECAT calibration factor) and
+Canon (Volume SUV Bias) it is recorded only until the practice supplies the limits.
 
 | Excel setting | Reference field | Effect |
 |---|---|---|
@@ -362,25 +365,38 @@ vendor: the Excel's vendor choice only sets the sensitivity limits and only the 
 | GE CZT sensitivity decay | 2^(-T/360) with T in days, effectively no decay correction | Decay over the elapsed minutes |
 | GE MBI energy resolution | Prints 6.5 % but the formula uses 11 % | 6.5 % |
 | Digirad count rate | Pass formula leaves out detector 2 | Every detector is checked |
-| Hawkeye extrinsic limits | Site-edited from the GE V3 defaults | Hawkeye model layers |
+| Hawkeye extrinsic limits | One site's hand-edited workbook | Not carried over: the GE V3 template limits apply to every GE model (the template wins over a hand-edited workbook) |
+| GE V3 intrinsic bars | 4 / 3.5 / 3.18 / 2.5 mm, judged at 3 mm | The same |
+| Choice defaults | Pass or Visualized typed in | No default; an unanswered row is Incomplete. Blank cells in a completed workbook are never read as Pass |
+| Flood "Within limits" | Per-row Pass / Fail | A calculated Yes / No column on each flood results table, printed with the criteria |
+| Digirad flood limits | Set by the QC mode cell (O12) | A `mode` choice (Daily QC Results 3000 K, 6 % / 4 %; High Count NEMA 6000 K, 2 % / 1.5 %) |
+| Time per projection | 20 M counts (CZT and Digirad) or 32 M over the rate and projections | The same, in the SPECT acquisition table |
+| D-SPECT, MyoSPECT ES | Own templates | Spectrum Dynamics D-SPECT layer; MyoSPECT ES with the cardiac CZT models. NM/CT 670 and 870 CZT are not in the list (decision needed) |
+| Second video display | Monitor (2) block | `monitor2` page and "Video Display - Right", printed when it was performed |
+| Count rate (CZT) | Incident count rate and % error columns, chart | Not built (observed count rate per activity only) |
+| Per-rod "Visualized" column (SPECT rods) | Printed per rod | Not printed: the smallest rods visible is the reading |
+| 8 mm / background and 8 mm / 25 mm SUV ratios (PET) | Printed | Not calculated (the 8 mm row is recorded); a calculated cell over an unused row cannot print blank |
+| PET count rate net trues | Total count rate only | Total counts, randoms and net trues removed; the total count rate is the reading |
+| PET SUV limits | In the ACR PET phantom instructions | 25 mm cylinder max SUV above 1.8 and below 2.8, mean background 0.85 to 1.15, 16 mm / 25 mm ratio above 0.7 (ACR PET phantom instructions, Evaluation of SUV Analysis Worksheet) |
+| PET activity correction factor | Not judged | `activityFactor` test, 2 to 12 |
+| PET across-slice uniformity | Over three blank rows (H20:M22) | Over all slice rows; the uniformity result is the worse of within-slice and across-slice |
+| PET V2 slice rows | Two slice magnitudes mixed in one sample | Recorded as is (decision needed) |
 | PET image uniformity | Formula refers to AFA (a typo), so the centre ROI is left out | All five ROIs |
 | PET sensitivity limits | Siemens and Canon cells read "INSERT ... VALUE" | The GE limits (0.8 to 1.5) for every vendor |
-| Page cells (SPECT uniformity values, sensitivity draw time and activity) | Printed beside the tables | Used by the tests; page cells cannot be printed in a report block |
 
 Not built, and what the printed pages still differ in: the Excel prints metric rows by detector columns (the report prints one row per
-detector, which is how the input tables are laid out); page cells (SPECT uniformity values, sensitivity draw time and activity) cannot be
-printed by a report block; the Excel's pasted sample pictures (SMPTE pattern, phantom images) are not extracted: the picture slots are the
+detector, which is how the input tables are laid out); the Excel's pasted sample pictures (SMPTE pattern, phantom images) are not extracted: the picture slots are the
 `keyImages` blocks ("Images", "Transaxial Images", "Fused Images"), which print the images the physicist attaches; the report prints
 "Not performed" rows in the summary for tests that were not done; the Excel's per-section Comments boxes come from the session notes.
 The 2025 GE workbooks have no System Interlocks section, so those cases mark `interlocks` not performed.
 
-Golden cases (`Fixtures/practice-nm-golden.json`, all passing): 10 gamma camera cases and 1 PET case.
+Golden cases (`Fixtures/practice-nm-golden.json`, all passing, built by `tools/build_golden.py`; every case asserts numeric values and statuses and says where it came from): 12 gamma camera cases and 6 PET cases, with at least one Fail in each suite.
 Gamma: `nm-gc-01`, `-02` (GE Infinia Hawkeye 4 and NM/CT 850, 2026 workbooks), `-03`, `-04` (GE Hawkeye and NM/CT 850, 2025 workbooks with
 the copper series and 10 cm in air), `-05` (Digirad Cardius, template sample), `-06` (GE MyoSPECT cardiac CZT, template sample), `-07`
 (GE MBI Discovery NM 750b, template sample), `-08` (D-SPECT, template sample: the uniformity indices, the QC jig, dose calibrator and QC),
 `-09` (Siemens, synthetic readings with a 16-point spectrum, expected energy resolution 9.86 %), `-10` (Philips CardioMD, synthetic).
-PET: `nm-pet-01` (GE Discovery ST, 2019 layout). It is the only completed PET workbook in the current layout: the PET V2 template holds no
-readings, the 2012 and 2013 ACR sample reports use an older layout, and `IA_ANC_PET_PHYSICS_JUNE_2026` is phantom DICOM, not a workbook.
+PET (`tools/extract_pet.py`): `nm-pet-01` (GE Discovery ST, the completed 2019 workbook, read cell by cell), `-02` to `-04` (the V2 template's 12 sample slice rows: three, nine and all twelve, `-04` a Fail at 99.9), `-05` (synthetic failing GE case: sensitivity, activity factor, CT numbers, co-registration, SUV), `-06` (synthetic Siemens Biograph, ECAT factor informational).
+Gamma `-11`, `-12` are the failing Siemens and CardioMD syntheses. Gamma brand names are tested with "GE HealthCare" and "Spectrum Dynamics Medical" units.
 Excel faults met: the GE Cardiac CZT template decays the source with the elapsed time as a fraction of a day against a half-life in hours
 (sensitivity 449.04 against 464.9 cps/MBq with the decay done correctly), so that case compares the Pass only; the Digirad template's
 "Max Relative Sensitivity" is not the pairwise difference the suite uses, so its case compares the Fail only.

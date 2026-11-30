@@ -23,13 +23,25 @@
         "id": "sensMin",
         "value": 0.8,
         "unit": "",
-        "label": "Sensitivity correction factor minimum"
+        "label": "GE sensitivity correction factor minimum"
       },
       {
         "id": "sensMax",
         "value": 1.5,
         "unit": "",
-        "label": "Sensitivity correction factor maximum"
+        "label": "GE sensitivity correction factor maximum"
+      },
+      {
+        "id": "activityMin",
+        "value": 2,
+        "unit": "",
+        "label": "Activity correction factor minimum"
+      },
+      {
+        "id": "activityMax",
+        "value": 12,
+        "unit": "",
+        "label": "Activity correction factor maximum"
       },
       {
         "id": "petUniformity",
@@ -81,15 +93,33 @@
       },
       {
         "id": "suvLow",
-        "value": 1.87,
+        "value": 1.8,
         "unit": "",
-        "label": "25 mm vial SUV low"
+        "label": "25 mm cylinder max SUV, above (ACR)"
       },
       {
         "id": "suvHigh",
-        "value": 2.91,
+        "value": 2.8,
         "unit": "",
-        "label": "25 mm vial SUV high"
+        "label": "25 mm cylinder max SUV, below (ACR)"
+      },
+      {
+        "id": "suvBkgLow",
+        "value": 0.85,
+        "unit": "",
+        "label": "Mean background SUV minimum (ACR)"
+      },
+      {
+        "id": "suvBkgHigh",
+        "value": 1.15,
+        "unit": "",
+        "label": "Mean background SUV maximum (ACR)"
+      },
+      {
+        "id": "suvRatio",
+        "value": 0.7,
+        "unit": "",
+        "label": "16 mm / 25 mm max SUV ratio, above (ACR)"
       },
       {
         "id": "lmaxMinimum",
@@ -266,14 +296,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -336,13 +358,6 @@
                 "kind": "reading"
               },
               {
-                "id": "trues",
-                "label": "Net true",
-                "kind": "calculated",
-                "formula": "{total} - {randoms}",
-                "decimals": 0
-              },
-              {
                 "id": "rate",
                 "label": "Count rate",
                 "kind": "reading",
@@ -369,9 +384,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -401,42 +413,7 @@
             "kind": "reading"
           }
         ],
-        "tables": [
-          {
-            "id": "check",
-            "label": "Activity correction factor",
-            "rowLabel": "Result",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "Activity correction factor within 2 to 12"
-              ]
-            },
-            "columns": [
-              {
-                "id": "answer",
-                "label": "Pass / Fail",
-                "kind": "choice",
-                "items": [
-                  "Pass",
-                  "Fail",
-                  "N/A"
-                ],
-                "defaults": [
-                  "Pass"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
-              }
-            ]
-          }
-        ]
+        "tables": []
       },
       {
         "id": "uniformity",
@@ -447,6 +424,46 @@
             "label": "Activity at scan time",
             "kind": "reading",
             "unit": "mCi"
+          },
+          {
+            "id": "acrossTop",
+            "label": "Across slices, ROI 12 o'clock",
+            "kind": "calculated",
+            "formula": "(max({data.uniformity.slices.roiTop}) - min({data.uniformity.slices.roiTop})) / (max({data.uniformity.slices.roiTop}) + min({data.uniformity.slices.roiTop})) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "acrossRight",
+            "label": "Across slices, ROI 3 o'clock",
+            "kind": "calculated",
+            "formula": "(max({data.uniformity.slices.roiRight}) - min({data.uniformity.slices.roiRight})) / (max({data.uniformity.slices.roiRight}) + min({data.uniformity.slices.roiRight})) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "acrossBottom",
+            "label": "Across slices, ROI 6 o'clock",
+            "kind": "calculated",
+            "formula": "(max({data.uniformity.slices.roiBottom}) - min({data.uniformity.slices.roiBottom})) / (max({data.uniformity.slices.roiBottom}) + min({data.uniformity.slices.roiBottom})) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "acrossLeft",
+            "label": "Across slices, ROI 9 o'clock",
+            "kind": "calculated",
+            "formula": "(max({data.uniformity.slices.roiLeft}) - min({data.uniformity.slices.roiLeft})) / (max({data.uniformity.slices.roiLeft}) + min({data.uniformity.slices.roiLeft})) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "acrossCenter",
+            "label": "Across slices, ROI center",
+            "kind": "calculated",
+            "formula": "(max({data.uniformity.slices.roiCenter}) - min({data.uniformity.slices.roiCenter})) / (max({data.uniformity.slices.roiCenter}) + min({data.uniformity.slices.roiCenter})) times 100",
+            "decimals": 2,
+            "unit": "%"
           }
         ],
         "tables": [
@@ -522,6 +539,22 @@
       {
         "id": "imageQuality",
         "name": "Image Quality Phantom",
+        "cells": [
+          {
+            "id": "ratioBA",
+            "label": "FDG doses: B/A",
+            "kind": "calculated",
+            "formula": "{data.imageQuality.doses.dose.3} / {data.imageQuality.doses.dose.2}",
+            "decimals": 2
+          },
+          {
+            "id": "ratioTest",
+            "label": "Test doses: 1/2",
+            "kind": "calculated",
+            "formula": "{data.imageQuality.doses.dose.4} / {data.imageQuality.doses.dose.5}",
+            "decimals": 2
+          }
+        ],
         "tables": [
           {
             "id": "setup",
@@ -663,10 +696,12 @@
             "rows": {
               "mode": "fixed",
               "labels": [
+                "Patient dose",
                 "FDG dose (A)",
                 "FDG dose (B)",
                 "Test dose 1",
-                "Test dose 2"
+                "Test dose 2",
+                "Actual start time"
               ]
             },
             "columns": [
@@ -702,10 +737,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -743,14 +774,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -793,15 +816,6 @@
                   "Visualized",
                   "Not Visualized",
                   "N/A"
-                ],
-                "defaults": [
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized",
-                  "Visualized"
                 ]
               },
               {
@@ -876,6 +890,57 @@
       {
         "id": "suv",
         "name": "Accuracy of SUV Measurement",
+        "cells": [
+          {
+            "id": "bk25",
+            "label": "25 mm max SUV / mean background",
+            "kind": "calculated",
+            "formula": "{data.suv.values.maxSuv.1} / {data.suv.values.meanSuv.8}",
+            "decimals": 2
+          },
+          {
+            "id": "bk16",
+            "label": "16 mm max SUV / mean background",
+            "kind": "calculated",
+            "formula": "{data.suv.values.maxSuv.2} / {data.suv.values.meanSuv.8}",
+            "decimals": 2
+          },
+          {
+            "id": "bk12",
+            "label": "12 mm max SUV / mean background",
+            "kind": "calculated",
+            "formula": "{data.suv.values.maxSuv.3} / {data.suv.values.meanSuv.8}",
+            "decimals": 2
+          },
+          {
+            "id": "r16",
+            "label": "16 mm / 25 mm max SUV",
+            "kind": "calculated",
+            "formula": "{data.suv.values.maxSuv.2} / {data.suv.values.maxSuv.1}",
+            "decimals": 2
+          },
+          {
+            "id": "r12",
+            "label": "12 mm / 25 mm max SUV",
+            "kind": "calculated",
+            "formula": "{data.suv.values.maxSuv.3} / {data.suv.values.maxSuv.1}",
+            "decimals": 2
+          },
+          {
+            "id": "airBone",
+            "label": "Min SUV air / bone",
+            "kind": "calculated",
+            "formula": "{data.suv.values.minSuv.6} / {data.suv.values.minSuv.5}",
+            "decimals": 2
+          },
+          {
+            "id": "waterBone",
+            "label": "Min SUV water / bone",
+            "kind": "calculated",
+            "formula": "{data.suv.values.minSuv.7} / {data.suv.values.minSuv.5}",
+            "decimals": 2
+          }
+        ],
         "tables": [
           {
             "id": "values",
@@ -931,9 +996,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -971,9 +1033,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass"
                 ]
               },
               {
@@ -1136,13 +1195,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               }
             ]
@@ -1243,24 +1295,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -1320,11 +1354,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -1358,7 +1387,8 @@
                 "PET Jaszczak Phantom",
                 "CT Calibration/Checks",
                 "CT DQA",
-                "CT Monthly QA"
+                "CT Monthly QA",
+                "Display QC (SMPTE evaluation)"
               ]
             },
             "columns": [
@@ -1373,7 +1403,8 @@
                   "Biannually",
                   "Daily",
                   "Daily",
-                  "Monthly"
+                  "Monthly",
+                  "Annually"
                 ]
               },
               {
@@ -1389,15 +1420,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ],
-                "defaults": [
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass",
-                  "Pass"
                 ]
               },
               {
@@ -1405,6 +1427,7 @@
                 "label": "Findings noted",
                 "kind": "reading",
                 "defaults": [
+                  0,
                   0,
                   0,
                   0,
@@ -1488,7 +1511,7 @@
         "walkthrough": {
           "purpose": "Record the count rate run (optional).",
           "steps": [
-            "Enter total counts and randoms; net trues are calculated.",
+            "Enter the total count rate; total counts and randoms are optional.",
             "Mark Pass or Fail against the manufacturer's specification."
           ]
         }
@@ -1498,19 +1521,37 @@
         "name": "Sensitivity",
         "section": "Sensitivity",
         "inputs": [],
+        "kind": "informational",
         "formula": "{data.sensitivity.factor}",
         "decimals": 2,
-        "limits": {
-          "min": "{const.sensMin}",
-          "max": "{const.sensMax}"
-        },
-        "criteria": "Sensitivity correction factor within 0.8 to 1.5 (GE; the Excel gives no Siemens or Canon limits)",
+        "criteria": "Informational: the vendor's sensitivity quantity (the practice's template gives limits for GE only; see the GE layer)",
         "reference": "AAPM Report 126; ACR PET Accreditation Program",
         "walkthrough": {
-          "purpose": "Record the sensitivity correction factor.",
+          "purpose": "Record the vendor's sensitivity quantity.",
           "steps": [
-            "Enter the factor from the system's QC report.",
-            "It must fall in the manufacturer's range."
+            "Enter the sensitivity correction factor (GE), ECAT calibration factor (Siemens) or Volume SUV Bias (Canon) from the system's QC report.",
+            "GE units are judged against 0.8 to 1.5; the other vendors' limits are not known yet, so the value is recorded only."
+          ]
+        }
+      },
+      {
+        "id": "activityFactor",
+        "name": "Activity Correction Factor",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "{data.sensitivity.activityFactor}",
+        "decimals": 2,
+        "limits": {
+          "min": "{const.activityMin}",
+          "max": "{const.activityMax}"
+        },
+        "criteria": "Activity correction factor within 2 to 12",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the activity correction factor.",
+          "steps": [
+            "Enter the activity correction factor from the system's QC report.",
+            "It must fall in 2 to 12."
           ]
         }
       },
@@ -1519,14 +1560,14 @@
         "name": "Image Uniformity",
         "section": "Image uniformity",
         "inputs": [],
-        "formula": "max({data.uniformity.slices.integral})",
+        "formula": "max(max({data.uniformity.slices.integral}), max({data.uniformity.acrossTop}, {data.uniformity.acrossRight}, {data.uniformity.acrossBottom}, {data.uniformity.acrossLeft}, {data.uniformity.acrossCenter}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
           "max": "{const.petUniformity}"
         },
-        "criteria": "Integral uniformity within each slice ≤ 5 %",
-        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "criteria": "Integral uniformity within each slice and, per ROI position, across the slices ≤ 5 %",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program; practice template",
         "walkthrough": {
           "purpose": "Measure the uniformity across slices.",
           "steps": [
@@ -1540,13 +1581,13 @@
         "name": "Image Quality Phantom",
         "section": "Image quality phantom",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.imageQuality.uniformity.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.uniformity.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.rods.seen.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.5} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.6} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.7} = \"Not Visualized\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.imageQuality.uniformity.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.uniformity.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.rods.seen.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.3} = \"Not Visualized\", 0 \"otherwise\")",
         "resultUnit": "failed",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "criteria": "Uniform, 9.5 mm rods, 12 mm cylinder and bone, air and water inserts visualized",
+        "criteria": "Uniform, 9.5 mm rods and 12 mm cylinder visualized (as the Excel's Phantom sheet)",
         "reference": "AAPM Report 126; ACR PET Accreditation Program",
         "walkthrough": {
           "purpose": "Evaluate the ACR PET phantom image.",
@@ -1581,14 +1622,14 @@
         "name": "Accuracy of SUV Measurement",
         "section": "Accuracy of SUV",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.suv.values.maxSuv.1} <= {const.suvLow} or {data.suv.values.maxSuv.1} >= {const.suvHigh}, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.meanSuv.8} <= 0.9 or {data.suv.values.meanSuv.8} >= 1.1, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.maxSuv.2} / {data.suv.values.maxSuv.1} <= 0.7, 0 \"otherwise\") + cases(1 \"if\" {data.suv.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.suv.values.maxSuv.1} <= {const.suvLow} or {data.suv.values.maxSuv.1} >= {const.suvHigh}, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.meanSuv.8} < {const.suvBkgLow} or {data.suv.values.meanSuv.8} > {const.suvBkgHigh}, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.maxSuv.2} / {data.suv.values.maxSuv.1} <= {const.suvRatio}, 0 \"otherwise\") + cases(1 \"if\" {data.suv.check.answer.1} = \"Fail\", 0 \"otherwise\")",
         "resultUnit": "failed",
         "decimals": 0,
         "limits": {
           "max": "0"
         },
-        "criteria": "25 mm vial SUV 1.87 to 2.91, background mean SUV 0.9 to 1.1, 16 mm / 25 mm vial ratio above 0.7",
-        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "criteria": "25 mm cylinder max SUV above 1.8 and below 2.8, mean background SUV 0.85 to 1.15, 16 mm / 25 mm ratio above 0.7 (ACR PET Phantom Instructions, SUV Analysis Worksheet)",
+        "reference": "ACR PET Phantom Instructions (PETPhantomInstructions.pdf), Evaluation of SUV Analysis Worksheet: Mean Bkgd 0.85 - 1.15; 25 mm cylinder >1.8 - <2.8; 16/25 ratio >.7",
         "walkthrough": {
           "purpose": "Check the SUV accuracy.",
           "steps": [
@@ -1683,7 +1724,7 @@
         "name": "Technologist QC Evaluation",
         "section": "Technologist QC",
         "inputs": [],
-        "formula": "cases(1 \"if\" {data.techQc.qc.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.7} = \"Fail\", 0 \"otherwise\")",
+        "formula": "cases(1 \"if\" {data.techQc.qc.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.8} = \"Fail\", 0 \"otherwise\")",
         "resultUnit": "failed",
         "decimals": 0,
         "limits": {
@@ -1699,6 +1740,83 @@
         }
       }
     ],
-    "overrides": []
+    "overrides": [
+      {
+        "make": "GE",
+        "note": "GE: the sensitivity correction factor must fall within 0.8 to 1.5 (PET Template V2, Sensitivity.Uniformity AB7:AH7)",
+        "ops": [
+          {
+            "op": "replace",
+            "id": "sensitivity",
+            "test": {
+              "id": "sensitivity",
+              "name": "Sensitivity",
+              "section": "Sensitivity",
+              "inputs": [],
+              "formula": "{data.sensitivity.factor}",
+              "decimals": 2,
+              "criteria": "Sensitivity correction factor within 0.8 to 1.5 (GE)",
+              "reference": "AAPM Report 126; ACR PET Accreditation Program",
+              "walkthrough": {
+                "purpose": "Record the vendor's sensitivity quantity.",
+                "steps": [
+                  "Enter the sensitivity correction factor (GE), ECAT calibration factor (Siemens) or Volume SUV Bias (Canon) from the system's QC report.",
+                  "GE units are judged against 0.8 to 1.5; the other vendors' limits are not known yet, so the value is recorded only."
+                ]
+              },
+              "limits": {
+                "min": "{const.sensMin}",
+                "max": "{const.sensMax}"
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "sensitivity",
+            "set": {
+              "cells": {
+                "factor": {
+                  "label": "Sensitivity correction factor"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "note": "Siemens: the quantity is the ECAT calibration factor; the template has no limits (informational)",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "sensitivity",
+            "set": {
+              "cells": {
+                "factor": {
+                  "label": "ECAT calibration factor"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Canon",
+        "note": "Canon: the quantity is the Volume SUV Bias; the template has no limits (informational)",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "sensitivity",
+            "set": {
+              "cells": {
+                "factor": {
+                  "label": "Volume SUV Bias"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
   }
 }
