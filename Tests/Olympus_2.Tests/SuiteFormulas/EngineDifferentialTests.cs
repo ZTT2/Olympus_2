@@ -62,6 +62,12 @@ public class EngineDifferentialTests
         ["{row.mean}"] = "page variable: no old-engine value",
     };
 
+    /// <summary>Modalities added after the fixture was frozen: no old-engine outputs exist for their protocols.</summary>
+    private static readonly string[] AddedAfterTheFreeze =
+    {
+        Modalities.XRayCabinet, Modalities.DentalIntraoral, Modalities.DentalPanoramic, Modalities.DentalCBCT, Modalities.DEXA
+    };
+
     private static readonly Regex Variable = new(@"\{([^{}]+)\}", RegexOptions.CultureInvariant);
 
     private static readonly JsonSerializerOptions FixtureJson = new()
@@ -81,7 +87,9 @@ public class EngineDifferentialTests
     private static IReadOnlyList<string> SeededFormulas()
     {
         var found = new List<string>();
-        foreach (var modality in Modalities.All)
+        // The fixture was frozen from the old engine, which never ran the protocols of modalities added later (cabinet,
+        // dental, DEXA): their formulas have no old-engine value to compare with.
+        foreach (var modality in Modalities.All.Except(AddedAfterTheFreeze))
         {
             var mapped = LegacyProtocolMapper.Map(TestProtocolService.Default(modality)!);
             Assert.Null(mapped.FailureReason);

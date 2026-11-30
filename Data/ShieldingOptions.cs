@@ -59,13 +59,15 @@ public static class ShieldingOptions
 
     /// <summary>
     /// Modalities that produce x-rays and therefore need a radiographic shielding design.
-    /// (MRI and ultrasound are excluded; nuclear medicine uses a different methodology.)
+    /// (MRI and ultrasound are excluded; nuclear medicine uses a different methodology. Cabinet x-ray systems are
+    /// self-shielded and have no room design.)
     /// </summary>
     public static readonly string[] RadiographicModalities =
     {
         Modalities.XRayRoom, Modalities.XRayPortable, Modalities.FluoroRoom, Modalities.FluoroCArm,
         Modalities.FluoroMiniCArm, Modalities.FluoroCathLab, Modalities.CT, Modalities.MammoRoom,
-        Modalities.MammoStereotactic
+        Modalities.MammoStereotactic, Modalities.DentalIntraoral, Modalities.DentalPanoramic, Modalities.DentalCBCT,
+        Modalities.DEXA
     };
 
     public static bool IsRadiographic(string? modality) =>

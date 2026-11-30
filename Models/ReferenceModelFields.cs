@@ -56,6 +56,11 @@ public static partial class ReferenceModelSchema
         new("kapMeter", "KAP (DAP) meter", "Dose", ReferenceFieldKind.Choice, Choices: new[] { "Built-in chamber", "Calculated", "Chamber optional", "None" }) { Tier = ReferenceFieldTier.Recommended, Why = "KAP accuracy test applies; method differs for measured vs calculated KAP." },
         new("rdsr", "Dose report (RDSR)", "Dose", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Dosimetry import." },
         new("advancedApps", "Special applications", "Applications", ReferenceFieldKind.List, Choices: new[] { "Stitching", "Tomosynthesis", "Dual energy" }) { Tier = ReferenceFieldTier.Optional, Why = "Extra tests (stitch accuracy etc.)." },
+        new("cabinetUse", "Cabinet use", "Cabinet system", ReferenceFieldKind.Choice, Choices: new[] { "Baggage / parcel inspection", "Specimen imaging", "Industrial inspection", "Other" }) { Tier = ReferenceFieldTier.Recommended, Why = "Decides which regulations and test conditions apply.", AppliesTo = new[] { Modalities.XRayCabinet } },
+        new("conveyor", "Conveyor", "Cabinet system", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Core, Why = "Conveyor stop and shielding-curtain checks apply only to a conveyor system.", AppliesTo = new[] { Modalities.XRayCabinet } },
+        new("interlocks", "Door or access interlocks", "Cabinet system", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Core, Why = "Interlock test applies where fitted (21 CFR 1020.40).", AppliesTo = new[] { Modalities.XRayCabinet } },
+        new("tunnelSize", "Tunnel opening (W x H)", "Cabinet system", ReferenceFieldKind.Text, Unit: "cm", Hint: "e.g. 100 x 100") { Tier = ReferenceFieldTier.Optional, Why = "Leakage survey geometry at the tunnel openings.", AppliesTo = new[] { Modalities.XRayCabinet } },
+        new("beamViews", "Beam views", "Cabinet system", ReferenceFieldKind.Choice, Choices: new[] { "Single view", "Dual view", "Multi view" }) { Tier = ReferenceFieldTier.Optional, Why = "Number of generators and beams to survey.", AppliesTo = new[] { Modalities.XRayCabinet } },
     };
 
     private static readonly ReferenceField[] XrayDetectorFields =
@@ -277,6 +282,44 @@ public static partial class ReferenceModelSchema
         new("qcSource", "QC sources", "QC", ReferenceFieldKind.List, Choices: new[] { "Ge-68 cylinder", "Ge-68 rods", "Na-22", "Cs-137 point", "Intrinsic Lu-176" }) { Tier = ReferenceFieldTier.Recommended, Why = "Source inventory and licensing. Activity, serial and leak tests are on the unit." },
     };
 
+    private static readonly ReferenceField[] DentalFields =
+    {
+        new("receptorType", "Image receptor type", "Detector", ReferenceFieldKind.Choice, Choices: new[] { "Film", "PSP plate", "Digital sensor", "Flat panel" }) { Tier = ReferenceFieldTier.Core, Why = "Which image-quality and exposure tests apply." },
+        new("handheld", "Handheld unit", "System", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Core, Why = "Handheld units have their own operator-protection and backscatter checks.", AppliesTo = new[] { Modalities.DentalIntraoral } },
+        new("mounting", "Mounting", "System", ReferenceFieldKind.Choice, Choices: new[] { "Wall arm", "Ceiling", "Mobile stand", "Handheld", "Floor" }) { Tier = ReferenceFieldTier.Recommended, Why = "Test geometry; shielding layout." },
+        new("generatorType", "Generator type", "Generator", ReferenceFieldKind.Choice, Choices: new[] { "High frequency", "Constant potential", "Self-rectified", "Other" }) { Tier = ReferenceFieldTier.Recommended, Why = "Waveform decides kV and timer test method." },
+        new("kvpMode", "kVp setting", "Generator", ReferenceFieldKind.Choice, Choices: new[] { "Fixed", "Selectable" }) { Tier = ReferenceFieldTier.Core, Why = "kVp accuracy is tested at one point when fixed, several when selectable." },
+        new("maMode", "mA setting", "Generator", ReferenceFieldKind.Choice, Choices: new[] { "Fixed", "Selectable" }) { Tier = ReferenceFieldTier.Core, Why = "Output linearity applies only when mA or mAs can be changed." },
+        new("minKvp", "Min tube potential", "Generator", ReferenceFieldKind.Number, Unit: "kV") { Tier = ReferenceFieldTier.Core, Why = "kV accuracy test range." },
+        new("maxKvp", "Max tube potential", "Generator", ReferenceFieldKind.Number, Unit: "kV") { Tier = ReferenceFieldTier.Core, Why = "kV accuracy test range; shielding." },
+        new("maxMa", "Max tube current", "Generator", ReferenceFieldKind.Number, Unit: "mA") { Tier = ReferenceFieldTier.Core, Why = "Output linearity test range." },
+        new("minExposureTime", "Shortest exposure time", "Generator", ReferenceFieldKind.Number, Unit: "ms") { Tier = ReferenceFieldTier.Recommended, Why = "Timer accuracy test range." },
+        new("focalSpot", "Nominal focal spot", "X-ray tube", ReferenceFieldKind.Number, Unit: "mm") { Tier = ReferenceFieldTier.Recommended, Why = "Focal spot size limit (21 CFR 1020.31 / manufacturer)." },
+        new("totalFiltration", "Total permanent filtration", "X-ray tube", ReferenceFieldKind.Number, Unit: "mm Al eq") { Tier = ReferenceFieldTier.Recommended, Why = "HVL interpretation and minimum-HVL check." },
+        new("collimation", "Collimation", "Collimator", ReferenceFieldKind.Choice, Choices: new[] { "Round cone", "Rectangular", "Round and rectangular" }) { Tier = ReferenceFieldTier.Core, Why = "Field size test and limits depend on the collimator type.", AppliesTo = new[] { Modalities.DentalIntraoral } },
+        new("sslRange", "Source-to-skin distance", "Geometry", ReferenceFieldKind.Number, Unit: "cm", Hint: "cone length; at least 18 cm at 50 kV or above, 10 cm below") { Tier = ReferenceFieldTier.Recommended, Why = "Minimum source-to-skin distance (21 CFR 1020.31(e)).", AppliesTo = new[] { Modalities.DentalIntraoral } },
+        new("cephalometric", "Cephalometric option", "Applications", ReferenceFieldKind.YesNo) { Tier = ReferenceFieldTier.Recommended, Why = "Cephalometric arm adds its own geometry and exposure checks.", AppliesTo = new[] { Modalities.DentalPanoramic, Modalities.DentalCBCT } },
+        new("panoModes", "Panoramic programs", "Applications", ReferenceFieldKind.List, Hint: "e.g. adult; child; sinus; TMJ; bitewing") { Tier = ReferenceFieldTier.Optional, Why = "Programs to check at the survey.", AppliesTo = new[] { Modalities.DentalPanoramic } },
+        new("fovSizes", "Field of view sizes", "CBCT", ReferenceFieldKind.List, Unit: "cm", Hint: "diameter x height, e.g. 5 x 5; 8 x 8; 15 x 9") { Tier = ReferenceFieldTier.Core, Why = "Image quality and dose are tested per field of view.", AppliesTo = new[] { Modalities.DentalCBCT } },
+        new("voxelSizes", "Voxel sizes", "CBCT", ReferenceFieldKind.List, Unit: "mm") { Tier = ReferenceFieldTier.Recommended, Why = "Spatial resolution test points.", AppliesTo = new[] { Modalities.DentalCBCT }, NumericItems = true },
+        new("patientPosition", "Patient position", "CBCT", ReferenceFieldKind.Choice, Choices: new[] { "Standing", "Seated", "Standing or seated", "Supine" }) { Tier = ReferenceFieldTier.Optional, Why = "Phantom set-up.", AppliesTo = new[] { Modalities.DentalCBCT } },
+        new("kapMeter", "KAP (DAP) meter", "Dose", ReferenceFieldKind.Choice, Choices: new[] { "Built-in chamber", "Calculated", "None" }) { Tier = ReferenceFieldTier.Recommended, Why = "KAP accuracy test applies; method differs for measured vs calculated KAP.", AppliesTo = new[] { Modalities.DentalPanoramic, Modalities.DentalCBCT } },
+    };
+
+    private static readonly ReferenceField[] BoneDensitometryFields =
+    {
+        new("scannerType", "Scanner type", "System", ReferenceFieldKind.Choice, Choices: new[] { "Pencil beam", "Narrow fan beam", "Wide fan beam", "Cone beam" }) { Tier = ReferenceFieldTier.Core, Why = "Scan geometry, dose and precision expectations." },
+        new("technology", "Energy technology", "System", ReferenceFieldKind.Choice, Choices: new[] { "Dual-energy x-ray (DXA)", "Single-energy x-ray (SXA)" }) { Tier = ReferenceFieldTier.Recommended, Why = "Which phantom and calibration checks apply." },
+        new("scanModes", "Scan modes", "System", ReferenceFieldKind.List, Choices: new[] { "Spine", "Femur", "Forearm", "Whole body", "Vertebral fracture assessment", "Lateral spine", "Body composition", "Pediatric" }) { Tier = ReferenceFieldTier.Core, Why = "Each installed mode is tested or has its precision recorded.", },
+        new("generatorType", "Generator type", "Generator", ReferenceFieldKind.Choice, Choices: new[] { "Constant potential", "kV switching", "K-edge filter", "Other" }) { Tier = ReferenceFieldTier.Optional, Why = "How the two energies are produced." },
+        new("maxKvp", "Max tube potential", "Generator", ReferenceFieldKind.Number, Unit: "kV") { Tier = ReferenceFieldTier.Recommended, Why = "Shielding and kV check." },
+        new("maxMa", "Max tube current", "Generator", ReferenceFieldKind.Number, Unit: "mA") { Tier = ReferenceFieldTier.Recommended, Why = "Output check." },
+        new("detectorType", "Detector type", "Detector", ReferenceFieldKind.Choice, Choices: new[] { "Single detector", "Detector array", "Flat panel", "Other" }) { Tier = ReferenceFieldTier.Optional, Why = "Uniformity and calibration checks." },
+        new("qcPhantom", "Daily QC phantom", "QC", ReferenceFieldKind.Text, Hint: "e.g. spine phantom, calibration block") { Tier = ReferenceFieldTier.Recommended, Why = "Phantom values and limits the survey compares against." },
+        new("referenceDatabase", "Reference database", "Software", ReferenceFieldKind.Text, Hint: "e.g. NHANES III; manufacturer") { Tier = ReferenceFieldTier.Optional, Why = "T-score and Z-score source." },
+        new("tableLoad", "Maximum patient weight", "Geometry", ReferenceFieldKind.Number, Unit: "kg") { Tier = ReferenceFieldTier.Optional, Why = "Table limits." },
+    };
+
     private const string DocumentsSection = "Documents";
 
     // Composed after the arrays above: static fields initialise in text order within this file.
@@ -290,6 +333,8 @@ public static partial class ReferenceModelSchema
     private static readonly IReadOnlyList<ReferenceField> MammographyMonitorList = Compose(MammographyMonitorFields, dicomIdentity: false);
     private static readonly IReadOnlyList<ReferenceField> GammaCameraList = Compose(GammaCameraFields);
     private static readonly IReadOnlyList<ReferenceField> PetList = Compose(PetFields);
+    private static readonly IReadOnlyList<ReferenceField> DentalList = Compose(DentalFields);
+    private static readonly IReadOnlyList<ReferenceField> BoneDensitometryList = Compose(BoneDensitometryFields);
 
     /// <summary>The fields of a component catalogue entry (X-ray detector, transducer or collimator).</summary>
     public static IReadOnlyList<ReferenceField> ComponentFieldsFor(ReferenceLinkTarget kind) => kind switch

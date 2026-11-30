@@ -12,6 +12,7 @@ public static class Modalities
 {
     public const string XRayRoom = "X-Ray (Room)";
     public const string XRayPortable = "X-Ray (Portable)";
+    public const string XRayCabinet = "X-Ray (Cabinet)";
     public const string FluoroRoom = "Fluoroscopy (Room)";
     public const string FluoroCArm = "Fluoroscopy (C-Arm)";
     public const string FluoroMiniCArm = "Fluoroscopy (Mini C-Arm)";
@@ -24,11 +25,16 @@ public static class Modalities
     public const string MammoMonitor = "Mammography (Monitor)";
     public const string NMGammaCamera = "Nuclear Medicine (Gamma Camera)";
     public const string NMPET = "Nuclear Medicine (PET)";
+    public const string DentalIntraoral = "Dental (Intraoral)";
+    public const string DentalPanoramic = "Dental (Panoramic)";
+    public const string DentalCBCT = "Dental (CBCT)";
+    public const string DEXA = "Bone Densitometry (DEXA)";
 
     public static readonly string[] All =
     {
         XRayRoom, XRayPortable, FluoroRoom, FluoroCArm, FluoroMiniCArm, FluoroCathLab, CT, MRI,
-        Ultrasound, MammoRoom, MammoStereotactic, MammoMonitor, NMGammaCamera, NMPET
+        Ultrasound, MammoRoom, MammoStereotactic, MammoMonitor, NMGammaCamera, NMPET,
+        XRayCabinet, DentalIntraoral, DentalPanoramic, DentalCBCT, DEXA
     };
 
     /// <summary>True when <paramref name="value"/> is <paramref name="modality"/> or one of its legacy spellings.</summary>

@@ -256,7 +256,7 @@ Canonical modality names used by the unit editor combo boxes and counts, with re
 |---|---|---|---|
 | `Modalities` (static class) | - | - | Canonical names |
 | Name constants | - | `const string` | XRayRoom, XRayPortable, FluoroRoom, FluoroCArm, FluoroMiniCArm, FluoroCathLab, CT, MRI, Ultrasound, MammoRoom, MammoStereotactic, MammoMonitor, NMGammaCamera, NMPET |
-| `Modalities.All` | - | `string[]` | The 14 canonical names in display order |
+| `Modalities.All` | - | `string[]` | The 19 canonical names in display order |
 | `Modalities.Is` | `value` (string?), `modality` (string) canonical | `bool` | Case-insensitive equal to the modality or to its legacy spelling ("Mammography", "Mammography Monitor", "Gamma Camera", "PET"); blank value false |
 | `Modalities.Normalize` | `value` (string?) | `string?` | First canonical name `Is` accepts, otherwise the input unchanged |
 

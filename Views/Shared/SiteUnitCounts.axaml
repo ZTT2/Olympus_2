@@ -25,6 +25,10 @@
                     <TextBlock Text="Portables" />
                     <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayPortableCount}" />
                 </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Cabinets" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayCabinetCount}" />
+                </Grid>
 
                 <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="FLUOROSCOPY" />
                 <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
@@ -84,6 +88,26 @@
                 <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
                     <TextBlock Text="PET Scanners" />
                     <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMPETCount}" />
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="DENTAL" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Intraoral" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DentalIntraoralCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Panoramic" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DentalPanoramicCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="CBCT" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DentalCBCTCount}" />
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="BONE DENSITOMETRY" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="DEXA" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DEXACount}" />
                 </Grid>
             </StackPanel>
         </Grid>

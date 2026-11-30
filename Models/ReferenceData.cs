@@ -20,10 +20,12 @@ public sealed record ModalityGroup(string Name, IReadOnlyList<string> Modalities
     public const string Ultrasound = "Ultrasound";
     public const string Mammography = "Mammography";
     public const string NuclearMedicine = "Nuclear Medicine";
+    public const string Dental = "Dental";
+    public const string BoneDensitometry = "Bone Densitometry";
 
     public static readonly IReadOnlyList<ModalityGroup> All = new[]
     {
-        new ModalityGroup(XRay, new[] { Data.Modalities.XRayRoom, Data.Modalities.XRayPortable }),
+        new ModalityGroup(XRay, new[] { Data.Modalities.XRayRoom, Data.Modalities.XRayPortable, Data.Modalities.XRayCabinet }),
         new ModalityGroup(Fluoroscopy, new[]
         {
             Data.Modalities.FluoroRoom, Data.Modalities.FluoroCArm, Data.Modalities.FluoroMiniCArm,
@@ -36,7 +38,12 @@ public sealed record ModalityGroup(string Name, IReadOnlyList<string> Modalities
         {
             Data.Modalities.MammoRoom, Data.Modalities.MammoStereotactic, Data.Modalities.MammoMonitor
         }),
-        new ModalityGroup(NuclearMedicine, new[] { Data.Modalities.NMGammaCamera, Data.Modalities.NMPET })
+        new ModalityGroup(NuclearMedicine, new[] { Data.Modalities.NMGammaCamera, Data.Modalities.NMPET }),
+        new ModalityGroup(Dental, new[]
+        {
+            Data.Modalities.DentalIntraoral, Data.Modalities.DentalPanoramic, Data.Modalities.DentalCBCT
+        }),
+        new ModalityGroup(BoneDensitometry, new[] { Data.Modalities.DEXA })
     };
 
     public static IEnumerable<string> Names => All.Select(g => g.Name);
@@ -248,6 +255,8 @@ public static partial class ReferenceModelSchema
             _ when Is(group, ModalityGroup.Mammography) =>
                 Is(type, Data.Modalities.MammoMonitor) ? MammographyMonitorList : MammographyList,
             _ when Is(group, ModalityGroup.NuclearMedicine) => Is(type, Data.Modalities.NMPET) ? PetList : GammaCameraList,
+            _ when Is(group, ModalityGroup.Dental) => DentalList,
+            _ when Is(group, ModalityGroup.BoneDensitometry) => BoneDensitometryList,
             _ => Array.Empty<ReferenceField>()
         };
     }

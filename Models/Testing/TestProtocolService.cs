@@ -34,7 +34,12 @@ public static class TestProtocolService
         [Modalities.MammoStereotactic] = "mammo-stereotactic.json",
         [Modalities.MammoMonitor] = "mammo-monitor.json",
         [Modalities.NMGammaCamera] = "nm-gamma-camera.json",
-        [Modalities.NMPET] = "nm-pet.json"
+        [Modalities.NMPET] = "nm-pet.json",
+        [Modalities.XRayCabinet] = "xray-cabinet.json",
+        [Modalities.DentalIntraoral] = "dental-intraoral.json",
+        [Modalities.DentalPanoramic] = "dental-panoramic.json",
+        [Modalities.DentalCBCT] = "dental-cbct.json",
+        [Modalities.DEXA] = "dexa.json"
     };
 
     internal static readonly JsonSerializerOptions Json = new()

@@ -432,7 +432,7 @@ public static class SuiteSeeder
     private sealed record Entry(string Modality, string File, string Name, string? Description, SuiteDefinition Definition,
         string Source, string? FallbackReason, int ProtocolVersion);
 
-    /// <summary>The 14 effective protocols mapped to definitions, built before the transaction opens.</summary>
+    /// <summary>The effective protocols (one per modality) mapped to definitions, built before the transaction opens.</summary>
     private sealed class ImportPlan
     {
         public List<Entry> Entries { get; } = new();
