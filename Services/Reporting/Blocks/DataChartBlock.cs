@@ -56,7 +56,7 @@ internal sealed class DataChartBlock : IBlockRenderer
                     });
             });
             var legend = plot.Series.Where(s => s.Label.Length > 0).ToList();
-            if (legend.Count > 1 || (legend.Count == 1 && plot.Kind != "numberLine" && plot.Kind != "bar"))
+            if (legend.Count > 1 || (legend.Count == 1 && plot.Kind != "numberLine" && (plot.Kind != "bar" || block.Flag("grouped"))))
                 col.Item().PaddingTop(3).AlignCenter().Row(row =>
                 {
                     row.Spacing(10);
@@ -201,9 +201,11 @@ internal sealed class DataChartBlock : IBlockRenderer
     }
 
     /// <summary>The tick values inside [lo, hi]: the multiples of a nice step, so every tick is distinct and round.</summary>
-    internal static IReadOnlyList<double> Ticks(double lo, double hi)
+    internal static IReadOnlyList<double> Ticks(double lo, double hi) => Ticks(lo, hi, NiceRange(lo, hi).Step);
+
+    /// <summary>The multiples of <paramref name="step"/> inside [lo, hi].</summary>
+    internal static IReadOnlyList<double> Ticks(double lo, double hi, double step)
     {
-        var step = NiceRange(lo, hi).Step;
         var ticks = new List<double>();
         for (var k = Math.Ceiling(lo / step - 1e-9); k * step <= hi + step * 1e-9 && ticks.Count < 50; k++)
             ticks.Add(Math.Round(k * step, TickDecimals(step) + 2));
@@ -242,13 +244,10 @@ internal sealed class DataChartBlock : IBlockRenderer
         yStep = NiceRange(yLo, yHi).Step;
         double Y(double v) => bottom - (v - yLo) / (yHi - yLo) * (bottom - top);
 
-        var bars = bar ? plot.Series.SelectMany(s => s.Points.Select((p, i) => (s, p.Y, Label: s.Points.Count == 1 ? s.Label : $"{s.Label} {i + 1}"))).ToList() : null;
+        var grouped = bar && block.Flag("grouped");
+        var bars = bar && !grouped ? plot.Series.SelectMany(s => s.Points.Select((p, i) => (s, p.Y, Label: s.Points.Count == 1 ? s.Label : $"{s.Label} {i + 1}"))).ToList() : null;
         double xLo = 0, xHi = 1, xStep = 0.2;
-        if (!bar)
-        {
-            (xLo, xHi, _) = NiceRange(points.Count > 0 ? points.Min(p => p.X) : 0, points.Count > 0 ? points.Max(p => p.X) : 1);
-            xStep = NiceRange(xLo, xHi).Step;
-        }
+        if (!bar) (xLo, xHi, xStep) = XAxis(points.Select(p => p.X).ToList());
         double X(double v) => left + (v - xLo) / (xHi - xLo) * (right - left);
 
         // Grid, ticks and axes.
@@ -258,7 +257,7 @@ internal sealed class DataChartBlock : IBlockRenderer
             Text(svg, left - 3, Y(t) + 2.5, TickText(t, yStep), "end");
         }
         if (!bar)
-            foreach (var t in Ticks(xLo, xHi))
+            foreach (var t in Ticks(xLo, xHi, xStep))
             {
                 Line(svg, X(t), top, X(t), bottom, Grid, 0.5);
                 Text(svg, X(t), bottom + 9, TickText(t, xStep));
@@ -269,7 +268,8 @@ internal sealed class DataChartBlock : IBlockRenderer
         if (yLabel.Length > 0) Text(svg, 8, (top + bottom) / 2, yLabel, transform: $"rotate(-90 8 {N((top + bottom) / 2)})");
 
         var clip = "plot-" + (string.IsNullOrEmpty(block.Id) ? "chart" : block.Id);
-        svg.Append($"<defs><clipPath id=\"{clip}\"><rect x=\"{N(left)}\" y=\"{N(top)}\" width=\"{N(right - left)}\" height=\"{N(bottom - top)}\"/></clipPath></defs><g clip-path=\"url(#{clip})\">");
+        // The clip leaves room for a whole point marker on the plot's edges.
+        svg.Append($"<defs><clipPath id=\"{clip}\"><rect x=\"{N(left - MarkerRoom)}\" y=\"{N(top - MarkerRoom)}\" width=\"{N(right - left + 2 * MarkerRoom)}\" height=\"{N(bottom - top + 2 * MarkerRoom)}\"/></clipPath></defs><g clip-path=\"url(#{clip})\">");
         if (bars is { Count: > 0 })
         {
             var slot = (right - left) / bars.Count;
@@ -281,6 +281,24 @@ internal sealed class DataChartBlock : IBlockRenderer
                 var y = Math.Min(Y(value), zero);
                 svg.Append($"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(slot * 0.7)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{s.Color}\"/>");
             }
+        }
+
+        var categories = grouped ? plot.Series.Select(s => s.Points.Count).DefaultIfEmpty(0).Max() : 0;
+        if (categories > 0)
+        {
+            // Grouped bars: one slot per category (point position), the series side by side in it, in series order.
+            var slot = (right - left) / categories;
+            var barWidth = slot * 0.8 / plot.Series.Count;
+            var zero = Y(Math.Clamp(0, yLo, yHi));
+            for (var c = 0; c < categories; c++)
+                for (var k = 0; k < plot.Series.Count; k++)
+                {
+                    var s = plot.Series[k];
+                    if (c >= s.Points.Count) continue;
+                    var value = s.Points[c].Y;
+                    var x = left + slot * c + slot * 0.1 + barWidth * k;
+                    svg.Append($"<rect x=\"{N(x)}\" y=\"{N(Math.Min(Y(value), zero))}\" width=\"{N(barWidth)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{s.Color}\"/>");
+                }
         }
 
         foreach (var s in plot.Series.Where(_ => !bar))
@@ -302,13 +320,24 @@ internal sealed class DataChartBlock : IBlockRenderer
             }
         }
 
-        foreach (var l in plot.Lines)
+        var placed = LineLabels(plot.Lines.Select(l => (Y(l.Value), l.Label)).ToList(), top, bottom);
+        for (var i = 0; i < plot.Lines.Count; i++)
         {
+            var l = plot.Lines[i];
             var color = l.Style == "dashed" ? ReportStyle.FailColor : ReportStyle.Muted;
             Line(svg, left, Y(l.Value), right, Y(l.Value), color, 1, l.Style == "dashed");
-            if (l.Label.Length > 0) Text(svg, right - 2, Y(l.Value) - 2, l.Label, "end", color);
+            if (l.Label.Length > 0)
+                Text(svg, placed[i].AtRight ? right - 2 : left + 2, placed[i].Y, l.Label, placed[i].AtRight ? "end" : "start", color);
         }
         svg.Append("</g>");
+
+        if (categories > 0)
+        {
+            var names = block.Strings("categories");
+            var slot = (right - left) / categories;
+            for (var c = 0; c < categories; c++)
+                Text(svg, left + slot * (c + 0.5), bottom + 9, c < names.Count ? names[c] : (c + 1).ToString(CultureInfo.InvariantCulture));
+        }
 
         if (bars is { Count: > 0 })
         {
@@ -316,6 +345,49 @@ internal sealed class DataChartBlock : IBlockRenderer
             for (var i = 0; i < bars.Count; i++)
                 Text(svg, left + slot * (i + 0.5), bottom + 9, bars[i].Label);
         }
+    }
+
+    /// <summary>How far past the plot area a point marker may draw, so a point on the axis range's end shows whole.</summary>
+    private const double MarkerRoom = 4;
+
+    /// <summary>
+    /// The x axis range and tick step for the x values: a nice range, with a step of at least 1 when every x is a whole number (years,
+    /// row numbers: no "2025.5" tick), widened by half a step on a side where a point sits on the end, so end points don't touch the edge.
+    /// </summary>
+    internal static (double Lo, double Hi, double Step) XAxis(IReadOnlyList<double> xs)
+    {
+        var (lo, hi, step) = NiceRange(xs.Count > 0 ? xs.Min() : 0, xs.Count > 0 ? xs.Max() : 1);
+        if (xs.Count > 0 && xs.All(x => Math.Abs(x - Math.Round(x)) < 1e-9) && step < 1)
+        {
+            step = 1;
+            lo = Math.Floor(lo);
+            hi = Math.Ceiling(hi);
+        }
+        if (xs.Count == 0) return (lo, hi, step);
+        if (xs.Min() - lo < step * 1e-6) lo -= step / 2;
+        if (hi - xs.Max() < step * 1e-6) hi += step / 2;
+        return (lo, hi, step);
+    }
+
+    /// <summary>
+    /// Where each reference line's label goes: just above its line at the right end, else just below it, else above it at the left
+    /// end, whichever first keeps clear of the labels placed before it (lines taken top to bottom) and inside the plot.
+    /// </summary>
+    internal static IReadOnlyList<(double Y, bool AtRight)> LineLabels(IReadOnlyList<(double Y, string Label)> lines, double top, double bottom)
+    {
+        const double height = FontSize + 1;
+        var result = new (double Y, bool AtRight)[lines.Count];
+        var taken = new List<(double Y, bool AtRight)>();
+        foreach (var i in Enumerable.Range(0, lines.Count).OrderBy(i => lines[i].Y))
+        {
+            var y = lines[i].Y;
+            var options = new[] { (y - 2, true), (y + height, true), (y - 2, false), (y + height, false) };
+            var choice = options.FirstOrDefault(o => o.Item1 - height >= top - MarkerRoom && o.Item1 <= bottom + MarkerRoom
+                && taken.All(t => t.AtRight != o.Item2 || Math.Abs(t.Y - o.Item1) >= height), options[0]);
+            result[i] = choice;
+            if (lines[i].Label.Length > 0) taken.Add(choice);
+        }
+        return result;
     }
 
     /// <summary>A number line value: at most two decimals.</summary>

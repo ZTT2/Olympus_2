@@ -40,6 +40,12 @@ public sealed class SuiteTestResult
 
     public double? LimitMax { get; }
 
+    /// <summary>True when <see cref="LimitMin"/> is a strict bound (the suite's <c>minExclusive</c>).</summary>
+    public bool LimitMinExclusive { get; init; }
+
+    /// <summary>True when <see cref="LimitMax"/> is a strict bound (the suite's <c>maxExclusive</c>).</summary>
+    public bool LimitMaxExclusive { get; init; }
+
     /// <summary>The problem that made the test Incomplete (E3xx, or F1xx for a formula that doesn't parse), or null.</summary>
     public FormulaError? Error { get; }
 
@@ -192,7 +198,11 @@ public static class SuiteTestEvaluator
 
     private static SuiteTestResult Make(SuiteTest test, double? value, string status, string detail, FormulaError? error = null,
         double? stored = null, double? compared = null, double? min = null, double? max = null) =>
-        new(test.Id, test.Name, new TestEvaluation(value, status, detail), stored, compared, min, max, error);
+        new(test.Id, test.Name, new TestEvaluation(value, status, detail), stored, compared, min, max, error)
+        {
+            LimitMinExclusive = min is not null && test.Limits?.MinExclusive == true,
+            LimitMaxExclusive = max is not null && test.Limits?.MaxExclusive == true
+        };
 
     private static SuiteTestResult Checklist(SuiteTest test, IReadOnlyDictionary<string, string?> values)
     {
@@ -359,7 +369,7 @@ public static class SuiteTestEvaluator
                 limitMax = maxValue;
             }
 
-            passed = TestFormat.WithinLimits(compared, limitMin, limitMax);
+            passed = TestFormat.WithinLimits(compared, limitMin, limitMax, test.Limits?.MinExclusive == true, test.Limits?.MaxExclusive == true);
         }
 
         return Make(test, raw, passed ? TestStatus.Pass : TestStatus.Fail, detailText, null, stored, compared, limitMin, limitMax);

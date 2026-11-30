@@ -258,8 +258,10 @@ internal sealed class SummaryTableBlock : IBlockRenderer
 
     /// <summary>
     /// The practice's summary table: an accent header row in white, centred; compact rows of black text with a thin black line
-    /// under each; every column but the test name centred.
+    /// under each; every column but the test name centred. A Not performed test prints "N/A", as the practice's Excel templates do.
     /// </summary>
+    private const string PracticeNotPerformed = "N/A";
+
     private static void ComposePractice(IContainer container, List<string> columns, List<TestResult> rows, Func<int, string> headerOf,
         string testColor, bool statusColor, ReportContext context)
     {
@@ -281,7 +283,8 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                 foreach (var c in columns)
                 {
                     var cell = t.Cell().BorderBottom(last ? 0 : 0.5f).BorderColor(Ink).PaddingVertical(1.5f).PaddingHorizontal(4);
-                    var text = (c == "test" ? cell : cell.AlignCenter()).Text(CellText(c, r, number, context)).FontSize(8).FontColor(Ink);
+                    var value = c == "status" && r.Status == TestStatus.NotPerformed ? PracticeNotPerformed : CellText(c, r, number, context);
+                    var text = (c == "test" ? cell : cell.AlignCenter()).Text(value).FontSize(8).FontColor(Ink);
                     if (c == "test") text.FontColor(testColor);
                     else if (c == "status" && statusColor) text.FontColor(StatusColor(r.Status));
                 }

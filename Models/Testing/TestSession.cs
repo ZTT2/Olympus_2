@@ -186,6 +186,34 @@ public sealed class TestResult
     /// </summary>
     public bool LeftOutByRules { get; set; }
 
+    /// <summary>
+    /// The input key that stores <see cref="LimitMinExclusive"/> and <see cref="LimitMaxExclusive"/> in <c>TestResults.InputData</c>
+    /// ("min", "max" or "both"): read into the flags and never kept in <see cref="Inputs"/>.
+    /// </summary>
+    public const string StrictLimitsKey = ":strictLimits";
+
+    /// <summary>True when <see cref="LimitMin"/> is a strict bound: the result must be above it ("&gt; min").</summary>
+    public bool LimitMinExclusive { get; set; }
+
+    /// <summary>True when <see cref="LimitMax"/> is a strict bound: the result must be below it ("&lt; max").</summary>
+    public bool LimitMaxExclusive { get; set; }
+
+    /// <summary>Sets the strict-limit flags from their stored text ("min", "max", "both" or null) and returns this row.</summary>
+    public TestResult WithStrictLimits(string? stored)
+    {
+        LimitMinExclusive = stored is "min" or "both";
+        LimitMaxExclusive = stored is "max" or "both";
+        return this;
+    }
+
+    private string? StrictLimitsText => (LimitMinExclusive, LimitMaxExclusive) switch
+    {
+        (true, true) => "both",
+        (true, false) => "min",
+        (false, true) => "max",
+        _ => null
+    };
+
     /// <summary>A copy of this row (its own inputs).</summary>
     public TestResult Copy()
     {
@@ -204,13 +232,20 @@ public sealed class TestResult
     public double? PreviousValue { get; set; }
 
     public string ResultDisplay => TestFormat.Number(ResultValue, Decimals);
-    public string LimitDisplay => TestFormat.Limits(LimitMin, LimitMax, Decimals, ResultUnit, TestMethods.Is(Method, TestMethods.Checklist));
+    public string LimitDisplay => TestFormat.Limits(LimitMin, LimitMax, Decimals, ResultUnit, TestMethods.Is(Method, TestMethods.Checklist),
+        LimitMinExclusive, LimitMaxExclusive);
 
-    /// <summary>The stored <c>InputData</c>: <see cref="Inputs"/>, with <see cref="LeftOutByRulesKey"/> when the row is <see cref="LeftOutByRules"/>.</summary>
+    /// <summary>
+    /// The stored <c>InputData</c>: <see cref="Inputs"/>, with <see cref="LeftOutByRulesKey"/> when the row is <see cref="LeftOutByRules"/>
+    /// and <see cref="StrictLimitsKey"/> when a limit is strict.
+    /// </summary>
     public string InputsJson()
     {
-        if (!LeftOutByRules) return JsonSerializer.Serialize(Inputs);
-        var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase) { [LeftOutByRulesKey] = "true" };
+        var strict = StrictLimitsText;
+        if (!LeftOutByRules && strict is null) return JsonSerializer.Serialize(Inputs);
+        var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
+        if (LeftOutByRules) stored[LeftOutByRulesKey] = "true";
+        if (strict is not null) stored[StrictLimitsKey] = strict;
         return JsonSerializer.Serialize(stored);
     }
 

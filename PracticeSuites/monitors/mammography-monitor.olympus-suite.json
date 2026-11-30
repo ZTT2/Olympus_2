@@ -1762,7 +1762,8 @@
               "resultUnit": "",
               "decimals": 2,
               "limits": {
-                "min": "{const.eizoRatioMin} + 0.01"
+                "min": "{const.eizoRatioMin}",
+                "minExclusive": true
               },
               "criteria": "L'max / L'min > 250 (exactly 250 fails)",
               "reference": "Eizo MQSA quality control manual",
@@ -1787,7 +1788,8 @@
               "resultUnit": "cd/m²",
               "decimals": 2,
               "limits": {
-                "min": "{const.eizoLmaxMin} + 0.01"
+                "min": "{const.eizoLmaxMin}",
+                "minExclusive": true
               },
               "criteria": "L'max > 450 cd/m² (exactly 450 fails)",
               "reference": "Eizo MQSA quality control manual",
@@ -1812,7 +1814,8 @@
               "resultUnit": "",
               "decimals": 2,
               "limits": {
-                "min": "{const.eizoAmbientFactor} + 0.01"
+                "min": "{const.eizoAmbientFactor}",
+                "minExclusive": true
               },
               "criteria": "Lamb < L'min / 1.5 (L'min / Lamb > 1.5; exactly 1.5 fails)",
               "reference": "Eizo MQSA quality control manual",
@@ -1830,7 +1833,8 @@
             "id": "whiteLevel",
             "set": {
               "limits": {
-                "max": "9.99"
+                "max": "10",
+                "maxExclusive": true
               },
               "criteria": "|L'max - calibration level| / L'max < 10 % (exactly 10 % fails)"
             }
@@ -1840,7 +1844,8 @@
             "id": "luminanceResponse",
             "set": {
               "limits": {
-                "max": "9.99"
+                "max": "10",
+                "maxExclusive": true
               },
               "criteria": "Luminance response error < 10 % (exactly 10 % fails)"
             }

@@ -119,6 +119,8 @@ const test = (id, name, section, formula, o = {}) => {
   const limits = {};
   if (o.min != null) limits.min = String(o.min);
   if (o.max != null) limits.max = String(o.max);
+  if (o.minExclusive) limits.minExclusive = true;   // strict: a result equal to min fails; the report prints "> min"
+  if (o.maxExclusive) limits.maxExclusive = true;
   if (Object.keys(limits).length) t.limits = limits;
   for (const k of ["applies", "when", "criteria", "reference", "walkthrough"]) if (o[k]) t[k] = o[k];
   return t;
@@ -222,18 +224,19 @@ const eizoTests = [
     { unit: "failed checks", decimals: 0, max: 0, criteria: "Measurement is stable, ± 5 lux over 1 minute", reference: "Eizo MQSA quality control manual", applies: photometer,
       walkthrough: wt("Check that the illuminance reading is steady.", ["Watch the illuminance reading for one minute.", "Answer Yes when it stays within ± 5 lux."]) }),
   test("eizoRatio", "L'max / L'min", "Luminance and calibration", "min({data.luminance.lum.ratio})",
-    { unit: "", decimals: 2, min: "{const.eizoRatioMin} + 0.01", criteria: "L'max / L'min > 250 (exactly 250 fails)", reference: "Eizo MQSA quality control manual",
+    { unit: "", decimals: 2, min: "{const.eizoRatioMin}", minExclusive: true, criteria: "L'max / L'min > 250 (exactly 250 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check the luminance ratio of the display.", ["Enter L'max and L'min for each monitor.", "The ratio is calculated; the smallest of the monitors is the result."]) }),
   test("eizoLmax", "L'max", "Luminance and calibration", "min({data.luminance.lum.lmax})",
-    { unit: "cd/m²", decimals: 2, min: "{const.eizoLmaxMin} + 0.01", criteria: "L'max > 450 cd/m² (exactly 450 fails)", reference: "Eizo MQSA quality control manual",
+    { unit: "cd/m²", decimals: 2, min: "{const.eizoLmaxMin}", minExclusive: true, criteria: "L'max > 450 cd/m² (exactly 450 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check the maximum luminance of the display.", ["Enter L'max for each monitor.", "The smallest of the monitors is the result."]) }),
   test("eizoAmbient", "Lamb Relative to L'min", "Luminance and calibration", "min({data.luminance.lum.ambRatio})",
-    { unit: "", decimals: 2, min: "{const.eizoAmbientFactor} + 0.01", criteria: "Lamb < L'min / 1.5 (L'min / Lamb > 1.5; exactly 1.5 fails)", reference: "Eizo MQSA quality control manual",
+    { unit: "", decimals: 2, min: "{const.eizoAmbientFactor}", minExclusive: true, criteria: "Lamb < L'min / 1.5 (L'min / Lamb > 1.5; exactly 1.5 fails)", reference: "Eizo MQSA quality control manual",
       walkthrough: wt("Check that room light reflected from the display is small against the darkest luminance.", ["Enter L'min and Lamb for each monitor.", "L'min / Lamb is calculated; the smallest of the monitors is the result."]) }),
 ];
 
 // DBI (`O38 < 0.3`) and Eizo (`>= 30` fails) pass the uniformity strictly below 30 %; the ACR form says "<= 30 %", so the ACR units keep 30.
-// A strict limit is the next step under the displayed precision (2 decimals): 29.99.
+// The strictness depends on the unit, which a strict limit flag can't express: the non-ACR units use the next step under the
+// displayed precision (2 decimals), 29.99.
 const UNI_STRICT = { limits: { max: 'cases(30 "if" {unit.acrForm}, 29.99 "otherwise")' }, criteria: "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)" };
 const overrides = [
   barcoLayer("Barco"), barcoLayer("Hologic"),
@@ -248,8 +251,8 @@ const overrides = [
   { make: "Eizo", note: "Eizo: SMPTE pattern assessment, uniformity by visual TG18-UN80 or measured TG18-UNL80, luminance and grayscale calibration criteria",
     ops: [{ op: "remove", id: "cleanliness" }, { op: "add", after: "illuminance", test: eizoTests[0] }, { op: "add", after: "whiteLevel", test: eizoTests[1] },
       { op: "add", after: "eizoRatio", test: eizoTests[2] }, { op: "add", after: "eizoLmax", test: eizoTests[3] },
-      { op: "patch", id: "whiteLevel", set: { limits: { max: "9.99" }, criteria: "|L'max - calibration level| / L'max < 10 % (exactly 10 % fails)" } },
-      { op: "patch", id: "luminanceResponse", set: { limits: { max: "9.99" }, criteria: "Luminance response error < 10 % (exactly 10 % fails)" } },
+      { op: "patch", id: "whiteLevel", set: { limits: { max: "10", maxExclusive: true }, criteria: "|L'max - calibration level| / L'max < 10 % (exactly 10 % fails)" } },
+      { op: "patch", id: "luminanceResponse", set: { limits: { max: "10", maxExclusive: true }, criteria: "Luminance response error < 10 % (exactly 10 % fails)" } },
       { op: "patch", id: "uniformity", set: UNI_STRICT },
       patchPattern(SMPTE_EIZO), patchPatternTest(SMPTE_EIZO, "Image Quality Check (SMPTE Pattern Assessment)",
         ["Display the SMPTE pattern.", "Judge each item and choose Pass or Fail for each monitor.", "Choose N/A for monitor 2 when the workstation has one monitor."]),

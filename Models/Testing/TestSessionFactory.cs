@@ -47,6 +47,7 @@ public static class TestSessionFactory
             {
                 TestId = r.TestId, TestName = r.TestName, Section = r.Section, Method = r.Method, ResultUnit = r.ResultUnit,
                 Decimals = r.Decimals, LimitMin = r.LimitMin, LimitMax = r.LimitMax, Status = TestStatus.Incomplete,
+                LimitMinExclusive = r.LimitMinExclusive, LimitMaxExclusive = r.LimitMaxExclusive,
                 Inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase), SortOrder = i
             }).ToList(),
             Instruments = new List<SessionInstrument>()
@@ -147,6 +148,8 @@ public static class TestSessionFactory
             {
                 result.LimitMin = source.LimitMin;
                 result.LimitMax = source.LimitMax;
+                result.LimitMinExclusive = source.LimitMinExclusive;
+                result.LimitMaxExclusive = source.LimitMaxExclusive;
                 if (!failedIds.Contains(test.Id))
                     CopyReadings(source, test, result);
             }
@@ -361,6 +364,7 @@ public static class TestSessionFactory
         CarriedFromDate = fromDate,
         TestId = r.TestId, TestName = r.TestName, Section = r.Section, Method = r.Method, ResultValue = r.ResultValue, ResultUnit = r.ResultUnit,
         Decimals = r.Decimals, Status = r.Status, LimitMin = r.LimitMin, LimitMax = r.LimitMax, Notes = r.Notes,
+        LimitMinExclusive = r.LimitMinExclusive, LimitMaxExclusive = r.LimitMaxExclusive,
         Inputs = new Dictionary<string, string?>(r.Inputs, StringComparer.OrdinalIgnoreCase), SortOrder = r.SortOrder
     };
 

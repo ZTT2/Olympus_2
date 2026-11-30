@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
-/// <summary>Calculates the page items read by tests and the yes/no items shown for the record.</summary>
+/// <summary>Calculates the page items read by tests and the yes/no and text items shown for the record.</summary>
 public static class PageEvaluator
 {
     public static void Evaluate(PageSlots page, IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant>? constants = null,
@@ -27,13 +27,13 @@ public static class PageEvaluator
                     var id = page.Definition.Id+"."+table.Definition.Id+"."+column.Id;
                     nodes[id] = (page,table,column.Id,column.Formula);
                     for (var row=1;row<=table.RowCount;row++) { table.Cell(column.Id,row).Value = null; table.Cell(column.Id,row).Error = null; }
-                    if (IsYesNo(column.Formula)) required.Add(id);
+                    if (IsYesNo(column.Formula) || IsText(column.Formula)) required.Add(id);
                 }
             foreach (var cell in page.Definition.Cells.Where(c => c.Kind == PageColumn.Calculated))
             {
                 var id = page.Definition.Id+"."+cell.Id; nodes[id] = (page,null,cell.Id,cell.Formula);
                 page.Cells[cell.Id].Value = null; page.Cells[cell.Id].Error = null;
-                if (IsYesNo(cell.Formula)) required.Add(id);
+                if (IsYesNo(cell.Formula) || IsText(cell.Formula)) required.Add(id);
             }
         }
         void Read(Expr root)
@@ -82,5 +82,23 @@ public static class PageEvaluator
         var root = FormulaParser.Parse(formula).Root;
         while (root is GroupExpr g) root = g.Inner;
         return root is BinaryExpr { Op: "=" or "!=" };
+    }
+
+    /// <summary>
+    /// True for a text formula: a <c>cases(…)</c> whose every value is a text literal, such as
+    /// <c>cases("Pass" "if" {err} &lt;= 5, "Fail" "otherwise")</c>. Shown and printed like a yes/no item; no formula can read it.
+    /// </summary>
+    internal static bool IsText(string? formula) => IsTextCases(FormulaParser.Parse(formula).Root);
+
+    internal static bool IsTextCases(Expr? root)
+    {
+        while (root is GroupExpr g) root = g.Inner;
+        return root is CasesExpr cases && cases.Branches.All(b => Literal(b.Value));
+
+        static bool Literal(Expr value)
+        {
+            while (value is GroupExpr g) value = g.Inner;
+            return value is StringExpr;
+        }
     }
 }

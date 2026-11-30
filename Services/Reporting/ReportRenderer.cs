@@ -433,11 +433,15 @@ public static class ReportRenderer
         return PageMap.MarkerFor(block.Id);
     }
 
-    private static bool LeftOut(ReportBlock block, ReportContext context)
+    /// <summary>True when the block is not drawn for this report: its <c>when</c> is false, it is internal in a client copy, it is empty and hides then, or it is a columns block none of whose children is drawn.</summary>
+    internal static bool LeftOut(ReportBlock block, ReportContext context)
     {
         if (!string.IsNullOrWhiteSpace(block.When) && !WhenHolds(block, context)) return true;
         if (context.Options.ClientCopy && block.HasTag("internal")) return true;
         if (context.Suite is null && string.Equals(block.Type, "formula", StringComparison.Ordinal)) return true;
+        // A columns block whose every child is left out shows nothing: leaving it out keeps the body's block gap from opening up.
+        if (string.Equals(block.Type, "columns", StringComparison.Ordinal) && block.Children is { } cells
+            && cells.Any(cell => cell.Count > 0) && cells.All(cell => cell.All(child => LeftOut(child, context)))) return true;
         if (block.Flag("hideWhenEmpty") && Registry.TryGetValue(block.Type, out var renderer))
         {
             try

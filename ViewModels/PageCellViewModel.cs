@@ -67,7 +67,7 @@ public partial class PageCellViewModel : ViewModelBase
     {
         Error = slot.Error is { } e ? e.Code + ": " + e.Message : string.Empty;
         CalculatedText = slot.Error is { } error ? error.Code : slot.Value is { } v
-            ? v.IsBoolean ? (v.Boolean ? "Yes" : "No") : Models.Testing.TestFormat.Number(v.Number, decimals) : string.Empty;
+            ? v.IsBoolean ? (v.Boolean ? "Yes" : "No") : v.IsText ? v.Text : Models.Testing.TestFormat.Number(v.Number, decimals) : string.Empty;
     }
 }
 

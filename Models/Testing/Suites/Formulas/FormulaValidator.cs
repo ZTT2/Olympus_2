@@ -251,7 +251,7 @@ public static partial class FormulaValidator
             var what = context.Part == FormulaPart.Formula ? "The result" : "A limit";
             errors.Add(new FormulaError("F205", $"{what} must be a number, this is a comparison", root.Start, root.Length));
         }
-        else if (kind is Kind.List or Kind.Text)
+        else if (kind is Kind.List || kind == Kind.Text && !(context.Part is FormulaPart.PageColumn or FormulaPart.PageCell && PageEvaluator.IsTextCases(root)))
         {
             var what = context.Part == FormulaPart.Formula ? "The result" : "A limit";
             errors.Add(new FormulaError("F212", $"{what} must be a number, this is {(kind == Kind.List ? "a list of readings" : "text")}", root.Start, root.Length));
@@ -368,14 +368,17 @@ public static partial class FormulaValidator
             }
             case CasesExpr cases:
             {
+                // A calculated page column or cell may give text: every case value a text literal ("Pass", "Fail").
+                var text = s.Context.Part is FormulaPart.PageColumn or FormulaPart.PageCell && PageEvaluator.IsTextCases(cases);
                 foreach (var branch in cases.Branches)
                 {
-                    Expect(Check(branch.Value, s), Kind.Number, branch.Value, "A case value must be a number", errors);
+                    if (text) Check(branch.Value, s);
+                    else Expect(Check(branch.Value, s), Kind.Number, branch.Value, "A case value must be a number", errors);
                     if (branch.Condition is { } condition)
                         Expect(Check(condition, s), Kind.Boolean, condition, "A case condition must be true/false", errors);
                 }
 
-                return Kind.Number;
+                return text ? Kind.Text : Kind.Number;
             }
             case SubscriptExpr sub:
             {
@@ -698,7 +701,7 @@ public static partial class FormulaValidator
             {
                 FormulaError? error = null;
                 if (item.IsYesNo) error = FormulaError.PageBooleanNotAllowed(item.Label,v.Start,v.Length);
-                else if (item.Kind == PageColumn.Text) error = FormulaError.PageTextNotAllowed(item.Label,false,v.Start,v.Length);
+                else if (item.Kind == PageColumn.Text || item.IsText) error = FormulaError.PageTextNotAllowed(item.Label,false,v.Start,v.Length);
                 else if (item.Kind == PageColumn.Choice)
                 {
                     var refData = v.Kind == VariableKind.Data ? DataReference.From(v) : null;

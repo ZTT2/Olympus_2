@@ -218,7 +218,7 @@ public static class FormulaEditorModel
             if (context is not null && !conditionOnly)
             {
                 if (context.Part == FormulaPart.PageColumn && context.Table is { } ownTable)
-                    foreach (var column in ownTable.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo)) list.Add(new Completion(column.Id,column.Id+"}",column.Label));
+                    foreach (var column in ownTable.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo && !c.IsText)) list.Add(new Completion(column.Id,column.Id+"}",column.Label));
                 foreach (var id in pageFormula || applies ? Array.Empty<string>() : context.InputIds)
                     list.Add(new Completion(id, id + "}", ReadingsDetail(context.ReadingsRule(id))));
                 if (context.IsLimit) list.Add(new Completion("result", "result}", "the test's result"));
@@ -251,13 +251,13 @@ public static class FormulaEditorModel
                     if (parts.Length == 2)
                     {
                         foreach (var table in page.Tables.Values) list.Add(new Completion(table.Id,table.Id+".",table.Label));
-                        foreach (var cell in page.Cells.Values.Where(c => !c.IsYesNo && !applies)) list.Add(new Completion(cell.Id,cell.Id+"}",cell.Label));
+                        foreach (var cell in page.Cells.Values.Where(c => !c.IsYesNo && !c.IsText && !applies)) list.Add(new Completion(cell.Id,cell.Id+"}",cell.Label));
                     }
                     else if (page.Tables.TryGetValue(parts[2],out var table))
                     {
                         if (parts.Length == 3)
                         {
-                            foreach (var column in table.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo && (!applies || c.Kind == PageColumn.Choice))) list.Add(new Completion(column.Id,column.Id+(column.Kind == PageColumn.Choice ? "." : "}"),column.Label));
+                            foreach (var column in table.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo && !c.IsText && (!applies || c.Kind == PageColumn.Choice))) list.Add(new Completion(column.Id,column.Id+(column.Kind == PageColumn.Choice ? "." : "}"),column.Label));
                             if (!applies) { list.Add(new Completion("rows","rows}","highest used row")); list.Add(new Completion("r1","r1}","row list")); }
                         }
                         else if (parts.Length == 4 && System.Text.RegularExpressions.Regex.IsMatch(parts[3],"^r[0-9]+$")) foreach (var stat in stats) list.Add(new Completion(stat,stat+"}","row statistic"));

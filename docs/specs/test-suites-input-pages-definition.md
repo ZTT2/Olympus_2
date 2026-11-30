@@ -14,7 +14,7 @@ An **input page** (`SuitePage`) holds up to 10 **tables** and 50 **page cells**,
 |---|---|---|
 | **Input page** | Named group of tables and page cells, with an id (page ids have their own rule `^[A-Za-z][A-Za-z0-9_]*$`; test and input ids keep the code rule `^[a-z][A-Za-z0-9]*`; P-Q24), a name and, optionally, an owning test. | 0–10 tables and 0–50 page cells per page (at least one of either, S415); 0–20 input pages per suite |
 | **Owning test** | `test` = the id of one suite test: the page belongs to that test's entry card and exists only with it. `test` absent: the page is **shared** and any test may read it. | A checklist test can't own a page |
-| **Table** | Named arrangement of columns and rows. Id unique within the page. | 1–20 columns, at least one reading column (S415) |
+| **Table** | Named arrangement of columns and rows. Id unique within the page. | 1–20 columns, at least one reading, choice or text column (S415); without a reading column a row is used when a choice or text cell has an entry |
 | **Page column** | Id (unique within the table), label and **kind**: `reading` (a number the physicist enters), `calculated` (a formula over the same row, §3), `choice` (the physicist picks one of the column's `items`) or `text` (up to 1,000 characters). Reading and calculated columns may have a unit. | |
 | **Rows** | `fixed`: the designer lists the rows (a label each, 1–100); the physicist can't add or remove them. `open`: rows are added while testing, up to `maxRows` (1–100, default 50), starting with `start` empty rows (1–20, default 3). | |
 | **Page cell** | A single value outside any table: kind `reading` or `calculated`. Id unique within the page and different from every table id. | |

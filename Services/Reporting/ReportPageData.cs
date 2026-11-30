@@ -16,7 +16,7 @@ namespace Olympus_2.Services.Reporting;
 public static class ReportPageData
 {
     /// <summary>The block types that read the input page values.</summary>
-    private static readonly HashSet<string> SlotReaders = new(StringComparer.Ordinal) { "pageData", "dataChart" };
+    private static readonly HashSet<string> SlotReaders = new(StringComparer.Ordinal) { "pageData", "dataChart", "notes" };
 
     /// <summary>
     /// The context with <see cref="ReportContext.Slots"/> filled, once per render, when a block of the layout reads them and the
@@ -132,6 +132,28 @@ public static class ReportPageData
             scope.Tests[result.TestId] = new TestOutcome(result.TestName ?? result.TestId, state, result.ResultValue);
         }
         return scope;
+    }
+
+    /// <summary>
+    /// The printed texts of one input page item, <c>page.cell</c> (one text) or <c>page.table.column</c> (one per used row, in row order),
+    /// blank ones left out. Empty when the item or the page values are missing.
+    /// </summary>
+    public static IReadOnlyList<string> ItemTexts(ReportContext context, string? item)
+    {
+        var parts = (item ?? string.Empty).Split('.', StringSplitOptions.TrimEntries);
+        if (context.Slots is not { } slots || parts.Length is not (2 or 3) || !slots.TryGetValue(parts[0], out var page)) return Array.Empty<string>();
+        if (parts.Length == 2)
+        {
+            var cell = page.Definition.Cells.FirstOrDefault(c => c.Id == parts[1]);
+            if (cell is null || !page.Cells.TryGetValue(cell.Id, out var slot)) return Array.Empty<string>();
+            var text = CellText(slot, cell.Kind, cell.Decimals, null);
+            return string.IsNullOrWhiteSpace(text) ? Array.Empty<string>() : new[] { text };
+        }
+
+        if (!page.Tables.TryGetValue(parts[1], out var table) || table.Definition.Columns.FirstOrDefault(c => c.Id == parts[2]) is not { } column)
+            return Array.Empty<string>();
+        return table.UsedRows.Select(row => CellText(table.Cell(column.Id, row), column.Kind, column.Decimals, null))
+            .Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
     }
 
     /// <summary>The numbers a formula value stands for: one number, every value of a list, nothing for text or true/false.</summary>

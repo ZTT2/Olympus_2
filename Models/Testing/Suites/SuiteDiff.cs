@@ -217,6 +217,9 @@ public static class SuiteDiff
     private static string ListText(IEnumerable<string> items) => "[" + string.Join(", ", items) + "]";
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
+    /// <summary>A strict-limit flag as diff text: "strict" when set, null (no value) otherwise.</summary>
+    private static string? Strict(bool? flag) => flag == true ? "strict" : null;
+
     private static void CompareLists(string path, List<string> a, List<string> b, List<FieldChange> into)
     {
         if (a.SequenceEqual(b, StringComparer.Ordinal)) return;
@@ -286,6 +289,8 @@ public static class SuiteDiff
         Formula(prefix + "limits.min", a.Limits?.Min, b.Limits?.Min, into, ref formatting);
         Formula(prefix + "limits.max", a.Limits?.Max, b.Limits?.Max, into, ref formatting);
         Formula(prefix + "limits.pass", a.Limits?.Pass, b.Limits?.Pass, into, ref formatting);
+        Plain(prefix + "limits.minExclusive", Strict(a.Limits?.MinExclusive), Strict(b.Limits?.MinExclusive), into);
+        Plain(prefix + "limits.maxExclusive", Strict(a.Limits?.MaxExclusive), Strict(b.Limits?.MaxExclusive), into);
         CompareInputs(a, b, prefix, into);
         var wa = a.Walkthrough ?? new TestWalkthrough();
         var wb = b.Walkthrough ?? new TestWalkthrough();

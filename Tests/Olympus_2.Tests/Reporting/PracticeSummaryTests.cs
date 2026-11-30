@@ -166,6 +166,29 @@ public sealed class PracticeSummaryTests : IDisposable
     }
 
     [Fact]
+    public void The_practice_summary_table_prints_a_Not_performed_test_as_NA_and_the_standard_table_keeps_the_words()
+    {
+        var context = ReportTestContext.Sample();
+        context.Session.Results[2].Status = TestStatus.NotPerformed;
+        var practice = Flat(Pdf(Layout(B("summaryTable", "{\"style\":\"practice\",\"columns\":[\"test\",\"status\"]}")), context));
+        Assert.Contains("Half-valuelayerN/A", practice);
+        Assert.DoesNotContain("Notperformed", practice);
+        var standard = Flat(Pdf(Layout(B("summaryTable", "{\"columns\":[\"test\",\"status\"]}")), context));
+        Assert.Contains("Half-valuelayerNotperformed", standard);
+    }
+
+    [Fact]
+    public void A_strict_limit_prints_a_strict_sign()
+    {
+        var context = ReportTestContext.Sample();
+        context.Session.Results[1].LimitMaxExclusive = true;
+        context.Session.Results[0].LimitMinExclusive = true;
+        var flat = Flat(Pdf(Layout(B("summaryTable", "{\"columns\":[\"test\",\"limits\"]}")), context));
+        Assert.Contains("<5.0%", flat);
+        Assert.Contains(">76.0and≤84.0kV", flat);
+    }
+
+    [Fact]
     public void The_practice_comments_box_has_a_grey_bar_and_accent_text_and_still_hides_when_empty()
     {
         var context = ReportTestContext.Sample();

@@ -150,6 +150,20 @@ public static class TemplateValidator
                     foreach (var line in block.Strings("lines"))
                         if (ReportDataLines.ReferenceProblem(line) is { } lineProblem) Error("R607", id, $"dataChart.lines: {lineProblem}");
                     break;
+                case "notes" when block.Str("source") == "page":
+                    var item = (block.Str("pageItem") ?? string.Empty).Split('.', StringSplitOptions.TrimEntries);
+                    if (item.Length is not (2 or 3) || item.Any(part => part.Length == 0))
+                    {
+                        Warning("R603", id, $"Block {id} names no input page item (page.cell or page.table.column); it prints nothing");
+                        break;
+                    }
+                    if (_suite is null) break;
+                    var itemPage = _suite.Pages.FirstOrDefault(x => x.Id == item[0]);
+                    if (itemPage is null) SuiteReference(id, $"input page '{item[0]}'");
+                    else if (item.Length == 2 ? itemPage.Cells.All(c => c.Id != item[1])
+                             : itemPage.Tables.FirstOrDefault(t => t.Id == item[1])?.Columns.All(c => c.Id != item[2]) ?? true)
+                        SuiteReference(id, $"page item '{string.Join('.', item)}'");
+                    break;
                 case "coverPage":
                     if (block.Str("bandColor") is { Length: > 0 } band && !AccentPattern.IsMatch(band))
                         Error("R607", id, $"coverPage.bandColor: '{band}' is not a colour");
