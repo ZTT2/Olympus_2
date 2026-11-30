@@ -9,6 +9,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
 | `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 22 tests, 15 input pages, make and model layers (GE; Siemens; Siemens Free.Max and Free.Star) | MRI |
+| `nm/` | Gamma Camera Siemens/Philips V6, GE V3, CardioMD/c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1, D-SPECT V1; PET V2 (Apr 2025) | Gamma Camera — 34 tests, 20 input pages, make and model layers (GE; Hawkeye; CardioMD; c.cam; Digirad; cardiac CZT models; MBI; Spectrum Dynamics); PET — 12 tests, 12 pages | Gamma Camera; PET |
 
 ## Use them
 
@@ -132,3 +133,51 @@ in the suite or the report.
 Renderer and formula gaps found: report blocks cannot print page cells; calculated page cells cannot be text; test formulas cannot compare
 text from calculated cells; a table cannot hold more than 20 columns; the golden harness did not store the unit attributes on the session, so
 page columns reading `{unit.x}` showed an error code in rendered samples (fixed in `PracticeHarness.Render`).
+
+## Nuclear Medicine (`nm/`)
+
+Gamma camera: one suite, `nm-gamma-camera.olympus-suite.json`, built by `build-suites.mjs`; PET: `nm-pet.olympus-suite.json`, built by
+`build-pet-suite.mjs`. The report templates come from `build-report.mjs` and `build-pet-report.mjs` (both use `report-from-suite.mjs`, which
+prints every input page's tables, its sections' result tables and the test descriptions, gated on the tests having been performed).
+`tools/extract_ge2026.py` reads the completed GE workbooks into golden cases.
+
+The layers do not give a clean split, so the gamma camera suite is a superset. A template may only name tests and sections that the base
+suite has (the harness resolves it as Any make / Any model), so the dedicated systems' tests (cardiac CZT modules, MBI, D-SPECT) are in the
+base with a `when` on the unit's make and model, and the layers remove the planar tests and pages that those systems do not have. The base
+is the Siemens / Philips template. The GE layer swaps the uniformity formulas for GE's six metrics; the Hawkeye layers set the Hawkeye system
+uniformity limits; the CardioMD (Philips) and c.cam (Siemens) layers keep the UFOV integral only; the Digirad layer drops the resolution
+tests and uses three detectors, the Digirad uniformity steps and the Digirad count rate; the CZT (one per model), MBI and Spectrum Dynamics
+layers drop the planar tests. The Gamma Camera QC .xlsx files are routine technologist forms and are not built. PET is one suite for every
+vendor: the Excel's vendor choice only sets the sensitivity limits and only the GE values exist.
+
+| Excel setting | Reference field | Effect |
+|---|---|---|
+| SPECT capable (template choice) | SPECT (`spect`) | SPECT tests, head alignment and the SPECT page apply |
+| Make / model of the dedicated systems | Make and Model | Cardiac CZT, MBI and D-SPECT tests apply; the planar tests are removed by the layer |
+| Number of heads, SPECT/CT, collimator set | Heads (`heads`), CT option (`ctOption`) | Recorded only; the detector rows with no readings are skipped |
+| PET/CT or PET/MR | Hybrid (`hybrid`) | CT number accuracy and PET/CT co-registration apply to PET/CT only |
+
+### Where the Nuclear Medicine suites differ from the Excel
+
+| Item | Excel behaviour | Suite |
+|---|---|---|
+| Summary Pass / Fail | Typed by hand | Worked out from the readings and limits; the typed items without criteria (SPECT uniformity and noise) are shown as recorded values |
+| Detectors | One column per detector | One row per detector, so a single-head unit leaves rows empty |
+| Energy resolution (Siemens) | 16-point spectrum with interpolation, formulas on offset ranges | Peak and energy resolution entered directly |
+| Intrinsic bars | One typed Pass | Split into the visualized bars and the FWHM from the bar pattern |
+| Sensitivity times | Clock times | Decimal hours |
+| Siemens interlock rows for the emergency stops | Category "Table" | Category "Emergency Stop" |
+| GE extrinsic rods | Prints 6.4 mm but the formula checks 7.9 mm | 7.9 mm |
+| GE CZT module FWHM | Compared with the uniformity limit (9 %) | 7.5 % |
+| GE CZT sensitivity decay | 2^(-T/360) with T in days, effectively no decay correction | Decay over the elapsed minutes |
+| GE MBI energy resolution | Prints 6.5 % but the formula uses 11 % | 6.5 % |
+| Digirad count rate | Pass formula leaves out detector 2 | Every detector is checked |
+| Hawkeye extrinsic limits | Site-edited from the GE V3 defaults | Hawkeye model layers |
+| PET image uniformity | Formula refers to AFA (a typo), so the centre ROI is left out | All five ROIs |
+| PET sensitivity limits | Siemens and Canon cells read "INSERT ... VALUE" | The GE limits (0.8 to 1.5) for every vendor |
+| Page cells (SPECT uniformity values, sensitivity draw time and activity) | Printed beside the tables | Used by the tests; page cells cannot be printed in a report block |
+
+Not built: the second monitor (GE prints Left and Right), the count rate copper series of the 2025 GE layout, the Excel's pictures (SMPTE
+pattern and phantom images) in the templates, and the 2025 GE workbooks as golden cases (older layout). Golden cases: two completed GE
+gamma camera reports (Infinia Hawkeye 4, NM/CT 850; 2026) and one completed PET/CT report (GE Discovery ST, 2019 layout). The report
+templates give every input page its own page, so reports are longer than the Excel's printed sheets.

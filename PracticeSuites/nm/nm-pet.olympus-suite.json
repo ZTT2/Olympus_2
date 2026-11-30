@@ -1,0 +1,1503 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Nuclear Medicine (PET)",
+    "name": "PET",
+    "description": "Annual PET/CT physics evaluation (AAPM Report 126, ACR PET Accreditation Program)"
+  },
+  "version": {
+    "changeNote": "From the practice's PET Template V2 (Apr 2025)."
+  },
+  "definition": {
+    "equipment": [
+      "ACR PET phantom",
+      "Dose calibrator",
+      "Photometer and SMPTE pattern"
+    ],
+    "generalNotes": [
+      "Built from the practice's PET template; one suite for every vendor (the Excel's vendor choice only sets the sensitivity limits)."
+    ],
+    "constants": [
+      {
+        "id": "sensMin",
+        "value": 0.8,
+        "unit": "",
+        "label": "Sensitivity correction factor minimum"
+      },
+      {
+        "id": "sensMax",
+        "value": 1.5,
+        "unit": "",
+        "label": "Sensitivity correction factor maximum"
+      },
+      {
+        "id": "petUniformity",
+        "value": 5,
+        "unit": "%",
+        "label": "Integral uniformity limit"
+      },
+      {
+        "id": "uniformityLimit",
+        "value": 30,
+        "unit": "%",
+        "label": "Luminance uniformity limit"
+      },
+      {
+        "id": "boneMin",
+        "value": 850,
+        "unit": "HU",
+        "label": "Bone minimum"
+      },
+      {
+        "id": "boneMax",
+        "value": 970,
+        "unit": "HU",
+        "label": "Bone maximum"
+      },
+      {
+        "id": "airMin",
+        "value": -1005,
+        "unit": "HU",
+        "label": "Air minimum"
+      },
+      {
+        "id": "airMax",
+        "value": -970,
+        "unit": "HU",
+        "label": "Air maximum"
+      },
+      {
+        "id": "waterMin",
+        "value": -7,
+        "unit": "HU",
+        "label": "Water minimum"
+      },
+      {
+        "id": "waterMax",
+        "value": 7,
+        "unit": "HU",
+        "label": "Water maximum"
+      },
+      {
+        "id": "suvLow",
+        "value": 1.87,
+        "unit": "",
+        "label": "25 mm vial SUV low"
+      },
+      {
+        "id": "suvHigh",
+        "value": 2.91,
+        "unit": "",
+        "label": "25 mm vial SUV high"
+      },
+      {
+        "id": "lmaxMinimum",
+        "value": 90,
+        "unit": "Cd/m2",
+        "label": "Lmax minimum"
+      },
+      {
+        "id": "lminMaximum",
+        "value": 1.2,
+        "unit": "Cd/m2",
+        "label": "Lmin maximum"
+      }
+    ],
+    "pages": [
+      {
+        "id": "resolution",
+        "name": "Spatial Resolution",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "beds",
+                "label": "Beds",
+                "kind": "reading"
+              },
+              {
+                "id": "timeBed",
+                "label": "Time/Bed",
+                "kind": "reading",
+                "unit": "min"
+              },
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "zoom",
+                "label": "Zoom",
+                "kind": "reading"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              }
+            ]
+          },
+          {
+            "id": "recon",
+            "label": "Reconstruction techniques",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Reconstruction"
+              ]
+            },
+            "columns": [
+              {
+                "id": "recon",
+                "label": "Reconstruction",
+                "kind": "text"
+              },
+              {
+                "id": "iterations",
+                "label": "Iterations",
+                "kind": "reading"
+              },
+              {
+                "id": "subsets",
+                "label": "Subsets",
+                "kind": "reading"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "setting",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice thickness",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "rods",
+            "label": "Rods",
+            "rowLabel": "Rods",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "12.7 mm",
+                "11.1 mm",
+                "9.5 mm",
+                "7.9 mm",
+                "6.4 mm",
+                "4.8 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "seen",
+                "label": "Visualized",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "countRate",
+        "name": "Count Rate Performance",
+        "tables": [
+          {
+            "id": "run",
+            "label": "Count rate",
+            "rowLabel": "Phantom",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Count rate run"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "Mode",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Phantom activity",
+                "kind": "reading",
+                "unit": "mCi"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "reading",
+                "unit": "min"
+              },
+              {
+                "id": "total",
+                "label": "Total counts",
+                "kind": "reading"
+              },
+              {
+                "id": "randoms",
+                "label": "Randoms",
+                "kind": "reading"
+              },
+              {
+                "id": "trues",
+                "label": "Net true",
+                "kind": "calculated",
+                "formula": "{total} - {randoms}",
+                "decimals": 0
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Result",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Count rate performance (optional)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sensitivity",
+        "name": "Sensitivity",
+        "cells": [
+          {
+            "id": "factor",
+            "label": "Sensitivity correction factor",
+            "kind": "reading"
+          },
+          {
+            "id": "activityFactor",
+            "label": "Activity correction factor",
+            "kind": "reading"
+          }
+        ],
+        "tables": [
+          {
+            "id": "check",
+            "label": "Activity correction factor",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Activity correction factor within 2 to 12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "uniformity",
+        "name": "Image Uniformity",
+        "cells": [
+          {
+            "id": "activity",
+            "label": "Activity at scan time",
+            "kind": "reading",
+            "unit": "mCi"
+          }
+        ],
+        "tables": [
+          {
+            "id": "slices",
+            "label": "Mean activity concentration",
+            "rowLabel": "Row",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Slice row 1",
+                "Slice row 2",
+                "Slice row 3",
+                "Slice row 4",
+                "Slice row 5",
+                "Slice row 6",
+                "Slice row 7",
+                "Slice row 8",
+                "Slice row 9",
+                "Slice row 10",
+                "Slice row 11",
+                "Slice row 12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "slice",
+                "label": "Slice",
+                "kind": "reading"
+              },
+              {
+                "id": "roiTop",
+                "label": "ROI 12 o'clock",
+                "kind": "reading",
+                "unit": "kBq/ml"
+              },
+              {
+                "id": "roiRight",
+                "label": "ROI 3 o'clock",
+                "kind": "reading",
+                "unit": "kBq/ml"
+              },
+              {
+                "id": "roiBottom",
+                "label": "ROI 6 o'clock",
+                "kind": "reading",
+                "unit": "kBq/ml"
+              },
+              {
+                "id": "roiLeft",
+                "label": "ROI 9 o'clock",
+                "kind": "reading",
+                "unit": "kBq/ml"
+              },
+              {
+                "id": "roiCenter",
+                "label": "ROI center",
+                "kind": "reading",
+                "unit": "kBq/ml"
+              },
+              {
+                "id": "integral",
+                "label": "Integral uniformity",
+                "kind": "calculated",
+                "formula": "(max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) - min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) / (max({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter}) + min({roiTop}, {roiRight}, {roiBottom}, {roiLeft}, {roiCenter})) times 100",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "imageQuality",
+        "name": "Image Quality Phantom",
+        "tables": [
+          {
+            "id": "doses",
+            "label": "Doses",
+            "rowLabel": "Dose",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "FDG dose (A)",
+                "FDG dose (B)",
+                "Test dose 1",
+                "Test dose 2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dose",
+                "label": "Dose",
+                "kind": "reading"
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Uniformity",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Coefficient of variation",
+                "Visual inspection"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rods",
+            "label": "Resolution rods",
+            "rowLabel": "Rods",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "12.7 mm",
+                "11.1 mm",
+                "9.5 mm",
+                "7.9 mm",
+                "6.4 mm",
+                "4.8 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "seen",
+                "label": "Visualized",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "cylinders",
+            "label": "Contrast cylinders",
+            "rowLabel": "Cylinders",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "25 mm",
+                "16 mm",
+                "12 mm",
+                "8 mm",
+                "Bone",
+                "Air",
+                "Water"
+              ]
+            },
+            "columns": [
+              {
+                "id": "seen",
+                "label": "Visualized",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ctNumber",
+        "name": "Accuracy of CT Number",
+        "tables": [
+          {
+            "id": "materials",
+            "label": "CT numbers",
+            "rowLabel": "Phantom material",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Bone",
+                "Air",
+                "Water"
+              ]
+            },
+            "columns": [
+              {
+                "id": "hu",
+                "label": "CT number",
+                "kind": "reading",
+                "unit": "HU"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "suv",
+        "name": "Accuracy of SUV Measurement",
+        "tables": [
+          {
+            "id": "values",
+            "label": "Measured SUVs",
+            "rowLabel": "Cylinders",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "25 mm",
+                "16 mm",
+                "12 mm",
+                "8 mm",
+                "Bone",
+                "Air",
+                "Water",
+                "Background"
+              ]
+            },
+            "columns": [
+              {
+                "id": "minSuv",
+                "label": "Min",
+                "kind": "reading"
+              },
+              {
+                "id": "meanSuv",
+                "label": "Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "maxSuv",
+                "label": "Max",
+                "kind": "reading"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Air and water to bone",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Min. air or water to min. bone"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "coreg",
+        "name": "Image Co-registration",
+        "tables": [
+          {
+            "id": "alignment",
+            "label": "PET/CT gantry alignment",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Adequate alignment between the fused PET and CT data sets"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "position",
+            "label": "Distance between PET and CT",
+            "rowLabel": "Point source position",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Center of FOV (0,1)",
+                "Center of FOV (0,10)",
+                "Center of FOV (10,0)",
+                "1/4 of FOV (0,1)",
+                "1/4 of FOV (0,10)",
+                "1/4 of FOV (10,0)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "distance",
+                "label": "Distance",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "tolerance",
+                "label": "Tolerance (pixel size)",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "over",
+                "label": "Over tolerance",
+                "kind": "calculated",
+                "formula": "cases({distance} - {tolerance} + 0.0001 \"if\" {distance} >= {tolerance}, 0 \"otherwise\")",
+                "decimals": 2,
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor",
+        "name": "Processing Monitor",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.luminance.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.luminance.lum})",
+            "decimals": 3,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "deviation",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "luminance",
+            "label": "SMPTE luminance response",
+            "rowLabel": "SMPTE Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "SMPTE Step",
+                "kind": "calculated",
+                "formula": "({row.n} - 1) times 10",
+                "decimals": 0,
+                "unit": "%"
+              },
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment",
+            "rowLabel": "Visual Assessment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% Patch Visible",
+                "5% Patch Visible",
+                "Distortion Acceptable",
+                "Tearing or Blurring",
+                "Focus Acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "score",
+                "label": "Score",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "interlocks",
+        "name": "Camera Interlocks & Safety Evaluation",
+        "tables": [
+          {
+            "id": "items",
+            "label": "Camera interlocks and safety",
+            "rowLabel": "Checklist item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Gantry housing inspected for damage",
+                "Gantry housing intact and adequately secured",
+                "Cables inspected for damage",
+                "Cables secured and void of fraying or exposed wiring",
+                "All switches functioning correctly",
+                "No errors noted when powering the camera on/off",
+                "Gantry controls functioning as designed",
+                "Gantry motions performed as designed",
+                "Angle indicators were accurate",
+                "Table is free of damage",
+                "Table is capable of supporting patient loads",
+                "Table motion is adequate for the system",
+                "All emergency stop switches are operable",
+                "Emergency stop switches functioning as designed",
+                "Mechanical safety evaluation",
+                "Electrical safety evaluation"
+              ]
+            },
+            "columns": [
+              {
+                "id": "category",
+                "label": "Category",
+                "kind": "choice",
+                "items": [
+                  "Gantry Housing",
+                  "Cables",
+                  "Switches",
+                  "Gantry Controls & Motions",
+                  "Angle Indicators",
+                  "Table",
+                  "Emergency Stop",
+                  "Safety"
+                ],
+                "defaults": [
+                  "Gantry Housing",
+                  "Gantry Housing",
+                  "Cables",
+                  "Cables",
+                  "Switches",
+                  "Switches",
+                  "Gantry Controls & Motions",
+                  "Gantry Controls & Motions",
+                  "Angle Indicators",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Emergency Stop",
+                  "Emergency Stop",
+                  "Safety",
+                  "Safety"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "doseCal",
+        "name": "Dose Calibrator",
+        "tables": [
+          {
+            "id": "calibrator",
+            "label": "Dose calibrator",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Constancy",
+                "Linearity",
+                "Accuracy"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Test Date",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Evaluation",
+        "tables": [
+          {
+            "id": "qc",
+            "label": "Technologist QC evaluation",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Daily QA (DQA)",
+                "Normalization",
+                "Well Counter Calibration",
+                "PET Jaszczak Phantom",
+                "CT Calibration/Checks",
+                "CT DQA",
+                "CT Monthly QA"
+              ]
+            },
+            "columns": [
+              {
+                "id": "frequency",
+                "label": "Test Frequency",
+                "kind": "text",
+                "defaults": [
+                  "Daily",
+                  "Weekly",
+                  "Quarterly",
+                  "Biannually",
+                  "Daily",
+                  "Daily",
+                  "Monthly"
+                ]
+              },
+              {
+                "id": "lastDone",
+                "label": "Last Performed",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Technologist QC"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dates",
+                "label": "Review Dates",
+                "kind": "text"
+              },
+              {
+                "id": "missing",
+                "label": "Missing QC?",
+                "kind": "text",
+                "defaults": [
+                  "None"
+                ]
+              },
+              {
+                "id": "weeks",
+                "label": "Weeks reviewed",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "spatialResolution",
+        "name": "Spatial Resolution",
+        "section": "Spatial resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.resolution.rods.seen.3} = \"Not Visualized\", 0 \"otherwise\")",
+        "resultUnit": "rods not visualized",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Rods of 9.5 mm and larger visualized",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Image the resolution rods.",
+          "steps": [
+            "Choose Visualized or Not Visualized per rod size.",
+            "The 9.5 mm rods must be seen."
+          ]
+        }
+      },
+      {
+        "id": "countRate",
+        "name": "Count Rate Performance (optional)",
+        "section": "Count rate performance",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.countRate.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Count rate within the manufacturer's specification",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the count rate run (optional).",
+          "steps": [
+            "Enter total counts and randoms; net trues are calculated.",
+            "Mark Pass or Fail against the manufacturer's specification."
+          ]
+        }
+      },
+      {
+        "id": "sensitivity",
+        "name": "Sensitivity",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "{data.sensitivity.factor}",
+        "decimals": 2,
+        "limits": {
+          "min": "{const.sensMin}",
+          "max": "{const.sensMax}"
+        },
+        "criteria": "Sensitivity correction factor within 0.8 to 1.5 (GE; the Excel gives no Siemens or Canon limits)",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the sensitivity correction factor.",
+          "steps": [
+            "Enter the factor from the system's QC report.",
+            "It must fall in the manufacturer's range."
+          ]
+        }
+      },
+      {
+        "id": "imageUniformity",
+        "name": "Image Uniformity",
+        "section": "Image uniformity",
+        "inputs": [],
+        "formula": "max({data.uniformity.slices.integral})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.petUniformity}"
+        },
+        "criteria": "Integral uniformity within each slice ≤ 5 %",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the uniformity across slices.",
+          "steps": [
+            "Place the five ROIs on each slice and enter the mean activity concentration.",
+            "Integral uniformity is calculated per slice."
+          ]
+        }
+      },
+      {
+        "id": "imageQuality",
+        "name": "Image Quality Phantom",
+        "section": "Image quality phantom",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.imageQuality.uniformity.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.uniformity.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.rods.seen.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.5} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.6} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.imageQuality.cylinders.seen.7} = \"Not Visualized\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Uniform, 9.5 mm rods, 12 mm cylinder and bone, air and water inserts visualized",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Evaluate the ACR PET phantom image.",
+          "steps": [
+            "Judge the uniform section, rods, cylinders and inserts."
+          ]
+        }
+      },
+      {
+        "id": "ctNumber",
+        "name": "Accuracy of CT Number",
+        "section": "Accuracy of CT number",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.ctNumber.materials.hu.1} < {const.boneMin} or {data.ctNumber.materials.hu.1} > {const.boneMax}, 0 \"otherwise\") + cases(1 \"if\" {data.ctNumber.materials.hu.2} < {const.airMin} or {data.ctNumber.materials.hu.2} > {const.airMax}, 0 \"otherwise\") + cases(1 \"if\" {data.ctNumber.materials.hu.3} < {const.waterMin} or {data.ctNumber.materials.hu.3} > {const.waterMax}, 0 \"otherwise\")",
+        "resultUnit": "out of range",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.hybrid} = \"PET/CT\"",
+        "criteria": "Bone 850 to 970 HU, air -1005 to -970 HU, water -7 to 7 HU",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the CT numbers of the bone, air and water inserts.",
+          "steps": [
+            "Enter the mean HU of each insert."
+          ]
+        }
+      },
+      {
+        "id": "suvAccuracy",
+        "name": "Accuracy of SUV Measurement",
+        "section": "Accuracy of SUV",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.suv.values.maxSuv.1} <= {const.suvLow} or {data.suv.values.maxSuv.1} >= {const.suvHigh}, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.meanSuv.8} <= 0.9 or {data.suv.values.meanSuv.8} >= 1.1, 0 \"otherwise\") + cases(1 \"if\" {data.suv.values.maxSuv.2} / {data.suv.values.maxSuv.1} <= 0.7, 0 \"otherwise\") + cases(1 \"if\" {data.suv.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "25 mm vial SUV 1.87 to 2.91, background mean SUV 0.9 to 1.1, 16 mm / 25 mm vial ratio above 0.7",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the SUV accuracy.",
+          "steps": [
+            "Enter the min, mean and max SUV of each cylinder and the background."
+          ]
+        }
+      },
+      {
+        "id": "coRegistration",
+        "name": "Image Co-registration",
+        "section": "Image co-registration",
+        "inputs": [],
+        "formula": "max({data.coreg.position.over}) + cases(1 \"if\" {data.coreg.alignment.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "mm over",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.hybrid} = \"PET/CT\"",
+        "criteria": "PET to CT distance below the pixel size at every point source position",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the PET to CT registration.",
+          "steps": [
+            "Enter the distance between the PET and CT point source centers and the tolerance (pixel size)."
+          ]
+        }
+      },
+      {
+        "id": "videoDisplay",
+        "name": "Processing Monitor",
+        "section": "Processing monitor",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.monitor.lmax} < {const.lmaxMinimum} or {data.monitor.lmin} > {const.lminMaximum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.deviation} > {const.uniformityLimit}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass",
+        "reference": "AAPM TG18",
+        "walkthrough": {
+          "purpose": "Check the display with the SMPTE pattern.",
+          "steps": [
+            "Measure the luminance of each SMPTE step and the five uniformity patches.",
+            "Check the 95 % and 5 % patches, distortion, tearing and focus."
+          ]
+        }
+      },
+      {
+        "id": "interlocks",
+        "name": "Camera Interlocks",
+        "section": "Camera interlocks and safety",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.interlocks.items.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.14} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.15} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.16} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every item passes or is not applicable",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Inspect the gantry, cables, switches, table and emergency stops.",
+          "steps": [
+            "Answer Pass, Fail or N/A for each item."
+          ]
+        }
+      },
+      {
+        "id": "doseCal",
+        "name": "Dose Calibrator",
+        "section": "Dose calibrator",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.doseCal.calibrator.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.calibrator.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.calibrator.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Constancy, linearity and accuracy records pass",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Review the dose calibrator records.",
+          "steps": [
+            "Enter the test dates and Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Evaluation",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.qc.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.7} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Physicist's review of the technologist's routine PET and CT QC",
+        "reference": "AAPM Report 126; ACR PET Accreditation Program",
+        "walkthrough": {
+          "purpose": "Review the technologist's QC records.",
+          "steps": [
+            "Enter the dates and Pass or Fail."
+          ]
+        }
+      }
+    ],
+    "overrides": []
+  }
+}
