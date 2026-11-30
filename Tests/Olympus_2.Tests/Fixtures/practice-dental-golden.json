@@ -1,0 +1,885 @@
+{
+ "source": "Completed dental reports and the dental Excel templates' own sample readings (Dexcowin V1 Jun 2025 completed report; KaVo V1 and MidmarkProgeny V1 template samples; Nomad Pro 2026 report). Readings and the Excel's own results only, no site or serial data. There is no completed panoramic or CBCT report: the two `dental-shared-*` cases replay the KaVo and Midmark readings against the panoramic and CBCT suites to check that the shared definition evaluates the same.",
+ "cases": [
+  {
+   "case": "dental-dex-2025",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "Dexcowin",
+   "model": "Cocoon DX-7017",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 0.85,
+    "linearity.kvp": 70
+   },
+   "tables": {
+    "technique.kvp.set": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "technique.kvp.m1": [
+     70.6,
+     70.6,
+     70.6,
+     70.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     70.6,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     50,
+     100,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     47.1,
+     97.3,
+     501.1,
+     1006
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     501.6,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     500.9,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     501,
+     null
+    ],
+    "technique.hvl.kvp": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "technique.hvl.hvl": [
+     2.59,
+     2.6,
+     2.53,
+     2.47
+    ],
+    "technique.repro.mr": [
+     111.4,
+     111.6,
+     111.7,
+     111.3
+    ],
+    "linearity.steps.mas": [
+     0.085,
+     0.17,
+     0.425,
+     0.85,
+     1.7,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     10.96,
+     22.25,
+     57.6,
+     111.5,
+     228.4,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 0.8571,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.0537,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "value": 5.8,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.67,
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 2.536,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.1418,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "dental-kavo-sample",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 2.6667,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.0792,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "value": 4.6,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.34,
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 1.729,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.2009,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "dental-midmark-sample",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "Progeny",
+   "model": "Preva Mobile",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 5,
+    "linearity.kvp": 65
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     65,
+     70,
+     70
+    ],
+    "technique.kvp.m1": [
+     61.4,
+     65.8,
+     70.7,
+     70.7
+    ],
+    "technique.kvp.m2": [
+     null,
+     65.8,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     65.8,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     65.9,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     250,
+     500,
+     1000,
+     2000
+    ],
+    "technique.time.m1": [
+     250.9,
+     501.7,
+     1004,
+     2009
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     1004,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     1004,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     1005,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     65,
+     70,
+     70
+    ],
+    "technique.hvl.hvl": [
+     2,
+     2.15,
+     2.3,
+     2.29
+    ],
+    "technique.repro.mr": [
+     894.8,
+     894.7,
+     894.3,
+     894.7
+    ],
+    "linearity.steps.mas": [
+     2.5,
+     5,
+     10,
+     12,
+     14,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     457.5,
+     894.625,
+     1774,
+     2146,
+     2532,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 2.3333,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.0658,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.0431,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "value": 0.45,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.49,
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 1.778,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.0215,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "dental-nomad-2026",
+   "suite": "dental-intraoral.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro",
+   "unit": {
+    "selectableTimer": "No",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1,
+    "linearity.kvp": 80
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     null,
+     null
+    ],
+    "technique.kvp.m1": [
+     59.3,
+     58.9,
+     null,
+     null
+    ],
+    "technique.kvp.m2": [
+     null,
+     59.1,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     59.0,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     59.1,
+     null,
+     null
+    ],
+    "technique.time.m1": [
+     null,
+     null,
+     402.1,
+     null
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     402.1,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     403.1,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     402.8,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     null,
+     null
+    ],
+    "technique.hvl.hvl": [
+     1.6,
+     1.56,
+     null,
+     null
+    ],
+    "technique.repro.mr": [
+     200,
+     200.4,
+     200.1,
+     200.4
+    ],
+    "linearity.steps.mas": [
+     0.25,
+     0.5,
+     0.75,
+     1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     44.17,
+     101.5,
+     152.6,
+     200.225,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpRepro": {
+     "value": 0.14,
+     "status": "Pass"
+    },
+    "kvpAccuracy": {
+     "value": 1.625,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.11,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "status": "N/A"
+    },
+    "hvl": {
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 9.785,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.0892,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "dental-shared-pano-from-kavo-sample",
+   "suite": "dental-panoramic.olympus-suite.json",
+   "make": "KaVo",
+   "model": "NOMAD Pro2",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 1.25,
+    "linearity.kvp": 60
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.kvp.m1": [
+     61.1,
+     61.2,
+     61.3,
+     61.6
+    ],
+    "technique.kvp.m2": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     61.2,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     100,
+     250,
+     500,
+     1000
+    ],
+    "technique.time.m1": [
+     104.6,
+     255.7,
+     507.7,
+     1013
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     508.8,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     508,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     508.2,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "technique.hvl.hvl": [
+     1.69,
+     1.69,
+     1.69,
+     1.64
+    ],
+    "technique.repro.mr": [
+     247.5,
+     248.1,
+     248.1,
+     246.9
+    ],
+    "linearity.steps.mas": [
+     0.125,
+     0.25,
+     0.625,
+     1.25,
+     2.5,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     25.48,
+     50.91,
+     124.2,
+     247.65,
+     493.9,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 2.6667,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.0792,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "value": 4.6,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.34,
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 1.729,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.2009,
+     "status": "Pass"
+    }
+   }
+  },
+  {
+   "case": "dental-shared-cbct-from-midmark-sample",
+   "suite": "dental-cbct.olympus-suite.json",
+   "make": "Progeny",
+   "model": "Preva Mobile",
+   "unit": {
+    "selectableTimer": "Yes",
+    "selectableMas": "Yes"
+   },
+   "cells": {
+    "technique.mas": 5,
+    "linearity.kvp": 65
+   },
+   "tables": {
+    "technique.kvp.set": [
+     60,
+     65,
+     70,
+     70
+    ],
+    "technique.kvp.m1": [
+     61.4,
+     65.8,
+     70.7,
+     70.7
+    ],
+    "technique.kvp.m2": [
+     null,
+     65.8,
+     null,
+     null
+    ],
+    "technique.kvp.m3": [
+     null,
+     65.8,
+     null,
+     null
+    ],
+    "technique.kvp.m4": [
+     null,
+     65.9,
+     null,
+     null
+    ],
+    "technique.time.set": [
+     250,
+     500,
+     1000,
+     2000
+    ],
+    "technique.time.m1": [
+     250.9,
+     501.7,
+     1004,
+     2009
+    ],
+    "technique.time.m2": [
+     null,
+     null,
+     1004,
+     null
+    ],
+    "technique.time.m3": [
+     null,
+     null,
+     1004,
+     null
+    ],
+    "technique.time.m4": [
+     null,
+     null,
+     1005,
+     null
+    ],
+    "technique.hvl.kvp": [
+     60,
+     65,
+     70,
+     70
+    ],
+    "technique.hvl.hvl": [
+     2,
+     2.15,
+     2.3,
+     2.29
+    ],
+    "technique.repro.mr": [
+     894.8,
+     894.7,
+     894.3,
+     894.7
+    ],
+    "linearity.steps.mas": [
+     2.5,
+     5,
+     10,
+     12,
+     14,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "linearity.steps.mr": [
+     457.5,
+     894.625,
+     1774,
+     2146,
+     2532,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "expected": {
+    "kvpAccuracy": {
+     "value": 2.3333,
+     "status": "Pass"
+    },
+    "kvpRepro": {
+     "value": 0.0658,
+     "status": "Pass"
+    },
+    "timerRepro": {
+     "value": 0.0431,
+     "status": "Pass"
+    },
+    "timerAccuracy": {
+     "value": 0.45,
+     "status": "Pass"
+    },
+    "hvl": {
+     "value": 0.49,
+     "status": "Pass"
+    },
+    "linearity": {
+     "value": 1.778,
+     "status": "Pass"
+    },
+    "exposureRepro": {
+     "value": 0.0215,
+     "status": "Pass"
+    }
+   }
+  }
+ ]
+}
