@@ -43,7 +43,7 @@ public sealed class PracticeBlocksTests
     private static string Key(int row, string column) => PageKeys.TableCell("light", "t", column, row);
 
     /// <summary>The sample context with a suite that has the light page, rows A, C and D used (B empty), and hvl Not performed.</summary>
-    private static ReportContext Context()
+    internal static ReportContext Context()
     {
         var sample = ReportTestContext.Sample();
         var hvl = sample.Session.Results.Single(r => r.TestId == "hvl");

@@ -34,12 +34,15 @@ public static partial class BlockCatalogue
             Prop("size", "Size", PropertyKind.Number, null, min: 6, max: 36),
             Prop("semibold", "Semi-bold", PropertyKind.Boolean, Bool(false)),
             Prop("letterSpacing", "Letter spacing", PropertyKind.Number, null, min: 0, max: 0.2),
+            Prop("color", "Color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent", "muted"]),
         ]));
 
         entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
         [
             Prop("text", "Text", PropertyKind.TokenText, Str("")),
             Prop("level", "Level", PropertyKind.Integer, Int(2), min: 1, max: 3),
+            Prop("color", "Color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent"]),
+            Prop("rule", "Rule under it", PropertyKind.Boolean, Bool(true)),
         ]));
 
         entries.Add(new BlockDescription("image", "Image", "image", Everywhere,
@@ -83,6 +86,7 @@ public static partial class BlockCatalogue
             Prop("filter", "Filter", PropertyKind.Choice, Str("all"), choices: ["all", "failed", "section"]),
             Prop("section", "Section", PropertyKind.Section, null),
             Prop("groupBySection", "Group by section", PropertyKind.Boolean, Bool(false)),
+            Prop("testColor", "Test name color", PropertyKind.Choice, Str("ink"), choices: ["ink", "accent"]),
         ]));
 
         entries.Add(new BlockDescription("readings", "Readings", "list-checks", BodyColumn,
@@ -165,6 +169,7 @@ public static partial class BlockCatalogue
             Prop("columns", "Columns", PropertyKind.TextList, Empty()),
             Prop("group", "Column groups", PropertyKind.TextList, Empty()),
             Prop("skipUnusedRows", "Skip unused rows", PropertyKind.Boolean, Bool(true)),
+            Prop("shadeBlanks", "Shade blank cells", PropertyKind.Boolean, Bool(true)),
             Prop("decimals", "Decimals", PropertyKind.Integer, null, min: 0, max: 6),
         ]));
 
@@ -188,7 +193,7 @@ public static partial class BlockCatalogue
             Prop("lines", "Lines above the title", PropertyKind.TokenTextList, Empty()),
             Prop("performedBy", "Performed by", PropertyKind.TokenTextList, Empty()),
             Prop("date", "Date", PropertyKind.TokenText, Str("")),
-            Prop("bandColor", "Band colour", PropertyKind.Text, Str("")),
+            Prop("bandColor", "Band color", PropertyKind.Text, Str("")),
             Prop("image", "Band picture", PropertyKind.ImagePath, null),
             Prop("logo", "Logo", PropertyKind.ImagePath, null),
             Prop("footer", "Footer", PropertyKind.TokenText, Str("")),

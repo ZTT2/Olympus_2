@@ -72,12 +72,12 @@ internal sealed class TextBlock : IBlockRenderer
         var style = block.Str("style") ?? "body";
         SimpleBlocks.Aligned(container, block.Str("align")).Text(t =>
         {
-            t.DefaultTextStyle(s => StyleOf(s, block, style));
+            t.DefaultTextStyle(s => StyleOf(s, block, style, context.Layout.Styles.Accent));
             SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value), context.PageSection);
         });
     }
 
-    private static TextStyle StyleOf(TextStyle text, ReportBlock block, string style)
+    private static TextStyle StyleOf(TextStyle text, ReportBlock block, string style, string accent)
     {
         var styled = style switch
         {
@@ -88,7 +88,14 @@ internal sealed class TextBlock : IBlockRenderer
             _ => text.FontColor(ReportStyle.Ink)
         };
 
-        // The optional size, weight and letter spacing refine the chosen style.
+        // The color, then the optional size, weight and letter spacing refine the chosen style.
+        styled = block.Str("color") switch
+        {
+            "accent" => styled.FontColor(accent),
+            "muted" => styled.FontColor(ReportStyle.Muted),
+            "ink" => styled.FontColor(ReportStyle.Ink),
+            _ => styled
+        };
         if (block.Num("size") is { } size) styled = styled.FontSize((float)size);
         if (block.Flag("semibold")) styled = styled.SemiBold();
         if (block.Num("letterSpacing") is { } spacing) styled = styled.LetterSpacing((float)spacing);
@@ -114,16 +121,24 @@ internal sealed class HeadingBlock : IBlockRenderer
             _ => 11f
         };
 
+        // An accent heading is in the template's accent colour and bold; an ink one semi-bold, as before.
+        var accent = block.Str("color") == "accent";
+        var color = accent ? context.Layout.Styles.Accent : ReportStyle.Ink;
+        TextStyle Weight(TextStyle s) => accent ? s.Bold() : s.SemiBold();
         container.Column(col =>
         {
             col.Item().Text(t =>
             {
-                t.DefaultTextStyle(s => s.FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
+                t.DefaultTextStyle(s => Weight(s.FontSize(size)).FontColor(color));
                 SimpleBlocks.Write(t, expanded, (target, value) =>
-                    target.Span(value).FontSize(size).SemiBold().FontColor(ReportStyle.Ink), context.PageSection);
+                {
+                    var span = target.Span(value).FontSize(size).FontColor(color);
+                    if (accent) span.Bold();
+                    else span.SemiBold();
+                }, context.PageSection);
             });
 
-            if (level is 1 or 2)
+            if (level is 1 or 2 && block.Flag("rule", true))
             {
                 col.Item().PaddingTop(3).LineHorizontal(0.75f).LineColor(context.Layout.Styles.Accent);
             }

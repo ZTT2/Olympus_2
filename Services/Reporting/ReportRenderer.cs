@@ -289,6 +289,24 @@ public static class ReportRenderer
             var current = kept[i];
             if (_region == PageRegion.Body && current.Type == "heading" && i + 1 < kept.Count)
             {
+                // A heading starts a section that runs to the next heading of the same or a higher level, a page break or the
+                // end. A section that fits on a page moves whole to the next page when it does not fit in the space left.
+                var end = SectionEnd(kept, i);
+                if (end - i > 1)
+                {
+                    var section = kept.GetRange(i, end - i);
+                    if (FitsOnAPage(section, context))
+                    {
+                        col.Item().PreventPageBreak().Column(whole =>
+                        {
+                            whole.Spacing(14);
+                            foreach (var member in section) whole.Item().Element(c => DrawMarked(c, member, context));
+                        });
+                        i = end - 1;
+                        continue;
+                    }
+                }
+
                 // A heading keeps with the block after it: the pair moves to the next page unless the heading and the start
                 // of that block (a whole data chart) fit here.
                 var next = kept[++i];
@@ -302,6 +320,63 @@ public static class ReportRenderer
             }
 
             col.Item().Element(c => DrawMarked(c, current, context));
+        }
+    }
+
+    /// <summary>The index after the section the heading at <paramref name="start"/> begins: the next heading of its level or higher, a page break, or the end.</summary>
+    internal static int SectionEnd(IReadOnlyList<ReportBlock> blocks, int start)
+    {
+        var level = (int)(blocks[start].Num("level") ?? 2);
+        for (var i = start + 1; i < blocks.Count; i++)
+        {
+            var block = blocks[i];
+            if (block.Type == "pageBreak") return i;
+            if (block.Type == "heading" && (int)(block.Num("level") ?? 2) <= level) return i;
+        }
+        return blocks.Count;
+    }
+
+    /// <summary>
+    /// True when the blocks, one under the other, fit on one empty body page (with the real header and footer): a throwaway
+    /// document draws them whole (ShowEntire), which fails when they need more than a page. Any failure counts as not fitting.
+    /// </summary>
+    private static bool FitsOnAPage(IReadOnlyList<ReportBlock> section, ReportContext context)
+    {
+        var layout = context.Layout;
+        var fallback = _fallback;
+        var probing = _probing;
+        var region = _region;
+        var measured = context with { PageSection = null };
+        try
+        {
+            _probing = false;
+            using var ms = new MemoryStream();
+            Document.Create(doc => doc.Page(page =>
+                {
+                    ConfigurePage(page, layout.Page, fallback);
+                    if (!fallback)
+                    {
+                        page.Header().Column(col => Unprobed(PageRegion.Header, () => DrawBlocks(col, layout.Header, measured)));
+                        page.Footer().Column(col => Unprobed(PageRegion.Footer, () => DrawBlocks(col, layout.Footer, measured)));
+                    }
+
+                    page.Content().PaddingVertical(10).ShowEntire().Column(col =>
+                    {
+                        col.Spacing(14);
+                        foreach (var block in section) col.Item().Element(c => InRegion(PageRegion.Body, () => DrawBlock(c, block, measured)));
+                    });
+                }))
+                .GeneratePdf(ms);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            _probing = probing;
+            _region = region;
         }
     }
 

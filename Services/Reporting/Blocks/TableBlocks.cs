@@ -207,6 +207,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         if (columns.Count == 0) columns = DefaultColumns.ToList();
         var rows = Rows(block, context);
         var group = block.Flag("groupBySection");
+        var testColor = block.Str("testColor") == "accent" ? context.Layout.Styles.Accent : Ink;
 
         // One band per section when grouped, otherwise one list without a band.
         var bands = group
@@ -235,7 +236,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                     {
                         var text = Cell(t, shade, context).Text(CellText(c, r, number, context));
                         if (c == "number") text.FontColor(Muted);
-                        else if (c == "test") text.SemiBold();
+                        else if (c == "test") text.SemiBold().FontColor(testColor);
                         else if (c == "status") text.SemiBold().FontColor(StatusColor(r.Status));
                     }
                 }

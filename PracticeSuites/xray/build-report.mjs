@@ -20,14 +20,14 @@ const qrCredentials = picture("qr-credentials.png"), qrCalibration = picture("qr
 let n = 0;
 const block = (type, props = {}, when = null, children = null) => ({ type, id: `b${++n}`, props, when, tags: [], children });
 const text = (t, style = "body", extra = {}) => block("text", { text: t, style, ...extra });
-const heading = (t, level = 2, when = null) => block("heading", { text: t, level }, when);
+const heading = (t, level = 2, when = null) => block("heading", { text: t, level, color: "accent", rule: false }, when);
 const spacer = (h = 10) => block("spacer", { height: h });
 const columns = (widths, ...cols) => block("columns", { widths }, null, cols);
 const pageData = (page, table, cols, group = [], when = null, extra = {}) =>
   block("pageData", { page, table, columns: cols, ...(group.length && { group }), skipUnusedRows: true, ...extra }, when);
 const chart = (title, kind, series, opts = {}, when = null) => block("dataChart", { title, kind, series, height: 105, ...opts }, when);
 const results = (section, when = null) =>
-  block("summaryTable", { title: "", columns: ["test", "result", "limits", "status"], filter: "section", section, groupBySection: false }, when);
+  block("summaryTable", { title: "", columns: ["test", "result", "limits", "status"], filter: "section", section, groupBySection: false, testColor: "accent" }, when);
 const performed = (...ids) => ids.map((id) => `{test.${id}.performed}`).join(" or ");
 const pageBreak = () => block("pageBreak");
 
@@ -39,7 +39,7 @@ const header = [
   spacer(4),
 ];
 const footer = [columns([1, 1], [block("image", { image: logo, width: 120, align: "left" })],
-  [spacer(14), text("{page.number}", "body", { align: "right", semibold: true })])];
+  [spacer(14), text("{page.number}", "body", { align: "right", semibold: true, color: "accent" })])];
 const firstBodyId = n;
 
 const means = (p) => ["L", "C", "R"].map((s) => `mean({data.${p}.exposures.mr${s}})`).join(", ");
@@ -65,7 +65,7 @@ const makeBody = (portable) => [
     footer: "253.254.6988   |   3781 Rosedale St. Suite 102 Gig Harbor, WA 98335   |   www.olympichp.com",
   }),
   // Page 1: test results summary
-  block("heading", { text: "TEST RESULTS SUMMARY", level: 1 }),
+  block("heading", { text: "TEST RESULTS SUMMARY", level: 1, color: "accent", rule: true }),
   columns([1, 1],
     [block("infoPanel", { title: "", rows: [
       { label: "Facility", value: "{site.name}" }, { label: "Address", value: "[[{site.address}, ]]{site.city}, {site.state} {site.zip}" },
@@ -78,7 +78,7 @@ const makeBody = (portable) => [
   text("The following performance testing and reviews were performed in accordance with applicable state and federal regulatory "
     + "agencies as well as recommendations from the American Association of Physicists in Medicine.", "small", { align: "right" }),
   columns([3, 2],
-    [block("summaryTable", { title: "", columns: ["test", "status"], filter: "all", groupBySection: false })],
+    [block("summaryTable", { title: "", columns: ["test", "status"], filter: "all", groupBySection: false, testColor: "accent" })],
     [block("notes", { title: "Comments", source: "session", hideWhenEmpty: false }),
      spacer(150),
      block("signature", { lines: ["{session.physicist}, Medical Physicist"], showSigned: true })]),
@@ -151,24 +151,24 @@ const makeBody = (portable) => [
   results("Collimator", performed("fieldIndicator", "fieldAlignment", "lightBrightness")),
   // Last page: the template's Credentials sheet.
   pageBreak(),
-  heading("Medical Physicist Credentials", 1),
+  text("Medical Physicist Credentials", "title", { size: 22, semibold: true, color: "accent" }),
   columns([3, 2],
     [heading("{session.physicist}", 2),
      text("Current physics credentials including initial qualifications, continuing education, and continuing experience can be found "
        + "on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to "
-       + "access physics credentials directly."),
-     spacer(10), text("https://www.olympichp.com/current-credentials/", "small")],
-    [block("image", { image: qrCredentials, width: 110, align: "center", caption: "QR Code to Physics Credentials" })]),
-  spacer(10),
-  heading("Equipment Calibration Certificates", 1),
+       + "access physics credentials directly.", "body", { size: 8.5 }),
+     spacer(14), text("https://www.olympichp.com/current-credentials/", "small", { color: "accent" })],
+    [block("image", { image: qrCredentials, width: 88, align: "center", caption: "QR Code to Physics Credentials" })]),
+  spacer(6),
+  text("Equipment Calibration Certificates", "title", { size: 22, semibold: true, color: "accent" }),
   columns([3, 2],
     [text("Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics "
        + "website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration "
-       + "certificates directly."),
-     spacer(10), text("https://www.olympichp.com/calibration-certificates/", "small")],
-    [block("image", { image: qrCalibration, width: 110, align: "center", caption: "QR Code to Equipment Calibration Certificates" })]),
+       + "certificates directly.", "body", { size: 8.5 }),
+     spacer(14), text("https://www.olympichp.com/calibration-certificates/", "small", { color: "accent" })],
+    [block("image", { image: qrCalibration, width: 88, align: "center", caption: "QR Code to Equipment Calibration Certificates" })]),
   spacer(10),
-  block("image", { image: services, align: "center" }),
+  block("image", { image: services, width: 500, align: "center" }),
 ];
 
 // The content hash the app checks on import: SHA-256 of the layout with every key sorted, compact
@@ -177,7 +177,7 @@ const sortDeep = (v) => Array.isArray(v) ? v.map(sortDeep)
   : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortDeep(v[k])])) : v;
 
 const makeLayout = (portable) => ({ page: { size: "Letter", orientation: "portrait", margins: 43.2, font: "Montserrat", baseSize: 9 },
-  styles: { accent: "#1F4E79", tableStripe: false }, header, body: makeBody(portable), footer });
+  styles: { accent: "#104378", tableStripe: false }, header, body: makeBody(portable), footer });
 for (const [file, name, scope, portable] of [["radiographic.olympus-template.json", "Radiographic", "X-Ray (Room)", false],
   ["radiographic-portable.olympus-template.json", "Radiographic (Portable)", "X-Ray (Portable)", true]]) {
   n = firstBodyId;

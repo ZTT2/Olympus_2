@@ -47,8 +47,9 @@ internal sealed class PageDataBlock : IBlockRenderer
     {
         if (Build(block, context) is not { } table) return;
         var title = ReportTokens.Expand(block.Str("title") ?? string.Empty, context).Trim();
-        if (title.Length == 0) Draw(container, table, context);
-        else ReportStyle.Section(container, title, body => Draw(body, table, context));
+        var shadeBlanks = block.Flag("shadeBlanks", true);
+        if (title.Length == 0) Draw(container, table, context, shadeBlanks);
+        else ReportStyle.Section(container, title, body => Draw(body, table, context, shadeBlanks));
     }
 
     /// <summary>The printed table, or null when the session has no such page or table.</summary>
@@ -110,7 +111,10 @@ internal sealed class PageDataBlock : IBlockRenderer
         return new PrintedPageData(groups, headers, wide, printed);
     }
 
-    private static void Draw(IContainer container, PrintedPageData table, ReportContext context)
+    /// <summary>The background of a blank cell of a printed row, as the practice's own sheets grey out what was left empty.</summary>
+    internal const string BlankFill = "#D9D9D9";
+
+    private static void Draw(IContainer container, PrintedPageData table, ReportContext context, bool shadeBlanks)
     {
         if (table.Headers.Count == 0) return;
         var accent = context.Layout.Styles.Accent;
@@ -143,6 +147,11 @@ internal sealed class PageDataBlock : IBlockRenderer
                 var shade = ++j % 2 == 0;
                 for (var i = 0; i < row.Count; i++)
                 {
+                    if (shadeBlanks && string.IsNullOrWhiteSpace(row[i]))
+                    {
+                        t.Cell().Background(BlankFill).BorderBottom(0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5).Text(string.Empty).FontSize(8);
+                        continue;
+                    }
                     var cell = ReportStyle.Cell(t, shade, context);
                     (i == 0 ? cell : cell.AlignCenter()).Text(row[i]).FontSize(8);
                 }

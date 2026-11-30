@@ -210,7 +210,7 @@ internal sealed class DataChartBlock : IBlockRenderer
         return ticks;
     }
 
-    private static string Svg(ChartPlot plot, ReportBlock block, double width, double height)
+    internal static string Svg(ChartPlot plot, ReportBlock block, double width, double height)
     {
         var svg = new StringBuilder();
         svg.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{N(width)}\" height=\"{N(height)}\" viewBox=\"0 0 {N(width)} {N(height)}\">");
@@ -291,8 +291,8 @@ internal sealed class DataChartBlock : IBlockRenderer
                 svg.Append($"<path d=\"{path}\" fill=\"none\" stroke=\"{s.Color}\" stroke-width=\"1.5\"")
                     .Append(s.Style == "dashed" ? " stroke-dasharray=\"4 3\"" : string.Empty).Append("/>");
             }
-            if (s.Style is "points" or "points+fit" || s.Points.Count == 1)
-                foreach (var p in s.Points)
+            // Every series marks its points, joined or not.
+            foreach (var p in s.Points)
                     svg.Append($"<circle cx=\"{N(X(p.X))}\" cy=\"{N(Y(p.Y))}\" r=\"2.6\" fill=\"{s.Color}\"/>");
             if (s.Fit is { } fit)
             {
@@ -336,25 +336,49 @@ internal sealed class DataChartBlock : IBlockRenderer
         double X(double v) => left + (v - lo) / (hi - lo) * (right - left);
 
         Line(svg, left, axis, right, axis, Ink, 1);
-        var row = 0;
-        foreach (var s in plot.Series)
-            foreach (var p in s.Points)
-            {
-                var x = X(p.Y);
-                var labelY = axis - 12 - (row++ % 2) * 11;
-                Line(svg, x, axis, x, labelY + 2, s.Color, 0.75);
-                svg.Append($"<circle cx=\"{N(x)}\" cy=\"{N(axis)}\" r=\"3.2\" fill=\"{s.Color}\"/>");
-                Text(svg, x, labelY, s.Label.Length > 0 ? $"{s.Label} {Short(p.Y)}" : Short(p.Y));
-            }
-
-        var tick = 0;
-        foreach (var l in plot.Lines)
+        var markers = plot.Series.SelectMany(s => s.Points.Select(p => (Series: s, X: X(p.Y),
+            Text: s.Label.Length > 0 ? $"{s.Label} {Short(p.Y)}" : Short(p.Y)))).ToList();
+        var markerRows = LabelRows(markers.Select(m => (m.X, m.Text)).ToList());
+        for (var i = 0; i < markers.Count; i++)
         {
-            var x = X(l.Value);
+            var (s, x, text) = markers[i];
+            var labelY = axis - 12 - markerRows[i] * 11;
+            Line(svg, x, axis, x, labelY + 2, s.Color, 0.75);
+            svg.Append($"<circle cx=\"{N(x)}\" cy=\"{N(axis)}\" r=\"3.2\" fill=\"{s.Color}\"/>");
+            Text(svg, x, labelY, text);
+        }
+
+        // The reference labels (Min, Balanced, Max) share one row below the axis; one drops a row only when two would overlap.
+        var ticks = plot.Lines.Select(l => (Line: l, X: X(l.Value), Text: l.Label.Length > 0 ? $"{l.Label} {Short(l.Value)}" : Short(l.Value))).ToList();
+        var tickRows = LabelRows(ticks.Select(t => (t.X, t.Text)).ToList());
+        for (var i = 0; i < ticks.Count; i++)
+        {
+            var (l, x, text) = ticks[i];
             var color = l.Style == "dashed" ? ReportStyle.FailColor : ReportStyle.Muted;
             Line(svg, x, axis - 4, x, axis + 8, color, 1, l.Style == "dashed");
-            var y = axis + 17 + (tick++ % 2) * 10;
-            Text(svg, x, y, l.Label.Length > 0 ? $"{l.Label} {Short(l.Value)}" : Short(l.Value), color: color);
+            Text(svg, x, axis + 17 + tickRows[i] * 10, text, color: color);
         }
+    }
+
+    /// <summary>The estimated width of a label in points.</summary>
+    private static double LabelWidth(string text) => text.Length * FontSize * 0.52;
+
+    /// <summary>
+    /// The row of each centred label: 0 for all of them, except that a label overlapping one already on row 0 drops to row 1
+    /// (or stays on row 0 when row 1 is taken there too). Labels are placed left to right.
+    /// </summary>
+    internal static IReadOnlyList<int> LabelRows(IReadOnlyList<(double X, string Text)> labels)
+    {
+        var rows = new int[labels.Count];
+        var rightEdge = new[] { double.NegativeInfinity, double.NegativeInfinity };
+        foreach (var i in Enumerable.Range(0, labels.Count).OrderBy(i => labels[i].X))
+        {
+            var half = LabelWidth(labels[i].Text) / 2;
+            var left = labels[i].X - half;
+            var row = left >= rightEdge[0] + 4 ? 0 : left >= rightEdge[1] + 4 ? 1 : 0;
+            rows[i] = row;
+            rightEdge[row] = Math.Max(rightEdge[row], labels[i].X + half);
+        }
+        return rows;
     }
 }

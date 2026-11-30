@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "be362601bf518c3c9cbce85acebee8d005c101143777f3663a94f72531815e3f"
+    "contentHash": "02ac3ca0718f6de440c7d4bef7cfd1f74734d946fe1820799b0012d5f3aefa81"
   },
   "layout": {
     "page": {
@@ -20,7 +20,7 @@
       "baseSize": 9
     },
     "styles": {
-      "accent": "#1F4E79",
+      "accent": "#104378",
       "tableStripe": false
     },
     "header": [
@@ -128,7 +128,9 @@
         "id": "b12",
         "props": {
           "text": "TEST RESULTS SUMMARY",
-          "level": 1
+          "level": 1,
+          "color": "accent",
+          "rule": true
         },
         "when": null,
         "tags": [],
@@ -262,7 +264,8 @@
                   "status"
                 ],
                 "filter": "all",
-                "groupBySection": false
+                "groupBySection": false,
+                "testColor": "accent"
               },
               "when": null,
               "tags": [],
@@ -321,7 +324,9 @@
         "id": "b24",
         "props": {
           "text": "kVp Accuracy and Reproducibility",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": null,
         "tags": [],
@@ -377,7 +382,9 @@
         "id": "b27",
         "props": {
           "text": "Timer Accuracy and Reproducibility",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.timerRepro.performed} or {test.timerAccuracy.performed}",
         "tags": [],
@@ -464,7 +471,8 @@
           ],
           "filter": "section",
           "section": "Generator",
-          "groupBySection": false
+          "groupBySection": false,
+          "testColor": "accent"
         },
         "when": null,
         "tags": [],
@@ -483,7 +491,9 @@
         "id": "b33",
         "props": {
           "text": "kVp vs mR/mAs",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": null,
         "tags": [],
@@ -529,7 +539,9 @@
         "id": "b36",
         "props": {
           "text": "Half-Value Layer (Beam Quality)",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": null,
         "tags": [],
@@ -583,7 +595,8 @@
           ],
           "filter": "section",
           "section": "Beam quality",
-          "groupBySection": false
+          "groupBySection": false,
+          "testColor": "accent"
         },
         "when": null,
         "tags": [],
@@ -602,7 +615,9 @@
         "id": "b41",
         "props": {
           "text": "Exposure Linearity",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.linearity.performed}",
         "tags": [],
@@ -652,7 +667,9 @@
         "id": "b44",
         "props": {
           "text": "Exposure Reproducibility",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": null,
         "tags": [],
@@ -671,7 +688,8 @@
           ],
           "filter": "section",
           "section": "Output",
-          "groupBySection": false
+          "groupBySection": false,
+          "testColor": "accent"
         },
         "when": null,
         "tags": [],
@@ -690,7 +708,9 @@
         "id": "b47",
         "props": {
           "text": "Entrance Skin Exposure (ESE)",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.ese.performed}",
         "tags": [],
@@ -741,7 +761,8 @@
           ],
           "filter": "section",
           "section": "Patient dose",
-          "groupBySection": false
+          "groupBySection": false,
+          "testColor": "accent"
         },
         "when": "{test.ese.performed}",
         "tags": [],
@@ -846,7 +867,9 @@
         "id": "b57",
         "props": {
           "text": "Collimator",
-          "level": 2
+          "level": 2,
+          "color": "accent",
+          "rule": false
         },
         "when": "{test.fieldIndicator.performed} or {test.fieldAlignment.performed} or {test.lightBrightness.performed}",
         "tags": [],
@@ -870,7 +893,9 @@
               "id": "b58",
               "props": {
                 "text": "Light Field vs. Numerical Field Size Indicator",
-                "level": 3
+                "level": 3,
+                "color": "accent",
+                "rule": false
               },
               "when": "{test.fieldIndicator.performed}",
               "tags": [],
@@ -899,7 +924,9 @@
               "id": "b60",
               "props": {
                 "text": "Light Field Brightness",
-                "level": 3
+                "level": 3,
+                "color": "accent",
+                "rule": false
               },
               "when": "{test.lightBrightness.performed}",
               "tags": [],
@@ -926,7 +953,9 @@
               "id": "b62",
               "props": {
                 "text": "Light Field vs X-ray Field Alignment",
-                "level": 3
+                "level": 3,
+                "color": "accent",
+                "rule": false
               },
               "when": "{test.fieldAlignment.performed}",
               "tags": [],
@@ -978,7 +1007,8 @@
           ],
           "filter": "section",
           "section": "Collimator",
-          "groupBySection": false
+          "groupBySection": false,
+          "testColor": "accent"
         },
         "when": "{test.fieldIndicator.performed} or {test.fieldAlignment.performed} or {test.lightBrightness.performed}",
         "tags": [],
@@ -993,11 +1023,14 @@
         "children": null
       },
       {
-        "type": "heading",
+        "type": "text",
         "id": "b68",
         "props": {
           "text": "Medical Physicist Credentials",
-          "level": 1
+          "style": "title",
+          "size": 22,
+          "semibold": true,
+          "color": "accent"
         },
         "when": null,
         "tags": [],
@@ -1021,7 +1054,9 @@
               "id": "b69",
               "props": {
                 "text": "{session.physicist}",
-                "level": 2
+                "level": 2,
+                "color": "accent",
+                "rule": false
               },
               "when": null,
               "tags": [],
@@ -1032,7 +1067,8 @@
               "id": "b70",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
-                "style": "body"
+                "style": "body",
+                "size": 8.5
               },
               "when": null,
               "tags": [],
@@ -1042,7 +1078,7 @@
               "type": "spacer",
               "id": "b71",
               "props": {
-                "height": 10
+                "height": 14
               },
               "when": null,
               "tags": [],
@@ -1053,7 +1089,8 @@
               "id": "b72",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
-                "style": "small"
+                "style": "small",
+                "color": "accent"
               },
               "when": null,
               "tags": [],
@@ -1066,7 +1103,7 @@
               "id": "b73",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
-                "width": 110,
+                "width": 88,
                 "align": "center",
                 "caption": "QR Code to Physics Credentials"
               },
@@ -1081,18 +1118,21 @@
         "type": "spacer",
         "id": "b75",
         "props": {
-          "height": 10
+          "height": 6
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
+        "type": "text",
         "id": "b76",
         "props": {
           "text": "Equipment Calibration Certificates",
-          "level": 1
+          "style": "title",
+          "size": 22,
+          "semibold": true,
+          "color": "accent"
         },
         "when": null,
         "tags": [],
@@ -1116,7 +1156,8 @@
               "id": "b77",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
-                "style": "body"
+                "style": "body",
+                "size": 8.5
               },
               "when": null,
               "tags": [],
@@ -1126,7 +1167,7 @@
               "type": "spacer",
               "id": "b78",
               "props": {
-                "height": 10
+                "height": 14
               },
               "when": null,
               "tags": [],
@@ -1137,7 +1178,8 @@
               "id": "b79",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
-                "style": "small"
+                "style": "small",
+                "color": "accent"
               },
               "when": null,
               "tags": [],
@@ -1150,7 +1192,7 @@
               "id": "b80",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
-                "width": 110,
+                "width": 88,
                 "align": "center",
                 "caption": "QR Code to Equipment Calibration Certificates"
               },
@@ -1176,6 +1218,7 @@
         "id": "b83",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
+          "width": 500,
           "align": "center"
         },
         "when": null,
@@ -1228,7 +1271,8 @@
                 "text": "{page.number}",
                 "style": "body",
                 "align": "right",
-                "semibold": true
+                "semibold": true,
+                "color": "accent"
               },
               "when": null,
               "tags": [],
