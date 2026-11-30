@@ -1,0 +1,4567 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Nuclear Medicine (Gamma Camera)",
+    "name": "Gamma Camera",
+    "description": "Annual gamma camera, SPECT and SPECT/CT physics evaluation (ACR Nuclear Medicine Accreditation Program, AAPM Report 177)"
+  },
+  "version": {
+    "changeNote": "From the practice's Gamma Camera templates: Siemens and Philips V6 (base), GE V3, CardioMD or c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1 and DSPECT V1."
+  },
+  "definition": {
+    "equipment": [
+      "Co-57 sheet source and Tc-99m point source / syringe",
+      "4 quadrant bar phantom",
+      "Planar and flangeless Jaszczak phantoms",
+      "Dose calibrator",
+      "Photometer and SMPTE pattern"
+    ],
+    "generalNotes": [
+      "Built from the practice's Gamma Camera templates (Siemens and Philips V6 is the base; other makes and models patch it)."
+    ],
+    "constants": [
+      {
+        "id": "ifCfovInt",
+        "value": 5,
+        "unit": "%",
+        "label": "Intrinsic CFOV integral uniformity"
+      },
+      {
+        "id": "ifUfovInt",
+        "value": 6,
+        "unit": "%",
+        "label": "Intrinsic UFOV integral uniformity"
+      },
+      {
+        "id": "ifCfovDiff",
+        "value": 2.5,
+        "unit": "%",
+        "label": "Intrinsic CFOV differential uniformity"
+      },
+      {
+        "id": "ifUfovDiff",
+        "value": 3,
+        "unit": "%",
+        "label": "Intrinsic UFOV differential uniformity"
+      },
+      {
+        "id": "sfCfovInt",
+        "value": 5,
+        "unit": "%",
+        "label": "System CFOV integral uniformity"
+      },
+      {
+        "id": "sfCfovX",
+        "value": 6,
+        "unit": "%",
+        "label": "System CFOV X-differential uniformity"
+      },
+      {
+        "id": "sfCfovY",
+        "value": 3.5,
+        "unit": "%",
+        "label": "System CFOV Y-differential uniformity"
+      },
+      {
+        "id": "sfUfovInt",
+        "value": 4,
+        "unit": "%",
+        "label": "System UFOV integral uniformity"
+      },
+      {
+        "id": "geCfovInt",
+        "value": 3,
+        "unit": "%",
+        "label": "GE CFOV integral uniformity"
+      },
+      {
+        "id": "geCfovX",
+        "value": 2.1,
+        "unit": "%",
+        "label": "GE CFOV X-differential uniformity"
+      },
+      {
+        "id": "geCfovY",
+        "value": 2.1,
+        "unit": "%",
+        "label": "GE CFOV Y-differential uniformity"
+      },
+      {
+        "id": "geUfovInt",
+        "value": 3.6,
+        "unit": "%",
+        "label": "GE UFOV integral uniformity"
+      },
+      {
+        "id": "geUfovX",
+        "value": 2.3,
+        "unit": "%",
+        "label": "GE UFOV X-differential uniformity"
+      },
+      {
+        "id": "geUfovY",
+        "value": 2.3,
+        "unit": "%",
+        "label": "GE UFOV Y-differential uniformity"
+      },
+      {
+        "id": "hkCfovInt",
+        "value": 3.5,
+        "unit": "%",
+        "label": "Hawkeye system CFOV integral uniformity"
+      },
+      {
+        "id": "hkUfovInt",
+        "value": 4.5,
+        "unit": "%",
+        "label": "Hawkeye system UFOV integral uniformity"
+      },
+      {
+        "id": "hkUfovX",
+        "value": 2.5,
+        "unit": "%",
+        "label": "Hawkeye system UFOV X-differential uniformity"
+      },
+      {
+        "id": "hkUfovY",
+        "value": 2.5,
+        "unit": "%",
+        "label": "Hawkeye system UFOV Y-differential uniformity"
+      },
+      {
+        "id": "cmUfovInt",
+        "value": 5,
+        "unit": "%",
+        "label": "Integral UFOV uniformity"
+      },
+      {
+        "id": "digiLowInt",
+        "value": 6,
+        "unit": "%",
+        "label": "Integral uniformity, below 6000 K counts"
+      },
+      {
+        "id": "digiLowDiff",
+        "value": 4,
+        "unit": "%",
+        "label": "Differential uniformity, below 6000 K counts"
+      },
+      {
+        "id": "digiHighInt",
+        "value": 2,
+        "unit": "%",
+        "label": "Integral uniformity, 6000 K counts and above"
+      },
+      {
+        "id": "digiHighDiff",
+        "value": 1.5,
+        "unit": "%",
+        "label": "Differential uniformity, 6000 K counts and above"
+      },
+      {
+        "id": "digiRate",
+        "value": 3.5,
+        "unit": "Mcps",
+        "label": "Digirad maximum count rate"
+      },
+      {
+        "id": "erLimit",
+        "value": 11,
+        "unit": "%",
+        "label": "Energy resolution at 140 keV"
+      },
+      {
+        "id": "rateMin",
+        "value": 150,
+        "unit": "kcps",
+        "label": "Maximum count rate"
+      },
+      {
+        "id": "sensLimit",
+        "value": 5,
+        "unit": "%",
+        "label": "Relative sensitivity between detectors"
+      },
+      {
+        "id": "fwhmLimit",
+        "value": 4,
+        "unit": "mm",
+        "label": "Intrinsic FWHM from the bar pattern"
+      },
+      {
+        "id": "rodsLimit",
+        "value": 11.1,
+        "unit": "mm",
+        "label": "Smallest SPECT rods visible"
+      },
+      {
+        "id": "spheresLimit",
+        "value": 25.4,
+        "unit": "mm",
+        "label": "Smallest SPECT spheres visible"
+      },
+      {
+        "id": "lmaxMinimum",
+        "value": 90,
+        "unit": "Cd/m2",
+        "label": "Minimum of the maximum luminance"
+      },
+      {
+        "id": "lminMaximum",
+        "value": 1.2,
+        "unit": "Cd/m2",
+        "label": "Maximum of the minimum luminance"
+      },
+      {
+        "id": "uniformityLimit",
+        "value": 30,
+        "unit": "%",
+        "label": "Luminance uniformity limit"
+      },
+      {
+        "id": "czUniformity",
+        "value": 9,
+        "unit": "%",
+        "label": "Detector module uniformity"
+      },
+      {
+        "id": "czCentral",
+        "value": 50,
+        "unit": "",
+        "label": "Central bad pixels per module"
+      },
+      {
+        "id": "czPrimary",
+        "value": 8,
+        "unit": "px",
+        "label": "Max cluster size, primary area"
+      },
+      {
+        "id": "czSecondary",
+        "value": 16,
+        "unit": "px",
+        "label": "Max cluster size, secondary area"
+      },
+      {
+        "id": "czPeak",
+        "value": 1.5,
+        "unit": "keV",
+        "label": "PHA peak, difference from 122 keV"
+      },
+      {
+        "id": "czFwhm",
+        "value": 7.5,
+        "unit": "%",
+        "label": "Co-57 FWHM"
+      },
+      {
+        "id": "czEnergy",
+        "value": 6.2,
+        "unit": "%",
+        "label": "Energy resolution"
+      },
+      {
+        "id": "czCoPeak",
+        "value": 122.1,
+        "unit": "keV",
+        "label": "Co-57 peak energy"
+      },
+      {
+        "id": "czTcPeak",
+        "value": 140.5,
+        "unit": "keV",
+        "label": "Tc-99m peak energy"
+      },
+      {
+        "id": "czTime",
+        "value": 60,
+        "unit": "s",
+        "label": "Acquisition time"
+      },
+      {
+        "id": "czRateMin",
+        "value": 370,
+        "unit": "kcps",
+        "label": "Maximum count rate"
+      },
+      {
+        "id": "czSensMin",
+        "value": 400,
+        "unit": "cps/MBq",
+        "label": "System sensitivity"
+      },
+      {
+        "id": "czClusters",
+        "value": 3,
+        "unit": "",
+        "label": "Detectors with clusters bigger than 7 bad pixels"
+      },
+      {
+        "id": "mbiClusters",
+        "value": 24,
+        "unit": "",
+        "label": "Bad pixel clusters larger than 1 pixel"
+      },
+      {
+        "id": "mbiMaxCluster",
+        "value": 3,
+        "unit": "px",
+        "label": "Largest bad pixel cluster"
+      },
+      {
+        "id": "mbiBp",
+        "value": 100,
+        "unit": "",
+        "label": "Number of bad pixels"
+      },
+      {
+        "id": "mbiUniformity",
+        "value": 5,
+        "unit": "%",
+        "label": "Uniformity"
+      },
+      {
+        "id": "mbiFwhm",
+        "value": 5,
+        "unit": "mm",
+        "label": "FWHM from the bar pattern"
+      },
+      {
+        "id": "mbiEr",
+        "value": 6.5,
+        "unit": "%",
+        "label": "Energy resolution"
+      },
+      {
+        "id": "mbiRes",
+        "value": 5,
+        "unit": "mm",
+        "label": "Extrinsic FWHM"
+      }
+    ],
+    "pages": [
+      {
+        "id": "intrinsicFlood",
+        "name": "Intrinsic Uniformity & Artifact Evaluation",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "results",
+            "label": "Uniformity results",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "cfovInt",
+                "label": "CFOV Integral",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovX",
+                "label": "CFOV X-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovY",
+                "label": "CFOV Y-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovInt",
+                "label": "UFOV Integral",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovX",
+                "label": "UFOV X-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovY",
+                "label": "UFOV Y-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovDiff",
+                "label": "CFOV Differential",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovDiff",
+                "label": "UFOV Differential",
+                "kind": "reading",
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Artifacts",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Images appear uniform and free of artifacts."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "systemFlood",
+        "name": "System Uniformity & Artifact Evaluation",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              },
+              {
+                "id": "qcK",
+                "label": "Daily QC counts",
+                "kind": "reading",
+                "unit": "K"
+              }
+            ]
+          },
+          {
+            "id": "results",
+            "label": "Uniformity results",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "cfovInt",
+                "label": "CFOV Integral",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovX",
+                "label": "CFOV X-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovY",
+                "label": "CFOV Y-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovInt",
+                "label": "UFOV Integral",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovX",
+                "label": "UFOV X-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovY",
+                "label": "UFOV Y-Diff",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "cfovDiff",
+                "label": "CFOV Differential",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "ufovDiff",
+                "label": "UFOV Differential",
+                "kind": "reading",
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Artifacts",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Images appear uniform and free of artifacts."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "intrinsicRes",
+        "name": "Intrinsic Spatial Resolution",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "bars",
+            "label": "Bar phantom",
+            "rowLabel": "Bars",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "3.5 mm",
+                "3 mm",
+                "2.5 mm",
+                "2 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Detector 1",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "linearity",
+            "label": "Spatial linearity",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "All visualized line pairs within the bar pattern appear linear."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fwhm",
+            "label": "FWHM from the bar pattern",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "bar",
+                "label": "Bar size",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "profMean",
+                "label": "Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "profSd",
+                "label": "Standard Dev.",
+                "kind": "reading"
+              },
+              {
+                "id": "mtf",
+                "label": "MTF",
+                "kind": "calculated",
+                "formula": "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}",
+                "decimals": 3
+              },
+              {
+                "id": "fwhm",
+                "label": "FWHM",
+                "kind": "calculated",
+                "formula": "1.058 times {bar} times sqrt(ln(1 / {mtf}))",
+                "decimals": 2,
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "extrinsicRes",
+        "name": "Extrinsic Spatial Resolution",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "rods",
+            "label": "Planar Jaszczak rods",
+            "rowLabel": "Rods",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "12.7 mm",
+                "11.1 mm",
+                "9.5 mm",
+                "7.9 mm",
+                "6.4 mm",
+                "4.8 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Detector 1",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sensitivity",
+        "name": "Sensitivity",
+        "cells": [
+          {
+            "id": "drawTime",
+            "label": "Time of draw",
+            "kind": "reading",
+            "unit": "h"
+          },
+          {
+            "id": "assay",
+            "label": "Initial assay activity",
+            "kind": "reading",
+            "unit": "µCi"
+          },
+          {
+            "id": "residual",
+            "label": "Residual activity",
+            "kind": "reading",
+            "unit": "µCi"
+          },
+          {
+            "id": "net",
+            "label": "Net activity",
+            "kind": "calculated",
+            "formula": "{data.sensitivity.assay} - {data.sensitivity.residual}",
+            "decimals": 1,
+            "unit": "µCi"
+          }
+        ],
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "det",
+            "label": "Sensitivity",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "acqTime",
+                "label": "Acquisition start",
+                "kind": "reading",
+                "unit": "h"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "reading"
+              },
+              {
+                "id": "elapsed",
+                "label": "Elapsed",
+                "kind": "calculated",
+                "formula": "cases({acqTime} - {data.sensitivity.drawTime} \"if\" {acqTime} >= {data.sensitivity.drawTime}, {acqTime} - {data.sensitivity.drawTime} + 24 \"otherwise\")",
+                "decimals": 2,
+                "unit": "h"
+              },
+              {
+                "id": "sens",
+                "label": "Sensitivity",
+                "kind": "calculated",
+                "formula": "{counts} / ({data.sensitivity.net} times exp(-0.693 / 6.01 times {elapsed}))",
+                "decimals": 1,
+                "unit": "cpm/µCi"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "energyRes",
+        "name": "Energy Resolution",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "results",
+            "label": "Energy resolution",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "peak",
+                "label": "Measured peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "er",
+                "label": "Energy resolution",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "fwhm",
+                "label": "FWHM",
+                "kind": "calculated",
+                "formula": "{peak} times {er} / 100",
+                "decimals": 1,
+                "unit": "keV"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "countRate",
+        "name": "Count Rate Performance",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              }
+            ]
+          },
+          {
+            "id": "rate",
+            "label": "Maximum count rate",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2",
+                "Detector 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "peak",
+                "label": "Maximum count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "monitor",
+        "name": "Video Display",
+        "cells": [
+          {
+            "id": "lmax",
+            "label": "Max. Luminance",
+            "kind": "calculated",
+            "formula": "max({data.monitor.luminance.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "lmin",
+            "label": "Min. Luminance",
+            "kind": "calculated",
+            "formula": "min({data.monitor.luminance.lum})",
+            "decimals": 3,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umax",
+            "label": "Lmax",
+            "kind": "calculated",
+            "formula": "max({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "umin",
+            "label": "Lmin",
+            "kind": "calculated",
+            "formula": "min({data.monitor.uniformity.lum})",
+            "decimals": 1,
+            "unit": "Cd/m2"
+          },
+          {
+            "id": "deviation",
+            "label": "% Deviation",
+            "kind": "calculated",
+            "formula": "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          }
+        ],
+        "tables": [
+          {
+            "id": "luminance",
+            "label": "SMPTE luminance response",
+            "rowLabel": "SMPTE Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "10",
+                "20",
+                "30",
+                "40",
+                "50",
+                "60",
+                "70",
+                "80",
+                "90",
+                "100"
+              ]
+            },
+            "columns": [
+              {
+                "id": "step",
+                "label": "SMPTE Step",
+                "kind": "calculated",
+                "formula": "({row.n} - 1) times 10",
+                "decimals": 0,
+                "unit": "%"
+              },
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "visual",
+            "label": "Visual assessment",
+            "rowLabel": "Visual Assessment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "95% Patch Visible",
+                "5% Patch Visible",
+                "Distortion Acceptable",
+                "Tearing or Blurring",
+                "Focus Acceptable"
+              ]
+            },
+            "columns": [
+              {
+                "id": "score",
+                "label": "Score",
+                "kind": "reading"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uniformity",
+            "label": "Luminance uniformity",
+            "rowLabel": "Pattern",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Upper Left",
+                "Upper Right",
+                "Lower Left",
+                "Lower Right",
+                "Center"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lum",
+                "label": "Measured Luminance",
+                "kind": "reading",
+                "unit": "Cd/m2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "spect",
+        "name": "System Performance for SPECT Systems",
+        "cells": [
+          {
+            "id": "maxPixel",
+            "label": "Max pixel",
+            "kind": "reading"
+          },
+          {
+            "id": "minPixel",
+            "label": "Min pixel",
+            "kind": "reading"
+          },
+          {
+            "id": "sd",
+            "label": "Standard deviation",
+            "kind": "reading"
+          },
+          {
+            "id": "mean",
+            "label": "Mean pixel",
+            "kind": "reading"
+          },
+          {
+            "id": "integral",
+            "label": "Integral uniformity",
+            "kind": "calculated",
+            "formula": "({data.spect.maxPixel} - {data.spect.minPixel}) / ({data.spect.maxPixel} + {data.spect.minPixel}) times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "rms",
+            "label": "Root mean square noise",
+            "kind": "calculated",
+            "formula": "{data.spect.sd} / {data.spect.mean} times 100",
+            "decimals": 2,
+            "unit": "%"
+          },
+          {
+            "id": "rods",
+            "label": "Smallest rods visible",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "spheresSeen",
+            "label": "Smallest spheres visible",
+            "kind": "reading",
+            "unit": "mm"
+          },
+          {
+            "id": "bkg",
+            "label": "Sphere background mean pixel",
+            "kind": "reading"
+          }
+        ],
+        "tables": [
+          {
+            "id": "acq",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "zoom",
+                "label": "Zoom",
+                "kind": "reading"
+              },
+              {
+                "id": "orbit",
+                "label": "Acq. orbit",
+                "kind": "text"
+              },
+              {
+                "id": "radius",
+                "label": "Radius of rotation",
+                "kind": "reading",
+                "unit": "cm"
+              },
+              {
+                "id": "technique",
+                "label": "Technique",
+                "kind": "text"
+              },
+              {
+                "id": "shape",
+                "label": "Orbit shape",
+                "kind": "text"
+              },
+              {
+                "id": "projections",
+                "label": "Number of projections",
+                "kind": "reading"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "tpp",
+                "label": "Time per projection",
+                "kind": "calculated",
+                "formula": "32000000 / ({projections} times {rate} times 1000)",
+                "decimals": 1,
+                "unit": "s"
+              },
+              {
+                "id": "total",
+                "label": "Total counts",
+                "kind": "reading"
+              },
+              {
+                "id": "proj1",
+                "label": "1st projection counts",
+                "kind": "reading"
+              }
+            ]
+          },
+          {
+            "id": "recon",
+            "label": "Reconstruction techniques",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Reconstruction"
+              ]
+            },
+            "columns": [
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "order",
+                "label": "Order (slope)",
+                "kind": "reading"
+              },
+              {
+                "id": "cutoff",
+                "label": "Cutoff",
+                "kind": "reading"
+              },
+              {
+                "id": "pixel",
+                "label": "Pixel size",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "thickness",
+                "label": "Slice thickness",
+                "kind": "calculated",
+                "formula": "2 times {pixel}",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "atten",
+                "label": "Attenuation coefficient",
+                "kind": "reading"
+              }
+            ]
+          },
+          {
+            "id": "spheres",
+            "label": "Tomographic contrast",
+            "rowLabel": "Sphere",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "31.8 mm",
+                "25.4 mm",
+                "19.1 mm",
+                "15.9 mm",
+                "12.7 mm",
+                "9.5 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "minPx",
+                "label": "Min pixel",
+                "kind": "reading"
+              },
+              {
+                "id": "contrast",
+                "label": "% Contrast",
+                "kind": "calculated",
+                "formula": "({data.spect.bkg} - {minPx}) / {data.spect.bkg} times 100",
+                "decimals": 1,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "alignment",
+            "label": "Head alignment",
+            "rowLabel": "Alignment",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Sinogram",
+                "Linogram"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "artifact",
+            "label": "SPECT artifact evaluation",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Tomographic slices are free of clinically significant artifacts"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "interlocks",
+        "name": "System Interlocks",
+        "tables": [
+          {
+            "id": "items",
+            "label": "System interlocks",
+            "rowLabel": "Checklist item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Camera housing inspected for damage",
+                "Camera housing intact and adequately secured",
+                "Cables inspected for damage",
+                "Cables secured and void of fraying or exposed wiring",
+                "All switches functioning correctly",
+                "No errors noted when powering the camera on/off",
+                "Collimators visually inspected for damage",
+                "Stored collimators do not present a hazard",
+                "Collimators loaded without error",
+                "Collimator interlocks working as designed",
+                "Gantry controls functioning as designed",
+                "Gantry motions performed as designed",
+                "Angle indicators were accurate",
+                "Table is free of damage",
+                "Table is capable of supporting patient loads",
+                "Table motion is adequate for the system",
+                "All emergency stop switches are operable",
+                "Emergency stop switches functioning as designed"
+              ]
+            },
+            "columns": [
+              {
+                "id": "category",
+                "label": "Category",
+                "kind": "choice",
+                "items": [
+                  "Camera Housing",
+                  "Cables",
+                  "Switches",
+                  "Collimators",
+                  "Gantry Controls & Motions",
+                  "Angle Indicators",
+                  "Table",
+                  "Emergency Stop"
+                ],
+                "defaults": [
+                  "Camera Housing",
+                  "Camera Housing",
+                  "Cables",
+                  "Cables",
+                  "Switches",
+                  "Switches",
+                  "Collimators",
+                  "Collimators",
+                  "Collimators",
+                  "Collimators",
+                  "Gantry Controls & Motions",
+                  "Gantry Controls & Motions",
+                  "Angle Indicators",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Emergency Stop",
+                  "Emergency Stop"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "doseCal",
+        "name": "Dose Calibrator & Counting Systems",
+        "tables": [
+          {
+            "id": "calibrator",
+            "label": "Dose calibrator",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Constancy",
+                "Linearity",
+                "Accuracy"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Test Date",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "well",
+            "label": "Well counter",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Energy Resolution",
+                "Chi Square",
+                "High Voltage"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Test Date",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "uptake",
+            "label": "Thyroid uptake probe",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Energy Resolution",
+                "Chi Square",
+                "High Voltage"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Test Date",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Evaluation",
+        "tables": [
+          {
+            "id": "qc",
+            "label": "Technologist QC evaluation",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Uniformity",
+                "Spatial Resolution",
+                "Center of Rotation",
+                "High Count Uniformity Correction",
+                "SPECT Performance"
+              ]
+            },
+            "columns": [
+              {
+                "id": "frequency",
+                "label": "Test Frequency",
+                "kind": "text",
+                "defaults": [
+                  "Daily",
+                  "Weekly",
+                  "Weekly",
+                  "Biannually",
+                  "Biannually"
+                ]
+              },
+              {
+                "id": "lastDone",
+                "label": "Last Performed",
+                "kind": "text"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Technologist QC"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dates",
+                "label": "Review Dates",
+                "kind": "text"
+              },
+              {
+                "id": "missing",
+                "label": "Missing QC?",
+                "kind": "text",
+                "defaults": [
+                  "None"
+                ]
+              },
+              {
+                "id": "weeks",
+                "label": "Weeks reviewed",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cztFlood",
+        "name": "System Uniformity & Artifact Evaluation (CZT)",
+        "cells": [
+          {
+            "id": "clusters",
+            "label": "Detectors with clusters bigger than 7 bad pixels",
+            "kind": "reading"
+          },
+          {
+            "id": "noise",
+            "label": "Noise level",
+            "kind": "reading"
+          }
+        ],
+        "tables": [
+          {
+            "id": "modules",
+            "label": "Detector modules",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "3",
+                "5",
+                "7",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "17",
+                "18",
+                "19",
+                "21",
+                "23",
+                "25",
+                "27"
+              ]
+            },
+            "columns": [
+              {
+                "id": "uniformity",
+                "label": "Uniformity",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "central",
+                "label": "Central bad pixels",
+                "kind": "reading"
+              },
+              {
+                "id": "primary",
+                "label": "Max cluster, primary area",
+                "kind": "reading"
+              },
+              {
+                "id": "secondary",
+                "label": "Max cluster, secondary area",
+                "kind": "reading"
+              },
+              {
+                "id": "floodPeak",
+                "label": "Peak (Co-57)",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "floodFwhm",
+                "label": "FWHM (Co-57)",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "floodFail",
+                "label": "Fails a limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {uniformity} > {const.czUniformity} or {central} > {const.czCentral} or {primary} > {const.czPrimary} or {secondary} > {const.czSecondary} or abs({floodPeak} - 122) > {const.czPeak} or {floodFwhm} > {const.czFwhm}, 0 \"otherwise\")",
+                "decimals": 0
+              },
+              {
+                "id": "ePeak",
+                "label": "Peak (Tc-99m)",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "eFwhm",
+                "label": "FWHM (Tc-99m)",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "er",
+                "label": "Energy resolution",
+                "kind": "calculated",
+                "formula": "{eFwhm} times ({ePeak} - {floodPeak}) / ({const.czTcPeak} - {const.czCoPeak})",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "erFail",
+                "label": "Over limit (1 = yes)",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {er} > {const.czEnergy}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Artifacts",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Images appear uniform and free of artifacts."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Yes / No",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cztRate",
+        "test": "czCountRate",
+        "name": "Count Rate Performance (CZT)",
+        "tables": [
+          {
+            "id": "points",
+            "label": "Count rate series",
+            "rowLabel": "Acquisition",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+              ]
+            },
+            "columns": [
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              },
+              {
+                "id": "counts",
+                "label": "Total counts",
+                "kind": "reading",
+                "unit": "kcts"
+              },
+              {
+                "id": "observed",
+                "label": "Observed count rate",
+                "kind": "calculated",
+                "formula": "{counts} / {const.czTime}",
+                "decimals": 2,
+                "unit": "kcps"
+              },
+              {
+                "id": "perMci",
+                "label": "Count rate per activity",
+                "kind": "calculated",
+                "formula": "{observed} / {activity}",
+                "decimals": 1,
+                "unit": "kcps/mCi"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cztSens",
+        "test": "czSensitivity",
+        "name": "Sensitivity (CZT)",
+        "tables": [
+          {
+            "id": "source",
+            "label": "System sensitivity",
+            "rowLabel": "Source",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Source"
+              ]
+            },
+            "columns": [
+              {
+                "id": "prep",
+                "label": "Source preparation time",
+                "kind": "reading",
+                "unit": "h"
+              },
+              {
+                "id": "activity",
+                "label": "Activity at preparation",
+                "kind": "reading",
+                "unit": "mCi"
+              },
+              {
+                "id": "start",
+                "label": "Acquisition start",
+                "kind": "reading",
+                "unit": "h"
+              },
+              {
+                "id": "counts",
+                "label": "Total counts",
+                "kind": "reading"
+              },
+              {
+                "id": "elapsed",
+                "label": "Elapsed",
+                "kind": "calculated",
+                "formula": "cases({start} - {prep} \"if\" {start} >= {prep}, {start} - {prep} + 24 \"otherwise\")",
+                "decimals": 3,
+                "unit": "h"
+              },
+              {
+                "id": "decayed",
+                "label": "Activity at acquisition",
+                "kind": "calculated",
+                "formula": "{activity} times 2^(-{elapsed} times 60 / 360)",
+                "decimals": 3,
+                "unit": "mCi"
+              },
+              {
+                "id": "sens",
+                "label": "System sensitivity",
+                "kind": "calculated",
+                "formula": "{counts} / ({const.czTime} times {decayed} times 37) times 1000",
+                "decimals": 1,
+                "unit": "cps/MBq"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mbiFlood",
+        "name": "System Uniformity & Artifact Evaluation (MBI)",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "results",
+            "label": "Uniformity results",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "clusters",
+                "label": "No. of BP clusters > 1 pxl",
+                "kind": "reading"
+              },
+              {
+                "id": "maxCluster",
+                "label": "Max cluster size of BP",
+                "kind": "reading"
+              },
+              {
+                "id": "bp",
+                "label": "No. of BP",
+                "kind": "reading"
+              },
+              {
+                "id": "uniformity",
+                "label": "Uniformity",
+                "kind": "reading",
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Artifacts",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Images appear uniform and free of artifacts."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mbiBars",
+        "name": "Extrinsic Bar Phantom Test",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "collimator",
+                "label": "Collimator",
+                "kind": "text"
+              },
+              {
+                "id": "peak",
+                "label": "Peak",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "window",
+                "label": "Window",
+                "kind": "reading",
+                "unit": "%"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "µCi"
+              },
+              {
+                "id": "rate",
+                "label": "Count rate",
+                "kind": "reading",
+                "unit": "kcps"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "bars",
+            "label": "Bar phantom",
+            "rowLabel": "Bars",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "4 mm",
+                "3.5 mm",
+                "3.18 mm",
+                "2.5 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Detector 1",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2",
+                "kind": "choice",
+                "items": [
+                  "Visualized",
+                  "Not Visualized",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Visualized",
+                  "Visualized",
+                  "Visualized",
+                  "Visualized"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "linearity",
+            "label": "Spatial linearity",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "All visualized line pairs within the bar pattern appear linear."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fwhm",
+            "label": "FWHM from the bar pattern",
+            "rowLabel": "Detector",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Detector 1",
+                "Detector 2"
+              ]
+            },
+            "columns": [
+              {
+                "id": "bar",
+                "label": "Bar size",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "profMean",
+                "label": "Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "profSd",
+                "label": "Standard Dev.",
+                "kind": "reading"
+              },
+              {
+                "id": "mtf",
+                "label": "MTF",
+                "kind": "calculated",
+                "formula": "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}",
+                "decimals": 3
+              },
+              {
+                "id": "fwhm",
+                "label": "FWHM",
+                "kind": "calculated",
+                "formula": "1.058 times {bar} times sqrt(ln(1 / {mtf}))",
+                "decimals": 2,
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mbiRes",
+        "test": "mbiRegistration",
+        "name": "Extrinsic Spatial Resolution & Registration",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "matrix",
+                "label": "Matrix",
+                "kind": "text"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "pixel",
+                "label": "Pixel size",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "fwhm",
+            "label": "FWHM of a point source",
+            "rowLabel": "Measurement",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "FWHM 1",
+                "FWHM 2",
+                "FWHM 3",
+                "FWHM 4",
+                "FWHM 5"
+              ]
+            },
+            "columns": [
+              {
+                "id": "d1",
+                "label": "Detector 1",
+                "kind": "reading",
+                "unit": "px"
+              },
+              {
+                "id": "d2",
+                "label": "Detector 2",
+                "kind": "reading",
+                "unit": "px"
+              },
+              {
+                "id": "avg",
+                "label": "Average",
+                "kind": "calculated",
+                "formula": "(({d1} + {d2}) / 2) times {data.mbiRes.pixelSize}",
+                "decimals": 2,
+                "unit": "mm"
+              }
+            ]
+          }
+        ],
+        "cells": [
+          {
+            "id": "pixelSize",
+            "label": "Pixel size",
+            "kind": "reading",
+            "unit": "mm"
+          }
+        ]
+      },
+      {
+        "id": "dsFlood",
+        "name": "Uniformity & Artifact Evaluation (D-SPECT)",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Acquisition parameters",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Acquisition"
+              ]
+            },
+            "columns": [
+              {
+                "id": "counts",
+                "label": "Counts",
+                "kind": "reading",
+                "unit": "M"
+              },
+              {
+                "id": "isotope",
+                "label": "Isotope",
+                "kind": "text"
+              },
+              {
+                "id": "activity",
+                "label": "Activity",
+                "kind": "reading",
+                "unit": "mCi"
+              },
+              {
+                "id": "time",
+                "label": "Acq. time",
+                "kind": "reading",
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "indices",
+            "label": "Homogeneity",
+            "rowLabel": "Index",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Regional Homogeneity Index",
+                "Global Homogeneity Index",
+                "Effective FOV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "value",
+                "label": "Result",
+                "kind": "reading"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "label": "Artifacts",
+            "rowLabel": "Result",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Images appear uniform and free of artifacts."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dsJig",
+        "name": "Sensitivity and Energy Resolution (D-SPECT)",
+        "tables": [
+          {
+            "id": "jig",
+            "label": "QC jig",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Scan sensitivity",
+                "Energy resolution"
+              ]
+            },
+            "columns": [
+              {
+                "id": "value",
+                "label": "Result",
+                "kind": "reading"
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "intrinsicUniformity",
+        "name": "Intrinsic Uniformity",
+        "section": "Intrinsic uniformity",
+        "inputs": [],
+        "formula": "max(max({data.intrinsicFlood.results.cfovInt}) - {const.ifCfovInt}, max({data.intrinsicFlood.results.ufovInt}) - {const.ifUfovInt}, max({data.intrinsicFlood.results.cfovDiff}) - {const.ifCfovDiff}, max({data.intrinsicFlood.results.ufovDiff}) - {const.ifUfovDiff})",
+        "resultUnit": "% over limit",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "CFOV integral ≤ 5 %, UFOV integral ≤ 6 %, CFOV differential ≤ 2.5 %, UFOV differential ≤ 3 % on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the intrinsic integral and differential uniformity of every detector.",
+          "steps": [
+            "Remove the collimators and acquire a Tc-99m point source flood (10 million counts).",
+            "Run the camera's uniformity analysis for the CFOV and UFOV and enter the integral and differential values in percent.",
+            "Review the flood image for artifacts and answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "intrinsicArtifacts",
+        "name": "Intrinsic Uniformity Artifacts",
+        "section": "Intrinsic uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.intrinsicFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Images appear uniform and free of artifacts",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Look for artifacts in the intrinsic flood images.",
+          "steps": [
+            "Review each intrinsic flood image at a narrow window.",
+            "Answer Fail if any non-uniformity, bands, hot or cold spots are visible."
+          ]
+        }
+      },
+      {
+        "id": "systemUniformity",
+        "name": "System Uniformity",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.sfCfovInt}, max({data.systemFlood.results.cfovX}) - {const.sfCfovX}, max({data.systemFlood.results.cfovY}) - {const.sfCfovY}, max({data.systemFlood.results.ufovInt}) - {const.sfUfovInt})",
+        "resultUnit": "% over limit",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "CFOV integral ≤ 5 %, CFOV X-differential ≤ 6 %, CFOV Y-differential ≤ 3.5 %, UFOV integral ≤ 4 % on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the uniformity of each detector with its collimator on.",
+          "steps": [
+            "Mount the collimator and acquire a Co-57 sheet source flood (10 million counts).",
+            "Run the camera's uniformity analysis for the CFOV and UFOV and enter the integral and differential values in percent.",
+            "Review the flood image for artifacts and answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "systemArtifacts",
+        "name": "System Uniformity Artifacts",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.systemFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Images appear uniform and free of artifacts",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Look for artifacts in the system flood images.",
+          "steps": [
+            "Review each flood image for collimator damage or detector problems.",
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "intrinsicBars",
+        "name": "Intrinsic Spatial Resolution (Bar Phantom)",
+        "section": "Intrinsic spatial resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.intrinsicRes.bars.d1.1} = \"Not Visualized\" or {data.intrinsicRes.bars.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.intrinsicRes.bars.d1.2} = \"Not Visualized\" or {data.intrinsicRes.bars.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.intrinsicRes.linearity.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "The 3.5 mm and 3 mm bars are visualized on every detector and the line pairs appear linear",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Image the 4 quadrant bar phantom on the intrinsic detector and judge the bars.",
+          "steps": [
+            "Place the bar phantom on the detector and acquire 5 million counts at 512 x 512.",
+            "For each detector choose Visualized or Not Visualized for each bar size.",
+            "Check the line pairs look straight and answer Pass or Fail for linearity."
+          ]
+        }
+      },
+      {
+        "id": "intrinsicFwhm",
+        "name": "Intrinsic Spatial Resolution (FWHM)",
+        "section": "Intrinsic spatial resolution",
+        "inputs": [],
+        "formula": "max({data.intrinsicRes.fwhm.fwhm})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.fwhmLimit}"
+        },
+        "criteria": "FWHM < 4.0 mm on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the intrinsic resolution from the bar pattern.",
+          "steps": [
+            "Draw a profile through the bars of one size and read the mean and standard deviation.",
+            "Enter the bar size, mean and standard deviation; MTF and FWHM are calculated."
+          ]
+        }
+      },
+      {
+        "id": "extrinsicRes",
+        "name": "Extrinsic Spatial Resolution",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.extrinsicRes.rods.d1.1} = \"Not Visualized\" or {data.extrinsicRes.rods.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.extrinsicRes.rods.d1.2} = \"Not Visualized\" or {data.extrinsicRes.rods.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.extrinsicRes.rods.d1.3} = \"Not Visualized\" or {data.extrinsicRes.rods.d2.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.extrinsicRes.rods.d1.4} = \"Not Visualized\" or {data.extrinsicRes.rods.d2.4} = \"Not Visualized\", 0 \"otherwise\")",
+        "resultUnit": "rods not visualized",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Planar Jaszczak rods of 7.9 mm and larger visualized on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Image the planar Jaszczak rods with the collimator on.",
+          "steps": [
+            "Place the planar Jaszczak phantom on the collimator and acquire 600 K counts.",
+            "For each detector choose which rod sizes are visualized."
+          ]
+        }
+      },
+      {
+        "id": "sensitivity",
+        "name": "Sensitivity",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "abs(1 - {data.sensitivity.det.sens.1} / {data.sensitivity.det.sens.2}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.sensLimit}"
+        },
+        "criteria": "Sensitivity of the two detectors within 5 % of each other",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Compare the sensitivity of the detectors.",
+          "steps": [
+            "Draw a Tc-99m dose in a Petri dish, assay it, and acquire 60 s on each detector with the collimator on.",
+            "Enter the time of draw, the assayed and residual activity in µCi, and each detector's start time (24 h clock, hours) and counts."
+          ]
+        }
+      },
+      {
+        "id": "energyRes",
+        "name": "Energy Resolution",
+        "section": "Energy resolution",
+        "inputs": [],
+        "formula": "max({data.energyRes.results.er})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.erLimit}"
+        },
+        "criteria": "FWHM ≤ 11.0 % at 140 keV on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the energy resolution at 140 keV.",
+          "steps": [
+            "Acquire a Tc-99m spectrum without the collimator, or use the camera's energy resolution tool.",
+            "Enter the measured peak (keV) and the energy resolution (FWHM over peak) in percent for each detector."
+          ]
+        }
+      },
+      {
+        "id": "countRate",
+        "name": "Count Rate Performance",
+        "section": "Count rate performance",
+        "inputs": [],
+        "formula": "min({data.countRate.rate.peak})",
+        "resultUnit": "kcps",
+        "decimals": 0,
+        "limits": {
+          "min": "{const.rateMin}"
+        },
+        "criteria": "Maximum count rate ≥ 150 kcps on every detector",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Measure the maximum count rate.",
+          "steps": [
+            "Place the source and acquire with the fast Tc-99m window.",
+            "Enter the maximum count rate of each detector in kcps."
+          ]
+        }
+      },
+      {
+        "id": "videoDisplay",
+        "name": "Video Display",
+        "section": "Video display",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.monitor.lmax} < {const.lmaxMinimum} or {data.monitor.lmin} > {const.lminMaximum}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.deviation} > {const.uniformityLimit}, 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.monitor.visual.result.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass",
+        "reference": "AAPM TG18",
+        "walkthrough": {
+          "purpose": "Check the display with the SMPTE pattern.",
+          "steps": [
+            "Measure the luminance of each SMPTE step and the five uniformity patches with the photometer.",
+            "Check the 95 % and 5 % patches, distortion, tearing and focus."
+          ]
+        }
+      },
+      {
+        "id": "spectUniformity",
+        "name": "SPECT Tomographic Uniformity",
+        "section": "System performance for SPECT",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.spect.integral}",
+        "resultUnit": "%",
+        "decimals": 2,
+        "applies": "{unit.spect}",
+        "criteria": "Informational: integral uniformity of the Jaszczak uniform section",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the tomographic uniformity of the Jaszczak phantom.",
+          "steps": [
+            "Reconstruct the uniform section (summed slices) and read the max, min, mean and standard deviation of the pixels.",
+            "Integral uniformity and RMS noise are calculated."
+          ]
+        }
+      },
+      {
+        "id": "spectNoise",
+        "name": "SPECT Root Mean Square Noise",
+        "section": "System performance for SPECT",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.spect.rms}",
+        "resultUnit": "%",
+        "decimals": 2,
+        "applies": "{unit.spect}",
+        "criteria": "Informational: RMS noise of the Jaszczak uniform section",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the tomographic noise.",
+          "steps": [
+            "The standard deviation and mean pixel entered for the uniform section give the RMS noise."
+          ]
+        }
+      },
+      {
+        "id": "spectRods",
+        "name": "SPECT Tomographic Resolution",
+        "section": "System performance for SPECT",
+        "inputs": [],
+        "formula": "{data.spect.rods}",
+        "resultUnit": "mm",
+        "decimals": 1,
+        "limits": {
+          "max": "{const.rodsLimit}"
+        },
+        "applies": "{unit.spect}",
+        "criteria": "Smallest rods visualized ≤ 11.1 mm",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Find the smallest rods you can see in the Jaszczak rod section.",
+          "steps": [
+            "Sum the slices through the rods and enter the diameter (mm) of the smallest rods visualized."
+          ]
+        }
+      },
+      {
+        "id": "spectSpheres",
+        "name": "SPECT Tomographic Contrast",
+        "section": "System performance for SPECT",
+        "inputs": [],
+        "formula": "{data.spect.spheresSeen}",
+        "resultUnit": "mm",
+        "decimals": 1,
+        "limits": {
+          "max": "{const.spheresLimit}"
+        },
+        "applies": "{unit.spect}",
+        "criteria": "Smallest spheres visualized ≤ 25.4 mm",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Find the smallest spheres you can see in the Jaszczak sphere section.",
+          "steps": [
+            "Enter the diameter of the smallest sphere visualized and the min pixel of each sphere with the background mean to get the % contrast."
+          ]
+        }
+      },
+      {
+        "id": "spectArtifacts",
+        "name": "SPECT Artifact Evaluation",
+        "section": "SPECT artifacts",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.spect.artifact.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.spect}",
+        "criteria": "Tomographic slices free of clinically significant artifacts",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Review the tomographic slices for artifacts.",
+          "steps": [
+            "Page through the slices, looking for ring artifacts in particular.",
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "headAlignment",
+        "name": "Head Alignment Verification",
+        "section": "Head alignment",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.spect.alignment.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.spect.alignment.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.spect}",
+        "criteria": "Sinogram and linogram show adequate head alignment",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the mechanical head alignment.",
+          "steps": [
+            "Review the sinogram and linogram of the point source SPECT acquisition.",
+            "Answer Pass or Fail (N/A for a single-head or static system)."
+          ]
+        }
+      },
+      {
+        "id": "interlocks",
+        "name": "System Interlocks",
+        "section": "System interlocks",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.interlocks.items.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.14} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.15} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.16} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.17} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.interlocks.items.answer.18} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Every item passes or is not applicable",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Check the system interlocks and mechanical safety items.",
+          "steps": [
+            "Walk through each item with the technologist.",
+            "Choose Pass, Fail or N/A; any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "doseCal",
+        "name": "Dose Calibrator & Counting Systems",
+        "section": "Dose calibrator and counting systems",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.doseCal.calibrator.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.calibrator.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.calibrator.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.well.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.well.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.well.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.uptake.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.uptake.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.doseCal.uptake.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Dose calibrator, well counter and thyroid uptake probe records pass",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Record the dose calibrator, well counter and uptake probe test results.",
+          "steps": [
+            "Enter the test date and result of each test from the facility's records (or from the evaluation).",
+            "Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Evaluation",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.qc.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.techQc.qc.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Physicist's review of the technologist's routine QC",
+        "reference": "AAPM Report 177; ACR Nuclear Medicine Accreditation Program",
+        "walkthrough": {
+          "purpose": "Review the technologist's QC records.",
+          "steps": [
+            "Enter the test frequency, the date last performed and Pass or Fail.",
+            "Write the dates reviewed and any missing QC."
+          ]
+        }
+      },
+      {
+        "id": "czUniformity",
+        "name": "System Uniformity (Detector Modules)",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "mean({data.cztFlood.modules.floodFail}) times count({data.cztFlood.modules.floodFail})",
+        "resultUnit": "modules failing",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Per module: uniformity ≤ 9 %, central bad pixels ≤ 50, clusters ≤ 8 (primary) and ≤ 16 (secondary), peak within 1.5 keV of 122 keV, FWHM ≤ 7.5 %",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Check each CZT detector module with the Co-57 flood and the QC results.",
+          "steps": [
+            "Take the module values from the technologist's daily QC or run the flood (10 million counts).",
+            "Enter uniformity, central bad pixels, cluster sizes, peak and FWHM for every module."
+          ]
+        }
+      },
+      {
+        "id": "czArtifacts",
+        "name": "System Uniformity Artifacts",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.cztFlood.clusters} > {const.czClusters}, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.noise} > 0, 0 \"otherwise\") + cases(1 \"if\" {data.cztFlood.check.answer.1} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "At most 3 detectors with clusters bigger than 7 bad pixels, noise level 0, images uniform",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Count the detectors with clusters and review the image.",
+          "steps": [
+            "Enter the number of detectors with clusters bigger than 7 bad pixels and the noise level.",
+            "Answer whether the images appear uniform."
+          ]
+        }
+      },
+      {
+        "id": "czEnergy",
+        "name": "Energy Resolution (Detector Modules)",
+        "section": "Energy resolution",
+        "inputs": [],
+        "formula": "mean({data.cztFlood.modules.erFail}) times count({data.cztFlood.modules.erFail})",
+        "resultUnit": "modules over limit",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Energy resolution ≤ 6.2 % on every module",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Calculate the energy resolution of each module.",
+          "steps": [
+            "Enter the Tc-99m peak and FWHM of each module; the Co-57 peak corrects the gain."
+          ]
+        }
+      },
+      {
+        "id": "czCountRate",
+        "name": "Count Rate Performance",
+        "section": "Count rate performance",
+        "inputs": [],
+        "formula": "max({data.cztRate.points.observed})",
+        "resultUnit": "kcps",
+        "decimals": 1,
+        "limits": {
+          "min": "{const.czRateMin}"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "Maximum observed count rate ≥ 370 kcps (20 % window)",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Measure the count rate with a decaying source.",
+          "steps": [
+            "Acquire 60 s with decreasing activity (weak source plus strong source).",
+            "Enter the activity and total counts of each acquisition."
+          ]
+        }
+      },
+      {
+        "id": "czSensitivity",
+        "name": "Sensitivity",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "{data.cztSens.source.sens.1}",
+        "resultUnit": "cps/MBq",
+        "decimals": 1,
+        "limits": {
+          "min": "{const.czSensMin}"
+        },
+        "when": "{unit.model} = \"MyoSPECT\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\"",
+        "criteria": "System sensitivity above 400 cps/MBq",
+        "reference": "GE Discovery NM 530c QC",
+        "walkthrough": {
+          "purpose": "Measure the system sensitivity with a point source.",
+          "steps": [
+            "Place a 1 mCi Tc-99m source at the focal point and acquire 60 s.",
+            "Enter the preparation time, the activity, the start time and the total counts."
+          ]
+        }
+      },
+      {
+        "id": "mbiUniformity",
+        "name": "System Uniformity",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "max(max({data.mbiFlood.results.clusters}) - {const.mbiClusters}, max({data.mbiFlood.results.maxCluster}) - {const.mbiMaxCluster}, max({data.mbiFlood.results.bp}) - {const.mbiBp}, max({data.mbiFlood.results.uniformity}) - {const.mbiUniformity})",
+        "resultUnit": "over limit",
+        "decimals": 2,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Bad pixel clusters ≤ 24, largest cluster ≤ 3, bad pixels ≤ 100, uniformity ≤ 5 % on every detector",
+        "reference": "GE Discovery NM 750b acceptance",
+        "walkthrough": {
+          "purpose": "Check bad pixels and uniformity with the Co-57 flood.",
+          "steps": [
+            "Acquire the flood and enter the bad pixel counts and uniformity for each detector."
+          ]
+        }
+      },
+      {
+        "id": "mbiArtifacts",
+        "name": "System Uniformity Artifacts",
+        "section": "System uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.mbiFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Images appear uniform and free of artifacts",
+        "walkthrough": {
+          "purpose": "Review the MBI flood for artifacts.",
+          "steps": [
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "mbiBars",
+        "name": "Extrinsic Spatial Resolution (Bar Phantom)",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.mbiBars.bars.d1.1} = \"Not Visualized\" or {data.mbiBars.bars.d2.1} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.2} = \"Not Visualized\" or {data.mbiBars.bars.d2.2} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.bars.d1.3} = \"Not Visualized\" or {data.mbiBars.bars.d2.3} = \"Not Visualized\", 0 \"otherwise\") + cases(1 \"if\" {data.mbiBars.linearity.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "The 4, 3.5 and 3.18 mm bars are visualized on both detectors and the line pairs appear linear",
+        "walkthrough": {
+          "purpose": "Image the bar phantom with Co-57 and judge the bars.",
+          "steps": [
+            "Choose Visualized or Not Visualized per detector and bar size.",
+            "Enter the profile mean and standard deviation for the FWHM."
+          ]
+        }
+      },
+      {
+        "id": "mbiFwhm",
+        "name": "Extrinsic Spatial Resolution (FWHM)",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "max({data.mbiBars.fwhm.fwhm})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.mbiFwhm}"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "FWHM < 5.0 mm on both detectors",
+        "walkthrough": {
+          "purpose": "Measure the resolution from the bar pattern.",
+          "steps": [
+            "Enter the bar size, mean and standard deviation of each detector."
+          ]
+        }
+      },
+      {
+        "id": "mbiRegistration",
+        "name": "Extrinsic Spatial Resolution and Registration",
+        "section": "Extrinsic spatial resolution",
+        "inputs": [],
+        "formula": "mean({data.mbiRes.fwhm.avg})",
+        "resultUnit": "mm",
+        "decimals": 2,
+        "limits": {
+          "max": "{const.mbiRes}"
+        },
+        "when": "{unit.model} = \"Discovery NM 750b\" or {unit.model} = \"Discovery NM750b\"",
+        "criteria": "Average point source FWHM < 5 mm",
+        "walkthrough": {
+          "purpose": "Measure the resolution and registration with a point source.",
+          "steps": [
+            "Acquire a capillary point source and measure five FWHM values in pixels on each detector.",
+            "Enter the pixel size; the average FWHM is calculated in mm."
+          ]
+        }
+      },
+      {
+        "id": "dsUniformity",
+        "name": "Uniformity",
+        "section": "Uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsFlood.indices.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.dsFlood.indices.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "criteria": "Regional and global homogeneity indices and effective FOV marked Pass by the physicist",
+        "walkthrough": {
+          "purpose": "Record the D-SPECT uniformity analysis.",
+          "steps": [
+            "Enter the regional and global homogeneity indices and effective FOV from the flood analysis.",
+            "Mark Pass or Fail against the manufacturer's values."
+          ]
+        }
+      },
+      {
+        "id": "dsArtifacts",
+        "name": "Uniformity Artifacts",
+        "section": "Uniformity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsFlood.check.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "criteria": "Images appear uniform and free of artifacts",
+        "walkthrough": {
+          "purpose": "Review the D-SPECT flood for artifacts.",
+          "steps": [
+            "Answer Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "dsSensitivity",
+        "name": "Sensitivity (QC Jig)",
+        "section": "Sensitivity",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "criteria": "Scan sensitivity marked Pass by the physicist against the manufacturer's value",
+        "walkthrough": {
+          "purpose": "Record the scan sensitivity from the QC jig.",
+          "steps": [
+            "Enter the scan sensitivity and mark Pass or Fail against the manufacturer's value."
+          ]
+        }
+      },
+      {
+        "id": "dsEnergy",
+        "name": "Energy Resolution (QC Jig)",
+        "section": "Energy resolution",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.dsJig.jig.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"Spectrum Dynamics\"",
+        "criteria": "Energy resolution marked Pass by the physicist against the manufacturer's value",
+        "walkthrough": {
+          "purpose": "Record the energy resolution from the QC jig.",
+          "steps": [
+            "Enter the energy resolution and mark Pass or Fail against the manufacturer's value."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "GE",
+        "note": "GE (V3): six uniformity metrics per detector with GE's limits; the same input pages",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "intrinsicUniformity",
+            "set": {
+              "formula": "max(max({data.intrinsicFlood.results.cfovInt}) - {const.geCfovInt}, max({data.intrinsicFlood.results.cfovX}) - {const.geCfovX}, max({data.intrinsicFlood.results.cfovY}) - {const.geCfovY}, max({data.intrinsicFlood.results.ufovInt}) - {const.geUfovInt}, max({data.intrinsicFlood.results.ufovX}) - {const.geUfovX}, max({data.intrinsicFlood.results.ufovY}) - {const.geUfovY})",
+              "criteria": "CFOV integral ≤ 3 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 3.6 %, UFOV X and Y differential ≤ 2.3 % on every detector"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.geCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.geUfovInt}, max({data.systemFlood.results.ufovX}) - {const.geUfovX}, max({data.systemFlood.results.ufovY}) - {const.geUfovY})",
+              "criteria": "CFOV integral ≤ 3 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 3.6 %, UFOV X and Y differential ≤ 2.3 % on every detector"
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Infinia Hawkeye 4",
+        "note": "Hawkeye: system uniformity limits of the Hawkeye collimated flood",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.hkCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.hkUfovInt}, max({data.systemFlood.results.ufovX}) - {const.hkUfovX}, max({data.systemFlood.results.ufovY}) - {const.hkUfovY})",
+              "criteria": "CFOV integral ≤ 3.5 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 4.5 %, UFOV X and Y differential ≤ 2.5 % on every detector"
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Infinia Hawkeye",
+        "note": "Hawkeye: system uniformity limits of the Hawkeye collimated flood",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max(max({data.systemFlood.results.cfovInt}) - {const.hkCfovInt}, max({data.systemFlood.results.cfovX}) - {const.geCfovX}, max({data.systemFlood.results.cfovY}) - {const.geCfovY}, max({data.systemFlood.results.ufovInt}) - {const.hkUfovInt}, max({data.systemFlood.results.ufovX}) - {const.hkUfovX}, max({data.systemFlood.results.ufovY}) - {const.hkUfovY})",
+              "criteria": "CFOV integral ≤ 3.5 %, CFOV X and Y differential ≤ 2.1 %, UFOV integral ≤ 4.5 %, UFOV X and Y differential ≤ 2.5 % on every detector"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Philips",
+        "model": "CardioMD",
+        "note": "CardioMD / c.cam (V2): integral UFOV uniformity only, limit 5 %",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "intrinsicUniformity",
+            "set": {
+              "formula": "max({data.intrinsicFlood.results.ufovInt}) - {const.cmUfovInt}",
+              "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
+              "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Siemens",
+        "model": "c.cam",
+        "note": "CardioMD / c.cam (V2): integral UFOV uniformity only, limit 5 %",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "intrinsicUniformity",
+            "set": {
+              "formula": "max({data.intrinsicFlood.results.ufovInt}) - {const.cmUfovInt}",
+              "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max({data.systemFlood.results.ufovInt}) - {const.cmUfovInt}",
+              "criteria": "UFOV integral ≤ 5 % on every detector"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Digirad",
+        "note": "Digirad CZT/Cardius (V2): three detectors, flood limits step with the Daily QC counts, energy resolution and count rate limits",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "patch",
+            "id": "systemUniformity",
+            "set": {
+              "formula": "max(max({data.systemFlood.results.ufovInt}) - cases({const.digiHighInt} \"if\" {data.systemFlood.setup.qcK.1} >= 6000, {const.digiLowInt} \"otherwise\"), max({data.systemFlood.results.ufovDiff}) - cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.qcK.1} >= 6000, {const.digiLowDiff} \"otherwise\"))",
+              "criteria": "Integral and differential uniformity within the limits for the Daily QC counts (6 % / 4 % below 6000 K, 2 % / 1.5 % at 6000 K) on every detector"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "sensitivity",
+            "set": {
+              "formula": "max(abs(1 - {data.sensitivity.det.sens.1} / {data.sensitivity.det.sens.2}), abs(1 - {data.sensitivity.det.sens.2} / {data.sensitivity.det.sens.3}), abs(1 - {data.sensitivity.det.sens.1} / {data.sensitivity.det.sens.3})) times 100",
+              "criteria": "Sensitivity of the three detectors within 5 % of each other"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "countRate",
+            "set": {
+              "limits": {
+                "min": "{const.digiRate}"
+              },
+              "criteria": "Maximum count rate ≥ 3.5 on every detector",
+              "resultUnit": "Mcps",
+              "decimals": 2
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "MyoSPECT",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Discovery NM 530c",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Discovery NM/CT 570c",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Discovery NM 570c",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Alcyone",
+        "note": "GE cardiac CZT (V2): detector module uniformity, energy resolution, count rate and sensitivity",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Discovery NM 750b",
+        "note": "GE MBI (V1): breast-dedicated CZT camera",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "spectUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "spectNoise"
+          },
+          {
+            "op": "remove",
+            "id": "spectRods"
+          },
+          {
+            "op": "remove",
+            "id": "spectSpheres"
+          },
+          {
+            "op": "remove",
+            "id": "spectArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          },
+          {
+            "op": "removePage",
+            "id": "spect"
+          },
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "limits": {
+                "max": "{const.mbiEr}"
+              },
+              "criteria": "FWHM ≤ 6.5 % at 140 keV on both detectors"
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": "Discovery NM750b",
+        "note": "GE MBI (V1): breast-dedicated CZT camera",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "spectUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "spectNoise"
+          },
+          {
+            "op": "remove",
+            "id": "spectRods"
+          },
+          {
+            "op": "remove",
+            "id": "spectSpheres"
+          },
+          {
+            "op": "remove",
+            "id": "spectArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          },
+          {
+            "op": "removePage",
+            "id": "spect"
+          },
+          {
+            "op": "patch",
+            "id": "energyRes",
+            "set": {
+              "limits": {
+                "max": "{const.mbiEr}"
+              },
+              "criteria": "FWHM ≤ 6.5 % at 140 keV on both detectors"
+            }
+          }
+        ]
+      },
+      {
+        "make": "Spectrum Dynamics",
+        "note": "D-SPECT (V1): no planar tests; uniformity indices and the QC jig",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "intrinsicUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "systemUniformity"
+          },
+          {
+            "op": "remove",
+            "id": "systemArtifacts"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicBars"
+          },
+          {
+            "op": "remove",
+            "id": "intrinsicFwhm"
+          },
+          {
+            "op": "remove",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "remove",
+            "id": "sensitivity"
+          },
+          {
+            "op": "remove",
+            "id": "energyRes"
+          },
+          {
+            "op": "remove",
+            "id": "countRate"
+          },
+          {
+            "op": "remove",
+            "id": "headAlignment"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "systemFlood"
+          },
+          {
+            "op": "removePage",
+            "id": "intrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "extrinsicRes"
+          },
+          {
+            "op": "removePage",
+            "id": "sensitivity"
+          },
+          {
+            "op": "removePage",
+            "id": "energyRes"
+          },
+          {
+            "op": "removePage",
+            "id": "countRate"
+          }
+        ]
+      }
+    ]
+  }
+}
