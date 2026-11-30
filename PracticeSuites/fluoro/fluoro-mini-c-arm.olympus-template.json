@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic Mini C-Arm template V6.",
-    "contentHash": "af14b5a5a819f22b7caca8cd6afb231830b19de9b358388e4061d0b391f6a18a"
+    "contentHash": "abf2ffdf95ca6f562251894b183d9465a2ac2f5c510744948c7108dae843bc36"
   },
   "layout": {
     "page": {
@@ -730,10 +730,10 @@
             "field | Field",
             "kvp | kVp",
             "cur | µA",
-            "irp | Unfors µR/min",
-            "disp | Displayed µR/min",
-            "err | % Error | %",
-            "meas | Unfors mGy/min"
+            "raw | Unfors at 40 cm mGy/min",
+            "irp | Unfors at IRP mGy/min",
+            "disp | Displayed mGy/min",
+            "err | % Error | %"
           ],
           "skipUnusedRows": true
         },
@@ -753,7 +753,7 @@
             "field | Field",
             "kvp | kVp",
             "cur | µA",
-            "irp | Unfors µR/min"
+            "irp | Measured mGy/min"
           ],
           "skipUnusedRows": true
         },
@@ -791,7 +791,7 @@
             "Normal | | {data.dose.rates.irp.1}"
           ],
           "height": 110,
-          "yLabel": "µR/min"
+          "yLabel": "mGy/min"
         },
         "when": "{test.doseRates.performed}",
         "tags": [],

@@ -851,7 +851,7 @@
             "Place the phantom (7 in x 7 in Al blocks, adult 4.5 cm, child 2.25 cm) and the sensor at the IRP.",
             "For each mode and field enter the kVp, tube current, the measured rate and the rate the system displays.",
             "Leave rows empty for modes the unit does not have (the Cine row, for example).",
-            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6)); on a mini C-arm the readings are entered in µR/min and converted with 0.0087 mGy/mR."
+            "Only rows measured at 6 mGy/min or more are judged (21 CFR 1020.32(k)(6)); on a mini C-arm the Unfors reading is made at 40 cm and scaled to the 42.5 cm IRP."
           ]
         }
       },
