@@ -300,7 +300,7 @@
                             IsVisible="{Binding CanUseSimulation}">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
-                                <TextBlock Classes="PanelTitle" Text="Simulation" />
+                                <TextBlock Classes="PanelTitle" Text="Sim Rad" />
                             </Border>
                             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
                                 <ComboBox x:Name="DefaultWorkspaceBox" HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"

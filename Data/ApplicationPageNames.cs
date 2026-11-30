@@ -19,5 +19,7 @@ public enum ApplicationPageNames
     DicomViewer,
     ReportTemplates,
     Boards,
-    Simulation
+    Simulation,
+    SimMed,
+    Cbt
 }

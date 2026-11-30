@@ -154,6 +154,14 @@ public sealed class SuiteLimits
     public string? Min { get; set; }
     public string? Max { get; set; }
     public string? Pass { get; set; }
+
+    /// <summary>True when the result must be strictly above <see cref="Min"/> (prints "&gt; min"); false: at or above.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MinExclusive { get; set; }
+
+    /// <summary>True when the result must be strictly below <see cref="Max"/> (prints "&lt; max"); false: at or below.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MaxExclusive { get; set; }
 }
 
 /// <summary>Parameters for made-up demonstration readings (<see cref="TestSample"/> plus the generator style).</summary>

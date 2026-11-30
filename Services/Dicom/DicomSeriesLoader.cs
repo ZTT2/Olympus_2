@@ -31,10 +31,10 @@ public sealed record ImportedSeries(
     public bool IsSimulated { get; init; }
 
     /// <summary>What the user is told when a simulated series is turned away from a place that would make it a real record.</summary>
-    public const string SimulatedRefusal = "Simulated images can't be imported into the DICOM Viewer page; open them from the Simulation page.";
+    public const string SimulatedRefusal = "Simulated images can't be imported into the DICOM Viewer page; open them from the Sim Rad page.";
 
     /// <summary>The refusal for saving or adding a simulated series to a unit.</summary>
-    public const string SimulatedSaveRefusal = "Simulated images can't be saved to a unit or added as image series; open them from the Simulation page.";
+    public const string SimulatedSaveRefusal = "Simulated images can't be saved to a unit or added as image series; open them from the Sim Rad page.";
 
     /// <summary>The file and frame shown at viewer index <paramref name="index"/> (0-based).</summary>
     public (DicomHeader Header, int Frame) FrameAt(int index)

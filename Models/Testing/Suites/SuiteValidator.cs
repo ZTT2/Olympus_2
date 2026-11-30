@@ -245,6 +245,9 @@ public static class SuiteValidator
             if (!test.IsChecklist && !test.IsInformational && !hasLimits)
                 problems.Add(new SuiteProblem("W508", ProblemSeverity.Warning, scope, test.Id,
                     prefix + $"'{test.Id}' has no limits, so it always passes. Make it Informational?"));
+            if (test.Limits is { } strict && ((strict.MinExclusive && string.IsNullOrWhiteSpace(strict.Min)) || (strict.MaxExclusive && string.IsNullOrWhiteSpace(strict.Max))))
+                problems.Add(new SuiteProblem("W514", ProblemSeverity.Warning, scope, test.Id,
+                    prefix + $"'{test.Id}' has a strict limit with no value; the strict setting is ignored."));
             foreach (var input in test.Inputs.Where(i => !ReadingsPattern.IsMatch(i.ReadingRule)))
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, scope, test.Id,
                     prefix + $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
@@ -475,7 +478,8 @@ public static class SuiteValidator
                 if (rows.Mode is not (PageRows.Fixed or PageRows.Open) || count is < 1 or > 100 ||
                     (fixedRows ? rows.Start is not null || rows.MaxRows is not null : rows.Labels is not null || (rows.Start ?? 3) is < 1 or > 20 || (rows.Start ?? 3) > count || table.RowLabel is not null))
                     Structure(owner, name + ": invalid row mode, count or row properties.");
-                if (table.Columns.Count is < 1 or > 20 || table.Columns.All(c => c.Kind != PageColumn.Reading)) Structure(owner, name + " needs 1 to 20 columns and at least one reading column.");
+                // A table needs a reading, choice or text column: a choice or text entry makes a row used when there is no reading column.
+                if (table.Columns.Count is < 1 or > 20 || table.Columns.All(c => c.Kind == PageColumn.Calculated)) Structure(owner, name + " needs 1 to 20 columns and at least one reading, choice or text column.");
                 Ids(table.Columns.Select(c => c.Id), name, owner);
                 if (table.StatColumns is { } stats && (stats.Count == 0 || stats.Any(id => !table.Columns.Any(c => SameId(c.Id, id) && c.Kind == PageColumn.Reading)))) Structure(owner, name + ": statColumns must name reading columns and must not be empty.");
                 long textLength = 0;

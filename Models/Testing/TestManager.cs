@@ -161,7 +161,7 @@ public static class TestManager
             Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
             LeftOutByRules = inputs.Remove(TestResult.LeftOutByRulesKey, out var leftOut) && leftOut == "true",
             Inputs = inputs, SortOrder = r.Int(14) ?? 0
-        };
+        }.WithStrictLimits(inputs.Remove(TestResult.StrictLimitsKey, out var strict) ? strict : null);
     }
 
     /// <summary>A unit's sessions, newest first (without their results).</summary>

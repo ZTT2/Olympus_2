@@ -1,0 +1,201 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:controls="clr-namespace:Olympus_2.Controls"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+               x:Class="Olympus_2.Views.PatientMonitorWindow"
+               x:DataType="vm:SimMedViewModel"
+               Title="Patient Monitor (Sim Med)"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource PatientMonitorBackgroundColor}"
+               WindowStartupLocation="Manual">
+    <!-- The Sim Med patient monitor: six traces left, numerics right, as on a bedside monitor. Shares the Sim Med page's
+         view model and never disposes it; the page opens and closes it. Full screen on a second screen (F11 / Esc).
+         Colours are the PatientMonitor* tokens (the same in every theme: a monitor is always black). -->
+    <Window.Styles>
+        <Style Selector="TextBlock.MonitorLabel">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.MonitorUnit">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.MonitorValue">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
+        </Style>
+        <Style Selector="Border.MonitorTile">
+            <Setter Property="BorderBrush" Value="{DynamicResource PatientMonitorRuleColor}" />
+            <Setter Property="BorderThickness" Value="1,0,0,1" />
+            <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+        </Style>
+        <Style Selector="Viewbox.MonitorNumber">
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StretchDirection" Value="Both" />
+        </Style>
+    </Window.Styles>
+
+    <LayoutTransformControl x:Name="ScaleHost">
+        <Grid RowDefinitions="Auto,*">
+            <!-- Header strip: patient and clock -->
+            <Border Grid.Row="0" Background="{DynamicResource PatientMonitorHeaderColor}" Padding="{DynamicResource HeaderPadding}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}"
+                               Text="SIM PATIENT · Adult" />
+                    <TextBlock Grid.Column="1" Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}"
+                               Text="{Binding Monitor.ClockText}" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" ColumnDefinitions="2.6*,*">
+                <!-- Traces -->
+                <Grid Grid.Column="0" RowDefinitions="*,*,*,*,*,*" Margin="{DynamicResource CardPadding}">
+                    <Grid Grid.Row="0" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorEcgColor}" Text="II" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.EcgTrace}"
+                                                Stroke="{DynamicResource PatientMonitorEcgColor}" Minimum="-0.6" Maximum="1.4" />
+                    </Grid>
+                    <Grid Grid.Row="1" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorRespColor}" Text="RESP" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.RespirationTrace}"
+                                                Stroke="{DynamicResource PatientMonitorRespColor}" Minimum="-0.1" Maximum="1.1" />
+                    </Grid>
+                    <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorPlethColor}" Text="Pleth" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.PlethTrace}"
+                                                Stroke="{DynamicResource PatientMonitorPlethColor}" Minimum="-0.05" Maximum="1.05" />
+                    </Grid>
+                    <Grid Grid.Row="3" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorCo2Color}" Text="CO2" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.Co2Trace}" ShowScaleLines="True"
+                                                Stroke="{DynamicResource PatientMonitorCo2Color}" Minimum="0" Maximum="{Binding Monitor.Co2ScaleMax}" />
+                    </Grid>
+                    <Grid Grid.Row="4" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorArtColor}" Text="Art" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.ArterialTrace}" ShowScaleLines="True"
+                                                Stroke="{DynamicResource PatientMonitorArtColor}" Minimum="0" Maximum="{Binding Monitor.ArtScaleMax}" />
+                    </Grid>
+                    <Grid Grid.Row="5" RowDefinitions="Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorCvpColor}" Text="CVP" />
+                        <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.CvpTrace}" ShowScaleLines="True"
+                                                Stroke="{DynamicResource PatientMonitorCvpColor}" Minimum="0" Maximum="{Binding Monitor.CvpScaleMax}" />
+                    </Grid>
+                </Grid>
+
+                <!-- Numerics -->
+                <Grid Grid.Column="1" RowDefinitions="1.3*,*,*,*,1.4*,1.3*">
+                    <!-- Heart rate -->
+                    <Border Grid.Row="0" Classes="MonitorTile">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorEcgColor}" Text="ECG" />
+                                <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorEcgColor}" Text="bpm" />
+                            </Grid>
+                            <Viewbox Grid.Row="1" Classes="MonitorNumber">
+                                <TextBlock x:Name="HeartRateValue" Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorEcgColor}"
+                                           Text="{Binding Monitor.Shown.HeartRate}" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Respiratory rate and temperature -->
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*">
+                        <Border Classes="MonitorTile">
+                            <Grid RowDefinitions="Auto,*">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorRespColor}" Text="RESP" />
+                                <Viewbox Grid.Row="1" Classes="MonitorNumber">
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorRespColor}"
+                                               Text="{Binding Monitor.Shown.RespiratoryRate}" />
+                                </Viewbox>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Column="1" Classes="MonitorTile">
+                            <Grid RowDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTempColor}" Text="TEMP" />
+                                    <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorTempColor}" Text="°C" />
+                                </Grid>
+                                <Viewbox Grid.Row="1" Classes="MonitorNumber">
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorTempColor}"
+                                               Text="{Binding Monitor.TemperatureText}" />
+                                </Viewbox>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- SpO2 -->
+                    <Border Grid.Row="2" Classes="MonitorTile">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorPlethColor}" Text="SpO2" />
+                                <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorPlethColor}" Text="%" />
+                            </Grid>
+                            <Viewbox Grid.Row="1" Classes="MonitorNumber">
+                                <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorPlethColor}"
+                                           Text="{Binding Monitor.Shown.SpO2}" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+
+                    <!-- End-tidal CO2 -->
+                    <Border Grid.Row="3" Classes="MonitorTile">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorCo2Color}" Text="CO2" />
+                                <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorCo2Color}" Text="mmHg" />
+                            </Grid>
+                            <Viewbox Grid.Row="1" Classes="MonitorNumber">
+                                <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorCo2Color}"
+                                           Text="{Binding Monitor.Shown.EtCo2}" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Invasive pressures: arterial (systolic/diastolic, mean) and CVP (mean) -->
+                    <Border Grid.Row="4" Classes="MonitorTile">
+                        <Grid RowDefinitions="Auto,*,*">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorArtColor}" Text="IBP (Art, CVP)" />
+                                <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorArtColor}" Text="mmHg" />
+                            </Grid>
+                            <Viewbox Grid.Row="1" Classes="MonitorNumber" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXl}">
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorArtColor}" Text="{Binding Monitor.ArtText}" />
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorArtColor}" Text="{Binding Monitor.ArtMeanText}" />
+                                </StackPanel>
+                            </Viewbox>
+                            <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
+                                <TextBlock Classes="MonitorLabel" VerticalAlignment="Center" Foreground="{DynamicResource PatientMonitorCvpColor}" Text="CVP" />
+                                <Viewbox Grid.Column="1" Classes="MonitorNumber" HorizontalAlignment="Right">
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorCvpColor}" Text="{Binding Monitor.CvpText}" />
+                                </Viewbox>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Non-invasive (cuff) pressure: changes only when the instructor cycles it -->
+                    <Border Grid.Row="5" Classes="MonitorTile">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}" Text="NIBP" />
+                                <TextBlock Grid.Column="1" Classes="MonitorUnit" Foreground="{DynamicResource PatientMonitorTextColor}" Text="mmHg" />
+                            </Grid>
+                            <Viewbox Grid.Row="1" Classes="MonitorNumber" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXl}">
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorTextColor}" Text="{Binding Monitor.NibpText}" />
+                                    <TextBlock Classes="MonitorValue" Foreground="{DynamicResource PatientMonitorTextColor}" Text="{Binding Monitor.NibpMeanText}" />
+                                </StackPanel>
+                            </Viewbox>
+                            <TextBlock Grid.Row="2" Classes="MonitorLabel" FontWeight="Normal"
+                                       Foreground="{DynamicResource PatientMonitorTextColor}" Text="{Binding Monitor.NibpCaption}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </LayoutTransformControl>
+</shadUi:Window>

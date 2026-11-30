@@ -406,6 +406,8 @@ public static partial class DemoDataService
             result.Status = e.Evaluation.Status;
             result.LimitMin = e.LimitMin;
             result.LimitMax = e.LimitMax;
+            result.LimitMinExclusive = e.LimitMinExclusive;
+            result.LimitMaxExclusive = e.LimitMaxExclusive;
             result.Notes = e.Evaluation.Status == TestStatus.Fail ? "Out of tolerance: service called (demonstration data)." : null;
         }
     }

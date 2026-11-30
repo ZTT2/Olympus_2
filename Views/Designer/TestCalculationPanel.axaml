@@ -124,6 +124,7 @@
                                             <LucideIcon Kind="Maximize2" />
                                         </Button>
                                     </Grid>
+                                    <CheckBox Content="Strict: result must be above (&gt;)" IsChecked="{Binding LimitMinExclusive}" ToolTip.Tip="Off: the result may equal the minimum (≥)." />
                                     <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
@@ -134,6 +135,7 @@
                                             <LucideIcon Kind="Maximize2" />
                                         </Button>
                                     </Grid>
+                                    <CheckBox Content="Strict: result must be below (&lt;)" IsChecked="{Binding LimitMaxExclusive}" ToolTip.Tip="Off: the result may equal the maximum (≤)." />
                                     <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">

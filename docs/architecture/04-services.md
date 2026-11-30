@@ -1974,7 +1974,7 @@ Makes the PDF of a test report with QuestPDF. A normal pass composes straight th
 | `ReportRenderer.ResolveFont` (private) | `family` (string?) | string | Template font if installed (cached per name in a ConcurrentDictionary, one log line when missing) else "Lato". |
 | `ReportRenderer.DrawBlocks` (private) | `col`, blocks, context | void | For each block not left out (and not a failed header/footer block in a chrome probe) adds a column item; with Anchors in the body, wraps it in Layers with a 1 pt white `@@id@@` text. |
 | `ReportRenderer.AnchorFor` (internal) | block | string? | The marker text for a block with an id and not a page break; else null. |
-| `ReportRenderer.LeftOut` (private) | block, context | bool | True when the `when` condition is false, the block is tagged "internal" in a client copy, it is a formula block with no suite, or hide-when-empty applies (IsEmpty errors keep the block). |
+| `ReportRenderer.LeftOut` (internal) | block, context | bool | True when the `when` condition is false, the block is tagged "internal" in a client copy, it is a formula block with no suite, a columns block whose children are all left out (an empty spaced row at the end of a kept-together section made QuestPDF drop the whole section), or hide-when-empty applies (IsEmpty errors keep the block). |
 | `ReportRenderer.WhenHolds` (internal) | block, context | bool | Evaluates `block.When` with `FormulaEvaluator.EvaluateBlockWhen`; a non-boolean result or failure logs a warning and keeps the block. |
 | `ReportRenderer.SessionScope` (private) | context | FormulaScope | A scope with the session's formula rules (`TestSession.Rules`, WP-69) and the session variables for `when`: overall, testType, status, failCount, passCount, recordedCount, imageCount, instrumentCount, isRetest, isSigned, hasNotes. |
 | `ReportRenderer.DrawBlock` (private) | container, block, context | void | Normal pass: composes via the renderer (unknown type throws; a try/catch only rethrows). Probing pass: `Probe` first, on failure logs and draws a red box "This block could not be drawn" (remembering failed header/footer blocks). |
@@ -2095,8 +2095,8 @@ Session-level blocks: notes, signature, key images and follow-ups, with their hi
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `NotesBlock` (class) | - | - | Type `notes`. |
-| `NotesBlock.Compose` | container, block (`title`, `source`), context | void | With `source` = "suite", one paragraph per general note of the resolved suite (or the legacy protocol); otherwise the session notes as a single text. Both inside a Section (default title "Notes"). |
-| `NotesBlock.IsEmpty` | block, context | bool | Suite source: all notes blank; else the session notes blank. |
+| `NotesBlock.Compose` | container, block (`title`, `source`, `pageItem`), context | void | With `source` = "suite", one paragraph per general note of the resolved suite (or the legacy protocol); with "page", one paragraph per entry of the input page item `pageItem` (`ReportPageData.ItemTexts`); otherwise the session notes as a single text. Inside a Section (default title "Notes"), or the practice comments box. |
+| `NotesBlock.IsEmpty` | block, context | bool | True when every paragraph of the chosen source is blank. |
 | `NotesBlock.IsSuiteSource` (private) | block | bool | True when `source` equals "suite" (ordinal). |
 | `NotesBlock.SuiteNotes` (private) | context | IReadOnlyList<string> | Suite general notes, else protocol general notes, else empty. |
 | `SignatureBlock` (class) | - | - | Type `signature`. |

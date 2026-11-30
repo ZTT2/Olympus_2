@@ -142,7 +142,7 @@ public class PracticeFluoroTests
     {
         var (pages, text) = Render("fl-carm-03", "fluoro-c-arm.olympus-template.json", Modalities.FluoroCArm);
         AssertFrame(pages);
-        Assert.Matches(@"Entrance Skin Exposure\s+Not", text);            // the summary: the display accuracy is not performed
+        Assert.Matches(@"Entrance Skin Exposure\s+N/A", text);            // the summary: the display accuracy is not performed
         Assert.Contains("Entrance Skin Exposure (ESE)", text);
         Assert.Contains("Estimated Time to Notification Values", text);
         Assert.Contains("14.11", text);                                   // the measured HLC/Boost rate
@@ -167,7 +167,7 @@ public class PracticeFluoroTests
     {
         var (pages, text) = Render("fl-cath-01", "fluoro-cath-lab.olympus-template.json", Modalities.FluoroCathLab);
         AssertFrame(pages);
-        Assert.Matches(@"Maximum Exposure Rate \(Boost/HLC\)\s+Not", text);   // Not performed: no high-level control
+        Assert.Matches(@"Maximum Exposure Rate \(Boost/HLC\)\s+N/A", text);   // Not performed: no high-level control
         Assert.DoesNotContain("Image Quality - 3D", text);
     }
 

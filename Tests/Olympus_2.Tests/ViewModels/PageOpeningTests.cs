@@ -21,7 +21,7 @@ public class PageOpeningTests
         nameof(AdminViewModel), nameof(SettingsViewModel), nameof(ClientReportViewerViewModel), nameof(TestEquipmentViewModel),
         nameof(QualityControlViewModel), nameof(DosimetryViewModel), nameof(FollowUpsViewModel), nameof(UnitTestingViewModel), nameof(DicomViewerViewModel),
         nameof(TestSuitesViewModel), nameof(ReportTemplatesViewModel), nameof(Olympus_2.ViewModels.Boards.BoardsViewModel),
-        nameof(Olympus_2.ViewModels.Simulation.SimulationViewModel),
+        nameof(Olympus_2.ViewModels.Simulation.SimulationViewModel), nameof(SimMedViewModel), nameof(CbtViewModel),
     };
 
     private static object Open(string page) => page switch
@@ -42,6 +42,8 @@ public class PageOpeningTests
         nameof(ReportTemplatesViewModel) => new ReportTemplatesViewModel(),
         nameof(Olympus_2.ViewModels.Boards.BoardsViewModel) => new Olympus_2.ViewModels.Boards.BoardsViewModel(),
         nameof(Olympus_2.ViewModels.Simulation.SimulationViewModel) => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
+        nameof(SimMedViewModel) => new SimMedViewModel(),
+        nameof(CbtViewModel) => new CbtViewModel(),
         nameof(UnitTestingViewModel) => new UnitTestingViewModel(new DialogManager(), false, (_, _, _) => { }),
         _ => throw new ArgumentOutOfRangeException(nameof(page), page, null),
     };

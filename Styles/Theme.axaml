@@ -120,6 +120,18 @@
             <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
             <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
             <SolidColorBrush x:Key="ChartLimitColor">#FFF0787B</SolidColorBrush>
+            <!-- Sim Med patient monitor: the same in every theme (a bedside monitor is always black) -->
+            <SolidColorBrush x:Key="PatientMonitorBackgroundColor">#FF000000</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorHeaderColor">#FF0F1FB4</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorRuleColor">#FF3A3F8C</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorTextColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorEcgColor">#FF2BE52B</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorRespColor">#FFF2E831</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorPlethColor">#FF2ED8EA</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorCo2Color">#FFF07EF0</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorArtColor">#FFF2492A</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorCvpColor">#FFF2492A</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorTempColor">#FFF5A524</SolidColorBrush>
             <SolidColorBrush x:Key="ResultPassColor">#FF3E9B6A</SolidColorBrush>
             <SolidColorBrush x:Key="ResultPassForegroundColor">#FF111112</SolidColorBrush>
             <SolidColorBrush x:Key="ResultFailColor">#FFE0686A</SolidColorBrush>
@@ -275,6 +287,18 @@
             <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
             <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
             <SolidColorBrush x:Key="ChartLimitColor">#FFB4282C</SolidColorBrush>
+            <!-- Sim Med patient monitor: the same in every theme (a bedside monitor is always black) -->
+            <SolidColorBrush x:Key="PatientMonitorBackgroundColor">#FF000000</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorHeaderColor">#FF0F1FB4</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorRuleColor">#FF3A3F8C</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorTextColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorEcgColor">#FF2BE52B</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorRespColor">#FFF2E831</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorPlethColor">#FF2ED8EA</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorCo2Color">#FFF07EF0</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorArtColor">#FFF2492A</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorCvpColor">#FFF2492A</SolidColorBrush>
+            <SolidColorBrush x:Key="PatientMonitorTempColor">#FFF5A524</SolidColorBrush>
             <SolidColorBrush x:Key="ResultPassColor">#FF24794B</SolidColorBrush>
             <SolidColorBrush x:Key="ResultPassForegroundColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="ResultFailColor">#FFC0393C</SolidColorBrush>

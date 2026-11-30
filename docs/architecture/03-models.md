@@ -2606,7 +2606,7 @@ Plain data classes for a test visit: `TestSession`, `TestResult` and the `Result
 | `TestSession.DeliveryDisplay` | - | string | "Acknowledged date", "Sent date" or blank from `Delivery`. |
 | `TestSession.IsSigned` / `IsLocked` / `IsComplete` | - | bool | Signed when SignedDate is set; locked equals signed; complete when Status is Complete. |
 | `TestSession.TestDateDisplay` | - | string | `yyyy-MM-dd` in the current culture. |
-| `TestResult` (class) | - | - | State: Id, SessionId, TestId, TestName, Section, Method, ResultValue/Unit/Decimals, Status, LimitMin/Max, Notes, Inputs, SortOrder, `LeftOutByRules` (a stored row kept unchanged for a test the rules of an amendment leave out: recorded, never counted; stored as the `:leftOutByRules` input key, WP-69), CarriedFromDate, PreviousValue. |
+| `TestResult` (class) | - | - | State: Id, SessionId, TestId, TestName, Section, Method, ResultValue/Unit/Decimals, Status, LimitMin/Max, Notes, Inputs, SortOrder, `LeftOutByRules` (a stored row kept unchanged for a test the rules of an amendment leave out: recorded, never counted; stored as the `:leftOutByRules` input key, WP-69), `LimitMinExclusive`/`LimitMaxExclusive` (strict limits, stored as the `:strictLimits` input key "min", "max" or "both"; `WithStrictLimits`), CarriedFromDate, PreviousValue. |
 | `TestResult.ResultDisplay` / `LimitDisplay` | - | string | Formatted value and limit text via `TestFormat`. |
 | `TestResult.InputsJson` | - | string | Serialises the inputs dictionary to JSON (the stored `InputData`), adding `:leftOutByRules` = `true` when `LeftOutByRules`. |
 | `TestResult.Copy` | - | TestResult | A copy with its own `Inputs`. |
@@ -3132,7 +3132,7 @@ The JSON document model of one suite version (`TestSuiteVersions.Definition`): h
 | `SuiteConstant` | - | - | `Id`, `Value`, `Unit`, `Label`, `Symbol` (a named suite number). |
 | `SuiteTest` | - | - | Constants `Numeric`, `Checklist`, `Informational`. State properties: `Id`, `Name`, `Section`, `Kind`, `Reference`, `Criteria`, `Inputs`, `Formula`, `ResultUnit`, `Decimals`, `Limits`, `Walkthrough`, `Sample`, `When`, `Applies`, `PreviousIds`, `ForEach`; not stored: `ComponentKey` (set on a for-each instance), `IsInstance`, `IsChecklist`, `IsInformational`. |
 | `SuiteInput` | - | - | `Id`, `Label`, `Unit`, `Nominal`, `Readings` rule, `Symbol`, `Dicom`. Derived: `ReadingRule` ("1" when blank), `IsMultiReading`, `IsOpenEnded` ("n"), `FixedReadingCount` (int or null). |
-| `SuiteLimits` | - | - | `Min`, `Max`, `Pass` formula strings. |
+| `SuiteLimits` | - | - | `Min`, `Max`, `Pass` formula strings; `MinExclusive`, `MaxExclusive` make a bound strict (a result equal to it fails; printed ">" / "<"). |
 | `SuiteSample` | - | - | Demo-reading generator parameters (`Spread`, `Bias`, `Absolute`, `Scale`, `Style` linearity or repeat). |
 | `OverrideLayer` | - | - | `Make`, `Model?` (null = every model), `Note`, `Ops`. |
 | `OverrideOp` | - | - | Op names `add`, `replace`, `remove`, `patch`, `addPage`, `patchPage`, `removePage`; properties `Op`, `Id`, `Test`, `Page`, `After`, `Set` (JSON merge patch). |
@@ -3342,7 +3342,7 @@ The validation finding type.
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ProblemSeverity` | - | - | Strings `error`, `warning`, `info`. |
-| `SuiteProblem` (record) | `Code` (S401 to S428, W502 to W513, I506, F2xx), `Severity`, `Scope` ("base", "Make", "Make / Model"), `TestId?`, `Message` | - | One finding; `IsError` (blocks publishing), `IsPageProblem`. |
+| `SuiteProblem` (record) | `Code` (S401 to S428, W502 to W514, I506, F2xx), `Severity`, `Scope` ("base", "Make", "Make / Model"), `TestId?`, `Message` | - | One finding; `IsError` (blocks publishing), `IsPageProblem`. |
 | `SuiteProblem.IsPageCode` | `code` (string) | bool | True for four-character codes F218-F227, S414-S424, W509-W512. |
 
 ### SuiteResolver.cs
@@ -4062,6 +4062,7 @@ Calculates the page items that tests read, plus yes/no items shown for the recor
 | `PageEvaluator.Evaluate(PageSlots, ...)` | `page`, `tests`, `constants`, `unit`, `rules` | void | Single-page overload. |
 | `PageEvaluator.Evaluate(IReadOnlyDictionary<string,PageSlots>, ...)` | `pages`, `tests`, `constants`, `unit`, `rules` (FormulaRuleSet, newest by default; WP-69) | void | Resets all calculated cells, finds required nodes (read by tests, plus yes/no, plus transitive), evaluates them with a `FormulaScope` of `rules` in graph order (per used row for table columns; a repeated constant id: the last wins under the original rules, the first under the revised), and marks cyclic ones with F209. Local `Read` collects test reads; local `Cell` evaluates one slot. |
 | `PageEvaluator.IsYesNo` | `formula` (string?) | bool | True when the formula (groups stripped) is a top-level `=` or `!=`. |
+| `PageEvaluator.IsText` / `IsTextCases` | `formula` (string?) / root `Expr` | bool | True for a `cases(…)` whose every value is a text literal: a text calculated item, calculated for display like a yes/no item (also required) and never readable (F223). |
 
 ### PageReadAnalysis.cs
 

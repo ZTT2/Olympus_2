@@ -149,7 +149,8 @@ public static partial class BlockCatalogue
         entries.Add(new BlockDescription("notes", "Notes", "sticky-note", BodyColumn,
         [
             Prop("title", "Title", PropertyKind.Text, Str("Notes")),
-            Prop("source", "Source", PropertyKind.Choice, Str("session"), choices: ["session", "suite"]),
+            Prop("source", "Source", PropertyKind.Choice, Str("session"), choices: ["session", "suite", "page"]),
+            Prop("pageItem", "Page item (page.cell or page.table.column)", PropertyKind.Text, Str("")),
             Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
             Prop("style", "Style", PropertyKind.Choice, Str("standard"), choices: ["standard", "practice"]),
         ]));
@@ -206,6 +207,8 @@ public static partial class BlockCatalogue
             Prop("yMax", "Y maximum", PropertyKind.Number, null),
             Prop("series", "Series", PropertyKind.TextList, Empty()),
             Prop("lines", "Reference lines", PropertyKind.TextList, Empty()),
+            Prop("grouped", "Group bars by category", PropertyKind.Boolean, Bool(false)),
+            Prop("categories", "Category labels", PropertyKind.TextList, Empty()),
         ]));
 
         entries.Add(new BlockDescription("coverPage", "Cover Page", "book-open", BlockPlacement.Body,

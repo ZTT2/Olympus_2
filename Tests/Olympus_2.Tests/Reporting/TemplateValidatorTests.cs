@@ -75,8 +75,8 @@ public class TemplateValidatorTests
     [Fact]
     public void R602_UnknownToken_WithSuggestion()
     {
-        var p = Single(Validate(Layout(B("text", "b1", "{\"text\":\"Serial {unit.serialNo}\"}"))), "R602");
-        Assert.Equal("Unknown token {unit.serialNo} — did you mean {unit.serial}?", p.Message);
+        var p = Single(Validate(Layout(B("text", "b1", "{\"text\":\"Serial {unit.serial_no}\"}"))), "R602");
+        Assert.Equal("Unknown token {unit.serial_no} — did you mean {unit.serial}?", p.Message);
     }
 
     [Fact]
@@ -97,9 +97,9 @@ public class TemplateValidatorTests
     [Fact]
     public void R602_TokenInInfoPanelRowValue()
     {
-        var json = "{\"title\":\"Equipment\",\"rows\":[{\"label\":\"Make\",\"value\":\"{unit.make}\"},{\"label\":\"Serial\",\"value\":\"{unit.serialNo}\"}]}";
+        var json = "{\"title\":\"Equipment\",\"rows\":[{\"label\":\"Make\",\"value\":\"{unit.make}\"},{\"label\":\"Serial\",\"value\":\"{unit.serial_no}\"}]}";
         var p = Single(Validate(Layout(B("infoPanel", "b1", json))), "R602");
-        Assert.Contains("{unit.serialNo}", p.Message);
+        Assert.Contains("{unit.serial_no}", p.Message);
     }
 
     [Fact]

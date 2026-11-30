@@ -39,6 +39,8 @@ public sealed class PageSlots
         {
             var count = PageRowRule.MaxRows(table);
             var slots = new TableSlots { Definition = table,RowCount = count,StatColumns = table.StatColumns ?? table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList() };
+            // A table with no reading column (a checklist of choices or notes): a row is used when one of its choice or text cells has an entry.
+            var entryRows = table.Columns.All(c => c.Kind != PageColumn.Reading);
             for (var row=1;row<=count;row++)
                 foreach (var column in table.Columns)
                 {
@@ -47,6 +49,7 @@ public sealed class PageSlots
                     // A missing reading stays missing. The entry view stores untouched defaults when a row becomes used.
                     var number = ReadingKeys.ParseNumber(text);
                     if (column.Kind == PageColumn.Reading && number is { } entered && (def is null || ReadingKeys.ParseNumber(def.ToJsonString()) != entered)) slots.UsedRows.Add(row);
+                    if (entryRows && column.Kind is PageColumn.Choice or PageColumn.Text && !string.IsNullOrWhiteSpace(text)) slots.UsedRows.Add(row);
                     if (column.Kind is PageColumn.Choice or PageColumn.Text && string.IsNullOrEmpty(text)) text = def is JsonValue dv && dv.TryGetValue<string>(out var defaultText) ? defaultText : null;
                     FormulaValue? value = column.Kind == PageColumn.Reading && number is { } n ? FormulaValue.Of(n)
                         : column.Kind == PageColumn.Choice && !string.IsNullOrEmpty(text) ? FormulaValue.Of(text) : null;

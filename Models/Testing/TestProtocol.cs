@@ -267,22 +267,36 @@ public static class TestFormat
         return (rounded == 0 ? 0 : rounded).ToString("F" + Math.Clamp(decimals, 0, 6), C);   // no "-0.0"
     }
 
-    public static string Limits(double? min, double? max, int decimals, string? unit, bool checklist = false)
+    public static string Limits(double? min, double? max, int decimals, string? unit, bool checklist = false) =>
+        Limits(min, max, decimals, unit, checklist, false, false);
+
+    /// <summary>
+    /// The limits as printed: "± 5.00 %", "1.00 – 2.00", "≥ 1.00", "≤ 2.00"; a strict (exclusive) bound prints "&gt; 1.00" or "&lt; 2.00",
+    /// and a range with a strict bound prints both bounds ("&gt; 1.00 and &lt; 2.00").
+    /// </summary>
+    public static string Limits(double? min, double? max, int decimals, string? unit, bool checklist, bool minExclusive, bool maxExclusive)
     {
         if (checklist) return "All items pass";
         var u = string.IsNullOrWhiteSpace(unit) ? "" : " " + unit;
+        var above = minExclusive ? ">" : "≥";
+        var below = maxExclusive ? "<" : "≤";
         return (min, max) switch
         {
+            ({ } lo, { } hi) when (minExclusive || maxExclusive) => $"{above} {Number(lo, decimals)} and {below} {Number(hi, decimals)}{u}",
             ({ } lo, { } hi) when Math.Abs(lo + hi) < 1e-9 => $"± {Number(hi, decimals)}{u}",
             ({ } lo, { } hi) => $"{Number(lo, decimals)} – {Number(hi, decimals)}{u}",
-            ({ } lo, null) => $"≥ {Number(lo, decimals)}{u}",
-            (null, { } hi) => $"≤ {Number(hi, decimals)}{u}",
+            ({ } lo, null) => $"{above} {Number(lo, decimals)}{u}",
+            (null, { } hi) => $"{below} {Number(hi, decimals)}{u}",
             _ => "—"
         };
     }
 
-    public static bool WithinLimits(double value, double? min, double? max) =>
-        (min is not { } lo || value >= lo - 1e-9) && (max is not { } hi || value <= hi + 1e-9);
+    public static bool WithinLimits(double value, double? min, double? max) => WithinLimits(value, min, max, false, false);
+
+    /// <summary>True when the value is within the limits; a strict bound fails a value equal to it (to within 1e-9).</summary>
+    public static bool WithinLimits(double value, double? min, double? max, bool minExclusive, bool maxExclusive) =>
+        (min is not { } lo || (minExclusive ? value > lo + 1e-9 : value >= lo - 1e-9))
+        && (max is not { } hi || (maxExclusive ? value < hi - 1e-9 : value <= hi + 1e-9));
 
     /// <summary>Reads a number typed in the current culture or with a '.' decimal point.</summary>
     public static bool TryParse(string? text, out double value) =>

@@ -70,6 +70,8 @@ public partial class App : Application
             ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
             ApplicationPageNames.Boards => x.GetRequiredService<Olympus_2.ViewModels.Boards.BoardsViewModel>(),
             ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
+            ApplicationPageNames.SimMed => new SimMedViewModel(),
+            ApplicationPageNames.Cbt => new CbtViewModel(),
             _ => throw new InvalidOperationException()
         });
         collection.AddSingleton<PageFactory>();

@@ -10,7 +10,7 @@ using QuestPDF.Infrastructure;
 
 namespace Olympus_2.Services.Reporting.Blocks;
 
-/// <summary>The session notes, or the general notes of the suite, as a section of a test report.</summary>
+/// <summary>The session notes, the general notes of the suite, or the entries of one input page item, as a section of a test report.</summary>
 internal sealed class NotesBlock : IBlockRenderer
 {
     /// <summary>The block type this renderer draws.</summary>
@@ -24,7 +24,7 @@ internal sealed class NotesBlock : IBlockRenderer
         {
             // A grey title bar in bold italic accent, then the notes in italic accent, as the practice's comments box.
             var accent = context.Layout.Styles.Accent;
-            var paragraphs = IsSuiteSource(block) ? SuiteNotes(context) : new[] { context.Session.Notes ?? string.Empty };
+            var paragraphs = Paragraphs(block, context);
             container.Column(col =>
             {
                 col.Item().Background(ReportStyle.GridLabelFill).PaddingVertical(2).PaddingHorizontal(5)
@@ -35,9 +35,9 @@ internal sealed class NotesBlock : IBlockRenderer
             return;
         }
 
-        if (IsSuiteSource(block))
+        if (IsSuiteSource(block) || IsPageSource(block))
         {
-            var notes = SuiteNotes(context);
+            var notes = Paragraphs(block, context);
             ReportStyle.Section(container, title, inner => inner.Column(col =>
             {
                 col.Spacing(4);
@@ -51,12 +51,20 @@ internal sealed class NotesBlock : IBlockRenderer
     }
 
     /// <summary>True when the chosen source has no text to print.</summary>
-    public bool IsEmpty(ReportBlock block, ReportContext context) => IsSuiteSource(block)
-        ? SuiteNotes(context).All(string.IsNullOrWhiteSpace)
-        : string.IsNullOrWhiteSpace(context.Session.Notes);
+    public bool IsEmpty(ReportBlock block, ReportContext context) => Paragraphs(block, context).All(string.IsNullOrWhiteSpace);
 
     private static bool IsSuiteSource(ReportBlock block) =>
         string.Equals(block.Str("source"), "suite", StringComparison.Ordinal);
+
+    /// <summary>True for source "page": the entries of the input page item named by <c>pageItem</c> (a section's comments box).</summary>
+    private static bool IsPageSource(ReportBlock block) =>
+        string.Equals(block.Str("source"), "page", StringComparison.Ordinal);
+
+    /// <summary>The paragraphs of the chosen source: the suite's general notes, the page item's entries, or the session notes.</summary>
+    private static IReadOnlyList<string> Paragraphs(ReportBlock block, ReportContext context) =>
+        IsSuiteSource(block) ? SuiteNotes(context)
+        : IsPageSource(block) ? ReportPageData.ItemTexts(context, block.Str("pageItem"))
+        : new[] { context.Session.Notes ?? string.Empty };
 
     private static IReadOnlyList<string> SuiteNotes(ReportContext context) =>
         context.Suite?.GeneralNotes ?? (IReadOnlyList<string>?)context.Protocol?.GeneralNotes ?? Array.Empty<string>();

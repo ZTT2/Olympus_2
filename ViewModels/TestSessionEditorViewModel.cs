@@ -197,7 +197,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             if (resolved.Find(row.TestId) is { } found)
             {
                 _suiteResults[found.Test.Id] = new SuiteTestResult(found.Test.Id, row.TestName,
-                    new TestEvaluation(row.ResultValue, row.Status ?? TestStatus.Incomplete, string.Empty), row.ResultValue, null, row.LimitMin, row.LimitMax, null);
+                    new TestEvaluation(row.ResultValue, row.Status ?? TestStatus.Incomplete, string.Empty), row.ResultValue, null, row.LimitMin, row.LimitMax, null)
+                    { LimitMinExclusive = row.LimitMinExclusive, LimitMaxExclusive = row.LimitMaxExclusive };
                 CarriedResults.Add(new CarriedResultViewModel(row, row.CarriedFromDate ?? carriedFrom));
             }
 

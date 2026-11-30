@@ -245,6 +245,92 @@ public sealed class PracticeBlocksTests
     }
 
     [Fact]
+    public void A_whole_number_x_axis_ticks_in_whole_numbers_and_end_points_get_half_a_step_of_room()
+    {
+        var (lo, hi, step) = DataChartBlock.XAxis(new[] { 2024.0, 2025.0, 2026.0 });
+        Assert.Equal(1, step);
+        Assert.Equal(2023.5, lo);
+        Assert.Equal(2026.5, hi);
+        Assert.Equal(new[] { 2024.0, 2025.0, 2026.0 }, DataChartBlock.Ticks(lo, hi, step));
+        Assert.Equal(0, DataChartBlock.TickDecimals(step));
+        var (fLo, fHi, fStep) = DataChartBlock.XAxis(new[] { 0.3, 1.7 });   // fractional values keep their fine step
+        Assert.True(fStep < 1);
+        Assert.True(fLo <= 0.3 && fHi >= 1.7);
+
+        var block = ReportTestContext.Block("dataChart", "{\"kind\":\"scatter\",\"series\":[\"Max | 1 | 2\"]}");
+        var svg = DataChartBlock.Svg(new ChartPlot("scatter", new[] { new ChartSeries("Max", "points", "#104378", new[] { (2025.0, 10.0), (2026.0, 12.0) }, null) },
+            Array.Empty<ChartReference>()), block, 300, 160);
+        Assert.Contains(">2025<", svg);
+        Assert.DoesNotContain("2025.0", svg);
+        Assert.DoesNotContain("2025.5", svg);
+    }
+
+    [Fact]
+    public void Grouped_bars_stand_side_by_side_per_category_under_the_category_labels_with_a_legend()
+    {
+        var block = ReportTestContext.Block("dataChart",
+            "{\"kind\":\"bar\",\"grouped\":true,\"categories\":[\"Lumbar\",\"Chest\"],\"series\":[\"Site | | 3\",\"AD | | 4\"]}");
+        var plot = new ChartPlot("bar", new[]
+        {
+            new ChartSeries("Site", "points", "#104378", new[] { (0.0, 3.0), (1.0, 1.0) }, null),
+            new ChartSeries("AD", "points", "#5A7FA6", new[] { (0.0, 4.0), (1.0, 2.0) }, null)
+        }, Array.Empty<ChartReference>());
+        var svg = DataChartBlock.Svg(plot, block, 300, 160);
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(svg, "<rect x=").Count - 1);   // one clip rect plus four bars
+        Assert.Contains(">Lumbar<", svg);
+        Assert.Contains(">Chest<", svg);
+        Assert.DoesNotContain(">Site 1<", svg);
+        var legend = Flat(Pages(Context(), ReportTestContext.Block("dataChart",
+            "{\"kind\":\"bar\",\"grouped\":true,\"series\":[\"SITEDOSE | | 3\",\"ACHIEVABLE | | 4\"]}")));
+        Assert.Contains("SITEDOSE", legend);
+        Assert.Contains("ACHIEVABLE", legend);
+    }
+
+    [Fact]
+    public void Reference_line_labels_close_together_do_not_overlap()
+    {
+        var placed = DataChartBlock.LineLabels(new[] { (50.0, "Max"), (52.0, "Mean"), (54.0, "Min") }, 8, 140);
+        for (var i = 0; i < placed.Count; i++)
+            for (var j = i + 1; j < placed.Count; j++)
+                Assert.True(placed[i].AtRight != placed[j].AtRight || Math.Abs(placed[i].Y - placed[j].Y) >= 8,
+                    $"labels {i} and {j} overlap at {placed[i].Y} and {placed[j].Y}");
+        var far = DataChartBlock.LineLabels(new[] { (30.0, "A"), (90.0, "B") }, 8, 140);
+        Assert.All(far, l => Assert.True(l.AtRight));
+        Assert.Equal(28, far[0].Y);
+    }
+
+    // ------------------------------------------------------------------ comments box from an input page item
+
+    [Fact]
+    public void A_notes_block_prints_the_entries_of_a_page_text_column_or_a_page_cell_as_a_comments_box()
+    {
+        var column = ReportTestContext.Block("notes", "{\"title\":\"Comments\",\"source\":\"page\",\"pageItem\":\"light.t.note\",\"style\":\"practice\",\"hideWhenEmpty\":false}");
+        var flat = Flat(Pages(Context(), column));
+        Assert.Contains("Comments", flat);
+        Assert.Contains("bright", flat);
+        Assert.DoesNotContain("Thesessionnotes", flat);
+
+        var cell = ReportTestContext.Block("notes", "{\"title\":\"Distance\",\"source\":\"page\",\"pageItem\":\"light.dist\"}");
+        Assert.Contains("40", Flat(Pages(Context(), cell)));
+
+        var empty = ReportTestContext.Block("notes", "{\"title\":\"NOTESHIDDEN\",\"source\":\"page\",\"pageItem\":\"light.t.missing\"}");
+        Assert.DoesNotContain("NOTESHIDDEN", Flat(Pages(Context(), empty, ReportTestContext.Block("text", "{\"text\":\"AFTER\"}", "b2"))));
+    }
+
+    [Fact]
+    public void The_validator_warns_about_a_notes_block_whose_page_item_is_missing()
+    {
+        var suite = Context().Suite;
+        var good = ReportTestContext.Block("notes", "{\"source\":\"page\",\"pageItem\":\"light.t.note\"}");
+        var bad = ReportTestContext.Block("notes", "{\"source\":\"page\",\"pageItem\":\"light.t.nope\"}", "b2");
+        var none = ReportTestContext.Block("notes", "{\"source\":\"page\"}", "b3");
+        var problems = TemplateValidator.Validate(new ReportLayout { Body = { good, bad, none } }, "X-Ray (Fixed)", suite);
+        Assert.DoesNotContain(problems, p => p.BlockId == "b1" && p.Code == "R603");
+        Assert.Contains(problems, p => p.BlockId == "b2" && p.Code == "R603");
+        Assert.Contains(problems, p => p.BlockId == "b3" && p.Code == "R603");
+    }
+
+    [Fact]
     public void The_validator_checks_series_and_line_formats_and_formulas()
     {
         var block = ReportTestContext.Block("dataChart",
