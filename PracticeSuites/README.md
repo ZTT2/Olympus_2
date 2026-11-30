@@ -8,6 +8,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room), (C-Arm) with a Medtronic O-arm layer, (Cath Lab) — 13 tests each; (Mini C-Arm) — 9 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
+| `stereo/` | Stereo: Hologic Affirm Upright V10 (Jan 2026), Hologic Affirm Prone Biopsy V1 (Feb 2025), GE Serena V3 (Jan 2026) | Mammography (Stereotactic) — 71 tests, 20 input pages, with Hologic Prone and GE layers | Stereotactic |
 
 ## Use them
 
@@ -103,3 +104,45 @@ Gaps against the Excel: the notification-value gauges are bar charts (minutes to
 printed (use the report notes); merged category cells in the physical checklist repeat per row; the Cine row prints only when it has readings;
 the Radiographic O-Arm V1 template is a separate radiographic evaluation (completed Medtronic O-arm reports are fluoroscopy only),
 so it is not folded in. Choice-only tables carry a spare "Findings noted" reading column because a table needs one reading column.
+
+## Stereotactic breast biopsy (`stereo/`)
+
+One suite, `stereo.olympus-suite.json`, for the three Excel templates. The base is the Hologic Affirm upright (the superset of the Hologic
+pages) plus the GE-only tests and pages, each GE test gated with `when` on the make. Three layers sit on top:
+
+- `Hologic` (make): drops the GE tests and the GE input pages.
+- `Hologic` / `Affirm Prone Biopsy System` (model): the prone kVp stations (6), HVL, resolution, AEC CNR factors, the Ag filter default on the BEE page and the artifact defaults.
+- `GE HealthCare` (make): drops the Hologic-only tests and pages (AEC, BEE and AGD, technologist QC, artifact and localization), and swaps the kVp, HVL and resolution stations, limits and collimation SID to the GE sheet's.
+
+Why layers and not three suites: the three templates share the assembly, collimation, resolution, kVp, HVL, uniformity, phantom
+and QC logic (about 40 of 71 tests); only the station tables, a few limits and the GE dose method differ. A suite can have at most 20 input
+pages, so the GE pages are merged (flat field, artifact, BEE and AGD, needle holder and localization each one page with several tables). The
+template is checked against the base suite, so every page and test it prints exists there; blocks for GE or Hologic-only sections are gated
+with `performed(...)` and `{unit.make}`.
+
+Capability fields (new, `Models/ReferenceModelFields.cs`, Stereotactic only). The three templates have no VBA switches beyond the
+Yes/No cells on Data Entry, listed here:
+
+| Excel Data Entry cell | Reference field | Tests that become N/A when No | Report sections hidden |
+|---|---|---|---|
+| AS11 CEDM option | Contrast-enhanced (CEDM/CESM) biopsy (`stxCedm`) | the eight CEDM tests | CEDM BEE and AGD page; CEDM rows of artifact |
+| Tomosynthesis option (AS-block, same sheet) | Tomosynthesis-guided biopsy (`stxDbt`) | the tomosynthesis resolution, DCF, AGD, BEE, AEC and phantom tests | Tomosynthesis BEE page and phantom column |
+| AS10 DICOM printer | DICOM printer in use (`stxPrinter`) | Hardcopy output quality (technologist QC) | its QC row prints Not performed |
+| AS12 to AS17, J6/Q6, J7/Q7 | — | informational labels (site and unit text, previous-data headers); not tests | — |
+| VBA `BILINTERP`, `PrepWorkbook`, `PrepHeaders` | — | the interpolation is replaced (below); the other two only format the workbook | — |
+
+Where the suite deliberately differs from the Excel:
+
+| Test | Excel behaviour | Suite |
+|---|---|---|
+| Dose conversion factor (all four tables) | VBA `BILINTERP` resizes by the column count (`Resize(nCol-1)` resizes rows), so the kVp bracket is searched in the wrong range and kVp is extrapolated from the first two columns (reproduced: 275.2, 254.88, 803.5 in the V10 sample) | True bilinear value approximated by a cubic polynomial in kVp and HVL per table (a formula is limited to 2000 characters, so the full table cannot be embedded). Largest fit error 0.66 % (Rh), 0.39 % (Ag), 1.35 % (Al, irregular table), 0.46 % (Cu). A kVp or HVL outside the table gives Incomplete |
+| DCF table typos | Eight entries are off by a digit (e.g. Rh 0.325 mm at 24 kV is 1674, Al 0.35 at 48 kV is 2850) | Corrected to the neighbouring trend (listed in `dcf-tables.mjs`) |
+| Prone: field to image receptor | The V1 formulas point at the wrong cells and always read 0.0 mm | Computed from the measured deviations; the golden case skips this test |
+| Prone: AGD W/Ag | Uses the wrong table | Table by the chosen filter |
+| kVp accuracy | One-sided error | \|error\| ≤ 5 % |
+| AGD limits | Hard-coded Pass | ≤ 3 mGy and the displayed value within 25 % |
+
+Gaps against the Excel: the test summary runs onto a second page (about 37 rows); the per-section Comments boxes are not printed (use the report notes);
+page readings carry no display decimals, so a table prints what was typed; the sample report is 17 pages (upright) against the Excel's 14 because the
+equipment page and the summary break differently. The golden cases replay the V10 upright and V1 prone completed reports, the GE V3 sample and a V5 upright
+(partial expectations). The DCF-dependent tests are checked in a second upright case against independently computed values, not the Excel's cached ones.

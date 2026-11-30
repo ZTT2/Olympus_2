@@ -1,0 +1,4958 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 5,
+  "suite": {
+    "modality": "Mammography (Stereotactic)",
+    "name": "Stereotactic Breast Biopsy Annual Evaluation",
+    "description": "Annual medical physicist evaluation of a stereotactic breast biopsy unit (Hologic Affirm upright and prone, GE Pristina Serena)"
+  },
+  "version": {
+    "changeNote": "From the practice's Stereo templates (Hologic Affirm Upright V10, Hologic Affirm Prone Biopsy V1, GE Serena V3)."
+  },
+  "definition": {
+    "equipment": [
+      "Unfors RaySafe X2 (kVp, HVL, exposure)",
+      "Mini or Accreditation (Mammo) phantom",
+      "Acrylic blocks (4.2 cm BEE/AGD, 2 to 8 cm AEC)",
+      "Flat-field (gain) phantom",
+      "Resolution bar pattern",
+      "Collimation test tool",
+      "Localization test object"
+    ],
+    "generalNotes": [
+      "Built from the practice's Stereo templates: Hologic Affirm Upright V10 (Jan 2026, the base), Hologic Affirm Prone Biopsy V1 (Feb 2025, a model layer) and GE Serena V3 (Jan 2026, a make layer).",
+      "Tomosynthesis tests follow the unit's tomosynthesis capability, CEDM tests its CEDM capability, and the hardcopy QC task its DICOM printer (the Excel's yes/no switches)."
+    ],
+    "constants": [
+      {
+        "id": "pixelOffset",
+        "value": 50,
+        "unit": "",
+        "label": "Pixel value offset subtracted from the exposure index (AEC)"
+      },
+      {
+        "id": "sbpd",
+        "value": 67.5,
+        "unit": "cm",
+        "label": "Source to breast-support distance (BEE/AGD sheet)"
+      },
+      {
+        "id": "sdd",
+        "value": 63.3,
+        "unit": "cm",
+        "label": "Source to detector-center distance used for the inverse-square correction"
+      },
+      {
+        "id": "brthk",
+        "value": 4.2,
+        "unit": "cm",
+        "label": "Breast (acrylic) thickness for the BEE and AGD measurement"
+      }
+    ],
+    "pages": [
+      {
+        "id": "assembly",
+        "name": "Unit Assembly Evaluation",
+        "test": "assembly",
+        "tables": [
+          {
+            "id": "items",
+            "label": "Assembly checks",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Free-standing unit is mechanically stable.",
+                "All moving parts move smoothly, without obstructions to motion.",
+                "All locks and detents work properly.",
+                "Image receptor holder assembly is free from vibrations.",
+                "Image receptor is held securely by assembly in any orientation.",
+                "Compressed breast thickness scale accurate to ± 5 mm, reproducible to ± 2 mm.",
+                "Patient or operator is not exposed to sharp or rough edges, or other hazards.",
+                "Operator technique control charts are posted.",
+                "Operator protected during exposure by adequate radiation shielding.",
+                "Needle holder and needle guides adequately support needle.",
+                "Autodecompression can be overridden to maintain compression (and status displayed).",
+                "Manual emergency compression release can be activated in the event of a power failure."
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "setup",
+        "name": "Equipment and Techniques",
+        "tables": [
+          {
+            "id": "components",
+            "label": "Facility equipment",
+            "rowLabel": "Component",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "X-Ray Tube",
+                "Detector",
+                "Printer"
+              ]
+            },
+            "columns": [
+              {
+                "id": "make",
+                "label": "Manufacturer",
+                "kind": "text"
+              },
+              {
+                "id": "model",
+                "label": "Model",
+                "kind": "text"
+              },
+              {
+                "id": "serial",
+                "label": "Serial no.",
+                "kind": "text"
+              },
+              {
+                "id": "entered",
+                "label": "Entered",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fatty",
+            "label": "Phototimer technique chart: Fatty breast",
+            "rowLabel": "Compressed breast thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "< 3 cm",
+                "3 to 5 cm",
+                "5 to 7 cm",
+                "> 7 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "text"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "density",
+                "label": "Density",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "mixed",
+            "label": "Phototimer technique chart: 50% Fatty - 50% Dense breast",
+            "rowLabel": "Compressed breast thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "< 3 cm",
+                "3 to 5 cm",
+                "5 to 7 cm",
+                "> 7 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "text"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "density",
+                "label": "Density",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "dense",
+            "label": "Phototimer technique chart: Dense breast",
+            "rowLabel": "Compressed breast thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "< 3 cm",
+                "3 to 5 cm",
+                "5 to 7 cm",
+                "> 7 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "target",
+                "label": "Target",
+                "kind": "text"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "density",
+                "label": "Density",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "collimation",
+        "name": "Collimation",
+        "tables": [
+          {
+            "id": "light",
+            "label": "X-ray field to light field coincidence",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "lf",
+                "label": "Physical measurement",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "fg",
+                "label": "f(geom)",
+                "kind": "reading",
+                "defaults": [
+                  1.038,
+                  1.038,
+                  1.038,
+                  1.038
+                ]
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "kind": "reading",
+                "unit": "cm",
+                "defaults": [
+                  70,
+                  70,
+                  70,
+                  70
+                ]
+              },
+              {
+                "id": "corr",
+                "label": "Corrected deviation",
+                "kind": "calculated",
+                "formula": "{lf} times {fg}",
+                "decimals": 3,
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "receptor",
+            "label": "X-ray field to image receptor alignment",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Anterior",
+                "Chest wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "meas",
+                "label": "Measured deviation",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "fermf",
+                "label": "f(ERMF)",
+                "kind": "reading",
+                "defaults": [
+                  1.035,
+                  1.035,
+                  1.035,
+                  1.035
+                ]
+              },
+              {
+                "id": "corr",
+                "label": "f(ERMF) corrected",
+                "kind": "calculated",
+                "formula": "{meas} times {fermf}",
+                "decimals": 3,
+                "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "window",
+            "label": "Biopsy window",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Biopsy window generally centered over digital image receptor"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resolution",
+        "name": "System Limiting Spatial Resolution",
+        "tables": [
+          {
+            "id": "res",
+            "label": "Limiting resolution",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field conventional",
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "fs",
+                "label": "Nominal focal spot",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  0.3,
+                  0.3
+                ]
+              },
+              {
+                "id": "tf",
+                "label": "Filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag",
+                  "Al",
+                  "Mo",
+                  "Cu"
+                ],
+                "defaults": [
+                  "Rh",
+                  "Al"
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "par",
+                "label": "Bars parallel to AC axis",
+                "kind": "reading",
+                "unit": "lp/mm"
+              },
+              {
+                "id": "perp",
+                "label": "Bars perpendicular to AC axis",
+                "kind": "reading",
+                "unit": "lp/mm"
+              }
+            ]
+          },
+          {
+            "id": "prev",
+            "label": "Previous data",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field conventional",
+                "Tomosynthesis"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "par",
+                "label": "Bars parallel to AC axis",
+                "kind": "reading",
+                "unit": "lp/mm"
+              },
+              {
+                "id": "perp",
+                "label": "Bars perpendicular to AC axis",
+                "kind": "reading",
+                "unit": "lp/mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kvp",
+        "name": "kVp Accuracy and Reproducibility",
+        "tables": [
+          {
+            "id": "stations",
+            "label": "kVp accuracy and reproducibility",
+            "rowLabel": "Station",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "25 kV",
+                "26 kV",
+                "28 kV",
+                "29 kV",
+                "32 kV",
+                "38 kV",
+                "45 kV"
+              ]
+            },
+            "columns": [
+              {
+                "id": "nom",
+                "label": "Nominal kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  25,
+                  26,
+                  28,
+                  29,
+                  32,
+                  38,
+                  45
+                ]
+              },
+              {
+                "id": "tf",
+                "label": "Target / filter",
+                "kind": "choice",
+                "items": [
+                  "W/Rh",
+                  "W/Ag",
+                  "W/Al",
+                  "W/Cu",
+                  "Mo/Mo",
+                  "Rh/Ag",
+                  "Mo/Cu",
+                  "Rh/Cu"
+                ],
+                "defaults": [
+                  "W/Rh",
+                  "W/Al",
+                  "W/Rh",
+                  "W/Al",
+                  "W/Rh",
+                  "W/Al",
+                  "W/Cu"
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  116,
+                  58,
+                  115.5,
+                  58,
+                  116,
+                  58,
+                  50
+                ]
+              },
+              {
+                "id": "reps",
+                "label": "Exposures",
+                "kind": "reading",
+                "defaults": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "id": "m1",
+                "label": "Measured kVp 1",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m2",
+                "label": "Measured kVp 2",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m3",
+                "label": "Measured kVp 3",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "m4",
+                "label": "Measured kVp 4",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "avg",
+                "label": "Mean kVp",
+                "kind": "calculated",
+                "formula": "cases({m1} \"if\" {reps} = 1, mean({m1}, {m2}) \"if\" {reps} = 2, mean({m1}, {m2}, {m3}) \"if\" {reps} = 3, mean({m1}, {m2}, {m3}, {m4}) \"otherwise\")",
+                "decimals": 2,
+                "unit": "kV"
+              },
+              {
+                "id": "err",
+                "label": "Error",
+                "kind": "calculated",
+                "formula": "abs({avg} - {nom}) / {nom} times 100",
+                "decimals": 2,
+                "unit": "%"
+              },
+              {
+                "id": "covp",
+                "label": "COV",
+                "kind": "calculated",
+                "formula": "cases(0 \"if\" {reps} < 2, sd({m1}, {m2}) / {avg} times 100 \"if\" {reps} = 2, sd({m1}, {m2}, {m3}) / {avg} times 100 \"if\" {reps} = 3, sd({m1}, {m2}, {m3}, {m4}) / {avg} times 100 \"otherwise\")",
+                "decimals": 2,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hvl",
+        "name": "Beam Quality (HVL)",
+        "test": "hvl",
+        "tables": [
+          {
+            "id": "stations",
+            "label": "Half-value layer",
+            "rowLabel": "Mode",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Flat field conventional",
+                "Flat field conventional (second filter)",
+                "Tomosynthesis",
+                "CEDM"
+              ]
+            },
+            "columns": [
+              {
+                "id": "nom",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV",
+                "defaults": [
+                  28,
+                  32,
+                  29,
+                  45
+                ]
+              },
+              {
+                "id": "tf",
+                "label": "Target / filter",
+                "kind": "choice",
+                "items": [
+                  "W/Rh",
+                  "W/Ag",
+                  "W/Al",
+                  "W/Cu",
+                  "Mo/Mo",
+                  "Rh/Ag",
+                  "Mo/Cu",
+                  "Rh/Cu"
+                ],
+                "defaults": [
+                  "W/Rh",
+                  "W/Ag",
+                  "W/Al",
+                  "W/Cu"
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  130,
+                  130,
+                  60,
+                  50
+                ]
+              },
+              {
+                "id": "paddle",
+                "label": "Paddle in place?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes"
+                ]
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "req",
+                "label": "Minimum allowed",
+                "kind": "calculated",
+                "formula": "{nom} / 100 + 0.03",
+                "decimals": 3,
+                "unit": "mm Al"
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "{hvl} - {req}",
+                "decimals": 3,
+                "unit": "mm Al"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aec",
+        "name": "AEC Function Performance",
+        "tables": [
+          {
+            "id": "contact",
+            "label": "Contact imaging, LFS with grid",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "2 cm",
+                "4 cm",
+                "6 cm",
+                "8 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "AEC mode",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "step",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "cnr",
+                "label": "CNR correction factor",
+                "kind": "reading",
+                "defaults": [
+                  0.91,
+                  1,
+                  1.32,
+                  1.88
+                ]
+              },
+              {
+                "id": "corr",
+                "label": "Corrected pixel value",
+                "kind": "calculated",
+                "formula": "({ei} - {const.pixelOffset}) / {cnr}",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "dbt",
+            "label": "Tomosynthesis imaging, LFS with grid",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "2 cm",
+                "4 cm",
+                "6 cm",
+                "8 cm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mode",
+                "label": "AEC mode",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "filter",
+                "label": "Filter",
+                "kind": "text"
+              },
+              {
+                "id": "step",
+                "label": "Exp. comp. step",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "cnr",
+                "label": "CNR correction factor",
+                "kind": "reading",
+                "defaults": [
+                  0.64,
+                  0.91,
+                  1.55,
+                  2.78
+                ]
+              },
+              {
+                "id": "corr",
+                "label": "Corrected pixel value",
+                "kind": "calculated",
+                "formula": "({ei} - {const.pixelOffset}) / {cnr}",
+                "decimals": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "uniformity",
+        "name": "Digital Receptor Uniformity",
+        "test": "uniformity",
+        "tables": [
+          {
+            "id": "settings",
+            "label": "Settings",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "receptor",
+                "label": "Image receptor",
+                "kind": "text"
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom used",
+                "kind": "text"
+              },
+              {
+                "id": "filter",
+                "label": "Target / filter",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              }
+            ]
+          },
+          {
+            "id": "roi",
+            "label": "ROI measurements",
+            "rowLabel": "ROI",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Center",
+                "Upper left",
+                "Upper right",
+                "Lower left",
+                "Lower right"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mn",
+                "label": "Minimum",
+                "kind": "reading"
+              },
+              {
+                "id": "mx",
+                "label": "Maximum",
+                "kind": "reading"
+              },
+              {
+                "id": "avg",
+                "label": "Mean",
+                "kind": "reading"
+              },
+              {
+                "id": "dev",
+                "label": "SD",
+                "kind": "reading"
+              },
+              {
+                "id": "snr",
+                "label": "SNR",
+                "kind": "calculated",
+                "formula": "{avg} / {dev}",
+                "decimals": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bee",
+        "name": "BEE, AEC Reproducibility and AGD (Conventional)",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "System and manual settings",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "tf",
+                "label": "Target / filter",
+                "kind": "choice",
+                "items": [
+                  "Rh",
+                  "Ag"
+                ],
+                "defaults": [
+                  "Rh"
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "manMas",
+                "label": "Manual mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "hvl",
+                "label": "HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "expMr",
+                "label": "Manual exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mode",
+                "label": "AEC mode and position",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposure #1",
+                "Exposure #2",
+                "Exposure #3",
+                "Exposure #4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "beeDbt",
+        "name": "BEE, AEC Reproducibility and AGD (Tomosynthesis)",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "System and manual settings",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "manMas",
+                "label": "Manual mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "hvl",
+                "label": "HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "expMr",
+                "label": "Manual exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mode",
+                "label": "AEC mode and position",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposure #1",
+                "Exposure #2",
+                "Exposure #3",
+                "Exposure #4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "beeCedm",
+        "name": "BEE, AEC Reproducibility and AGD (CEDM)",
+        "tables": [
+          {
+            "id": "lowSetup",
+            "label": "Low energy system and manual settings",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "manMas",
+                "label": "Manual mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "hvl",
+                "label": "HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "expMr",
+                "label": "Manual exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mode",
+                "label": "AEC mode and position",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "low",
+            "label": "Low energy exposures",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposure #1",
+                "Exposure #2",
+                "Exposure #3",
+                "Exposure #4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "highSetup",
+            "label": "High energy system and manual settings",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp setting",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "manMas",
+                "label": "Manual mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "hvl",
+                "label": "HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "expMr",
+                "label": "Manual exposure",
+                "kind": "reading",
+                "unit": "mR"
+              },
+              {
+                "id": "mode",
+                "label": "AEC mode and position",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "high",
+            "label": "High energy exposures",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposure #1",
+                "Exposure #2",
+                "Exposure #3",
+                "Exposure #4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phantom",
+        "name": "Phantom Image Quality",
+        "tables": [
+          {
+            "id": "info",
+            "label": "Equipment",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Phantom"
+              ]
+            },
+            "columns": [
+              {
+                "id": "make",
+                "label": "Manufacturer",
+                "kind": "text"
+              },
+              {
+                "id": "model",
+                "label": "Model",
+                "kind": "text"
+              },
+              {
+                "id": "serial",
+                "label": "Serial no.",
+                "kind": "text"
+              },
+              {
+                "id": "type",
+                "label": "Phantom type",
+                "kind": "choice",
+                "items": [
+                  "Mini",
+                  "Mammo"
+                ],
+                "defaults": [
+                  "Mini"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "conv",
+            "label": "Flat field conventional",
+            "rowLabel": "Image",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Previous image",
+                "Current image"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Date",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "step",
+                "label": "Exposure compensation step",
+                "kind": "reading"
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "zoom",
+                "label": "Zoom",
+                "kind": "reading"
+              },
+              {
+                "id": "ww",
+                "label": "Window width",
+                "kind": "reading"
+              },
+              {
+                "id": "wl",
+                "label": "Window level",
+                "kind": "reading"
+              },
+              {
+                "id": "fibers",
+                "label": "Fibers seen",
+                "kind": "reading"
+              },
+              {
+                "id": "specks",
+                "label": "Speck groups seen",
+                "kind": "reading"
+              },
+              {
+                "id": "masses",
+                "label": "Masses seen",
+                "kind": "reading"
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "dbt",
+            "label": "Tomosynthesis option",
+            "rowLabel": "Image",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Previous image",
+                "Current image"
+              ]
+            },
+            "columns": [
+              {
+                "id": "date",
+                "label": "Date",
+                "kind": "text"
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "agd",
+                "label": "AGD displayed",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "step",
+                "label": "Exposure compensation step",
+                "kind": "reading"
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading"
+              },
+              {
+                "id": "slice",
+                "label": "Image slice number",
+                "kind": "reading"
+              },
+              {
+                "id": "zoom",
+                "label": "Zoom",
+                "kind": "reading"
+              },
+              {
+                "id": "ww",
+                "label": "Window width",
+                "kind": "reading"
+              },
+              {
+                "id": "wl",
+                "label": "Window level",
+                "kind": "reading"
+              },
+              {
+                "id": "fibers",
+                "label": "Fibers seen",
+                "kind": "reading"
+              },
+              {
+                "id": "specks",
+                "label": "Speck groups seen",
+                "kind": "reading"
+              },
+              {
+                "id": "masses",
+                "label": "Masses seen",
+                "kind": "reading"
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "artifact",
+        "name": "Artifact Evaluation and Localization Accuracy",
+        "tables": [
+          {
+            "id": "images",
+            "label": "Acrylic phantom images",
+            "rowLabel": "Image",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Tomosynthesis",
+                "Conventional",
+                "CEDM"
+              ]
+            },
+            "columns": [
+              {
+                "id": "size",
+                "label": "Image size",
+                "kind": "text"
+              },
+              {
+                "id": "technique",
+                "label": "Technique",
+                "kind": "text"
+              },
+              {
+                "id": "visible",
+                "label": "Artifacts visible?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "No",
+                  "No",
+                  "No"
+                ]
+              },
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "N/A"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "targets",
+            "label": "Object capture",
+            "rowLabel": "Target",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Conventional (2D)",
+                "Tomosynthesis (3D)",
+                "Conventional left lateral",
+                "Tomosynthesis left lateral",
+                "Conventional right lateral",
+                "Tomosynthesis right lateral"
+              ]
+            },
+            "columns": [
+              {
+                "id": "x",
+                "label": "X",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "y",
+                "label": "Y",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "z",
+                "label": "Z",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "ex",
+                "label": "Expected X",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  30,
+                  30,
+                  -30,
+                  -30,
+                  30,
+                  30
+                ]
+              },
+              {
+                "id": "ey",
+                "label": "Expected Y",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40
+                ]
+              },
+              {
+                "id": "ez",
+                "label": "Expected Z",
+                "kind": "reading",
+                "unit": "mm",
+                "defaults": [
+                  50,
+                  50,
+                  77,
+                  77,
+                  77,
+                  77
+                ]
+              },
+              {
+                "id": "dev",
+                "label": "Largest deviation",
+                "kind": "calculated",
+                "formula": "max(abs({x} - {ex}), abs({y} - {ey}), abs({z} - {ez}))",
+                "decimals": 1,
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "techQc",
+        "name": "Technologist QC Review",
+        "tables": [
+          {
+            "id": "tasks",
+            "label": "Technologist QC tasks",
+            "rowLabel": "Task",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Localization Accuracy Test (QAS Test)",
+                "Phantom Image Quality Test",
+                "Hardcopy Output Quality Test",
+                "Visual Checklist",
+                "Compression",
+                "Repeat Analysis",
+                "Geometry Calibration"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geFlat",
+        "name": "Flat Field and Detector Calibration Update",
+        "tables": [
+          {
+            "id": "n2d",
+            "label": "2D contact mode: calibration update results",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Brightness non-uniformity",
+                "Mo/Mo: High frequency modulation",
+                "Mo/Mo: SNR non-uniformity",
+                "Mo/Mo: Brightness non-uniformity +15°",
+                "Mo/Mo: Brightness non-uniformity -15°",
+                "Mo/Mo: Bad pixel",
+                "Mo/Mo: Bad ROI",
+                "Rh/Ag: Brightness non-uniformity",
+                "Rh/Ag: High frequency modulation",
+                "Rh/Ag: SNR non-uniformity",
+                "Rh/Ag: Brightness non-uniformity +15°",
+                "Rh/Ag: Brightness non-uniformity -15°",
+                "Rh/Ag: Bad pixel",
+                "Rh/Ag: Bad ROI"
+              ]
+            },
+            "columns": [
+              {
+                "id": "val",
+                "label": "Result",
+                "kind": "reading"
+              },
+              {
+                "id": "limit",
+                "label": "Upper limit",
+                "kind": "reading",
+                "defaults": [
+                  10,
+                  0.8,
+                  50,
+                  10,
+                  10,
+                  90,
+                  0,
+                  10,
+                  0.8,
+                  50,
+                  10,
+                  10,
+                  90,
+                  0
+                ]
+              },
+              {
+                "id": "over",
+                "label": "Above limit",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {val} > {limit}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "m2d",
+            "label": "2D contact mode: calibration map checks",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Bad pixel map check",
+                "Mo/Mo: Secondary GainMap",
+                "Mo/Mo: Secondary GainMap +15°",
+                "Mo/Mo: Secondary GainMap -15°",
+                "Rh/Ag: Bad pixel map check",
+                "Rh/Ag: Secondary GainMap",
+                "Rh/Ag: Secondary GainMap +15°",
+                "Rh/Ag: Secondary GainMap -15°"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "Passed",
+                  "Failed"
+                ],
+                "defaults": [
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "n3d",
+            "label": "3D: calibration update results",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Brightness non-uniformity",
+                "Mo/Mo: SNR non-uniformity",
+                "Rh/Ag: Brightness non-uniformity",
+                "Rh/Ag: SNR non-uniformity"
+              ]
+            },
+            "columns": [
+              {
+                "id": "val",
+                "label": "Result",
+                "kind": "reading"
+              },
+              {
+                "id": "limit",
+                "label": "Upper limit",
+                "kind": "reading",
+                "defaults": [
+                  15,
+                  50,
+                  15,
+                  50
+                ]
+              },
+              {
+                "id": "over",
+                "label": "Above limit",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {val} > {limit}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "nCesm",
+            "label": "CESM: calibration update results",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Brightness non-uniformity",
+                "Mo/Mo: High frequency modulation",
+                "Mo/Mo: SNR non-uniformity",
+                "Mo/Mo: Brightness non-uniformity +15°",
+                "Mo/Mo: Brightness non-uniformity -15°",
+                "Rh/Ag: Brightness non-uniformity",
+                "Rh/Ag: High frequency modulation",
+                "Rh/Ag: SNR non-uniformity",
+                "Rh/Ag: Brightness non-uniformity +15°",
+                "Rh/Ag: Brightness non-uniformity -15°"
+              ]
+            },
+            "columns": [
+              {
+                "id": "val",
+                "label": "Result",
+                "kind": "reading"
+              },
+              {
+                "id": "limit",
+                "label": "Upper limit",
+                "kind": "reading",
+                "defaults": [
+                  10,
+                  0.8,
+                  50,
+                  10,
+                  10,
+                  10,
+                  0.8,
+                  50,
+                  10,
+                  10
+                ]
+              },
+              {
+                "id": "over",
+                "label": "Above limit",
+                "kind": "calculated",
+                "formula": "cases(1 \"if\" {val} > {limit}, 0 \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "mCesm",
+            "label": "CESM: calibration map checks",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Secondary GainMap",
+                "Mo/Mo: Secondary GainMap +15°",
+                "Mo/Mo: Secondary GainMap -15°",
+                "Rh/Ag: Secondary GainMap",
+                "Rh/Ag: Secondary GainMap +15°",
+                "Rh/Ag: Secondary GainMap -15°"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "Passed",
+                  "Failed"
+                ],
+                "defaults": [
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed",
+                  "Passed"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geArtifact",
+        "name": "Artifact Evaluation and Flat Field Uniformity",
+        "tables": [
+          {
+            "id": "a2d",
+            "label": "2D contact mode",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Artifacts visible?",
+                "Mo/Mo: Flat field non-uniformity",
+                "Mo/Mo: Equipment artifact",
+                "Mo/Mo: Detector",
+                "Mo/Mo: Grid",
+                "Mo/Mo: Attenuator defect",
+                "Mo/Mo: Other",
+                "Rh/Ag: Artifacts visible?",
+                "Rh/Ag: Flat field non-uniformity",
+                "Rh/Ag: Equipment artifact",
+                "Rh/Ag: Detector",
+                "Rh/Ag: Grid",
+                "Rh/Ag: Attenuator defect",
+                "Rh/Ag: Other"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "a3d",
+            "label": "3D",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Mo: Artifacts visible?",
+                "Mo/Mo: Flat field non-uniformity",
+                "Mo/Mo: Equipment artifact",
+                "Mo/Mo: Detector",
+                "Mo/Mo: Grid",
+                "Mo/Mo: Attenuator defect",
+                "Mo/Mo: Other",
+                "Rh/Ag: Artifacts visible?",
+                "Rh/Ag: Flat field non-uniformity",
+                "Rh/Ag: Equipment artifact",
+                "Rh/Ag: Detector",
+                "Rh/Ag: Grid",
+                "Rh/Ag: Attenuator defect",
+                "Rh/Ag: Other"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "aCesm",
+            "label": "CESM",
+            "rowLabel": "Test",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Mo/Cu: Artifacts visible?",
+                "Mo/Cu: Flat field non-uniformity",
+                "Mo/Cu: Equipment artifact",
+                "Mo/Cu: Detector",
+                "Mo/Cu: Grid",
+                "Mo/Cu: Attenuator defect",
+                "Mo/Cu: Other",
+                "Rh/Cu: Artifacts visible?",
+                "Rh/Cu: Flat field non-uniformity",
+                "Rh/Cu: Equipment artifact",
+                "Rh/Cu: Detector",
+                "Rh/Cu: Grid",
+                "Rh/Cu: Attenuator defect",
+                "Rh/Cu: Other"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geAop",
+        "name": "AOP and SNR Check",
+        "tables": [
+          {
+            "id": "snr",
+            "label": "AOP and SNR check",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Biopsy positioner 30 mm",
+                "Biopsy positioner 30 mm (CESM)",
+                "Biopsy positioner 50 mm",
+                "Biopsy positioner 50 mm (CESM)"
+              ]
+            },
+            "columns": [
+              {
+                "id": "snr",
+                "label": "SNR",
+                "kind": "reading"
+              },
+              {
+                "id": "snrMin",
+                "label": "SNR lower limit",
+                "kind": "reading",
+                "defaults": [
+                  50,
+                  165,
+                  65,
+                  173
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "masMin",
+                "label": "mAs lower limit",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  20,
+                  34,
+                  18,
+                  58
+                ]
+              },
+              {
+                "id": "masMax",
+                "label": "mAs upper limit",
+                "kind": "reading",
+                "unit": "mAs",
+                "defaults": [
+                  60,
+                  121,
+                  51,
+                  190
+                ]
+              },
+              {
+                "id": "aop",
+                "label": "AOP correct?",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "snrMargin",
+                "label": "SNR margin",
+                "kind": "calculated",
+                "formula": "{snr} - {snrMin}",
+                "decimals": 2
+              },
+              {
+                "id": "masMargin",
+                "label": "mAs margin",
+                "kind": "calculated",
+                "formula": "min({mas} - {masMin}, {masMax} - {mas})",
+                "decimals": 2,
+                "unit": "mAs"
+              }
+            ]
+          },
+          {
+            "id": "dev",
+            "label": "SNR deviation from baseline",
+            "rowLabel": "Phantom thickness",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Biopsy positioner 30 mm",
+                "Biopsy positioner 50 mm"
+              ]
+            },
+            "columns": [
+              {
+                "id": "dev",
+                "label": "SNR deviation",
+                "kind": "reading"
+              },
+              {
+                "id": "lo",
+                "label": "Lower limit",
+                "kind": "reading",
+                "defaults": [
+                  -0.15,
+                  -0.15
+                ]
+              },
+              {
+                "id": "hi",
+                "label": "Upper limit",
+                "kind": "reading",
+                "defaults": [
+                  0.15,
+                  0.15
+                ]
+              },
+              {
+                "id": "margin",
+                "label": "Margin",
+                "kind": "calculated",
+                "formula": "min({dev} - {lo}, {hi} - {dev})",
+                "decimals": 4
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geBee",
+        "name": "BEE, AGD and Reproducibility",
+        "tables": [
+          {
+            "id": "setup",
+            "label": "Phantom shot",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "shotMas",
+                "label": "Phantom shot mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "eseSys",
+                "label": "Displayed ESE",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "agdSys",
+                "label": "Displayed AGD",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "gc",
+                "label": "g x c factor",
+                "kind": "reading",
+                "unit": "mGy/mGy"
+              }
+            ]
+          },
+          {
+            "id": "exposures",
+            "label": "Breast entrance exposure and AEC reproducibility",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Exposure #1",
+                "Exposure #2",
+                "Exposure #3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "kind": "reading",
+                "unit": "kV"
+              },
+              {
+                "id": "ese",
+                "label": "ESE measured",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "eseSys",
+                "label": "ESE system",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "agdSys",
+                "label": "AGD system",
+                "kind": "reading",
+                "unit": "mGy"
+              }
+            ]
+          },
+          {
+            "id": "setup3d",
+            "label": "3D mode",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Setup"
+              ]
+            },
+            "columns": [
+              {
+                "id": "totalMas",
+                "label": "Total mAs",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "dispEse",
+                "label": "Displayed ESE",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "dispAgd",
+                "label": "Displayed AGD",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "manMas",
+                "label": "Manual mAs setting",
+                "kind": "reading",
+                "unit": "mAs"
+              },
+              {
+                "id": "measEse",
+                "label": "Measured ESE",
+                "kind": "reading",
+                "unit": "mGy"
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "kind": "reading",
+                "unit": "mm Al"
+              },
+              {
+                "id": "gc",
+                "label": "g x c factor",
+                "kind": "reading",
+                "unit": "mGy/mGy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geNeedle",
+        "name": "Needle Holder, Gantry Alert and Localization Accuracy",
+        "tables": [
+          {
+            "id": "checks",
+            "label": "Checks",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Needle holder accuracy - laser",
+                "Gantry alert - signal tone"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Result",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes"
+                ]
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "targets",
+            "label": "Target successful?",
+            "rowLabel": "Approach",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "3D vertical approach",
+                "2D vertical approach",
+                "2D horizontal approach",
+                "3D horizontal approach"
+              ]
+            },
+            "columns": [
+              {
+                "id": "ok",
+                "label": "Target successful?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Yes",
+                  "Yes",
+                  "Yes",
+                  "Yes"
+                ]
+              },
+              {
+                "id": "dx",
+                "label": "ΔX",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "dy",
+                "label": "ΔY",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "dz",
+                "label": "ΔZ",
+                "kind": "reading",
+                "unit": "mm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "geTechQc",
+        "name": "Technologist QC Review (GE)",
+        "tables": [
+          {
+            "id": "tasks",
+            "label": "Technologist QC tasks",
+            "rowLabel": "Task",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "DICOM Printer Quality Control",
+                "Viewboxes and Viewing Conditions",
+                "Artifact Evaluation",
+                "Signal-To-Noise and Contrast-To-Noise Measurements",
+                "Phantom Image Quality Evaluation",
+                "Detector Flat-Field Calibration",
+                "Compression Thickness Indicator",
+                "Visual Checklist",
+                "Repeat/Reject Analysis",
+                "Compression",
+                "Geometry Calibration (Tomosynthesis Option)",
+                "Diagnostic Review Workstation QC",
+                "Mobile Unit Quality Control"
+              ]
+            },
+            "columns": [
+              {
+                "id": "answer",
+                "label": "Pass / Fail",
+                "kind": "choice",
+                "items": [
+                  "Pass",
+                  "Fail",
+                  "N/A"
+                ],
+                "defaults": [
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass",
+                  "Pass"
+                ]
+              },
+              {
+                "id": "comments",
+                "label": "Comments",
+                "kind": "text"
+              },
+              {
+                "id": "findings",
+                "label": "Findings noted",
+                "kind": "reading",
+                "defaults": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "assembly",
+        "name": "Unit Assembly Evaluation",
+        "section": "Assembly",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.assembly.items.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.assembly.items.answer.12} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No assembly check marked Fail (N/A allowed)",
+        "reference": "ACR Stereotactic Breast Biopsy QC Manual; state regulations",
+        "walkthrough": {
+          "purpose": "Check the mechanical and safety features of the biopsy unit.",
+          "steps": [
+            "Go through each of the twelve checks on the unit.",
+            "Choose Pass, Fail or N/A for each one.",
+            "Any Fail fails the test."
+          ]
+        }
+      },
+      {
+        "id": "collimationLight",
+        "name": "Collimation: X-Ray Field to Light Field",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(abs({data.collimation.light.corr.1}) + abs({data.collimation.light.corr.2}), abs({data.collimation.light.corr.3}) + abs({data.collimation.light.corr.4})) / ({data.collimation.light.sid.1} times 10) times 100",
+        "resultUnit": "% of SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "Left + right and anterior + chest wall deviations each within 2% of SID",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check that the x-ray field and the light field agree.",
+          "steps": [
+            "Measure, with the collimation test tool, how far each edge of the x-ray field falls from the light field (in mm).",
+            "Enter the left, right, anterior and chest wall measurements. The geometry factor f(geom) and the SID are filled in for the unit; change them if yours differ.",
+            "Left plus right and anterior plus chest wall are each compared with 2% of the SID."
+          ]
+        }
+      },
+      {
+        "id": "collimationReceptor",
+        "name": "Collimation: X-Ray Field to Image Receptor",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "max(max(max(abs({data.collimation.receptor.corr.1} times {data.collimation.light.fg.1} - {data.collimation.light.lf.1}) / ({data.collimation.light.sid.1} times 10) times 100, abs({data.collimation.receptor.corr.2} times {data.collimation.light.fg.2} - {data.collimation.light.lf.2}) / ({data.collimation.light.sid.2} times 10) times 100), abs({data.collimation.receptor.corr.3} times {data.collimation.light.fg.3} - {data.collimation.light.lf.3}) / ({data.collimation.light.sid.3} times 10) times 100), abs({data.collimation.receptor.corr.4} times {data.collimation.light.fg.4} - {data.collimation.light.lf.4}) / ({data.collimation.light.sid.4} times 10) times 100)",
+        "resultUnit": "% of SID",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "Every edge within 2% of SID",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check that the x-ray field falls within the image receptor.",
+          "steps": [
+            "Enter the measured deviation of each edge from the image receptor (mm). The f(ERMF) factor is filled in; change it if yours differs.",
+            "The total deviation for each edge uses the light field measurement from the previous test, and is compared with 2% of the SID."
+          ]
+        }
+      },
+      {
+        "id": "biopsyWindow",
+        "name": "Biopsy Window Centering",
+        "section": "Collimation",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.collimation.window.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Biopsy window generally centered over the digital image receptor",
+        "walkthrough": {
+          "purpose": "Check that the biopsy window is centered over the image receptor.",
+          "steps": [
+            "Look at the image with the biopsy window open.",
+            "Choose Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "resolution",
+        "name": "System Limiting Spatial Resolution (Conventional)",
+        "section": "Resolution",
+        "inputs": [],
+        "formula": "{data.resolution.res.par.1}",
+        "resultUnit": "lp/mm",
+        "decimals": 1,
+        "limits": {
+          "min": "7.05"
+        },
+        "criteria": "Bars parallel to the AC axis > 7 lp/mm",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Measure the limiting spatial resolution of the conventional (2D) image.",
+          "steps": [
+            "Image the bar pattern placed on the receptor at the technique shown.",
+            "Enter the highest group of line pairs per mm you can resolve with the bars parallel and perpendicular to the anode-cathode axis.",
+            "The parallel value is tested."
+          ]
+        }
+      },
+      {
+        "id": "resolutionDbt",
+        "name": "System Limiting Spatial Resolution (Tomosynthesis)",
+        "section": "Resolution",
+        "inputs": [],
+        "formula": "{data.resolution.res.par.2}",
+        "resultUnit": "lp/mm",
+        "decimals": 1,
+        "limits": {
+          "min": "3.05"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "Bars parallel to the AC axis > 3 lp/mm",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Measure the limiting spatial resolution of the tomosynthesis image.",
+          "steps": [
+            "Image the bar pattern in tomosynthesis mode at the technique shown, and use the plane where it is in focus.",
+            "Enter the limiting resolution for both bar orientations on the Tomosynthesis row.",
+            "The parallel value is tested."
+          ]
+        }
+      },
+      {
+        "id": "kvpAccuracy",
+        "name": "kVp Accuracy",
+        "section": "kVp",
+        "inputs": [],
+        "formula": "max({data.kvp.stations.err})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Mean kVp within 5% of nominal at every station",
+        "reference": "21 CFR 900.12(e); ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the measured kVp with the nominal kVp.",
+          "steps": [
+            "Place the Unfors X2 on the table in the beam.",
+            "Expose each station in manual mode at the technique shown.",
+            "Enter the number of exposures and the measured kVp of each. Leave a station empty if it is not tested (45 kVp is the CEDM station).",
+            "The largest error from nominal is the result."
+          ]
+        }
+      },
+      {
+        "id": "kvpRepro",
+        "name": "kVp Reproducibility",
+        "section": "kVp",
+        "inputs": [],
+        "formula": "max({data.kvp.stations.covp})",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "COV ≤ 0.02 at stations with repeat exposures",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the kVp is.",
+          "steps": [
+            "Make the repeat exposures at a station (four is typical) and enter how many on the Exposures column.",
+            "The coefficient of variation of the repeats is the result. Stations with a single exposure are not counted."
+          ]
+        }
+      },
+      {
+        "id": "hvl",
+        "name": "Half-Value Layer",
+        "section": "HVL",
+        "inputs": [],
+        "formula": "min({data.hvl.stations.margin})",
+        "resultUnit": "mm Al",
+        "decimals": 3,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "HVL ≥ kVp/100 + 0.03 mm Al at every kVp measured",
+        "reference": "21 CFR 900.12(e)(5)",
+        "walkthrough": {
+          "purpose": "Measure the half-value layer and compare it with the minimum for the kVp.",
+          "steps": [
+            "Measure with the paddle in or out as shown on the row.",
+            "Enter the HVL reported by the X2 on the rows you test (the CEDM row is the 45 kVp W/Cu technique).",
+            "The minimum allowed is kVp/100 + 0.03 mm Al, and the smallest margin is the result."
+          ]
+        }
+      },
+      {
+        "id": "aecContact",
+        "name": "AEC Performance (Contact)",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max(max({data.aec.contact.corr}) - mean({data.aec.contact.corr}), mean({data.aec.contact.corr}) - min({data.aec.contact.corr})) / mean({data.aec.contact.corr}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "Corrected pixel values within 10% of their mean",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check that the AEC gives consistent image receptor signal across breast thicknesses.",
+          "steps": [
+            "Expose acrylic of 2, 4, 6 and 8 cm in AEC mode.",
+            "Enter the technique the unit chose and the exposure index from the image. The CNR correction factors are filled in; change them if your QC table differs.",
+            "Each exposure index is corrected for the pixel offset and the factor, and all four must be within 10% of their mean."
+          ]
+        }
+      },
+      {
+        "id": "aecDbt",
+        "name": "AEC Performance (Tomosynthesis)",
+        "section": "AEC",
+        "inputs": [],
+        "formula": "max(max({data.aec.dbt.corr}) - mean({data.aec.dbt.corr}), mean({data.aec.dbt.corr}) - min({data.aec.dbt.corr})) / mean({data.aec.dbt.corr}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "10"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "Corrected pixel values within 10% of their mean",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Repeat the AEC check in tomosynthesis mode.",
+          "steps": [
+            "Expose acrylic of 2, 4, 6 and 8 cm with the tomosynthesis AEC.",
+            "Enter the technique and the exposure index of each image.",
+            "The corrected values must be within 10% of their mean."
+          ]
+        }
+      },
+      {
+        "id": "uniformity",
+        "name": "Digital Receptor Uniformity",
+        "section": "Uniformity",
+        "inputs": [],
+        "formula": "max(abs({data.uniformity.roi.snr.2} / {data.uniformity.roi.snr.1} - 1), abs({data.uniformity.roi.snr.3} / {data.uniformity.roi.snr.1} - 1), abs({data.uniformity.roi.snr.4} / {data.uniformity.roi.snr.1} - 1), abs({data.uniformity.roi.snr.5} / {data.uniformity.roi.snr.1} - 1)) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "15"
+        },
+        "criteria": "Each corner SNR within 15% of the center SNR (ratio 0.85 to 1.15)",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check the uniformity of the digital receptor.",
+          "steps": [
+            "Image the flat-field phantom and place ROIs at the center and the four corners.",
+            "Enter the mean and SD of each ROI.",
+            "The SNR of each corner is compared with the SNR of the center: all must be within 15%."
+          ]
+        }
+      },
+      {
+        "id": "dcf",
+        "name": "Dose Conversion Factor (Conventional)",
+        "section": "BEE and AGD (Conventional)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "cases((280.208 + 421.102 times ({data.bee.setup.hvl.1} - 0.55) - 54.6227 times ({data.bee.setup.hvl.1} - 0.55)^2 - 150.942 times ({data.bee.setup.hvl.1} - 0.55)^3 + 1.40444 times ({data.bee.setup.kvp.1} - 27.5) - 3.29925 times ({data.bee.setup.kvp.1} - 27.5) times ({data.bee.setup.hvl.1} - 0.55) + 6.81374 times ({data.bee.setup.kvp.1} - 27.5) times ({data.bee.setup.hvl.1} - 0.55)^2 - 0.0622948 times ({data.bee.setup.kvp.1} - 27.5)^2 + 0.323832 times ({data.bee.setup.kvp.1} - 27.5)^2 times ({data.bee.setup.hvl.1} - 0.55) + 0.019832 times ({data.bee.setup.kvp.1} - 27.5)^3) / cases(1 \"if\" {data.bee.setup.kvp.1} >= 22 and {data.bee.setup.kvp.1} <= 33 and {data.bee.setup.hvl.1} >= 0.3 and {data.bee.setup.hvl.1} <= 0.8, 0 \"otherwise\") \"if\" {data.bee.setup.tf.1} = \"Rh\", (336.049 + 377.995 times ({data.bee.setup.hvl.1} - 0.65) - 64.4993 times ({data.bee.setup.hvl.1} - 0.65)^2 - 76.1473 times ({data.bee.setup.hvl.1} - 0.65)^3 + 1.61477 times ({data.bee.setup.kvp.1} - 33) - 2.45811 times ({data.bee.setup.kvp.1} - 33) times ({data.bee.setup.hvl.1} - 0.65) + 3.43089 times ({data.bee.setup.kvp.1} - 33) times ({data.bee.setup.hvl.1} - 0.65)^2 + 0.00321107 times ({data.bee.setup.kvp.1} - 33)^2 + 0.122838 times ({data.bee.setup.kvp.1} - 33)^2 times ({data.bee.setup.hvl.1} - 0.65) + 0.000888001 times ({data.bee.setup.kvp.1} - 33)^3) / cases(1 \"if\" {data.bee.setup.kvp.1} >= 27 and {data.bee.setup.kvp.1} <= 39 and {data.bee.setup.hvl.1} >= 0.4 and {data.bee.setup.hvl.1} <= 0.9, 0 \"otherwise\") \"otherwise\")",
+        "resultUnit": "×10⁻⁵ mGy/mR",
+        "decimals": 3,
+        "criteria": "Dose conversion factors for a 4.2 cm 50/50 breast, interpolated in kVp and HVL (W/Rh or W/Ag table, by the filter chosen)",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Look up the dose conversion factor for the conventional technique.",
+          "steps": [
+            "Enter the kVp, the manual mAs, the HVL and the manual exposure on the BEE page, and choose Rh or Ag as the filter.",
+            "The factor follows the template's W/Rh or W/Ag table in kVp and HVL."
+          ]
+        }
+      },
+      {
+        "id": "agd",
+        "name": "Average Glandular Dose (Conventional)",
+        "section": "BEE and AGD (Conventional)",
+        "inputs": [],
+        "formula": "{data.bee.setup.expMr.1} times mean({data.bee.exposures.mas}) / {data.bee.setup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcf.result} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "limits": {
+          "max": "3"
+        },
+        "criteria": "≤ 3 mGy",
+        "reference": "21 CFR 900.12(e)(5)(i)",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose for the conventional technique.",
+          "steps": [
+            "Make the manual exposure with the X2 at the entrance surface and enter its mAs and reading.",
+            "Enter the mAs of the four AEC exposures.",
+            "Exposure is scaled by the mAs, corrected to the breast surface, and multiplied by the dose conversion factor."
+          ]
+        }
+      },
+      {
+        "id": "beeRepro",
+        "name": "BEE Reproducibility (Conventional)",
+        "section": "BEE and AGD (Conventional)",
+        "inputs": [],
+        "formula": "sd({data.bee.exposures.mas}) times {data.bee.setup.expMr.1} / {data.bee.setup.manMas.1} / (mean({data.bee.exposures.mas}) times {data.bee.setup.expMr.1} / {data.bee.setup.manMas.1}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "Exposure COV ≤ 0.05",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the entrance exposure is.",
+          "steps": [
+            "Enter the mAs of the AEC exposures (up to four).",
+            "The exposure is proportional to the mAs, so the coefficient of variation is that of the exposures."
+          ]
+        }
+      },
+      {
+        "id": "aecRepro",
+        "name": "AEC Reproducibility (Conventional)",
+        "section": "BEE and AGD (Conventional)",
+        "inputs": [],
+        "formula": "sd({data.bee.exposures.mas}) / mean({data.bee.exposures.mas}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "mAs COV ≤ 0.05",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the AEC mAs is.",
+          "steps": [
+            "Enter the mAs of the AEC exposures (up to four).",
+            "The coefficient of variation of the mAs is the result."
+          ]
+        }
+      },
+      {
+        "id": "agdAccuracy",
+        "name": "Displayed AGD Accuracy (Conventional)",
+        "section": "BEE and AGD (Conventional)",
+        "inputs": [],
+        "formula": "abs(mean({data.bee.exposures.agd}) - {test.agd.result}) / {test.agd.result} times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "criteria": "Displayed AGD within 25% of the computed AGD",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the dose the unit displays with the computed dose.",
+          "steps": [
+            "Enter the displayed AGD of each AEC exposure.",
+            "The mean displayed AGD is compared with the computed AGD."
+          ]
+        }
+      },
+      {
+        "id": "dcfDbt",
+        "name": "Dose Conversion Factor (Tomosynthesis)",
+        "section": "BEE and AGD (Tomosynthesis)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "(336.718 + 364.831 times ({data.beeDbt.setup.hvl.1} - 0.6) - 65.9154 times ({data.beeDbt.setup.hvl.1} - 0.6)^2 - 58.7685 times ({data.beeDbt.setup.hvl.1} - 0.6)^3 + 2.51947 times ({data.beeDbt.setup.kvp.1} - 37) - 4.11938 times ({data.beeDbt.setup.kvp.1} - 37) times ({data.beeDbt.setup.hvl.1} - 0.6) + 2.57379 times ({data.beeDbt.setup.kvp.1} - 37) times ({data.beeDbt.setup.hvl.1} - 0.6)^2 - 0.0361707 times ({data.beeDbt.setup.kvp.1} - 37)^2 + 0.0387767 times ({data.beeDbt.setup.kvp.1} - 37)^2 times ({data.beeDbt.setup.hvl.1} - 0.6) + 0.00112536 times ({data.beeDbt.setup.kvp.1} - 37)^3) / cases(1 \"if\" {data.beeDbt.setup.kvp.1} >= 25 and {data.beeDbt.setup.kvp.1} <= 49 and {data.beeDbt.setup.hvl.1} >= 0.2 and {data.beeDbt.setup.hvl.1} <= 1, 0 \"otherwise\")",
+        "resultUnit": "×10⁻⁵ mGy/mR",
+        "decimals": 3,
+        "applies": "{unit.stxDbt}",
+        "criteria": "Dose conversion factors for a 4.2 cm 50/50 breast, interpolated in kVp and HVL (W/Al table)",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Look up the dose conversion factor for the tomosynthesis technique.",
+          "steps": [
+            "Enter the kVp, manual mAs, HVL and manual exposure on the tomosynthesis BEE page.",
+            "The factor is interpolated in the W/Al table."
+          ]
+        }
+      },
+      {
+        "id": "agdDbt",
+        "name": "Average Glandular Dose (Tomosynthesis)",
+        "section": "BEE and AGD (Tomosynthesis)",
+        "inputs": [],
+        "formula": "{data.beeDbt.setup.expMr.1} times mean({data.beeDbt.exposures.mas}) / {data.beeDbt.setup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcfDbt.result} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "≤ 3 mGy",
+        "reference": "21 CFR 900.12(e)(5)(i)",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose for tomosynthesis.",
+          "steps": [
+            "Enter the manual exposure and the mAs of the AEC exposures.",
+            "Exposure is scaled by mAs, corrected to the breast surface, and multiplied by the dose conversion factor."
+          ]
+        }
+      },
+      {
+        "id": "beeReproDbt",
+        "name": "BEE Reproducibility (Tomosynthesis)",
+        "section": "BEE and AGD (Tomosynthesis)",
+        "inputs": [],
+        "formula": "sd({data.beeDbt.exposures.mas}) times {data.beeDbt.setup.expMr.1} / {data.beeDbt.setup.manMas.1} / (mean({data.beeDbt.exposures.mas}) times {data.beeDbt.setup.expMr.1} / {data.beeDbt.setup.manMas.1}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "Exposure COV ≤ 0.05",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the tomosynthesis entrance exposure is.",
+          "steps": [
+            "Enter the mAs of the tomosynthesis AEC exposures.",
+            "The coefficient of variation of the exposures is the result."
+          ]
+        }
+      },
+      {
+        "id": "aecReproDbt",
+        "name": "AEC Reproducibility (Tomosynthesis)",
+        "section": "BEE and AGD (Tomosynthesis)",
+        "inputs": [],
+        "formula": "sd({data.beeDbt.exposures.mas}) / mean({data.beeDbt.exposures.mas}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "mAs COV ≤ 0.05",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the tomosynthesis AEC mAs is.",
+          "steps": [
+            "Enter the mAs of the exposures.",
+            "The coefficient of variation of the mAs is the result."
+          ]
+        }
+      },
+      {
+        "id": "agdAccuracyDbt",
+        "name": "Displayed AGD Accuracy (Tomosynthesis)",
+        "section": "BEE and AGD (Tomosynthesis)",
+        "inputs": [],
+        "formula": "abs(mean({data.beeDbt.exposures.agd}) - {test.agdDbt.result}) / {test.agdDbt.result} times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "Displayed AGD within 25% of the computed AGD",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the displayed tomosynthesis dose with the computed dose.",
+          "steps": [
+            "Enter the displayed AGD of each exposure.",
+            "The mean displayed AGD is compared with the computed AGD."
+          ]
+        }
+      },
+      {
+        "id": "dcfCedmLow",
+        "name": "Dose Conversion Factor (CEDM, Low Energy)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "(280.208 + 421.102 times ({data.beeCedm.lowSetup.hvl.1} - 0.55) - 54.6227 times ({data.beeCedm.lowSetup.hvl.1} - 0.55)^2 - 150.942 times ({data.beeCedm.lowSetup.hvl.1} - 0.55)^3 + 1.40444 times ({data.beeCedm.lowSetup.kvp.1} - 27.5) - 3.29925 times ({data.beeCedm.lowSetup.kvp.1} - 27.5) times ({data.beeCedm.lowSetup.hvl.1} - 0.55) + 6.81374 times ({data.beeCedm.lowSetup.kvp.1} - 27.5) times ({data.beeCedm.lowSetup.hvl.1} - 0.55)^2 - 0.0622948 times ({data.beeCedm.lowSetup.kvp.1} - 27.5)^2 + 0.323832 times ({data.beeCedm.lowSetup.kvp.1} - 27.5)^2 times ({data.beeCedm.lowSetup.hvl.1} - 0.55) + 0.019832 times ({data.beeCedm.lowSetup.kvp.1} - 27.5)^3) / cases(1 \"if\" {data.beeCedm.lowSetup.kvp.1} >= 22 and {data.beeCedm.lowSetup.kvp.1} <= 33 and {data.beeCedm.lowSetup.hvl.1} >= 0.3 and {data.beeCedm.lowSetup.hvl.1} <= 0.8, 0 \"otherwise\")",
+        "resultUnit": "×10⁻⁵ mGy/mR",
+        "decimals": 3,
+        "applies": "{unit.stxCedm}",
+        "criteria": "Dose conversion factors for a 4.2 cm 50/50 breast, interpolated in kVp and HVL (W/Rh table)",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Look up the dose conversion factor for the CEDM low energy technique.",
+          "steps": [
+            "Enter the low energy kVp, manual mAs, HVL and manual exposure.",
+            "The factor is interpolated in the W/Rh table."
+          ]
+        }
+      },
+      {
+        "id": "dcfCedmHigh",
+        "name": "Dose Conversion Factor (CEDM, High Energy)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "(806.934 + 103.723 times ({data.beeCedm.highSetup.hvl.1} - 3) - 30.3742 times ({data.beeCedm.highSetup.hvl.1} - 3)^2 + 3.50376 times ({data.beeCedm.highSetup.hvl.1} - 3)^3 - 1.22329 times ({data.beeCedm.highSetup.kvp.1} - 44.5) + 1.36198 times ({data.beeCedm.highSetup.kvp.1} - 44.5) times ({data.beeCedm.highSetup.hvl.1} - 3) + 0.811047 times ({data.beeCedm.highSetup.kvp.1} - 44.5) times ({data.beeCedm.highSetup.hvl.1} - 3)^2 - 0.109307 times ({data.beeCedm.highSetup.kvp.1} - 44.5)^2 - 0.189246 times ({data.beeCedm.highSetup.kvp.1} - 44.5)^2 times ({data.beeCedm.highSetup.hvl.1} - 3) + 0.0166315 times ({data.beeCedm.highSetup.kvp.1} - 44.5)^3) / cases(1 \"if\" {data.beeCedm.highSetup.kvp.1} >= 40 and {data.beeCedm.highSetup.kvp.1} <= 49 and {data.beeCedm.highSetup.hvl.1} >= 2 and {data.beeCedm.highSetup.hvl.1} <= 4, 0 \"otherwise\")",
+        "resultUnit": "×10⁻⁵ mGy/mR",
+        "decimals": 3,
+        "applies": "{unit.stxCedm}",
+        "criteria": "Dose conversion factors for a 4.2 cm 50/50 breast, interpolated in kVp and HVL (W/Cu table)",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Look up the dose conversion factor for the CEDM high energy technique.",
+          "steps": [
+            "Enter the high energy kVp, manual mAs, HVL and manual exposure.",
+            "The factor is interpolated in the W/Cu table."
+          ]
+        }
+      },
+      {
+        "id": "agdCedmLow",
+        "name": "Average Glandular Dose (CEDM, Low Energy)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.beeCedm.lowSetup.expMr.1} times mean({data.beeCedm.low.mas}) / {data.beeCedm.lowSetup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcfCedmLow.result} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "applies": "{unit.stxCedm}",
+        "criteria": "Informational: the total of both energies is tested",
+        "walkthrough": {
+          "purpose": "Compute the low energy average glandular dose.",
+          "steps": [
+            "Enter the low energy exposures' mAs.",
+            "The dose follows from the exposure and the dose conversion factor."
+          ]
+        }
+      },
+      {
+        "id": "agdCedmHigh",
+        "name": "Average Glandular Dose (CEDM, High Energy)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "kind": "informational",
+        "formula": "{data.beeCedm.highSetup.expMr.1} times mean({data.beeCedm.high.mas}) / {data.beeCedm.highSetup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcfCedmHigh.result} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "applies": "{unit.stxCedm}",
+        "criteria": "Informational: the total of both energies is tested",
+        "walkthrough": {
+          "purpose": "Compute the high energy average glandular dose.",
+          "steps": [
+            "Enter the high energy exposures' mAs.",
+            "The dose follows from the exposure and the dose conversion factor."
+          ]
+        }
+      },
+      {
+        "id": "agdCedm",
+        "name": "Total Average Glandular Dose (CEDM)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "formula": "{data.beeCedm.lowSetup.expMr.1} times mean({data.beeCedm.low.mas}) / {data.beeCedm.lowSetup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcfCedmLow.result} / 100000 + {data.beeCedm.highSetup.expMr.1} times mean({data.beeCedm.high.mas}) / {data.beeCedm.highSetup.manMas.1} / (({const.sbpd} - {const.brthk})^2 / {const.sdd}^2) times {test.dcfCedmHigh.result} / 100000",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{unit.stxCedm}",
+        "criteria": "Low + high energy AGD ≤ 3 mGy",
+        "reference": "21 CFR 900.12(e)(5)(i)",
+        "walkthrough": {
+          "purpose": "Check the total dose of a CEDM exposure.",
+          "steps": [
+            "The low and high energy doses are added.",
+            "The total must not exceed 3 mGy."
+          ]
+        }
+      },
+      {
+        "id": "beeReproCedm",
+        "name": "BEE Reproducibility (CEDM)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "formula": "max(sd({data.beeCedm.low.mas}) times {data.beeCedm.lowSetup.expMr.1} / {data.beeCedm.lowSetup.manMas.1} / (mean({data.beeCedm.low.mas}) times {data.beeCedm.lowSetup.expMr.1} / {data.beeCedm.lowSetup.manMas.1}) times 100, sd({data.beeCedm.high.mas}) times {data.beeCedm.highSetup.expMr.1} / {data.beeCedm.highSetup.manMas.1} / (mean({data.beeCedm.high.mas}) times {data.beeCedm.highSetup.expMr.1} / {data.beeCedm.highSetup.manMas.1}) times 100)",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.stxCedm}",
+        "criteria": "Exposure COV ≤ 0.05 at both energies",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the CEDM entrance exposure is.",
+          "steps": [
+            "Enter the mAs of the low and the high energy exposures.",
+            "The larger of the two coefficients of variation is the result."
+          ]
+        }
+      },
+      {
+        "id": "aecReproCedm",
+        "name": "AEC Reproducibility (CEDM)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "formula": "max(sd({data.beeCedm.low.mas}) / mean({data.beeCedm.low.mas}), sd({data.beeCedm.high.mas}) / mean({data.beeCedm.high.mas})) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "applies": "{unit.stxCedm}",
+        "criteria": "mAs COV ≤ 0.05 at both energies",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the CEDM AEC mAs is.",
+          "steps": [
+            "Enter the mAs of the low and the high energy exposures.",
+            "The larger of the two coefficients of variation is the result."
+          ]
+        }
+      },
+      {
+        "id": "agdAccuracyCedm",
+        "name": "Displayed AGD Accuracy (CEDM)",
+        "section": "BEE and AGD (CEDM)",
+        "inputs": [],
+        "formula": "max(abs(mean({data.beeCedm.low.agd}) - {test.agdCedmLow.result}) / {test.agdCedmLow.result}, abs(mean({data.beeCedm.high.agd}) - {test.agdCedmHigh.result}) / {test.agdCedmHigh.result}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "applies": "{unit.stxCedm}",
+        "criteria": "Displayed AGD within 25% of the computed AGD at both energies",
+        "reference": "Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the displayed CEDM doses with the computed doses.",
+          "steps": [
+            "Enter the displayed AGD of every exposure.",
+            "The larger of the two differences is the result."
+          ]
+        }
+      },
+      {
+        "id": "phantomIq",
+        "name": "Phantom Image Quality (Conventional)",
+        "section": "Phantom Image Quality",
+        "inputs": [],
+        "formula": "min({data.phantom.conv.fibers.2} - cases(3 \"if\" {data.phantom.info.type.1} = \"Mini\", 5 \"otherwise\"), {data.phantom.conv.specks.2} - cases(3 \"if\" {data.phantom.info.type.1} = \"Mini\", 4 \"otherwise\"), {data.phantom.conv.masses.2} - cases(2.5 \"if\" {data.phantom.info.type.1} = \"Mini\", 3.5 \"otherwise\"))",
+        "resultUnit": "",
+        "decimals": 1,
+        "limits": {
+          "min": "0"
+        },
+        "criteria": "Fibers, speck groups and masses at or above the minimums for the phantom (Mini 3 / 3 / 2.5; Mammo 5 / 4 / 3.5)",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Score the phantom image and compare it with the minimums.",
+          "steps": [
+            "Choose the phantom type (Mini or Mammo).",
+            "Image the phantom with the technique shown and score the fibers, speck groups and masses seen. Enter the previous scores on the Previous row if you have them.",
+            "Each count must reach the minimum for the phantom type."
+          ]
+        }
+      },
+      {
+        "id": "phantomIqDbt",
+        "name": "Phantom Image Quality (Tomosynthesis)",
+        "section": "Phantom Image Quality",
+        "inputs": [],
+        "formula": "min({data.phantom.dbt.fibers.2} - cases(3 \"if\" {data.phantom.info.type.1} = \"Mini\", 5 \"otherwise\"), {data.phantom.dbt.specks.2} - cases(3 \"if\" {data.phantom.info.type.1} = \"Mini\", 4 \"otherwise\"), {data.phantom.dbt.masses.2} - cases(2.5 \"if\" {data.phantom.info.type.1} = \"Mini\", 3.5 \"otherwise\"))",
+        "resultUnit": "",
+        "decimals": 1,
+        "limits": {
+          "min": "0"
+        },
+        "applies": "{unit.stxDbt}",
+        "criteria": "Fibers, speck groups and masses at or above the minimums for the phantom (Mini 3 / 3 / 2.5; Mammo 5 / 4 / 3.5)",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Score the tomosynthesis phantom image.",
+          "steps": [
+            "Image the phantom in tomosynthesis mode and score the fibers, speck groups and masses in the best plane.",
+            "Each count must reach the minimum for the phantom type."
+          ]
+        }
+      },
+      {
+        "id": "artifact",
+        "name": "Artifact Evaluation",
+        "section": "Artifact",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.artifact.images.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.artifact.images.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.artifact.images.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed images",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "No acrylic phantom image marked Fail (N/A allowed)",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Look for artifacts on acrylic phantom images.",
+          "steps": [
+            "Image the acrylic phantom in each mode and look for artifacts.",
+            "Choose whether artifacts are visible and mark each image Pass or Fail. Choose N/A for a mode the unit does not have."
+          ]
+        }
+      },
+      {
+        "id": "localization",
+        "name": "Localization Accuracy",
+        "section": "Localization",
+        "inputs": [],
+        "formula": "max({data.artifact.targets.dev})",
+        "resultUnit": "mm",
+        "decimals": 1,
+        "limits": {
+          "max": "1"
+        },
+        "criteria": "Every captured target within ±1 mm of its expected X, Y and Z",
+        "reference": "ACR Mammography QC Manual; Hologic Affirm QC Manual",
+        "walkthrough": {
+          "purpose": "Check that the unit finds the target where it should.",
+          "steps": [
+            "Image the localization target and read its position at the workstation.",
+            "Enter the X, Y and Z for each capture (conventional and tomosynthesis). Leave the lateral approaches empty if not tested.",
+            "The expected position is filled in; the largest deviation of any capture is the result."
+          ]
+        }
+      },
+      {
+        "id": "qcLocalization",
+        "name": "Localization Accuracy Test (QAS Test)",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Localization Accuracy Test (QAS Test).",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcPhantom",
+        "name": "Phantom Image Quality Test",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Phantom Image Quality Test.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcHardcopy",
+        "name": "Hardcopy Output Quality Test",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.stxPrinter}",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Hardcopy Output Quality Test.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcVisual",
+        "name": "Visual Checklist",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.4} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Visual Checklist.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcCompression",
+        "name": "Compression",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Compression.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcRepeat",
+        "name": "Repeat Analysis",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.6} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Repeat Analysis.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "qcGeometry",
+        "name": "Geometry Calibration",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.techQc.tasks.answer.7} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Geometry Calibration.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geFlat2d",
+        "name": "Flat Field and Detector Calibration Update (2D)",
+        "section": "Flat-field calibration",
+        "inputs": [],
+        "formula": "mean({data.geFlat.n2d.over}) times count({data.geFlat.n2d.over}) + cases(1 \"if\" {data.geFlat.m2d.answer.1} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.2} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.3} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.4} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.5} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.6} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.7} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.m2d.answer.8} = \"Failed\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Every result at or below its upper limit; calibration map checks passed",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the 2D flat field calibration update results.",
+          "steps": [
+            "Enter each result from the calibration report and compare it with its upper limit.",
+            "Mark each map check Passed or Failed."
+          ]
+        }
+      },
+      {
+        "id": "geFlat3d",
+        "name": "Flat Field and Detector Calibration Update (3D)",
+        "section": "Flat-field calibration",
+        "inputs": [],
+        "formula": "mean({data.geFlat.n3d.over}) times count({data.geFlat.n3d.over})",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Every result at or below its upper limit; calibration map checks passed",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the 3D flat field calibration update results.",
+          "steps": [
+            "Enter each result from the calibration report and compare it with its upper limit."
+          ]
+        }
+      },
+      {
+        "id": "geFlatCesm",
+        "name": "Flat Field and Detector Calibration Update (CESM)",
+        "section": "Flat-field calibration",
+        "inputs": [],
+        "formula": "mean({data.geFlat.nCesm.over}) times count({data.geFlat.nCesm.over}) + cases(1 \"if\" {data.geFlat.mCesm.answer.1} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.mCesm.answer.2} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.mCesm.answer.3} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.mCesm.answer.4} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.mCesm.answer.5} = \"Failed\", 0 \"otherwise\") + cases(1 \"if\" {data.geFlat.mCesm.answer.6} = \"Failed\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Every result at or below its upper limit; calibration map checks passed",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the CESM flat field calibration update results.",
+          "steps": [
+            "Enter each result from the calibration report and compare it with its upper limit.",
+            "Mark each map check Passed or Failed."
+          ]
+        }
+      },
+      {
+        "id": "geArtifact2d",
+        "name": "Artifact Evaluation and Flat Field Uniformity (2D)",
+        "section": "Artifact",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geArtifact.a2d.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a2d.answer.14} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Evaluate the 2D flat field images for artifacts.",
+          "steps": [
+            "Mark each item Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "geArtifact3d",
+        "name": "Artifact Evaluation and Flat Field Uniformity (3D)",
+        "section": "Artifact",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geArtifact.a3d.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.a3d.answer.14} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Evaluate the 3D flat field images for artifacts.",
+          "steps": [
+            "Mark each item Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "geArtifactCesm",
+        "name": "Artifact Evaluation and Flat Field Uniformity (CESM)",
+        "section": "Artifact",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geArtifact.aCesm.answer.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.4} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.5} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.6} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.7} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.8} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.9} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.10} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.11} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.12} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.13} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geArtifact.aCesm.answer.14} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "No artifact or uniformity item marked Fail (N/A allowed)",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Evaluate the CESM flat field images for artifacts.",
+          "steps": [
+            "Mark each item Pass or Fail."
+          ]
+        }
+      },
+      {
+        "id": "geSnr",
+        "name": "AOP and SNR (SNR)",
+        "section": "AOP and SNR",
+        "inputs": [],
+        "formula": "min({data.geAop.snr.snrMargin})",
+        "resultUnit": "",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "SNR at or above the lower limit for each phantom thickness",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the SNR of the AOP phantom images.",
+          "steps": [
+            "Image the biopsy positioner phantoms as the QC manual describes.",
+            "Enter the SNR measured at the workstation for each thickness."
+          ]
+        }
+      },
+      {
+        "id": "geAopMas",
+        "name": "AOP and SNR (mAs)",
+        "section": "AOP and SNR",
+        "inputs": [],
+        "formula": "min({data.geAop.snr.masMargin})",
+        "resultUnit": "mAs",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "mAs within the lower and upper limits for each phantom thickness",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the mAs of the AOP phantom images.",
+          "steps": [
+            "Enter the mAs of each AOP phantom exposure.",
+            "Each must be within the limits shown."
+          ]
+        }
+      },
+      {
+        "id": "geSnrDev",
+        "name": "AOP and SNR (SNR Deviation)",
+        "section": "AOP and SNR",
+        "inputs": [],
+        "formula": "min({data.geAop.dev.margin})",
+        "resultUnit": "",
+        "decimals": 4,
+        "limits": {
+          "min": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "SNR deviation from the baseline within ±0.15",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the SNR with the baseline.",
+          "steps": [
+            "Enter the SNR deviation from the baseline the workstation reports.",
+            "Each must be within the limits shown."
+          ]
+        }
+      },
+      {
+        "id": "geAop",
+        "name": "AOP and SNR (AOP Mode)",
+        "section": "AOP and SNR",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geAop.snr.aop.1} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geAop.snr.aop.2} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geAop.snr.aop.3} = \"Fail\", 0 \"otherwise\") + cases(1 \"if\" {data.geAop.snr.aop.4} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "The expected AOP mode and technique were selected",
+        "walkthrough": {
+          "purpose": "Check the AOP mode selected for each phantom.",
+          "steps": [
+            "Choose Pass if the expected target, filter and kVp were selected."
+          ]
+        }
+      },
+      {
+        "id": "geAgd2d",
+        "name": "Average Glandular Dose (2D Contact)",
+        "section": "BEE and AGD (2D)",
+        "inputs": [],
+        "formula": "mean({data.geBee.exposures.ese}) times 1.087 times {data.geBee.setup.gc.1} times ({data.geBee.setup.shotMas.1} / mean({data.geBee.exposures.mas}))",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "limits": {
+          "max": "3"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "≤ 3 mGy",
+        "reference": "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose of the 2D contact mode.",
+          "steps": [
+            "Enter the measured exposures and the g x c factor for the HVL.",
+            "Enter the phantom shot mAs and the displayed values."
+          ]
+        }
+      },
+      {
+        "id": "geBeeRepro",
+        "name": "BEE Reproducibility (2D Contact)",
+        "section": "BEE and AGD (2D)",
+        "inputs": [],
+        "formula": "sd({data.geBee.exposures.ese}) / mean({data.geBee.exposures.ese}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "5"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Air kerma COV ≤ 0.05",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check how repeatable the 2D air kerma is.",
+          "steps": [
+            "Enter the three exposures' measured ESE.",
+            "The coefficient of variation is the result."
+          ]
+        }
+      },
+      {
+        "id": "geEseDev",
+        "name": "Displayed ESE Accuracy (2D Contact)",
+        "section": "BEE and AGD (2D)",
+        "inputs": [],
+        "formula": "({data.geBee.setup.shotMas.1} / mean({data.geBee.exposures.mas})) times abs({data.geBee.setup.eseSys.1} - mean({data.geBee.exposures.ese})) / mean({data.geBee.exposures.ese}) times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Displayed air kerma within 25% of the measured value",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the displayed air kerma with the measured one.",
+          "steps": [
+            "Enter the displayed ESE of the phantom shot.",
+            "The difference is scaled by the mAs ratio."
+          ]
+        }
+      },
+      {
+        "id": "geAgdDev",
+        "name": "Displayed AGD Accuracy (2D Contact)",
+        "section": "BEE and AGD (2D)",
+        "inputs": [],
+        "formula": "({data.geBee.setup.shotMas.1} / mean({data.geBee.exposures.mas})) times abs({test.geAgd2d.result} - {data.geBee.setup.agdSys.1}) / {test.geAgd2d.result} times 100",
+        "resultUnit": "%",
+        "decimals": 2,
+        "limits": {
+          "max": "25"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Displayed AGD within 25% of the computed AGD",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Compare the displayed AGD with the computed one.",
+          "steps": [
+            "Enter the displayed AGD of the phantom shot."
+          ]
+        }
+      },
+      {
+        "id": "geAgd3d",
+        "name": "Average Glandular Dose (3D)",
+        "section": "BEE and AGD (3D)",
+        "inputs": [],
+        "formula": "{data.geBee.setup3d.measEse.1} times 1.087 times {data.geBee.setup3d.gc.1} times ({data.geBee.setup3d.totalMas.1} / {data.geBee.setup3d.manMas.1})",
+        "resultUnit": "mGy",
+        "decimals": 3,
+        "limits": {
+          "max": "3"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "≤ 3 mGy",
+        "reference": "GE Pristina Serena QC Manual; 21 CFR 900.12(e)(5)(i)",
+        "walkthrough": {
+          "purpose": "Compute the average glandular dose of the 3D mode.",
+          "steps": [
+            "Enter the total mAs, the manual mAs, the measured ESE and the g x c factor."
+          ]
+        }
+      },
+      {
+        "id": "geNeedleGantry",
+        "name": "Needle Holder Accuracy and Gantry Alert",
+        "section": "Needle holder",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geNeedle.checks.answer.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.geNeedle.checks.answer.2} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "failed items",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Laser and gantry alert signal tone both work",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the needle holder laser and the gantry alert tone.",
+          "steps": [
+            "Choose Yes if each works, No if not, N/A if the unit has no such feature."
+          ]
+        }
+      },
+      {
+        "id": "geLocalization",
+        "name": "Localization Accuracy (GE)",
+        "section": "Localization",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geNeedle.targets.ok.1} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.geNeedle.targets.ok.2} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.geNeedle.targets.ok.3} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {data.geNeedle.targets.ok.4} = \"No\", 0 \"otherwise\")",
+        "resultUnit": "failed targets",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Target successfully captured for every approach",
+        "reference": "GE Pristina Serena QC Manual",
+        "walkthrough": {
+          "purpose": "Check the localization of the target for each approach.",
+          "steps": [
+            "Choose Yes if the target was successfully captured; enter the deviations."
+          ]
+        }
+      },
+      {
+        "id": "geQcPrinter",
+        "name": "DICOM Printer Quality Control",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.1} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "applies": "{unit.stxPrinter}",
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: DICOM Printer Quality Control.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcViewbox",
+        "name": "Viewboxes and Viewing Conditions",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.2} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Viewboxes and Viewing Conditions.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcArtifact",
+        "name": "Artifact Evaluation",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.3} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Artifact Evaluation.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcSnr",
+        "name": "Signal-To-Noise and Contrast-To-Noise Measurements",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.4} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Signal-To-Noise and Contrast-To-Noise Measurements.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcPhantom",
+        "name": "Phantom Image Quality Evaluation",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.5} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Phantom Image Quality Evaluation.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcFlatField",
+        "name": "Detector Flat-Field Calibration",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.6} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Detector Flat-Field Calibration.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcThickness",
+        "name": "Compression Thickness Indicator",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.7} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Compression Thickness Indicator.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcVisual",
+        "name": "Visual Checklist",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.8} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Visual Checklist.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcRepeat",
+        "name": "Repeat/Reject Analysis",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.9} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Repeat/Reject Analysis.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcCompression",
+        "name": "Compression",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.10} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Compression.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcGeometry",
+        "name": "Geometry Calibration (Tomosynthesis Option)",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.11} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Geometry Calibration (Tomosynthesis Option).",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcWorkstation",
+        "name": "Diagnostic Review Workstation QC",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.12} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Diagnostic Review Workstation QC.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      },
+      {
+        "id": "geQcMobile",
+        "name": "Mobile Unit Quality Control",
+        "section": "Technologist QC",
+        "inputs": [],
+        "formula": "cases(1 \"if\" {data.geTechQc.tasks.answer.13} = \"Fail\", 0 \"otherwise\")",
+        "resultUnit": "",
+        "decimals": 0,
+        "limits": {
+          "max": "0"
+        },
+        "when": "{unit.make} = \"GE HealthCare\" or {unit.make} = \"GE\"",
+        "criteria": "Task marked Pass (N/A allowed)",
+        "walkthrough": {
+          "purpose": "Record the technologist's QC review: Mobile Unit Quality Control.",
+          "steps": [
+            "Review the technologist's QC records for this task.",
+            "Choose Pass, Fail or N/A."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "Hologic",
+        "note": "Hologic units leave out the GE-only tests and input pages",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "geFlat2d"
+          },
+          {
+            "op": "remove",
+            "id": "geFlat3d"
+          },
+          {
+            "op": "remove",
+            "id": "geFlatCesm"
+          },
+          {
+            "op": "remove",
+            "id": "geArtifact2d"
+          },
+          {
+            "op": "remove",
+            "id": "geArtifact3d"
+          },
+          {
+            "op": "remove",
+            "id": "geArtifactCesm"
+          },
+          {
+            "op": "remove",
+            "id": "geSnr"
+          },
+          {
+            "op": "remove",
+            "id": "geAopMas"
+          },
+          {
+            "op": "remove",
+            "id": "geSnrDev"
+          },
+          {
+            "op": "remove",
+            "id": "geAop"
+          },
+          {
+            "op": "remove",
+            "id": "geAgd2d"
+          },
+          {
+            "op": "remove",
+            "id": "geBeeRepro"
+          },
+          {
+            "op": "remove",
+            "id": "geEseDev"
+          },
+          {
+            "op": "remove",
+            "id": "geAgdDev"
+          },
+          {
+            "op": "remove",
+            "id": "geAgd3d"
+          },
+          {
+            "op": "remove",
+            "id": "geNeedleGantry"
+          },
+          {
+            "op": "remove",
+            "id": "geLocalization"
+          },
+          {
+            "op": "remove",
+            "id": "geQcPrinter"
+          },
+          {
+            "op": "remove",
+            "id": "geQcViewbox"
+          },
+          {
+            "op": "remove",
+            "id": "geQcArtifact"
+          },
+          {
+            "op": "remove",
+            "id": "geQcSnr"
+          },
+          {
+            "op": "remove",
+            "id": "geQcPhantom"
+          },
+          {
+            "op": "remove",
+            "id": "geQcFlatField"
+          },
+          {
+            "op": "remove",
+            "id": "geQcThickness"
+          },
+          {
+            "op": "remove",
+            "id": "geQcVisual"
+          },
+          {
+            "op": "remove",
+            "id": "geQcRepeat"
+          },
+          {
+            "op": "remove",
+            "id": "geQcCompression"
+          },
+          {
+            "op": "remove",
+            "id": "geQcGeometry"
+          },
+          {
+            "op": "remove",
+            "id": "geQcWorkstation"
+          },
+          {
+            "op": "remove",
+            "id": "geQcMobile"
+          },
+          {
+            "op": "removePage",
+            "id": "geFlat"
+          },
+          {
+            "op": "removePage",
+            "id": "geArtifact"
+          },
+          {
+            "op": "removePage",
+            "id": "geAop"
+          },
+          {
+            "op": "removePage",
+            "id": "geBee"
+          },
+          {
+            "op": "removePage",
+            "id": "geNeedle"
+          },
+          {
+            "op": "removePage",
+            "id": "geTechQc"
+          }
+        ]
+      },
+      {
+        "make": "Hologic",
+        "model": "Affirm Prone Biopsy System",
+        "note": "Affirm prone biopsy table: its kVp stations, filters and techniques (V1 Feb 2025)",
+        "ops": [
+          {
+            "op": "patchPage",
+            "id": "kvp",
+            "set": {
+              "tables": {
+                "stations": {
+                  "rows": {
+                    "labels": [
+                      "25 kV",
+                      "26 kV",
+                      "27 kV",
+                      "28 kV",
+                      "34 kV",
+                      "35 kV"
+                    ]
+                  },
+                  "columns": {
+                    "nom": {
+                      "defaults": [
+                        25,
+                        26,
+                        27,
+                        28,
+                        34,
+                        35
+                      ]
+                    },
+                    "tf": {
+                      "defaults": [
+                        "W/Ag",
+                        "W/Al",
+                        "W/Al",
+                        "W/Ag",
+                        "W/Ag",
+                        "W/Al"
+                      ]
+                    },
+                    "mas": {
+                      "defaults": [
+                        110,
+                        100,
+                        100,
+                        110,
+                        110,
+                        100
+                      ]
+                    },
+                    "reps": {
+                      "defaults": [
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "hvl",
+            "set": {
+              "tables": {
+                "stations": {
+                  "columns": {
+                    "tf": {
+                      "defaults": [
+                        "W/Ag",
+                        "W/Ag",
+                        "W/Al",
+                        "W/Cu"
+                      ]
+                    },
+                    "paddle": {
+                      "defaults": [
+                        "No",
+                        "No",
+                        "No",
+                        "No"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "resolution",
+            "set": {
+              "tables": {
+                "res": {
+                  "columns": {
+                    "tf": {
+                      "defaults": [
+                        "Ag",
+                        "Al"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "bee",
+            "set": {
+              "tables": {
+                "setup": {
+                  "columns": {
+                    "tf": {
+                      "defaults": [
+                        "Ag"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "aec",
+            "set": {
+              "tables": {
+                "contact": {
+                  "columns": {
+                    "cnr": {
+                      "defaults": [
+                        0.71,
+                        0.94,
+                        1.3,
+                        1.71
+                      ]
+                    }
+                  }
+                },
+                "dbt": {
+                  "columns": {
+                    "cnr": {
+                      "defaults": [
+                        0.88,
+                        0.94,
+                        1.53,
+                        2.32
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "artifact",
+            "set": {
+              "tables": {
+                "images": {
+                  "columns": {
+                    "answer": {
+                      "defaults": [
+                        "Pass",
+                        "Pass",
+                        "N/A"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE HealthCare",
+        "note": "GE Pristina Serena (V3 Jan 2026): flat-field calibration, AOP and SNR, GE dose method, needle holder, its own stations and technologist QC",
+        "ops": [
+          {
+            "op": "remove",
+            "id": "aecContact"
+          },
+          {
+            "op": "remove",
+            "id": "aecDbt"
+          },
+          {
+            "op": "remove",
+            "id": "dcf"
+          },
+          {
+            "op": "remove",
+            "id": "agd"
+          },
+          {
+            "op": "remove",
+            "id": "beeRepro"
+          },
+          {
+            "op": "remove",
+            "id": "aecRepro"
+          },
+          {
+            "op": "remove",
+            "id": "agdAccuracy"
+          },
+          {
+            "op": "remove",
+            "id": "dcfDbt"
+          },
+          {
+            "op": "remove",
+            "id": "agdDbt"
+          },
+          {
+            "op": "remove",
+            "id": "beeReproDbt"
+          },
+          {
+            "op": "remove",
+            "id": "aecReproDbt"
+          },
+          {
+            "op": "remove",
+            "id": "agdAccuracyDbt"
+          },
+          {
+            "op": "remove",
+            "id": "dcfCedmLow"
+          },
+          {
+            "op": "remove",
+            "id": "dcfCedmHigh"
+          },
+          {
+            "op": "remove",
+            "id": "agdCedmLow"
+          },
+          {
+            "op": "remove",
+            "id": "agdCedmHigh"
+          },
+          {
+            "op": "remove",
+            "id": "agdCedm"
+          },
+          {
+            "op": "remove",
+            "id": "beeReproCedm"
+          },
+          {
+            "op": "remove",
+            "id": "aecReproCedm"
+          },
+          {
+            "op": "remove",
+            "id": "agdAccuracyCedm"
+          },
+          {
+            "op": "remove",
+            "id": "artifact"
+          },
+          {
+            "op": "remove",
+            "id": "localization"
+          },
+          {
+            "op": "remove",
+            "id": "qcLocalization"
+          },
+          {
+            "op": "remove",
+            "id": "qcPhantom"
+          },
+          {
+            "op": "remove",
+            "id": "qcHardcopy"
+          },
+          {
+            "op": "remove",
+            "id": "qcVisual"
+          },
+          {
+            "op": "remove",
+            "id": "qcCompression"
+          },
+          {
+            "op": "remove",
+            "id": "qcRepeat"
+          },
+          {
+            "op": "remove",
+            "id": "qcGeometry"
+          },
+          {
+            "op": "removePage",
+            "id": "aec"
+          },
+          {
+            "op": "removePage",
+            "id": "bee"
+          },
+          {
+            "op": "removePage",
+            "id": "beeDbt"
+          },
+          {
+            "op": "removePage",
+            "id": "beeCedm"
+          },
+          {
+            "op": "removePage",
+            "id": "techQc"
+          },
+          {
+            "op": "removePage",
+            "id": "artifact"
+          },
+          {
+            "op": "patchPage",
+            "id": "kvp",
+            "set": {
+              "tables": {
+                "stations": {
+                  "rows": {
+                    "labels": [
+                      "26 kV Mo/Mo",
+                      "34 kV Rh/Ag",
+                      "49 kV Mo/Cu",
+                      "49 kV Rh/Cu"
+                    ]
+                  },
+                  "columns": {
+                    "nom": {
+                      "defaults": [
+                        26,
+                        34,
+                        49,
+                        49
+                      ]
+                    },
+                    "tf": {
+                      "defaults": [
+                        "Mo/Mo",
+                        "Rh/Ag",
+                        "Mo/Cu",
+                        "Rh/Cu"
+                      ]
+                    },
+                    "mas": {
+                      "defaults": [
+                        50,
+                        50,
+                        50,
+                        50
+                      ]
+                    },
+                    "reps": {
+                      "defaults": [
+                        1,
+                        1,
+                        1,
+                        1
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "hvl",
+            "set": {
+              "tables": {
+                "stations": {
+                  "rows": {
+                    "labels": [
+                      "2D contact Mo/Mo",
+                      "2D contact Rh/Ag",
+                      "CESM Mo/Cu",
+                      "CESM Rh/Cu"
+                    ]
+                  },
+                  "columns": {
+                    "nom": {
+                      "defaults": [
+                        26,
+                        34,
+                        49,
+                        49
+                      ]
+                    },
+                    "tf": {
+                      "defaults": [
+                        "Mo/Mo",
+                        "Rh/Ag",
+                        "Mo/Cu",
+                        "Rh/Cu"
+                      ]
+                    },
+                    "mas": {
+                      "defaults": [
+                        90,
+                        90,
+                        90,
+                        90
+                      ]
+                    },
+                    "paddle": {
+                      "defaults": [
+                        "No",
+                        "No",
+                        "No",
+                        "No"
+                      ]
+                    },
+                    "req": {
+                      "formula": "{nom} / 100"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "resolution",
+            "set": {
+              "tables": {
+                "res": {
+                  "rows": {
+                    "labels": [
+                      "2D Mo/Mo",
+                      "2D Rh/Ag",
+                      "3D Mo/Mo",
+                      "3D Rh/Ag"
+                    ]
+                  },
+                  "columns": {
+                    "fs": {
+                      "defaults": [
+                        0.3,
+                        0.3,
+                        0.3,
+                        0.3
+                      ]
+                    },
+                    "tf": {
+                      "defaults": [
+                        "Mo",
+                        "Rh",
+                        "Mo",
+                        "Rh"
+                      ]
+                    }
+                  }
+                },
+                "prev": {
+                  "rows": {
+                    "labels": [
+                      "2D Mo/Mo",
+                      "2D Rh/Ag",
+                      "3D Mo/Mo",
+                      "3D Rh/Ag"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "resolution",
+            "set": {
+              "name": "System Limiting Spatial Resolution (2D Contact)",
+              "formula": "min({data.resolution.res.par.1}, {data.resolution.res.par.2})",
+              "limits": {
+                "min": "6"
+              },
+              "criteria": "Bars parallel to the AC axis ≥ 6 lp/mm in each 2D filter mode",
+              "reference": "GE Pristina Serena QC Manual"
+            }
+          },
+          {
+            "op": "patch",
+            "id": "resolutionDbt",
+            "set": {
+              "name": "System Limiting Spatial Resolution (3D)",
+              "formula": "min({data.resolution.res.par.3}, {data.resolution.res.par.4})",
+              "limits": {
+                "min": "5.05"
+              },
+              "criteria": "Bars parallel to the AC axis > 5 lp/mm in each 3D filter mode",
+              "reference": "GE Pristina Serena QC Manual"
+            }
+          },
+          {
+            "op": "patchPage",
+            "id": "collimation",
+            "set": {
+              "tables": {
+                "light": {
+                  "columns": {
+                    "sid": {
+                      "defaults": [
+                        66,
+                        66,
+                        66,
+                        66
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
