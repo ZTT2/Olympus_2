@@ -13,8 +13,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const N = 12;                                   // transducer rows on the Data Page (rows 31-42)
 const rows = (n) => Array.from({ length: n }, (_, i) => i + 1);
 const PF = ["Pass", "Fail"], PFN = ["Pass", "Fail", "N/A"];
-// A table needs a reading column: choice-only tables carry a count of findings noted (not printed).
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));
+const pf = (cond) => `cases("Pass" "if" ${cond}, "Fail" "otherwise")`;
+const comments = (id) => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
 const fails = (page, table, n, col = "answer", value = "Fail") => rows(n).map((i) =>
   `cases(1 "if" {data.${page}.${table}.${col}.${i}} = "${value}", 0 "otherwise")`).join(" + ");
 // The sum of a calculated per-row count over the used transducer rows (an unused row is left out; a used row with a missing answer or
@@ -31,7 +31,7 @@ const VISUAL = ["95% Patch Visible", "5% Patch Visible", "Distortion Acceptable"
 const pages = [
   { id: "inspection", name: "System Inspection", tables: [
     { id: "items", label: "Ultrasound system mechanical inspection", rowLabel: "System component", rows: fixed(MECH),
-      columns: [choice("answer", "Pass / Fail", PFN), textCol("comment", "Comments"), findings(MECH.length)] },
+      columns: [choice("answer", "Pass / Fail", PFN), textCol("comment", "Comments")] },
   ] },
   { id: "transducers", name: "Transducers", tables: [
     // A table holds at most 20 columns, so a transducer's inventory and its tests are two tables with the same 12 rows
@@ -56,35 +56,38 @@ const pages = [
         reading("vertT", "Vertical target", "cm"), reading("vertM", "Vertical measured", "cm"),
         calc("errH", "Horizontal error", "({horizM} - {horizT}) / {horizT} times 100", "%", 2),
         calc("errV", "Vertical error", "({vertM} - {vertT}) / {vertT} times 100", "%", 2),
-        calc("geo", "Geometric accuracy within limit", `${bad(geoOk)} = 1`, null),
+        calc("geo", "Pass / Fail", pf(geoOk), null),
         reading("axial", "Vertical (axial) cyst diameter", "mm"), reading("lateral", "Horizontal (lateral) cyst diameter", "mm"),
         choice("targets", "1 mm targets observed?", ["Yes", "No"]),
         choice("grayscale", "-6, -3, 3, 6 dB targets observed?", ["Yes", "No"]),
-        calc("rc", "All targets observed", `${bad('{targets} = "Yes" and {grayscale} = "Yes"')} = 1`, null),
+        calc("rc", "Pass / Fail", pf('{targets} = "Yes" and {grayscale} = "Yes"'), null),
         calc("uniBad", "Uniformity or artifact failures", bad('{uniformity} = "Fail"') + " + " + bad('{artifacts} = "Significant"'), null, 0),
         calc("mechBad", "Mechanical inspection failed (1 = yes)", bad('{mech} = "Fail"'), null, 0),
         calc("rcBad", "Targets not seen", bad('{targets} = "No"') + " + " + bad('{grayscale} = "No"'), null, 0),
       ] },
+    comments("inventoryComments"),
+    comments("evalComments"),
   ] },
   { id: "review", name: "Review", tables: [
     { id: "evaluated", label: "Transducer coverage", rowLabel: "Question", rows: fixed(["All clinically used transducers evaluated?"]),
-      columns: [choice("answer", "Answer", ["Yes", "No"]), findings(1)] },
+      columns: [choice("answer", "Answer", ["Yes", "No"])] },
     { id: "qc", label: "Quality control review", rowLabel: "Review", rows: fixed(["Quality Control Review"]),
-      columns: [choice("answer", "Pass / Fail", PFN), textCol("comment", "Comment"), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", PFN), textCol("comment", "Comment")] },
   ] },
   { id: "monitor", name: "Image Display", cells: [
       calc("lmax", "Max. Luminance", "max({data.monitor.steps.lum})", "Cd/m²", 1), calc("lmin", "Min. Luminance", "min({data.monitor.steps.lum})", "Cd/m²", 3),
-      calc("lumOk", "Within limits", `${bad("{data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}")} = 1`, null),
+      calc("lumOk", "Pass / Fail", pf("{data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}"), null),
       calc("umax", "Lmax", "max({data.monitor.uniformity.lum})", "Cd/m²", 1), calc("umin", "Lmin", "min({data.monitor.uniformity.lum})", "Cd/m²", 1),
       calc("deviation", "% Deviation", "2 times ({data.monitor.umax} - {data.monitor.umin}) / ({data.monitor.umax} + {data.monitor.umin}) times 100", "%", 2),
-      calc("uniOk", "Within limit", `${bad("{data.monitor.deviation} <= {const.uniformityLimit}")} = 1`, null)],
+      calc("uniOk", "Pass / Fail", pf("{data.monitor.deviation} <= {const.uniformityLimit}"), null)],
     tables: [
     { id: "steps", label: "SMPTE luminance steps", rowLabel: "SMPTE step", rows: fixed(STEPS.map(String)),
       columns: [calc("step", "SMPTE step", "({row.n} - 1) times 10", "%", 0), reading("lum", "Measured luminance", "Cd/m²")] },
     { id: "visual", label: "Visual assessment", rowLabel: "Check", rows: fixed(VISUAL),
-      columns: [choice("answer", "Pass / Fail", PF), findings(VISUAL.length)] },
+      columns: [choice("answer", "Pass / Fail", PF)] },
     { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(PATTERNS),
       columns: [reading("lum", "Measured luminance", "Cd/m²")] },
+    comments("comments"),
   ] },
 ];
 

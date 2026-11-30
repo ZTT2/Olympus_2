@@ -7,6 +7,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
+import { withNotes } from "./notes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "PET Physics Evaluation" });
@@ -28,7 +29,7 @@ const acquisition = (page, when) => [
   pageData(page, "recon", RECON, ["Reconstruction Techniques | 6"], when),
 ];
 
-const body = [...k.front(),
+const body = withNotes(k, [...k.front(),
   // Spatial resolution and count rate
   heading("Spatial Resolution", 2, P("spatialResolution")),
   ...acquisition("resolution", P("spatialResolution")),
@@ -83,13 +84,13 @@ const body = [...k.front(),
   results("Accuracy of SUV", P("suvAccuracy")),
   pageBreak(P("suvAccuracy")),
   // Co-registration
-  heading("PET/CT Gantry Alignment", 2, P("coRegistration")),
-  block("keyImages", { title: "Fused Images", perRow: 2, showCaptions: true, hideWhenEmpty: true }, P("coRegistration")),
-  pageData("coreg", "alignment", ["#row | Notes", "answer | Pass / Fail"], [], P("coRegistration")),
-  pageData("coreg", "position", ["#row | Point Source Position", "distance | Distance | mm", "tolerance | Tolerance (Pixel Size) | mm"], ["Distance between PET and CT | 3"], P("coRegistration")),
-  block("text", { text: "Pass criteria: distance below the pixel size (tolerance) at every point source position.", style: "caption" }, P("coRegistration")),
-  results("Image co-registration", P("coRegistration")),
-  pageBreak(P("coRegistration")),
+  heading("PET/CT Gantry Alignment", 2, P("coRegistration", "coRegistrationAlignment")),
+  block("keyImages", { title: "Fused Images", perRow: 2, showCaptions: true, hideWhenEmpty: true }, P("coRegistration", "coRegistrationAlignment")),
+  pageData("coreg", "alignment", ["#row | Notes", "answer | Pass / Fail"], [], P("coRegistration", "coRegistrationAlignment")),
+  pageData("coreg", "position", ["#row | Point Source Position", "distance | Distance | mm", "tolerance | Tolerance (Pixel Size) | mm"], ["Distance between PET and CT | 3"], P("coRegistration", "coRegistrationAlignment")),
+  block("text", { text: "Pass criteria: distance below the pixel size (tolerance) at every point source position.", style: "caption" }, P("coRegistration", "coRegistrationAlignment")),
+  results("Image co-registration", P("coRegistration", "coRegistrationAlignment")),
+  pageBreak(P("coRegistration", "coRegistrationAlignment")),
   // Processing monitor
   heading("Processing Monitor", 2, P("videoDisplay")),
   columns([1, 2],
@@ -128,7 +129,7 @@ const body = [...k.front(),
     ["Dose Calibrator & Counting Systems", "Dose calibrators are tested annually to verify that readings from the instruments are accurate. All basic measurements of performance are done at the time of installation and repeated after major repair. Other tests include voltage checks, background, linearity, constancy, and geometry. Thyroid uptake and other counting systems are tested to ensure adequate function.", "doseCal"],
     ["Technologist Quality Control Evaluation", "Routine quality control is performed to ensure adequate operation on a daily, weekly, and monthly basis. Historical records are reviewed to evaluate implementation of Quality Control Program.", "techQc"],
   ].flatMap(([h, t, id]) => [heading(h, 3, P(id)), block("text", { text: t, style: "caption" }, P(id))]),
-  ...k.back()];
+  ...k.back()], here, "nm-pet.olympus-suite.json");
 
 k.writeTemplate({ file: "nm-pet.olympus-template.json", name: "PET", scope: "Nuclear Medicine (PET)", body,
   description: "PET/CT annual physics evaluation report: spatial resolution, count rate, sensitivity, uniformity, image quality phantom, CT number, SUV, co-registration, monitor, interlocks, QC.",

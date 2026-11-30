@@ -78,17 +78,6 @@
                 "id": "comment",
                 "label": "Comments",
                 "kind": "text"
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           }
@@ -319,9 +308,9 @@
               },
               {
                 "id": "geo",
-                "label": "Geometric accuracy within limit",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" round(abs({errH}), 2) <= {const.geoLimit} and round(abs({errV}), 2) <= {const.geoLimit}, 0 \"otherwise\") = 1",
+                "formula": "cases(\"Pass\" \"if\" round(abs({errH}), 2) <= {const.geoLimit} and round(abs({errV}), 2) <= {const.geoLimit}, \"Fail\" \"otherwise\")",
                 "decimals": 2
               },
               {
@@ -356,9 +345,9 @@
               },
               {
                 "id": "rc",
-                "label": "All targets observed",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {targets} = \"Yes\" and {grayscale} = \"Yes\", 0 \"otherwise\") = 1",
+                "formula": "cases(\"Pass\" \"if\" {targets} = \"Yes\" and {grayscale} = \"Yes\", \"Fail\" \"otherwise\")",
                 "decimals": 2
               },
               {
@@ -381,6 +370,42 @@
                 "kind": "calculated",
                 "formula": "cases(1 \"if\" {targets} = \"No\", 0 \"otherwise\") + cases(1 \"if\" {grayscale} = \"No\", 0 \"otherwise\")",
                 "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "inventoryComments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "evalComments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -408,14 +433,6 @@
                 "items": [
                   "Yes",
                   "No"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -445,14 +462,6 @@
                 "id": "comment",
                 "label": "Comment",
                 "kind": "text"
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           }
@@ -480,9 +489,9 @@
           },
           {
             "id": "lumOk",
-            "label": "Within limits",
+            "label": "Pass / Fail",
             "kind": "calculated",
-            "formula": "cases(1 \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, 0 \"otherwise\") = 1",
+            "formula": "cases(\"Pass\" \"if\" {data.monitor.lmax} >= {const.lmaxMinimum} and {data.monitor.lmin} <= {const.lminMaximum}, \"Fail\" \"otherwise\")",
             "decimals": 2
           },
           {
@@ -511,9 +520,9 @@
           },
           {
             "id": "uniOk",
-            "label": "Within limit",
+            "label": "Pass / Fail",
             "kind": "calculated",
-            "formula": "cases(1 \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, 0 \"otherwise\") = 1",
+            "formula": "cases(\"Pass\" \"if\" {data.monitor.deviation} <= {const.uniformityLimit}, \"Fail\" \"otherwise\")",
             "decimals": 2
           }
         ],
@@ -578,18 +587,6 @@
                   "Pass",
                   "Fail"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -613,6 +610,24 @@
                 "label": "Measured luminance",
                 "kind": "reading",
                 "unit": "Cd/m²"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }

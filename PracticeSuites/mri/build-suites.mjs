@@ -11,7 +11,8 @@ const text = (id, label, defaults) => ({ id, label, kind: "text", ...(defaults &
 const open = (start, maxRows) => ({ mode: "open", start, maxRows });
 const PF = ["Pass", "Fail"];
 const PFN = ["Pass", "Fail", "N/A"];
-const passFail = (cond) => `cases(1 "if" ${cond}, 0 "otherwise")`;
+const comments = (id = "comments") => ({ id, label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [text("text", "Comments")] });
+const passFail = (cond) => `cases("Pass" "if" ${cond}, "Fail" "otherwise")`;
 
 // ---- pages ---------------------------------------------------------------------------------------------------------
 const pages = [];
@@ -21,6 +22,7 @@ pages.push({ id: "protocols", name: "Review of MRI Protocols", tables: [
     columns: [text("sequence", "Pulse Sequence"), reading("tr", "TR", "ms"), text("te", "TE"), reading("fov", "FOV", "cm"), reading("slices", "Number of Slices"),
       reading("thickness", "Slice Thickness", "mm"), reading("gap", "Slice Gap", "mm"), reading("nex", "NEX"), text("matrix", "Matrix"), text("bandwidth", "Receive Bandwidth"),
       text("scanTime", "Scan Time")] },
+  comments(),
 ] });
 
 pages.push({ id: "setup", name: "Setup, Frequency and Gain", tables: [
@@ -30,7 +32,7 @@ pages.push({ id: "setup", name: "Setup, Frequency and Gain", tables: [
     columns: [reading("weekly", "Weekly QC"), reading("physics", "Physics Evaluation"),
       calc("change", "Change", 'cases(abs({physics} - {weekly}) / {physics} times 100 "if" {row.n} = 1, abs({physics} - {weekly}) "otherwise")', null, 2),
       calc("limit", "Limit", 'cases({const.tgLimit} "if" {row.n} = 1, {const.cfHzPerTesla} times {unit.fieldStrength} "otherwise")', null, 1),
-      calc("result", "Within Limit (1 = yes)", passFail("{change} <= {limit}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{change} <= {limit}"), null, 0)] },
 ] });
 
 pages.push({ id: "geometry", name: "Geometric Accuracy", tables: [
@@ -40,7 +42,7 @@ pages.push({ id: "geometry", name: "Geometric Accuracy", tables: [
       calc("expected", "Actual", 'cases({const.sagLength} "if" {row.n} = 1, {const.phantomDiameter} "otherwise")', "mm", 0),
       calc("error", "Error", "{measured} - {expected}", "mm", 2),
       calc("limit", "Limit", "{const.geometryTolerance}", "mm", 1),
-      calc("result", "Within Limit (1 = yes)", passFail("abs({error}) <= {const.geometryTolerance}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("abs({error}) <= {const.geometryTolerance}"), null, 0)] },
 ] });
 
 pages.push({ id: "resolution", name: "High Contrast Spatial Resolution", tables: [
@@ -49,7 +51,7 @@ pages.push({ id: "resolution", name: "High Contrast Spatial Resolution", tables:
       text("direction", "Direction", ["Horizontal", "Vertical", "Horizontal", "Vertical"]),
       reading("resolution", "Resolution", "mm"),
       calc("limit", "Limit", "{const.resolutionLimit}", "mm", 1),
-      calc("result", "Within Limit (1 = yes)", passFail("{resolution} <= {const.resolutionLimit}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{resolution} <= {const.resolutionLimit}"), null, 0)] },
 ] });
 
 // ACR Large and Medium Phantom Test Guidance (10.19.2022) table 5: below 1.5 T both ACR series 7 spokes; 1.5 T to below 3 T 30 for T1 and 25 for T2; 3 T 37.
@@ -60,13 +62,13 @@ pages.push({ id: "lowContrast", name: "Low Contrast Detectability", tables: [
     columns: [calc("field", "Field", B0, "T", 2), reading("s8", "Slice 8"), reading("s9", "Slice 9"), reading("s10", "Slice 10"), reading("s11", "Slice 11"),
       calc("total", "Total", "{s8} + {s9} + {s10} + {s11}", null, 0),
       calc("criteria", "Pass Criteria", crit, null, 0),
-      calc("result", "Within Limit (1 = yes)", passFail("{total} >= {criteria}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{total} >= {criteria}"), null, 0)] },
 ] });
 
 pages.push({ id: "artifacts", name: "Artifact Evaluation", tables: [
   { id: "checks", label: "Artifacts", rowLabel: "Artifacts",
     rows: fixed(["The phantom appears circular, not elliptical or otherwise distorted.", "There are no streaks or artifactual bright or dark spots in the images.", "There are no unusual or new features in the image."]),
-    columns: [reading("findings", "Findings"), choice("result", "Pass / Fail", PF)] },
+    columns: [choice("result", "Pass / Fail", PF)] },
 ] });
 
 const visualRows = [
@@ -79,7 +81,7 @@ const visualRows = [
   ["Facility Safety", "Emergency cart"], ["Facility Safety", "Safety warning signage"], ["Facility Safety", "Door indicator switch (if installed)"], ["Facility Safety", "Cryogen level indicator"]];
 pages.push({ id: "visual", name: "Visual Checklist", tables: [
   { id: "items", label: "Visual checklist", rowLabel: "Checklist Item", rows: fixed(visualRows.map((r) => r[1])),
-    columns: [text("category", "Category", visualRows.map((r) => r[0])), reading("reading", "Reading"),
+    columns: [text("category", "Category", visualRows.map((r) => r[0])),
       choice("result", "Pass / Fail", PFN, visualRows.map((r) => (r[1] === "Laser camera" || r[1] === "Light boxes" ? "N/A" : null)))] },
 ] });
 
@@ -88,7 +90,7 @@ pages.push({ id: "homogeneity", name: "Magnetic Field Homogeneity (Spectral Peak
     columns: [text("volume", "Volume of Interest", ["24 cm x 24 cm"]), reading("hz", "Inhomogeneity", "Hz"),
       calc("ppm", "Inhomogeneity", "{hz} / ({const.hzPerTesla} times {unit.fieldStrength})", "ppm", 3),
       calc("spec", "Specification", "{const.homogeneityLimit}", "ppm", 1),
-      calc("result", "Within Limit (1 = yes)", passFail("{ppm} <= {spec}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{ppm} <= {spec}"), null, 0)] },
 ] });
 pages.push({ id: "phantomShim", name: "Magnetic Field Homogeneity (Phantom Shim Check)", test: "phantomShim", tables: [
   { id: "terms", label: "Phantom shim check", rowLabel: "Method", rows: fixed(["Phantom Shim Check", "A10 (Z Gradient)", "A11 (X Gradient)", "B11 (Y Gradient)"]),
@@ -96,7 +98,7 @@ pages.push({ id: "phantomShim", name: "Magnetic Field Homogeneity (Phantom Shim 
       calc("minimum", "Minimum", 'cases(0 "if" {row.n} = 1, 0 - {const.shimTermLimit} "otherwise")', "ppm", 1),
       calc("maximum", "Maximum", 'cases({const.homogeneityLimit} "if" {row.n} = 1, {const.shimTermLimit} "otherwise")', "ppm", 1),
       calc("excess", "Excess", "max({value} - {maximum}, {minimum} - {value})", "ppm", 3),
-      calc("result", "Within Limit (1 = yes)", passFail("{excess} <= 0"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{excess} <= 0"), null, 0)] },
 ] });
 pages.push({ id: "lvShim", name: "Magnetic Field Homogeneity (LV Shim)", test: "lvShim", tables: [
   { id: "volumes", label: "LV shim test", rowLabel: "Volume of Interest", rows: fixed(["45 cm x 45 cm", "42 cm x 40 cm", "30 cm x 30 cm", "20 cm x 20 cm"]),
@@ -104,7 +106,7 @@ pages.push({ id: "lvShim", name: "Magnetic Field Homogeneity (LV Shim)", test: "
       calc("hz", "Inhomogeneity", "{ppm} times {const.hzPerTesla} times {unit.fieldStrength}", "Hz", 1),
       calc("spec", "Specification", 'cases(3 "if" {row.n} <= 2, 0.5 "if" {row.n} = 3, 0.1 "otherwise")', "ppm", 1),
       calc("excess", "Excess", "{ppm} - {spec}", "ppm", 3),
-      calc("result", "Within Limit (1 = yes)", passFail("{ppm} <= {spec}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("{ppm} <= {spec}"), null, 0)] },
 ] });
 
 pages.push({ id: "slicePosition", name: "Slice Position Accuracy", tables: [
@@ -114,7 +116,7 @@ pages.push({ id: "slicePosition", name: "Slice Position Accuracy", tables: [
       calc("limit", "Limit", "{const.slicePositionLimit}", "mm", 1),
       // The bar length difference is twice the slice displacement (ACR); the ACR criterion is on the difference itself.
       calc("error", "Position Error", 'cases(-1 "if" {longer} = "Left", 1 "otherwise") times {diff} / 2', "mm", 2),
-      calc("result", "Within Limit (1 = yes)", passFail("abs({diff}) <= {const.slicePositionLimit}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("abs({diff}) <= {const.slicePositionLimit}"), null, 0)] },
 ] });
 
 pages.push({ id: "sliceThickness", name: "Slice Thickness Accuracy", tables: [
@@ -124,18 +126,19 @@ pages.push({ id: "sliceThickness", name: "Slice Thickness Accuracy", tables: [
       reading("topLength", "Top Length", "mm"), reading("bottomLength", "Bottom Length", "mm"),
       calc("thickness", "Slice Thickness", "0.2 times ({topLength} times {bottomLength}) / ({topLength} + {bottomLength})", "mm", 2),
       calc("limit", "Criteria", "{const.thicknessTolerance}", "mm", 1),
-      calc("result", "Within Limit (1 = yes)", passFail("abs({thickness} - {const.nominalThickness}) <= {const.thicknessTolerance}"), null, 0)] },
+      calc("result", "Pass / Fail", passFail("abs({thickness} - {const.nominalThickness}) <= {const.thicknessTolerance}"), null, 0)] },
 ] });
 
 const techRows = ["Setup & Table Position Accuracy", "Center Frequency (Hz)", "Transmitter Gain (db)", "H/F Sagittal Localizer Length (mm)", "Vertical Geometric Accuracy (mm)",
   "Horizontal Geometric Accuracy (mm)", "Spatial Resolution Upper Left (mm)", "Spatial Resolution Lower Right (mm)", "Low Contrast Detectability (Slice 8)", "Artifact Evaluation"];
 pages.push({ id: "technologist", name: "Technologist QC Evaluation", tables: [
   { id: "qc", label: "Technologist QC evaluation", rowLabel: "Test", rows: fixed(techRows),
-    columns: [reading("measured", "Measured"), text("value", "Result"),
+    columns: [text("value", "Result"),
       text("limit", "Action Limit", ["± 5mm", "± 2 ppm", "± 10% from Baseline", "148 ± 2 mm", "190 ± 2 mm", "190 ± 2 mm", "≤ 1.0 mm", "≤ 1.0 mm", "≥ 6 (1.5 T) / 8", "Yes / No"]),
       choice("result", "Pass / Fail", PFN)] },
   { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]),
-    columns: [reading("weeks", "Weeks Reviewed"), text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"])] },
+    columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"])] },
+  comments(),
 ] });
 
 pages.push({ id: "monitor", name: "Soft Copy (Monitor)", cells: [
@@ -149,9 +152,30 @@ pages.push({ id: "monitor", name: "Soft Copy (Monitor)", cells: [
     columns: [calc("step", "SMPTE Step", "({row.n} - 1) times 10", "%", 0), reading("lum", "Measured Luminance", "Cd/m2")] },
   { id: "visual", label: "Visual assessment", rowLabel: "Visual Assessment",
     rows: fixed(["95% Patch Visible", "5% Patch Visible", "Distortion Acceptable", "Tearing or Blurring", "Focus Acceptable"]),
-    columns: [reading("score", "Score"), choice("result", "Pass / Fail", PF)] },
+    columns: [choice("result", "Pass / Fail", PF)] },
   { id: "uniformity", label: "Luminance uniformity", rowLabel: "Pattern", rows: fixed(["Upper Left", "Upper Right", "Lower Left", "Lower Right", "Center"]),
     columns: [reading("lum", "Measured Luminance", "Cd/m2")] },
+  comments(),
+] });
+
+// Siemens "Acceptance Checks" sheet: the scanner's System Status overview and the Siemens quality assurance checks (engineer-run checks are starred).
+const sysRows = ["Startup: Status", "Environment: Helium Level", "Environment: Helium Trend", "Environment: Cooling", "Periphery: Control System", "Periphery: Cooling System",
+  "Periphery: Magnet", "Periphery: Patient Table", "Periphery: Gradient System", "Periphery: Receive System", "Periphery: Transmit System", "Periphery: Miscellaneous", "Host Information: Disk Space"];
+const qaRows = [["Feedback Loop Calibration Check", ""], ["RX Gain Calibration Check", ""], ["BC Tuning Check*", "Checks central resonance frequencies of the Body Coil resonator systems and their coupling"],
+  ["Cable Length Check", ""], ["Gradient Regulator Check", ""], ["Phantom Shim Check", "Checks magnetic field homogeneity for spatial integrity"],
+  ["BC Power Lossess Check*", "Checks Body Coil power loss & forward and reflected TX channel voltages"], ["Cross Term Compensation Check", ""],
+  ["Eddy Current Compensation Check", "Checks eddy currents are compensated"], ["Gradient Delay Check", "Checks timing of gradient pulses"],
+  ["Gradient Sensitivity Check", "Checks gradient strengths for spatial integrity"], ["Image Brightness Check", ""],
+  ["Image Orientation Check", "Checks RF coils and gardients are properly oriented"], ["Gradient Risetime Check", ""], ["Spike Check", "Checks for spikes and RF interference"],
+  ["RF Noise Check", ""], ["Dynamic Pulse Check", ""], ["Stability Check", "Checks magnetic field stability from external time-varying magnetic fields"],
+  ["Synthesizer Check", "Checks frequency and phase quality for spatial integrity"]];
+const OK = ["OK", "Not OK"];
+const notOk = 'cases(1 "if" {state} = "Not OK", 0 "otherwise")';
+pages.push({ id: "siemensChecks", name: "Siemens System Status and Quality Assurance Checks", tables: [
+  { id: "status", label: "System status", rowLabel: "System Status", rows: fixed(sysRows), columns: [choice("state", "Result", OK), calc("bad", "Not OK", notOk, null, 0)] },
+  { id: "qa", label: "Siemens quality assurance checks", rowLabel: "QA Check", rows: fixed(qaRows.map((r) => r[0])),
+    columns: [text("description", "Description", qaRows.map((r) => r[1])), choice("state", "Result", OK), calc("bad", "Not OK", notOk, null, 0)] },
+  comments(),
 ] });
 
 // MR Safety Program Assessment (the templates' Safety Program sheet). The Excel defaults every item to Yes; here an unanswered item leaves the test Incomplete.
@@ -164,9 +188,10 @@ const complianceRows = ["Written policies are present and readily available to f
 const YNA = ["Yes", "No", "NA"];
 pages.push({ id: "safety", name: "MR Safety Program Assessment", tables: [
   { id: "policies", label: "The site's written MRI safety policy addresses the following", rowLabel: "Policy", rows: fixed(policyRows),
-    columns: [reading("findings", "Findings"), choice("result", "Yes / No / NA", YNA), text("comment", "Comments")] },
+    columns: [choice("result", "Yes / No / NA", YNA), text("comment", "Comments")] },
   { id: "compliance", label: "ACR criteria for compliance", rowLabel: "Criterion", rows: fixed(complianceRows),
-    columns: [reading("findings", "Findings"), choice("result", "Yes / No / NA", YNA), text("comment", "Comments")] },
+    columns: [choice("result", "Yes / No / NA", YNA), text("comment", "Comments")] },
+  comments(),
 ] });
 
 // RF coils. Volume coils use the ACR method (four background ROIs); surface coils use signal over noise.
@@ -201,7 +226,9 @@ pages.push({ id: "coils", name: "Radiofrequency Coil Checks", tables: [
       choice("check", "Result", ["Pass", "Fail"]),
       calc("failed", "Failed", 'cases(1 "if" {check} = "Fail", 0 "otherwise")', null, 0)] },
   { id: "evaluated", label: "Coils evaluated", rowLabel: "Question", rows: fixed(["All clinically used coils evaluated?"]),
-    columns: [reading("tested", "Coils Evaluated"), choice("result", "Yes / No", ["Yes", "No"])] },
+    columns: [choice("result", "Yes / No", ["Yes", "No"])] },
+  comments("volumeComments"),
+  comments("surfaceComments"),
 ] });
 
 // ---- tests ---------------------------------------------------------------------------------------------------------
@@ -258,6 +285,9 @@ const tests = [
   test("monitorQc", "Soft Copy (Monitor) Quality Control", "Soft copy monitor",
     `cases(1 "if" {data.monitor.lmax} < {const.lmaxMinimum} or {data.monitor.lmin} > {const.lminMaximum}, 0 "otherwise") + cases(1 "if" {data.monitor.deviation} > {const.uniformityLimit}, 0 "otherwise") + ${failCount("monitor.visual.result", 5)}`,
     { unit: "failed", decimals: 0, max: 0, criteria: "Lmax ≥ 90 Cd/m2, Lmin ≤ 1.2 Cd/m2, uniformity ≤ 30 %, visual items pass", reference: "AAPM TG18" }),
+  test("siemensChecks", "Siemens System Status and QA Checks", "Siemens system checks",
+    "mean({data.siemensChecks.status.bad}) times count({data.siemensChecks.status.bad}) + mean({data.siemensChecks.qa.bad}) times count({data.siemensChecks.qa.bad})",
+    { kind: "informational", unit: "checks Not OK", decimals: 0, when: '{unit.brand} = "Siemens"', criteria: "Recorded, not judged: the System Status overview and the Siemens QA checks (run only Checks, never anything that adjusts the system; starred checks are performed by the service engineer)" }),
   test("safetyProgram", "MRI Safety Program Assessment", "MRI Safety Program",
     `${Array.from({ length: 18 }, (_, i) => `cases(1 "if" {data.safety.policies.result.${i + 1}} = "No", 0 "otherwise")`).join(" + ")} + ${Array.from({ length: 3 }, (_, i) => `cases(0 "if" {data.safety.compliance.result.${i + 1}} = "Yes", 1 "otherwise")`).join(" + ")}`,
     { unit: "items failing", decimals: 0, max: 0, criteria: "The MRI Safety Program contains all of the applicable MRI Safety Policies to ensure the safe operation of the MRI Department: no policy answered No and all three ACR criteria for compliance Yes", reference: "ACR Manual on MR Safety (2020); ACR Guidance Document for MR Safe Practices (2013)" }),
@@ -283,6 +313,7 @@ const wt = {
   coilsEvaluated: ["Confirm every clinically used coil was evaluated.", ["Compare the coils in clinical use with the coil lists in this report.", "Answer No if any is missing."]],
   coilQa: ["Record the vendor's coil quality assurance results.", ["Run the coil checks the vendor provides (Siemens Customer QA, GE coil QA).", "Add a row per coil with its channels and result."]],
   snrChange: ["Record the SNR change of every volume coil from its baseline.", ["Use the SNR worked out for each volume coil row and its baseline.", "The largest change is shown for information; it does not decide the summary."]],
+  siemensChecks: ["Record the Siemens system status and quality assurance check results.", ["On the scanner open the System Status overview and note each item that is not OK.", "Run the Siemens QA checks listed (only Checks, never anything that adjusts the system; the starred ones are for the service engineer) and record each result.", "Not OK results are printed for information; add a comment on any that need service."]],
   safetyProgram: ["Review the site's written MRI safety policy and the ACR criteria for compliance.", ["Answer Yes, No or NA for each policy the written policy should address.", "Answer the three ACR criteria for compliance (policies available, reviewed regularly, signage and controlled access).", "The program passes when no policy is answered No and all three ACR criteria are Yes."]],
   snr: ["Judge the SNR of the ACR head coil against its baseline.", ["Scan the ACR phantom with the coil; measure the signal ROI (200 cm2) and the four background ROIs (1 cm2).", "SNR uses the standard deviation of the two background ROIs along the frequency-encoding direction (free of ghosting), and the physicist then answers Pass or Fail for the ACR T1 and T2 head coil rows against their baselines."]],
   piu: ["Measure percent image uniformity with the large ROI.", ["Use the maximum and minimum of a 1 cm2 ROI search over the 200 cm2 signal region.", "PIU = 1 − (max − min) / (max + min); the ACR head coil rows (T1 and T2) must reach 85 % (80 % at 3 T and at 0.55 T). Other volume coils are recorded only."]],
@@ -307,8 +338,8 @@ const overrides = [
   { make: "Siemens", note: "Siemens: vendor coil QA reads Ok / Not OK",
     ops: [{ op: "patchPage", id: "coils", set: { tables: { qa: { columns: { check: { items: ["Ok", "Not OK"] },
       failed: { formula: 'cases(1 "if" {check} = "Not OK", 0 "otherwise")' } } } } } }] },
-  ...["MAGNETOM Free.Max", "MAGNETOM Free.Star"].map((model) => ({ make: "Siemens", model, note: "0.55 T: spectral peak method only (no Phantom Shim Check); criteria follow the unit's field strength",
-    ops: [{ op: "remove", id: "phantomShim" }] })),
+  ...["MAGNETOM Free.Max", "MAGNETOM Free.Star"].map((model) => ({ make: "Siemens", model, note: "0.55 T: spectral peak method only (no Phantom Shim Check, no System Status / QA checks sheet); criteria follow the unit's field strength",
+    ops: [{ op: "remove", id: "phantomShim" }, { op: "remove", id: "siemensChecks" }] })),
 ];
 
 writeSuite({ dir: here, file: "mri.olympus-suite.json", modality: "MRI", name: "MRI", description: "Annual MRI performance evaluation (ACR MRI Accreditation Program)",

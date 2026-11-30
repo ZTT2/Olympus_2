@@ -8,6 +8,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { reading, calc, choice, textCol, fixed, constants, writeSuite } from "../common/suite-kit.mjs";
+import { addComments } from "./notes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PF = ["Pass", "Fail"], PFN = ["Pass", "Fail", "N/A"], VIS = ["Visualized", "Not Visualized", "N/A"];
@@ -15,8 +16,6 @@ export const same = (n, v) => Array(n).fill(v);
 export const DET = ["Detector 1", "Detector 2", "Detector 3"];
 export const failCount = (path, n) => Array.from({ length: n }, (_, i) => `cases(1 "if" {data.${path}.${i + 1}} = "Fail", 0 "otherwise")`).join(" + ");
 export const text = (id, label, defaults) => ({ id, label, kind: "text", ...(defaults && { defaults }) });
-// A table needs a reading column; the choice-only tables carry a count of findings noted (as in the fluoroscopy suite).
-export const findings = (n) => reading("findings", "Findings noted", "", same(n, 0));
 export const test = (id, name, section, formula, o = {}) => {
   const t = { id, name, section, inputs: [] };
   if (o.kind) t.kind = o.kind;
@@ -26,6 +25,8 @@ export const test = (id, name, section, formula, o = {}) => {
   const limits = {};
   if (o.min != null) limits.min = String(o.min);
   if (o.max != null) limits.max = String(o.max);
+  if (o.minExclusive) limits.minExclusive = true;   // strict: a result equal to min fails; the report prints "> min"
+  if (o.maxExclusive) limits.maxExclusive = true;
   if (Object.keys(limits).length) t.limits = limits;
   for (const k of ["applies", "when", "criteria", "reference"]) if (o[k]) t[k] = o[k];
   return t;
@@ -49,14 +50,13 @@ const setupTable = (collimator, extra = []) => ({ id: "setup", label: "Acquisiti
   columns: [text("matrix", "Matrix"), text("counts", "Counts"), text("isotope", "Isotope"), ...(collimator ? [text("collimator", "Collimator")] : []),
     reading("peak", "Peak", "keV"), reading("window", "Window", "%"), reading("activity", "Activity", "µCi"), reading("rate", "Count rate", "kcps"), reading("time", "Acq. time", "s"), ...extra] });
 const artifactTable = { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]),
-  columns: [choice("answer", "Pass / Fail", PF), findings(1)] };
+  columns: [choice("answer", "Pass / Fail", PF)] };
 const floodColumns = [reading("cfovInt", "CFOV Integral", "%"), reading("cfovX", "CFOV X-Diff", "%"), reading("cfovY", "CFOV Y-Diff", "%"),
   reading("ufovInt", "UFOV Integral", "%"), reading("ufovX", "UFOV X-Diff", "%"), reading("ufovY", "UFOV Y-Diff", "%"),
   reading("cfovDiff", "CFOV Differential", "%"), reading("ufovDiff", "UFOV Differential", "%")];
-// "Within limits" per detector: every metric the make is judged on at or under its limit (yes / no). The base is the Siemens / Philips set; the layers patch it.
-// (a page column may only be a plain comparison to show Yes / No, so the "and" of limits is wrapped as cases(1 if ..., 0 otherwise) = 1)
-export const withinFormula = (pairs) => `cases(1 "if" ${pairs.map(([c, k]) => `{${c}} <= ${k.startsWith("cases(") ? k : `{const.${k}}`}`).join(" and ")}, 0 "otherwise") = 1`;
-export const withinCol = (pairs) => calc("ok", "Within limits", withinFormula(pairs), null, 0);
+// "Within limits" per detector: every metric the make is judged on at or under its limit (Pass / Fail text). The base is the Siemens / Philips set; the layers patch it.
+export const withinFormula = (pairs) => `cases("Pass" "if" ${pairs.map(([c, k]) => `{${c}} <= ${k.startsWith("cases(") ? k : `{const.${k}}`}`).join(" and ")}, "Fail" "otherwise")`;
+export const withinCol = (pairs) => calc("ok", "Pass / Fail", withinFormula(pairs), null, 0);
 const floodPage = (id, name, pairs) => ({ id, name, tables: [setupTable(id === "systemFlood", id === "systemFlood" ? [choice("mode", "Uniformity criteria (Digirad)", DIGIRAD_MODES)] : []),
   { id: "results", label: "Uniformity results", rowLabel: "Detector", rows: fixed(DET), columns: [...floodColumns, withinCol(pairs)] }, artifactTable] });
 pages.push(floodPage("intrinsicFlood", "Intrinsic Uniformity & Artifact Evaluation", [["cfovInt", "ifCfovInt"], ["ufovInt", "ifUfovInt"], ["cfovDiff", "ifCfovDiff"], ["ufovDiff", "ifUfovDiff"]]));
@@ -67,9 +67,9 @@ export const GE_BAR_SIZES = ["4 mm", "3.5 mm", "3.18 mm", "2.5 mm"];
 pages.push({ id: "intrinsicRes", name: "Intrinsic Spatial Resolution", tables: [
   setupTable(false),
   { id: "bars", label: "Bar phantom", rowLabel: "Bars", rows: fixed(BAR_SIZES),
-    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(4)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS)] },
   { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]),
-    columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
+    columns: [choice("answer", "Pass / Fail", PF)] },
   { id: "fwhm", label: "FWHM from the bar pattern", rowLabel: "Detector", rows: fixed(DET.slice(0, 2)),
     columns: [reading("bar", "Bar size", "mm"), reading("profMean", "Mean"), reading("profSd", "Standard Dev."),
       calc("mtf", "MTF", "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}", null, 3),
@@ -80,7 +80,7 @@ const RODS = ["12.7 mm", "11.1 mm", "9.5 mm", "7.9 mm", "6.4 mm", "4.8 mm"];
 pages.push({ id: "extrinsicRes", name: "Extrinsic Spatial Resolution", tables: [
   setupTable(true),
   { id: "rods", label: "Planar Jaszczak rods", rowLabel: "Rods", rows: fixed(RODS),
-    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(6)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS)] },
 ] });
 
 pages.push({ id: "sensitivity", name: "Sensitivity",
@@ -162,9 +162,9 @@ pages.push({ id: "spect", name: "System Performance for SPECT Systems",
       columns: [reading("size", "Sphere diameter", "mm", [31.8, 25.4, 19.1, 15.9, 12.7, 9.5]), reading("minPx", "Min pixel"),
         calc("seen", "Visualized", 'cases(1 "if" {size} >= {data.spect.spheresSeen}, 0 "otherwise") = 1', null, 0),
         calc("contrast", "% Contrast", "({data.spect.bkg} - {minPx}) / {data.spect.bkg} times 100", "%", 1)] },
-    { id: "alignment", label: "Head alignment", rowLabel: "Alignment", rows: fixed(["Sinogram", "Linogram"]), columns: [choice("answer", "Pass / Fail", PFN), findings(2)] },
+    { id: "alignment", label: "Head alignment", rowLabel: "Alignment", rows: fixed(["Sinogram", "Linogram"]), columns: [choice("answer", "Pass / Fail", PFN)] },
     { id: "artifact", label: "SPECT artifact evaluation", rowLabel: "Result", rows: fixed(["Tomographic slices are free of clinically significant artifacts"]),
-      columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", PF)] },
   ] });
 
 const INTERLOCKS = [["Camera Housing", "Camera housing inspected for damage"], ["Camera Housing", "Camera housing intact and adequately secured"],
@@ -178,11 +178,11 @@ const INTERLOCKS = [["Camera Housing", "Camera housing inspected for damage"], [
 const CATEGORIES = [...new Set(INTERLOCKS.map((p) => p[0]))];
 pages.push({ id: "interlocks", name: "System Interlocks", tables: [
   { id: "items", label: "System interlocks", rowLabel: "Checklist item", rows: fixed(INTERLOCKS.map((p) => p[1])),
-    columns: [choice("category", "Category", CATEGORIES, INTERLOCKS.map((p) => p[0])), choice("answer", "Pass / Fail", PFN), findings(INTERLOCKS.length)] },
+    columns: [choice("category", "Category", CATEGORIES, INTERLOCKS.map((p) => p[0])), choice("answer", "Pass / Fail", PFN)] },
 ] });
 
 const countingTable = (id, label, rows) => ({ id, label, rowLabel: "Test", rows: fixed(rows),
-  columns: [text("date", "Test Date"), choice("answer", "Pass / Fail", PFN), findings(rows.length)] });
+  columns: [text("date", "Test Date"), choice("answer", "Pass / Fail", PFN)] });
 pages.push({ id: "doseCal", name: "Dose Calibrator & Counting Systems", tables: [
   countingTable("calibrator", "Dose calibrator", ["Constancy", "Linearity", "Accuracy"]),
   countingTable("well", "Well counter", ["Energy Resolution", "Chi Square", "High Voltage"]),
@@ -192,8 +192,8 @@ pages.push({ id: "doseCal", name: "Dose Calibrator & Counting Systems", tables: 
 const QC_ROWS = [["Uniformity", "Daily"], ["Spatial Resolution", "Weekly"], ["Center of Rotation", "Weekly"], ["High Count Uniformity Correction", "Biannually"], ["SPECT Performance", "Biannually"]];
 pages.push({ id: "techQc", name: "Technologist QC Evaluation", tables: [
   { id: "qc", label: "Technologist QC evaluation", rowLabel: "Test", rows: fixed(QC_ROWS.map((r) => r[0])),
-    columns: [text("frequency", "Test Frequency", QC_ROWS.map((r) => r[1])), text("lastDone", "Last Performed"), choice("answer", "Pass / Fail", PFN), findings(5)] },
-  { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]), columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"]), reading("weeks", "Weeks reviewed")] },
+    columns: [text("frequency", "Test Frequency", QC_ROWS.map((r) => r[1])), text("lastDone", "Last Performed"), choice("answer", "Pass / Fail", PFN)] },
+  { id: "review", label: "Review", rowLabel: "", rows: fixed(["Technologist QC"]), columns: [text("dates", "Review Dates"), text("missing", "Missing QC?", ["None"])] },
 ] });
 
 // ---- pages for the dedicated systems -------------------------------------------------------------------------------
@@ -211,7 +211,7 @@ pages.push({ id: "cztFlood", name: "System Uniformity & Artifact Evaluation (CZT
         calc("er", "Energy resolution", "{eFwhm} times ({ePeak} - {floodPeak}) / ({const.czTcPeak} - {const.czCoPeak})", "%", 2),
         calc("erFail", "Over limit (1 = yes)", 'cases(1 "if" {er} > {const.czEnergy}, 0 "otherwise")', null, 0)] },
     { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [text("matrix", "Matrix"), text("counts", "Counts"), text("isotope", "Isotope"), reading("activity", "Activity", "µCi")] },
-    { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]), columns: [choice("answer", "Yes / No", ["Yes", "No"]), findings(1)] },
+    { id: "check", label: "Artifacts", rowLabel: "Result", rows: fixed(["Images appear uniform and free of artifacts."]), columns: [choice("answer", "Yes / No", ["Yes", "No"])] },
   ] });
 const cztRatePage = { tables: [
   { id: "points", label: "Count rate series", rowLabel: "Acquisition", rows: fixed(POINTS),
@@ -235,8 +235,8 @@ pages.push({ id: "mbiFlood", name: "System Uniformity & Artifact Evaluation (MBI
 pages.push({ id: "mbiBars", name: "Extrinsic Bar Phantom Test", tables: [
   setupTable(true),
   { id: "bars", label: "Bar phantom", rowLabel: "Bars", rows: fixed(["4 mm", "3.5 mm", "3.18 mm", "2.5 mm"]),
-    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS), findings(4)] },
-  { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]), columns: [choice("answer", "Pass / Fail", PF), findings(1)] },
+    columns: [choice("d1", "Detector 1", VIS), choice("d2", "Detector 2", VIS)] },
+  { id: "linearity", label: "Spatial linearity", rowLabel: "Result", rows: fixed(["All visualized line pairs within the bar pattern appear linear."]), columns: [choice("answer", "Pass / Fail", PF)] },
   { id: "fwhm", label: "FWHM from the bar pattern", rowLabel: "Detector", rows: fixed(DET.slice(0, 2)),
     columns: [reading("bar", "Bar size", "mm"), reading("profMean", "Mean"), reading("profSd", "Standard Dev."),
       calc("mtf", "MTF", "sqrt((({profSd})^2 - {profMean}) times 2) / {profMean}", null, 3), calc("fwhm", "FWHM", "1.058 times {bar} times sqrt(ln(1 / {mtf}))", "mm", 2)] }] });
@@ -251,11 +251,11 @@ pages.push({ id: "mbiRes", test: "mbiRegistration", name: "Extrinsic Spatial Res
 pages.push({ id: "dsFlood", name: "Uniformity & Artifact Evaluation (D-SPECT)", tables: [
   { id: "setup", label: "Acquisition parameters", rowLabel: "", rows: fixed(["Acquisition"]), columns: [reading("counts", "Counts", "M"), text("isotope", "Isotope"), reading("activity", "Activity", "mCi"), reading("time", "Acq. time", "s")] },
   { id: "indices", label: "Homogeneity", rowLabel: "Index", rows: fixed(["Regional Homogeneity Index", "Global Homogeneity Index", "Effective FOV"]),
-    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF), findings(3)] },
+    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF)] },
   artifactTable] });
 pages.push({ id: "dsJig", name: "Sensitivity and Energy Resolution (D-SPECT)", tables: [
   { id: "jig", label: "QC jig", rowLabel: "Test", rows: fixed(["Scan sensitivity", "Energy resolution"]),
-    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF), findings(2)] }] });
+    columns: [reading("value", "Result"), choice("answer", "Pass / Fail", PF)] }] });
 
 // ---- constants -----------------------------------------------------------------------------------------------------
 const constantList = constants([
@@ -483,6 +483,7 @@ for (const l of cardioLayers) l.ops.push(patch("energyRes", { formula: ER_DIRECT
 
 const overrides = [...spectrumLayers, geLayer, ...cardioLayers, digiradLayer, ...cztLayers, ...mbiLayers, ...dspectLayers];
 
+addComments(pages, tests, { fixed, textCol });
 writeSuite({ dir: here, file: "nm-gamma-camera.olympus-suite.json", modality: "Nuclear Medicine (Gamma Camera)", name: "Gamma Camera",
   description: "Annual gamma camera, SPECT and SPECT/CT physics evaluation (ACR Nuclear Medicine Accreditation Program, AAPM Report 177)",
   changeNote: "From the practice's Gamma Camera templates: Siemens and Philips V6 (base), GE V3, CardioMD or c.cam V2, Digirad CZT V2, GE Cardiac CZT V2, GE MBI V1 and DSPECT V1.",

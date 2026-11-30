@@ -10,6 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const k = reportKit({ dir: here, title: "MRI Physics Evaluation" });
 const { block, text, heading, columns, pageData, chart, results, performed, pageBreak } = k;
 
+const notes = (page, table, when = null) => block("notes", { title: "Comments", source: "page", pageItem: `${page}.${table}.text`, style: "practice", hideWhenEmpty: true }, when);
 const description = (title, body) => [heading(title, 3), text(body, "body", { size: 7.5 })];
 
 const body = [...k.front({
@@ -21,21 +22,22 @@ const body = [...k.front({
   heading("Review of MRI Protocols"),
   pageData("protocols", "review", ["#row | Protocol Name", "sequence | Pulse Sequence", "tr | TR | ms", "te | TE", "fov | FOV | cm", "slices | Slices",
     "thickness | Thickness | mm", "gap | Gap | mm", "nex | NEX", "matrix | Matrix", "bandwidth | Bandwidth", "scanTime | Scan Time"]),
+  notes("protocols", "comments"),
   // Setup, frequency and gain, geometry, resolution, low contrast
   heading("Setup and Table Position Accuracy"),
   pageData("setup", "position", ["#row | Check", "result | Pass / Fail"], [], null, { skipUnusedRows: false }),
   results("Setup"),
   heading("Center Frequency and Transmitter Gain or Attenuation"),
-  pageData("setup", "drift", ["#row | Parameter", "weekly | Weekly QC", "physics | Physics Evaluation", "change | Change", "limit | Limit"]),
+  pageData("setup", "drift", ["#row | Parameter", "weekly | Weekly QC", "physics | Physics Evaluation", "change | Change", "limit | Limit", "result | Pass / Fail"]),
   results("Frequency and gain"),
   heading("Geometric Accuracy Measurements"),
-  pageData("geometry", "measurements", ["#row | Measurement", "measured | Measured | mm", "expected | Actual | mm", "error | Error | mm", "limit | Limit | mm"]),
+  pageData("geometry", "measurements", ["#row | Measurement", "measured | Measured | mm", "expected | Actual | mm", "error | Error | mm", "limit | Limit | mm", "result | Pass / Fail"]),
   results("Geometric accuracy"),
   heading("High Contrast Spatial Resolution"),
-  pageData("resolution", "holes", ["#row | Protocol", "array | Hole Array", "direction | Direction", "resolution | Resolution | mm", "limit | Limit | mm"]),
+  pageData("resolution", "holes", ["#row | Protocol", "array | Hole Array", "direction | Direction", "resolution | Resolution | mm", "limit | Limit | mm", "result | Pass / Fail"]),
   results("Spatial resolution"),
   heading("Low Contrast Detectability"),
-  pageData("lowContrast", "spokes", ["#row | Protocol", "field | Field | T", "s8 | Slice 8", "s9 | Slice 9", "s10 | Slice 10", "s11 | Slice 11", "total | Total Spokes", "criteria | Criteria"]),
+  pageData("lowContrast", "spokes", ["#row | Protocol", "field | Field | T", "s8 | Slice 8", "s9 | Slice 9", "s10 | Slice 10", "s11 | Slice 11", "total | Total Spokes", "criteria | Criteria", "result | Pass / Fail"]),
   results("Low contrast"),
   // Artifacts, visual checklist, homogeneity, slice position
   heading("Artifact Evaluation"),
@@ -45,19 +47,20 @@ const body = [...k.front({
   pageData("visual", "items", ["#row | Checklist Item", "category | Category", "result | Pass / Fail"], [], null, { skipUnusedRows: false }),
   results("Visual checklist"),
   heading("Magnetic Field Homogeneity", 2, performed("homogeneity", "phantomShim", "lvShim")),
-  pageData("homogeneity", "peak", ["#row | Method", "volume | Volume of Interest", "hz | Width | Hz", "ppm | Homogeneity | ppm", "spec | Specification | ppm"], [], performed("homogeneity")),
-  pageData("phantomShim", "terms", ["#row | Term", "volume | Volume of Interest", "value | Result | ppm", "minimum | Minimum | ppm", "maximum | Maximum | ppm"], [], performed("phantomShim")),
-  pageData("lvShim", "volumes", ["#row | Volume", "ppm | Homogeneity | ppm", "hz | Width | Hz", "spec | Specification | ppm"], [], performed("lvShim")),
+  pageData("homogeneity", "peak", ["#row | Method", "volume | Volume of Interest", "hz | Width | Hz", "ppm | Homogeneity | ppm", "spec | Specification | ppm", "result | Pass / Fail"], [], performed("homogeneity")),
+  pageData("phantomShim", "terms", ["#row | Term", "volume | Volume of Interest", "value | Result | ppm", "minimum | Minimum | ppm", "maximum | Maximum | ppm", "result | Pass / Fail"], [], performed("phantomShim")),
+  pageData("lvShim", "volumes", ["#row | Volume", "ppm | Homogeneity | ppm", "hz | Width | Hz", "spec | Specification | ppm", "result | Pass / Fail"], [], performed("lvShim")),
   results("Magnetic field homogeneity", performed("homogeneity", "phantomShim", "lvShim")),
   // Slice position and thickness
   heading("Slice Position Accuracy"),
-  pageData("slicePosition", "bars", ["#row | Protocol", "slice | Slice", "longer | Longer Bar", "diff | Bar Length Difference | mm", "limit | Limit | mm", "error | Displacement | mm"]),
+  pageData("slicePosition", "bars", ["#row | Protocol", "slice | Slice", "longer | Longer Bar", "diff | Bar Length Difference | mm", "limit | Limit | mm", "error | Displacement | mm", "result | Pass / Fail"]),
   heading("Slice Thickness Accuracy"),
-  pageData("sliceThickness", "protocols", ["#row | Protocol", "top | Top Mean", "bottom | Bottom Mean", "window | Window Level", "topLength | Top Length | mm", "bottomLength | Bottom Length | mm", "thickness | Thickness | mm", "limit | Tolerance | mm"]),
+  pageData("sliceThickness", "protocols", ["#row | Protocol", "top | Top Mean", "bottom | Bottom Mean", "window | Window Level", "topLength | Top Length | mm", "bottomLength | Bottom Length | mm", "thickness | Thickness | mm", "limit | Tolerance | mm", "result | Pass / Fail"]),
   results("Slice position and thickness"),
   heading("Technologist QC Evaluation", 2, performed("techQc")),
   pageData("technologist", "qc", ["#row | Test", "value | Result", "limit | Action Limit", "result | Pass / Fail"], [], performed("techQc"), { skipUnusedRows: false }),
   pageData("technologist", "review", ["dates | Review Dates", "missing | Missing QC?"], [], performed("techQc"), { skipUnusedRows: false }),
+  notes("technologist", "comments", performed("techQc")),
   results("Technologist QC", performed("techQc")),
   pageBreak(),
   // Radiofrequency coils
@@ -65,12 +68,22 @@ const body = [...k.front({
   pageData("coils", "volume", ["coil | Coil", "plane | Image Plane", "freq | Frequency Direction", "sigMean | Signal Mean", "sigMax | Signal Max", "sigMin | Signal Min"]),
   pageData("coils", "volume", ["coil | Coil", "lMean | Left Mean", "lSd | Left SD", "rMean | Right Mean", "rSd | Right SD", "tMean | Top Mean", "tSd | Top SD", "bMean | Bottom Mean", "bSd | Bottom SD"]),
   pageData("coils", "volume", ["coil | Coil", "snr | SNR", "baseline | Baseline SNR", "change | SNR Change | %", "ghosting | Signal Ghosting | %", "piu | Image Uniformity | %", "snrResult | SNR Judgement"]),
+  notes("coils", "volumeComments"),
   heading("Surface Coils", 2, performed("surfaceCoils")),
   pageData("coils", "surface", ["coil | Coil", "description | Coil Description", "protocol | Imaging Protocol", "signal | Mean Signal", "background | Mean Bkgd.", "noise | Std. Dev.",
     "snr | SNR", "baseline | Baseline SNR", "change | Change | %", "check | Pass / Fail"], [], performed("surfaceCoils")),
+  notes("coils", "surfaceComments", performed("surfaceCoils")),
   heading("Vendor Coil Quality Assurance Checks", 2, performed("coilQa")),
   pageData("coils", "qa", ["selection | Coil Selection", "description | Coil Description", "channels | Channels", "type | Coil Type", "check | Result"], [], performed("coilQa")),
   results("Radiofrequency coil checks"),
+  // Siemens system status and QA checks (the Excel's Acceptance Checks sheet)
+  heading("Siemens System Status", 2, performed("siemensChecks")),
+  pageData("siemensChecks", "status", ["#row | System Status", "state | Result"], [], performed("siemensChecks"), { skipUnusedRows: false }),
+  heading("Siemens Quality Assurance Checks", 2, performed("siemensChecks")),
+  pageData("siemensChecks", "qa", ["#row | QA Check", "description | Description", "state | Result"], [], performed("siemensChecks"), { skipUnusedRows: false }),
+  block("text", { text: "* Performed by engineer", style: "small" }, performed("siemensChecks")),
+  notes("siemensChecks", "comments", performed("siemensChecks")),
+  results("Siemens system checks", performed("siemensChecks")),
   pageBreak(),
   // Soft copy monitor
   heading("Video Display", 2, performed("monitorQc")),
@@ -83,6 +96,7 @@ const body = [...k.front({
     [pageData("monitor", "visual", ["#row | Visual Assessment", "result | Pass / Fail"], [], performed("monitorQc"), { skipUnusedRows: false })],
     [pageData("monitor", "uniformity", ["#row | Luminance Uniformity", "lum | Measured Luminance | Cd/m2"], [], performed("monitorQc")),
      k.pageCells("monitor", ["umax | Lmax | Cd/m2", "umin | Lmin | Cd/m2", "deviation | % Deviation | %"], performed("monitorQc"), { cellLayout: "row" })]),
+  notes("monitor", "comments", performed("monitorQc")),
   results("Soft copy monitor", performed("monitorQc")),
   pageBreak(),
   // MR Safety Program Assessment (the Excel's Safety Program sheet)
@@ -91,6 +105,7 @@ const body = [...k.front({
   block("text", { text: "For additional information on MRI Safety Policies, please refer to the ACR Guidance Document for MR Safe Practices: 2013 and/or the ACR Manual on MR Safety: 2020. "
     + "Both of these can be found on the ACR's website at www.acr.org.", style: "body", size: 8.5 }, performed("safetyProgram")),
   pageData("safety", "compliance", ["#row | ACR Criteria for Compliance", "result | Yes / No / NA", "comment | Comments"], [], performed("safetyProgram"), { skipUnusedRows: false }),
+  notes("safety", "comments", performed("safetyProgram")),
   results("MRI Safety Program", performed("safetyProgram")),
   // Annual performance test descriptions (the Excel's Annual Tests sheet)
   heading("Annual Performance Test Descriptions", 1),

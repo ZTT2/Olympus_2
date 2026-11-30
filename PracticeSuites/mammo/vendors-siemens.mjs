@@ -101,9 +101,9 @@ export const siemensLayer = (K) => {
     ...["dcfConv", "dcfTomo", "dcfCedm", "snr"].map((id) => ({ op: "removePage", id })),
     { op: "patchPage", id: "agd", set: { tables: { flat: null, tomoExp: null, combo: null, cedmLe: null, cedmHe: null } } },
     { op: "patchPage", id: "aec", set: { tables: { mag: null, tomo: null } } },
-    // Siemens resolution: Data Page T99 = IF(T98 >= 6, ...) for 2D, AF99 = IF(AF98 > 3, ...) for tomosynthesis (the + 0.0001 makes >= 6 pass the test's 0.0001 minimum).
-    { op: "patchPage", id: "resolution", set: { tables: { limiting: { columns: { margin: { formula: 'cases({lp} - 6 + 0.0001 "if" {row.n} = 1, {lp} - 3 "otherwise")' } } } } } },
-    { op: "patch", id: "resolution", set: { criteria: "Limiting resolution ≥ 6 cycles/mm (conventional), > 3 (tomosynthesis)", reference: SQC } },
+    // Siemens resolution: Data Page T99 = IF(T98 >= 6, ...) for 2D, AF99 = IF(AF98 > 3, ...) for tomosynthesis (two tests: 2D inclusive, tomosynthesis strict).
+    { op: "patchPage", id: "resolution", set: { tables: { limiting: { columns: { margin: { formula: 'cases({lp} - 6 "if" {row.n} = 1, {lp} - 3 "otherwise")' } } } } } },
+    { op: "patch", id: "resolution", set: { name: "Evaluation of System Resolution (Conventional)", formula: "{data.resolution.limiting.margin.1}", limits: { min: "0" }, criteria: "Limiting resolution ≥ 6 cycles/mm (conventional)", reference: SQC } },
     // The Siemens template tests the DBT phantom with > 3.5 / > 2.5 / > 2.5 on half-point scores, which is the base's 4 / 3 / 3 minimum: no patch.
     // Siemens output: the template measures air kerma (mGy) and requires 2.7 mGy/s (HVL.Output.kVp AG24 >= 2.7) = 309 mR/s, not Hologic's 230 mR/s.
     { op: "patchPage", id: "output", set: { tables: { rate: { columns: {
@@ -115,6 +115,9 @@ export const siemensLayer = (K) => {
     { op: "patch", id: "irAlign", set: { formula: "max(max({data.collimation.ir.p1}), -min({data.collimation.ir.p1}))" } },
     ...pages.map((p) => ({ op: "addPage", page: p })),
     ...tests.map((t) => ({ op: "add", test: t })),
+    { op: "add", test: mk("resolutionTomo", "Evaluation of System Resolution (Tomosynthesis)", "Resolution", "{data.resolution.limiting.margin.2}",
+      { unit: "cycles/mm over the minimum", decimals: 1, min: 0, minExclusive: true, applies: "{unit.dbt}", criteria: "Limiting resolution > 3 cycles/mm (tomosynthesis)", reference: SQC },
+      W("Image the resolution pattern in tomosynthesis mode.", "Enter the highest resolved line-pair group in the Tomosynthesis row; it must be above 3 cycles/mm.")) },
   ];
   return { make: "Siemens", note: "Siemens Mammomat: collimation, HVL, kVp, output, resolution and exposure compensation as Hologic (resolution limit 6 cycles/mm); dose from the g, c and s factors; own AEC, uniformity, repeatability, mechanical and DBT geometry tests.", ops };
 };

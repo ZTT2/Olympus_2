@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Stereo templates: Affirm Upright V10, Affirm Prone Biopsy V1, GE Serena V3.",
-    "contentHash": "603faabf795af815fb3526e5edaccd8d1b626fd264430201c56eaebafd2b2eab"
+    "contentHash": "5e5c942e7fd5f0ee942cdede6e32d943f8c77dc56070c731cf1028cfdae4adb5"
   },
   "layout": {
     "page": {
@@ -596,8 +596,22 @@
         "children": null
       },
       {
-        "type": "summaryTable",
+        "type": "notes",
         "id": "b40",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "assembly.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b41",
         "props": {
           "title": "",
           "columns": [
@@ -611,14 +625,6 @@
           "groupBySection": false,
           "testColor": "accent"
         },
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b41",
-        "props": {},
         "when": null,
         "tags": [],
         "children": null
@@ -736,16 +742,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b49",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b50",
+        "id": "b49",
         "props": {
           "text": "System Limiting Spatial Resolution",
           "level": 2,
@@ -758,7 +756,7 @@
       },
       {
         "type": "pageData",
-        "id": "b51",
+        "id": "b50",
         "props": {
           "page": "resolution",
           "table": "res",
@@ -779,7 +777,7 @@
       },
       {
         "type": "heading",
-        "id": "b52",
+        "id": "b51",
         "props": {
           "text": "Previous Data",
           "level": 3,
@@ -792,7 +790,7 @@
       },
       {
         "type": "pageData",
-        "id": "b53",
+        "id": "b52",
         "props": {
           "page": "resolution",
           "table": "prev",
@@ -811,7 +809,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b54",
+        "id": "b53",
         "props": {
           "title": "",
           "columns": [
@@ -830,16 +828,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b55",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b56",
+        "id": "b54",
         "props": {
           "text": "kVp Accuracy and Reproducibility",
           "level": 2,
@@ -852,7 +842,7 @@
       },
       {
         "type": "pageData",
-        "id": "b57",
+        "id": "b55",
         "props": {
           "page": "kvp",
           "table": "stations",
@@ -877,7 +867,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b58",
+        "id": "b56",
         "props": {
           "title": "",
           "columns": [
@@ -897,7 +887,7 @@
       },
       {
         "type": "heading",
-        "id": "b59",
+        "id": "b57",
         "props": {
           "text": "Beam Quality Assessment - HVL Measurement",
           "level": 2,
@@ -910,7 +900,7 @@
       },
       {
         "type": "pageData",
-        "id": "b60",
+        "id": "b58",
         "props": {
           "page": "hvl",
           "table": "stations",
@@ -931,7 +921,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b61",
+        "id": "b59",
         "props": {
           "title": "",
           "columns": [
@@ -950,16 +940,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b62",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b63",
+        "id": "b60",
         "props": {
           "text": "Automatic Exposure Control (AEC) Function Performance",
           "level": 2,
@@ -972,7 +954,7 @@
       },
       {
         "type": "heading",
-        "id": "b64",
+        "id": "b61",
         "props": {
           "text": "Contact Imaging, LFS with Grid",
           "level": 3,
@@ -985,7 +967,7 @@
       },
       {
         "type": "pageData",
-        "id": "b65",
+        "id": "b62",
         "props": {
           "page": "aec",
           "table": "contact",
@@ -1008,7 +990,7 @@
       },
       {
         "type": "heading",
-        "id": "b66",
+        "id": "b63",
         "props": {
           "text": "Tomosynthesis Imaging, LFS with Grid",
           "level": 3,
@@ -1021,7 +1003,7 @@
       },
       {
         "type": "pageData",
-        "id": "b67",
+        "id": "b64",
         "props": {
           "page": "aec",
           "table": "dbt",
@@ -1044,7 +1026,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b68",
+        "id": "b65",
         "props": {
           "title": "",
           "columns": [
@@ -1063,16 +1045,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b69",
-        "props": {},
-        "when": "{test.aecContact.performed} or {test.aecDbt.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b70",
+        "id": "b66",
         "props": {
           "text": "Digital Receptor Uniformity",
           "level": 2,
@@ -1085,7 +1059,7 @@
       },
       {
         "type": "pageData",
-        "id": "b71",
+        "id": "b67",
         "props": {
           "page": "uniformity",
           "table": "settings",
@@ -1105,7 +1079,7 @@
       },
       {
         "type": "pageData",
-        "id": "b72",
+        "id": "b68",
         "props": {
           "page": "uniformity",
           "table": "roi",
@@ -1125,7 +1099,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b73",
+        "id": "b69",
         "props": {
           "title": "",
           "columns": [
@@ -1144,16 +1118,8 @@
         "children": null
       },
       {
-        "type": "pageBreak",
-        "id": "b74",
-        "props": {},
-        "when": null,
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b75",
+        "id": "b70",
         "props": {
           "text": "Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)",
           "level": 2,
@@ -1166,7 +1132,7 @@
       },
       {
         "type": "heading",
-        "id": "b76",
+        "id": "b71",
         "props": {
           "text": "Flat Field Conventional Mode",
           "level": 3,
@@ -1179,7 +1145,7 @@
       },
       {
         "type": "pageData",
-        "id": "b77",
+        "id": "b72",
         "props": {
           "page": "bee",
           "table": "setup",
@@ -1199,7 +1165,7 @@
       },
       {
         "type": "pageData",
-        "id": "b78",
+        "id": "b73",
         "props": {
           "page": "bee",
           "table": "exposures",
@@ -1216,7 +1182,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b79",
+        "id": "b74",
         "props": {
           "title": "",
           "columns": [
@@ -1236,7 +1202,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b80",
+        "id": "b75",
         "props": {},
         "when": "{test.agd.performed}",
         "tags": [],
@@ -1244,7 +1210,7 @@
       },
       {
         "type": "heading",
-        "id": "b81",
+        "id": "b76",
         "props": {
           "text": "Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)",
           "level": 2,
@@ -1257,7 +1223,7 @@
       },
       {
         "type": "heading",
-        "id": "b82",
+        "id": "b77",
         "props": {
           "text": "Tomosynthesis Option",
           "level": 3,
@@ -1270,7 +1236,7 @@
       },
       {
         "type": "pageData",
-        "id": "b83",
+        "id": "b78",
         "props": {
           "page": "beeDbt",
           "table": "setup",
@@ -1289,7 +1255,7 @@
       },
       {
         "type": "pageData",
-        "id": "b84",
+        "id": "b79",
         "props": {
           "page": "beeDbt",
           "table": "exposures",
@@ -1306,7 +1272,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b85",
+        "id": "b80",
         "props": {
           "title": "",
           "columns": [
@@ -1326,7 +1292,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b86",
+        "id": "b81",
         "props": {},
         "when": "{test.agdDbt.performed}",
         "tags": [],
@@ -1334,7 +1300,7 @@
       },
       {
         "type": "heading",
-        "id": "b87",
+        "id": "b82",
         "props": {
           "text": "Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)",
           "level": 2,
@@ -1347,7 +1313,7 @@
       },
       {
         "type": "heading",
-        "id": "b88",
+        "id": "b83",
         "props": {
           "text": "Contrast Enhanced Digital Mammography (CEDM) Option",
           "level": 3,
@@ -1360,7 +1326,7 @@
       },
       {
         "type": "columns",
-        "id": "b93",
+        "id": "b88",
         "props": {
           "widths": [
             1,
@@ -1373,7 +1339,7 @@
           [
             {
               "type": "pageData",
-              "id": "b89",
+              "id": "b84",
               "props": {
                 "page": "beeCedm",
                 "table": "lowSetup",
@@ -1391,7 +1357,7 @@
             },
             {
               "type": "pageData",
-              "id": "b90",
+              "id": "b85",
               "props": {
                 "page": "beeCedm",
                 "table": "low",
@@ -1410,7 +1376,7 @@
           [
             {
               "type": "pageData",
-              "id": "b91",
+              "id": "b86",
               "props": {
                 "page": "beeCedm",
                 "table": "highSetup",
@@ -1428,7 +1394,7 @@
             },
             {
               "type": "pageData",
-              "id": "b92",
+              "id": "b87",
               "props": {
                 "page": "beeCedm",
                 "table": "high",
@@ -1448,7 +1414,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b94",
+        "id": "b89",
         "props": {
           "title": "",
           "columns": [
@@ -1468,7 +1434,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b95",
+        "id": "b90",
         "props": {},
         "when": "{test.agdCedm.performed}",
         "tags": [],
@@ -1476,7 +1442,7 @@
       },
       {
         "type": "heading",
-        "id": "b96",
+        "id": "b91",
         "props": {
           "text": "Phantom Image Quality Evaluation",
           "level": 2,
@@ -1489,7 +1455,7 @@
       },
       {
         "type": "pageData",
-        "id": "b97",
+        "id": "b92",
         "props": {
           "page": "phantom",
           "table": "info",
@@ -1507,7 +1473,7 @@
       },
       {
         "type": "heading",
-        "id": "b98",
+        "id": "b93",
         "props": {
           "text": "Flat Field Conventional",
           "level": 3,
@@ -1520,7 +1486,7 @@
       },
       {
         "type": "pageData",
-        "id": "b99",
+        "id": "b94",
         "props": {
           "page": "phantom",
           "table": "conv",
@@ -1542,7 +1508,7 @@
       },
       {
         "type": "pageData",
-        "id": "b100",
+        "id": "b95",
         "props": {
           "page": "phantom",
           "table": "conv",
@@ -1560,7 +1526,7 @@
       },
       {
         "type": "pageData",
-        "id": "b101",
+        "id": "b96",
         "props": {
           "page": "phantom",
           "table": "conv",
@@ -1578,7 +1544,7 @@
       },
       {
         "type": "heading",
-        "id": "b102",
+        "id": "b97",
         "props": {
           "text": "Tomosynthesis Option",
           "level": 3,
@@ -1591,7 +1557,7 @@
       },
       {
         "type": "pageData",
-        "id": "b103",
+        "id": "b98",
         "props": {
           "page": "phantom",
           "table": "dbt",
@@ -1613,7 +1579,7 @@
       },
       {
         "type": "pageData",
-        "id": "b104",
+        "id": "b99",
         "props": {
           "page": "phantom",
           "table": "dbt",
@@ -1632,7 +1598,7 @@
       },
       {
         "type": "pageData",
-        "id": "b105",
+        "id": "b100",
         "props": {
           "page": "phantom",
           "table": "dbt",
@@ -1651,7 +1617,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b106",
+        "id": "b101",
         "props": {
           "title": "",
           "columns": [
@@ -1671,7 +1637,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b107",
+        "id": "b102",
         "props": {},
         "when": null,
         "tags": [],
@@ -1679,7 +1645,7 @@
       },
       {
         "type": "heading",
-        "id": "b108",
+        "id": "b103",
         "props": {
           "text": "Artifact Evaluation",
           "level": 2,
@@ -1692,7 +1658,7 @@
       },
       {
         "type": "pageData",
-        "id": "b109",
+        "id": "b104",
         "props": {
           "page": "artifact",
           "table": "images",
@@ -1711,8 +1677,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b105",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "artifact.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.artifact.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b110",
+        "id": "b106",
         "props": {
           "title": "",
           "columns": [
@@ -1732,7 +1712,7 @@
       },
       {
         "type": "heading",
-        "id": "b111",
+        "id": "b107",
         "props": {
           "text": "Localization Accuracy",
           "level": 2,
@@ -1745,7 +1725,7 @@
       },
       {
         "type": "pageData",
-        "id": "b112",
+        "id": "b108",
         "props": {
           "page": "artifact",
           "table": "targets",
@@ -1764,7 +1744,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b113",
+        "id": "b109",
         "props": {
           "title": "",
           "columns": [
@@ -1784,7 +1764,7 @@
       },
       {
         "type": "heading",
-        "id": "b114",
+        "id": "b110",
         "props": {
           "text": "Flat Field and Detector Calibration Update",
           "level": 2,
@@ -1797,7 +1777,7 @@
       },
       {
         "type": "heading",
-        "id": "b115",
+        "id": "b111",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -1810,7 +1790,7 @@
       },
       {
         "type": "pageData",
-        "id": "b116",
+        "id": "b112",
         "props": {
           "page": "geFlat",
           "table": "n2d",
@@ -1828,7 +1808,7 @@
       },
       {
         "type": "pageData",
-        "id": "b117",
+        "id": "b113",
         "props": {
           "page": "geFlat",
           "table": "m2d",
@@ -1844,7 +1824,7 @@
       },
       {
         "type": "heading",
-        "id": "b118",
+        "id": "b114",
         "props": {
           "text": "3D",
           "level": 3,
@@ -1857,7 +1837,7 @@
       },
       {
         "type": "pageData",
-        "id": "b119",
+        "id": "b115",
         "props": {
           "page": "geFlat",
           "table": "n3d",
@@ -1875,7 +1855,7 @@
       },
       {
         "type": "heading",
-        "id": "b120",
+        "id": "b116",
         "props": {
           "text": "CESM",
           "level": 3,
@@ -1888,7 +1868,7 @@
       },
       {
         "type": "pageData",
-        "id": "b121",
+        "id": "b117",
         "props": {
           "page": "geFlat",
           "table": "nCesm",
@@ -1906,7 +1886,7 @@
       },
       {
         "type": "pageData",
-        "id": "b122",
+        "id": "b118",
         "props": {
           "page": "geFlat",
           "table": "mCesm",
@@ -1922,7 +1902,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b123",
+        "id": "b119",
         "props": {
           "title": "",
           "columns": [
@@ -1942,7 +1922,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b124",
+        "id": "b120",
         "props": {},
         "when": "{test.geFlat2d.performed} or {test.geFlat3d.performed} or {test.geFlatCesm.performed}",
         "tags": [],
@@ -1950,7 +1930,7 @@
       },
       {
         "type": "heading",
-        "id": "b125",
+        "id": "b121",
         "props": {
           "text": "Artifact Evaluation and Flat Field Uniformity",
           "level": 2,
@@ -1963,7 +1943,7 @@
       },
       {
         "type": "heading",
-        "id": "b126",
+        "id": "b122",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -1976,7 +1956,7 @@
       },
       {
         "type": "pageData",
-        "id": "b127",
+        "id": "b123",
         "props": {
           "page": "geArtifact",
           "table": "a2d",
@@ -1993,7 +1973,7 @@
       },
       {
         "type": "heading",
-        "id": "b128",
+        "id": "b124",
         "props": {
           "text": "3D",
           "level": 3,
@@ -2006,7 +1986,7 @@
       },
       {
         "type": "pageData",
-        "id": "b129",
+        "id": "b125",
         "props": {
           "page": "geArtifact",
           "table": "a3d",
@@ -2023,7 +2003,7 @@
       },
       {
         "type": "heading",
-        "id": "b130",
+        "id": "b126",
         "props": {
           "text": "CESM",
           "level": 3,
@@ -2036,7 +2016,7 @@
       },
       {
         "type": "pageData",
-        "id": "b131",
+        "id": "b127",
         "props": {
           "page": "geArtifact",
           "table": "aCesm",
@@ -2053,7 +2033,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b132",
+        "id": "b128",
         "props": {
           "title": "",
           "columns": [
@@ -2073,7 +2053,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b133",
+        "id": "b129",
         "props": {},
         "when": "{test.geArtifact2d.performed} or {test.geArtifact3d.performed} or {test.geArtifactCesm.performed}",
         "tags": [],
@@ -2081,7 +2061,7 @@
       },
       {
         "type": "heading",
-        "id": "b134",
+        "id": "b130",
         "props": {
           "text": "AOP and SNR Check",
           "level": 2,
@@ -2094,7 +2074,7 @@
       },
       {
         "type": "pageData",
-        "id": "b135",
+        "id": "b131",
         "props": {
           "page": "geAop",
           "table": "snr",
@@ -2115,7 +2095,7 @@
       },
       {
         "type": "pageData",
-        "id": "b136",
+        "id": "b132",
         "props": {
           "page": "geAop",
           "table": "dev",
@@ -2133,7 +2113,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b137",
+        "id": "b133",
         "props": {
           "title": "",
           "columns": [
@@ -2153,7 +2133,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b138",
+        "id": "b134",
         "props": {},
         "when": "{test.geSnr.performed}",
         "tags": [],
@@ -2161,7 +2141,7 @@
       },
       {
         "type": "heading",
-        "id": "b139",
+        "id": "b135",
         "props": {
           "text": "Breast Entrance Exposure (BEE), Average Glandular Dose (AGD), and Reproducibility",
           "level": 2,
@@ -2174,7 +2154,7 @@
       },
       {
         "type": "heading",
-        "id": "b140",
+        "id": "b136",
         "props": {
           "text": "2D Contact Mode",
           "level": 3,
@@ -2187,7 +2167,7 @@
       },
       {
         "type": "pageData",
-        "id": "b141",
+        "id": "b137",
         "props": {
           "page": "geBee",
           "table": "setup",
@@ -2206,7 +2186,7 @@
       },
       {
         "type": "pageData",
-        "id": "b142",
+        "id": "b138",
         "props": {
           "page": "geBee",
           "table": "exposures",
@@ -2226,7 +2206,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b143",
+        "id": "b139",
         "props": {
           "title": "",
           "columns": [
@@ -2246,7 +2226,7 @@
       },
       {
         "type": "heading",
-        "id": "b144",
+        "id": "b140",
         "props": {
           "text": "3D Mode",
           "level": 3,
@@ -2259,7 +2239,7 @@
       },
       {
         "type": "pageData",
-        "id": "b145",
+        "id": "b141",
         "props": {
           "page": "geBee",
           "table": "setup3d",
@@ -2280,7 +2260,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b146",
+        "id": "b142",
         "props": {
           "title": "",
           "columns": [
@@ -2300,7 +2280,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b147",
+        "id": "b143",
         "props": {},
         "when": "{test.geAgd2d.performed} or {test.geAgd3d.performed}",
         "tags": [],
@@ -2308,7 +2288,7 @@
       },
       {
         "type": "heading",
-        "id": "b148",
+        "id": "b144",
         "props": {
           "text": "Needle Holder Accuracy and Gantry Alert Check",
           "level": 2,
@@ -2321,7 +2301,7 @@
       },
       {
         "type": "pageData",
-        "id": "b149",
+        "id": "b145",
         "props": {
           "page": "geNeedle",
           "table": "checks",
@@ -2337,7 +2317,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b150",
+        "id": "b146",
         "props": {
           "title": "",
           "columns": [
@@ -2357,7 +2337,7 @@
       },
       {
         "type": "heading",
-        "id": "b151",
+        "id": "b147",
         "props": {
           "text": "Localization Accuracy",
           "level": 2,
@@ -2370,7 +2350,7 @@
       },
       {
         "type": "pageData",
-        "id": "b152",
+        "id": "b148",
         "props": {
           "page": "geNeedle",
           "table": "targets",
@@ -2389,7 +2369,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b153",
+        "id": "b149",
         "props": {
           "title": "",
           "columns": [
@@ -2409,7 +2389,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b154",
+        "id": "b150",
         "props": {},
         "when": null,
         "tags": [],
@@ -2417,7 +2397,7 @@
       },
       {
         "type": "text",
-        "id": "b155",
+        "id": "b151",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -2431,7 +2411,7 @@
       },
       {
         "type": "columns",
-        "id": "b161",
+        "id": "b157",
         "props": {
           "widths": [
             3,
@@ -2444,7 +2424,7 @@
           [
             {
               "type": "heading",
-              "id": "b156",
+              "id": "b152",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -2457,7 +2437,7 @@
             },
             {
               "type": "text",
-              "id": "b157",
+              "id": "b153",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -2469,7 +2449,7 @@
             },
             {
               "type": "spacer",
-              "id": "b158",
+              "id": "b154",
               "props": {
                 "height": 14
               },
@@ -2479,7 +2459,7 @@
             },
             {
               "type": "text",
-              "id": "b159",
+              "id": "b155",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -2493,7 +2473,7 @@
           [
             {
               "type": "image",
-              "id": "b160",
+              "id": "b156",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -2509,7 +2489,7 @@
       },
       {
         "type": "spacer",
-        "id": "b162",
+        "id": "b158",
         "props": {
           "height": 6
         },
@@ -2519,7 +2499,7 @@
       },
       {
         "type": "text",
-        "id": "b163",
+        "id": "b159",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -2533,7 +2513,7 @@
       },
       {
         "type": "columns",
-        "id": "b168",
+        "id": "b164",
         "props": {
           "widths": [
             3,
@@ -2546,7 +2526,7 @@
           [
             {
               "type": "text",
-              "id": "b164",
+              "id": "b160",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -2558,7 +2538,7 @@
             },
             {
               "type": "spacer",
-              "id": "b165",
+              "id": "b161",
               "props": {
                 "height": 14
               },
@@ -2568,7 +2548,7 @@
             },
             {
               "type": "text",
-              "id": "b166",
+              "id": "b162",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -2582,7 +2562,7 @@
           [
             {
               "type": "image",
-              "id": "b167",
+              "id": "b163",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -2598,7 +2578,7 @@
       },
       {
         "type": "spacer",
-        "id": "b169",
+        "id": "b165",
         "props": {
           "height": 10
         },
@@ -2608,7 +2588,7 @@
       },
       {
         "type": "image",
-        "id": "b170",
+        "id": "b166",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

@@ -13,6 +13,7 @@ const IS_GE = '{unit.brand} = "GE"';
 const k = reportKit({ dir: here, title: "Stereotactic Breast Biopsy Physics Evaluation" });
 const { block, text, heading, columns, pageData, results, performed, pageBreak } = k;
 const kv = (page, table, cols, when = null, extra = {}) => pageData(page, table, cols, [], when, extra);
+const notes = (page, when = null) => block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true }, when);
 const fixedRows = { skipUnusedRows: false };
 
 const body = [...k.front(),
@@ -29,8 +30,8 @@ const body = [...k.front(),
     kv("setup", t, ["#row | " + label, "target | Target", "filter | Filter", "kvp | kVp", "density | Density"], NOT_GE, fixedRows)),
   heading("Mammographic Unit Assembly Evaluation", 3),
   kv("assembly", "items", ["#row | Assembly Checks", "answer | Pass / Fail"], null, fixedRows),
+  notes("assembly"),
   results("Assembly"),
-  pageBreak(),
 
   // Collimation
   heading("Collimation Assessment"),
@@ -40,7 +41,6 @@ const body = [...k.front(),
   kv("collimation", "receptor", ["#row | Edge", "meas | Measured Deviation | mm", "fermf | f(ERMF)", "corr | f(ERMF) Corrected | mm"]),
   kv("collimation", "window", ["#row | Pass / Fail", "answer | "], null, fixedRows),
   results("Collimation"),
-  pageBreak(),
 
   // Resolution
   heading("System Limiting Spatial Resolution"),
@@ -48,7 +48,6 @@ const body = [...k.front(),
   heading("Previous Data", 3),
   kv("resolution", "prev", ["#row | Mode", "kvp | kVp", "mas | mAs", "par | Bars Parallel to AC Axis | lp/mm", "perp | Bars Perpendicular to AC Axis | lp/mm"]),
   results("Resolution"),
-  pageBreak(),
 
   // kVp and HVL
   heading("kVp Accuracy and Reproducibility"),
@@ -58,7 +57,6 @@ const body = [...k.front(),
   heading("Beam Quality Assessment - HVL Measurement"),
   kv("hvl", "stations", ["#row | Mode", "nom | kVp | kV", "tf | Target / Filter", "mas | mAs", "paddle | Paddle in Place?", "req | Minimum Allowed | mm Al", "hvl | Measured HVL | mm Al"]),
   results("HVL"),
-  pageBreak(),
 
   // AEC (Hologic)
   heading("Automatic Exposure Control (AEC) Function Performance", 2, performed("aecContact")),
@@ -67,14 +65,12 @@ const body = [...k.front(),
   heading("Tomosynthesis Imaging, LFS with Grid", 3, performed("aecDbt")),
   kv("aec", "dbt", ["#row | Phantom Thickness", "mode | AEC Mode", "kvp | kVp", "mas | mAs", "filter | Filter", "step | Exp. Comp. Step", "ei | Exposure Index", "cnr | CNR Correction Factor", "corr | Corrected Pixel Value"], performed("aecDbt")),
   results("AEC", performed("aecContact", "aecDbt")),
-  pageBreak(performed("aecContact", "aecDbt")),
 
   // Uniformity
   heading("Digital Receptor Uniformity"),
   kv("uniformity", "settings", ["#row | Settings", "receptor | Image Receptor", "phantom | Phantom Used", "filter | Target / Filter", "kvp | kVp", "mas | mAs"], null, fixedRows),
   kv("uniformity", "roi", ["#row | ROI", "mn | Minimum", "mx | Maximum", "avg | Mean", "dev | SD", "snr | SNR"]),
   results("Uniformity"),
-  pageBreak(),
 
   // BEE and AGD, Hologic
   heading("Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)", 2, performed("agd")),
@@ -116,6 +112,7 @@ const body = [...k.front(),
   // Artifact evaluation and localization (Hologic)
   heading("Artifact Evaluation", 2, performed("artifact")),
   kv("artifact", "images", ["#row | Image", "size | Image Size", "technique | Technique", "visible | Artifacts Visible?", "answer | Pass / Fail", "comments | Comments"], performed("artifact"), fixedRows),
+  notes("artifact", performed("artifact")),
   results("Artifact", performed("artifact")),
   heading("Localization Accuracy", 2, performed("localization")),
   kv("artifact", "targets", ["#row | Object Capture", "x | X | mm", "y | Y | mm", "z | Z | mm", "dev | Largest Deviation | mm"], performed("localization")),

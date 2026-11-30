@@ -442,9 +442,9 @@
               },
               {
                 "id": "ok",
-                "label": "Within limits",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {cfovInt} <= {const.ifCfovInt} and {ufovInt} <= {const.ifUfovInt} and {cfovDiff} <= {const.ifCfovDiff} and {ufovDiff} <= {const.ifUfovDiff}, 0 \"otherwise\") = 1",
+                "formula": "cases(\"Pass\" \"if\" {cfovInt} <= {const.ifCfovInt} and {ufovInt} <= {const.ifUfovInt} and {cfovDiff} <= {const.ifCfovDiff} and {ufovDiff} <= {const.ifUfovDiff}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -468,14 +468,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -620,9 +630,9 @@
               },
               {
                 "id": "ok",
-                "label": "Within limits",
+                "label": "Pass / Fail",
                 "kind": "calculated",
-                "formula": "cases(1 \"if\" {cfovInt} <= {const.sfCfovInt} and {cfovX} <= {const.sfCfovX} and {cfovY} <= {const.sfCfovY} and {ufovInt} <= {const.sfUfovInt}, 0 \"otherwise\") = 1",
+                "formula": "cases(\"Pass\" \"if\" {cfovInt} <= {const.sfCfovInt} and {cfovX} <= {const.sfCfovX} and {cfovY} <= {const.sfCfovY} and {ufovInt} <= {const.sfUfovInt}, \"Fail\" \"otherwise\")",
                 "decimals": 0
               }
             ]
@@ -646,14 +656,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -754,17 +774,6 @@
                   "Not Visualized",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -786,14 +795,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -840,6 +841,24 @@
                 "formula": "1.058 times {bar} times sqrt(ln(1 / {mtf}))",
                 "decimals": 2,
                 "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -947,19 +966,24 @@
                   "Not Visualized",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1141,6 +1165,24 @@
                 "formula": "{counts} / ({data.sensitivity.net} times exp(-0.693 / 6.01 times {elapsed}))",
                 "decimals": 1,
                 "unit": "cpm/µCi"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1403,6 +1445,24 @@
                 "kind": "reading"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -1499,6 +1559,24 @@
                 "kind": "calculated",
                 "formula": "{row.n} - 1",
                 "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1640,6 +1718,24 @@
                 "unit": "Cd/m2"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -1777,6 +1873,24 @@
                 "label": "Measured Luminance",
                 "kind": "reading",
                 "unit": "Cd/m2"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2057,15 +2171,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -2088,14 +2193,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2177,31 +2292,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2238,16 +2346,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -2277,16 +2375,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
                 ]
               }
             ]
@@ -2318,16 +2406,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2378,18 +2474,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -2416,11 +2500,24 @@
                 "defaults": [
                   "None"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "weeks",
-                "label": "Weeks reviewed",
-                "kind": "reading"
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2593,14 +2690,6 @@
                   "Yes",
                   "No"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -2711,6 +2800,24 @@
                 "formula": "{counts} / ({const.czTime} times {decayed} times 37) times 1000",
                 "decimals": 1,
                 "unit": "cps/MBq"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2837,14 +2944,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -2950,17 +3067,6 @@
                   "Not Visualized",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -2982,14 +3088,6 @@
                 "items": [
                   "Pass",
                   "Fail"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -3036,6 +3134,24 @@
                 "formula": "1.058 times {bar} times sqrt(ln(1 / {mtf}))",
                 "decimals": 2,
                 "unit": "mm"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -3134,6 +3250,24 @@
                 "unit": "mm"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ],
         "cells": [
@@ -3211,16 +3345,6 @@
                   "Pass",
                   "Fail"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -3243,14 +3367,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -3285,15 +3419,24 @@
                   "Pass",
                   "Fail"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -4134,7 +4277,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4149,7 +4292,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {cfovInt} <= {const.geCfovInt} and {cfovX} <= {const.geCfovX} and {cfovY} <= {const.geCfovY} and {ufovInt} <= {const.geUfovInt} and {ufovX} <= {const.geUfovX} and {ufovY} <= {const.geUfovY}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4213,7 +4356,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {ufovInt} <= {const.cmUfovInt}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4228,7 +4371,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {ufovInt} <= {const.cmUfovInt}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4273,7 +4416,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {ufovInt} <= {const.cmUfovInt}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4288,7 +4431,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {ufovInt} <= {const.cmUfovInt}, 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {ufovInt} <= {const.cmUfovInt}, \"Fail\" \"otherwise\")"
                     }
                   }
                 }
@@ -4376,7 +4519,7 @@
                 "results": {
                   "columns": {
                     "ok": {
-                      "formula": "cases(1 \"if\" {ufovInt} <= cases({const.digiHighInt} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowInt} \"otherwise\") and {ufovDiff} <= cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowDiff} \"otherwise\"), 0 \"otherwise\") = 1"
+                      "formula": "cases(\"Pass\" \"if\" {ufovInt} <= cases({const.digiHighInt} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowInt} \"otherwise\") and {ufovDiff} <= cases({const.digiHighDiff} \"if\" {data.systemFlood.setup.mode.1} = \"High Count NEMA Results\", {const.digiLowDiff} \"otherwise\"), \"Fail\" \"otherwise\")"
                     }
                   }
                 }

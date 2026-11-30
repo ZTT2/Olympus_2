@@ -12,7 +12,6 @@ import { dcfTables, dcfCells } from "../mammo/dcf.mjs";
 const reading = (id, label, unit, defaults) => kitReading(id, label, unit, defaults);
 
 const here = dirname(fileURLToPath(import.meta.url));
-const findings = (n) => reading("findings", "Findings noted", "", Array(n).fill(0));
 const ANSWERS = ["Pass", "Fail", "N/A"];
 const GE = '{unit.brand} = "GE"';
 
@@ -72,10 +71,10 @@ const bee = (id, name, tf, cells) => ({ id, name, ...(cells && { cells }), table
   { id: "setup", label: "System and manual settings", rowLabel: "", rows: fixed(["Setup"]), columns: setupCols(tf) },
   expTable("exposures", "Breast entrance exposure and AEC reproducibility")] });
 
-const pages = () => [
+const basePages = () => [
   { id: "assembly", name: "Unit Assembly Evaluation", test: "assembly", tables: [
     { id: "items", label: "Assembly checks", rowLabel: "Check", rows: fixed(ASSEMBLY),
-      columns: [choice("answer", "Pass / Fail", ANSWERS), findings(ASSEMBLY.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS)] }] },
   { id: "setup", name: "Equipment and Techniques", tables: [
     { id: "components", label: "Facility equipment", rowLabel: "Component", rows: fixed(["X-Ray Tube", "Detector", "Printer"]),
       columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), reading("entered", "Entered", "", [0, 0, 0])] },
@@ -90,7 +89,7 @@ const pages = () => [
     { id: "receptor", label: "X-ray field to image receptor alignment", rowLabel: "Edge", rows: fixed(geometry),
       columns: [reading("meas", "Measured deviation", "mm"), reading("fermf", "f(ERMF)", "", [1.035, 1.035, 1.035, 1.035], 3), calc("corr", "f(ERMF) corrected", "{meas} times {fermf}", "mm", 3)] },
     { id: "window", label: "Biopsy window", rowLabel: "", rows: fixed(["Biopsy window generally centered over digital image receptor"]),
-      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail"]), findings(1)] },
+      columns: [choice("answer", "Pass / Fail", ["Pass", "Fail"])] },
   ] },
   { id: "resolution", name: "System Limiting Spatial Resolution", tables: [
     { id: "res", label: "Limiting resolution", rowLabel: "Mode", rows: fixed(["Flat field conventional", "Tomosynthesis"]),
@@ -133,28 +132,34 @@ const pages = () => [
     expTable("high", "High energy exposures")] },
   { id: "phantom", name: "Phantom Image Quality", tables: [
     { id: "info", label: "Equipment", rowLabel: "", rows: fixed(["Phantom"]),
-      columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), choice("type", "Phantom type", ["Mini", "Mammo"]), findings(1)] },
+      columns: [textCol("make", "Manufacturer"), textCol("model", "Model"), textCol("serial", "Serial no."), choice("type", "Phantom type", ["Mini", "Mammo"])] },
     { id: "conv", label: "Flat field conventional", rowLabel: "Image", rows: fixed(["Previous image", "Current image"]), columns: phantomCols(false) },
     { id: "dbt", label: "Tomosynthesis option", rowLabel: "Image", rows: fixed(["Previous image", "Current image"]), columns: phantomCols(true) }] },
   { id: "artifact", name: "Artifact Evaluation and Localization Accuracy", tables: [
     { id: "images", label: "Acrylic phantom images", rowLabel: "Image", rows: fixed(["Tomosynthesis", "Conventional", "CEDM"]),
       columns: [textCol("size", "Image size"), textCol("technique", "Technique"), choice("visible", "Artifacts visible?", ["Yes", "No"], ["No", "No", "No"]),
-        choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(3)] },
+        choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments")] },
     { id: "targets", label: "Object capture", rowLabel: "Target", rows: fixed(["Conventional (2D)", "Tomosynthesis (3D)", "Conventional left lateral", "Tomosynthesis left lateral", "Conventional right lateral", "Tomosynthesis right lateral"]),
       columns: [reading("x", "X", "mm", null, 1), reading("y", "Y", "mm", null, 1), reading("z", "Z", "mm", null, 1),
         reading("ex", "Expected X", "mm", [30, 30, -30, -30, 30, 30], 1), reading("ey", "Expected Y", "mm", [40, 40, 40, 40, 40, 40], 1), reading("ez", "Expected Z", "mm", [50, 50, 77, 77, 77, 77], 1),
         calc("dev", "Largest deviation", "max(abs({x} - {ex}), abs({y} - {ey}), abs({z} - {ez}))", "mm", 1)] }] },
   { id: "techQc", name: "Technologist QC Review", tables: [
     { id: "tasks", label: "Technologist QC tasks", rowLabel: "Task", rows: fixed(QC_HOLOGIC.map((q) => q[1])),
-      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(QC_HOLOGIC.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments")] }] },
 ];
+// A Comments box under these sections (the Excel sheets have one): a one-row table with a text column.
+const pages = () => {
+  const list = basePages();
+  for (const id of ["assembly", "artifact"]) list.find((p) => p.id === id).tables.push({ id: "comments", label: "Comments", rowLabel: "", rows: fixed(["Comments"]), columns: [textCol("text", "Comments")] });
+  return list;
+};
 
 // ---- GE Pristina Serena pages ----
 const flatTable = (id, label, filters, rows) => ({ id, label, rowLabel: "Test", rows: fixed(filters.flatMap((f) => rows.map((r) => `${f}: ${r[0]}`))),
   columns: [reading("val", "Result", "", null, 2), reading("limit", "Upper limit", "", filters.flatMap(() => rows.map((r) => r[1])), 2),
     calc("over", "Above limit", 'cases(1 "if" {val} > {limit}, 0 "otherwise")', "", 0)] });
 const mapTable = (id, label, filters, rows) => ({ id, label, rowLabel: "Check", rows: fixed(filters.flatMap((f) => rows.map((r) => `${f}: ${r}`))),
-  columns: [choice("answer", "Result", ["Passed", "Failed"]), findings(filters.length * rows.length)] });
+  columns: [choice("answer", "Result", ["Passed", "Failed"])] });
 const R2D = [["Brightness non-uniformity", 10], ["High frequency modulation", 0.8], ["SNR non-uniformity", 50], ["Brightness non-uniformity +15°", 10], ["Brightness non-uniformity -15°", 10], ["Bad pixel", 90], ["Bad ROI", 0]];
 const M2D = ["Bad pixel map check", "Secondary GainMap", "Secondary GainMap +15°", "Secondary GainMap -15°"];
 const R3D = [["Brightness non-uniformity", 15], ["SNR non-uniformity", 50]];
@@ -162,7 +167,7 @@ const RCESM = R2D.slice(0, 5), MCESM = M2D.slice(1);
 const FILT = ["Mo/Mo", "Rh/Ag"];
 const ARTIFACT_ROWS = ["Artifacts visible?", "Flat field non-uniformity", "Equipment artifact", "Detector", "Grid", "Attenuator defect", "Other"];
 const artifactTable = (id, label, filters) => ({ id, label, rowLabel: "Test", rows: fixed(filters.flatMap((f) => ARTIFACT_ROWS.map((r) => `${f}: ${r}`))),
-  columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(filters.length * ARTIFACT_ROWS.length)] });
+  columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments")] });
 const gePages = () => [
   { id: "geFlat", name: "Flat Field and Detector Calibration Update", tables: [
     flatTable("n2d", "2D contact mode: calibration update results", FILT, R2D), mapTable("m2d", "2D contact mode: calibration map checks", FILT, M2D),
@@ -191,12 +196,12 @@ const gePages = () => [
         reading("manMas", "Manual mAs setting", "mAs", null, 1), reading("measEse", "Measured ESE", "mGy", null, 3), reading("hvl", "Measured HVL", "mm Al", null, 3), reading("gc", "g x c factor", "mGy/mGy", null, 3)] }] },
   { id: "geNeedle", name: "Needle Holder, Gantry Alert and Localization Accuracy", tables: [
     { id: "checks", label: "Checks", rowLabel: "Check", rows: fixed(["Needle holder accuracy - laser", "Gantry alert - signal tone"]),
-      columns: [choice("answer", "Result", ["Yes", "No", "N/A"]), findings(2)] },
+      columns: [choice("answer", "Result", ["Yes", "No", "N/A"])] },
     { id: "targets", label: "Target successful?", rowLabel: "Approach", rows: fixed(["3D vertical approach", "2D vertical approach", "2D horizontal approach", "3D horizontal approach"]),
       columns: [choice("ok", "Target successful?", ["Yes", "No", "N/A"]), reading("dx", "ΔX", "mm", null, 1), reading("dy", "ΔY", "mm", null, 1), reading("dz", "ΔZ", "mm", null, 1)] }] },
   { id: "geTechQc", name: "Technologist QC Review (GE)", tables: [
     { id: "tasks", label: "Technologist QC tasks", rowLabel: "Task", rows: fixed(QC_GE.map((q) => q[1])),
-      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments"), findings(QC_GE.length)] }] },
+      columns: [choice("answer", "Pass / Fail", ANSWERS), textCol("comments", "Comments")] }] },
 ];
 
 // ---- Tests ----

@@ -155,14 +155,6 @@
                 "defaults": [
                   "Photometer"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -186,14 +178,6 @@
                   "Fail",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -215,17 +199,6 @@
                 "id": "value",
                 "label": "Setting",
                 "kind": "text"
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -273,14 +246,24 @@
                   "Yes",
                   "No"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -457,6 +440,24 @@
                 "unit": "%"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -511,21 +512,6 @@
                   "N/A",
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
               }
             ]
           },
@@ -562,14 +548,6 @@
                 "defaults": [
                   "N/A"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -593,14 +571,24 @@
                   "Fail",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -631,14 +619,6 @@
                 ],
                 "defaults": [
                   "Measured"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -725,6 +705,24 @@
                 "unit": "%"
               }
             ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
           }
         ]
       },
@@ -751,14 +749,6 @@
                   "Yes",
                   "No"
                 ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
-                ]
               }
             ]
           },
@@ -781,14 +771,6 @@
                   "Pass",
                   "Fail",
                   "N/A"
-                ]
-              },
-              {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0
                 ]
               }
             ]
@@ -933,21 +915,24 @@
                   "N/A",
                   "N/A"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
               {
-                "id": "findings",
-                "label": "Findings noted",
-                "kind": "reading",
-                "defaults": [
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0
-                ]
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1623,10 +1608,40 @@
             "op": "patch",
             "id": "uniformity",
             "set": {
+              "when": "not {unit.acrForm}",
               "limits": {
-                "max": "cases(30 \"if\" {unit.acrForm}, 29.99 \"otherwise\")"
+                "max": "{const.uniformityLimit}",
+                "maxExclusive": true
               },
-              "criteria": "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)"
+              "criteria": "Maximum luminance deviation across the five points < 30 % (exactly 30 % fails)"
+            }
+          },
+          {
+            "op": "add",
+            "after": "uniformity",
+            "test": {
+              "id": "uniformityAcr",
+              "name": "Luminance Uniformity",
+              "section": "Luminance uniformity",
+              "inputs": [],
+              "formula": "max({data.uniformity.readings.dev})",
+              "resultUnit": "%",
+              "decimals": 2,
+              "limits": {
+                "max": "{const.uniformityLimit}"
+              },
+              "applies": "{data.uniformity.method.answer.1} = \"Measured\"",
+              "criteria": "Maximum luminance deviation across the five points ≤ 30 % (ACR workstation form)",
+              "reference": "AAPM TG18 / AAPM MPPG 17 (quality management of mammography review workstation displays)",
+              "walkthrough": {
+                "purpose": "Measure the luminance at the centre and four corners of a uniform pattern.",
+                "steps": [
+                  "Display the uniformity pattern (TG18-UNL80 or the manufacturer's) and choose its level.",
+                  "Measure the luminance at the centre and the four corner positions of each monitor.",
+                  "The maximum luminance deviation, 200 x (Max - Min) / (Max + Min), is calculated; the largest of the monitors is the result."
+                ]
+              },
+              "when": "{unit.acrForm}"
             }
           },
           {
@@ -1660,19 +1675,6 @@
                         "N/A",
                         "N/A",
                         "N/A"
-                      ]
-                    },
-                    "findings": {
-                      "defaults": [
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0
                       ]
                     }
                   }
@@ -1854,10 +1856,40 @@
             "op": "patch",
             "id": "uniformity",
             "set": {
+              "when": "not {unit.acrForm}",
               "limits": {
-                "max": "cases(30 \"if\" {unit.acrForm}, 29.99 \"otherwise\")"
+                "max": "{const.uniformityLimit}",
+                "maxExclusive": true
               },
-              "criteria": "Maximum luminance deviation across the five points < 30 % (≤ 30 % on the ACR workstation form)"
+              "criteria": "Maximum luminance deviation across the five points < 30 % (exactly 30 % fails)"
+            }
+          },
+          {
+            "op": "add",
+            "after": "uniformity",
+            "test": {
+              "id": "uniformityAcr",
+              "name": "Luminance Uniformity",
+              "section": "Luminance uniformity",
+              "inputs": [],
+              "formula": "max({data.uniformity.readings.dev})",
+              "resultUnit": "%",
+              "decimals": 2,
+              "limits": {
+                "max": "{const.uniformityLimit}"
+              },
+              "applies": "{data.uniformity.method.answer.1} = \"Measured\"",
+              "criteria": "Maximum luminance deviation across the five points ≤ 30 % (ACR workstation form)",
+              "reference": "AAPM TG18 / AAPM MPPG 17 (quality management of mammography review workstation displays)",
+              "walkthrough": {
+                "purpose": "Measure the luminance at the centre and four corners of a uniform pattern.",
+                "steps": [
+                  "Display the uniformity pattern (TG18-UNL80 or the manufacturer's) and choose its level.",
+                  "Measure the luminance at the centre and the four corner positions of each monitor.",
+                  "The maximum luminance deviation, 200 x (Max - Min) / (Max + Min), is calculated; the largest of the monitors is the result."
+                ]
+              },
+              "when": "{unit.acrForm}"
             }
           },
           {
@@ -1881,14 +1913,6 @@
                         "N/A",
                         "N/A",
                         "N/A"
-                      ]
-                    },
-                    "findings": {
-                      "defaults": [
-                        0,
-                        0,
-                        0,
-                        0
                       ]
                     }
                   }
@@ -1960,14 +1984,6 @@
                         "N/A",
                         "N/A",
                         "N/A"
-                      ]
-                    },
-                    "findings": {
-                      "defaults": [
-                        0,
-                        0,
-                        0,
-                        0
                       ]
                     }
                   }

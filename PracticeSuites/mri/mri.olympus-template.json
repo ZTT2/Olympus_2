@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's MRI templates: Siemens V4, GE V3 and Siemens 0.55T V1 (Jun 2026).",
-    "contentHash": "04a49ba17a699806639f54ae69a638cf82f89487c547b31572591bf2f0965327"
+    "contentHash": "ed230526b6ba495aa70de41779db9b19eaf8d9b8987fb84cbc4767cf80729e71"
   },
   "layout": {
     "page": {
@@ -441,8 +441,22 @@
         "children": null
       },
       {
-        "type": "heading",
+        "type": "notes",
         "id": "b30",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "protocols.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b31",
         "props": {
           "text": "Setup and Table Position Accuracy",
           "level": 2,
@@ -455,7 +469,7 @@
       },
       {
         "type": "pageData",
-        "id": "b31",
+        "id": "b32",
         "props": {
           "page": "setup",
           "table": "position",
@@ -471,7 +485,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b32",
+        "id": "b33",
         "props": {
           "title": "",
           "columns": [
@@ -491,7 +505,7 @@
       },
       {
         "type": "heading",
-        "id": "b33",
+        "id": "b34",
         "props": {
           "text": "Center Frequency and Transmitter Gain or Attenuation",
           "level": 2,
@@ -504,7 +518,7 @@
       },
       {
         "type": "pageData",
-        "id": "b34",
+        "id": "b35",
         "props": {
           "page": "setup",
           "table": "drift",
@@ -513,7 +527,8 @@
             "weekly | Weekly QC",
             "physics | Physics Evaluation",
             "change | Change",
-            "limit | Limit"
+            "limit | Limit",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -523,7 +538,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b35",
+        "id": "b36",
         "props": {
           "title": "",
           "columns": [
@@ -543,7 +558,7 @@
       },
       {
         "type": "heading",
-        "id": "b36",
+        "id": "b37",
         "props": {
           "text": "Geometric Accuracy Measurements",
           "level": 2,
@@ -556,7 +571,7 @@
       },
       {
         "type": "pageData",
-        "id": "b37",
+        "id": "b38",
         "props": {
           "page": "geometry",
           "table": "measurements",
@@ -565,7 +580,8 @@
             "measured | Measured | mm",
             "expected | Actual | mm",
             "error | Error | mm",
-            "limit | Limit | mm"
+            "limit | Limit | mm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -575,7 +591,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b38",
+        "id": "b39",
         "props": {
           "title": "",
           "columns": [
@@ -595,7 +611,7 @@
       },
       {
         "type": "heading",
-        "id": "b39",
+        "id": "b40",
         "props": {
           "text": "High Contrast Spatial Resolution",
           "level": 2,
@@ -608,7 +624,7 @@
       },
       {
         "type": "pageData",
-        "id": "b40",
+        "id": "b41",
         "props": {
           "page": "resolution",
           "table": "holes",
@@ -617,7 +633,8 @@
             "array | Hole Array",
             "direction | Direction",
             "resolution | Resolution | mm",
-            "limit | Limit | mm"
+            "limit | Limit | mm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -627,7 +644,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b41",
+        "id": "b42",
         "props": {
           "title": "",
           "columns": [
@@ -647,7 +664,7 @@
       },
       {
         "type": "heading",
-        "id": "b42",
+        "id": "b43",
         "props": {
           "text": "Low Contrast Detectability",
           "level": 2,
@@ -660,7 +677,7 @@
       },
       {
         "type": "pageData",
-        "id": "b43",
+        "id": "b44",
         "props": {
           "page": "lowContrast",
           "table": "spokes",
@@ -672,7 +689,8 @@
             "s10 | Slice 10",
             "s11 | Slice 11",
             "total | Total Spokes",
-            "criteria | Criteria"
+            "criteria | Criteria",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -682,7 +700,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b44",
+        "id": "b45",
         "props": {
           "title": "",
           "columns": [
@@ -702,7 +720,7 @@
       },
       {
         "type": "heading",
-        "id": "b45",
+        "id": "b46",
         "props": {
           "text": "Artifact Evaluation",
           "level": 2,
@@ -715,7 +733,7 @@
       },
       {
         "type": "pageData",
-        "id": "b46",
+        "id": "b47",
         "props": {
           "page": "artifacts",
           "table": "checks",
@@ -731,7 +749,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b47",
+        "id": "b48",
         "props": {
           "title": "",
           "columns": [
@@ -751,7 +769,7 @@
       },
       {
         "type": "heading",
-        "id": "b48",
+        "id": "b49",
         "props": {
           "text": "Visual Checklist",
           "level": 2,
@@ -764,7 +782,7 @@
       },
       {
         "type": "pageData",
-        "id": "b49",
+        "id": "b50",
         "props": {
           "page": "visual",
           "table": "items",
@@ -781,7 +799,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b50",
+        "id": "b51",
         "props": {
           "title": "",
           "columns": [
@@ -801,7 +819,7 @@
       },
       {
         "type": "heading",
-        "id": "b51",
+        "id": "b52",
         "props": {
           "text": "Magnetic Field Homogeneity",
           "level": 2,
@@ -814,7 +832,7 @@
       },
       {
         "type": "pageData",
-        "id": "b52",
+        "id": "b53",
         "props": {
           "page": "homogeneity",
           "table": "peak",
@@ -823,7 +841,8 @@
             "volume | Volume of Interest",
             "hz | Width | Hz",
             "ppm | Homogeneity | ppm",
-            "spec | Specification | ppm"
+            "spec | Specification | ppm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -833,7 +852,7 @@
       },
       {
         "type": "pageData",
-        "id": "b53",
+        "id": "b54",
         "props": {
           "page": "phantomShim",
           "table": "terms",
@@ -842,7 +861,8 @@
             "volume | Volume of Interest",
             "value | Result | ppm",
             "minimum | Minimum | ppm",
-            "maximum | Maximum | ppm"
+            "maximum | Maximum | ppm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -852,7 +872,7 @@
       },
       {
         "type": "pageData",
-        "id": "b54",
+        "id": "b55",
         "props": {
           "page": "lvShim",
           "table": "volumes",
@@ -860,7 +880,8 @@
             "#row | Volume",
             "ppm | Homogeneity | ppm",
             "hz | Width | Hz",
-            "spec | Specification | ppm"
+            "spec | Specification | ppm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -870,7 +891,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b55",
+        "id": "b56",
         "props": {
           "title": "",
           "columns": [
@@ -890,7 +911,7 @@
       },
       {
         "type": "heading",
-        "id": "b56",
+        "id": "b57",
         "props": {
           "text": "Slice Position Accuracy",
           "level": 2,
@@ -903,7 +924,7 @@
       },
       {
         "type": "pageData",
-        "id": "b57",
+        "id": "b58",
         "props": {
           "page": "slicePosition",
           "table": "bars",
@@ -913,7 +934,8 @@
             "longer | Longer Bar",
             "diff | Bar Length Difference | mm",
             "limit | Limit | mm",
-            "error | Displacement | mm"
+            "error | Displacement | mm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -923,7 +945,7 @@
       },
       {
         "type": "heading",
-        "id": "b58",
+        "id": "b59",
         "props": {
           "text": "Slice Thickness Accuracy",
           "level": 2,
@@ -936,7 +958,7 @@
       },
       {
         "type": "pageData",
-        "id": "b59",
+        "id": "b60",
         "props": {
           "page": "sliceThickness",
           "table": "protocols",
@@ -948,7 +970,8 @@
             "topLength | Top Length | mm",
             "bottomLength | Bottom Length | mm",
             "thickness | Thickness | mm",
-            "limit | Tolerance | mm"
+            "limit | Tolerance | mm",
+            "result | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -958,7 +981,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b60",
+        "id": "b61",
         "props": {
           "title": "",
           "columns": [
@@ -978,7 +1001,7 @@
       },
       {
         "type": "heading",
-        "id": "b61",
+        "id": "b62",
         "props": {
           "text": "Technologist QC Evaluation",
           "level": 2,
@@ -991,7 +1014,7 @@
       },
       {
         "type": "pageData",
-        "id": "b62",
+        "id": "b63",
         "props": {
           "page": "technologist",
           "table": "qc",
@@ -1009,7 +1032,7 @@
       },
       {
         "type": "pageData",
-        "id": "b63",
+        "id": "b64",
         "props": {
           "page": "technologist",
           "table": "review",
@@ -1024,8 +1047,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b65",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "technologist.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.techQc.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b64",
+        "id": "b66",
         "props": {
           "title": "",
           "columns": [
@@ -1045,7 +1082,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b65",
+        "id": "b67",
         "props": {},
         "when": null,
         "tags": [],
@@ -1053,7 +1090,7 @@
       },
       {
         "type": "heading",
-        "id": "b66",
+        "id": "b68",
         "props": {
           "text": "ACR Volume Coil Checks",
           "level": 2,
@@ -1066,7 +1103,7 @@
       },
       {
         "type": "pageData",
-        "id": "b67",
+        "id": "b69",
         "props": {
           "page": "coils",
           "table": "volume",
@@ -1086,7 +1123,7 @@
       },
       {
         "type": "pageData",
-        "id": "b68",
+        "id": "b70",
         "props": {
           "page": "coils",
           "table": "volume",
@@ -1109,7 +1146,7 @@
       },
       {
         "type": "pageData",
-        "id": "b69",
+        "id": "b71",
         "props": {
           "page": "coils",
           "table": "volume",
@@ -1129,8 +1166,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b72",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "coils.volumeComments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b70",
+        "id": "b73",
         "props": {
           "text": "Surface Coils",
           "level": 2,
@@ -1143,7 +1194,7 @@
       },
       {
         "type": "pageData",
-        "id": "b71",
+        "id": "b74",
         "props": {
           "page": "coils",
           "table": "surface",
@@ -1166,8 +1217,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b75",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "coils.surfaceComments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.surfaceCoils.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "heading",
-        "id": "b72",
+        "id": "b76",
         "props": {
           "text": "Vendor Coil Quality Assurance Checks",
           "level": 2,
@@ -1180,7 +1245,7 @@
       },
       {
         "type": "pageData",
-        "id": "b73",
+        "id": "b77",
         "props": {
           "page": "coils",
           "table": "qa",
@@ -1199,7 +1264,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b74",
+        "id": "b78",
         "props": {
           "title": "",
           "columns": [
@@ -1218,8 +1283,112 @@
         "children": null
       },
       {
+        "type": "heading",
+        "id": "b79",
+        "props": {
+          "text": "Siemens System Status",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b80",
+        "props": {
+          "page": "siemensChecks",
+          "table": "status",
+          "columns": [
+            "#row | System Status",
+            "state | Result"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b81",
+        "props": {
+          "text": "Siemens Quality Assurance Checks",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b82",
+        "props": {
+          "page": "siemensChecks",
+          "table": "qa",
+          "columns": [
+            "#row | QA Check",
+            "description | Description",
+            "state | Result"
+          ],
+          "skipUnusedRows": false
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b83",
+        "props": {
+          "text": "* Performed by engineer",
+          "style": "small"
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "notes",
+        "id": "b84",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "siemensChecks.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b85",
+        "props": {
+          "title": "",
+          "columns": [
+            "test",
+            "result",
+            "limits",
+            "status"
+          ],
+          "filter": "section",
+          "section": "Siemens system checks",
+          "groupBySection": false,
+          "testColor": "accent"
+        },
+        "when": "{test.siemensChecks.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "pageBreak",
-        "id": "b75",
+        "id": "b86",
         "props": {},
         "when": null,
         "tags": [],
@@ -1227,7 +1396,7 @@
       },
       {
         "type": "heading",
-        "id": "b76",
+        "id": "b87",
         "props": {
           "text": "Video Display",
           "level": 2,
@@ -1240,7 +1409,7 @@
       },
       {
         "type": "columns",
-        "id": "b80",
+        "id": "b91",
         "props": {
           "widths": [
             1,
@@ -1253,7 +1422,7 @@
           [
             {
               "type": "pageData",
-              "id": "b77",
+              "id": "b88",
               "props": {
                 "page": "monitor",
                 "table": "luminance",
@@ -1269,7 +1438,7 @@
             },
             {
               "type": "pageData",
-              "id": "b78",
+              "id": "b89",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -1287,7 +1456,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b79",
+              "id": "b90",
               "props": {
                 "title": "Luminance Response Curve",
                 "kind": "scatter",
@@ -1307,7 +1476,7 @@
       },
       {
         "type": "columns",
-        "id": "b84",
+        "id": "b95",
         "props": {
           "widths": [
             1,
@@ -1320,7 +1489,7 @@
           [
             {
               "type": "pageData",
-              "id": "b81",
+              "id": "b92",
               "props": {
                 "page": "monitor",
                 "table": "visual",
@@ -1338,7 +1507,7 @@
           [
             {
               "type": "pageData",
-              "id": "b82",
+              "id": "b93",
               "props": {
                 "page": "monitor",
                 "table": "uniformity",
@@ -1354,7 +1523,7 @@
             },
             {
               "type": "pageData",
-              "id": "b83",
+              "id": "b94",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -1373,8 +1542,22 @@
         ]
       },
       {
+        "type": "notes",
+        "id": "b96",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "monitor.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.monitorQc.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b85",
+        "id": "b97",
         "props": {
           "title": "",
           "columns": [
@@ -1394,7 +1577,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b86",
+        "id": "b98",
         "props": {},
         "when": null,
         "tags": [],
@@ -1402,7 +1585,7 @@
       },
       {
         "type": "heading",
-        "id": "b87",
+        "id": "b99",
         "props": {
           "text": "MR Safety Program Assessment Checklist",
           "level": 2,
@@ -1415,7 +1598,7 @@
       },
       {
         "type": "pageData",
-        "id": "b88",
+        "id": "b100",
         "props": {
           "page": "safety",
           "table": "policies",
@@ -1432,7 +1615,7 @@
       },
       {
         "type": "text",
-        "id": "b89",
+        "id": "b101",
         "props": {
           "text": "For additional information on MRI Safety Policies, please refer to the ACR Guidance Document for MR Safe Practices: 2013 and/or the ACR Manual on MR Safety: 2020. Both of these can be found on the ACR's website at www.acr.org.",
           "style": "body",
@@ -1444,7 +1627,7 @@
       },
       {
         "type": "pageData",
-        "id": "b90",
+        "id": "b102",
         "props": {
           "page": "safety",
           "table": "compliance",
@@ -1460,8 +1643,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b103",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "safety.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": "{test.safetyProgram.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b91",
+        "id": "b104",
         "props": {
           "title": "",
           "columns": [
@@ -1481,7 +1678,7 @@
       },
       {
         "type": "heading",
-        "id": "b92",
+        "id": "b105",
         "props": {
           "text": "Annual Performance Test Descriptions",
           "level": 1,
@@ -1494,7 +1691,7 @@
       },
       {
         "type": "heading",
-        "id": "b93",
+        "id": "b106",
         "props": {
           "text": "Setup and Table Position Accuracy",
           "level": 3,
@@ -1507,7 +1704,7 @@
       },
       {
         "type": "text",
-        "id": "b94",
+        "id": "b107",
         "props": {
           "text": "The setup and table position accuracy determines that the MRI scanner is performing patient setup, data entry, and prescan tasks properly. The laser and table positioning systems should be accurate within ± 5 mm.",
           "style": "body",
@@ -1519,7 +1716,7 @@
       },
       {
         "type": "heading",
-        "id": "b95",
+        "id": "b108",
         "props": {
           "text": "Center Frequency",
           "level": 3,
@@ -1532,7 +1729,7 @@
       },
       {
         "type": "text",
-        "id": "b96",
+        "id": "b109",
         "props": {
           "text": "Resonance frequency adjustment is most often performed automatically by the MRI system to ensure the correct center frequency to achieve maximum signal. Changes in the center frequency reflect changes in the magnetic field (Bo) which can adversely affect SNR. ACR recommends no more than a 2 ppm change per week in center frequency. This translates to a change of 128 Hz for a 1.5T scanner and a change of 256 Hz for a 3T scanner.",
           "style": "body",
@@ -1544,7 +1741,7 @@
       },
       {
         "type": "heading",
-        "id": "b97",
+        "id": "b110",
         "props": {
           "text": "Transmitter Gain or Attenuation",
           "level": 3,
@@ -1557,7 +1754,7 @@
       },
       {
         "type": "text",
-        "id": "b98",
+        "id": "b111",
         "props": {
           "text": "Transmitter Gain is a measure of the power required to obtain the proper flip angles. TX Gain should remain relatively constant in a normal functioning MRI unit. Changes in TX gain are directly related to changes in SNR. Any change in TX gain should be taken as an indication of potential MRI system problems.",
           "style": "body",
@@ -1569,7 +1766,7 @@
       },
       {
         "type": "heading",
-        "id": "b99",
+        "id": "b112",
         "props": {
           "text": "Geometric Accuracy Measurements",
           "level": 3,
@@ -1582,7 +1779,7 @@
       },
       {
         "type": "text",
-        "id": "b100",
+        "id": "b113",
         "props": {
           "text": "Geometric accuracy measurements are performed to verify that the image is scaled in a manner reflecting the true dimensions of the body part under investigation. Geometric accuracy measurements should be ± 3 mm.",
           "style": "body",
@@ -1594,7 +1791,7 @@
       },
       {
         "type": "heading",
-        "id": "b101",
+        "id": "b114",
         "props": {
           "text": "High Contrast Spatial Resolution",
           "level": 3,
@@ -1607,7 +1804,7 @@
       },
       {
         "type": "text",
-        "id": "b102",
+        "id": "b115",
         "props": {
           "text": "The high contrast spatial resolution test assesses the scanner's ability to resolve small objects. For the ACR T1 and ACR T2 protocols, high contrast spatial resolution should be at least 1.0 mm in both directions.",
           "style": "body",
@@ -1619,7 +1816,7 @@
       },
       {
         "type": "heading",
-        "id": "b103",
+        "id": "b116",
         "props": {
           "text": "Low Contrast Detectability",
           "level": 3,
@@ -1632,7 +1829,7 @@
       },
       {
         "type": "text",
-        "id": "b104",
+        "id": "b117",
         "props": {
           "text": "Low contrast detectability assesses the extent to which objects of low contrast are discernible in the images. Each ACR series should have a total score of at least 7 spokes below 1.5T; from 1.5T to below 3T at least 30 spokes for the ACR T1 series and 25 spokes for the ACR T2 series; and at least 37 spokes at 3T (ACR Large and Medium Phantom Test Guidance, 2022).",
           "style": "body",
@@ -1644,7 +1841,7 @@
       },
       {
         "type": "heading",
-        "id": "b105",
+        "id": "b118",
         "props": {
           "text": "Artifact Evaluation",
           "level": 3,
@@ -1657,7 +1854,7 @@
       },
       {
         "type": "text",
-        "id": "b106",
+        "id": "b119",
         "props": {
           "text": "Uniformity images are evaluated to ensure they are free of artifacts. Common artifacts include gross geometric distortion, ghost images, line or pixels with unusually high and/or low intensities, receiver saturation errors, and inappropriate image blurring or enhanced truncation artifacts.",
           "style": "body",
@@ -1669,7 +1866,7 @@
       },
       {
         "type": "heading",
-        "id": "b107",
+        "id": "b120",
         "props": {
           "text": "Visual Checklist",
           "level": 3,
@@ -1682,7 +1879,7 @@
       },
       {
         "type": "text",
-        "id": "b108",
+        "id": "b121",
         "props": {
           "text": "The visual checklist is performed to verify the MRI system patient bed transport, alignment and system indicator lights, RF room integrity, emergency cart, safety lights, signage, and monitors are present and working properly and are mechanically and electrically stable.",
           "style": "body",
@@ -1694,7 +1891,7 @@
       },
       {
         "type": "heading",
-        "id": "b109",
+        "id": "b122",
         "props": {
           "text": "Magnetic Field Homogeneity",
           "level": 3,
@@ -1707,7 +1904,7 @@
       },
       {
         "type": "text",
-        "id": "b110",
+        "id": "b123",
         "props": {
           "text": "Homogeneity refers to the uniformity of the main magnetic field strength (Bo) over a designated volume. Magnetic field inhomogeneity is usually specified in parts per million (ppm). Homogeneity can be influenced by imperfections in the magnet manufacturing, the degree to which the Bo magnetic field is perturbed by external ferromagnetic structures or, the presence of the patient within the field and the degree to which the above influences can be compensated using magnetic fields produced by shim and/or gradient coils. The reported homogeneity is specified by the MRI system manufacturer.",
           "style": "body",
@@ -1719,7 +1916,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b111",
+        "id": "b124",
         "props": {},
         "when": null,
         "tags": [],
@@ -1727,7 +1924,7 @@
       },
       {
         "type": "text",
-        "id": "b112",
+        "id": "b125",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1741,7 +1938,7 @@
       },
       {
         "type": "columns",
-        "id": "b118",
+        "id": "b131",
         "props": {
           "widths": [
             3,
@@ -1754,7 +1951,7 @@
           [
             {
               "type": "heading",
-              "id": "b113",
+              "id": "b126",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1767,7 +1964,7 @@
             },
             {
               "type": "text",
-              "id": "b114",
+              "id": "b127",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1779,7 +1976,7 @@
             },
             {
               "type": "spacer",
-              "id": "b115",
+              "id": "b128",
               "props": {
                 "height": 14
               },
@@ -1789,7 +1986,7 @@
             },
             {
               "type": "text",
-              "id": "b116",
+              "id": "b129",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1803,7 +2000,7 @@
           [
             {
               "type": "image",
-              "id": "b117",
+              "id": "b130",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1819,7 +2016,7 @@
       },
       {
         "type": "spacer",
-        "id": "b119",
+        "id": "b132",
         "props": {
           "height": 6
         },
@@ -1829,7 +2026,7 @@
       },
       {
         "type": "text",
-        "id": "b120",
+        "id": "b133",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1843,7 +2040,7 @@
       },
       {
         "type": "columns",
-        "id": "b125",
+        "id": "b138",
         "props": {
           "widths": [
             3,
@@ -1856,7 +2053,7 @@
           [
             {
               "type": "text",
-              "id": "b121",
+              "id": "b134",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1868,7 +2065,7 @@
             },
             {
               "type": "spacer",
-              "id": "b122",
+              "id": "b135",
               "props": {
                 "height": 14
               },
@@ -1878,7 +2075,7 @@
             },
             {
               "type": "text",
-              "id": "b123",
+              "id": "b136",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1892,7 +2089,7 @@
           [
             {
               "type": "image",
-              "id": "b124",
+              "id": "b137",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1908,7 +2105,7 @@
       },
       {
         "type": "spacer",
-        "id": "b126",
+        "id": "b139",
         "props": {
           "height": 10
         },
@@ -1918,7 +2115,7 @@
       },
       {
         "type": "image",
-        "id": "b127",
+        "id": "b140",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

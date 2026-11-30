@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Siemens mammography V2 Excel template.",
-    "contentHash": "3da750fad01c0136c6a0869d8ed7f587f027ea64e90e2d15cbe5f178d0f63d52"
+    "contentHash": "e556466da1c3dfe2feebdef57537af745a027c6c0844682af6c3eae055606029"
   },
   "layout": {
     "page": {
@@ -745,8 +745,22 @@
         "children": null
       },
       {
-        "type": "summaryTable",
+        "type": "notes",
         "id": "b50",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "artifact.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "summaryTable",
+        "id": "b51",
         "props": {
           "title": "",
           "columns": [
@@ -766,7 +780,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b51",
+        "id": "b52",
         "props": {},
         "when": null,
         "tags": [],
@@ -774,7 +788,7 @@
       },
       {
         "type": "heading",
-        "id": "b52",
+        "id": "b53",
         "props": {
           "text": "kVp Accuracy and Reproducibility",
           "level": 2,
@@ -787,7 +801,7 @@
       },
       {
         "type": "pageData",
-        "id": "b53",
+        "id": "b54",
         "props": {
           "page": "kvp",
           "table": "stations",
@@ -818,7 +832,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b54",
+        "id": "b55",
         "props": {
           "title": "",
           "columns": [
@@ -838,7 +852,7 @@
       },
       {
         "type": "heading",
-        "id": "b55",
+        "id": "b56",
         "props": {
           "text": "Beam Quality Assessment - HVL Measurement",
           "level": 2,
@@ -851,7 +865,7 @@
       },
       {
         "type": "pageData",
-        "id": "b56",
+        "id": "b57",
         "props": {
           "page": "agd",
           "table": "hvlExtra",
@@ -872,7 +886,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b57",
+        "id": "b58",
         "props": {
           "title": "",
           "columns": [
@@ -892,7 +906,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b58",
+        "id": "b59",
         "props": {},
         "when": null,
         "tags": [],
@@ -900,7 +914,7 @@
       },
       {
         "type": "heading",
-        "id": "b59",
+        "id": "b60",
         "props": {
           "text": "System Limiting Spatial Resolution",
           "level": 2,
@@ -913,7 +927,7 @@
       },
       {
         "type": "pageData",
-        "id": "b60",
+        "id": "b61",
         "props": {
           "page": "resolution",
           "table": "limiting",
@@ -932,8 +946,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b62",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "resolution.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b61",
+        "id": "b63",
         "props": {
           "title": "",
           "columns": [
@@ -953,7 +981,7 @@
       },
       {
         "type": "heading",
-        "id": "b62",
+        "id": "b64",
         "props": {
           "text": "Automatic Exposure Control (AEC) Function Performance",
           "level": 2,
@@ -966,7 +994,7 @@
       },
       {
         "type": "heading",
-        "id": "b63",
+        "id": "b65",
         "props": {
           "text": "Contact Imaging, Large Focal Spot with Grid",
           "level": 3,
@@ -979,7 +1007,7 @@
       },
       {
         "type": "pageData",
-        "id": "b64",
+        "id": "b66",
         "props": {
           "page": "aec",
           "table": "conv",
@@ -1001,7 +1029,7 @@
       },
       {
         "type": "heading",
-        "id": "b69",
+        "id": "b71",
         "props": {
           "text": "Exposure Compensation AEC Performance",
           "level": 3,
@@ -1014,7 +1042,7 @@
       },
       {
         "type": "pageData",
-        "id": "b70",
+        "id": "b72",
         "props": {
           "page": "aec",
           "table": "comp",
@@ -1022,8 +1050,9 @@
             "#row | Step",
             "ei | Exposure Index",
             "ratio | Ratio",
-            "lo | Allowed From",
-            "hi | Allowed To"
+            "loText | Allowed From",
+            "hiText | Allowed To",
+            "verdict | Pass / Fail"
           ],
           "skipUnusedRows": true
         },
@@ -1032,8 +1061,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b73",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "aec.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b71",
+        "id": "b74",
         "props": {
           "title": "",
           "columns": [
@@ -1053,7 +1096,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b72",
+        "id": "b75",
         "props": {},
         "when": null,
         "tags": [],
@@ -1061,7 +1104,7 @@
       },
       {
         "type": "heading",
-        "id": "b73",
+        "id": "b76",
         "props": {
           "text": "Breast Entrance Exposure (BEE), AEC Reproducibility and Average Glandular Dose (AGD)",
           "level": 2,
@@ -1074,7 +1117,7 @@
       },
       {
         "type": "heading",
-        "id": "b74",
+        "id": "b77",
         "props": {
           "text": "Conventional Mode",
           "level": 3,
@@ -1087,7 +1130,7 @@
       },
       {
         "type": "pageData",
-        "id": "b75",
+        "id": "b78",
         "props": {
           "page": "agd",
           "table": "sConv",
@@ -1110,7 +1153,7 @@
       },
       {
         "type": "heading",
-        "id": "b86",
+        "id": "b89",
         "props": {
           "text": "Radiation Output Rate",
           "level": 3,
@@ -1123,7 +1166,7 @@
       },
       {
         "type": "pageData",
-        "id": "b87",
+        "id": "b90",
         "props": {
           "page": "output",
           "table": "rate",
@@ -1146,7 +1189,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b88",
+        "id": "b91",
         "props": {
           "title": "",
           "columns": [
@@ -1166,7 +1209,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b89",
+        "id": "b92",
         "props": {},
         "when": null,
         "tags": [],
@@ -1174,7 +1217,7 @@
       },
       {
         "type": "heading",
-        "id": "b90",
+        "id": "b93",
         "props": {
           "text": "Phantom Image Quality Evaluation",
           "level": 2,
@@ -1187,7 +1230,7 @@
       },
       {
         "type": "pageData",
-        "id": "b91",
+        "id": "b94",
         "props": {
           "page": "phantom",
           "table": "scores",
@@ -1207,7 +1250,7 @@
       },
       {
         "type": "pageData",
-        "id": "b92",
+        "id": "b95",
         "props": {
           "page": "phantom",
           "table": "scores",
@@ -1227,8 +1270,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b96",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "phantom.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b95",
+        "id": "b100",
         "props": {
           "title": "",
           "columns": [
@@ -1248,7 +1305,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b96",
+        "id": "b101",
         "props": {},
         "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
@@ -1256,7 +1313,7 @@
       },
       {
         "type": "heading",
-        "id": "b97",
+        "id": "b102",
         "props": {
           "text": "Siemens Mean Glandular Dose and Image Quality",
           "level": 2,
@@ -1269,7 +1326,7 @@
       },
       {
         "type": "pageData",
-        "id": "b98",
+        "id": "b103",
         "props": {
           "page": "sieDose",
           "table": "exp",
@@ -1288,7 +1345,7 @@
       },
       {
         "type": "pageData",
-        "id": "b99",
+        "id": "b104",
         "props": {
           "page": "sieSnr",
           "table": "rep",
@@ -1310,7 +1367,7 @@
       },
       {
         "type": "heading",
-        "id": "b100",
+        "id": "b105",
         "props": {
           "text": "AEC Stability",
           "level": 3,
@@ -1323,7 +1380,7 @@
       },
       {
         "type": "pageData",
-        "id": "b101",
+        "id": "b106",
         "props": {
           "page": "sieAec",
           "table": "stab",
@@ -1343,7 +1400,7 @@
       },
       {
         "type": "heading",
-        "id": "b102",
+        "id": "b107",
         "props": {
           "text": "Detector Uniformity",
           "level": 3,
@@ -1356,7 +1413,7 @@
       },
       {
         "type": "pageData",
-        "id": "b103",
+        "id": "b108",
         "props": {
           "page": "sieUni",
           "table": "roi",
@@ -1373,7 +1430,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b104",
+        "id": "b109",
         "props": {
           "title": "",
           "columns": [
@@ -1393,7 +1450,7 @@
       },
       {
         "type": "heading",
-        "id": "b105",
+        "id": "b110",
         "props": {
           "text": "Siemens Tomosynthesis",
           "level": 2,
@@ -1406,7 +1463,7 @@
       },
       {
         "type": "pageData",
-        "id": "b106",
+        "id": "b111",
         "props": {
           "page": "sieDbt",
           "table": "agd",
@@ -1426,7 +1483,7 @@
       },
       {
         "type": "pageData",
-        "id": "b107",
+        "id": "b112",
         "props": {
           "page": "sieDbt",
           "table": "xy",
@@ -1444,7 +1501,7 @@
       },
       {
         "type": "pageData",
-        "id": "b108",
+        "id": "b113",
         "props": {
           "page": "sieDbt",
           "table": "z",
@@ -1463,7 +1520,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b109",
+        "id": "b114",
         "props": {
           "title": "",
           "columns": [
@@ -1483,7 +1540,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b110",
+        "id": "b115",
         "props": {
           "title": "",
           "columns": [
@@ -1503,7 +1560,7 @@
       },
       {
         "type": "heading",
-        "id": "b145",
+        "id": "b150",
         "props": {
           "text": "Mammography Equipment Evaluation",
           "level": 2,
@@ -1516,7 +1573,7 @@
       },
       {
         "type": "heading",
-        "id": "b146",
+        "id": "b151",
         "props": {
           "text": "Compression",
           "level": 3,
@@ -1529,7 +1586,7 @@
       },
       {
         "type": "pageData",
-        "id": "b147",
+        "id": "b152",
         "props": {
           "page": "mee",
           "table": "compression",
@@ -1546,7 +1603,7 @@
       },
       {
         "type": "heading",
-        "id": "b148",
+        "id": "b153",
         "props": {
           "text": "Compression Thickness Indicator",
           "level": 3,
@@ -1559,7 +1616,7 @@
       },
       {
         "type": "pageData",
-        "id": "b149",
+        "id": "b154",
         "props": {
           "page": "mee",
           "table": "thickness",
@@ -1576,8 +1633,22 @@
         "children": null
       },
       {
+        "type": "notes",
+        "id": "b155",
+        "props": {
+          "title": "Comments",
+          "source": "page",
+          "pageItem": "mee.comments.text",
+          "style": "practice",
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
         "type": "summaryTable",
-        "id": "b150",
+        "id": "b156",
         "props": {
           "title": "",
           "columns": [
@@ -1597,7 +1668,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b151",
+        "id": "b157",
         "props": {},
         "when": null,
         "tags": [],
@@ -1605,7 +1676,7 @@
       },
       {
         "type": "text",
-        "id": "b152",
+        "id": "b158",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -1619,7 +1690,7 @@
       },
       {
         "type": "columns",
-        "id": "b158",
+        "id": "b164",
         "props": {
           "widths": [
             3,
@@ -1632,7 +1703,7 @@
           [
             {
               "type": "heading",
-              "id": "b153",
+              "id": "b159",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -1645,7 +1716,7 @@
             },
             {
               "type": "text",
-              "id": "b154",
+              "id": "b160",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -1657,7 +1728,7 @@
             },
             {
               "type": "spacer",
-              "id": "b155",
+              "id": "b161",
               "props": {
                 "height": 14
               },
@@ -1667,7 +1738,7 @@
             },
             {
               "type": "text",
-              "id": "b156",
+              "id": "b162",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1681,7 +1752,7 @@
           [
             {
               "type": "image",
-              "id": "b157",
+              "id": "b163",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1697,7 +1768,7 @@
       },
       {
         "type": "spacer",
-        "id": "b159",
+        "id": "b165",
         "props": {
           "height": 6
         },
@@ -1707,7 +1778,7 @@
       },
       {
         "type": "text",
-        "id": "b160",
+        "id": "b166",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1721,7 +1792,7 @@
       },
       {
         "type": "columns",
-        "id": "b165",
+        "id": "b171",
         "props": {
           "widths": [
             3,
@@ -1734,7 +1805,7 @@
           [
             {
               "type": "text",
-              "id": "b161",
+              "id": "b167",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1746,7 +1817,7 @@
             },
             {
               "type": "spacer",
-              "id": "b162",
+              "id": "b168",
               "props": {
                 "height": 14
               },
@@ -1756,7 +1827,7 @@
             },
             {
               "type": "text",
-              "id": "b163",
+              "id": "b169",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1770,7 +1841,7 @@
           [
             {
               "type": "image",
-              "id": "b164",
+              "id": "b170",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1786,7 +1857,7 @@
       },
       {
         "type": "spacer",
-        "id": "b166",
+        "id": "b172",
         "props": {
           "height": 10
         },
@@ -1796,7 +1867,7 @@
       },
       {
         "type": "image",
-        "id": "b167",
+        "id": "b173",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

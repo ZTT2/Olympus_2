@@ -169,13 +169,14 @@ differs.
 | Summary Pass / Fail | Typed by hand, can disagree with the data (a 440 Hz centre frequency change typed Pass) | Worked out from the readings and limits; golden case mri-05 is an expected Fail |
 | Technologist QC limits | "148 ± 2 mm", "± 2 ppm", "≥ 6 (1.5 T) / 8" (the 0.55 T template has N/A for frequency and gain) | Kept as the ACR weekly QC action limits (they are the technologist's, not the physicist's ± 3 mm); fixed text for every unit |
 | Low contrast (site protocols) | Row fails in the Excel | Informational (recorded, not judged) |
-| Page Pass / Fail columns | Text Pass / Fail per row | Calculated columns are numbers only, so rows show "Within Limit (1 = yes)" in the input page; the report shows each test's status instead |
+| Page Pass / Fail columns | Text Pass / Fail per row | Same: text Pass / Fail calculated columns (geometry, resolution, low contrast, frequency and gain, homogeneity, slice position and thickness), printed in the report |
 | Review of MRI Protocols | Parameters down the rows, one column per protocol | Protocols down the rows, parameters across the columns |
 | Coil descriptive columns | Description, selection, phantom, FOV, transmit gain beside each volume coil | A table holds at most 20 columns, so the volume coil table keeps coil, plane, frequency direction, readings and results (three tables, not one block per coil) |
 | Percent change with no baseline | Prints N/A | 0, because a calculated column cannot print text next to numbers |
 | Summary page | Technologist QC column, Film Printer row, Method of Testing under homogeneity, indented coil sub-rows | Not reproduced (the summary kit has one pass/fail list); ACR statement, MRAP No., phantom serial and field strength are printed |
-| Technologist QC table | One Result column | A text result and a Pass / Fail answer (a table needs a reading column, a spare one is kept and not printed) |
-| Page comments | A Comments box on several pages | Not printed; the session notes on the summary page carry them |
+| Technologist QC table | One Result column | A text result and a Pass / Fail answer (no reading column: a row counts as used when either has an entry) |
+| Page comments | A Comments box on several pages | A one-row Comments table per section (protocols, technologist QC, volume coils, surface coils, Siemens checks, monitor, safety), printed under the section when filled in |
+| Siemens Acceptance Checks sheet | System Status overview (13 items) and 19 Siemens QA checks with OK / Not OK, only in the Siemens V4 template (the 0.55 T template and the Sola 2025 workbook have no such sheet) | Page, section and informational test "Siemens System Status and QA Checks" (count of Not OK, not judged); dropped by the Free.Max and Free.Star layers and hidden for other brands. The sheet's Siemens "Run Siemens Checks" help panel (outside the print area) is not reproduced |
 
 Golden cases `mri-06` (GE HealthCare SIGNA Artist, LV shim), `mri-07` (3 T Siemens MAGNETOM Vida with the Phantom Shim Check) and `mri-08`
 (LV shim and safety program Fails) are synthetic and labelled as such: no completed GE, 3 T or Phantom Shim Check report exists in the data.
@@ -213,19 +214,19 @@ Where the suite deliberately differs from the Excel (the template types most Pas
 | Summary Pass/Fail cells (mechanical inspection, transducer evaluation, uniformity, geometric accuracy, contrast, monitor, QC review) | Typed in by the physicist | Calculated: mechanical and QC review count items marked Fail; transducer evaluation counts transducers marked Fail; contrast counts Not seen answers |
 | Mechanical inspection of each transducer | Printed per transducer, judged by nothing | A transducer marked Fail for its mechanical inspection fails the Transducer Evaluation test (ACR requires the physical and mechanical inspection of every transducer) |
 | Geometric accuracy | Horizontal error is checked one-sided (`ABS(M<=5%)`): -10 % passes. Several transducer blocks read the wrong cells: block 3 prints block 2's thermal index (`AR48`), and the vertical error of blocks 7 to 12 reads other blocks' rows (`AE155 = ...S131`, `AE178 = ...S151`, `AE203 = ...S179`, `AE225 = ...S198`, `AE251 = ...S227`, `AE273 = ...S246`; their Pass/Fail cells test `M227` and `M246`) | Largest absolute horizontal or vertical error ≤ 5 % (`geoLimit`), checked on the error rounded to 2 decimals so that exactly 5 % passes (4.2 against 4.0 is 5.000000000000004 in floating point; a unit test pins it). The per-transducer column prints Yes / No (within the limit) |
-| Resolution & Contrast Pass/Fail column (Data Page `BW`) | A second typed per-transducer "Overall" (Philips Room 1: Inventory = Fail, `BW32` = Pass) | The suite keeps one typed result per transducer (Inventory Pass / Fail). The report's column prints Yes / No for "all targets observed" (1 mm targets and the grayscale targets), which is what Contrast Resolution judges |
+| Resolution & Contrast Pass/Fail column (Data Page `BW`) | A second typed per-transducer "Overall" (Philips Room 1: Inventory = Fail, `BW32` = Pass) | The suite keeps one typed result per transducer (Inventory Pass / Fail). The report's column prints Pass / Fail (text calculated column) for "all targets observed" (1 mm targets and the grayscale targets), which is what Contrast Resolution judges |
 | Uniformity and artifacts | Typed | Fails when any transducer's uniformity is Fail or its artifacts are Significant |
 | System sensitivity, Spatial resolution | Typed Pass; no criterion in the template | The physicist's Pass / Fail per transducer (decision 2026-11-30), printed beside the depth of penetration and the cyst diameters; any Fail fails the test. No answer is defaulted: an unanswered used transducer leaves the test Incomplete |
 | Depth of penetration | Text such as "16+" | A number in cm (enter 16 for 16+); no baseline comparison (the Excel has none) |
 | Image display | Luminance max >= 90, min <= 1.2 Cd/m2 and uniformity deviation <= 30 % (kept) and typed visual checks | One test counts the failed checks. Max / Min luminance, Lmax / Lmin and the % deviation are page cells the report prints (calculated, as the Excel's Monitor sheet); the Pass / Fail cells print Yes / No |
 | Image display layout | One sheet: SMPTE table with the chart beside it | One page: table and chart side by side, visual assessment beside the uniformity table. The chart is a line through the points; the Excel's Max / Min rows are table rows here too, not chart lines |
 | Mechanical inspection comments | A Comments column per component | Printed as a Comments column |
-| Column result prints | "Pass" / "Fail" text | A calculated column can only print Yes / No (a formula cannot return text), so the geometric and R&C result columns print Yes / No under a "Within Limit" / "All Targets Observed" header |
+| Column result prints | "Pass" / "Fail" text | Text calculated columns: the geometric accuracy, R&C and image display result columns print Pass / Fail under the "Within Limit" / "All Targets Observed" / "Within Limits" headers. The spare "Findings noted" columns of the choice tables are gone (a table of choices needs no reading column) |
 
 Gaps against the Excel: the Excel prints a block per transducer, the report prints one table per group of columns with a row per transducer
 (a page data block cannot print one row at a time); the transducer model is printed in the first table only, later tables are keyed by
 transducer number; the Pass/Fail printed per transducer in the inventory is its overall result; the monitor password note and the per-transducer
-Comments boxes are not printed (the inventory prints the Comments column; use the report notes). The summary's Transducer Evaluation sub-rows are not indented and the
+Comments boxes: the inventory box, the transducer evaluation box and the image display box are one-row Comments tables, printed under their sections when filled in (the inventory also prints its Comments column). The summary's Transducer Evaluation sub-rows are not indented and the
 instruments panel lists the session's instruments (the Excel prints one fixed instrument line): both are the shared summary page.
 
 ## Mammography (`mammo/`): design and differences from the Excel
@@ -251,7 +252,9 @@ One Mammography (Room) suite with Hologic as the base; the DBT, CEDM, SmartCurve
 | Light field / IR alignment left edge | Formula reads `ABS(S37)>0.2` for the first edge (typed 0.2, not 2 %) | 2 % of SID on every edge (21 CFR 900.12(e)(5)(vii)) |
 | Siemens radiation output | mR/s against 309 mR/s | mGy/s against 2.7 mGy/s (309 mR/s at 0.00873 Gy/R); the sheet's reading is converted |
 | AEC CNR factors | Typed per detector | Page defaults (`detDigit`, `swOld`) |
-| Exposure compensation Allowed from / to | Sentinels 0.00 and 100.00 print on the first rows | Printed as in the Excel |
+| Exposure compensation Allowed from / to | Sentinels 0.00 and 100.00 print on the two 0-step rows | Text columns print "-" for the two reference rows and the limits for the others, with a Pass / Fail text column; the numeric limits (0 and 100 sentinels) stay in the unprinted `lo` / `hi` columns the test reads |
+| Limiting resolution limits | `> 7` and `> 3` (Hologic), `>= 6` and `> 3` (Siemens) | Strict limit (`> 0` margin) instead of the 0.0001 offset; Siemens has two tests, "Evaluation of System Resolution (Conventional)" (inclusive) and "(Tomosynthesis)" (strict, DBT units) |
+| Page comments | A Comments box on the unit assembly, artifact, resolution, AEC, phantom, SNR/CNR and MEE sheets | A one-row Comments table on the artifact, resolution, AEC, phantom, SNR/CNR and equipment evaluation pages, printed under the section when filled in (Hologic and Siemens templates) |
 | Hardware | One IR alignment table with four sizes | Four tables (24 x 29, 18 x 24 L/C/R); an unmeasured size does not print |
 | kVp and BEE COV | STDEV.S | Sample standard deviation (`sd`) |
 | Report layout | Excel print pages | Same sections, tables and headers; the Hologic Data Page (logins) is never copied; baseline/previous-visit layout and RWS detail are checklists only |
@@ -298,11 +301,12 @@ Monitors are rows (monitor 2 is left empty on a single monitor); item lists carr
 | ACR test pattern formula | Repeats the "alphanumerics" cell | Eight items, each counted once |
 | Typed Pass/Fail cells (ACR overall, JVC and Eizo "Calibration", Eizo "Overall") | Typed | Left to the test statuses and the summary page |
 | Visual checks and checklists (cleanliness, pattern assessment, TG18-UN80, temporal response, illuminance stable, ACR ambient / condition / phantom artifacts / GSDF / manufacturer tests / test pattern) | Pre-filled "Pass" / "Yes" (and a typed "Overall Pass") | No default: the test is Incomplete until answered; an untouched session passes nothing. Only monitor 2 defaults to N/A |
-| Eizo L'max / L'min > 250, L'max > 450, Lamb < L'min / 1.5, white level and GSDF < 10 %, MLD < 30 %; DBI uniformity < 30 % | Strict: the exact limit fails (`<= 250`, `<= 450`, `>= 0.1`, `>= 30`, DBI `< 0.3`) | Strict limits (`minExclusive` / `maxExclusive`): the exact limit fails and the report prints "> 250", "< 10.00 %". The uniformity limit is strict only off the ACR form, which a strict flag can't vary by unit, so it stays one step inside (29.99, printed "≤ 29.99 %"); the ACR form keeps its own "≤ 30 %" |
+| Eizo L'max / L'min > 250, L'max > 450, Lamb < L'min / 1.5, white level and GSDF < 10 %, MLD < 30 %; DBI uniformity < 30 % | Strict: the exact limit fails (`<= 250`, `<= 450`, `>= 0.1`, `>= 30`, DBI `< 0.3`) | Strict limits (`minExclusive` / `maxExclusive`): the exact limit fails and the report prints "> 250", "< 10.00 %". DBI and Eizo have two uniformity tests: "Luminance Uniformity" (strict `< 30 %`, off the ACR workstation form) and "Luminance Uniformity" with id `uniformityAcr` (inclusive `≤ 30 %`, ACR form), selected by `when` on the unit's ACR form field; the 29.99 offset is gone |
 | ACR luminance matching with no monitor entered | A blank workstation matches ("P") | Incomplete; a single monitor still passes |
 | DBI calibration table on an ACR-only workstation | Prints the deviation as an error when the target is empty | The table prints only when the white level test was performed |
 | Layout | One column per monitor, pattern names down the rows | Monitors down the rows in measurement tables |
-| Not printed | Comments boxes per section, the room-layout drawing, "Insert Room Layout drawing", Barco Oversight comment paragraph, workstation serial, QC software and manual lines, on-/off-site location | Use the session notes and the unit record |
+| Comments boxes | Several per sheet | A one-row Comments table on the conditions, luminance, uniformity, image quality and ACR pages, printed under the matching sections when filled in |
+| Not printed | The room-layout drawing, "Insert Room Layout drawing", Barco Oversight comment paragraph, workstation serial, QC software and manual lines, on-/off-site location | Use the session notes and the unit record |
 
 Convention: the monitor suite keeps limits in suite constants (`{const.whiteLevelLimit}`) and vendor differences in layers (`when: {unit.acrForm}` only for the
 ACR form); the mammography and stereotactic suites hard-code limits in the test. Manufacturer Lmin / Lmax use 0 for "not available" (an empty cell would raise
@@ -368,7 +372,7 @@ Canon (Volume SUV Bias) it is recorded only until the practice supplies the limi
 | Hawkeye extrinsic limits | One site's hand-edited workbook | Not carried over: the GE V3 template limits apply to every GE model (the template wins over a hand-edited workbook) |
 | GE V3 intrinsic bars | 4 / 3.5 / 3.18 / 2.5 mm, judged at 3 mm | The same |
 | Choice defaults | Pass or Visualized typed in | No default; an unanswered row is Incomplete. Blank cells in a completed workbook are never read as Pass |
-| Flood "Within limits" | Per-row Pass / Fail | A calculated Yes / No column on each flood results table, printed with the criteria |
+| Flood "Within limits" | Per-row Pass / Fail | A text calculated column (Pass / Fail) on each flood results table, printed with the criteria |
 | Digirad flood limits | Set by the QC mode cell (O12) | A `mode` choice (Daily QC Results 3000 K, 6 % / 4 %; High Count NEMA 6000 K, 2 % / 1.5 %) |
 | Time per projection | 20 M counts (CZT and Digirad) or 32 M over the rate and projections | The same, in the SPECT acquisition table |
 | D-SPECT, MyoSPECT ES | Own templates | Spectrum Dynamics D-SPECT layer; MyoSPECT ES with the cardiac CZT models. NM/CT 670 and 870 CZT are not in the list (decision needed) |
@@ -387,7 +391,7 @@ Canon (Volume SUV Bias) it is recorded only until the practice supplies the limi
 Not built, and what the printed pages still differ in: the Excel prints metric rows by detector columns (the report prints one row per
 detector, which is how the input tables are laid out); the Excel's pasted sample pictures (SMPTE pattern, phantom images) are not extracted: the picture slots are the
 `keyImages` blocks ("Images", "Transaxial Images", "Fused Images"), which print the images the physicist attaches; the report prints
-"Not performed" rows in the summary for tests that were not done; the Excel's per-section Comments boxes come from the session notes.
+"Not performed" rows in the summary for tests that were not done (printed N/A); the Excel's per-section Comments boxes are one-row Comments tables on every page a test reads, printed under the first results table of the section when filled in (`nm/notes.mjs`). The spare "Findings noted" and "Weeks reviewed" columns are gone. PET image co-registration is two tests (gantry alignment answer; PET to CT distance, strict `< pixel size`, replacing the 0.0001 offset).
 The 2025 GE workbooks have no System Interlocks section, so those cases mark `interlocks` not performed.
 
 Golden cases (`Fixtures/practice-nm-golden.json`, all passing, built by `tools/build_golden.py`; every case asserts numeric values and statuses and says where it came from): 12 gamma camera cases and 6 PET cases, with at least one Fail in each suite.
@@ -674,12 +678,12 @@ Where the suite deliberately differs from the Excel:
 | Phantom image quality | Upright V10 types Pass; Prone V1 tests 5/4/4 (2D) and 4/3/3 (DBT, inclusive); no template has a Mini limit | Mammo phantom 5/4/4 and 4/3/3 (Prone template, Hologic MAN-03706 Rev 011 Table 28); Mini phantom 3/3/2.5 from ACR Stereotactic Breast Biopsy QC Manual Table 3 (these match the ACR table). The phantom type is a per-session choice (Mini or Mammo) with no default |
 | GE receptor alignment | Fails when the chest-wall measured deviation is negative (`IF(T393<0,"Fail")`); first edge compares `ABS(T386)>0.2` (typo) | GE layer fails a negative chest-wall deviation (the test returns 100, golden `stx-ge-02`); every edge 2 % of SID |
 | BEE reproducibility (`beeRepro`) | Same formula as `aecRepro` (duplicated in the Excel) | Kept as two tests with the same formula |
-| Resolution | 7.05 / 3.05 / 5.05 limits | `> 7`, `> 3`, `> 5` lp/mm (the mammography suite uses 0.0001 margins) |
+| Resolution | 7.05 / 3.05 / 5.05 limits | `> 7`, `> 3`, `> 5` lp/mm (strict limits, as the mammography suite now does) |
 | HVL | kVp/100 + 0.03 mm Al (the + 0.03 is the manufacturer / ACR figure, the regulation is kVp/100) | Kept as in the Excel |
 | Checklists | The Excel's cells are blank | No default answers (assembly, collimation window, technologist QC, artifacts, GE maps and needle checks, phantom type); the golden cases enter the answers (Pass; Mini phantom) |
 | `stx-upright-02` | Partial sample | The dose-test skip is an extraction gap (V5 sheet lays the tomosynthesis phantom block out differently), not a suite fault |
 
-Gaps against the Excel: the test summary runs onto a second page (about 37 rows); the per-section Comments boxes are not printed (use the report notes);
+Gaps against the Excel: the test summary runs onto a second page (about 37 rows); the unit assembly and artifact sections have a one-row Comments table printed under them (the Phantom sheets' comments are the Comments column of their tables);
 page readings carry no display decimals, so a table prints what was typed; the sample report is 17 pages (upright) against the Excel's 14 because the
 equipment page and the summary break differently. The golden cases replay the V10 upright and V1 prone completed reports, the GE V3 sample and a V5 upright
 (partial expectations). The DCF-dependent tests are checked in a second upright case against independently computed values, not the Excel's cached ones.

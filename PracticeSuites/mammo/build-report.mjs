@@ -15,6 +15,7 @@ export const mammography = (kind = "hologic") => {
   const ho = (b) => (kind === "hologic" ? b : []), hs = (b) => (kind !== "ge" ? b : []), si = (b) => (kind === "siemens" ? b : []), ge = (b) => (kind === "ge" ? b : []);
   const eq = ["compression", "thicknessIndicator", "lightIllumination", "geometryCal", "flatFieldCal", "printerQc"];
   const aecCols = ["#row | Phantom Thickness", "kvp | kVp", "mas | mAs", "filter | Filter", "expComp | Exp. Comp. Step", "ei | Exposure Index", "cf | CNR Correction Factor", "cpv | Corrected Pixel Value"];
+  const notes = (page) => block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true });
   const stationCols = ["#row | Mode", "kvp | kVp", "target | Target", "filter | Filter", "aecMode | AEC Mode", "aecPos | AEC Position", "expComp | Exp. Comp. Step", "hvl | HVL | mm Al", "minHvl | Minimum | mm Al"];
   const expCols = ["#row | Exposure", "kvp | kVp", "mr | Exposure | mR", "mas | mAs", "agd | AGD Displayed | mGy"];
   const mee = performed("mqsaEquipment", ...eq);
@@ -66,6 +67,7 @@ export const mammography = (kind = "hologic") => {
 
     heading("Artifact Evaluation"),
     pageData("artifact", "config", ["#row | Acrylic Phantom", "kvp | kVp Setting | kV", "focal | Focal Spot", "visible | Artifacts Visible"]),
+    notes("artifact"),
     results("Artifacts"), pageBreak(),
 
     heading("kVp Accuracy and Reproducibility"),
@@ -79,6 +81,7 @@ export const mammography = (kind = "hologic") => {
 
     heading("System Limiting Spatial Resolution"),
     pageData("resolution", "limiting", ["#row | Mode", "fs | Focal Spot | mm", "filter | Filter", "kvp | kVp", "mas | mAs", "lp | Limiting Resolution | lp/mm"]),
+    notes("resolution"),
     results("Resolution"),
     ]),
 
@@ -91,7 +94,8 @@ export const mammography = (kind = "hologic") => {
     ...ho([heading("Tomosynthesis Imaging, Large Focal Spot with Grid", 3, DBT),
     pageData("aec", "tomo", aecCols, [], DBT),]),
     heading("Exposure Compensation AEC Performance", 3),
-    pageData("aec", "comp", ["#row | Step", "ei | Exposure Index", "ratio | Ratio", "lo | Allowed From", "hi | Allowed To"]),
+    pageData("aec", "comp", ["#row | Step", "ei | Exposure Index", "ratio | Ratio", "loText | Allowed From", "hiText | Allowed To", "verdict | Pass / Fail"]),
+    notes("aec"),
     results("AEC"), pageBreak(),
     ]),
 
@@ -120,10 +124,12 @@ export const mammography = (kind = "hologic") => {
     heading("Phantom Image Quality Evaluation"),
     pageData("phantom", "scores", ["#row | Mode", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exposure Index", "slice | Slice"]),
     pageData("phantom", "scores", ["#row | Mode", "pFibers | Previous Fibers", "pSpecks | Previous Speck Groups", "pMasses | Previous Masses", "fibers | Fibers", "specks | Speck Groups", "masses | Masses"]),
+    notes("phantom"),
     ...ho([
     heading("Signal-to-Noise Ratio (SNR) and Contrast-to-Noise Ratio (CNR) Measurements"),
     pageData("snr", "meas", ["#row | Image", "kvp | kVp", "mas | mAs", "expComp | Exp. Comp. Step", "ei | Exp. Index", "bgMean | Bkg. Mean", "bgSd | Bkg. SD",
       "snr | SNR", "sigMean | Disk Mean", "sigSd | Disk SD", "cnr | CNR"]),
+    notes("snr"),
     ]),
     results("Image quality"), pageBreak(mee),
     ]),
@@ -185,6 +191,7 @@ export const mammography = (kind = "hologic") => {
     pageData("mee", "compression", ["#row | Power Drive Setting", "force | Measured Compression | lb", "lo | Minimum | lb"], [], performed("compression")),
     heading("Compression Thickness Indicator", 3, performed("thicknessIndicator")),
     pageData("mee", "thickness", ["#row | Equipment", "measured | Measured | cm", "lo | Minimum | cm", "hi | Maximum | cm"], [], performed("thicknessIndicator")),
+    notes("mee"),
     results("Equipment evaluation", mee),
     ]),
     ...k.back()];

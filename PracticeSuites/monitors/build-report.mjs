@@ -26,6 +26,7 @@ function build({ title, file, name, description, changeNote }) {
   const un80 = (when) => pageData("image", "un80", ["#row | Check", ...mon], [], when, { skipUnusedRows: false });
   const uniformityReadings = (when) => pageData("uniformity", "readings", ["#row | Monitor", "level | Test Level", "center | Center | cd/m²", "ul | Upper Left | cd/m²",
     "ur | Upper Right | cd/m²", "lr | Lower Right | cd/m²", "ll | Lower Left | cd/m²", "dev | Maximum Luminance Deviation | %"], [], when);
+  const notes = (page, when = null) => k.block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true }, when);
   const tw = (t, when) => ({ ...text(t, "caption"), when });
   const env = (when, noteWhen) => [
     heading("Viewing Conditions Check and Setting", 2, when),
@@ -34,6 +35,7 @@ function build({ title, file, name, description, changeNote }) {
     pageData("conditions", "illuminance", ["#row | Measurement Location", "lux | Measured Illuminance | lux", "note | Notes"], [], and(when, performed("illuminance"))),
     pageData("conditions", "stable", ["#row | Check", "answer | Yes / No"], [], and(when, performed("illuminanceStable")), { skipUnusedRows: false }),
     results("Viewing conditions", and(when, performed("illuminance", "illuminanceStable"))),
+    notes("conditions", when),
   ];
 
   const body = [...k.front(),
@@ -53,11 +55,13 @@ function build({ title, file, name, description, changeNote }) {
     pageData("image", "temporal", ["#row | Check", "answer | Pass / Fail"], [], and(BARCO, performed("temporal")), { skipUnusedRows: false }),
     tw("*Not required for MDNC-6121 & MDNG-6221", and(BARCO, performed("temporal"))),
     results("Image quality", BARCO),
+    notes("image", BARCO),
     heading("Luminance Check**", 2, and(BARCO, performed("ageCheck"))),
     pageData("luminance", "ageCheck", ["#row | Monitor", "dom | Date of Manufacture", "calLum | Calibrated Luminance | cd/m²", "measLum | Measured Luminance | cd/m²", "pctErr | Percent Error | %"],
       [], and(BARCO, performed("ageCheck"))),
     tw("**Only performed on equipment greater than five years old.", and(BARCO, performed("ageCheck"))),
     results("Luminance and calibration", BARCO),
+    notes("luminance", BARCO),
 
     // ---- Double Black Imaging ----------------------------------------------------------------------------------------------
     // The deviation column divides by the entered values: print the table only when the white level test was performed (an ACR-only DBI
@@ -66,13 +70,16 @@ function build({ title, file, name, description, changeNote }) {
     lum(["serial | Monitor Serial Number", "cal | White Luminance Target | cd/m²", "lmax | White Luminance Value | cd/m²", "whiteDiff | Luminance Deviation Percentage | %",
       "lmin | Black Luminance Value | cd/m²", "offset | Low-Level Luminance Offset | cd/m²", "lamb | Ambient Luminance Sense | cd/m²"], and(DBI, performed("whiteLevel"))),
     results("Luminance and calibration", and(DBI, performed("whiteLevel"))),
-    heading("Uniformity Test", 2, and(DBI, performed("uniformity"))),
-    uniformityReadings(and(DBI, performed("uniformity"))),
-    results("Luminance uniformity", and(DBI, performed("uniformity"))),
+    notes("luminance", DBI),
+    heading("Uniformity Test", 2, and(DBI, performed("uniformity", "uniformityAcr"))),
+    uniformityReadings(and(DBI, performed("uniformity", "uniformityAcr"))),
+    results("Luminance uniformity", and(DBI, performed("uniformity", "uniformityAcr"))),
+    notes("uniformity", DBI),
     heading("Visual Acceptance Check", 2, DBI),
     heading("TG18-QC Pattern Assessment", 3, DBI),
     patternTable(DBI),
     results("Image quality", DBI),
+    notes("image", DBI),
 
     // ---- Eizo ---------------------------------------------------------------------------------------------------------------
     ...env(EIZO, EIZO),
@@ -80,14 +87,16 @@ function build({ title, file, name, description, changeNote }) {
     lum(["serial | Monitor Serial Number", "cal | Calibration Level | cd/m²", "lmax | L'max | cd/m²", "lmin | L'min | cd/m²", "lamb | Lamb | cd/m²", "ratio | L'max / L'min",
       "whiteDiff | Percent Difference of L'max | %", "gsdfErr | Maximum GSDF Error | %"], EIZO),
     results("Luminance and calibration", EIZO),
+    notes("luminance", EIZO),
     heading("Image Quality Check", 2, EIZO),
     heading("SMPTE Pattern Assessment", 3, EIZO),
     patternTable(EIZO),
-    heading("Luminance Uniformity", 3, and(EIZO, performed("uniformity", "uniformityVisual"))),
+    heading("Luminance Uniformity", 3, and(EIZO, performed("uniformity", "uniformityAcr", "uniformityVisual"))),
     un80(and(EIZO, performed("uniformityVisual"))),
-    uniformityReadings(and(EIZO, performed("uniformity"))),
-    results("Luminance uniformity", and(EIZO, performed("uniformity", "uniformityVisual"))),
+    uniformityReadings(and(EIZO, performed("uniformity", "uniformityAcr"))),
+    results("Luminance uniformity", and(EIZO, performed("uniformity", "uniformityAcr", "uniformityVisual"))),
     results("Image quality", EIZO),
+    notes("image", EIZO),
 
     // ---- JVC ----------------------------------------------------------------------------------------------------------------
     ...env(JVC, "1 = 0"),
@@ -95,6 +104,7 @@ function build({ title, file, name, description, changeNote }) {
     lum(["serial | Monitor Serial Number", "gamma | Gamma Setting", "cal | Calibration Level | cd/m²", "lmax | Lmax | cd/m²", "lmin | Lmin | cd/m²", "lamb | Lamb | cd/m²",
       "whiteDiff | % Difference of Lmax | %", "gsdfErr | Maximum GSDF Error | %"], JVC),
     results("Luminance and calibration", JVC),
+    notes("luminance", JVC),
     heading("Image Quality Check", 2, JVC),
     heading("SMPTE Pattern Assessment", 3, JVC),
     patternTable(JVC),
@@ -102,6 +112,7 @@ function build({ title, file, name, description, changeNote }) {
     uniformityReadings(and(JVC, performed("uniformity"))),
     results("Luminance uniformity", and(JVC, performed("uniformity", "uniformityVisual"))),
     results("Image quality", JVC),
+    notes("image", JVC),
 
     // ---- ACR Radiologist Workstation Monitor QC form (unit field "ACR workstation QC form") --------------------------------
     pageBreak("{unit.acrForm}"),
@@ -110,13 +121,14 @@ function build({ title, file, name, description, changeNote }) {
     pageData("acr", "condition", ["#row | Monitor Condition", "answer | Pass / Fail"], [], "{unit.acrForm}", { skipUnusedRows: false }),
     heading("ACR DM Phantom Evaluation and Distance Measurement", 3, "{unit.acrForm}"),
     pageData("acr", "monitor", ["#row | Monitor", "artifacts | Artifacts", "fiber | Fiber Score", "speck | Speck Group Score", "mass | Mass Score",
-      "dist | Distance Parallel to A-C Axis | mm", "gsdf | GSDF Within ±10 %", "mfrTest | Manufacturer Automated Tests"], [], "{unit.acrForm}"),
+      "dist | Distance Parallel to A-C Axis | mm", "gsdf | GSDF Within ±10 %", "mfrTest | Mfr. Automated Tests"], [], "{unit.acrForm}"),
     heading("Test Pattern Image Quality", 3, "{unit.acrForm}"),
     pageData("acr", "pattern", ["#row | Check", ...mon], [], "{unit.acrForm}", { skipUnusedRows: false }),
     heading("Luminance Check", 3, "{unit.acrForm}"),
     lum(["lmin | Measured Lmin | cd/m²", "mfrLmin | Manufacturer Lmin | cd/m²", "lmax | Measured Lmax | cd/m²", "mfrLmax | Manufacturer Lmax | cd/m²"], "{unit.acrForm}"),
     heading("Luminance Uniformity and Matching", 3, and("{unit.acrForm}", BARCO)),
     uniformityReadings(and("{unit.acrForm}", BARCO, performed("uniformity"))),
+    notes("acr", "{unit.acrForm}"),
     results("ACR workstation form", "{unit.acrForm}"),
     tw("Required: any identified monitor blemish that could interfere with clinical information must be removed; the ACR DM phantom image must be free of clinically "
       + "significant artifacts; fiber score ≥ 2.0, speck group score ≥ 3.0, mass score ≥ 2.0; measured distance of the wax insert 70.0 ± 14.0 mm; test pattern image quality "
