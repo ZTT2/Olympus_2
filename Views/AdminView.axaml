@@ -456,7 +456,7 @@
                                     <Rectangle Classes="HDivider" />
 
                                     <TextBlock Classes="Body" TextWrapping="Wrap"
-                                               Text="Demonstration data adds made-up units of several modalities at the Prov Test site (and a few at Providence Imaging Center), with reference models and several years of generated test results, to try out testing, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again." />
+                                               Text="Demonstration data adds five made-up facilities with about 200 units of every modality, with pictures, reference models and up to three years of tests on the practice suites, to try out testing, reports, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again, with their facilities." />
                                     <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding RemoveDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Trash" />

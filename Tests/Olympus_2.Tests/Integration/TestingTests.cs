@@ -584,17 +584,27 @@ public class TestingViewModelTests
     public void Demonstration_data_is_added_once_and_removed_cleanly()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        Assert.Contains("no site", DemoDataService.Add().Message, StringComparison.OrdinalIgnoreCase);
-        TestingTestData.AddSite(DemoDataService.MainSite);
-        TestingTestData.AddSite(DemoDataService.SecondSite);
-        var mine = TestingTestData.AddUnit(1, Modalities.CT, "GE", "Revolution EVO", "REAL-1", null);
+        var real = TestingTestData.AddSite("Real Hospital");
+        var mine = TestingTestData.AddUnit(real, Modalities.CT, "GE HealthCare", "Revolution EVO", "REAL-1", null);
+        // A reference model someone already has: the demonstration uses it and fills only its blank capability fields.
+        var ysio = ReferenceDataManager.AddReferenceModel(new ReferenceModel
+            { Modality = ModalityGroup.XRay, Make = "Siemens Healthineers", Model = "Ysio Max", UnitType = Modalities.XRayRoom, ["maxKvp"] = "150" });
 
         var added = DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false);
         Assert.True(added.Units >= 15, added.Message);
         Assert.True(added.Sessions > added.Units * 2, added.Message);
+        Assert.Equal(2, added.Extras!.Facilities);   // the facilities of the original 17 units (the whole fleet: DemoDataFleetTests)
         Assert.True(DemoDataService.IsInstalled());
         Assert.NotNull(EquipmentManager.GetUnit(mine.id!.Value)!.ReferenceModelID);   // linked to the demo model
+        var model = ReferenceDataManager.GetReferenceModel(ysio)!;
+        Assert.Equal("Yes", model["aecWall"]);
+        Assert.Equal("150", model["maxKvp"]);
+        var demoUnits = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith("DEMO-")).ToList();
+        Assert.All(demoUnits, u => Assert.NotNull(GlobalConfig.ResolveAssetFileIn(u.PhotoPath, GlobalConfig.assetsRoot)));
+        Assert.Contains(demoUnits, u => u.ReferenceModelID == ysio);
+        Assert.Equal(3, EquipmentManager.GetSites().Count);
         Assert.Equal(0, DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false).Units);   // already there
+        Assert.Equal(3, EquipmentManager.GetSites().Count);
 
         var ct = EquipmentManager.GetUnits().First(u => u.SerialNumber == "DEMO-CT-401");
         var results = TestManager.GetResults(new[] { ct.id!.Value });
@@ -603,10 +613,16 @@ public class TestingViewModelTests
 
         Assert.Equal(0, added.ImageSeries);
 
+        var photos = demoUnits.Select(u => GlobalConfig.ResolveAssetFileIn(u.PhotoPath, GlobalConfig.assetsRoot)!).Distinct().ToList();
         var removed = DemoDataService.Remove();
         Assert.Equal(added.Units, removed.Units);
         Assert.False(DemoDataService.IsInstalled());
-        Assert.Empty(ReferenceDataManager.GetReferenceModels());
+        var models = ReferenceDataManager.GetReferenceModels();
+        Assert.Equal(ysio, Assert.Single(models).Id);                                       // kept, with only its own value
+        Assert.Null(models[0]["aecWall"]);
+        Assert.Equal("150", models[0]["maxKvp"]);
+        Assert.Equal("Real Hospital", Assert.Single(EquipmentManager.GetSites()).Name);    // the facilities went, the real site stayed
+        Assert.All(photos, p => Assert.False(File.Exists(p)));
         var survivor = EquipmentManager.GetUnit(mine.id!.Value)!;
         Assert.Null(survivor.ReferenceModelID);                                             // other units are kept, unlinked
         Assert.Equal("Revolution EVO", survivor.Model);

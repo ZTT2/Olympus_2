@@ -32,6 +32,8 @@
         <!-- Report fonts that ship with Olympus (Montserrat, SIL OFL 1.1), registered by Services/Reporting/ReportFonts.cs. -->
         <EmbeddedResource Include="ReportFonts\*.ttf" LogicalName="ReportFonts.%(Filename)%(Extension)" />
         <EmbeddedResource Include="ReferenceModels\*.json" LogicalName="ReferenceModels.%(Filename)%(Extension)" />
+        <!-- Demonstration Data: the practice readings and the facility and unit photos (made by DemoData/build-readings.py and make-photos.py). -->
+        <EmbeddedResource Include="DemoData\demo-readings.json;DemoData\photos\*.jpg" LogicalName="DemoData.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
         <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
         <!-- The formula-language guide, shown in the Test Designer and used by the guide-driven tests. -->

@@ -24,7 +24,7 @@ public partial class AdminViewModel
 
     public bool CanChangeDemoData => !IsWorkingOnDemoData;
 
-    /// <summary>Adds made-up units with test history at the Prov Test site (see <see cref="DemoDataService"/>).</summary>
+    /// <summary>Adds the demonstration facilities and their made-up units with test history (see <see cref="DemoDataService"/>).</summary>
     [RelayCommand]
     private async Task AddDemoData()
     {
@@ -53,9 +53,10 @@ public partial class AdminViewModel
     private void RemoveDemoData()
     {
         Dialog.CreateDialog("Remove the demonstration data?",
-                $"Units whose serial number starts with {DemoDataService.SerialPrefix} (with their tests, image series, QC, follow-ups " +
+                $"Units whose serial number starts with {DemoDataService.SerialPrefix} (with their tests, photos, image series, QC, follow-ups " +
                 "and shielding designs), and the reference models, test instruments, dosimetry reports, site contacts and calendar " +
-                "tasks added with them will be permanently removed. Nothing else is changed.")
+                "tasks added with them will be permanently removed, and the demonstration facilities once nothing else is at them. " +
+                "Nothing else is changed.")
             .WithPrimaryButton("Remove", () =>
                 {
                     Dialog.Close(true);

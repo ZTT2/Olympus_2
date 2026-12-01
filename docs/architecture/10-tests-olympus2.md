@@ -2970,6 +2970,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [DbHelperTests.cs](#dbhelpertestscs) | 57 |
 | [DeletePathGuardTests.cs](#deletepathguardtestscs) | 453 |
 | [DemoDataFeaturesTests.cs](#demodatafeaturestestscs) | 233 |
+| [DemoDataFleetTests.cs](#demodatafleettestscs) | 211 |
 | [OrphansAndAuditTests.cs](#orphansandaudittestscs) | 676 |
 | [ReferenceDataTests.cs](#referencedatatestscs) | 340 |
 | [ReferenceFieldListTests.cs](#referencefieldlisttestscs) | 328 |
@@ -2994,7 +2995,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [StoredPathGuardTests.cs](#storedpathguardtestscs) | 407 |
 | [TaskApproveStaleWriteTests.cs](#taskapprovestalewritetestscs) | 74 |
 | [TaskBoardTests.cs](#taskboardtestscs) | 491 |
-| [TestingTests.cs](#testingtestscs) | 691 |
+| [TestingTests.cs](#testingtestscs) | 706 |
 | [TestManagerAuditDateTests.cs](#testmanagerauditdatetestscs) | 62 |
 | [TestSessionsMigrationTests.cs](#testsessionsmigrationtestscs) | 113 |
 | [VerificationFollowUpTests.cs](#verificationfollowuptestscs) | 192 |
@@ -3167,6 +3168,20 @@ Stored paths are untrusted (WP-66): each delete that acts on one touches only it
 | `A_report_in_the_reports_folder_still_has_its_file_deleted` | report added normally | report and copied file gone |
 | `Discarding_unsaved_photos_deletes_only_files_in_the_verification_photo_folder` (AvaloniaFact) | editor's imported list (via reflection) with a site photo, an outside file and a staged photo | only the staged photo deleted |
 
+### DemoDataFleetTests.cs
+
+`Tests/Olympus_2.Tests/Integration/DemoDataFleetTests.cs` · 211 lines
+
+The whole demonstration fleet on the practice defaults. One class fixture (`Fleet`) turns `PracticeDefaults.Enabled` and `DemoDataService.FullFleet` on, creates a database from empty, adds the demonstration data once as Admin (images off, today 2026-11-30, timed and written to the test output) and turns both off again.
+
+| Test | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Five_facilities_and_200_units_of_every_modality_each_with_a_photo_and_a_reference_model` | shared fleet | 5 facilities in 5 states with photos, 5 added, 10 contacts; ≥ 200 units at 5 sites, every modality, each with a photo file and a reference model, unique serials, ≥ 40 different photos |
+| `Every_test_is_on_the_practice_suites_with_some_fails_some_in_progress_and_most_signed` | shared fleet | full tests on the Practice defaults release, 1-3 per unit, 3-16 % failing, one in progress, most signed, Not performed marks and results, follow-ups |
+| `Every_test_re_evaluates_to_its_stored_results_with_no_incomplete_result_or_formula_error` | stored inputs rebuilt into page entries, answers and marks | no Incomplete result, no error outside Not performed, every stored status re-evaluates the same |
+| `A_signed_report_of_every_modality_renders_with_its_release_template_and_no_formula_error` | one signed full test per modality, `TestReportService.GeneratePdfAsync` | a template version where the release has one; no `E###`/`F###` code in the text; names the unit or site |
+| `The_fleet_is_the_same_every_time` | `Fleet(true)` twice | same serials and photos, ≥ 200; every spec's cases load and its photo variants and the facility photos are embedded |
+
 ### DemoDataFeaturesTests.cs
 
 `Tests/Olympus_2.Tests/Integration/DemoDataFeaturesTests.cs` · 233 lines
@@ -3177,7 +3192,7 @@ Covers `DemoDataService.Add`/`Remove` for the later-added features (instruments,
 |---|---|---|
 | `AddedDemoData` (fixture class) | create DB with suites, skip admin password change, sign in, add both demo sites, `DemoDataService.Add(Today)`; `Use()` restores context | n/a |
 | `AddSignedIn`, `Unit`, `Count` (helpers) | add demo data as Admin; unit by serial; scalar count | n/a |
-| `Demo_add_fills_equipment_signatures_follow_ups_due_dates_qc_dosimetry_contacts_and_calendar` | shared demo DB | message "Also added"; 12 instruments including expired, due-soon, retired, Cs-137 check source; every demo session has instruments with no calibration problem; most sessions signed, some not; signed count matches extras; resolved follow-ups > 0; 1-2 retests (complete, with a resolved issue linked); open issues have a responsible person; schedule states: DEMO-XR-103 and DEMO-PX-903 overdue, DEMO-US-601 due soon, DEMO-NM-801 override with 6-month interval; QC checks >= 15, records > 200, missed > 0, failures exist; 6 dose reports covering every exam type with positive results; 4 contacts; 7 calendar tasks on the default board (each column used, 2 unscheduled, 2 with a unit, 1 awaiting approval); a second `Add` adds 0 units and `DemoDataExtras.None` |
+| `Demo_add_fills_equipment_signatures_follow_ups_due_dates_qc_dosimetry_contacts_and_calendar` | shared demo DB | message "Also added"; 13 instruments including expired, due-soon, retired, Cs-137 check source; every demo session has instruments with no calibration problem; most sessions signed, some not; signed count matches extras; resolved follow-ups > 0; 1-2 retests (complete, with a resolved issue linked); open issues have a responsible person; schedule states: DEMO-XR-103 and DEMO-PX-903 overdue, DEMO-US-601 due soon, DEMO-NM-801 override with 6-month interval; QC checks >= 15, records > 200, missed > 0, failures exist; 6 dose reports covering every exam type with positive results; 4 contacts (the original units' two sites); 7 calendar tasks on the default board (each column used, 2 unscheduled, 2 with a unit, 1 awaiting approval); a second `Add` adds 0 units and `DemoDataExtras.None` |
 | `Demo_add_creates_calculated_shielding_designs_and_verifications` | shared demo DB | 3 designs, 2 verifications; each room (rad, CT, NM) has one design with non-empty floorplan, barriers all with RequiredThickness and WallId; rad-room verification signed, Fail overall, failing wall Fail and others Pass, inspection items present, follow-up for the failing wall; CT-room verification is a Draft |
 | `Demo_remove_deletes_every_record_of_the_newer_features` | own DB, add then remove | message mentions "test instruments"; no instruments; 13 tables empty; adding again yields >= 15 units |
 | `Demo_remove_is_refused_while_a_demo_unit_has_a_test_signed_by_someone_else` | own DB; another physicist signs a demo session | InvalidOperationException containing "not created as demonstration data"; still installed; signer unchanged; all demo units remain |
@@ -3727,7 +3742,7 @@ Kanban task boards over calendar tasks: default board, column moves, completion 
 
 ### TestingTests.cs
 
-`Tests/Olympus_2.Tests/Integration/TestingTests.cs` · 691 lines
+`Tests/Olympus_2.Tests/Integration/TestingTests.cs` · 706 lines
 
 Shared test data (`TestingTestData`) plus six test classes on the testing feature: protocols, evaluator, session storage, statistics, view models and rendering.
 
@@ -3754,7 +3769,7 @@ Shared test data (`TestingTestData`) plus six test classes on the testing featur
 | `Clients_get_a_read_only_dialog` (AvaloniaFact) | Read-only editor | `IsReadOnly`; Complete does nothing; no sessions saved |
 | `Unit_tabs_show_sessions_performance_and_the_comparison_with_its_model` (AvaloniaFact) | Two CT units at two sites with sessions at different scales, a loose unit, a read-only tab | Session count 2; performance worked out when the tab opens; comparison summary "2 units" and "2 sites"; noise mean above fleet; unlinked unit message "isn't linked"; client view cannot add tests and sees 2 sessions |
 | `The_site_summary_compares_every_unit_of_a_modality` (AvaloniaFact) | Site with two X-ray rooms (one scaled 0.8) and a CT | Modality options, tile "2", six table columns, series present; switching to CT shows no results |
-| `Demonstration_data_is_added_once_and_removed_cleanly` | Empty database, then two demo sites and a real unit | "no site" message first; at least 15 units and more than twice as many sessions; installed; real unit linked to a demo model; second add adds 0; data readable; removal returns same unit count, no reference models, real unit kept and unlinked |
+| `Demonstration_data_is_added_once_and_removed_cleanly` | A real site and unit, an existing Siemens Healthineers Ysio Max reference model with one value | two facilities added; at least 15 units, each with a photo, and more than twice as many sessions; installed; real unit linked to a demo model; the existing model reused, its blank `aecWall` filled and its own value kept; second add adds 0 units and no site; data readable; removal returns same unit count, keeps only the existing model with its blank field empty again, deletes the facilities and the photos, real unit kept and unlinked |
 | `The_general_resources_tab_has_its_own_kinds_and_no_reference_models` (AvaloniaFact) | A General resource | Only the resources view, one resource, "Company Document" and "Dosimetry" kinds; models view ignored; adding a General reference model throws ArgumentException |
 | `The_testing_views_render` (AvaloniaFact) | Session editor tabs, site summary, equipment manager tabs and unit editor in windows | `CaptureRenderedFrame()` is non-null for each; manager `HasPerformance` is true |
 
