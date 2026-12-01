@@ -119,8 +119,8 @@ links) and path columns that a name search can't find are all declared on purpos
 
 | Group | Rule | Tables (aggregate children in brackets) |
 |---|---|---|
-| **A. Locked records** | Draft: last write wins per aggregate. Signed: only an amendment on top of the latest version is accepted; signed beats draft; delete of signed refused (§8.2). | `TestSessions` [`TestResults`, `TestSessionInstruments`] — lock predicate `SignedDate IS NOT NULL` (`IsLocked`), version `Version`; `ShieldingVerifications` [`ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`] — lock predicate `Status = 'Signed'` (`ShieldingVerificationManager.cs:312,320`), version `Version` |
-| **B. Editable records** | Last write wins per record (aggregate); the loser kept in `RowHistory` and listed as a sync conflict (§8.1). | `Sites`, `SiteContacts`, `Units`, `UnitReports`, `QcChecks`, `TestIssues`, `TestInstruments`, `ReferenceUnitModels`, `Resources`, `TestIntervals`, `ImageAnnotations`; `ShieldingDesigns` [`ShieldingBarriers`]; `DoseReports` [`DoseReportUnits`]; `ImageSeries` [`ImageSeriesFiles`, `ImageSeriesTests`]; `CalendarTasks` [`CalendarTaskAttachments`] |
+| **A. Locked records** | Draft: last write wins per aggregate. Signed: only an amendment on top of the latest version is accepted; signed beats draft; delete of signed refused (§8.2). | `TestSessions` [`TestResults`, `TestSessionInstruments`] — lock predicate `SignedDate IS NOT NULL` (`IsLocked`), version `Version`; `ShieldingVerifications` [`ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`] — lock predicate `Status = 'Signed'` (`ShieldingVerificationManager.cs:312,320`), version `Version`; `ShieldingDesigns` [`ShieldingBarriers`] — lock predicate `Status = 'Approved'`, version `Version` (stays 1: an Approved design is never amended; moved from B on 1 Dec 2026, D145) |
+| **B. Editable records** | Last write wins per record (aggregate); the loser kept in `RowHistory` and listed as a sync conflict (§8.1). | `Sites`, `SiteContacts`, `Units`, `UnitReports`, `QcChecks`, `TestIssues`, `TestInstruments`, `ReferenceUnitModels`, `Resources`, `TestIntervals`, `ImageAnnotations`; `DoseReports` [`DoseReportUnits`]; `ImageSeries` [`ImageSeriesFiles`, `ImageSeriesTests`]; `CalendarTasks` [`CalendarTaskAttachments`] |
 | **C. Append-only** | Insert only; never conflicts; a change to an existing row is refused by the server. | `AuditLog`, `QcRecords`; Stage A: `Releases` [`ReleaseItems`], `TestSuites`, published `TestSuiteVersions` (a draft version is group B) |
 | **D. Accounts** | Group B rules plus D18 access rules on the server (§10.2). | `Users` [`ClientSites`, `UserReleasePins`] |
 | **E. Local only, with synced keys** | Rows stay on the installation, except the keys the catalogue lists. | `AppSettings`: `DefaultReleaseID` syncs as a practice setting (deterministic Uid by key, embedded link to `Releases`, §7); `SuiteSeed*` and every other key stay local. All `Sync*` tables are local. |
@@ -779,17 +779,20 @@ part of every request.
   moves the managers that read before they write onto it. Apply transactions hold at most 100 changes
   or 1 s (§6.3); busy timeout 5 s; WAL lets UI reads continue. A stress test runs the engine applying
   while a manager saves in a loop and expects no lock error.
-* **Cancellation:** sign-out, database restore (`DatabaseRestored`), Design/Prod switch
-  (`GlobalConfig.appState`), and exit cancel the run and wait for it (at most 10 s; exit gives the
+* **Cancellation:** sign-out, database restore (`DatabaseRestored`), a change of data folder
+  (`UseDataFolder`; the Design/Prod switch is gone, D144), and exit cancel the run and wait for it (at most 10 s; exit gives the
   final push at most 30 s, like the asset backup's bounded exit run). A cancelled run leaves no partial
   batch: each batch is one transaction.
 * **When it runs:** after sign-in, every 5 minutes while signed in and the server answers, *Sync now*,
   and on exit. Retry and back-off use the context's `TimeProvider`.
 * Errors are logged and shown in the status indicator; they never reach `CrashHandler` as UI errors.
 
-### 11.2 Design database and demonstration data
+### 11.2 The database that syncs, and demonstration data
 
-* Only the **Prod** database (`Olympus2.db`) syncs. The Design database (`Olympus2_Test.db`) never does.
+* **Changed 1 Dec 2026 (D144, rev. 2 P1).** WP-13 removed the Prod/Test switch: every installation has one
+  database, `Olympus2_Test.db` in its data folder (the name is historical). That database is the one that
+  syncs. A design or demonstration copy lives in a separate data folder (`UseDataFolder`) that is never
+  connected. *Was:* "only the Prod database (`Olympus2.db`) syncs; the Design database never does."
 * Demonstration data must not reach the master database: sync refuses to run while demonstration data
   is present (*Remove demonstration data first*). Simpler and safer than filtering `DEMO-` rows.
 * Both are guard tests (§16.4).
@@ -841,8 +844,13 @@ Two related findings for the human HIPAA review, whatever the option:
 | **3. Managed app hosting + managed PostgreSQL with a BAA** | Option B | As 2; `IRowStore` on PostgreSQL | Least operations, highest cost. |
 | **4. Plain hosting without a BAA** | Option A only, and only if artifact image series are handled (§12) | As 2 without the BAA | Not suitable for patient data. |
 
-Recommendation for the pilot: option 1 or 2 with a test server and no real patient data (Design data
-copied from a Prod backup without dose reports).
+Recommendation for the pilot: option 1 or 2 with a test server and no real patient data (a design copy
+of the database, in its own data folder, without dose reports).
+
+**Chosen (U4, 27 Nov 2026; D143): option 2.** One Linux VM under a HIPAA BAA (Azure or AWS, US region):
+Docker Compose with Caddy (TLS) and the sync service, Litestream to encrypted object storage plus the
+nightly `VACUUM INTO`, provider disk encryption; about $25–40 a month. Artifact image series stay
+local-only until the BAA is signed; then a catalogue version change removes the row filter.
 
 **Consequence of the Stage 0b answers (input to D-2).** D-1 = A keeps dose-report patient fields off
 the server, but D-7 treats artifact image series as patient data. So **option 4 (plain hosting, no BAA)
@@ -991,7 +999,7 @@ conflict (first copy wins); scope reset after reassignment; an `AccessLog` row p
 
 * **`SyncHarness`:** one in-process server; two or three installations, each with its own data folder.
   A test-only `GlobalConfig.UseDataFolder(path)` re-points `appFolder`, `assetsRoot`, every
-  `assetPath_*`, **`dbLocation_prod` and `dbLocation_test`**; the harness sets `appState = "Prod"` and
+  `assetPath_*` and **`dbLocation_test`** (the one database since WP-13, D144) and
   restores everything on dispose, calling `SqliteConnection.ClearAllPools()` before it deletes folders
   (Windows file locks). This touches every user of `GlobalConfig.assetPath_*`: 2–3 days in Stage 3a.
 * **Cooperative, one thread.** `harness.As(installation, account, () => manager call)` swaps `GlobalConfig`
@@ -1029,7 +1037,7 @@ conflict (first copy wins); scope reset after reassignment; an `AccessLog` row p
     two databases seeded before Stage 1b with different seed dates** (first copy wins, outboxes empty);
     a joined database with a renamed `Admin` never seeds `Admin`; founding
     upload interrupted and retried; restore of a backup; restore older than the join → refused;
-    ★ cancellation by sign-out, restore and the Design/Prod switch during a run → no partial batch, and
+    ★ cancellation by sign-out, restore and a change of data folder during a run → no partial batch, and
     the next run completes; echo check: after a full sync a second run pushes 0 and pulls 0; an older
     catalogue version, then an upgrade → the new table pulled from `after=0`; an older app pushing an
     aggregate whose child columns changed → `upgrade required`, nothing erased; below the minimum
@@ -1046,7 +1054,7 @@ conflict (first copy wins); scope reset after reassignment; an `AccessLog` row p
     round trip exact; a file pending upload holds back its row; a download hash mismatch → `Missing`, no
     crash; a pulled delete keeps a file still referenced by another row; file added on A appears on B
     with the same hash; same file name, different content; image series folder by local unit row ID;
-    ★ demonstration data present or the Design database → sync refused.
+    ★ demonstration data present → sync refused.
 * **Fault injection:** a wrapping `HttpMessageHandler` that drops the connection after N requests or
   before the response (idempotent replay, no duplicates, no loss); server restart between push and pull
   (a new factory on the same folder, after `ClearAllPools`).
@@ -1218,6 +1226,7 @@ Each decision says what you need to know and what each choice does. The board an
   * **Answer (8 Nov 2026):** **A**, patient fields stay local (§12 option A).
 * **D-2. Hosting.** Choose where the server runs (§13): an office computer, a cloud computer with a BAA,
   or managed cloud hosting. If you choose A in D-1, plain hosting is possible.
+  * **Answer (27 Nov 2026, U4):** **option 2**, a cloud VM with a HIPAA BAA (§13 "Chosen").
   * **Answer (8 Nov 2026):** **decide before the pilot** (Stage 6). Input: with D-1 = A and D-7 = patient data, plain
     hosting without a BAA (§13 option 4) is possible only if artifact image series stay local-only;
     otherwise option 1, 2 or 3 with a BAA (§13). Until D-2 is decided, artifact records stay local-only
@@ -1245,6 +1254,20 @@ Each decision says what you need to know and what each choice does. The board an
     without a BAA (§13 option 4) is possible only if artifact image series stay local-only; if they sync,
     the server needs a BAA (§13 option 1, 2 or 3). **Input to D-2** (§12, §13). Default until D-2:
     artifact records are local-only from Stage 1b (§4.2).
+
+**Decisions of 27 Nov 2026** (the user; `multi-user-sync-plan.md` rev. 2 §2; architecture.md D143). Where
+they differ from this design, they win.
+
+* **U1. Client access:** desktop sync now (the client installations of this design, scoped pulls, Client
+  Report Viewer); a read-only web portal after the pilot (rev. 2 Stage 7). The non-goal "web front end"
+  becomes "not before the pilot".
+* **U2. Conflict granularity:** whole-record last write wins (§8.1), as designed; field-level merge for
+  `Sites`/`Units` reconsidered after the pilot.
+* **U3. Patient data:** D-1 = A kept.
+* **U4. Hosting:** D-2 answered, option 2 (§13).
+* **U5. Laptop encryption:** SQLCipher on every installation (rev. 2 Stage 1d, with one device secret store
+  for the database key and the refresh token, Q-B4) before a second installation holds data; the service
+  refuses `connect` from an unencrypted installation.
 
 The total time also changed: about 16–19 weeks with one engineer, or 11–13 weeks with two (§17). With
 Stage 3d (D-3 answer) it is about 17–20.5 weeks with one engineer, or 12–14.5 weeks with two.

@@ -174,7 +174,7 @@ A view (`.axaml`) has a table of regions and controls with what each is bound to
 
 ### Sync service, sync contracts and tools
 
-**`Olympus.Sync.Contracts`**: [PasswordHasher.cs](09-sync-and-tools.md#passwordhashercs), [SyncSchema.cs](09-sync-and-tools.md#syncschemacs), [SyncUid.cs](09-sync-and-tools.md#syncuidcs)
+**`Olympus.Sync.Contracts`**: [PasswordHasher.cs](09-sync-and-tools.md#passwordhashercs), [SyncJsonPath.cs](09-sync-and-tools.md#syncjsonpathcs), [SyncSchema.cs](09-sync-and-tools.md#syncschemacs), [SyncUid.cs](09-sync-and-tools.md#syncuidcs)
 
 **`Olympus.SyncService`**: [BackupJob.cs](09-sync-and-tools.md#backupjobcs), [DataPaths.cs](09-sync-and-tools.md#datapathscs), [Program.cs](09-sync-and-tools.md#programcs), [SyncOptions.cs](09-sync-and-tools.md#syncoptionscs)
 

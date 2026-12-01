@@ -42,6 +42,12 @@ public enum ColumnKind
     /// <summary>A file path: the wire carries a file reference and the local path is rebuilt by the folder rule (§7, §9).</summary>
     Path,
 
+    /// <summary>
+    /// JSON with file paths inside it (design F12): the declared <see cref="ColumnDef.JsonPaths"/> (<see cref="SyncJsonPath"/>)
+    /// are translated like a <see cref="Path"/> column by the column's folder rule; the rest of the JSON is sent as it is.
+    /// </summary>
+    JsonPaths,
+
     /// <summary>Stays on the installation. The applier writes the placeholder (if any) on insert.</summary>
     LocalOnly,
 
@@ -65,7 +71,8 @@ public sealed record ColumnDef(
     string? Rule = null,
     string? Placeholder = null,
     string? Transform = null,
-    PushLevel Push = PushLevel.Everyone);
+    PushLevel Push = PushLevel.Everyone,
+    IReadOnlyList<string>? JsonPaths = null);
 
 /// <summary>
 /// One table of the catalogue. A child (<see cref="Parent"/> set) has no Uid of its own: on the wire it is an
@@ -109,14 +116,15 @@ public sealed record TableDef(
 /// <para>
 /// Columns are written in a compact form, one word each: <c>Name</c> synced; <c>ID#</c> local key; <c>Uid</c>;
 /// <c>Col&gt;Table</c> required link; <c>Col&gt;?Table</c> optional link; <c>Col*pattern</c> embedded link;
-/// <c>Col@rule</c> path with its folder rule; <c>Col!</c> local only (<c>Col!=text</c> with a placeholder);
+/// <c>Col@rule</c> path with its folder rule (<c>[_{hex8}]</c>: an optional suffix of 8 hex characters);
+/// <c>Col&amp;rule</c> JSON with paths inside it (listed in <c>jsonPaths</c>), each translated by the folder rule; <c>Col!</c> local only (<c>Col!=text</c> with a placeholder);
 /// <c>Col~</c> derived; <c>Col^year</c> synced as a transform; <c>Col$admin</c> pushable by administrators only.
 /// </para>
 /// </summary>
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 9;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137
+    public const int Version = 10;  // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -184,8 +192,12 @@ public static class SyncSchema
                 "SourceInstrumentID>?TestInstruments SourceName SourceNuclide SourceActivity SourceActivityUnit SourceReferenceDate SourceReferenceTime SurveyTime " +
                 "SourceCalibrationDue MeterInstrumentID>?TestInstruments MeterName MeterSerialNumber MeterCalibrationDue MeterMaxReading " +
                 "ReadingUnit DetectionMode Background ReferenceTolerancePercent PassFraction XrayKvp XrayMas XrayFiltration Version " +
-                "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate FloorplanSnapshot",
+                "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate FloorplanSnapshot&Shielding/Verifications/{ID}/floorplan-{n}",
                 site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version",
+                jsonPaths: new()
+                {
+                    ["FloorplanSnapshot"] = ["$.FloorplanImagePath", "$.FloorplanData|$.UnderlayPath", "$.FloorplanData|$.Items[*].ImagePath"]
+                },
                 note: "FloorplanSnapshot (D125) holds the design's FloorplanData and FloorplanImagePath as JSON, file paths inside it as in ShieldingDesigns.FloorplanData."),
             Child("ShieldingVerificationBarriers", "ShieldingVerifications", "VerificationID",
                 "ID# VerificationID>ShieldingVerifications BarrierKey BarrierName Material SpecifiedThickness RequiredLeadEquivalent Result " +
@@ -204,13 +216,27 @@ public static class SyncSchema
                 "ID# VerificationID>ShieldingVerifications OwnerKind BarrierKey OwnerKey FilePath@Shielding/Verifications/{VerificationID} " +
                 "Caption SortOrder AddedDate", sortKey: "SortOrder"),
 
+            Root("ShieldingDesigns", A,
+                "ID# UnitID>Units Name Revision DesignType Status Designer WorkloadDistribution PatientsPerWeek WorkloadPerPatient Notes " +
+                "CreatedDate ModifiedDate FloorplanImagePath@Shielding/{file} FloorplanData&Shielding/{file} BeamKvp TubeOutput CalculationMethod " +
+                "HeadProceduresPerWeek BodyProceduresPerWeek HeadDlp BodyDlp CtKvp CtContrastRepeatPercent NmHourlyCheck OutsideDesigner " +
+                "OutsideCompany OutsideReportReference Version", site: "UnitID>Units.SiteID",
+                lockPredicate: "Status = 'Approved'", version: "Version",
+                jsonPaths: new() { ["FloorplanData"] = ["$.UnderlayPath", "$.Items[*].ImagePath"] },
+                note: "An Approved design is locked (D127) and never amended: revising makes a new design, so Version stays 1 and " +
+                      "§8.2 decides between two Approved copies. FloorplanData holds file paths inside its JSON (design F12)."),
+            Child("ShieldingBarriers", "ShieldingDesigns", "DesignID",
+                "ID# DesignID>ShieldingDesigns Name BarrierType AdjacentArea Material Distance OccupancyFactor UseFactor DesignGoal Thickness " +
+                "Notes SpecifiedThickness RequiredByDesigner WallId Preshielding PreshieldingCustom SecondaryKerma RequiredThickness " +
+                "RequiredLeadEquivalent", sortKey: "ID"),
+
             // ---- group B
             Root("Sites", B,
-                "ID# FacilityName SiteName AddressLine1 AddressLine2 City State ZIP Photopath@Sites/{SiteName}_{State} Shortcode " +
+                "ID# FacilityName SiteName AddressLine1 AddressLine2 City State ZIP Photopath@Sites/{SiteName}_{State}[_{hex8}] Shortcode " +
                 "CurrentTestStatus Owner", natural: new[] { "SiteName" }, site: "ID"),
             Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID"),
             Root("Units", B,
-                "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber} " +
+                "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber}[_{hex8}] " +
                 "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate",
                 natural: new[] { "SerialNumber" }, site: "SiteID",
                 note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
@@ -240,16 +266,6 @@ public static class SyncSchema
                 "ID# Modality SubType Title FilePath@Resources/{file} Url Publisher Year Description AddedDate",
                 note: "No natural key: ReferenceDataManager enforces none (design Q-1b). A linked resource with an absolute path syncs as text only."),
             Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }),
-            Root("ShieldingDesigns", B,
-                "ID# UnitID>Units Name Revision DesignType Status Designer WorkloadDistribution PatientsPerWeek WorkloadPerPatient Notes " +
-                "CreatedDate ModifiedDate FloorplanImagePath@Shielding/{file} FloorplanData BeamKvp TubeOutput CalculationMethod " +
-                "HeadProceduresPerWeek BodyProceduresPerWeek HeadDlp BodyDlp CtKvp CtContrastRepeatPercent NmHourlyCheck OutsideDesigner " +
-                "OutsideCompany OutsideReportReference", site: "UnitID>Units.SiteID",
-                note: "FloorplanData holds file paths inside its JSON (design F12): declared JSON paths, translated like path columns."),
-            Child("ShieldingBarriers", "ShieldingDesigns", "DesignID",
-                "ID# DesignID>ShieldingDesigns Name BarrierType AdjacentArea Material Distance OccupancyFactor UseFactor DesignGoal Thickness " +
-                "Notes SpecifiedThickness RequiredByDesigner WallId Preshielding PreshieldingCustom SecondaryKerma RequiredThickness " +
-                "RequiredLeadEquivalent", sortKey: "ID"),
             Root("DoseReports", B,
                 "ID# SiteID>Sites PatientMRN!= PatientName! ExamType ExamDate^year Physicist InputsJson ResultsJson Method Notes! " +
                 "CreatedDate ModifiedDate PatientDOB!", site: "SiteID",
@@ -374,9 +390,17 @@ public static class SyncSchema
 
     private static TableDef Root(string name, SyncGroup group, string columns, string[]? natural = null, string? site = null,
         string? lockPredicate = null, string? version = null, string? localOnlyRows = null, bool clientPush = false,
-        string[]? syncedKeys = null, string? note = null)
+        string[]? syncedKeys = null, Dictionary<string, string[]>? jsonPaths = null, string? note = null)
     {
         var cols = Parse(columns);
+        foreach (var (column, paths) in jsonPaths ?? [])
+        {
+            var i = cols.FindIndex(c => c.Name == column && c.Kind == ColumnKind.JsonPaths);
+            if (i < 0) throw new InvalidOperationException($"{name}.{column} has JSON paths but is not declared with '&'.");
+            cols[i] = cols[i] with { JsonPaths = paths };
+        }
+        if (cols.FirstOrDefault(c => c.Kind == ColumnKind.JsonPaths && c.JsonPaths is null) is { } bare)
+            throw new InvalidOperationException($"{name}.{bare.Name} is declared with '&' but has no JSON paths.");
         return new TableDef(name, group, cols, NaturalKey: natural, SitePath: site, LockPredicate: lockPredicate,
             VersionColumn: version, LocalOnlyRows: localOnlyRows, ClientCanPush: clientPush, SyncedKeys: syncedKeys, Note: note);
     }
@@ -389,7 +413,7 @@ public static class SyncSchema
 
     private static ColumnDef ParseColumn(string token)
     {
-        var i = token.IndexOfAny(new[] { '#', '>', '*', '@', '!', '~', '^', '$' });
+        var i = token.IndexOfAny(new[] { '#', '>', '*', '@', '&', '!', '~', '^', '$' });
         if (i < 0) return token == UidColumn ? new ColumnDef(token, ColumnKind.Uid) : new ColumnDef(token, ColumnKind.Synced);
         var name = token[..i];
         var rest = token[(i + 1)..];
@@ -401,6 +425,7 @@ public static class SyncSchema
                 return new ColumnDef(name, ColumnKind.Link, Target: optional ? rest[1..] : rest, Optional: optional);
             case '*': return new ColumnDef(name, ColumnKind.EmbeddedLink, Rule: rest);
             case '@': return new ColumnDef(name, ColumnKind.Path, Rule: rest);
+            case '&': return new ColumnDef(name, ColumnKind.JsonPaths, Rule: rest);
             case '!': return new ColumnDef(name, ColumnKind.LocalOnly, Placeholder: rest.StartsWith('=') ? rest[1..] : null);
             case '~': return new ColumnDef(name, ColumnKind.Derived);
             case '^': return new ColumnDef(name, ColumnKind.Synced, Transform: rest);

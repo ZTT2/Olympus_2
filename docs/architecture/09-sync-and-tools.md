@@ -23,7 +23,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [PasswordHasher.cs](#passwordhashercs) | 101 |
-| [SyncSchema.cs](#syncschemacs) | 406 |
+| [SyncJsonPath.cs](#syncjsonpathcs) | 71 |
+| [SyncSchema.cs](#syncschemacs) | 435 |
 | [SyncUid.cs](#syncuidcs) | 41 |
 
 ### PasswordHasher.cs
@@ -45,27 +46,37 @@ PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync
 | `PasswordHasher.Derive` | `password`, `salt`, `iterations`, `length` | byte[] | `Rfc2898DeriveBytes.Pbkdf2` with SHA-256. |
 | `PasswordHasher.TryParse` | `stored`, out iterations, salt, hash | bool | Validates prefix, three parts, iteration range, Base64, salt at least 8 bytes and hash at least 16 bytes. |
 
+### SyncJsonPath.cs
+
+`Olympus.Sync.Contracts/SyncJsonPath.cs` · 71 lines
+
+Reads the file paths a `ColumnKind.JsonPaths` column declares (D145, design F12): `$.A.B`, `$.Items[*].ImagePath` (each array element), `$.FloorplanData|$.UnderlayPath` (JSON inside a string).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SyncJsonPath.Values` | `json`, `path` | IReadOnlyList<string> | The string values the path names; missing, null and non-string values are skipped, text that isn't JSON names none; a malformed path throws FormatException. |
+
 ### SyncSchema.cs
 
-`Olympus.Sync.Contracts/SyncSchema.cs` · 410 lines
+`Olympus.Sync.Contracts/SyncSchema.cs` · 435 lines
 
 The shared sync catalogue (design OLY-19): every table and every column classified, so the app can generate Uid columns/triggers and the service can derive access, site paths, natural keys and lock rules. Declares enums `SyncGroup` (A locked, B editable, C append-only, D accounts, E local with synced keys), `ColumnKind`, `PushLevel`, records `ColumnDef` and `TableDef`, and static `SyncSchema` (catalogue version 6, built once into a frozen dictionary). Columns are written in a compact one-word-per-column syntax (`ID#` local key, `Col>Table` link, `Col>?Table` optional link, `Col*pattern` embedded link, `Col@rule` path, `Col!` local only, `Col~` derived, `Col^year` transform, `Col$admin` admin-only). Children (for example `TestResults`, `TestSessionInstruments`) have no Uid and follow their root's group. Pure data; no IO.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SyncGroup`, `ColumnKind`, `PushLevel` (enums) | - | - | Conflict-rule groups; column kinds (LocalKey, Uid, Synced, Link, EmbeddedLink, Path, LocalOnly, Derived); push levels (Everyone, AdministratorOnly). |
-| `ColumnDef` (record) | Name, Kind, Target, Optional, Rule, Placeholder, Transform, Push | - | One classified column. |
+| `SyncGroup`, `ColumnKind`, `PushLevel` (enums) | - | - | Conflict-rule groups; column kinds (LocalKey, Uid, Synced, Link, EmbeddedLink, Path, JsonPaths, LocalOnly, Derived); push levels (Everyone, AdministratorOnly). |
+| `ColumnDef` (record) | Name, Kind, Target, Optional, Rule, Placeholder, Transform, Push, JsonPaths | - | One classified column; `JsonPaths` lists the file paths inside a `JsonPaths` column's JSON (D145). |
 | `TableDef` (record) | Name, Group, Columns, Parent, ParentColumn, SortKey, NaturalKey, SitePath, LockPredicate, VersionColumn, LocalOnlyRows, HasUid, ClientCanPush, UidBeforeSync, SyncedKeys, Note | - | One catalogue table; `IsChild`, `IsRecord` (has Uid and no parent). |
 | `TableDef.Column` | `name` | ColumnDef? | Case-insensitive column lookup. |
 | `TableDef.LocalKeyColumn` | - | string? | Name of the LocalKey column. |
-| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 9 (7: `QcChecks.WorkingDays`; 8: `TestSessions.FormulaRules`, WP-69, and `Users.Password` / `PasswordResetFlag` local-only, WP-73; 9: `ReleaseItemTemplates`, a child of `Releases`, D141), "Sync" prefix of local bookkeeping tables, "Uid". |
+| `SyncSchema.Version` / `LocalTablePrefix` / `UidColumn` | - | - | Catalogue version 10 (10: `ShieldingDesigns` group A with `Version`, JSON path columns, photo rules with `[_{hex8}]`, D145; 7: `QcChecks.WorkingDays`; 8: `TestSessions.FormulaRules`, WP-69, and `Users.Password` / `PasswordResetFlag` local-only, WP-73; 9: `ReleaseItemTemplates`, a child of `Releases`, D141), "Sync" prefix of local bookkeeping tables, "Uid". |
 | `SyncSchema.Tables` / `Find` | `table` | list / TableDef? | All tables; case-insensitive lookup. |
 | `SyncSchema.IsLocalTable` | `table` | bool | Starts with "Sync" and is not catalogued. |
 | `SyncSchema.UidTables` | - | IEnumerable<TableDef> | Record roots that get a Uid column added at migration (those that did not have one before sync). |
 | `SyncSchema.AuditEntityTable` | `entity` | string? | Table an `AuditLog.Entity` name points at (for example TestSession to TestSessions, TestIssue to TestIssues), or null. |
 | `SyncSchema.AuditEntities` | - | FrozenDictionary | The entity-to-table map. |
 | `SyncSchema.Build` | - | TableDef[] | Declares all tables; appends a Uid column to roots lacking one; children inherit their root's group. |
-| `SyncSchema.Root` / `Child` | name, group/parent, column string and options | TableDef | Table factories. |
+| `SyncSchema.Root` / `Child` | name, group/parent, column string and options (`jsonPaths` for `&` columns) | TableDef | Table factories; `Root` throws when a `&` column and its `jsonPaths` entry don't match. |
 | `SyncSchema.Parse` / `ParseColumn` | column string / token | list / ColumnDef | Parse the compact column syntax by its marker character. |
 
 ### SyncUid.cs

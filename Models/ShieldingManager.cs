@@ -58,7 +58,10 @@ public static partial class ShieldingManager
             ("CalculationMethod", "TEXT"), ("HeadProceduresPerWeek", "REAL"), ("BodyProceduresPerWeek", "REAL"),
             ("HeadDlp", "REAL"), ("BodyDlp", "REAL"), ("CtKvp", "INTEGER"), ("CtContrastRepeatPercent", "REAL"),
             ("NmHourlyCheck", "INTEGER"), ("OutsideDesigner", "TEXT"), ("OutsideCompany", "TEXT"),
-            ("OutsideReportReference", "TEXT"));
+            ("OutsideReportReference", "TEXT"),
+            // The sync version (group A, OLY-19 §8.2). An Approved design is never amended (revising makes a new design), so
+            // it stays 1; the saves leave it as stored.
+            ("Version", "INTEGER NOT NULL DEFAULT 1"));
         Olympus_2.Data.Db.EnsureColumns(connection, "ShieldingBarriers",
             ("SpecifiedThickness", "TEXT"), ("RequiredByDesigner", "TEXT"), ("WallId", "TEXT"), ("Preshielding", "TEXT"),
             ("PreshieldingCustom", "REAL"), ("SecondaryKerma", "TEXT"), ("RequiredThickness", "REAL"),

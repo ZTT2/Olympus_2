@@ -45,6 +45,7 @@ public class ShieldingManagerStoredBytesTests
         OutsideDesigner=text:' '
         OutsideCompany=text:'Acme'
         OutsideReportReference=null:NULL
+        Version=integer:1
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- ShieldingBarriers
         ID=integer:1
@@ -117,6 +118,7 @@ public class ShieldingManagerStoredBytesTests
         OutsideDesigner=text:' '
         OutsideCompany=text:'Acme'
         OutsideReportReference=null:NULL
+        Version=integer:1
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- ShieldingBarriers
         ID=integer:3
@@ -189,6 +191,7 @@ public class ShieldingManagerStoredBytesTests
         OutsideDesigner=text:' '
         OutsideCompany=text:'Acme'
         OutsideReportReference=null:NULL
+        Version=integer:1
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- ShieldingBarriers
         ID=integer:5
