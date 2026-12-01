@@ -44,7 +44,9 @@ public sealed class PageReadAnalysis
                     if (!byPage.TryGetValue(r.Page,out var page)) continue;
                     if (r.Table is null) { if (!r.RowReference) Value(page,null,r.Item); continue; }
                     var table = page.Tables.FirstOrDefault(t => t.Id == r.Table); if (table is null) continue;
-                    if (r.RowReference || r.IsRows) { result.RowReferences.Add(page.Id+"."+table.Id+"."+r.Item); Item(new PageItemRead(page.Id, table.Id, null, true)); continue; }
+                    // {…rows} is the table's row count, not a read of its values: no item (Used by, Readings used and chart owners leave it out).
+                    if (r.IsRows) { result.RowReferences.Add(page.Id+"."+table.Id+"."+r.Item); continue; }
+                    if (r.RowReference) { result.RowReferences.Add(page.Id+"."+table.Id+"."+r.Item); Item(new PageItemRead(page.Id, table.Id, null, true)); continue; }
                     if (r.IsRow)
                         foreach (var stat in table.StatColumns ?? table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList()) Value(page,table,stat);
                     else Value(page,table,r.Item);

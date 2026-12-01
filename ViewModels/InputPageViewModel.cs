@@ -48,6 +48,39 @@ public partial class InputPageViewModel : ViewModelBase
     /// <summary>True while a test card's Edit in Data Entry points at this page's cells.</summary>
     [ObservableProperty] private bool _isCellsHighlighted;
 
+    /// <summary>
+    /// True when every page cell is calculated (values worked out from the tables, such as each station's error): they are not
+    /// entered, so they are grouped under "Calculated values" and folded away until shown.
+    /// </summary>
+    public bool CellsAllCalculated => Cells.Count > 0 && Cells.All(c => c.IsCalculated);
+
+    /// <summary>The folded "Calculated values" group is open (always open when the page has cells to enter).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCellItems), nameof(CellsToggleText))]
+    private bool _isCellsExpanded;
+
+    /// <summary>The page cells are drawn: cells to enter always, calculated-only cells once their group is opened.</summary>
+    public bool ShowCellItems => !CellsAllCalculated || IsCellsExpanded;
+
+    /// <summary>The label of the button that opens or folds the calculated cells: "Show calculated values (14)".</summary>
+    public string CellsToggleText => IsCellsExpanded ? "Hide calculated values" : $"Show calculated values ({Cells.Count})";
+
+    /// <summary>A highlighted cells group (Edit in Data Entry) opens, so the highlight can be seen.</summary>
+    partial void OnIsCellsHighlightedChanged(bool value)
+    {
+        if (value) IsCellsExpanded = true;
+    }
+
+    /// <summary>"Not performed: kVp Accuracy" when the test that owns this page is marked Not performed (its page is locked); else empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotPerformedNote))]
+    private string _notPerformedNote = string.Empty;
+
+    public bool HasNotPerformedNote => NotPerformedNote.Length > 0;
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ToggleCells() => IsCellsExpanded = !IsCellsExpanded;
+
     internal void SetCellsUsedBy(IReadOnlyList<string> tests) => (CellsUsedBy, CellsUsedByTip) = PageTableViewModel.UsedByText(tests);
     partial void OnIsReadOnlyChanged(bool value) => Refresh();
     private static string? Default(PageTable table, PageColumn column, int row) =>

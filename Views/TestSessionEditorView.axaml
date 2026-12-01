@@ -86,7 +86,14 @@
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
                                         Foreground="{DynamicResource InfoForegroundColor}" />
-                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding SuiteNotices}" />
+                            <StackPanel Grid.Column="1" Classes="StackXs">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SuiteNotices}" />
+                                <!-- The lines a summary line stands for (one per test), folded away -->
+                                <Expander Name="SuiteNoticeDetails" Header="Details" IsExpanded="False" HorizontalAlignment="Stretch"
+                                          IsVisible="{Binding HasSuiteNoticeDetails}">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SuiteNoticeDetails}" />
+                                </Expander>
+                            </StackPanel>
                         </Grid>
                     </Border>
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
@@ -238,7 +245,7 @@
                                 <DataTemplate x:DataType="vm:PageConflictViewModel"><views:PageConflictView /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl Name="DataEntryList" ItemsSource="{Binding InputPages}">
+                        <ItemsControl Name="DataEntryList" ItemsSource="{Binding DataEntryPages}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -258,6 +265,15 @@
                     </ScrollViewer>
                     <ScrollViewer Grid.Column="1" Name="TestsScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowSectionPane}">
                         <StackPanel Classes="StackMd">
+                        <!-- On a section tab, why Complete is unavailable: a page conflict, shown on the Data Entry tab -->
+                        <Border Name="PageConflictHint" Classes="Callout Warning" Margin="{DynamicResource ScrollGutterMargin}" IsVisible="{Binding ShowPageConflictHint}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
+                                           Text="{x:Static vm:TestSessionEditorViewModel.PageConflictHint}" />
+                                <Button Grid.Column="2" Classes="Outline" Content="Go to Data Entry" Command="{Binding SelectDataEntryCommand}" />
+                            </Grid>
+                        </Border>
                         <ItemsControl Name="TestsList" ItemsSource="{Binding VisibleTests}" Margin="{DynamicResource ScrollGutterMargin}"
                                       Grid.IsSharedSizeScope="True">
                             <ItemsControl.ItemTemplate>

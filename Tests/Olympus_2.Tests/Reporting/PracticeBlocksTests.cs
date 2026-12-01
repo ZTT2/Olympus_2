@@ -253,6 +253,44 @@ public sealed class PracticeBlocksTests
     }
 
     [Fact]
+    public void A_semicolon_list_is_not_split_inside_quoted_text()
+    {
+        Assert.Equal(new[] { "cases(1 \"if\" {unit.x} = \"a;b\", 2 \"otherwise\")", "3" },
+            ReportDataLines.ListParts("cases(1 \"if\" {unit.x} = \"a;b\", 2 \"otherwise\") ; 3"));
+        Assert.False(ReportDataLines.IsList("cases(1 \"if\" {unit.x} = \"a;b\", 2 \"otherwise\")"));
+        Assert.True(ReportDataLines.IsList("\"a;b\" ; 2"));
+    }
+
+    [Theory]
+    [InlineData("bar")]
+    [InlineData("numberLine")]
+    public void A_failed_part_of_a_bar_or_number_line_list_is_a_gap_so_the_rest_keep_their_positions(string kind)
+    {
+        var series = kind == "bar" ? "Exams | | 1 ; {data.light.t.nope.1} ; 3" : "Exams | 1 ; {data.light.t.nope.1} ; 3";
+        var block = Chart(kind, series);
+        var plot = DataChartBlock.Plot(block, ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } }));
+        Assert.Equal(new[] { (0.0, 1.0), (2.0, 3.0) }, plot.Series.Single().Points);
+        Assert.Equal(3, DataChartBlock.Positions(plot.Series.Single()));
+        Assert.Null(DataChartBlock.ValueAt(plot.Series.Single(), 1));
+        Assert.Equal(3.0, DataChartBlock.ValueAt(plot.Series.Single(), 2));
+        if (kind == "bar")
+            Assert.Equal(new (int, double?, string)[] { (0, 1.0, "Exams 1"), (0, null, "Exams 2"), (0, 3.0, "Exams 3") }, DataChartBlock.BarSlots(plot));
+    }
+
+    [Fact]
+    public void Grouped_bars_keep_each_series_under_its_category_when_a_part_fails()
+    {
+        var block = ReportTestContext.Block("dataChart",
+            "{\"kind\":\"bar\",\"grouped\":true,\"series\":[\"Site | | 1 ; 2 ; 3\",\"DRL | | {data.light.t.nope.1} ; 5 ; 6\"]}");
+        var plot = DataChartBlock.Plot(block, ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } }));
+        Assert.Equal(3, DataChartBlock.Categories(plot));
+        var drl = plot.Series.Single(s => s.Label == "DRL");
+        Assert.Null(DataChartBlock.ValueAt(drl, 0));
+        Assert.Equal(5.0, DataChartBlock.ValueAt(drl, 1));   // under the second category, not the first
+        Assert.Contains("<rect", DataChartBlock.Svg(plot, block, 300, 200));
+    }
+
+    [Fact]
     public void A_points_and_fit_series_prints_the_trendline_label()
     {
         var block = Chart("scatter", "Readings | {data.light.t.lux} | {data.light.t.calc} | points+fit");

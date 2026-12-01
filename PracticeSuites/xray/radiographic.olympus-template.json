@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "09dd128d0f759d3fe3f085686e653367ca56a3379115655881535de30b7b2fc5"
+    "contentHash": "ce52fcd7350f9f787ceaca74b0440a8027985d083c3c56391011567190c149bb"
   },
   "layout": {
     "page": {
@@ -481,7 +481,7 @@
           "title": "kVp Accuracy",
           "kind": "scatter",
           "series": [
-            "% Error | {data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; {data.technique.shots.kvp.6} ; {data.technique.shots.kvp.7} | ({data.technique.shots.mkvp.1} - {data.technique.shots.kvp.1}) / {data.technique.shots.kvp.1} times 100 ; (mean({data.technique.shots.mkvp.2}, {data.technique.shots.mkvp.3}, {data.technique.shots.mkvp.4}, {data.technique.shots.mkvp.5}) - {data.technique.shots.kvp.2}) / {data.technique.shots.kvp.2} times 100 ; ({data.technique.shots.mkvp.6} - {data.technique.shots.kvp.6}) / {data.technique.shots.kvp.6} times 100 ; ({data.technique.shots.mkvp.7} - {data.technique.shots.kvp.7}) / {data.technique.shots.kvp.7} times 100 | dashed"
+            "% Error | {data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; {data.technique.shots.kvp.6} ; {data.technique.shots.kvp.7} | {data.technique.kvpErr60} ; {data.technique.kvpErr80} ; {data.technique.kvpErr100} ; {data.technique.kvpErr120} | dashed"
           ],
           "height": 105,
           "xLabel": "kVp",
@@ -513,7 +513,7 @@
           "title": "Timer Accuracy",
           "kind": "scatter",
           "series": [
-            "% Error | {data.technique.shots.ms.1} ; {data.technique.shots.ms.2} ; {data.technique.shots.ms.6} ; {data.technique.shots.ms.7} | ({data.technique.shots.mms.1} - {data.technique.shots.ms.1}) / {data.technique.shots.ms.1} times 100 ; (mean({data.technique.shots.mms.2}, {data.technique.shots.mms.3}, {data.technique.shots.mms.4}, {data.technique.shots.mms.5}) - {data.technique.shots.ms.2}) / {data.technique.shots.ms.2} times 100 ; ({data.technique.shots.mms.6} - {data.technique.shots.ms.6}) / {data.technique.shots.ms.6} times 100 ; ({data.technique.shots.mms.7} - {data.technique.shots.ms.7}) / {data.technique.shots.ms.7} times 100 | dashed"
+            "% Error | {data.technique.shots.ms.1} ; {data.technique.shots.ms.2} ; {data.technique.shots.ms.6} ; {data.technique.shots.ms.7} | {data.technique.msErr60} ; {data.technique.msErr80} ; {data.technique.msErr100} ; {data.technique.msErr120} | dashed"
           ],
           "height": 105,
           "xLabel": "Time (ms)",

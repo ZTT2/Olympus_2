@@ -47,8 +47,9 @@ of its brand ("GE" also matches "GE HealthCare"), else the default, else Standar
 The mapping is `PracticeDefaults.Files` (`Makes`: template file → make). A database that got the practice defaults from 2.16.0
 (before make templates) gets them once at the next start: a published release never changes, so a new published release
 "Practice defaults 2" (the same suite versions and default templates, plus the make templates) is made and becomes the practice
-default when the default was still the unchanged "Practice defaults"; when an administrator chose another default it is left
-alone and "Practice defaults 2" waits on the Releases tab.
+default when the default was still the unchanged "Practice defaults" that Olympus set (its newest audit row is the system's); when an
+administrator chose the default (another release, or "Practice defaults" again) it is left alone and "Practice defaults 2" waits on
+the Releases tab.
 
 To change a suite or template after this: edit the script, run it (below), and **Import** the new file on the Test Suites or
 Report Templates page; publish it and add it to a release as before. To ship the change as the new built-in default, the file in
@@ -132,17 +133,24 @@ the practice's technique: shot 1 is 60 kV at 40 mAs / 200 ms, shots 2 to 5 the f
 100 kV at 10 mAs / 50 ms, shot 7 120 kV at 5 mAs / 25 ms. Columns: `kvp`, `mas`, `ms` (Set kVp, Set mAs, Set Time: prefilled, the
 indicated values: edit to 81 / 121 kV on Siemens units), `mkvp`, `mms`, `mr`, `hvl` (measured), and the calculated `mrPerMas`, `hvlMin`
 (the minimum HVL at the row's set kV, `minHvl`) and `hvlMargin`. HVL is read once per station, on its first shot (1, 2, 6, 7); the HVL
-of shots 3 to 5 may stay empty and no formula reads it. The page also has calculated cells `out1` to `out4` (the mR/mAs of the four
-stations: shot 1, the mean of shots 2 to 5, shot 6, shot 7) and `fitSlope` / `fitIntercept` (the least-squares line through them).
+of shots 3 to 5 may stay empty and no formula reads it. Shots 2 to 5 repeat shot 2's technique: the station uses shot 2's Set kVp and
+Set Time, and the `mrPerMas` of shots 3 to 5 divides by shot 2's Set mAs (`{data.technique.shots.mas.2}`), so a technique is changed on
+shot 2 only (the walkthroughs say so); the Set cells of shots 3 to 5 stay editable (a page has no read-only reading cell) but are not
+read. The page also has calculated cells, folded under "Show calculated values" on Data Entry: `out1` to `out4` (the mR/mAs of the
+four stations: shot 1, the mean of shots 2 to 5, shot 6, shot 7), `fitSlope` / `fitIntercept` (the least-squares line through them),
+and per station (60, 80, 100, 120 kV) `kvpErr60`…, `msErr60`… (the % error of the station's measured kVp and time) and `hvlMargin60`…
+(`hvlMargin` of the station's first shot). A station that was not measured (100 and 120 kV on a fixed-kV unit: the highest used shot
+is below 6 or 7) repeats the 80 kV value, which the worst case already includes, so the tests read all four cells and give exactly
+what the old per-station `cases` formulas gave. The shot columns carry demo readings (designer preview, demonstration sessions).
 
 How the tests read it (`xray/shots.mjs`, shared by both scripts; the result values are the Excel's):
 
 | Test | Reads |
 |---|---|
 | kVp / Timer / Exposure Reproducibility | COV of `mkvp` / `mms` / `mr` of shots 2 to 5 |
-| kVp / Timer Accuracy | Worst \|error\| over the stations: shot 1, the mean of shots 2 to 5, shot 6, shot 7 (`mkvp` against `kvp`, `mms` against `ms`) |
+| kVp / Timer Accuracy | `max(abs({data.technique.kvpErr60}), …)` / the same over `msErr60`…: the worst \|error\| over the stations (shot 1, the mean of shots 2 to 5, shot 6, shot 7) |
 | kVp vs. mR/mAs, Entrance Skin Exposure | `fitSlope` and `fitIntercept` (the ESE tests use both) |
-| HVL | Minimum `hvlMargin` of shots 1, 2, 6 and 7 |
+| HVL | `min({data.technique.hvlMargin60}, …)`: the minimum `hvlMargin` of shots 1, 2, 6 and 7. Every measured station needs its HVL (an empty one is Incomplete): the formula language cannot test whether a cell is empty, so the test cannot skip a station without an HVL reading |
 
 Cells are addressed by shot (`{data.technique.shots.mkvp.2}`), never by whole column, because an empty cell that a formula reads is an
 error (E315) and the HVL of shots 3 to 5 is intentionally empty. `linfit` takes two columns and the formula language has no list

@@ -34,7 +34,7 @@ public partial class TestSessionEditorViewModel
     private void InitPages(TestSession session)
     {
         if (_suite is null || _suite.Pages.Count == 0 && _suite.TestList.All(t => string.IsNullOrWhiteSpace(t.Applies))) return;
-        _staticSuiteNotices = SuiteNotices;
+        _staticSuiteNotices = string.Join("\n", _suiteNoticeLines);
         var analysis = PageReadAnalysis.Analyze(_suite.Pages, _suite.TestList);
         _readAnalysis = analysis;
         foreach (var entry in Tests)
@@ -50,10 +50,13 @@ public partial class TestSessionEditorViewModel
             _pageReaders[definition.Id] = new HashSet<string>(analysis.Readers[definition.Id], StringComparer.Ordinal);
             _pageReaders[definition.Id].UnionWith(readers);
             foreach (var entry in Tests.Where(t => readers.Contains(t.Definition.Id))) entry.Pages.Add(page);
+            // Data Entry lists only the pages a test of this session reads: an edit to any other page would be saved under no test.
+            var read = Tests.Any(t => readers.Contains(t.Definition.Id));
+            if (read) DataEntryPages.Add(page);
             page.Changed += PageChanged;
             page.UndoRecorded += undo => _pageUndo = undo;
             page.SessionUndo = () => { var undo = _pageUndo; _pageUndo = null; undo?.Invoke(); };
-            if (loaded.Conflict)
+            if (loaded.Conflict && read)
             {
                 var conflict = new PageConflictViewModel(page, loaded, index => ResolvePageConflict(page, index));
                 PageConflicts.Add(conflict);
@@ -164,16 +167,16 @@ public partial class TestSessionEditorViewModel
             _pageSlots[page.Definition.Id] = PageSlots.From(page.Definition, page.Entries());
         if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes, Rules, everyItem: true);
     }
-    private void UpdatePageDisplay()
+    /// <summary>Shows the page values and the results again; <paramref name="changedTests"/> as <see cref="RefreshCardData"/>.</summary>
+    private void UpdatePageDisplay(IReadOnlyCollection<string>? changedTests = null)
     {
         foreach (var page in InputPages)
             if (_pageSlots.TryGetValue(page.Definition.Id, out var slots)) page.Show(slots);
         foreach (var entry in Tests)
             foreach (var page in entry.Pages) page.Mark(entry.SuiteResult?.Error);
-        RefreshCardData();
+        RefreshCardData(changedTests);
         if (InputPages.Count == 0 && Tests.All(t => string.IsNullOrWhiteSpace(t.SuiteTest?.Applies))) return;
-        SuiteNotices = string.Join("\n", new[] { _staticSuiteNotices }.Concat(Tests.Select(t => t.SuiteResult?.Notice ?? string.Empty)).Where(s => s.Length > 0).Distinct());
-        OnPropertyChanged(nameof(SuiteNotices)); OnPropertyChanged(nameof(HasSuiteNotices));
+        SetSuiteNotices(_staticSuiteNotices.Split('\n').Concat(Tests.Select(t => t.SuiteResult?.Notice ?? string.Empty)));
     }
     internal void ResolvePageConflict(InputPageViewModel page, int versionIndex)
     {
@@ -184,7 +187,7 @@ public partial class TestSessionEditorViewModel
         var conflict = PageConflicts.First(c => ReferenceEquals(c.Page, page));
         PageConflicts.Remove(conflict);
         RefreshPageLocks();   // the other locks (Not performed, preview) still apply
-        OnPropertyChanged(nameof(HasPageConflicts)); CompleteCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasPageConflicts)); OnPropertyChanged(nameof(ShowPageConflictHint)); CompleteCommand.NotifyCanExecuteChanged();
         PageChanged();
     }
     internal void AppendPageValues(TestEntryViewModel entry, Dictionary<string, string?> values)
@@ -205,6 +208,7 @@ public partial class TestSessionEditorViewModel
         {
             var owner = Tests.FirstOrDefault(t => t.Definition.Id == page.Definition.Test);
             page.IsReadOnly = IsReadOnly || _previewPagesReadOnly || _pageRevisions[page.Definition.Id].Conflict || owner?.NotPerformed == true;
+            page.NotPerformedNote = owner?.NotPerformed == true ? $"Not performed: {owner.Name}" : string.Empty;
         }
     }
     internal void MakePreviewPagesReadOnly()

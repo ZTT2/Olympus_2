@@ -700,6 +700,8 @@
     <!-- Unit tabs (Equipment Manager, Client Report Viewer) -->
     <!-- Chart and key sizes shared by the unit Performance and Reference Comparisons tabs -->
     <x:Double x:Key="ChartHeight">240</x:Double>
+    <!-- A test card's typeset formula: a long formula scrolls inside this height (and sideways) instead of growing the card -->
+    <x:Double x:Key="CardFormulaMaxHeight">220</x:Double>
     <x:Double x:Key="ChartHeightTall">260</x:Double>
     <x:Double x:Key="ChartKeySwatchWidth">16</x:Double>
     <x:Double x:Key="ChartKeySwatchHeight">3</x:Double>

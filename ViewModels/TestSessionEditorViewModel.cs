@@ -148,8 +148,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _physicist = session.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _sessionNotes = session.Notes;
         StartNotice = session.StartNotice;
-        SuiteNotices = string.Join("\n", resolved.Notices.Where(n => !string.IsNullOrWhiteSpace(n) &&
-                                                                   session.StartNotice?.Contains(n, StringComparison.Ordinal) != true));
+        SetSuiteNotices(resolved.Notices.Where(n => session.StartNotice?.Contains(n, StringComparison.Ordinal) != true));
 
         var tests = resolved.TestList;
         _graph = SuiteDependencyGraph.Build(tests);
@@ -250,10 +249,32 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     public bool HasStartNotice => !string.IsNullOrWhiteSpace(StartNotice);
 
-    /// <summary>The resolved suite's notices (for example a test kept because the unit has no value for a condition field) that the start notice does not already say; empty when there are none.</summary>
+    /// <summary>
+    /// The resolved suite's notices (for example a test kept because the unit has no value for a condition field) that the start
+    /// notice does not already say, in short (<see cref="SuiteNoticeSummary"/>); empty when there are none.
+    /// </summary>
     public string SuiteNotices { get; private set; } = string.Empty;
 
     public bool HasSuiteNotices => !string.IsNullOrWhiteSpace(SuiteNotices);
+
+    /// <summary>The notice lines summed up in one line of <see cref="SuiteNotices"/> (shown under Details); empty when none were.</summary>
+    public string SuiteNoticeDetails { get; private set; } = string.Empty;
+
+    public bool HasSuiteNoticeDetails => SuiteNoticeDetails.Length > 0;
+
+    /// <summary>The notice lines as they were given, before they were summed up.</summary>
+    private IReadOnlyList<string> _suiteNoticeLines = Array.Empty<string>();
+
+    /// <summary>Sets the suite notices from their lines (blank and repeated lines left out), summing up the "no value" ones.</summary>
+    private void SetSuiteNotices(IEnumerable<string> lines)
+    {
+        _suiteNoticeLines = lines.Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.Ordinal).ToList();
+        (SuiteNotices, SuiteNoticeDetails) = SuiteNoticeSummary.Collapse(_suiteNoticeLines);
+        OnPropertyChanged(nameof(SuiteNotices));
+        OnPropertyChanged(nameof(HasSuiteNotices));
+        OnPropertyChanged(nameof(SuiteNoticeDetails));
+        OnPropertyChanged(nameof(HasSuiteNoticeDetails));
+    }
 
     /// <summary>The earlier result of a test: the first of its ids (its id, then its previous ids) that the earlier test session has.</summary>
     private static TestResult? EarlierResult(IReadOnlyDictionary<string, TestResult> earlier, IEnumerable<string> ids)
@@ -272,8 +293,10 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     internal void ReevaluateFrom(TestEntryViewModel changed)
     {
         if (_graph is null || _loadingSuite || changed.SuiteTest is null) return;
-        foreach (var id in _graph.AffectedBy(changed.SuiteTest.Id)) EvaluateSuiteEntry(id);
-        UpdatePageDisplay();
+        var affected = _graph.AffectedBy(changed.SuiteTest.Id).ToList();
+        foreach (var id in affected) EvaluateSuiteEntry(id);
+        // A reading of a test changed, not a page: only the charts of these tests' results are drawn again.
+        UpdatePageDisplay(affected);
         UpdateSummary();
     }
 

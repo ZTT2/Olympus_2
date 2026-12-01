@@ -18,9 +18,19 @@ export const ROWS = `${SH}.rows}`;
  */
 export const overStations = (build) => `cases(${build([0, 1, 2, 3])} "if" ${ROWS} >= 7, ${build([0, 1, 2])} "if" ${ROWS} >= 6, ${build([0, 1])} "otherwise")`;
 export const stationErr = (set, measured) => (i) => `(${stationValue(measured, i)} - ${firstShot(set, i)}) / ${firstShot(set, i)} times 100`;
-export const worstErr = (set, measured) => overStations((idx) => `max(${idx.map((i) => `abs(${stationErr(set, measured)(i)})`).join(", ")})`);
 /** The mR/mAs of station i (the page cell out1 to out4: shot 1, the mean of shots 2 to 5, shot 6, shot 7). */
 export const stationOut = (i) => `{data.technique.out${i + 1}}`;
+/** The four stations by kV, for the per-station page cells (kvpErr60, msErr60, hvlMargin60 …). */
+export const stationKv = ["60", "80", "100", "120"];
+/** A per-station page cell of the technique page: {data.technique.<prefix><kV>}. */
+export const stationCell = (prefix, i) => `{data.technique.${prefix}${stationKv[i]}}`;
+/**
+ * The formula of a per-station page cell. Stations 100 and 120 kV count only when measured (the highest used shot is 6, or 7, as
+ * overStations); a station that was not measured repeats the 80 kV station's value, which every worst case already includes, so the
+ * tests read all four cells (max(abs(…)) or min(…)) and get exactly what overStations gave.
+ */
+export const stationCellFormula = (prefix, i, expr) =>
+  i < 2 ? expr : `cases(${expr} "if" ${ROWS} >= ${i + 4}, ${stationCell(prefix, 1)} "otherwise")`;
 // Least-squares line of the station mR/mAs against the indicated kVp, written out (the formula language has no list literal for linfit).
 export const fitSlope = overStations((idx) => {
   const xs = idx.map((i) => firstShot("kvp", i)), ys = idx.map(stationOut), n = idx.length;

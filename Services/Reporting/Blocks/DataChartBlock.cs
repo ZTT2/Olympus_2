@@ -134,7 +134,9 @@ internal sealed class DataChartBlock : IBlockRenderer
             var ys = yv.Where(v => v is not null).Select(v => v!.Value).ToList();
             if (ys.Count == 0) continue;
             List<(double, double)> points;
-            if (kind is "bar" or "numberLine") points = ys.Select((y, i) => ((double)i, y)).ToList();
+            // A bar or a number line marker keeps its part's position as x: a part that failed is a gap, so the bars after it stay
+            // under their own categories.
+            if (kind is "bar" or "numberLine") points = yv.Select((y, i) => (X: (double)i, Y: y)).Where(p => p.Y is not null).Select(p => (p.X, p.Y!.Value)).ToList();
             else
             {
                 var xs = xv.Where(v => v is not null).Select(v => v!.Value).ToList();
@@ -157,6 +159,37 @@ internal sealed class DataChartBlock : IBlockRenderer
             lines.Add(new ChartReference(r.Label, values[0], r.Style));
         }
         return new ChartPlot(kind, series, lines);
+    }
+
+    /// <summary>How many positions a bar series spans: its last point's position + 1 (a failed part before it is a gap).</summary>
+    internal static int Positions(ChartSeries series) => series.Points.Count == 0 ? 0 : (int)Math.Round(series.Points.Max(p => p.X)) + 1;
+
+    /// <summary>The value of a bar series at a position (category), or null for a gap.</summary>
+    internal static double? ValueAt(ChartSeries series, int position)
+    {
+        foreach (var p in series.Points)
+            if ((int)Math.Round(p.X) == position) return p.Y;
+        return null;
+    }
+
+    /// <summary>The categories of a grouped bar chart: the most positions of any series.</summary>
+    internal static int Categories(ChartPlot plot) => plot.Series.Select(Positions).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// The slots of a bar chart that is not grouped, series after series: one per position, labelled with the series (and the position
+    /// when it has more than one); a gap has a slot and a label but no bar.
+    /// </summary>
+    internal static List<(int Series, double? Value, string Label)> BarSlots(ChartPlot plot)
+    {
+        var slots = new List<(int, double?, string)>();
+        for (var k = 0; k < plot.Series.Count; k++)
+        {
+            var s = plot.Series[k];
+            var count = Positions(s);
+            for (var i = 0; i < count; i++) slots.Add((k, ValueAt(s, i), count == 1 ? s.Label : $"{s.Label} {i + 1}"));
+        }
+
+        return slots;
     }
 
     /// <summary>The least-squares line through the points; null for fewer than two points or no spread in x.</summary>
@@ -273,7 +306,7 @@ internal sealed class DataChartBlock : IBlockRenderer
         double Y(double v) => bottom - (v - yLo) / (yHi - yLo) * (bottom - top);
 
         var grouped = bar && block.Flag("grouped");
-        var bars = bar && !grouped ? plot.Series.SelectMany(s => s.Points.Select((p, i) => (s, p.Y, Label: s.Points.Count == 1 ? s.Label : $"{s.Label} {i + 1}"))).ToList() : null;
+        var bars = bar && !grouped ? BarSlots(plot) : null;
         double xLo = 0, xHi = 1, xStep = 0.2;
         if (!bar) (xLo, xHi, xStep) = XAxis(points.Select(p => p.X).ToList());
         double X(double v) => left + (v - xLo) / (xHi - xLo) * (right - left);
@@ -304,14 +337,14 @@ internal sealed class DataChartBlock : IBlockRenderer
             var zero = Y(Math.Clamp(0, yLo, yHi));
             for (var i = 0; i < bars.Count; i++)
             {
-                var (s, value, _) = bars[i];
+                if (bars[i].Value is not { } value) continue;   // a gap: the slot stays empty
                 var x = left + slot * i + slot * 0.15;
                 var y = Math.Min(Y(value), zero);
-                svg.Append($"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(slot * 0.7)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{s.Color}\"/>");
+                svg.Append($"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(slot * 0.7)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{plot.Series[bars[i].Series].Color}\"/>");
             }
         }
 
-        var categories = grouped ? plot.Series.Select(s => s.Points.Count).DefaultIfEmpty(0).Max() : 0;
+        var categories = grouped ? Categories(plot) : 0;
         if (categories > 0)
         {
             // Grouped bars: one slot per category (point position), the series side by side in it, in series order.
@@ -322,8 +355,7 @@ internal sealed class DataChartBlock : IBlockRenderer
                 for (var k = 0; k < plot.Series.Count; k++)
                 {
                     var s = plot.Series[k];
-                    if (c >= s.Points.Count) continue;
-                    var value = s.Points[c].Y;
+                    if (ValueAt(s, c) is not { } value) continue;
                     var x = left + slot * c + slot * 0.1 + barWidth * k;
                     svg.Append($"<rect x=\"{N(x)}\" y=\"{N(Math.Min(Y(value), zero))}\" width=\"{N(barWidth)}\" height=\"{N(Math.Abs(zero - Y(value)))}\" fill=\"{s.Color}\"/>");
                 }

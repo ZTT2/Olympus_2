@@ -38,11 +38,32 @@ public static class ReportDataLines
     /// The formulas of a series value written as a list: <c>a ; b ; c</c> is three one-number formulas, one point each (a series
     /// may draw chosen rows of a table, which a whole column cannot do). A value with no <c>;</c> is the one formula.
     /// </summary>
+    /// A <c>;</c> inside a quoted text (<c>"a;b"</c>) is part of the text, not a separator.
     public static IReadOnlyList<string> ListParts(string? formula) =>
-        (formula ?? string.Empty).Split(';').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        SplitOutsideQuotes(formula ?? string.Empty).Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
 
-    /// <summary>True when the value is written as a <c>;</c> list (<see cref="ListParts"/>).</summary>
-    public static bool IsList(string? formula) => formula is not null && formula.Contains(';');
+    /// <summary>True when the value is written as a <c>;</c> list (<see cref="ListParts"/>): a <c>;</c> outside quoted text.</summary>
+    public static bool IsList(string? formula) => formula is not null && SplitOutsideQuotes(formula).Count > 1;
+
+    /// <summary>The text split at each <c>;</c> that is not inside a <c>"…"</c> string.</summary>
+    private static List<string> SplitOutsideQuotes(string text)
+    {
+        var parts = new List<string>();
+        var quoted = false;
+        var start = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '"') quoted = !quoted;
+            else if (text[i] == ';' && !quoted)
+            {
+                parts.Add(text[start..i]);
+                start = i + 1;
+            }
+        }
+
+        parts.Add(text[start..]);
+        return parts;
+    }
 
     /// <summary>The parts of a line, trimmed.</summary>
     public static IReadOnlyList<string> Parts(string? line) =>

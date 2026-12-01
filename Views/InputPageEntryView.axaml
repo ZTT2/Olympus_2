@@ -49,6 +49,8 @@
     </UserControl.Resources>
     <StackPanel Classes="StackSm">
         <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+        <!-- The page's test is marked Not performed: its page is locked, and this says why -->
+        <TextBlock Classes="Hint" IsVisible="{Binding HasNotPerformedNote}" Text="{Binding NotPerformedNote}" />
         <ItemsControl ItemsSource="{Binding Tables}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PageTableViewModel">
@@ -114,9 +116,19 @@
              that read them at the right -->
         <Border Classes="PageCells" Classes.Highlighted="{Binding IsCellsHighlighted}" IsVisible="{Binding HasCells}">
         <StackPanel Classes="StackXs">
-        <TextBlock Classes="Hint" HorizontalAlignment="Right" IsVisible="{Binding HasCellsUsedBy}"
-                   Text="{Binding CellsUsedBy}" ToolTip.Tip="{Binding CellsUsedByTip}" />
-        <ItemsControl ItemsSource="{Binding Cells}">
+        <!-- Cells that are all calculated (worked out from the tables, nothing to enter) are folded under "Calculated values" -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Button Grid.Column="0" Name="CellsToggle" Classes="Ghost" IsVisible="{Binding CellsAllCalculated}" Command="{Binding ToggleCellsCommand}"
+                    ToolTip.Tip="Values worked out from the tables above; the tests read them">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Calculator" />
+                    <TextBlock Text="{Binding CellsToggleText}" />
+                </StackPanel>
+            </Button>
+            <TextBlock Grid.Column="1" Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding HasCellsUsedBy}"
+                       Text="{Binding CellsUsedBy}" ToolTip.Tip="{Binding CellsUsedByTip}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Cells}" IsVisible="{Binding ShowCellItems}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>

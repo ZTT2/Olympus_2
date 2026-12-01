@@ -212,9 +212,13 @@
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
                 </Border>
 
-                <!-- The formula, typeset as on the walkthrough, in an inset box -->
+                <!-- The formula, typeset as on the walkthrough, in an inset box; a long one scrolls (sideways, and down past
+                     CardFormulaMaxHeight) instead of stretching the card -->
                 <Border Name="FormulaBox" Classes="FormulaBox" IsVisible="{Binding HasFormula}">
-                    <controls:MathBlock Formula="{Binding FormulaText}" Symbols="{Binding FormulaSymbols}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Left" />
+                    <ScrollViewer Name="FormulaScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                  MaxHeight="{DynamicResource CardFormulaMaxHeight}">
+                        <controls:MathBlock Formula="{Binding FormulaText}" Symbols="{Binding FormulaSymbols}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Left" />
+                    </ScrollViewer>
                 </Border>
 
                 <!-- Readings used: the page values the formula reads, read-only and live; entered on the Data Entry tab -->
@@ -276,7 +280,7 @@
                                 ToolTip.Tip="Show this test's readings on the Data Entry tab" Command="{Binding EditInDataEntryCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Table" />
-                                <TextBlock Text="Edit in Data Entry" />
+                                <TextBlock Text="{Binding EditInDataEntryText}" />
                             </StackPanel>
                         </Button>
                         <Button Classes="Outline" ToolTip.Tip="How to perform this test" Command="{Binding ShowWalkthroughCommand}">

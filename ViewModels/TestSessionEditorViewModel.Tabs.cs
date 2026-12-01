@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -32,13 +33,13 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>True when the Data Entry tab is the one shown (Tabs layout only; Side by side always shows Data Entry).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowDataEntryPane), nameof(ShowSectionPane))]
+    [NotifyPropertyChangedFor(nameof(ShowDataEntryPane), nameof(ShowSectionPane), nameof(ShowPageConflictHint))]
     private bool _isDataEntrySelected;
 
     /// <summary>The Side by side layout: Data Entry on the left, the selected section tab on the right. Remembered per account.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTabsLayout), nameof(IsSideBySideShown), nameof(ShowDataEntryTab), nameof(ShowTabStrip),
-        nameof(ShowDataEntryPane), nameof(ShowSectionPane))]
+        nameof(ShowDataEntryPane), nameof(ShowSectionPane), nameof(ShowPageConflictHint))]
     private bool _isSideBySide;
 
     /// <summary>The Tabs layout (the other segment of the layout toggle).</summary>
@@ -48,31 +49,48 @@ public partial class TestSessionEditorViewModel
         set => IsSideBySide = !value;
     }
 
-    /// <summary>The layout toggle is offered only when the session has input pages (Side by side needs a Data Entry pane).</summary>
-    public bool CanChooseLayout => HasInputPages;
+    /// <summary>
+    /// The input pages the Data Entry tab lists: those a test of this session reads (or owns). A retest of the failed tests, say,
+    /// has only some of the suite's tests, so the pages none of them reads are left out: they are still evaluated
+    /// (<see cref="InputPages"/>), but an edit there would be saved under no test.
+    /// </summary>
+    public ObservableCollection<InputPageViewModel> DataEntryPages { get; } = new();
+
+    /// <summary>True when the Data Entry tab has a page to show.</summary>
+    public bool HasDataEntryPages => DataEntryPages.Count > 0;
+
+    /// <summary>The layout toggle is offered only when the session has pages to enter (Side by side needs a Data Entry pane).</summary>
+    public bool CanChooseLayout => HasDataEntryPages;
 
     /// <summary>True when the body is split: Data Entry on the left, the section on the right.</summary>
-    public bool IsSideBySideShown => IsSideBySide && HasInputPages;
+    public bool IsSideBySideShown => IsSideBySide && HasDataEntryPages;
 
-    /// <summary>The Data Entry tab heads the tab strip in the Tabs layout when the session has input pages.</summary>
-    public bool ShowDataEntryTab => HasInputPages && !IsSideBySide;
+    /// <summary>The Data Entry tab heads the tab strip in the Tabs layout when the session has pages to enter.</summary>
+    public bool ShowDataEntryTab => HasDataEntryPages && !IsSideBySide;
 
     /// <summary>The tab strip shows when there is more than one tab to choose from.</summary>
     public bool ShowTabStrip => ShowDataEntryTab || HasGroupTabs;
 
     /// <summary>The Data Entry pane is shown: always in Side by side, else while its tab is selected.</summary>
-    public bool ShowDataEntryPane => HasInputPages && (IsSideBySide || IsDataEntrySelected);
+    public bool ShowDataEntryPane => HasDataEntryPages && (IsSideBySide || IsDataEntrySelected);
 
     /// <summary>The section pane (the test cards) is shown: always in Side by side, else while a section tab is selected.</summary>
-    public bool ShowSectionPane => IsSideBySideShown || !IsDataEntrySelected || !HasInputPages;
+    public bool ShowSectionPane => IsSideBySideShown || !IsDataEntrySelected || !HasDataEntryPages;
 
-    /// <summary>The Data Entry tab's badge: how many tables the input pages hold ("5 tables"); a page's cells count as one table.</summary>
-    public string DataEntryBadge => InputPages.Sum(p => p.Tables.Count + (p.Cells.Count > 0 ? 1 : 0)).Plural("table");
+    /// <summary>The Data Entry tab's badge: how many tables its pages hold ("5 tables"); a page's cells count as one table.</summary>
+    public string DataEntryBadge => DataEntryPages.Sum(p => p.Tables.Count + (p.Cells.Count > 0 ? 1 : 0)).Plural("table");
+
+    /// <summary>
+    /// On a section tab, why Complete is unavailable while a page has a conflict (the conflict itself is shown on Data Entry).
+    /// </summary>
+    public bool ShowPageConflictHint => HasPageConflicts && CanEdit && !ShowDataEntryPane;
+
+    public const string PageConflictHint = "Complete is unavailable until the page conflict is resolved on the Data Entry tab.";
 
     [RelayCommand]
     private void SelectDataEntry()
     {
-        if (!HasInputPages) return;
+        if (!HasDataEntryPages) return;
         if (IsSideBySide) return;   // Data Entry is already on the left
         IsDataEntrySelected = true;
     }
@@ -104,14 +122,25 @@ public partial class TestSessionEditorViewModel
         BuildUsedBy();
         InitCharts();
         _loadingLayout = true;
-        IsSideBySide = HasInputPages && TestingLayoutStore.LoadSideBySide();
+        IsSideBySide = HasDataEntryPages && TestingLayoutStore.LoadSideBySide();
         _loadingLayout = false;
-        // A session with input pages opens on the Data Entry tab (Side by side shows it anyway).
-        IsDataEntrySelected = HasInputPages && !IsSideBySide;
+        // A session with pages to enter opens on the Data Entry tab (Side by side shows it anyway); one that is only viewed, or
+        // is already complete, opens on the first section, where the results are.
+        IsDataEntrySelected = HasDataEntryPages && !IsSideBySide && !IsReadOnly && !KeepsComplete;
         OnPropertyChanged(nameof(CanChooseLayout));
         OnPropertyChanged(nameof(ShowTabStrip));
         OnPropertyChanged(nameof(DataEntryBadge));
+        OnPropertyChanged(nameof(ShowPageConflictHint));
     }
+
+    /// <summary>
+    /// Where the cursor starts on the Data Entry pane when the dialog opens for entry: the first empty reading of its pages, in
+    /// the order they are shown (each page's tables, then its cells). Null when the pane is not shown or nothing is left to enter.
+    /// </summary>
+    public PageCellViewModel? FirstEmptyPageCell() => !ShowDataEntryPane || IsReadOnly ? null :
+        DataEntryPages.Where(p => !p.IsReadOnly)
+            .SelectMany(p => p.Tables.SelectMany(t => t.Rows.SelectMany(r => r.Cells)).Concat(p.Cells))
+            .FirstOrDefault(c => c.IsReading && c.CanEdit && string.IsNullOrWhiteSpace(c.Text));
 
     // ------------------------------------------------------------------ Used by
 
@@ -127,7 +156,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Sets each table's (and each page's cells') "Used by" line: the tests whose formulas read it, else the page's own test.</summary>
     private void BuildUsedBy()
     {
-        foreach (var page in InputPages)
+        foreach (var page in DataEntryPages)
         {
             var owner = Tests.FirstOrDefault(t => t.Definition.Id == page.Definition.Test);
             List<TestEntryViewModel> Users(string? table)
@@ -150,9 +179,9 @@ public partial class TestSessionEditorViewModel
     /// <summary>Shows a table of the Data Entry pane (or a page's cells when <paramref name="table"/> is null), highlighted, and scrolls to it.</summary>
     internal void ShowInDataEntry(InputPageViewModel page, PageTableViewModel? table)
     {
-        if (!HasInputPages) return;
+        if (!DataEntryPages.Contains(page)) return;
         if (!IsSideBySide) IsDataEntrySelected = true;
-        foreach (var p in InputPages)
+        foreach (var p in DataEntryPages)
         {
             p.IsCellsHighlighted = false;
             foreach (var t in p.Tables) t.IsHighlighted = false;
@@ -233,8 +262,8 @@ public partial class TestSessionEditorViewModel
 
         foreach (var block in ChartBlocks(layout.Header.Concat(layout.Body).Concat(layout.Footer)))
         {
-            if (OwnerOfChart(block) is not { } owner) continue;
-            var chart = new TestChartViewModel(block, layout.Styles.Accent);
+            if (OwnerOfChart(block, out var named) is not { } owner) continue;
+            var chart = new TestChartViewModel(block, layout.Styles.Accent, named);
             _charts.Add(chart);
             owner.Charts.Add(chart);
         }
@@ -265,11 +294,12 @@ public partial class TestSessionEditorViewModel
     }
 
     /// <summary>The test a chart belongs to, or null when no test of this session reads what it plots.</summary>
-    private TestEntryViewModel? OwnerOfChart(ReportBlock block)
+    private TestEntryViewModel? OwnerOfChart(ReportBlock block, out HashSet<string> named)
     {
-        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var plotted = new List<DataReference>();
-        foreach (var text in ChartFormulas(block).Append(block.When))
+        // A value written as a "a ; b ; c" list is one formula per part.
+        foreach (var text in ChartFormulas(block).SelectMany(ReportDataLines.ListParts).Append(block.When))
         {
             if (string.IsNullOrWhiteSpace(text) || FormulaParser.Parse(text).Root is not { } root) continue;
             named.UnionWith(FormulaWalker.TestIds(root));
@@ -283,8 +313,11 @@ public partial class TestSessionEditorViewModel
         {
             var reads = ItemsReadBy(entry);
             var score = named.Contains(entry.SuiteTest!.Id) || named.Contains(ForEachKinds.BaseId(entry.SuiteTest.Id)) ? 1000 : 0;
+            // An exact column (or cell) read counts twice a whole-table read, so a test that reads what is plotted wins over one
+            // that only reads the table through a row reference.
             foreach (var r in plotted)
-                if (reads.Any(i => i.Page == r.Page && i.Table == r.Table && (i.Item == r.Item || i.WholeTable))) score++;
+                if (reads.Any(i => i.Page == r.Page && i.Table == r.Table && i.Item == r.Item)) score += 2;
+                else if (reads.Any(i => i.Page == r.Page && i.Table == r.Table && i.WholeTable)) score++;
             // Among the tests that read what it plots, the one the chart is titled after.
             if (score > 0 && title.Length > 0 && string.Equals(title, entry.Name, StringComparison.OrdinalIgnoreCase)) score += 100;
             if (score > bestScore)
@@ -319,14 +352,21 @@ public partial class TestSessionEditorViewModel
         return scope;
     }
 
-    /// <summary>Called whenever results were worked out again: the readings shown on the cards and their charts follow the values.</summary>
-    private void RefreshCardData()
+    /// <summary>
+    /// Called whenever results were worked out again: the readings shown on the cards and their charts follow the values. With
+    /// <paramref name="changedTests"/> (a reading of a test changed, not a page) the page values are the same, so Readings used
+    /// stay as they are and only the charts that name one of those tests' results are drawn again; without it (a page changed)
+    /// every card's Readings used is compared and replaced only where a value changed, and every chart is drawn again.
+    /// </summary>
+    private void RefreshCardData(IReadOnlyCollection<string>? changedTests = null)
     {
         if (_readAnalysis is null) return;
-        foreach (var entry in Tests) entry.RefreshReadingsUsed();
+        if (changedTests is null)
+            foreach (var entry in Tests) entry.RefreshReadingsUsed();
         if (_charts.Count == 0) return;
-        var scope = LiveChartScope();
-        foreach (var chart in _charts) chart.Update(scope);
+        FormulaScope? scope = null;
+        foreach (var chart in _charts)
+            if (changedTests is null || chart.NamesAnyOf(changedTests)) chart.Update(scope ??= LiveChartScope());
     }
 }
 
@@ -343,20 +383,36 @@ public partial class TestEntryViewModel
     /// <summary>Edit in Data Entry is offered in the testing dialog, not in the designer's live preview of one test.</summary>
     public bool ShowEditInDataEntry => HasReadingsUsed && !_owner.IsReadOnlyPreview;
 
+    /// <summary>
+    /// The page values changed: Readings used is worked out again and replaced (and the card redrawn) only when one of its values
+    /// changed. Not yet shown: nothing to compare, it is worked out when first shown.
+    /// </summary>
     internal void RefreshReadingsUsed()
     {
-        if (!HasReadingsUsed) return;
-        _readingsUsed = null;
+        if (!HasReadingsUsed || _readingsUsed is null) return;
+        var fresh = _owner.ReadingsUsedFor(this);
+        if (ReadingsUsedTable.SameValues(_readingsUsed, fresh)) return;
+        _readingsUsed = fresh;
         OnPropertyChanged(nameof(ReadingsUsed));
     }
 
-    /// <summary>Shows the first table this test reads on the Data Entry tab, highlighted.</summary>
+    /// <summary>"Edit in Data Entry", or "Show in Data Entry" when the session is only viewed.</summary>
+    public string EditInDataEntryText => _owner.IsReadOnly ? "Show in Data Entry" : "Edit in Data Entry";
+
+    /// <summary>
+    /// Shows the first table this test reads on the Data Entry tab, highlighted: the first table (or page cells to enter) it reads,
+    /// so a test that reads calculated cells (worked out from a table) shows the table its readings go in.
+    /// </summary>
     [RelayCommand]
     private void EditInDataEntry()
     {
-        var first = _owner.ItemsReadBy(this).FirstOrDefault();
-        if (first is null || _owner.InputPages.FirstOrDefault(p => p.Definition.Id == first.Page) is not { } page) return;
+        var reads = _owner.ItemsReadBy(this);
+        var first = reads.FirstOrDefault(i => i.Table is not null || !IsCalculatedCell(i)) ?? reads.FirstOrDefault();
+        if (first is null || _owner.DataEntryPages.FirstOrDefault(p => p.Definition.Id == first.Page) is not { } page) return;
         _owner.ShowInDataEntry(page, first.Table is null ? null : page.Tables.FirstOrDefault(t => t.Definition.Id == first.Table));
+
+        bool IsCalculatedCell(PageItemRead read) => _owner.InputPages.FirstOrDefault(p => p.Definition.Id == read.Page)?.Definition.Cells
+            .FirstOrDefault(c => c.Id == read.Item)?.Kind == PageColumn.Calculated;
     }
 
     /// <summary>The report template's data charts of this test, drawn on its card from the live values.</summary>
@@ -399,6 +455,12 @@ public sealed class ReadingsUsedTable
     public IReadOnlyList<ReadingsUsedRow> Rows { get; }
     public bool HasRows => Rows.Count > 0;
     public bool IsEmpty => Rows.Count == 0;
+
+    /// <summary>True when two Readings used lists show the same tables, headers, rows and values (nothing to redraw).</summary>
+    internal static bool SameValues(IReadOnlyList<ReadingsUsedTable> a, IReadOnlyList<ReadingsUsedTable> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Title == p.Second.Title && p.First.RowHeader == p.Second.RowHeader
+            && p.First.Headers.SequenceEqual(p.Second.Headers) && p.First.Rows.Count == p.Second.Rows.Count
+            && p.First.Rows.Zip(p.Second.Rows).All(r => r.First.Label == r.Second.Label && r.First.Values.SequenceEqual(r.Second.Values)));
 }
 
 /// <summary>One row of a Readings used table: the row's label and the values of the columns read.</summary>
@@ -409,10 +471,14 @@ public sealed partial class TestChartViewModel : ObservableObject
 {
     private readonly string _accent;
 
-    internal TestChartViewModel(ReportBlock block, string accent)
+    /// <summary>The tests whose results the chart's formulas name ({test.x.result}): a change of their readings redraws it.</summary>
+    private readonly HashSet<string> _namedTests;
+
+    internal TestChartViewModel(ReportBlock block, string accent, IEnumerable<string>? namedTests = null)
     {
         Block = block;
         _accent = accent;
+        _namedTests = new HashSet<string>(namedTests ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var title = block.Str("title") ?? string.Empty;
         Title = title.Contains('{') ? string.Empty : title.Trim();
         Plot = new ChartPlot(DataChartBlock.KindOf(block), Array.Empty<ChartSeries>(), Array.Empty<ChartReference>());
@@ -437,6 +503,9 @@ public sealed partial class TestChartViewModel : ObservableObject
 
     /// <summary>Raised after the values changed, so the drawing redraws.</summary>
     public event Action? Changed;
+
+    /// <summary>True when the chart names the result of one of these tests (or of a test of the same for-each kind).</summary>
+    internal bool NamesAnyOf(IEnumerable<string> tests) => tests.Any(t => _namedTests.Contains(t) || _namedTests.Contains(ForEachKinds.BaseId(t)));
 
     internal void Update(FormulaScope scope)
     {

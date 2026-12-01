@@ -132,8 +132,10 @@ public class TestSessionEditorPagesTests
         var session = Session(); session.UnitId = unit.id!.Value;
         session.Results[0].Inputs = new() { ["@p.c"] = "8", ["@p#rev"] = "7" };
         var editor = Open(site, unit, Suite(), session);
+        Assert.False(editor.InputPages[0].HasNotPerformedNote);
         editor.Tests[0].NotPerformed = true;
         Assert.True(editor.InputPages[0].IsReadOnly);   // still on the Data Entry tab, locked
+        Assert.Equal($"Not performed: {editor.Tests[0].Name}", editor.InputPages[0].NotPerformedNote);   // and says why
         editor.InputPages[0].Cells[0].Text = "99";
         editor.SaveDraftCommand.Execute(null);
         Assert.Equal("8", editor.Result!.Results[0].Inputs["@p.c"]);

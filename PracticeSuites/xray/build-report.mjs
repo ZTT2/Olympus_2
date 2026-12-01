@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-import { firstShot, stationOut, stationErr, perStation } from "./shots.mjs";
+import { firstShot, stationOut, stationCell, perStation } from "./shots.mjs";
 
 const build = (portable) => {
   const k = reportKit({ dir: here, title: "X-Ray Physics Evaluation" });
@@ -38,10 +38,10 @@ const build = (portable) => {
       "mr | Exposure (mR)", "hvl | HVL (mm Al)", "mrPerMas | mR/mAs", "hvlMin | Min HVL (mm Al)"],
       [" | 1", "Set | 2", "Measured | 4", "Calculated | 2"], `not ${performed("timerAccuracy")}`),
     heading("kVp Accuracy and Reproducibility"),
-    chart("kVp Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("kvp", i))} | ${perStation(stationErr("kvp", "mkvp"))} | dashed`],
+    chart("kVp Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("kvp", i))} | ${perStation((i) => stationCell("kvpErr", i))} | dashed`],
       { xLabel: "kVp", yLabel: "% Error", yMin: -10, yMax: 10 }),
     heading("Timer Accuracy and Reproducibility", 2, performed("timerRepro", "timerAccuracy")),
-    chart("Timer Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("ms", i))} | ${perStation(stationErr("ms", "mms"))} | dashed`],
+    chart("Timer Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("ms", i))} | ${perStation((i) => stationCell("msErr", i))} | dashed`],
       { xLabel: "Time (ms)", yLabel: "% Error", yMin: -10, yMax: 10 }, performed("timerAccuracy")),
     results("Generator"),
     pageBreak(),

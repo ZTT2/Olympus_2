@@ -399,6 +399,25 @@ public class PracticeDefaultsTests
     }
 
     [Fact]
+    public void When_an_administrator_chose_the_built_in_release_again_the_default_is_left_alone()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (builtIn, _) = AsBeforeShotTable(db);
+        // The default is the built-in release, but the last word on it was an administrator's (its newest audit row).
+        SignInAdmin(db);
+        try { Assert.True(ReleaseManager.SetPracticeDefault(builtIn.Id, acknowledgedGaps: true).Changed); }
+        finally { GlobalConfig.currentUser = null; }
+        PracticeDefaults.ResetState();
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Equal(builtIn.Id, ReleaseManager.DefaultRelease()!.Id);
+        Assert.Equal(SuiteStates.Published, ReleaseManager.GetReleases().Single(r => r.Name == PracticeDefaults.ReleaseName + " 2").State);
+    }
+
+    [Fact]
     public void Start_up_backs_up_a_database_from_before_the_shot_table_and_a_failure_rolls_back_and_retries()
     {
         using var on = new On();

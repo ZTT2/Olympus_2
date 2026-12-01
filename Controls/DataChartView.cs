@@ -166,20 +166,21 @@ public sealed class DataChartView : Control
         var zero = Y(Math.Clamp(0, yLo, yHi));
         if (bar && !grouped)
         {
-            var bars = plot.Series.SelectMany((s, k) => s.Points.Select((p, i) => (k, p.Y, Label: s.Points.Count == 1 ? s.Label : $"{s.Label} {i + 1}"))).ToList();
+            var bars = DataChartBlock.BarSlots(plot);
             if (bars.Count > 0)
             {
                 var slot = (right - left) / bars.Count;
                 for (var i = 0; i < bars.Count; i++)
                 {
                     var (k, value, label) = bars[i];
-                    context.DrawRectangle(SeriesBrush(k), null, new Rect(left + slot * i + slot * 0.15, Math.Min(Y(value), zero), slot * 0.7, Math.Abs(zero - Y(value))));
+                    if (value is { } v)   // a gap (a part that failed) keeps its slot and label, without a bar
+                        context.DrawRectangle(SeriesBrush(k), null, new Rect(left + slot * i + slot * 0.15, Math.Min(Y(v), zero), slot * 0.7, Math.Abs(zero - Y(v))));
                     DrawText(context, label, left + slot * (i + 0.5), bottom + 4 + lineHeight / 2, muted);
                 }
             }
         }
 
-        var categories = grouped ? plot.Series.Select(s => s.Points.Count).DefaultIfEmpty(0).Max() : 0;
+        var categories = grouped ? DataChartBlock.Categories(plot) : 0;
         if (categories > 0)
         {
             var slot = (right - left) / categories;
@@ -189,9 +190,7 @@ public sealed class DataChartView : Control
             {
                 for (var k = 0; k < plot.Series.Count; k++)
                 {
-                    var s = plot.Series[k];
-                    if (c >= s.Points.Count) continue;
-                    var value = s.Points[c].Y;
+                    if (DataChartBlock.ValueAt(plot.Series[k], c) is not { } value) continue;
                     context.DrawRectangle(SeriesBrush(k), null, new Rect(left + slot * c + slot * 0.1 + barWidth * k, Math.Min(Y(value), zero), barWidth, Math.Abs(zero - Y(value))));
                 }
                 DrawText(context, c < names.Count ? names[c] : (c + 1).ToString(CultureInfo.CurrentCulture), left + slot * (c + 0.5), bottom + 4 + lineHeight / 2, muted);

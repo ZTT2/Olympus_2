@@ -83,6 +83,8 @@ public sealed class TestingTabsScreenshotTests
         GlobalConfig.currentUser = null;
         var dialog = new DialogManager();
         var (window, host) = Shell(dialog, 1600, 1000);
+        var delay = TestSessionEditorView.RestoreDelay;
+        TestSessionEditorView.RestoreDelay = TimeSpan.Zero;   // put back at once, not after the backdrop's fade
         try
         {
             Pump();
@@ -117,7 +119,11 @@ public sealed class TestingTabsScreenshotTests
             Assert.Equal(default, host.Margin);
             Near(page.Width, host.Bounds.Width);
         }
-        finally { window.Close(); }
+        finally
+        {
+            TestSessionEditorView.RestoreDelay = delay;
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -145,7 +151,9 @@ public sealed class TestingTabsScreenshotTests
             }
 
             Save("testing tabs 1 data entry.png");
-            var charted = editor.Tests.First(t => t.Charts.Any(c => c.HasData));
+            // kVp Accuracy: its station chart, the typeset formula over the station cells, and the shots it reads.
+            var charted = editor.Tests.Single(t => t.Definition.Id == "kvpAccuracy");
+            Assert.True(charted.Charts.Single().HasData);
             editor.ShowTest(charted.Index);
             Save("testing tabs 2 section with chart.png");
             editor.IsSideBySide = true;

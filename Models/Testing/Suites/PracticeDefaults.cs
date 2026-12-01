@@ -271,11 +271,18 @@ public static class PracticeDefaults
         return name;
     }
 
-    /// <summary>True when the release is one the practice defaults wrote: created by the system user, named "Practice defaults" (and a number).</summary>
+    /// <summary>
+    /// True when the release is one the practice defaults wrote (created by the system user, named "Practice defaults" and a number)
+    /// and Olympus itself made it the default: the newest audit row of the practice default names this release and the system user.
+    /// An administrator who chose a default, even the built-in release again, is never moved.
+    /// </summary>
     private static bool IsBuiltInDefault(SqliteTransaction t, string? releaseId) =>
         int.TryParse(releaseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
         && Db.Query(t, "SELECT Name, CreatedBy FROM Releases WHERE ID = $i", r => (Name: r.GetString(0), CreatedBy: r.IsDBNull(1) ? null : r.GetString(1)), ("$i", id))
-            .Any(r => r.CreatedBy == SuiteSeeder.SystemUser && r.Name.StartsWith(ReleaseName, StringComparison.Ordinal));
+            .Any(r => r.CreatedBy == SuiteSeeder.SystemUser && r.Name.StartsWith(ReleaseName, StringComparison.Ordinal))
+        && Db.Query(t, "SELECT UserName, NewValue FROM AuditLog WHERE Entity = 'PracticeDefaultRelease' AND Field = 'ReleaseID' ORDER BY ID DESC LIMIT 1",
+                r => (User: r.GetString(0), Value: r.IsDBNull(1) ? null : r.GetString(1)))
+            .Any(r => r.User == SuiteSeeder.SystemUser && r.Value == releaseId);
 
     private const string Notes = "The practice's own test suites and test report templates, built into Olympus.";
 

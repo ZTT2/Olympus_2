@@ -139,6 +139,114 @@
             "formula": "cases((({data.technique.out1} + {data.technique.out2} + {data.technique.out3} + {data.technique.out4}) - {data.technique.fitSlope} times ({data.technique.shots.kvp.1} + {data.technique.shots.kvp.2} + {data.technique.shots.kvp.6} + {data.technique.shots.kvp.7})) / 4 \"if\" {data.technique.shots.rows} >= 7, (({data.technique.out1} + {data.technique.out2} + {data.technique.out3}) - {data.technique.fitSlope} times ({data.technique.shots.kvp.1} + {data.technique.shots.kvp.2} + {data.technique.shots.kvp.6})) / 3 \"if\" {data.technique.shots.rows} >= 6, (({data.technique.out1} + {data.technique.out2}) - {data.technique.fitSlope} times ({data.technique.shots.kvp.1} + {data.technique.shots.kvp.2})) / 2 \"otherwise\")",
             "decimals": 3,
             "unit": "mR/mAs"
+          },
+          {
+            "id": "kvpErr60",
+            "label": "kVp error at 60 kV",
+            "kind": "calculated",
+            "formula": "({data.technique.shots.mkvp.1} - {data.technique.shots.kvp.1}) / {data.technique.shots.kvp.1} times 100",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"kVp err\"_60"
+          },
+          {
+            "id": "kvpErr80",
+            "label": "kVp error at 80 kV",
+            "kind": "calculated",
+            "formula": "(mean({data.technique.shots.mkvp.2}, {data.technique.shots.mkvp.3}, {data.technique.shots.mkvp.4}, {data.technique.shots.mkvp.5}) - {data.technique.shots.kvp.2}) / {data.technique.shots.kvp.2} times 100",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"kVp err\"_80"
+          },
+          {
+            "id": "kvpErr100",
+            "label": "kVp error at 100 kV",
+            "kind": "calculated",
+            "formula": "cases(({data.technique.shots.mkvp.6} - {data.technique.shots.kvp.6}) / {data.technique.shots.kvp.6} times 100 \"if\" {data.technique.shots.rows} >= 6, {data.technique.kvpErr80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"kVp err\"_100"
+          },
+          {
+            "id": "kvpErr120",
+            "label": "kVp error at 120 kV",
+            "kind": "calculated",
+            "formula": "cases(({data.technique.shots.mkvp.7} - {data.technique.shots.kvp.7}) / {data.technique.shots.kvp.7} times 100 \"if\" {data.technique.shots.rows} >= 7, {data.technique.kvpErr80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"kVp err\"_120"
+          },
+          {
+            "id": "msErr60",
+            "label": "Time error at 60 kV",
+            "kind": "calculated",
+            "formula": "({data.technique.shots.mms.1} - {data.technique.shots.ms.1}) / {data.technique.shots.ms.1} times 100",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"time err\"_60"
+          },
+          {
+            "id": "msErr80",
+            "label": "Time error at 80 kV",
+            "kind": "calculated",
+            "formula": "(mean({data.technique.shots.mms.2}, {data.technique.shots.mms.3}, {data.technique.shots.mms.4}, {data.technique.shots.mms.5}) - {data.technique.shots.ms.2}) / {data.technique.shots.ms.2} times 100",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"time err\"_80"
+          },
+          {
+            "id": "msErr100",
+            "label": "Time error at 100 kV",
+            "kind": "calculated",
+            "formula": "cases(({data.technique.shots.mms.6} - {data.technique.shots.ms.6}) / {data.technique.shots.ms.6} times 100 \"if\" {data.technique.shots.rows} >= 6, {data.technique.msErr80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"time err\"_100"
+          },
+          {
+            "id": "msErr120",
+            "label": "Time error at 120 kV",
+            "kind": "calculated",
+            "formula": "cases(({data.technique.shots.mms.7} - {data.technique.shots.ms.7}) / {data.technique.shots.ms.7} times 100 \"if\" {data.technique.shots.rows} >= 7, {data.technique.msErr80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "%",
+            "symbol": "\"time err\"_120"
+          },
+          {
+            "id": "hvlMargin60",
+            "label": "HVL margin at 60 kV",
+            "kind": "calculated",
+            "formula": "{data.technique.shots.hvlMargin.1}",
+            "decimals": 2,
+            "unit": "mm Al",
+            "symbol": "\"HVL margin\"_60"
+          },
+          {
+            "id": "hvlMargin80",
+            "label": "HVL margin at 80 kV",
+            "kind": "calculated",
+            "formula": "{data.technique.shots.hvlMargin.2}",
+            "decimals": 2,
+            "unit": "mm Al",
+            "symbol": "\"HVL margin\"_80"
+          },
+          {
+            "id": "hvlMargin100",
+            "label": "HVL margin at 100 kV",
+            "kind": "calculated",
+            "formula": "cases({data.technique.shots.hvlMargin.6} \"if\" {data.technique.shots.rows} >= 6, {data.technique.hvlMargin80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "mm Al",
+            "symbol": "\"HVL margin\"_100"
+          },
+          {
+            "id": "hvlMargin120",
+            "label": "HVL margin at 120 kV",
+            "kind": "calculated",
+            "formula": "cases({data.technique.shots.hvlMargin.7} \"if\" {data.technique.shots.rows} >= 7, {data.technique.hvlMargin80} \"otherwise\")",
+            "decimals": 2,
+            "unit": "mm Al",
+            "symbol": "\"HVL margin\"_120"
           }
         ],
         "tables": [
@@ -208,31 +316,67 @@
                 "id": "mkvp",
                 "label": "Meas. kVp",
                 "kind": "reading",
-                "unit": "kV"
+                "unit": "kV",
+                "demo": [
+                  60.8,
+                  80.6,
+                  80.9,
+                  80.4,
+                  80.7,
+                  99.2,
+                  118.6
+                ]
               },
               {
                 "id": "mms",
                 "label": "Meas. Time",
                 "kind": "reading",
-                "unit": "ms"
+                "unit": "ms",
+                "demo": [
+                  201.2,
+                  100.6,
+                  100.4,
+                  100.9,
+                  100.5,
+                  50.4,
+                  25.3
+                ]
               },
               {
                 "id": "mr",
                 "label": "Exposure",
                 "kind": "reading",
-                "unit": "mR"
+                "unit": "mR",
+                "demo": [
+                  141.6,
+                  130.2,
+                  131.4,
+                  129.8,
+                  130.6,
+                  101.5,
+                  70.2
+                ]
               },
               {
                 "id": "hvl",
                 "label": "HVL",
                 "kind": "reading",
-                "unit": "mm Al"
+                "unit": "mm Al",
+                "demo": [
+                  2.4,
+                  3.3,
+                  3.3,
+                  3.2,
+                  3.3,
+                  4.3,
+                  5.2
+                ]
               },
               {
                 "id": "mrPerMas",
                 "label": "mR/mAs",
                 "kind": "calculated",
-                "formula": "{mr} / {mas}",
+                "formula": "cases({mr} / {data.technique.shots.mas.2} \"if\" {row.n} >= 3 and {row.n} <= 5, {mr} / {mas} \"otherwise\")",
                 "decimals": 2,
                 "unit": "mR/mAs"
               },
@@ -708,7 +852,7 @@
         "name": "kVp Accuracy",
         "section": "Generator",
         "inputs": [],
-        "formula": "cases(max(abs(({data.technique.shots.mkvp.1} - {data.technique.shots.kvp.1}) / {data.technique.shots.kvp.1} times 100), abs((mean({data.technique.shots.mkvp.2}, {data.technique.shots.mkvp.3}, {data.technique.shots.mkvp.4}, {data.technique.shots.mkvp.5}) - {data.technique.shots.kvp.2}) / {data.technique.shots.kvp.2} times 100), abs(({data.technique.shots.mkvp.6} - {data.technique.shots.kvp.6}) / {data.technique.shots.kvp.6} times 100), abs(({data.technique.shots.mkvp.7} - {data.technique.shots.kvp.7}) / {data.technique.shots.kvp.7} times 100)) \"if\" {data.technique.shots.rows} >= 7, max(abs(({data.technique.shots.mkvp.1} - {data.technique.shots.kvp.1}) / {data.technique.shots.kvp.1} times 100), abs((mean({data.technique.shots.mkvp.2}, {data.technique.shots.mkvp.3}, {data.technique.shots.mkvp.4}, {data.technique.shots.mkvp.5}) - {data.technique.shots.kvp.2}) / {data.technique.shots.kvp.2} times 100), abs(({data.technique.shots.mkvp.6} - {data.technique.shots.kvp.6}) / {data.technique.shots.kvp.6} times 100)) \"if\" {data.technique.shots.rows} >= 6, max(abs(({data.technique.shots.mkvp.1} - {data.technique.shots.kvp.1}) / {data.technique.shots.kvp.1} times 100), abs((mean({data.technique.shots.mkvp.2}, {data.technique.shots.mkvp.3}, {data.technique.shots.mkvp.4}, {data.technique.shots.mkvp.5}) - {data.technique.shots.kvp.2}) / {data.technique.shots.kvp.2} times 100)) \"otherwise\")",
+        "formula": "max(abs({data.technique.kvpErr60}), abs({data.technique.kvpErr80}), abs({data.technique.kvpErr100}), abs({data.technique.kvpErr120}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
@@ -722,7 +866,8 @@
             "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.",
             "Make seven exposures and enter them on the Shots table: 60 kV at 40 mAs / 200 ms, four at 80 kV at 20 mAs / 100 ms, 100 kV at 10 mAs / 50 ms and 120 kV at 5 mAs / 25 ms.",
             "Enter the measured kV of each shot in Meas. kVp; the 80 kV station is the mean of shots 2 to 5.",
-            "Enter the indicated kV in Set kVp if it differs from the default (e.g. 81 or 121 kV on Siemens units)."
+            "Enter the indicated kV in Set kVp if it differs from the default (e.g. 81 or 121 kV on Siemens units).",
+            "Shots 2 to 5 repeat shot 2's technique: the results use shot 2's Set kVp, Set mAs and Set Time, so change a technique on shot 2 only."
           ]
         }
       },
@@ -752,7 +897,7 @@
         "name": "Timer Accuracy",
         "section": "Generator",
         "inputs": [],
-        "formula": "cases(max(abs(({data.technique.shots.mms.1} - {data.technique.shots.ms.1}) / {data.technique.shots.ms.1} times 100), abs((mean({data.technique.shots.mms.2}, {data.technique.shots.mms.3}, {data.technique.shots.mms.4}, {data.technique.shots.mms.5}) - {data.technique.shots.ms.2}) / {data.technique.shots.ms.2} times 100), abs(({data.technique.shots.mms.6} - {data.technique.shots.ms.6}) / {data.technique.shots.ms.6} times 100), abs(({data.technique.shots.mms.7} - {data.technique.shots.ms.7}) / {data.technique.shots.ms.7} times 100)) \"if\" {data.technique.shots.rows} >= 7, max(abs(({data.technique.shots.mms.1} - {data.technique.shots.ms.1}) / {data.technique.shots.ms.1} times 100), abs((mean({data.technique.shots.mms.2}, {data.technique.shots.mms.3}, {data.technique.shots.mms.4}, {data.technique.shots.mms.5}) - {data.technique.shots.ms.2}) / {data.technique.shots.ms.2} times 100), abs(({data.technique.shots.mms.6} - {data.technique.shots.ms.6}) / {data.technique.shots.ms.6} times 100)) \"if\" {data.technique.shots.rows} >= 6, max(abs(({data.technique.shots.mms.1} - {data.technique.shots.ms.1}) / {data.technique.shots.ms.1} times 100), abs((mean({data.technique.shots.mms.2}, {data.technique.shots.mms.3}, {data.technique.shots.mms.4}, {data.technique.shots.mms.5}) - {data.technique.shots.ms.2}) / {data.technique.shots.ms.2} times 100)) \"otherwise\")",
+        "formula": "max(abs({data.technique.msErr60}), abs({data.technique.msErr80}), abs({data.technique.msErr100}), abs({data.technique.msErr120}))",
         "resultUnit": "%",
         "decimals": 2,
         "limits": {
@@ -765,7 +910,8 @@
           "purpose": "Check measured against set exposure time at 25, 50, 100 and 200 ms.",
           "steps": [
             "Use the same exposures: 200 ms at 60 kV (shot 1), 100 ms at 80 kV (shots 2 to 5, their mean), 50 ms at 100 kV (shot 6) and 25 ms at 120 kV (shot 7).",
-            "Enter each measured time in Meas. Time beside its set time."
+            "Enter each measured time in Meas. Time beside its set time.",
+            "Shots 2 to 5 repeat shot 2's technique: the results use shot 2's Set kVp, Set mAs and Set Time, so change a technique on shot 2 only."
           ]
         }
       },
@@ -783,7 +929,8 @@
           "purpose": "Record the output (mR/mAs) at each kV station; the slope is used for the ESE estimate.",
           "steps": [
             "Enter the exposure of each shot in Exposure (the 80 kV station takes the mean of shots 2 to 5).",
-            "Check Set mAs matches the technique used."
+            "Check Set mAs matches the technique used.",
+            "Shots 2 to 5 repeat shot 2's technique: the results use shot 2's Set kVp, Set mAs and Set Time, so change a technique on shot 2 only."
           ]
         }
       },
@@ -792,7 +939,7 @@
         "name": "Half-Value Layer (HVL)",
         "section": "Beam quality",
         "inputs": [],
-        "formula": "cases(min({data.technique.shots.hvlMargin.1}, {data.technique.shots.hvlMargin.2}, {data.technique.shots.hvlMargin.6}, {data.technique.shots.hvlMargin.7}) \"if\" {data.technique.shots.rows} >= 7, min({data.technique.shots.hvlMargin.1}, {data.technique.shots.hvlMargin.2}, {data.technique.shots.hvlMargin.6}) \"if\" {data.technique.shots.rows} >= 6, min({data.technique.shots.hvlMargin.1}, {data.technique.shots.hvlMargin.2}) \"otherwise\")",
+        "formula": "min({data.technique.hvlMargin60}, {data.technique.hvlMargin80}, {data.technique.hvlMargin100}, {data.technique.hvlMargin120})",
         "resultUnit": "mm Al",
         "decimals": 2,
         "limits": {
@@ -865,7 +1012,8 @@
         "walkthrough": {
           "purpose": "Check the four 80 kV exposures for output reproducibility.",
           "steps": [
-            "Enter the four measured exposures of shots 2 to 5 in Exposure."
+            "Enter the four measured exposures of shots 2 to 5 in Exposure.",
+            "Shots 2 to 5 repeat shot 2's technique: the results use shot 2's Set kVp, Set mAs and Set Time, so change a technique on shot 2 only."
           ]
         }
       },
