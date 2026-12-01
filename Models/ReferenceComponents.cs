@@ -215,10 +215,14 @@ public static class ReferenceComponents
         ClientAccess.EnsureCanEdit();
         if (component.Id is null) throw new ArgumentException("The catalogue entry has not been saved yet.");
         Validate(component);
-        var before = GetComponent(component.Id) ?? throw new InvalidOperationException("That catalogue entry no longer exists.");
         using var connection = Db.Open();
         var now = DateTime.UtcNow;
         using var transaction = Db.BeginWrite(connection);
+        // Read inside the write transaction, so the entry can't be deleted or changed between this read and the update.
+        var before = Db.QueryFirst(transaction, "SELECT Make, Model, Data, Notes FROM ReferenceComponents WHERE ID = $id",
+                         r => new ReferenceComponent { Make = r.Str(0), Model = r.Str(1), Values = ReferenceModel.ValuesFromJson(r.Str(2)), Notes = r.Str(3) },
+                         ("$id", component.Id))
+                     ?? throw new InvalidOperationException("That catalogue entry no longer exists.");
         EnsureUnique(transaction, component);
         Db.Execute(transaction, """
                                 UPDATE ReferenceComponents SET Make = $make, Model = $model, Data = $data, Notes = $notes, ModifiedDate = $now

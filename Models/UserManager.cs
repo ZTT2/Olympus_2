@@ -111,11 +111,13 @@ public static class UserManager
     public static void UpdateUser(User user)
     {
         if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
-        EnsureCanUpdate(user);
+        EnsureCanUpdate(user, stored: null);   // other accounts: refused before anything is read
         ValidateProfile(user);
         using var connection = Olympus_2.Data.Db.Open();
-        var before = GetUser(user.UserId);   // audit "before" values only
         using var transaction = Db.BeginWrite(connection);
+        // Read inside the write transaction: the permission check and the audit "before" values see the row the update replaces.
+        var before = Db.QueryFirst(transaction, $"SELECT {Columns} FROM Users WHERE ID = $id", Read, ("$id", user.UserId));
+        EnsureCanUpdate(user, before);
         EnsureUniqueUsername(connection, transaction, user.Username!, user.UserId);
         if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId, transaction))
             throw new InvalidOperationException(LastAdministratorRefusal);
@@ -343,12 +345,11 @@ public static class UserManager
     /// Administrators may update any account. Anyone else may update only their own profile, and not its
     /// username or access level. Nobody signed in (start-up, tests) is allowed.
     /// </summary>
-    private static void EnsureCanUpdate(User user)
+    private static void EnsureCanUpdate(User user, User? stored)
     {
         if (GlobalConfig.currentUser is not { IsAdministrator: false } signedIn) return;
         if (signedIn.UserId != user.UserId)
             throw new UnauthorizedAccessException("Only an administrator can change other accounts.");
-        var stored = GetUser(user.UserId);
         if (stored is not null &&
             (!string.Equals(stored.Username, user.Username, StringComparison.Ordinal) || stored.AccessLevel != user.AccessLevel))
             throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
