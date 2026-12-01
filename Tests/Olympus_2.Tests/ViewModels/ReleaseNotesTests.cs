@@ -135,9 +135,11 @@ public sealed class ReleaseNotesTests : IDisposable
         var row = Assert.Single(vm!.Rows);
         Assert.Equal(Modalities.CT, row.Modality);
         Assert.Equal($"v{oldVersion.VersionNumber} → v{latest.VersionNumber}", row.VersionChange);
-        var expected = SuiteDiff.Compare(oldVersion.ParseDefinition(), latest.ParseDefinition()).Summary();
-        Assert.Equal(expected, row.Summary);
-        Assert.NotEqual("No changes", row.Summary);
+        var older = oldVersion.ParseDefinition();
+        var newer = latest.ParseDefinition();
+        Assert.Equal(SuiteDiffBullets.Build(SuiteDiff.Compare(older, newer), older, newer), row.Changes);
+        Assert.Contains(row.Changes, c => c.StartsWith("Tests changed (1): ", StringComparison.Ordinal));
+        Assert.Equal(row.Changes.Concat(row.Notes), row.Bullets);
         Assert.Equal(new[] { $"Version {oldVersion.VersionNumber + 1}: Second CT note", $"Version {latest.VersionNumber}: Third CT note" }, row.Notes);
         Assert.Equal("What changed in your tests", vm.Title);
         // Showing the panel is not dismissing it.
@@ -268,7 +270,8 @@ public sealed class ReleaseNotesTests : IDisposable
         Assert.Contains(Modalities.CT, texts);
         Assert.Contains(other, texts);
         Assert.Contains("Version 2: CT render note", texts);
-        Assert.Contains(vm.Rows[0].Summary, texts);
+        Assert.Contains(vm.Rows[0].Changes[0], texts);
+        Assert.Contains("•", texts);
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
         var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_CancelButton");   // the footer's dismiss button, labelled Close
         Assert.True(button.Bounds.Width > 0 && button.Bounds.Height > 0, $"button bounds {button.Bounds}");

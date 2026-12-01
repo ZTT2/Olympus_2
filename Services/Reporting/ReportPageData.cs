@@ -39,7 +39,7 @@ public static class ReportPageData
 
     /// <summary>
     /// The page slots of every input page of the suite from the session's stored entries, with every calculated cell and column
-    /// worked out (the page evaluator only calculates what a test reads, so one probe test per calculated item is added).
+    /// worked out (<see cref="PageEvaluator"/> with every item).
     /// </summary>
     public static Dictionary<string, PageSlots> SlotsOf(TestSession session, ResolvedSuite suite)
     {
@@ -56,16 +56,7 @@ public static class ReportPageData
             slots[page.Id] = PageSlots.From(page, entries);
         }
 
-        var withProbes = suite.TestList.ToList();
-        foreach (var page in suite.Pages)
-        {
-            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Calculated))
-                withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + cell.Id + "}" });
-            foreach (var table in page.Tables)
-                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated))
-                    withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + table.Id + "." + column.Id + "}" });
-        }
-        PageEvaluator.Evaluate(slots, withProbes, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType), session.Rules);
+        PageEvaluator.Evaluate(slots, suite.TestList, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType), session.Rules, everyItem: true);
         return slots;
     }
 

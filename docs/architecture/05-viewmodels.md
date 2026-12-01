@@ -1586,17 +1586,17 @@ Static helper shared by the reference model editor and the component editor (WP-
 
 `ViewModels/ReleaseNotesViewModel.cs` · 217 lines
 
-The "What changed in your tests" panel shown after sign-in when the user's effective release differs from the one they last saw. `ReleaseNoteRow` is one modality's line (suite version change, diff summary, change notes); `ReleaseNotesViewModel` is the read-only dialog and its factory `CreateFor`, which also decides whether to show anything. Reads `ReleaseManager` (effective release, notice-seen record, release items), `SuiteManager` versions and `SuiteDiff` / `ReleaseDiff`; writes only the "notice seen" record (`ReleaseManager.SetNoticeSeen`).
+The "What changed in your tests" panel shown after sign-in when the user's effective release differs from the one they last saw. `ReleaseNoteRow` is one modality's entry (suite version change, then the changes and change notes as bullets); `ReleaseNotesViewModel` is the read-only dialog and its factory `CreateFor`, which also decides whether to show anything. Reads `ReleaseManager` (effective release, notice-seen record, release items), `SuiteManager` versions and `SuiteDiff` / `ReleaseDiff`; writes only the "notice seen" record (`ReleaseManager.SetNoticeSeen`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReleaseNoteRow(modality, versionChange, summary, notes)` | strings and `notes` (IReadOnlyList<string>) | - | Row data: `Modality`, `VersionChange` ("v1 → v3", "New suite", "Suite unchanged"), `Summary`, `Notes`, `HasNotes`. |
+| `ReleaseNoteRow(modality, versionChange, changes, notes)` | strings, `changes` and `notes` (IReadOnlyList<string>) | - | Row data: `Modality`, `VersionChange` ("v1 → v3", "New suite", "Suite unchanged"), `Changes` (`SuiteDiffBullets`), `Notes`, `Bullets` (changes then notes; the view draws one bullet each). |
 | `ReleaseNotesViewModel(dialog, userId, releaseId, releaseName, rows)` | dialog, user id, release id / name, rows | - | Creates the panel; const `PanelTitle`, `ReportLayoutLine`; properties `Title`, `ReleaseName`, `Intro`, `Rows`, `ReleaseId`, `IsStored`. |
 | `MarkSeen` | - | void | Once: `ReleaseManager.SetNoticeSeen(user, release)` and remembers it; DB / invalid-operation / IO failures are logged only (dismissing never fails). |
 | `GotIt` (command) | - | void | `MarkSeen`, then closes the dialog with Success. |
 | `CreateFor` (static) | `dialog`, `user` (User?), `units` (IEnumerable<Units>? default all units) | ReleaseNotesViewModel? | Returns null without a user, without an effective release, when the notice already names it, and (after storing it as seen) when there is no earlier notice, the user cannot edit (client) or no changed suite row applies to the user's modalities; otherwise returns the panel (release not stored until dismissed). Failures are logged and give null. |
 | `Failed` (private static) | `e` | ReleaseNotesViewModel? | Logs a warning and returns null. |
-| `BuildRows` (private static) | `oldReleaseId`, `newReleaseId`, `modalities` | List<ReleaseNoteRow> | Per modality present in the new release: skips unchanged suites (unless only the report template changed), "New suite" when there was no old version, otherwise the suite diff summary and the non-draft change notes of versions in between plus the report-layout line. |
+| `BuildRows` (private static) | `oldReleaseId`, `newReleaseId`, `modalities` | List<ReleaseNoteRow> | Per modality present in the new release: skips unchanged suites (unless only the report template changed), "New suite" when there was no old version, otherwise the suite diff bullets (`SuiteDiffBullets.Build`) and the non-draft change notes of versions in between plus the report-layout line. |
 | `NoteText` (private static) | `version` (SuiteVersion) | string | "Version n: note". |
 
 ### RequiredFields.cs
@@ -4068,7 +4068,7 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `TableCardKey` / `CellCardKey` / `IsCardExpanded` / `SetCardExpanded` (internal) | key/id, `fallback`, `open` | string / bool / void | View-state dictionary of expanded cards. |
 | `MentionsTable` / `MentionsColumn` / `MentionsCell` (internal static) | `message`, ids | bool | Detects validator messages naming "table 'id'", "table 't', column 'c'", "page cell 'id'". |
 | `DistributeProblems` (private) | - | void | Gives each table all problems, each cell its own messages, and fills `PageProblems` with those no card shows. |
-| `RefreshPreview` | - | void | Builds an `InputPageViewModel` from demo values/defaults, evaluates it with one probe test per calculated item plus the tests that read the page, and shows it; ArgumentException sets Preview to null. |
+| `RefreshPreview` | - | void | Builds an `InputPageViewModel` from demo values/defaults, evaluates every calculated item (`PageEvaluator` with `everyItem`) with the tests that read the page, and shows it; ArgumentException sets Preview to null. |
 | `RefreshAll` / `OnTick` (private) | - | void | Used-by, problems and preview; the timer tick stops the timer (unless disposed) and runs RefreshAll. |
 | `Dispose` | - | void | Idempotent; stops the timer and unsubscribes. |
 | `AllItemIds` / `CalculatedPaths` (private) | - | IEnumerable<string> | Table plus cell ids; `data.page.cell` / `data.page.table.column` paths of calculated items. |

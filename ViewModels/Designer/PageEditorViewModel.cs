@@ -357,11 +357,8 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         {
             var view = new InputPageViewModel(Page, PageDemoData.Fill(Page), true);
             var slots = PageSlots.From(Page, view.Entries());
-            // The evaluator only calculates items that a test reads, so one probe test per calculated item makes every one show.
             var tests = (_context?.Definition?.Tests ?? new List<SuiteTest>()).Where(t => UsedBy.Contains(t.Id)).ToList();
-            foreach (var path in CalculatedPaths())
-                tests.Add(new SuiteTest { Id = "preview_" + tests.Count, Name = "Preview", Formula = "{" + path + "}" });
-            PageEvaluator.Evaluate(slots, tests, _context?.Definition?.Constants);
+            PageEvaluator.Evaluate(slots, tests, _context?.Definition?.Constants, everyItem: true);
             view.Show(slots);
             Preview = view;
         }
@@ -395,13 +392,6 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     // ----- helpers -----
 
     private IEnumerable<string> AllItemIds() => Page.Tables.Select(t => t.Id).Concat(Page.Cells.Select(c => c.Id));
-
-    private IEnumerable<string> CalculatedPaths()
-    {
-        foreach (var cell in Page.Cells.Where(c => c.Kind == PageColumn.Calculated)) yield return "data." + Page.Id + "." + cell.Id;
-        foreach (var table in Page.Tables)
-            foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated)) yield return "data." + Page.Id + "." + table.Id + "." + column.Id;
-    }
 
     private SuiteDefinition WorkingDefinition()
     {

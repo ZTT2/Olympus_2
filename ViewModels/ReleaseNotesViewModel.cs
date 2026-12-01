@@ -13,16 +13,17 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One modality's row in the release notes panel: the suite version change, the diff summary and the change notes in between.</summary>
+/// <summary>One modality's row in the release notes panel: the suite version change, then the changes and the change notes as bullets.</summary>
 public sealed class ReleaseNoteRow
 {
     /// <summary>Creates a row.</summary>
-    public ReleaseNoteRow(string modality, string versionChange, string summary, IReadOnlyList<string> notes)
+    public ReleaseNoteRow(string modality, string versionChange, IReadOnlyList<string> changes, IReadOnlyList<string> notes)
     {
         Modality = modality;
         VersionChange = versionChange;
-        Summary = summary;
+        Changes = changes;
         Notes = notes;
+        Bullets = changes.Concat(notes).ToList();
     }
 
     /// <summary>The modality, such as CT.</summary>
@@ -31,20 +32,20 @@ public sealed class ReleaseNoteRow
     /// <summary>The suite version change, such as "v1 → v3", or "New suite" when the modality had no suite version in the release last seen.</summary>
     public string VersionChange { get; }
 
-    /// <summary>The suite diff summary of the change, such as "1 changed (limits 1)".</summary>
-    public string Summary { get; }
+    /// <summary>The suite diff as bullets (<see cref="SuiteDiffBullets"/>), such as "Tests changed (1): kVp accuracy (limits)".</summary>
+    public IReadOnlyList<string> Changes { get; }
 
-    /// <summary>The change notes of the suite versions in between, oldest first, each as "Version 2: note".</summary>
+    /// <summary>The change notes of the suite versions in between, oldest first, each as "Version 2: note", and the report layout line.</summary>
     public IReadOnlyList<string> Notes { get; }
 
-    /// <summary>True when there is at least one change note.</summary>
-    public bool HasNotes => Notes.Count > 0;
+    /// <summary>What the panel lists under the modality: the changes, then the notes, one bullet each.</summary>
+    public IReadOnlyList<string> Bullets { get; }
 }
 
 /// <summary>
 /// The release notes panel, "What changed in your tests": shown after sign-in when the user's effective release (release pin,
 /// else the practice default release) is not the one they last saw. Lists, per modality the user has units for, the suite
-/// version change with the diff summary and the change notes of the versions in between. Read-only; Close (or closing the
+/// version change with the changes and the change notes of the versions in between. Read-only; Close (or closing the
 /// dialog) stores the release as seen. <see cref="CreateFor"/> makes the decision, so it is testable without the main window.
 /// </summary>
 public sealed partial class ReleaseNotesViewModel : ViewModelBase
@@ -183,7 +184,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
             if (sameSuite)
             {
                 // Only the report template changed: the suite rows say so, the layout line is the change.
-                rows.Add(new ReleaseNoteRow(modality, "Suite unchanged", "No test changes", new[] { ReportLayoutLine }));
+                rows.Add(new ReleaseNoteRow(modality, "Suite unchanged", new[] { SuiteDiffBullets.NoChanges }, new[] { ReportLayoutLine }));
                 continue;
             }
 
@@ -193,11 +194,13 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
             if (oldVersion is null)
             {
                 var note = string.IsNullOrWhiteSpace(newVersion.ChangeNote) ? Array.Empty<string>() : new[] { NoteText(newVersion) };
-                rows.Add(new ReleaseNoteRow(modality, "New suite", $"New suite, version {newVersion.VersionNumber}", note));
+                rows.Add(new ReleaseNoteRow(modality, "New suite", new[] { $"New suite, version {newVersion.VersionNumber}" }, note));
                 continue;
             }
 
-            var summary = SuiteDiff.Compare(oldVersion.ParseDefinition(), newVersion.ParseDefinition()).Summary();
+            var older = oldVersion.ParseDefinition();
+            var newer = newVersion.ParseDefinition();
+            var changes = SuiteDiffBullets.Build(SuiteDiff.Compare(older, newer), older, newer);
             var notes = new List<string>();
             if (oldVersion.VersionNumber is { } lo && newVersion.VersionNumber is { } hi && oldVersion.SuiteId == newVersion.SuiteId)
             {
@@ -207,7 +210,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
             }
 
             if (reportLayout) notes.Add(ReportLayoutLine);
-            rows.Add(new ReleaseNoteRow(modality, $"v{oldVersion.VersionNumber} → v{newVersion.VersionNumber}", summary, notes));
+            rows.Add(new ReleaseNoteRow(modality, $"v{oldVersion.VersionNumber} → v{newVersion.VersionNumber}", changes, notes));
         }
 
         return rows;

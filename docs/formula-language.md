@@ -146,7 +146,8 @@ It never raises E315 or E317. It still raises E316 when the table has no used ro
 The row statistics are mean (also average), sd, cov, min, max, count, sum, median and range.
 SD needs two values. CV needs two values and a nonzero mean.
 Calculated values keep full precision. Their decimals affect display only.
-An unread calculated value stays blank. Yes/no calculated cells calculate for display even without formula readers.
+A calculated value no test reads is still calculated wherever the page is shown (testing dialog, View Suite, page preview, report).
+Yes/no calculated cells calculate for display even without formula readers.
 A calculated column or cell may also give **text**: a `cases(…)` whose every value is a text literal, for a per-row verdict.
 It calculates for display like a yes/no cell, prints as the text, and no formula can read it (F223). A test's result stays a number.
 For example, a column `verdict` with the formula `cases("Pass" "if" abs({err}) <= 5, "Fail" "otherwise")`.

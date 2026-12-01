@@ -21,7 +21,7 @@ public sealed class SuiteViewerPageSet
         _readers = PageReadAnalysis.Analyze(suite.Pages, suite.TestList);
         _pages = suite.Pages.Select(p => new InputPageViewModel(p, PageDemoData.Fill(p), true)).ToList();
         var slots = _pages.ToDictionary(p => p.Definition.Id, p => PageSlots.From(p.Definition, p.Entries()));
-        PageEvaluator.Evaluate(slots, suite.TestList, suite.Constants);
+        PageEvaluator.Evaluate(slots, suite.TestList, suite.Constants, everyItem: true);
         foreach (var page in _pages) page.Show(slots[page.Definition.Id]);
     }
 

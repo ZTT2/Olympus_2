@@ -22,11 +22,17 @@
                                 <TextBlock Classes="ItemTitle" Text="{Binding Modality}" />
                                 <TextBlock Classes="Secondary" Text="{Binding VersionChange}" />
                             </StackPanel>
-                            <TextBlock Classes="Body" Text="{Binding Summary}" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
+                            <!-- One bullet per change and change note: a bullet column and wrapped text with a hanging indent -->
+                            <ItemsControl ItemsSource="{Binding Bullets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Classes="StackXxs" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
-                                        <TextBlock Classes="Secondary" Text="{Binding}" TextWrapping="Wrap" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="Body" Text="•" />
+                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

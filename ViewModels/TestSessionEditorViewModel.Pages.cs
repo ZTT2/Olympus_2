@@ -182,7 +182,7 @@ public partial class TestSessionEditorViewModel
         _pageSlots.Clear();
         foreach (var page in InputPages) if (!_pageRevisions[page.Definition.Id].Conflict)
             _pageSlots[page.Definition.Id] = PageSlots.From(page.Definition, page.Entries());
-        if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes, Rules);
+        if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes, Rules, everyItem: true);
     }
     private void UpdatePageDisplay()
     {

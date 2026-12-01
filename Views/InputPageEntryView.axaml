@@ -25,7 +25,7 @@
                         <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
                                   IsEnabled="{Binding CanEdit}" Focusable="{Binding CanEdit}" HorizontalAlignment="Stretch" />
                         <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding Text}" />
-                        <TextBlock Classes="Hint" Text="{Binding ChoiceNotice}" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding ChoiceNotice}" />
                         <TextBlock Classes="Hint" IsVisible="{Binding IsReadOnly}" Text="{Binding ChoiceItems}" TextWrapping="Wrap" />
                     </StackPanel>
                 </DataTemplate>
@@ -40,7 +40,7 @@
             </views:PageCellTemplateSelector.Text>
             <views:PageCellTemplateSelector.Calculated>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}" VerticalAlignment="Center">
                         <TextBlock Classes="PageCalculated" Text="{Binding Text}" />
                     </StackPanel>
                 </DataTemplate>
@@ -66,14 +66,17 @@
                             </StackPanel>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ImportNotice}" />
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                <StackPanel Classes="StackXs">
-                                    <Grid ColumnDefinitions="Auto,*" Classes="GridSm">
+                                <!-- One grid for the header and every row: the row-label column is shared (sized to the widest label) and
+                                     every column is one cell wide with the same spacing, so the cells sit under their column titles. -->
+                                <StackPanel Classes="StackXs" Grid.IsSharedSizeScope="True">
+                                    <Grid Classes="GridSm">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PageRowLabel" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <TextBlock Classes="PageRowLabel" Text="{Binding RowLabel}" />
                                     <ItemsControl Grid.Column="1" ItemsSource="{Binding Columns}">
-                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suite:PageColumn">
-                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" Classes="GapRightSm" VerticalAlignment="Bottom">
+                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" VerticalAlignment="Bottom">
                                                     <TextBlock Classes="PageColumnTitle" Text="{Binding Label}" />
                                                     <TextBlock Classes="PageColumnUnit" Text="{Binding Unit}" />
                                                 </StackPanel>
@@ -84,7 +87,8 @@
                                     <ItemsControl ItemsSource="{Binding Rows}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:PageRowViewModel">
-                                                <Grid ColumnDefinitions="Auto,*" Classes="GridSm GapBottomXs">
+                                                <Grid Classes="GridSm GapBottomXs">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PageRowLabel" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                     <TextBlock Classes="PageRowLabel" Text="{Binding Label}" ToolTip.Tip="{Binding Error}" />
                                                     <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource PageCellTemplate}">
                                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

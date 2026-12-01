@@ -50,6 +50,30 @@ public class TestSessionEditorPagesTests
         }
         finally { TestSessionEditorViewModel.TimerFactory = null; }
     }
+    /// <summary>A reference value no test reads (the x-ray ESE page's AD column) still shows in the testing dialog, like the ones tests read.</summary>
+    [AvaloniaFact]
+    public void A_calculated_item_no_test_reads_still_shows_its_value()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        var page = new SuitePage { Id = "p", Test = "a", Tables = { new() { Id = "t", Rows = new() { Labels = new() { "One", "Two" } },
+            Columns = { new() { Id = "x" }, new() { Id = "read", Kind = PageColumn.Calculated, Formula = "{x} * 2", Decimals = 1 },
+                new() { Id = "unread", Kind = PageColumn.Calculated, Formula = "cases(2.8 \"if\" {row.n} = 1, 0.11 \"otherwise\")", Decimals = 2 } } } } };
+        var suite = new ResolvedSuite { Pages = new[] { page }, Tests = new[] {
+            new ResolvedTest(new SuiteTest { Id = "a", Name = "A", Formula = "{data.p.t.read.1}" }, ResolvedOrigin.Base) } };
+        var timer = new FakeTimer(); TestSessionEditorViewModel.TimerFactory = () => timer;
+        try
+        {
+            var editor = Open(site, unit, suite, new TestSession { UnitType = "CT", TestDate = new DateTime(2026, 10, 1), Results = new() { new() { TestId = "a", Method = "formula" } } });
+            var table = Assert.Single(editor.InputPages).Tables[0];
+            table.Rows[0].Cells[0].Text = "3"; table.Rows[1].Cells[0].Text = "4";
+            timer.Fire();
+            Assert.Equal("6.0", table.Rows[0].Cells[1].Text);
+            Assert.Equal("2.80", table.Rows[0].Cells[2].Text);
+            Assert.Equal("0.11", table.Rows[1].Cells[2].Text);
+        }
+        finally { TestSessionEditorViewModel.TimerFactory = null; }
+    }
     private sealed class FakeTimer : IDraftTimer
     {
         public event Action? Tick;

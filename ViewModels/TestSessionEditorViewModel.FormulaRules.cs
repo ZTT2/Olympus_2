@@ -122,7 +122,7 @@ public partial class TestSessionEditorViewModel
             if (!_suiteEntries.ContainsKey(id)) results[id] = carried;   // the carried results of a retest
         foreach (var page in InputPages)
             if (!_pageRevisions[page.Definition.Id].Conflict) pages[page.Definition.Id] = PageSlots.From(page.Definition, page.Entries());
-        PageEvaluator.Evaluate(pages, suite.TestList, suite.Constants, _unitAttributes, rules);
+        PageEvaluator.Evaluate(pages, suite.TestList, suite.Constants, _unitAttributes, rules, everyItem: true);
         var graph = ReferenceEquals(suite, _suite) ? _graph : SuiteDependencyGraph.Build(suite.TestList);
         foreach (var id in graph.Order.Concat(graph.Unordered))
             if (_suiteEntries.TryGetValue(id, out var entry) && suite.Find(id) is { } found)

@@ -3,17 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
-/// <summary>Calculates the page items read by tests and the yes/no and text items shown for the record.</summary>
+/// <summary>
+/// Calculates the page items read by tests and the yes/no and text items shown for the record; with <c>everyItem</c> (every
+/// display of a page: the testing dialog, View Suite, the page editor's preview and the report) every calculated item, read or not.
+/// </summary>
 public static class PageEvaluator
 {
     public static void Evaluate(PageSlots page, IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant>? constants = null,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, FormulaRuleSet rules = FormulaRuleSets.Newest) =>
-        Evaluate(new Dictionary<string,PageSlots>(StringComparer.Ordinal) { [page.Definition.Id] = page },tests,constants,unit,rules);
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, FormulaRuleSet rules = FormulaRuleSets.Newest, bool everyItem = false) =>
+        Evaluate(new Dictionary<string,PageSlots>(StringComparer.Ordinal) { [page.Definition.Id] = page },tests,constants,unit,rules,everyItem);
 
-    /// <summary>Calculates the page items; <paramref name="rules"/> are the test session's formula rules (WP-69).</summary>
+    /// <summary>
+    /// Calculates the page items; <paramref name="rules"/> are the test session's formula rules (WP-69). <paramref name="everyItem"/>
+    /// calculates every calculated cell and column for display, also those no test reads (a reference value such as the ESE page's
+    /// AD column); without it an unread item stays blank.
+    /// </summary>
     public static void Evaluate(IReadOnlyDictionary<string,PageSlots> pages, IReadOnlyList<SuiteTest> tests,
         IReadOnlyList<SuiteConstant>? constants = null, IReadOnlyDictionary<string, UnitAttributeValue>? unit = null,
-        FormulaRuleSet rules = FormulaRuleSets.Newest)
+        FormulaRuleSet rules = FormulaRuleSets.Newest, bool everyItem = false)
     {
         var definitions = pages.Values.Select(p => p.Definition).ToList();
         var graph = SuiteDependencyGraph.Build(tests,definitions).PageGraph!;
@@ -27,13 +34,13 @@ public static class PageEvaluator
                     var id = page.Definition.Id+"."+table.Definition.Id+"."+column.Id;
                     nodes[id] = (page,table,column.Id,column.Formula);
                     for (var row=1;row<=table.RowCount;row++) { table.Cell(column.Id,row).Value = null; table.Cell(column.Id,row).Error = null; }
-                    if (IsYesNo(column.Formula) || IsText(column.Formula)) required.Add(id);
+                    if (everyItem || IsYesNo(column.Formula) || IsText(column.Formula)) required.Add(id);
                 }
             foreach (var cell in page.Definition.Cells.Where(c => c.Kind == PageColumn.Calculated))
             {
                 var id = page.Definition.Id+"."+cell.Id; nodes[id] = (page,null,cell.Id,cell.Formula);
                 page.Cells[cell.Id].Value = null; page.Cells[cell.Id].Error = null;
-                if (IsYesNo(cell.Formula) || IsText(cell.Formula)) required.Add(id);
+                if (everyItem || IsYesNo(cell.Formula) || IsText(cell.Formula)) required.Add(id);
             }
         }
         void Read(Expr root)

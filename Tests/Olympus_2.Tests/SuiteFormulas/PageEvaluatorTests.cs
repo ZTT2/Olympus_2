@@ -30,6 +30,10 @@ public class PageEvaluatorTests
     {
         var e = new PageEntries(); e.TableCell("t","pick",1,"Al"); Assert.Empty(PageSlots.From(Page(),e).Tables["t"].UsedRows);
     }
+    [Fact] public void Every_item_calculates_the_items_no_test_reads_for_display()
+    {
+        var e = new PageEntries(); e.TableCell("t","x",1,"3"); var p = PageSlots.From(Page(),e); PageEvaluator.Evaluate(p,Array.Empty<SuiteTest>(),everyItem: true); Assert.Equal(1,p.Tables["t"].Cell("y",1).Value!.Value.Number); Assert.Equal(3,p.Tables["t"].Cell("z",1).Value!.Value.Number); Assert.Equal("E302",p.Cells["unused"].Error!.Code);
+    }
     [Fact] public void Yes_no_columns_calculate_for_display_without_formula_readers()
     {
         var e = new PageEntries(); e.TableCell("t","x",1,"1"); e.TableCell("t","pick",1,"None"); var p = PageSlots.From(Page(),e); PageEvaluator.Evaluate(p,Array.Empty<SuiteTest>()); Assert.True(p.Tables["t"].Cell("flag",1).Value!.Value.Boolean); Assert.Null(p.Tables["t"].Cell("y",1).Value);

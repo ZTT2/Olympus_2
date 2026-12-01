@@ -55,6 +55,34 @@ public class InputPageEntryViewTests
         }
         finally { window.Close(); }
     }
+    /// <summary>The header and every row are one grid: whatever the row label's width, each cell sits under its column title.</summary>
+    [AvaloniaFact]
+    public void Cells_line_up_under_their_column_titles_whatever_the_row_label_width()
+    {
+        var page = new Olympus_2.Models.Testing.Suites.SuitePage { Id = "p", Tables = { new() { Id = "t", RowLabel = "Exam",
+            Rows = new() { Labels = new() { "A", "Lumbar Spine (A/P) and a long label" } },
+            Columns = { new() { Id = "x", Label = "kVp", Unit = "kV" }, new() { Id = "pick", Label = "Filter", Kind = "choice", Items = new() { "Al", "Cu" } },
+                new() { Id = "y", Label = "SDD", Unit = "in", Kind = "calculated", Formula = "{x} - 12" } } } } };
+        var vm = new InputPageViewModel(page);
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1200, Height = 800, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            double Left(Control c) => Avalonia.VisualExtensions.TranslatePoint(c, new Avalonia.Point(0, 0), view)!.Value.X;
+            var headers = view.GetVisualDescendants().OfType<StackPanel>().Where(p => p.DataContext is Olympus_2.Models.Testing.Suites.PageColumn).ToList();
+            Assert.Equal(3, headers.Count);
+            foreach (var row in vm.Tables[0].Rows)
+                for (var c = 0; c < 3; c++)
+                {
+                    var cell = view.GetVisualDescendants().OfType<StackPanel>().First(p => ReferenceEquals(p.DataContext, row.Cells[c]));
+                    Assert.Equal(Left(headers[c]), Left(cell), 1);
+                    Assert.Equal(headers[c].Bounds.Width, cell.Bounds.Width, 1);
+                }
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void Keyboard_focus_skips_calculated_cells_and_moves_down_and_to_the_new_row()
     {

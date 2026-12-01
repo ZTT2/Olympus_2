@@ -7435,6 +7435,7 @@ Covers `PageEvaluator`/`PageSlots.From`/`FormulaEvaluator` on a synthetic `Suite
 | `A_failed_calculated_cell_is_E317_in_its_reader` | y formula = 1/0, x row1 = 1 | y cell E302; z cell E317 |
 | `Typing_the_default_leaves_a_row_not_used` | labelled row, x default 80, entries x=80 and pick=Al | UsedRows empty |
 | `A_choice_pick_does_not_make_a_row_used` | only pick=Al entered | UsedRows empty |
+| `Every_item_calculates_the_items_no_test_reads_for_display` | x=3, no readers, `everyItem: true` | y 1 and z 3 calculated; unused cell 1/0 is E302 |
 | `Yes_no_columns_calculate_for_display_without_formula_readers` | x=1, pick=None, no readers | flag row1 Boolean true; y row1 Value null |
 | `Stored_point_decimals_are_independent_of_the_dialog_culture` | CurrentCulture = de-DE, x="12.5" | parsed Number 12.5 (culture restored in finally) |
 | `Choice_defaults_are_read_even_in_an_unused_row` | labelled row, pick default "None", no entries | `{data.p.t.pick.1} = "None"` is true; UsedRows empty |
@@ -7723,6 +7724,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [SessionFormulaRulesTests.cs](#sessionformularulestestscs) | 125 |
 | [SessionStampTests.cs](#sessionstamptestscs) | 91 |
 | [StartFromLastTests.cs](#startfromlasttestscs) | 345 |
+| [SuiteDiffBulletsTests.cs](#suitediffbulletstestscs) | 102 |
 | [SuiteDiffPagesTests.cs](#suitediffpagestestscs) | 82 |
 | [SuiteDiffRenameTests.cs](#suitediffrenametestscs) | 106 |
 | [SuiteDiffTests.cs](#suitedifftestscs) | 307 |
@@ -8383,6 +8385,20 @@ Covers `TestSessionFactory.Stamp`, `NewFromSuite`, `StartFromLast` (copy reading
 | `Retest_HoldsFailedTestsEmptyAndTransitiveDependantsPrefilled` | failed "a" | rows a, b, c with SortOrder 0..2; a empty; b, c prefilled from original |
 | `Retest_FailedDependantStaysEmpty` | failed a and b | b empty; c prefilled |
 | `Retest_ReferencedTestsOutsideTheRetest_AreCarriedFromTheOriginal` | failed b and d | rows b, c, d; CarriedResults a, e |
+
+### SuiteDiffBulletsTests.cs
+
+`Tests/Olympus_2.Tests/Suites/SuiteDiffBulletsTests.cs` · 102 lines
+
+Covers `SuiteDiffBullets` (the release notes bullets) on small definitions and on the user's case, the built-in gamma camera protocol (mapped by `LegacyProtocolMapper`) against the practice gamma camera suite. In-memory.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `No_changes_is_one_bullet` | Same definition twice | `NoChanges` only |
+| `Tests_are_listed_by_name_with_what_changed` | Added, removed, renamed (previous id) and changed tests, general notes changed | Exactly: Tests added / removed / renamed (Old name → New name) / changed with categories ("Alpha (formula, limits)", "New name (details)"), "Suite details changed (general notes)" |
+| `Long_lists_stop_after_six_names` | 6 and 8 names | All six; "A, B, C, D, E, F and 2 more" |
+| `Pages_are_named_and_layers_grouped_by_kind` | Pages kept (renamed), dropped and added; layers changed, removed and added with two page ops | Make/model versions added / removed / changed; Input pages added / removed / changed by name; "Input page edits for makes/models (2): GE / Alcyone (2)" |
+| `The_imported_to_practice_gamma_camera_change_reads_as_a_few_short_bullets` | Imported protocols → Practice defaults, gamma camera | 4 to 10 bullets, each ≤ 400 characters; tests added capped with "and N more"; the 19 input pages by name; GE / Alcyone among the make/model versions; one layer page edits bullet; no page ids or "layer" lines |
 
 ### SuiteDiffPagesTests.cs
 
@@ -10202,14 +10218,14 @@ Covers `ReleaseNotesViewModel.CreateFor` (the "What changed in your tests" panel
 | `AddUser(name, level)`, `CtUnits`, `OtherModality`, `PublishChange`, `NewRelease(name, versions)`, `MakeDefault`, `SeenInitial(user)` helpers | Account, units, published suite versions, release swapping suite versions in, mark the initial release seen | - |
 | `The_first_sign_in_stores_the_effective_release_and_shows_nothing` | New user, no notice | Notice null before; panel null; stored notice has initial release id and seen date |
 | `The_same_release_shows_nothing_and_leaves_the_notice_alone` | Already seen current release | Null panel; notice release id and seen date unchanged |
-| `A_newer_suite_version_shows_the_change_and_is_stored_only_when_dismissed` | Two new CT versions in a new default release | One CT row "vA → vC" with the `SuiteDiff` summary and both change notes; title "What changed in your tests"; notice still initial until `GotItCommand`, then new release and no panel |
+| `A_newer_suite_version_shows_the_change_and_is_stored_only_when_dismissed` | Two new CT versions in a new default release | One CT row "vA → vC" with the `SuiteDiffBullets` changes (a "Tests changed (1): " bullet), both change notes and `Bullets` = changes then notes; title "What changed in your tests"; notice still initial until `GotItCommand`, then new release and no panel |
 | `The_modalities_come_from_the_units_in_the_database_when_none_are_given` | CT unit in DB, no units passed | Single CT row |
 | `A_modality_the_user_has_no_units_for_is_left_out` | CT and another modality changed | CT-only units gives CT row; other-only gives the other row |
 | `Nothing_is_shown_and_the_release_is_stored_when_the_changed_modalities_have_no_units` | Changed modality user has no unit for | Null panel; release stored as seen |
 | `A_client_account_stores_the_release_and_sees_nothing` | Client user | Null panel; notice stored |
 | `A_pinned_user_is_compared_by_the_pinned_release_not_the_default` | User pinned to a release | Panel's release id/name are the pinned release's; notice stored; another user gets null |
 | `A_modality_with_no_suite_in_the_release_last_seen_says_new_suite_with_its_change_note` | Previously seen release lacks the modality | Row change text "New suite"; notes {"Version N: CT changed"} |
-| `The_view_draws_a_row_per_modality_and_a_got_it_button` | Two modalities changed, view in a 900x700 window | Texts include both modalities, "Version 2: CT render note", row summary; view and button have size; button `PART_CancelButton` is labelled "Close" and bound to `GotItCommand` |
+| `The_view_draws_a_row_per_modality_and_a_got_it_button` | Two modalities changed, view in a 900x700 window | Texts include both modalities, "Version 2: CT render note", the first change bullet and a "•"; view and button have size; button `PART_CancelButton` is labelled "Close" and bound to `GotItCommand` |
 
 ### RequiredFieldsTests.cs
 
@@ -10755,6 +10771,7 @@ Covers TestSessionEditorViewModel when a suite has input pages (shared page used
 | `Open(...)` helper | Site, unit, suite, session, optional trial flag | Returns a TestSessionEditorViewModel in Normal or Trial mode |
 | `FakeTimer` (nested IDraftTimer) | Records Interval on Start; `Fire()` raises Tick | Lets tests drive the debounce without waiting |
 | `Shared_pages_use_one_view_model_and_recalculate_after_100_ms_of_quiet` | Shared page, TimerFactory replaced by FakeTimer; types "12" then "25" into cell | One InputPages entry, same VM for both tests; value null until timer fires; Interval 100 ms; after fire values 12 and 24, Pass; HasUnsavedChanges; 25 gives Fail and LimitMax 20; TimerFactory reset in finally |
+| `A_calculated_item_no_test_reads_still_shows_its_value` | Fixed table with x, calculated `read` (read by test a) and `unread` (`cases` on `{row.n}`, 2 decimals); x 3 and 4, timer fired | read row 1 "6.0"; unread rows "2.80" and "0.11" (the x-ray ESE page's AD column case) |
 | `Undo_targets_the_last_operation_across_all_pages_in_the_session` | Two pages; pastes 10 and 20, undoes, edits table cell, ClearRow | Undo on one page reverts the most recent op across pages (last page emptied, first keeps "10"); second undo is a no-op for first; final key `@p.t.r#1` equals "8" |
 | `Saves_write_every_shared_reader_with_increasing_revisions_and_keep_stray_keys` | Shared page, stored `@p#rev`=4 and stray `@old.c`; test 2 NotPerformed; edits cell to 9; SaveDraft | Every result has `@p.c`=9 and rev 5; stray key kept; reload keeps NotPerformed; re-save yields rev 6 |
 | `Marked_owned_page_is_hidden_frozen_and_written_without_a_revision_bump` | Owned page, rev 7, test 0 NotPerformed, edit to 99, SaveDraft | VisiblePages empty; stored `@p.c` stays "8" and rev stays "7" |
@@ -11015,6 +11032,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [DialogAnatomyTests.SiteDialogs.cs](#dialoganatomytestssitedialogscs) | 25 |
 | [DialogKeysTests.cs](#dialogkeystestscs) | 298 |
 | [DicomViewerWindowTests.cs](#dicomviewerwindowtestscs) | 121 |
+| [EntryGridAndReleaseNotesScreenshotTests.cs](#entrygridandreleasenotesscreenshottestscs) | 78 |
 | [EmptyStateLoadErrorTests.cs](#emptystateloaderrortestscs) | 55 |
 | [EquipmentManagerLayoutTests.cs](#equipmentmanagerlayouttestscs) | 317 |
 | [FormulaEditorTests.cs](#formulaeditortestscs) | 216 |
@@ -11275,6 +11293,17 @@ Covers the pop-out DICOM viewer windows (`DicomViewerWindow`, `ViewerSidePanelWi
 | `The_side_panel_moves_to_its_window_and_back_and_the_window_never_disposes_the_view_model` | View in 1200x800 window, pop out, close side window, pop out and dock | Panel moves into side window (series tab found, title ends "Side panel"), host hidden; closing the X docks it back; panel back in `SidePanelHost`; VM not disposed |
 | `Closing_the_hosting_window_while_popped_out_closes_the_side_panel_window_and_disposes_once` | Read-only `DicomViewerWindow`, pop out, close host | Side window owned by host and closed; VM disposed; close-request count at most 1 |
 
+### EntryGridAndReleaseNotesScreenshotTests.cs
+
+`Tests/Olympus_2.Tests/Views/EntryGridAndReleaseNotesScreenshotTests.cs` · 78 lines
+
+UI check (AGENTS §5), skipped unless `OLYMPUS_UI_SHOTS` names an output folder (`OLYMPUS_UI_SHOTS_TAG` prefixes the file names). Dark theme, headless.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Screenshot_of_an_input_page` (theory) | Practice suites: x-ray ESE, CT dosimetry, mammo AEC, NM intrinsic flood pages with demo values, evaluated as the testing dialog does | Saves "page <folder> <page>.png" |
+| `Screenshot_of_the_release_notes_panel` | Imported protocols → Practice defaults gamma camera bullets | Saves "release notes.png" |
+
 ### EmptyStateLoadErrorTests.cs
 
 `Tests/Olympus_2.Tests/Views/EmptyStateLoadErrorTests.cs` · 55 lines
@@ -11359,6 +11388,7 @@ Covers `InputPageEntryView` (the suite input-page editor grid) with `InputPageVi
 |---|---|---|
 | `A_removed_choice_stays_stored_when_the_picker_is_drawn` | Stored value `@p.t.pick#1 = "removed"` not in the list | ToKeys keeps "removed"; texts "removed" and "not in list" visible |
 | `The_view_draws_fixed_and_open_tables_with_resolved_cell_styles` | Page plus a fixed-row table | Two PageTable borders with background and padding; reading cell MinWidth equals `PageCellMinWidth`, centred; calculated cell not focusable; pasting a block updates `@p.t.r#2` to "13" |
+| `Cells_line_up_under_their_column_titles_whatever_the_row_label_width` | Fixed table, labels "A" and a long one; reading, choice and calculated columns | Each cell's template panel has the left edge and width of its column title panel in every row (shared row-label column) |
 | `Keyboard_focus_skips_calculated_cells_and_moves_down_and_to_the_new_row` | Tab, Enter, Ctrl+Enter, text input "b" on the picker | Tab skips to cell 2; Enter moves to next row; Ctrl+Enter returns up; typing "b" selects "B" |
 | `Key(view, cell, key, modifiers)` helper | Raises KeyDown on the visible control bound to the cell | Fixture |
 | `Read_only_cells_take_no_focus_or_input` | `isReadOnly: true` | TextBoxes read-only and not focusable; ComboBoxes disabled; setting a cell leaves `ToKeys()` empty |
