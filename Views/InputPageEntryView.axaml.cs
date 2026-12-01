@@ -31,8 +31,8 @@ public partial class InputPageEntryView : UserControl
     internal static double PageColumnWidth(string? title)
     {
         var app = Application.Current;
-        var min = app?.TryFindResource("PageCellMinWidth", out var m) == true && m is double d ? d : 108;
-        var size = app?.TryFindResource("FontSizeSmall", out var f) == true && f is double fs ? fs : 17;
+        var min = app?.TryFindResource("PageCellMinWidth", out var m) == true && m is double d ? d : 80;
+        var size = app?.TryFindResource("FontSizeCaption", out var f) == true && f is double fs ? fs : 16;
         var longest = 0.0;
         foreach (var word in (title ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -40,7 +40,7 @@ public partial class InputPageEntryView : UserControl
             longest = Math.Max(longest, layout.Width);
         }
         // A little room for font differences and the text block's own padding.
-        return Math.Max(min, Math.Ceiling(longest * 1.12 + 8));
+        return Math.Max(min, Math.Ceiling(longest * 1.1 + 6));
     }
 
     private PageCellViewModel? _typedChoice;

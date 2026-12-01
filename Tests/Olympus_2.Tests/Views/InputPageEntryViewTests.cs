@@ -1,5 +1,7 @@
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -89,6 +91,28 @@ public class InputPageEntryViewTests
         Assert.Equal(InputPageEntryView.PageColumnWidth("kVp"), InputPageEntryView.PageColumnWidth("SDD"));
         Assert.True(InputPageEntryView.PageColumnWidth("Measurement Uncertainty") > InputPageEntryView.PageColumnWidth("kVp"));
         Assert.Equal(Math.Max(InputPageEntryView.PageColumnWidth("Measurement"), InputPageEntryView.PageColumnWidth("Uncertainty")), InputPageEntryView.PageColumnWidth("Measurement Uncertainty"));
+    }
+
+    [AvaloniaFact]
+    public void A_number_sits_in_the_middle_of_its_cell_and_row_labels_are_centred()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var cell = vm.Tables[0].Rows[0].Cells[0];
+            cell.Text = "60";
+            Dispatcher.UIThread.RunJobs();
+            var box = view.GetVisualDescendants().OfType<TextBox>().First(t => t.Classes.Contains("PageCell") && ReferenceEquals(t.DataContext, cell));
+            var text = box.GetVisualDescendants().OfType<TextPresenter>().Single();
+            var middle = text.TranslatePoint(new Avalonia.Point(text.Bounds.Width / 2, 0), box)!.Value.X;
+            Assert.True(Math.Abs(middle - box.Bounds.Width / 2) < 2, $"text centre {middle}, box width {box.Bounds.Width}");
+            Assert.All(view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("PageRowLabel")),
+                t => Assert.Equal(Avalonia.Media.TextAlignment.Center, t.TextAlignment));
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]

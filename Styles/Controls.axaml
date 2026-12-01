@@ -1293,10 +1293,13 @@
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
     </Style>
+    <!-- One width for every column of a card's Readings used table, so a value sits under its title (long titles wrap) -->
     <Style Selector="TextBlock.ReadingsCell">
-        <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
+        <Setter Property="Width" Value="{DynamicResource ReadingsCellWidth}" />
         <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     </Style>
     <Style Selector="TextBlock.ReadingsRowLabel">
         <Setter Property="MinWidth" Value="{DynamicResource PageRowLabelWidth}" />
@@ -1307,7 +1310,18 @@
         <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="LineHeight" Value="{DynamicResource LineHeightSmall}" />
+        <Setter Property="MinHeight" Value="{DynamicResource PageCellHeight}" />
+        <Setter Property="Height" Value="{DynamicResource PageCellHeight}" />
+        <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource PageCellHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource PageCellPadding}" />
+    </Style>
+    <!-- ShadUI's text box keeps a 12 px right margin for its (empty) inner right content and clear button, which pushes
+         centred text left in a narrow cell: no margin here, so the number sits in the middle of its box. -->
+    <Style Selector="TextBox.PageCell /template/ ContentPresenter#InnerRightContent, TextBox.PageCell /template/ ContentPresenter#ClearButton">
+        <Setter Property="Margin" Value="0" />
     </Style>
     <Style Selector="TextBox.PageCell.Error, TextBox.PageCell.Draft">
         <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
@@ -1321,9 +1335,9 @@
         <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     </Style>
-    <!-- Row labels of an input page table ("40 kVp", "Value"): readable size and colour, centred on their row -->
+    <!-- Row labels of an input page table ("40 kVp", "Shot" and its numbers): readable size, centred on their row and under the label column's title -->
     <Style Selector="TextBlock.PageRowLabel">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="MinWidth" Value="{DynamicResource PageRowLabelWidth}" />
@@ -1331,10 +1345,11 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextAlignment" Value="Center" />
     </Style>
     <!-- Column titles of an input page table: centred over their cells, wrapping as far as they need -->
     <Style Selector="TextBlock.PageColumnTitle">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -1581,7 +1596,7 @@
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:DateField">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <CalendarDatePicker Name="PART_Picker" HorizontalAlignment="Stretch"
+                    <CalendarDatePicker Name="PART_Picker" HorizontalAlignment="Stretch" TextBlock.LineHeight="{DynamicResource LineHeightBody}"
                                         SelectedDateFormat="Custom" CustomDateFormatString="yyyy-MM-dd"
                                         shadUi:ControlAssist.Label="{TemplateBinding Label}"
                                         shadUi:ControlAssist.ReadOnly="{TemplateBinding IsReadOnly}"
@@ -1594,6 +1609,7 @@
         </Setter>
     </Style>
     <!-- ===== end Date field ===== -->
+
 
     <!-- ================= Promoted from views (final literals sweep) ================= -->
 
@@ -1899,6 +1915,33 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
+
+    <!-- ===== Toolbar band (testing dialog, under the Tests tab); after the segment styles so its setters win =====
+         Every control of the band is one height and sits on one line: the tab chips, the layout toggle, the jump-to-test
+         drop-down and the Data menu (a ComboBox's height is ShadUI's ControlAssist.MinHeight, a segment's the toggle's). -->
+    <Style Selector="Grid.ToolbarBand Button">
+        <Setter Property="Height" Value="{DynamicResource ToolbarControlHeight}" />
+        <Setter Property="MinHeight" Value="{DynamicResource ToolbarControlHeight}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.ToolbarBand ComboBox">
+        <Setter Property="Height" Value="{DynamicResource ToolbarControlHeight}" />
+        <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource ToolbarControlHeight}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Grid.ToolbarBand Border.Segmented">
+        <Setter Property="Height" Value="{DynamicResource ToolbarControlHeight}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Grid.ToolbarBand RadioButton.Segment">
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{DynamicResource ToolbarSegmentPadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- ===== end Toolbar band ===== -->
 
     <!-- Stage stepper (controls:StageStepper, an ItemsControl with the class StageStepper): each stage an icon and its
          name (and percent while it runs), a chevron between stages, wrapping to a second line when narrow. Static icons

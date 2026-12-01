@@ -125,7 +125,7 @@
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
                          per section with its tests done); at the right the layout toggle (Tabs | Side by side), the drop-down
                          to jump to a test of the section shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
                             <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"

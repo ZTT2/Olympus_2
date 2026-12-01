@@ -259,7 +259,7 @@
                                                                     </ItemsControl.ItemsPanel>
                                                                     <ItemsControl.ItemTemplate>
                                                                         <DataTemplate x:DataType="x:String">
-                                                                            <TextBlock Classes="ReadingsCell Body" Text="{Binding}" />
+                                                                            <TextBlock Classes="ReadingsCell" Text="{Binding}" />
                                                                         </DataTemplate>
                                                                     </ItemsControl.ItemTemplate>
                                                                 </ItemsControl>

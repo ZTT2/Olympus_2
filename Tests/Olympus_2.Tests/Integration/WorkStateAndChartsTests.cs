@@ -170,7 +170,8 @@ public class WorkStateAndChartsTests
         var overdue = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-1", null);
         var tested = TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "SN-2", null);
         TestingTestData.CompleteSession(overdue, DateTime.Today.AddMonths(-14));
-        TestingTestData.CompleteSession(tested, DateTime.Today.AddDays(-3));
+        // Up to 3 days ago but still this month (on the 1st to 3rd, "3 days ago" is last month and leaves Tests per month empty).
+        TestingTestData.CompleteSession(tested, DateTime.Today.AddDays(-Math.Min(3, DateTime.Today.Day - 1)));
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
 
         var dashboard = new DashboardViewModel();

@@ -540,8 +540,16 @@
     <x:Double x:Key="ListHeightMd">240</x:Double>
     <x:Double x:Key="ListHeightLg">420</x:Double>
     <x:Double x:Key="FieldMinWidth">140</x:Double>
-    <x:Double x:Key="PageCellMinWidth">108</x:Double>
+    <x:Double x:Key="PageCellMinWidth">80</x:Double>
+    <!-- Input page entry cells: a compact box (smaller than a form field) so a whole table reads at a glance -->
+    <x:Double x:Key="PageCellHeight">34</x:Double>
+    <!-- The testing dialog's band under the Tests tab: tab chips, layout toggle, jump-to-test and Data menu share one height -->
+    <x:Double x:Key="ToolbarControlHeight">40</x:Double>
+    <Thickness x:Key="ToolbarSegmentPadding">14,2</Thickness>
+    <x:Double x:Key="LineHeightSmall">22</x:Double>
+    <Thickness x:Key="PageCellPadding">6,4</Thickness>
     <x:Double x:Key="PageRowLabelWidth">96</x:Double>
+    <x:Double x:Key="ReadingsCellWidth">104</x:Double>
     <x:Double x:Key="CellMinWidth">96</x:Double>
     <!-- Test Suites screens: combo box minimum width, dialog minimum height, text area minimum heights (Xs, Md) and
          drop zone height -->
