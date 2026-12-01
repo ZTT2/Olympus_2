@@ -30,6 +30,8 @@ logs, user data → §6.
   - First check Olympus isn't running (it locks the build output):
     `Get-Process | Where-Object { $_.ProcessName -like 'Olympus*' }`. If the user started
     it, ask them to close it; if you did, stop it from Rider or the app's Exit button.
+    Claude Code enforces this: `.claude/hooks/build-data-guard.sh` blocks `dotnet build`,
+    `test`, `run`, `watch` and `publish` while an `Olympus*` process runs.
   - **Iterate:** `dotnet build Olympus_2.sln -nologo -v q "-clp:ErrorsOnly;Summary"`, then
     `dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~Name"`
   - **Final check, once per task:**
@@ -265,6 +267,8 @@ only; a small task reports at build/test and commit.
 - **Never write to the user's database from a shell or script**; add test data through
   the app. (SQLite over the `device_bash` share fails with a disk I/O error and leaves a
   journal.)
+  Claude Code enforces this: `build-data-guard.sh` blocks `sqlite` on the user's database
+  and deletes, moves or writes inside the data folder. Reading logs still works.
 - **Crash logs:** `Olympus2\Logs\olympus-yyyy-MM-dd.log`, stack traces under
   `[ERROR] Unhandled error on the UI thread`. After a fix, `grep` for new `[ERROR]` lines
   rather than reading the log.

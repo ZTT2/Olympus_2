@@ -21,3 +21,6 @@ Data/*.db
 
 # Files Claude delivers into the checkout (design samples and the like)
 /Claude outputs/
+
+# Scratch test-run logs at the repo root (_fulltest.log and the like)
+/_*.log
