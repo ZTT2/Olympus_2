@@ -416,7 +416,7 @@ public sealed class TestSessionWithoutTemplateColumnTests
         try
         {
             var id = AddSession("CT");
-            using (var c = db.Open()) Db.Execute(c, "ALTER TABLE TestSessions DROP COLUMN TemplateVersionID");
+            using (var c = db.Open()) Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE TestSessions DROP COLUMN TemplateVersionID");
             Assert.False(HasColumn(db, "TestSessions", "TemplateVersionID"));
 
             var session = TestManager.GetSession(id)!;

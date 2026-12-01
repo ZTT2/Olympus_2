@@ -21,12 +21,13 @@ namespace Olympus_2.Data;
 public static class SyncStore
 {
     /// <summary>The value of <c>PRAGMA user_version</c> once this schema is in place.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;   // 1: Uid columns (1b); 2: change tracking (1c, D146)
 
     /// <summary>The key of the deterministic Uid of the single <c>PracticeBrand</c> row.</summary>
     public const string PracticeBrandKey = "singleton";
 
-    private const string TriggerPrefix = "sync_uid_";
+    /// <summary>The <c>SyncState</c> key holding the signature of the installed triggers (<see cref="SyncTriggers.Install"/>).</summary>
+    public const string TriggersKey = "Triggers";
 
     /// <summary>The tables a user's own data lives in; the pre-upgrade backup is taken when one has rows.</summary>
     private static readonly string[] UserDataTables =
@@ -51,30 +52,92 @@ public static class SyncStore
         var upgrading = UserVersion(connection) < SchemaVersion;
         var pending = SyncSchema.UidTables.Where(t => Db.TableExists(connection, t.Name) && !Db.HasColumn(connection, t.Name, SyncSchema.UidColumn))
             .Select(t => t.Name).ToList();
-        // Once per database: tables created later (the test suites) hold no data of the user's yet.
-        if (upgrading && pending.Count > 0 && HasUserData(connection)) TryBackupBeforeUpgrade();
+        // Once per schema version: tables created later (the test suites) hold no data of the user's yet.
+        if (upgrading && HasUserData(connection)) TryBackupBeforeUpgrade();
 
         foreach (var table in SyncSchema.UidTables)
         {
             if (!Db.TableExists(connection, table.Name)) continue;
             var needsColumn = !Db.HasColumn(connection, table.Name, SyncSchema.UidColumn);
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             if (needsColumn) Db.Execute(transaction, $"ALTER TABLE {table.Name} ADD COLUMN {SyncSchema.UidColumn} TEXT");
             BackfillDeterministic(transaction, table.Name);
             Db.Execute(transaction, $"UPDATE {table.Name} SET {SyncSchema.UidColumn} = lower(hex(randomblob(16))) WHERE {SyncSchema.UidColumn} IS NULL");
             Db.Execute(transaction, $"CREATE UNIQUE INDEX IF NOT EXISTS UX_{table.Name}_Uid ON {table.Name}({SyncSchema.UidColumn})");
-            Db.Execute(transaction, $"""
-                                     CREATE TRIGGER IF NOT EXISTS {TriggerPrefix}{table.Name} AFTER INSERT ON {table.Name}
-                                     WHEN NEW.{SyncSchema.UidColumn} IS NULL
-                                     BEGIN
-                                         UPDATE {table.Name} SET {SyncSchema.UidColumn} = lower(hex(randomblob(16))) WHERE rowid = NEW.rowid;
-                                     END
-                                     """);
             transaction.Commit();
         }
 
         if (upgrading || pending.Count > 0) BackfillAuditEntityUid(connection);
+
+        // Stage 1c (§4.3, §4.4 steps 4 and 5): the bookkeeping tables, a stale applying row removed, the triggers last.
+        foreach (var sql in TrackingTablesSql) Db.Execute(connection, sql);
+        Db.Execute(connection, "DELETE FROM SyncApplying");
+        SyncTriggers.Install(connection);
         if (upgrading) Db.Execute(connection, $"PRAGMA user_version = {SchemaVersion.ToString(CultureInfo.InvariantCulture)}");
+    }
+
+    /// <summary>The change-tracking tables of design §4.3 that Stage 1c needs (the rest come with the engine, 3a).</summary>
+    private static readonly string[] TrackingTablesSql =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS SyncOutbox (
+            TableName TEXT NOT NULL, RowUid TEXT NOT NULL, ChangedAt TEXT NOT NULL, LocalVersion INTEGER NOT NULL DEFAULT 1,
+            BaseSeq INTEGER, State TEXT NOT NULL DEFAULT 'Pending', BlockReason TEXT, PRIMARY KEY (TableName, RowUid))
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS SyncDeleteMarkers (
+            TableName TEXT NOT NULL, RowUid TEXT NOT NULL, LocalRowId INTEGER, ParentTable TEXT, ParentUid TEXT,
+            DeletedAt TEXT NOT NULL, BaseSeq INTEGER, PushedSeq INTEGER, PRIMARY KEY (TableName, RowUid))
+        """,
+        "CREATE INDEX IF NOT EXISTS IX_SyncDeleteMarkers_LocalRowId ON SyncDeleteMarkers (TableName, LocalRowId)",
+        """
+        CREATE TABLE IF NOT EXISTS SyncRowState (
+            TableName TEXT NOT NULL, RowUid TEXT NOT NULL, Seq INTEGER NOT NULL, UpdatedAt TEXT, UpdatedBy TEXT, AcceptedHash TEXT,
+            PRIMARY KEY (TableName, RowUid))
+        """,
+        "CREATE TABLE IF NOT EXISTS SyncApplying (Id INTEGER PRIMARY KEY CHECK (Id = 1))",
+        """
+        CREATE TABLE IF NOT EXISTS SyncAttachments (
+            Uid TEXT NOT NULL PRIMARY KEY, OwnerTable TEXT NOT NULL, OwnerUid TEXT NOT NULL, ColumnName TEXT NOT NULL,
+            LocalPath TEXT NOT NULL, Sha256 TEXT, SizeBytes INTEGER, ModifiedTicks INTEGER, State TEXT NOT NULL DEFAULT 'Present',
+            UNIQUE (OwnerTable, OwnerUid, ColumnName, LocalPath))
+        """,
+        "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)"
+    ];
+
+    /// <summary>A value of <c>SyncState</c>, or null.</summary>
+    public static string? GetState(SqliteConnection connection, string key) =>
+        Db.TableExists(connection, "SyncState")
+            ? Db.Query(connection, "SELECT Value FROM SyncState WHERE Key = $k", r => r.Str(0), ("$k", key)).FirstOrDefault()
+            : null;
+
+    /// <summary>Sets a value of <c>SyncState</c>.</summary>
+    public static void SetState(SqliteTransaction transaction, string key, string? value) =>
+        Db.Execute(transaction, "INSERT INTO SyncState (Key, Value) VALUES ($k, $v) ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value",
+            ("$k", key), ("$v", value));
+
+    /// <summary>
+    /// Runs <paramref name="work"/> in one write transaction that the triggers don't track (a <c>SyncApplying</c> row that is
+    /// never committed, §5.1): for the start-up data fixes every installation computes for itself (§4.4) and, from 3a, the
+    /// applier. Returns what <paramref name="work"/> returns.
+    /// </summary>
+    public static T Untracked<T>(SqliteConnection connection, Func<SqliteTransaction, T> work)
+    {
+        using var transaction = Db.BeginWrite(connection);
+        var applying = Db.TableExists(connection, "SyncApplying");
+        if (applying) Db.Execute(transaction, "INSERT INTO SyncApplying (Id) VALUES (1)");
+        try
+        {
+            var result = work(transaction);
+            if (applying) Db.Execute(transaction, "DELETE FROM SyncApplying");
+            transaction.Commit();
+            return result;
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
     }
 
     // ------------------------------------------------------------------ Uids of seeded rows (design §4.5)

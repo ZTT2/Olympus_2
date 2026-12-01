@@ -55,7 +55,7 @@ public static class TaskBoardManager
                                """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_TaskBoardColumns_Board ON TaskBoardColumns(BoardID)");
 
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         SeedDefaultBoard(transaction);
         if (Db.TableExists(connection, "CalendarTasks") && Db.HasColumn(connection, "CalendarTasks", "ColumnID"))
         {
@@ -195,7 +195,7 @@ public static class TaskBoardManager
 
         var name = board.Name.Trim();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         // The ids and sort orders written onto the caller's objects below are put back if the save does not commit, so a
         // dialog that stays open and saves again starts from the same state as the first attempt.
         var boardIdBefore = board.Id;
@@ -301,7 +301,7 @@ public static class TaskBoardManager
     {
         if (!actor.IsAdministrator) throw new UnauthorizedAccessException(AdministratorRefusal);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var rows = Db.Query(transaction, "SELECT Name, IsDefault, IsClosed FROM TaskBoards WHERE ID = $id",
             r => (Name: r.GetString(0), IsDefault: r.Bool(1) ?? false, IsClosed: r.Bool(2) ?? false), ("$id", boardId));
         if (rows.Count == 0) throw new InvalidOperationException("That board no longer exists.");

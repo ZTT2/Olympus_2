@@ -100,7 +100,7 @@ public static class SiteContacts
         var now = DateTime.UtcNow;
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var previous = contact.Id is { } existing
             ? Db.Query(connection, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
                 Read, ("$id", existing))
@@ -157,7 +157,7 @@ public static class SiteContacts
         using var connection = Db.Open();
         var existing = Db.Query(connection, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
             Read, ("$id", contactId));
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE ID = $id", ("$id", contactId));
         if (existing.Count > 0)
             AuditTrail.Record(transaction, Entity, contactId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,

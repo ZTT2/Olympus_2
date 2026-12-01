@@ -179,7 +179,7 @@ public static class TestSchedule
         if (months < 0) throw new ArgumentOutOfRangeException(nameof(months), "The interval can't be negative.");
         var key = Modalities.Normalize(modality) ?? modality;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var before = Db.Query(transaction, "SELECT IntervalMonths FROM TestIntervals WHERE Modality = $m", r => r.Int(0), ("$m", key))
             .FirstOrDefault() ?? DefaultIntervalMonths;
         Db.Execute(transaction, """

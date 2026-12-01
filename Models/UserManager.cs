@@ -87,7 +87,7 @@ public static class UserManager
             .Where(row => !PasswordHasher.IsHash(row.Password)).ToList();
 
         if (plain.Count == 0) return 0;
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         foreach (var (id, password) in plain) StorePassword(connection, id, password, transaction);
         transaction.Commit();
         return plain.Count;
@@ -100,8 +100,8 @@ public static class UserManager
         ValidateProfile(user);
         ValidatePassword(password);
         using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueUsername(connection, null, user.Username!, null);
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUniqueUsername(connection, transaction, user.Username!, null);
         var id = InsertUser(transaction, user, password);
         transaction.Commit();
         return id;
@@ -114,12 +114,11 @@ public static class UserManager
         EnsureCanUpdate(user);
         ValidateProfile(user);
         using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueUsername(connection, null, user.Username!, user.UserId);
-        if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
+        var before = GetUser(user.UserId);   // audit "before" values only
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUniqueUsername(connection, transaction, user.Username!, user.UserId);
+        if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId, transaction))
             throw new InvalidOperationException(LastAdministratorRefusal);
-
-        var before = GetUser(user.UserId);
-        using var transaction = connection.BeginTransaction();
         UpdateProfile(transaction, user, before);
         transaction.Commit();
     }
@@ -143,7 +142,7 @@ public static class UserManager
         try
         {
             using var connection = Olympus_2.Data.Db.Open();
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             EnsureUniqueUsername(connection, transaction, user.Username!, user.UserId);
             if (isNew)
             {
@@ -239,7 +238,7 @@ public static class UserManager
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         ValidatePassword(newPassword);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var username = Olympus_2.Data.Db.Query(transaction, "SELECT Username FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId))
             .FirstOrDefault() ?? throw new InvalidOperationException("The account no longer exists.");
         Olympus_2.Data.Db.Execute(transaction, "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id",
@@ -262,7 +261,7 @@ public static class UserManager
     {
         EnsureMayChangeSignature(userId);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.ToString(CultureInfo.InvariantCulture),
             Olympus_2.Models.Audit.AuditTrail.Changed, "Signature", null, removed ? "Removed" : "Uploaded");
         transaction.Commit();
@@ -301,7 +300,7 @@ public static class UserManager
         if (userId == signedInUserId)
             throw new InvalidOperationException("You can't delete the account you're signed in with.");
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (IsLastAdministrator(connection, userId, transaction))
             throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
         var stored = Olympus_2.Data.Db.Query(transaction, "SELECT Username, AccessLevel FROM Users WHERE ID = $id",

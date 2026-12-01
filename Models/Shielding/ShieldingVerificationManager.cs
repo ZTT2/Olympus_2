@@ -344,7 +344,7 @@ public static partial class ShieldingVerificationManager
         using var connection = Db.Open();
         // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
         // the audit's "before" values can't be outdated by another writer before this save writes (WP-68).
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var stored = v.Id is { } existingId ? Get(connection, transaction, existingId) : null;
         AfterStoredRead.Value?.Invoke(transaction);
         if (stored is { IsSigned: true })
@@ -598,7 +598,7 @@ public static partial class ShieldingVerificationManager
             try
             {
                 using var connection = Db.Open();
-                using var transaction = connection.BeginTransaction();
+                using var transaction = Db.BeginWrite(connection);
                 foreach (var photo in moved)
                     Db.Execute(transaction, "UPDATE ShieldingVerificationPhotos SET FilePath = $path WHERE ID = $id", ("$path", photo.FilePath), ("$id", photo.Id));
                 transaction.Commit();
@@ -688,7 +688,7 @@ public static partial class ShieldingVerificationManager
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("A signature needs a name.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var v = Get(connection, transaction, id) ?? throw new InvalidOperationException("The verification no longer exists.");
         if (v.IsSigned) throw new InvalidOperationException("This verification is already signed.");
         if (!v.IsComplete) throw new InvalidOperationException("Only a completed verification can be signed.");
@@ -726,7 +726,7 @@ public static partial class ShieldingVerificationManager
         if (v.IsSigned) throw new InvalidOperationException("A signed verification can't be deleted.");
 
         using (var connection = Db.Open())
-        using (var transaction = connection.BeginTransaction())
+        using (var transaction = Db.BeginWrite(connection))
         {
             Delete(transaction, id);
             CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link

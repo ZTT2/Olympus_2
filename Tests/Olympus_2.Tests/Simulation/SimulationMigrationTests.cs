@@ -33,11 +33,11 @@ public class SimulationMigrationTests
         foreach (var t in new[] { "Phantoms", "SimulatedUnits", "UserSimulationSettings" })
         {
             Assert.True(Db.HasColumn(c, t, "Uid"), $"{t}.Uid");
-            Assert.Equal(1L, Db.ScalarLong(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n", ("$n", $"sync_uid_{t}")));
+            Assert.Equal(1L, Db.ScalarLong(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n", ("$n", $"sync_{t}_ai")));
         }
 
         foreach (var t in new[] { "SimulatedStudies", "SimulationReconstructions" })
-            Assert.Equal(0L, Db.ScalarLong(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n", ("$n", $"sync_uid_{t}")));
+            Assert.Equal(0L, Db.ScalarLong(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n", ("$n", $"sync_{t}_ai")));
         Assert.Equal(1L, Db.ScalarLong(c, "SELECT COUNT(*) FROM Phantoms"));
         Assert.Matches("^[0-9a-f]{32}$", uidBefore);
         Assert.Equal(uidBefore, PhantomManager.Get(phantomId)!.Uid);

@@ -582,7 +582,7 @@ public static partial class BackupService
         {
             var taken = File.GetLastWriteTimeUtc(path).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             using var connection = Db.Open();
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             AuditTrail.Record(transaction, RestoreEntity, RestoreEntityId, AuditTrail.Restored, null, null,
                 $"{Path.GetFileName(path)}, taken {taken} UTC");
             transaction.Commit();

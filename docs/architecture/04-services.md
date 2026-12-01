@@ -71,6 +71,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 173 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 220 |
 | [StartupTasks.cs](#startuptaskscs) | 90 |
+| [SyncAttachmentHasher.cs](#syncattachmenthashercs) | 166 |
 | [SurveyPlanner.cs](#surveyplannercs) | 283 |
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
 | [TempReportFile.cs](#tempreportfilecs) | 19 |
@@ -1089,6 +1090,21 @@ Start-up and exit housekeeping that scales with database size: SQLite integrity 
 | `StartupTasks.RunOnExit` | `now` (DateTime) | AssetBackupResult? | Runs the exit backup; if one was made, runs the asset backup on the pool within `AssetBackupService.ExitBudget` (+5 s wait); returns its result or null (also null on failure, which is logged) |
 | `StartupTasks.RecoverFiles` | - | void | Desktop start-up, synchronous before the sign-in window: first `SeriesSaver.RecoverInterruptedSaves` (A15-22), then `SimulationStore.Default.SweepStaging`, in that order so no sweep can remove the only copy of a registered series. Each step's failure is logged; never throws (except OutOfMemory) |
 | `StartupTasks.RunDeferred` | `now` (DateTime) | void | Integrity check (serialised with backups, timed in the log), then the scheduled backup if due; if one ran, starts the asset backup without awaiting it. Never throws (logs everything except OutOfMemory) |
+
+### SyncAttachmentHasher.cs
+
+`Services/SyncAttachmentHasher.cs` · 166 lines
+
+Keeps the sync file registry `SyncAttachments` current off the UI thread (D146): registers files named inside `JsonPaths` columns of queued records, prunes entries whose record no longer names the file, hashes new or changed files (SHA-256, size, modified time) resolved only inside Assets (`GlobalConfig.ResolveAssetFileIn`), marks missing ones. Started after start-up and every 10 minutes (`App.axaml.cs`), stopped on exit.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BatchSize` | - | const 200 | Files hashed per pass |
+| `Start` / `Stop` | `every` (TimeSpan) / - | void | Background passes on the thread pool; errors logged |
+| `RunPass` | `connection`, `assetsRoot`, `cancel` | int | `RegisterJsonPaths`, `Prune`, `Hash`; returns how many it hashed |
+| `RegisterJsonPaths` | `connection` | int | Entries for the paths inside JSON columns of records in the outbox |
+| `Prune` | `connection` | int | Removes entries whose owner no longer names the path |
+| `Hash` | `connection`, `assetsRoot`, `cancel` | int | Hashes entries without a hash or whose file changed; `Missing` when the file can't be resolved |
 
 ### SurveyPlanner.cs
 

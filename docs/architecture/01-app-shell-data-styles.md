@@ -94,7 +94,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [ApplicationPageNames.cs](#applicationpagenamescs) | 23 |
 | [AppSettings.cs](#appsettingscs) | 72 |
 | [DatabaseSchema.cs](#databaseschemacs) | 285 |
-| [Db.cs](#dbcs) | 288 |
+| [Db.cs](#dbcs) | 302 |
 | [DbErrors.cs](#dberrorscs) | 15 |
 | [GlobalConfig.cs](#globalconfigcs) | 343 |
 | [IsoDate.cs](#isodatecs) | 16 |
@@ -106,7 +106,8 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [RadionuclideTable.cs](#radionuclidetablecs) | 138 |
 | [ShieldingMaterials.cs](#shieldingmaterialscs) | 47 |
 | [ShieldingOptions.cs](#shieldingoptionscs) | 106 |
-| [SyncStore.cs](#syncstorecs) | 240 |
+| [SyncStore.cs](#syncstorecs) | 303 |
+| [SyncTriggers.cs](#synctriggerscs) | 262 |
 | [UsStates.cs](#usstatescs) | 19 |
 | [VersionedStore.cs](#versionedstorecs) | 49 |
 
@@ -162,7 +163,7 @@ Creates and upgrades the whole database in one place; safe to run on every start
 
 ### Db.cs
 
-`Data/Db.cs` · 288 lines
+`Data/Db.cs` · 302 lines
 
 Static helpers over Microsoft.Data.Sqlite so data classes share connection, parameter and null handling. Parameters are `("$name", value)` tuples; `null` becomes `DBNull`, `DateTime` becomes ISO-8601 "O" text, `bool` becomes 1/0. Every connection gets `PRAGMA busy_timeout = 5000`. Reader extensions (`Str`, `Int`, `Real`, `Bool`, `Date`) read nullable values culture-invariantly.
 
@@ -172,7 +173,8 @@ Static helpers over Microsoft.Data.Sqlite so data classes share connection, para
 | `Db.BusyTimeoutMs` | - | `const int` = 5000 | Wait for a lock before failing |
 | `Db.TestConnectionPragma` | - | `string?` (internal static) | Test-only extra statement run on each new connection |
 | `Db.TestStatementCount` | - | `AsyncLocal<StrongBox<int>?>` (internal static) | Test-only: while set on the current flow, `Command` adds one per statement (query-count tests, WP-23); null in the app |
-| `Db.Open` | - | `SqliteConnection` (open) | New connection from `GlobalConfig.ConnectionString`; sets busy timeout and the test pragma; caller disposes |
+| `Db.Open` | - / `connectionString` | `SqliteConnection` (open) | New connection from `GlobalConfig.ConnectionString` (or the given string: the sync engine's overload, OLY-19 §11.1); sets busy timeout and the test pragma; caller disposes |
+| `Db.BeginWrite` | `connection` | `SqliteTransaction` | `BEGIN IMMEDIATE`: every write transaction in app code (D146; `WriteTransactionGuardTests`), so no other connection writes between a check and the write |
 | `Db.Command` | `connection`, `sql`, `parameters` | `SqliteCommand` | Counts the statement when `TestStatementCount` is set, creates the command and adds every parameter through `Value()` |
 | `Db.Execute(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `int` - rows affected | `ExecuteNonQuery` |
 | `Db.Command(SqliteTransaction, ...)` | `transaction`, `sql`, `parameters` | `SqliteCommand` (private) | `Command` on the transaction's connection with `Transaction` set; every transaction overload builds its command here (WP-62) |
@@ -380,19 +382,38 @@ Drop-down choices and classification helpers for the shielding design editor, pl
 | `DesignGoalSummary.ShowValues` | - | `bool` | `Controlled is not null` |
 | `DesignGoalSummary.For` | `calculationMethod` (string?) | `DesignGoalSummary` | NM: TG-108 0.1 and 0.02 mSv/wk; Outside: no values; otherwise NCRP 147 0.1 and 0.02 mGy/wk |
 
+### SyncTriggers.cs
+
+`Data/SyncTriggers.cs` · 262 lines
+
+The change-tracking triggers generated from `SyncSchema` (OLY-19 §5.1, D146): per record table `sync_<T>_ai` (Uid fill, rule M2, queue), `sync_<T>_au` (queue when a synced column changed), `sync_<T>_ad` (outbox row dropped; delete marker only for a record the server knows, rule M1, with `ParentUid` from the deleted row's own key), `sync_<T>_af` (register a changed path); a child queues its root. Nothing is queued while `SyncApplying` holds a row or for a local-only row (P4).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SyncTriggers.Prefix` | - | const | "sync_": `Install` drops every trigger with it |
+| `SyncTriggers.Install` | `connection`, `force` | int | Recreates the set when its signature (`SyncState.Triggers`) or count differs; returns how many it created |
+| `SyncTriggers.DropAll` | `connection` | int | Drops every `sync_*` trigger (before a `DROP COLUMN` or rebuild; `Install` recreates them) |
+| `SyncTriggers.Installed` | `connection` | List<string> | Names of the installed `sync_*` triggers |
+| `SyncTriggers.Generate` | `connection` | list of (name, SQL) | The triggers for the catalogue tables this database has |
+| `SyncTriggers.LocalPredicate` | `TableDef` | string? (internal) | The SQL condition that makes a row local-only: `LocalOnlyRows`, unsynced keys of group E, audit entries about local-only rows |
+| `SyncTriggers.DeleteParent` | `TableDef` | (table, column) (internal) | The parent a delete marker names: the first hop of the site path, else the first required link to a record table |
+
 ### SyncStore.cs
 
-`Data/SyncStore.cs` · 240 lines
+`Data/SyncStore.cs` · 303 lines
 
-Local side of multi-user sync: adds a `Uid` TEXT column to every table in `SyncSchema.UidTables`, a unique index `UX_<table>_Uid`, an after-insert trigger `sync_uid_<table>` that fills a random Uid, backfills existing rows (deterministic Uids for seeded rows), fills `AuditLog.EntityUid`, and sets `PRAGMA user_version` = 1. Takes a pre-upgrade backup (manual kind) when user data exists. Idempotent; runs at start-up and again when the suite tables are created.
+Local side of multi-user sync. Stage 1b: a `Uid` TEXT column on every table in `SyncSchema.UidTables` with a unique index `UX_<table>_Uid`, deterministic Uids for seeded rows, `AuditLog.EntityUid`, the pre-upgrade backup. Stage 1c (D146): the change-tracking tables `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments`, `SyncState`, a stale `SyncApplying` row removed at start-up, and the triggers (`SyncTriggers.Install`, which also fills the Uid on insert).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SyncStore` (static class) | - | - | Sync schema |
-| `SchemaVersion`, `PracticeBrandKey`, `TriggerPrefix` | - | `const` | 1, "singleton", "sync_uid_" |
+| `SchemaVersion`, `PracticeBrandKey`, `TriggersKey` | - | `const` | 2 (1: Uids; 2: change tracking), "singleton", "Triggers" (the `SyncState` key of the installed triggers' signature) |
 | `UserDataTables` | - | private `string[]` | Tables whose rows trigger the pre-upgrade backup |
 | `SyncStore.EnsureSchema()` | - | void | Opens a connection and calls the overload |
 | `SyncStore.EnsureSchema(SqliteConnection)` | `connection` | void | Computes `upgrading` (user_version < 1) and tables lacking Uid; backup if upgrading, pending and data present; per existing table in one transaction: ALTER ADD COLUMN, deterministic backfill, random fill of NULLs, unique index, trigger; then audit backfill and user_version |
+| `TrackingTablesSql` | - | private `string[]` | `CREATE TABLE IF NOT EXISTS` for the 1c tables (OLY-19 §4.3; `SyncAttachments` has `LocalPath`, `ColumnName`, `ModifiedTicks`) |
+| `SyncStore.GetState` / `SetState` | `connection` or `transaction`, `key`, (`value`) | `string?` / void | Read or upsert a `SyncState` value |
+| `SyncStore.Untracked<T>` | `connection`, `work` (Func<SqliteTransaction,T>) | T | One `BeginWrite` transaction with a `SyncApplying` row that is never committed, so the triggers queue nothing (start-up data fixes; the applier from 3a) |
 | `SyncStore.Seeded` | `table`, `key` (string) | `string` | `SyncUid.Deterministic` |
 | `SuiteUid`, `SuiteVersionUid`, `IntervalUid`, `SettingUid`, `PracticeBrandUid` | modality / version number / key | `string` | Deterministic Uids for a suite, suite version (`modality:n`), test interval (trimmed lower-case modality), setting and the brand singleton |
 | `SyncStore.TestIssueUid` | `transaction`, `sessionId` (int), `testId` (string) | `string` | Session-based: deterministic from the session Uid and test id; otherwise for `verification:<id>:...` ids from the verification's Uid; random `SyncUid.New()` when the owner is not found |

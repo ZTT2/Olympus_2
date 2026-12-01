@@ -123,7 +123,7 @@ public class ImageSeriesManagerTests
         var id = Register(unit.id!.Value);
         ImageSeriesManager.SetKeyImage(id, 0, KeyRow(id, null));
         using (var c = db.Open())
-            Db.Execute(c, "ALTER TABLE ImageAnnotations DROP COLUMN Lut");
+            Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE ImageAnnotations DROP COLUMN Lut");
         using (var c = db.Open())
             Assert.False(Db.HasColumn(c, "ImageAnnotations", "Lut"));
         DatabaseSchema.EnsureCreated();

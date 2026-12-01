@@ -49,7 +49,7 @@ public static class ClientAccess
         EnsureAdministrator("Only an administrator can assign sites to client accounts.");
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         SetSites(transaction, userId.Value, siteIds);
         transaction.Commit();
     }
@@ -254,7 +254,7 @@ public static class UnitReportManager
         try
         {
             using var connection = Db.Open();
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             var id = (int)Db.Insert(transaction, """
                                     INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
                                     VALUES ($unit, $title, $type, $date, $path, $notes, $by, $added)
@@ -281,7 +281,7 @@ public static class UnitReportManager
         ClientAccess.EnsureCanEdit();
         if (report.Id is null) return;
         using (var connection = Db.Open())
-        using (var transaction = connection.BeginTransaction())
+        using (var transaction = Db.BeginWrite(connection))
         {
             Delete(transaction, report.Id.Value);
             transaction.Commit();

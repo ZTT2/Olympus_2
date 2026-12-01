@@ -53,7 +53,7 @@ public class UidTests
 
         foreach (var table in SyncSchema.UidTables)
             Assert.Equal(1, Count(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n",
-                ("$n", $"sync_uid_{table.Name}")));
+                ("$n", $"sync_{table.Name}_ai")));   // the insert trigger fills the Uid (1c)
     }
 
     [Fact]
@@ -119,8 +119,8 @@ public class UidTests
             Assert.Equal(SyncUid.Deterministic("Users", "Admin"), Db.Query(c, "SELECT Uid FROM Users", r => r.Str(0)).Single());
 
             Db.Execute(c, "DELETE FROM Users");
-            Db.Execute(c, "CREATE TABLE SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)");
-            Db.Execute(c, "INSERT INTO SyncState (Key, Value) VALUES ('Joined', '1')");
+            Db.Execute(c, "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)");
+            Db.Execute(c, "INSERT OR REPLACE INTO SyncState (Key, Value) VALUES ('Joined', '1')");
         }
 
         DatabaseSchema.EnsureCreated();
@@ -138,8 +138,8 @@ public class UidTests
         using (var c = db.Open())
         {
             Db.Execute(c, "DELETE FROM Users");
-            Db.Execute(c, "CREATE TABLE SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)");
-            Db.Execute(c, "INSERT INTO SyncState (Key, Value) VALUES ('Joined', $v)", ("$v", joined));
+            Db.Execute(c, "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)");
+            Db.Execute(c, "INSERT OR REPLACE INTO SyncState (Key, Value) VALUES ('Joined', $v)", ("$v", joined));
         }
 
         DatabaseSchema.EnsureCreated();

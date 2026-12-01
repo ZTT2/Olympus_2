@@ -148,7 +148,7 @@ public sealed class UnitAttributeTests : IDisposable
         EquipmentManager.EditUnit(unit);
         Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.ManufactureDate);
 
-        using (var c = _db.Open()) Db.Execute(c, "ALTER TABLE Units DROP COLUMN ManufactureDate");
+        using (var c = _db.Open()) Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE Units DROP COLUMN ManufactureDate");
         DatabaseSchema.EnsureCreated();
         using (var c = _db.Open()) Assert.True(Db.HasColumn(c, "Units", "ManufactureDate"));
         Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.ManufactureDate);

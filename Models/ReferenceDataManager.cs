@@ -92,9 +92,9 @@ public static class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         Validate(model);
         using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueModel(connection, model);
         var now = DateTime.UtcNow;
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUniqueModel(transaction, model);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate)
                                                             VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified)
@@ -114,10 +114,10 @@ public static class ReferenceDataManager
         if (model.Id is null) throw new ArgumentException("The reference model has not been saved yet.");
         Validate(model);
         using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueModel(connection, model);
-        var before = GetReferenceModel(model.Id);
+        var before = GetReferenceModel(model.Id);   // audit "before" values only
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUniqueModel(transaction, model);
         var now = DateTime.UtcNow;
-        using var transaction = connection.BeginTransaction();
         Olympus_2.Data.Db.Execute(transaction, """
                                                UPDATE ReferenceUnitModels SET Modality = $modality, Make = $make, Model = $model,
                                                    UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified
@@ -184,7 +184,7 @@ public static class ReferenceDataManager
                 "Change or delete those units first.");
         var existing = GetReferenceModel(id);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ReferenceUnitModels WHERE ID = $id", ("$id", id));
         if (existing is not null)
             AuditTrail.Record(transaction, ModelEntity, id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
@@ -200,7 +200,7 @@ public static class ReferenceDataManager
             throw new ArgumentException($"Unknown modality \"{model.Modality}\".");
     }
 
-    private static void EnsureUniqueModel(SqliteConnection connection, ReferenceModel model)
+    private static void EnsureUniqueModel(SqliteTransaction connection, ReferenceModel model)
     {
         if (Olympus_2.Data.Db.ScalarLong(connection, """
                                                      SELECT COUNT(*) FROM ReferenceUnitModels
@@ -248,7 +248,7 @@ public static class ReferenceDataManager
         Validate(item);
         var now = DateTime.UtcNow;
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate)
                                                             VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added)
@@ -269,7 +269,7 @@ public static class ReferenceDataManager
         Validate(item);
         var before = GetResources().FirstOrDefault(r => r.Id == item.Id);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Olympus_2.Data.Db.Execute(transaction, """
                                                UPDATE Resources SET Modality = $modality, SubType = $subtype, Title = $title, FilePath = $path,
                                                    Url = $url, Publisher = $publisher, Year = $year, Description = $description
@@ -300,7 +300,7 @@ public static class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) return;
         using (var connection = Olympus_2.Data.Db.Open())
-        using (var transaction = connection.BeginTransaction())
+        using (var transaction = Db.BeginWrite(connection))
         {
             Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Resources WHERE ID = $id", ("$id", item.Id));
             AuditTrail.Record(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,

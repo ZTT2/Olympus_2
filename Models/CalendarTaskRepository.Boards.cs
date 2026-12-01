@@ -25,7 +25,7 @@ public static partial class CalendarTaskRepository
     public static MoveResult MoveTask(int taskId, int columnId, int index, User actor)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var tasks = Db.Query(transaction, """
                                           SELECT t.AssignedUserID, t.IsCompleted, t.IsApproved, t.ColumnID, c.Name
                                           FROM CalendarTasks t LEFT JOIN TaskBoardColumns c ON c.ID = t.ColumnID
@@ -109,7 +109,7 @@ public static partial class CalendarTaskRepository
         if (startAt is { } s && endAt is { } e && e <= s) throw new ArgumentException("A task must end after it starts.");
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var assigned = Db.Query(transaction, "SELECT AssignedUserID FROM CalendarTasks WHERE ID = $id", r => r.GetInt32(0), ("$id", taskId));
         if (assigned.Count == 0) throw new InvalidOperationException("That task no longer exists.");
         if (!BoardRules.CanChange(actor, assigned[0]))

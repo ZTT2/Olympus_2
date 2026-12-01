@@ -130,7 +130,7 @@ public static class ReleaseManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can pin a user to a release.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         SetPin(transaction, userId, releaseId);
         transaction.Commit();
     }
@@ -278,7 +278,7 @@ public static class ReleaseManager
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft release.");
         var clean = RequireName(name);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireNameFree(transaction, clean, null);
         var release = new Release { Name = clean, State = SuiteStates.Draft, Notes = notes, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName };
         List<ReleaseItem> items = new();
@@ -322,7 +322,7 @@ public static class ReleaseManager
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft release.");
         var clean = RequireName(name);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (RequireState(transaction, releaseId) != SuiteStates.Draft)
             throw new SuiteLifecycleException("A published or retired release cannot be changed.");
         RequireNameFree(transaction, clean, releaseId);
@@ -364,7 +364,7 @@ public static class ReleaseManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft release.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (RequireState(transaction, releaseId) != SuiteStates.Draft)
             throw new SuiteLifecycleException("Only a draft release can be deleted; a published or retired release is kept.");
         Db.Execute(transaction, "DELETE FROM ReleaseItemTemplates WHERE ReleaseID = $r", ("$r", releaseId));
@@ -382,7 +382,7 @@ public static class ReleaseManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a release.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (RequireState(transaction, releaseId) != SuiteStates.Draft)
             throw new SuiteLifecycleException("Only a draft release can be published.");
         var items = GetItems(transaction, releaseId);
@@ -522,7 +522,7 @@ public static class ReleaseManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a release.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (RequireState(transaction, releaseId) != SuiteStates.Published)
             throw new SuiteLifecycleException("Only a published release can be retired.");
         var pinned = Db.Query(transaction, "SELECT UserID FROM UserReleasePins WHERE ReleaseID = $r ORDER BY UserID", r => r.GetInt32(0), ("$r", releaseId));
@@ -573,7 +573,7 @@ public static class ReleaseManager
         if (gaps.Count > 0 && !acknowledgedGaps) return new PracticeDefaultResult(false, gaps);
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var before = Db.Query(transaction, "SELECT Value FROM AppSettings WHERE Key = $k", r => r.Str(0), ("$k", AppSettings.DefaultReleaseId)).FirstOrDefault();
         AppSettings.Set(transaction, AppSettings.DefaultReleaseId, Id(releaseId));
         AuditTrail.Record(transaction, "PracticeDefaultRelease", "default", AuditTrail.Changed, "ReleaseID", before, Id(releaseId));
@@ -589,7 +589,7 @@ public static class ReleaseManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can clear a release pin.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         ClearPin(transaction, userId);
         transaction.Commit();
     }

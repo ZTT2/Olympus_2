@@ -142,7 +142,9 @@ public static class SuiteManager
         if (GetSuiteByModality(canonical) is not null) throw new SuiteLifecycleException($"There is already a test suite for {canonical}.");
         var suite = new TestSuite { Modality = canonical, Name = name.Trim(), Description = description, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName };
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSuites WHERE Modality = $m", ("$m", canonical)) > 0)
+            throw new SuiteLifecycleException($"There is already a test suite for {canonical}.");
         suite.Id = InsertSuite(transaction, suite);
         transaction.Commit();
         return suite;
@@ -172,7 +174,19 @@ public static class SuiteManager
             draft.BasedOnVersionId = source.Id;
         }
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        // The authoritative checks, under the write lock (the early ones above can be stale by now).
+        if (!replaceExistingDraft
+            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", ("$s", suiteId)) > 0)
+            throw new SuiteLifecycleException("This test suite already has a draft.");
+        if (copyFromVersionId is { } copyId)
+        {
+            var source = Db.Query(transaction, $"SELECT {VersionColumns} FROM TestSuiteVersions WHERE ID = $id", ReadVersion, ("$id", copyId)).FirstOrDefault();
+            if (source is null || source.SuiteId != suiteId) throw new SuiteLifecycleException("That suite version does not belong to this test suite.");
+            if (source.State == SuiteStates.Draft) throw new SuiteLifecycleException("A draft cannot be copied; copy a published or retired suite version.");
+            draft.Definition = source.Definition;
+            draft.BasedOnVersionId = source.Id;
+        }
         if (replaceExistingDraft)
             foreach (var id in Db.Query(transaction, "SELECT ID FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", r => r.GetInt32(0), ("$s", suiteId)))
                 Store.DeleteDraft(transaction, id);
@@ -186,7 +200,7 @@ public static class SuiteManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft suite version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "A published or retired suite version cannot be changed.");
         Db.Execute(transaction, "UPDATE TestSuiteVersions SET Definition = $d, ModifiedDate = $m WHERE ID = $id AND State = 'Draft'",
             ("$d", definition.ToJson()), ("$m", DateTime.UtcNow), ("$id", versionId));
@@ -198,7 +212,7 @@ public static class SuiteManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft suite version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "Only a draft can be deleted; a published or retired suite version is kept.");
         Store.DeleteDraft(transaction, versionId);
         transaction.Commit();
@@ -209,7 +223,7 @@ public static class SuiteManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a test suite.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSuiteVersions WHERE SuiteID = $s AND State <> 'Draft'", ("$s", suiteId)) > 0)
             throw new SuiteLifecycleException("A test suite with a published or retired version cannot be deleted.");
         Db.Execute(transaction, "DELETE FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", ("$s", suiteId));
@@ -222,7 +236,7 @@ public static class SuiteManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a suite version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (Store.StateOf(transaction, versionId) != SuiteStates.Published)
             throw new SuiteLifecycleException("Only a published suite version can be retired.");
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ReleaseItems i JOIN Releases r ON r.ID = i.ReleaseID WHERE i.SuiteVersionID = $v AND r.State = 'Published'",
@@ -248,7 +262,7 @@ public static class SuiteManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a suite version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "Only a draft can be published.");
         if (string.IsNullOrWhiteSpace(changeNote)) throw new SuiteLifecycleException("A change note is required");
 
@@ -312,7 +326,7 @@ public static class SuiteManager
         var modality = Modalities.Normalize(read.Modality) is { } m && Array.IndexOf(Modalities.All, m) >= 0
             ? m : throw new SuiteLifecycleException("The file names an unknown modality.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var suiteId = Db.Query(transaction, "SELECT ID FROM TestSuites WHERE Modality = $m", r => r.GetInt32(0), ("$m", modality)).Select(i => (int?)i).FirstOrDefault();
         suiteId ??= InsertSuite(transaction, new TestSuite
         {

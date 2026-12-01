@@ -255,7 +255,7 @@ public static class TestManager
         var templateVersion = stamped && HasTemplateVersionColumn(connection);
         // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
         // the audit's "before" values can't be outdated by another writer before this save writes.
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var stored = session.Id is { } existingId ? GetSession(transaction, columns, existingId) : null;
         // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
         if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");
@@ -473,7 +473,7 @@ public static class TestManager
 
         using var connection = Db.Open();
         var columns = SessionColumns(connection);
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var session = GetSession(transaction, columns, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
         if (!session.IsComplete) throw new InvalidOperationException("Only a completed test can be signed. Complete it first.");
         if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
@@ -502,9 +502,9 @@ public static class TestManager
         if (existing is not null && existing.IsLocked)
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         if (existing is not null && existing.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
-        var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
-        using var transaction = connection.BeginTransaction();
-        DeleteSession(transaction, sessionId);
+        using var transaction = Db.BeginWrite(connection);
+        var unitId = Db.ScalarLong(transaction, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
+        DeleteSession(transaction, sessionId);   // re-checks "signed" and "newer rules" under the write lock
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
         transaction.Commit();
@@ -566,7 +566,8 @@ public static class TestManager
     /// Keeps the unit's "Last tested" date and status (shown in the Equipment Manager) in step with its
     /// latest completed session.
     /// </summary>
-    private static void UpdateUnitStatus(SqliteTransaction transaction, int unitId)
+    /// <remarks>Internal (not private) for the sync engine, which recomputes a unit's status after a pull (OLY-19 §5.3, §11.1).</remarks>
+    internal static void UpdateUnitStatus(SqliteTransaction transaction, int unitId)
     {
         Db.Execute(transaction, """
                                 UPDATE Units SET

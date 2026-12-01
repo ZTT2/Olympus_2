@@ -93,7 +93,7 @@ public static partial class SimulationManager
         var uid = string.IsNullOrWhiteSpace(study.Uid) ? SyncUid.New() : study.Uid.Trim();
         var by = string.IsNullOrWhiteSpace(study.CreatedBy) ? AuditTrail.CurrentUserName : study.CreatedBy.Trim();
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         CheckLinks(tx, study);
         var parameters = new List<(string, object?)>(SetupParameters(study))
         {
@@ -134,7 +134,7 @@ public static partial class SimulationManager
         ClientAccess.EnsureCanEdit();
         CheckAtMostOneSource(study);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         RequireState(tx, study.Id, NotDraftMessage, SimulatedStudyState.Draft);
         ForgetMissingLinks(tx, study);
         var parameters = new List<(string, object?)>(SetupParameters(study)) { ("$id", study.Id) };
@@ -155,7 +155,7 @@ public static partial class SimulationManager
         ClientAccess.EnsureCanEdit();
         var trimmed = SimulationText.Name(name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var before = Db.Query(tx, "SELECT Name FROM SimulatedStudies WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault()
                      ?? throw new InvalidOperationException(NotFoundMessage);
         if (string.Equals(before, trimmed, StringComparison.Ordinal)) return;
@@ -175,7 +175,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var before = RequireState(tx, id, CannotAcquireMessage, SimulatedStudyState.Draft, SimulatedStudyState.Failed, SimulatedStudyState.Interrupted);
         var snapshots = Db.Query(tx, "SELECT PhantomSnapshotJson, UnitSnapshotJson FROM SimulatedStudies WHERE ID = $id",
             r => (Phantom: r.Str(0), Unit: r.Str(1)), ("$id", id)).First();
@@ -192,7 +192,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         CompleteIn(tx, id, rawBytes, fingerprintJson, durationSeconds);
         tx.Commit();
     }
@@ -203,7 +203,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
         Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = $e WHERE ID = $id",
             ("$s", nameof(SimulatedStudyState.Failed)), ("$e", error), ("$id", id));
@@ -235,7 +235,7 @@ public static partial class SimulationManager
         string studyUid;
         using (var c = Db.Open())
         {
-            using var tx = c.BeginTransaction();
+            using var tx = Db.BeginWrite(c);
             var row = Db.Query(tx, "SELECT Uid, Name, CreatedBy, State FROM SimulatedStudies WHERE ID = $id",
                 r => (Uid: r.Str(0) ?? string.Empty, Name: r.Str(1), CreatedBy: r.Str(2), State: r.Str(3)), ("$id", id)).FirstOrDefault();
             if (row.Name is null) return;

@@ -164,7 +164,7 @@ public static class ReferenceModelSeeder
             var date = SeedDate.ToString("O", CultureInfo.InvariantCulture);
 
             int added = 0, filled = 0;
-            using (var transaction = connection.BeginTransaction())
+            using (var transaction = Db.BeginWrite(connection))
             {
                 foreach (var entry in catalogue.Models)
                 {

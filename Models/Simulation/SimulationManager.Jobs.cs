@@ -26,7 +26,7 @@ public static partial class SimulationManager
         ClientAccess.EnsureCanEdit(by);
         reconstruction.StudyId = id;
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         CompleteIn(tx, id, rawBytes, fingerprintJson, durationSeconds);
         var apply = InsertReconstruction(tx, reconstruction);
         tx.Commit();
@@ -48,7 +48,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         RequireState(tx, id, CannotAcquireAgainMessage, SimulatedStudyState.Complete);
         var defaultId = Db.Query(tx, "SELECT ID FROM SimulationReconstructions WHERE StudyID = $id AND IsDefault = 1", r => r.Int(0), ("$id", id))
             .FirstOrDefault();
@@ -75,7 +75,7 @@ public static partial class SimulationManager
         ArgumentNullException.ThrowIfNull(completion);
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var state = RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running, SimulatedStudyState.Complete);
         if (reconstructionId is { } added)
             Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND StudyID = $id", ("$r", added), ("$id", id));
@@ -102,7 +102,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND IsDefault = 0", ("$r", reconstructionId));
         tx.Commit();
     }
@@ -116,7 +116,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Complete);
         Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND StudyID = $id", ("$r", reconstructionId), ("$id", id));
         Db.Execute(tx, """
@@ -137,7 +137,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
         Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = NULL WHERE ID = $id",
             ("$s", nameof(SimulatedStudyState.Draft)), ("$id", id));
@@ -153,7 +153,7 @@ public static partial class SimulationManager
     public static int InterruptRunning()
     {
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var changed = Db.Execute(tx, "UPDATE SimulatedStudies SET State = $i, Error = $e WHERE State = $r",
             ("$i", nameof(SimulatedStudyState.Interrupted)), ("$e", InterruptedMessage), ("$r", nameof(SimulatedStudyState.Running)));
         tx.Commit();

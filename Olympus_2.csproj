@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.18.2</Version>
+        <Version>2.18.3</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -43,6 +43,7 @@
     <ItemGroup>
         <!-- Lets the test project use internal helpers (e.g. number parsing in the editor). -->
         <InternalsVisibleTo Include="Olympus_2.Tests" />
+        <InternalsVisibleTo Include="Olympus.Sync.Tests" />
     </ItemGroup>
 
     <ItemGroup>

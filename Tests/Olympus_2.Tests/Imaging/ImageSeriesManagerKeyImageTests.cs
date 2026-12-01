@@ -40,6 +40,26 @@ public class ImageSeriesManagerKeyImageTests
     private static List<AuditEntry> Audit(ImageSeries s) => AuditTrail.For(ImageSeriesManager.Entity, s.Id.ToString());
 
     [AvaloniaFact]
+    public async Task A_re_saved_annotation_keeps_its_uid_and_who_made_it_when()
+    {
+        // OLY-19 F17: the viewer passes each loaded annotation's Uid back, so an unchanged slice saves the same rows.
+        using var db = TestDatabase.Create();
+        var s = await DraftSeries(db);
+        ImageSeriesManager.SaveAnnotations(s.Id, 1, new[] { Ellipse(s.Id, 1) });
+        var first = Assert.Single(ImageSeriesManager.Annotations(s.Id), a => !a.IsKeyImage);
+        using (var c = db.Open()) Db.Execute(c, "UPDATE ImageAnnotations SET CreatedBy = 'earlier', CreatedAt = '2026-01-02 03:04:05' WHERE ID = $id", ("$id", first.Id));
+
+        var loaded = SavedAnnotationMapper.FromSaved(first)!;
+        ImageSeriesManager.SaveAnnotations(s.Id, 1, new[] { SavedAnnotationMapper.ToSaved(s.Id, 1, loaded) });
+
+        var again = Assert.Single(ImageSeriesManager.Annotations(s.Id), a => !a.IsKeyImage);
+        Assert.Equal(first.Uid, again.Uid);
+        using var check = db.Open();
+        Assert.Equal(("earlier", "2026-01-02 03:04:05"), Db.Query(check, "SELECT CreatedBy, CreatedAt FROM ImageAnnotations WHERE Uid = $u",
+            r => (r.GetString(0), r.GetString(1)), ("$u", first.Uid)).Single());
+    }
+
+    [AvaloniaFact]
     public async Task Show_in_report_cleared_on_an_unsigned_series_stays_cleared_after_a_measurement_autosave()
     {
         using var db = TestDatabase.Create();

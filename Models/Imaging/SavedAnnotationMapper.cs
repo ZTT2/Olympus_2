@@ -21,7 +21,7 @@ public static class SavedAnnotationMapper
     public static SavedAnnotation ToSaved(int seriesId, int sliceIndex, Annotation a)
     {
         var geometry = new Geometry(a.Kind.ToString(), a.Points.Select(p => new[] { p.X, p.Y }).ToArray());
-        return new SavedAnnotation(0, string.Empty, seriesId, sliceIndex, a.Kind.ToString(), JsonSerializer.Serialize(geometry, Json),
+        return new SavedAnnotation(0, a.SavedUid ?? string.Empty, seriesId, sliceIndex, a.Kind.ToString(), JsonSerializer.Serialize(geometry, Json),
             a.Label, null, null, false);
     }
 
@@ -37,6 +37,7 @@ public static class SavedAnnotationMapper
         foreach (var p in points.Where(p => p.Length >= 2)) a.Points.Add(new PixelPoint(p[0], p[1]));
         if (a.Points.Count == 0) return null;
         a.Label = s.Label;
+        a.SavedUid = string.IsNullOrEmpty(s.Uid) ? null : s.Uid;
         return a;
     }
 

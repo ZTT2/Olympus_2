@@ -16,8 +16,8 @@ public sealed class TemplateColumnsMigrationTests : IDisposable
     private void DropColumns()
     {
         using var c = _db.Open();
-        Db.Execute(c, "ALTER TABLE ReleaseItems DROP COLUMN TemplateVersionID");
-        Db.Execute(c, "ALTER TABLE TestSessions DROP COLUMN TemplateVersionID");
+        Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE ReleaseItems DROP COLUMN TemplateVersionID");
+        Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE TestSessions DROP COLUMN TemplateVersionID");
     }
 
     [Fact]

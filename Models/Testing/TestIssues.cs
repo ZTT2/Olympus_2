@@ -99,7 +99,7 @@ public static class TestIssues
     public static int OpenForFailures(TestSession session, DateTime now)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var opened = OpenForFailures(transaction, session, now);
         transaction.Commit();
         return opened;
@@ -144,7 +144,7 @@ public static class TestIssues
     public static int OpenForVerification(Shielding.ShieldingVerification verification, DateTime now)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var opened = OpenForVerification(transaction, verification, now);
         transaction.Commit();
         return opened;
@@ -208,7 +208,7 @@ public static class TestIssues
         var old = before[0];
         var who = responsible.NullIfBlank();
 
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, """
                                 UPDATE TestIssues SET Severity = $sev, Responsible = $who, NotifiedDate = $notified WHERE ID = $id
                                 """, ("$sev", severity), ("$who", who), ("$notified", notifiedDate), ("$id", issueId));
@@ -228,7 +228,7 @@ public static class TestIssues
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(resolution)) throw new ArgumentException("Describe how the fault was fixed.", nameof(resolution));
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var open = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestIssues WHERE ID = $id AND ResolvedDate IS NULL", ("$id", issueId));
         if (open == 0) throw new InvalidOperationException("That issue is already resolved or no longer exists.");
         Db.Execute(transaction, "UPDATE TestIssues SET ResolvedDate = $d, Resolution = $r WHERE ID = $id",
@@ -246,7 +246,7 @@ public static class TestIssues
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var units = Db.Query(transaction, "SELECT ID, UnitID FROM TestSessions WHERE ID IN ($s, $r)", r => (Id: r.GetInt32(0), Unit: r.Int(1)),
             ("$s", originalSessionId), ("$r", retestSessionId));
         int? UnitOf(int id) => units.FirstOrDefault(u => u.Id == id).Unit;

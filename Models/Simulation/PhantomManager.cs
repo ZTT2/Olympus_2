@@ -41,7 +41,7 @@ public static class PhantomManager
         var basedOn = phantom.BasedOnKey.NullIfBlank();
         var now = DateTime.UtcNow;
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         if (phantom.Id == 0)
         {
             var by = AuditTrail.CurrentUserName;
@@ -85,7 +85,7 @@ public static class PhantomManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var name = Db.Query(tx, "SELECT Name FROM Phantoms WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();
         if (name is null) return;
         SimulationManager.ForgetPhantom(tx, id);

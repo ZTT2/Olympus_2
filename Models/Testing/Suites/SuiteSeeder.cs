@@ -224,7 +224,7 @@ public static class SuiteSeeder
 
             var plan = ImportPlan.Build();
             Dictionary<string, int> versionIds;
-            using (var transaction = connection.BeginTransaction())
+            using (var transaction = Db.BeginWrite(connection))
             {
                 versionIds = Seed(transaction, plan);
                 transaction.Commit();

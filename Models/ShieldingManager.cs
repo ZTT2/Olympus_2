@@ -150,7 +150,7 @@ public static partial class ShieldingManager
         ClientAccess.EnsureCanEdit();
         EnsureNmNotBlocked(design);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         InsertDesign(transaction, design);
         AuditTrail.Record(transaction, DesignEntity, design.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             null, null, $"{DesignLabel(design.Name, design.Revision)}, unit {UnitLabelOrBlank(transaction, design.UnitID)}");
@@ -198,7 +198,7 @@ public static partial class ShieldingManager
 
         var before = LoadDesign(design.DesignID);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D127)
         design.ModifiedDate = DateTime.UtcNow;
 
@@ -250,7 +250,7 @@ public static partial class ShieldingManager
         ClientAccess.EnsureCanEdit();
         var afterCommit = new List<Action>();
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         DeleteDesign(transaction, designId.Value, afterCommit);
         transaction.Commit();
         foreach (var action in afterCommit) action();

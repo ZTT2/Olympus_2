@@ -45,7 +45,7 @@ public static class SimulatedUnitManager
         var physics = string.IsNullOrWhiteSpace(unit.PhysicsJson) ? "{}" : unit.PhysicsJson;
         var now = DateTime.UtcNow;
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         if (unit.Id == 0)
         {
             var by = AuditTrail.CurrentUserName;
@@ -98,7 +98,7 @@ public static class SimulatedUnitManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var name = Db.Query(tx, "SELECT Name FROM SimulatedUnits WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();
         if (name is null) return;
         SimulationManager.ForgetSimulatedUnit(tx, id);

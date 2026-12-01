@@ -197,8 +197,9 @@ public static class DatabaseSchema
     /// </summary>
     public static int LinkUnitsToReferenceModels()
     {
+        // A data fix every installation computes for itself (the lowest Uid wins), so it queues nothing to sync (§4.4).
         using var connection = Db.Open();
-        return Db.Execute(connection, """
+        return SyncStore.Untracked(connection, t => Db.Execute(t, """
                                       UPDATE Units SET ReferenceModelID = (
                                           SELECT r.ID FROM ReferenceUnitModels r
                                           WHERE TRIM(r.Make) = TRIM(Units.Make) COLLATE NOCASE
@@ -208,7 +209,7 @@ public static class DatabaseSchema
                                         AND EXISTS (SELECT 1 FROM ReferenceUnitModels r
                                                     WHERE TRIM(r.Make) = TRIM(Units.Make) COLLATE NOCASE
                                                       AND TRIM(r.Model) = TRIM(Units.Model) COLLATE NOCASE)
-                                      """);
+                                      """));
     }
 
     /// <summary>

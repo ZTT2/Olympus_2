@@ -193,7 +193,7 @@ public static class PracticeDefaults
 
             var plan = Plan.Build();   // reads and checks every file and stores the template pictures, before the transaction opens
             string releaseName;
-            using (var transaction = connection.BeginTransaction())
+            using (var transaction = Db.BeginWrite(connection))
             {
                 releaseName = step switch
                 {

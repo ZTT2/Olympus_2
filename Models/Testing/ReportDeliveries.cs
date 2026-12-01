@@ -61,9 +61,9 @@ public static class ReportDeliveries
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var signed = Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessions WHERE ID = $id AND SignedDate IS NOT NULL", ("$id", sessionId));
+        using var transaction = Db.BeginWrite(connection);
+        var signed = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE ID = $id AND SignedDate IS NOT NULL", ("$id", sessionId));
         if (signed == 0) throw new InvalidOperationException("Only a signed test's report can be marked as sent. Sign the test first.");
-        using var transaction = connection.BeginTransaction();
         var old = Db.Query(transaction, "SELECT SentDate, AcknowledgedDate FROM ReportDeliveries WHERE SessionID = $id", r => (Sent: r.Date(0), Acknowledged: r.Date(1)), ("$id", sessionId));
         if (old.Count > 0 && old[0].Acknowledged is { } acknowledged && date.Date > acknowledged.Date)
             throw new ArgumentException("The sent date can't be after the acknowledged date.", nameof(date));
@@ -86,7 +86,7 @@ public static class ReportDeliveries
         if (sent.Count == 0) throw new InvalidOperationException("Mark the report as sent first.");
         if (sent[0].Sent is { } s && date.Date < s.Date)
             throw new ArgumentException("The acknowledged date can't be before the sent date.", nameof(date));
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "UPDATE ReportDeliveries SET AcknowledgedDate = $d WHERE SessionID = $id", ("$id", sessionId), ("$d", date.Date));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
             "ReportAcknowledgedDate", sent[0].Acknowledged is { } before ? Day(before) : null, Day(date));

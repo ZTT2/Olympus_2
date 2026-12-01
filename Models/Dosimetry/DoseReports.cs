@@ -101,7 +101,7 @@ public static partial class DoseReports
         var now = DateTime.UtcNow;
         var inputsJson = JsonSerializer.Serialize(report.Inputs);
         var resultsJson = JsonSerializer.Serialize(report.Results);
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (report.Id is null)
         {
             report.Id = (int)Db.Insert(transaction, """
@@ -194,7 +194,7 @@ public static partial class DoseReports
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var type = Db.Query(connection, "SELECT ExamType FROM DoseReports WHERE ID = $id", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", reportId));
         Db.Execute(transaction, "DELETE FROM DoseReports WHERE ID = $id", ("$id", reportId));

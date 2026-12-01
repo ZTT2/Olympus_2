@@ -200,7 +200,7 @@ public class ShieldingVerificationFloorplanSnapshotTests
         var v = NewVerification(unit.id!.Value, designId);
         ShieldingVerificationManager.Save(v);
         using (var c = db.Open())
-            Db.Execute(c, "ALTER TABLE ShieldingVerifications DROP COLUMN FloorplanSnapshot");
+            Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE ShieldingVerifications DROP COLUMN FloorplanSnapshot");
         using (var c = db.Open())
             Assert.False(Db.HasColumn(c, "ShieldingVerifications", "FloorplanSnapshot"));
 

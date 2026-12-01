@@ -89,7 +89,11 @@ public static class WindowPresetManager
         try
         {
             using var c = Db.Open();
-            using var transaction = c.BeginTransaction();
+            using var transaction = Db.BeginWrite(c);
+            // The authoritative duplicate check, under the write lock (the cached list above may be stale).
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM WindowLevelPresets WHERE UserID = $user AND Modality = $modality AND Name = $name COLLATE NOCASE",
+                    ("$user", userId), ("$modality", key), ("$name", trimmed)) > 0)
+                return DuplicateMessage;
             Db.Execute(transaction, """
                                     INSERT INTO WindowLevelPresets (UserID, Modality, Name, Centre, Width, CreatedAt)
                                     VALUES ($user, $modality, $name, $centre, $width, $now)
@@ -115,7 +119,7 @@ public static class WindowPresetManager
         int removed;
         using (var c = Db.Open())
         {
-            using var transaction = c.BeginTransaction();
+            using var transaction = Db.BeginWrite(c);
             removed = Db.Execute(transaction,
                 "DELETE FROM WindowLevelPresets WHERE UserID = $user AND Modality = $modality AND Name = $name COLLATE NOCASE",
                 ("$user", userId), ("$modality", Key(modality)), ("$name", name.Trim()));

@@ -205,7 +205,7 @@ public static partial class CalendarTaskRepository
     {
         var actingUserId = actor.UserId ?? 0;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         AuditFields? before = null;
         if (task.Id != 0 && !actor.IsAdministrator
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM CalendarTasks WHERE ID = $id AND AssignedUserID = $user",
@@ -307,7 +307,7 @@ public static partial class CalendarTaskRepository
         }
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var existing = ReadAuditFields(transaction, taskId);
         foreach (var sql in new[]
                  {
@@ -357,7 +357,7 @@ public static partial class CalendarTaskRepository
     public static bool MarkComplete(int taskId, int assignedUserId)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var columns = Db.Query(transaction, """
                                             SELECT c.Name, (SELECT d.Name FROM TaskBoardColumns d WHERE d.BoardID = t.BoardID AND d.ColumnType = 'Done'
                                                             ORDER BY d.SortOrder, d.ID LIMIT 1)
@@ -398,7 +398,7 @@ public static partial class CalendarTaskRepository
         if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
         if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ApproveRefusal);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var approved = Db.Execute(transaction, """
                                                UPDATE CalendarTasks
                                                SET IsApproved = 1, ApprovedByUserID = $adminId, ApprovedAt = $now

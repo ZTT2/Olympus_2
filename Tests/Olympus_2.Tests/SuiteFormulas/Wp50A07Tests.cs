@@ -54,7 +54,7 @@ public class Wp50A07Tests
     public void A_database_error_reading_deliveries_is_not_reported_as_nothing_sent()
     {
         using var db = TestDatabase.Create();
-        using (var connection = Db.Open()) Db.Execute(connection, "ALTER TABLE ReportDeliveries DROP COLUMN AcknowledgedDate");
+        using (var connection = Db.Open()) Olympus_2.Tests.TestSupport.TestSchema.Alter(connection, "ALTER TABLE ReportDeliveries DROP COLUMN AcknowledgedDate");
         Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => ReportDeliveries.All());
     }
 

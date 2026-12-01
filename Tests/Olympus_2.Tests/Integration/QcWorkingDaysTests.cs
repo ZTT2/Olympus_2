@@ -252,7 +252,7 @@ public class QcWorkingDaysTests
         var (_, unit) = db.AddSiteAndUnit();
         using (var c = db.Open())
         {
-            Db.Execute(c, "ALTER TABLE QcChecks DROP COLUMN WorkingDays");
+            Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE QcChecks DROP COLUMN WorkingDays");
             Db.Execute(c, $"""
                            INSERT INTO QcChecks (UnitID, Frequency, Name, CreatedDate) VALUES
                                ({unit.id}, 'Daily', 'Water phantom', '2026-01-01'), ({unit.id}, 'Weekly', 'ACR phantom', '2026-01-01')

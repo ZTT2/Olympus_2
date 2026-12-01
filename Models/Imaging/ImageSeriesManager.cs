@@ -164,6 +164,16 @@ public static partial class ImageSeriesManager
             .Select(s => s with { FilesMissing = SeriesFolder(s) is not { } own || !Directory.Exists(own) })   // a stored folder that isn't the series' own is never probed
             .ToList();
 
+    /// <summary>The same as <see cref="Read(SqliteConnection, string, string, (string, object?)[])"/> inside a write transaction.</summary>
+    private static List<ImageSeries> Read(SqliteTransaction tx, string where, string order, params (string, object?)[] parameters)
+    {
+        var visible = Visible();
+        return Db.Query(tx, $"SELECT {Columns} {From} WHERE {where} ORDER BY {order}", ReadRow, parameters)
+            .Where(r => IsVisible(r, visible))
+            .Select(r => r.Series with { FilesMissing = SeriesFolder(r.Series) is not { } own || !Directory.Exists(own) })
+            .ToList();
+    }
+
     /// <summary>The series the signed-in account may see, without the missing-files probe (<see cref="ImageSeries.FilesMissing"/> stays false).</summary>
     private static List<ImageSeries> ReadVisible(SqliteConnection c, string where, string order, params (string, object?)[] parameters)
     {
@@ -291,6 +301,9 @@ public static partial class ImageSeriesManager
     private static bool IsSignedSession(SqliteConnection c, int? sessionId) =>
         sessionId is { } id && Db.Query(c, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
 
+    private static bool IsSignedSession(SqliteTransaction tx, int? sessionId) =>
+        sessionId is { } id && Db.Query(tx, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
+
     private static bool IsLinkedToSignedSession(SqliteConnection c, int seriesId) =>
         IsSignedSession(c, Db.Query(c, "SELECT TestSessionID FROM ImageSeries WHERE ID = $id", r => r.Int(0), ("$id", seriesId)).FirstOrDefault());
 
@@ -304,6 +317,9 @@ public static partial class ImageSeriesManager
     private static ImageSeries Existing(SqliteConnection c, int id) =>
         Read(c, "s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("That image series no longer exists.");
 
+    private static ImageSeries Existing(SqliteTransaction tx, int id) =>
+        Read(tx, "s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("That image series no longer exists.");
+
     /// <summary>
     /// Registers a saved series, its files and the tests it is linked to in one transaction, and returns its id.
     /// A series saved straight into a signed test needs <paramref name="amendmentReason"/>.
@@ -315,10 +331,10 @@ public static partial class ImageSeriesManager
         if (string.IsNullOrWhiteSpace(s.ScanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(s));
         if (s.IsBaseline && s.Kind != SeriesKinds.Test) throw new InvalidOperationException(OnlyTestSeriesBaseline);   // the rule SetBaseline applies
         using var c = Db.Open();
-        var signed = IsSignedSession(c, s.TestSessionId);
+        using var tx = Db.BeginWrite(c);
+        var signed = IsSignedSession(tx, s.TestSessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
         var id = (int)Db.Insert(tx, """
                        INSERT INTO ImageSeries (Uid, UnitID, Kind, ScanSetting, Modality, SeriesDescription, AcquisitionDate, TechniqueJson,
                            Manufacturer, Model, DeviceSerial, StationName, ImageCount, SizeBytes, Folder, Anonymised, BlackedOut, SourceUidHash,
@@ -367,11 +383,11 @@ public static partial class ImageSeriesManager
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(scanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(scanSetting));
         using var c = Db.Open();
-        var before = Existing(c, id);
-        var renamedOnSignedTest = before.ScanSetting != scanSetting.Trim() && IsSignedSession(c, before.TestSessionId);
+        using var tx = Db.BeginWrite(c);
+        var before = Existing(tx, id);
+        var renamedOnSignedTest = before.ScanSetting != scanSetting.Trim() && IsSignedSession(tx, before.TestSessionId);
         if (renamedOnSignedTest && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedScanSettingMessage);
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
         Db.Execute(tx, "UPDATE ImageSeries SET ScanSetting = $set, Description = $d, Notes = $n, ModifiedAt = $now WHERE ID = $id",
             ("$set", scanSetting.Trim()), ("$d", description.NullIfBlank()), ("$n", notes.NullIfBlank()), ("$now", now), ("$id", id));
         if (renamedOnSignedTest) AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Amended, "ScanSetting", null, amendmentReason!.Trim(), now);
@@ -395,13 +411,13 @@ public static partial class ImageSeriesManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        var before = Existing(c, id);
-        var signed = IsSignedSession(c, before.TestSessionId) || IsSignedSession(c, sessionId);
+        using var tx = Db.BeginWrite(c);
+        var before = Existing(tx, id);
+        var signed = IsSignedSession(tx, before.TestSessionId) || IsSignedSession(tx, sessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
-        var oldTests = string.Join(", ", Db.Query(c, "SELECT TestID FROM ImageSeriesTests WHERE ImageSeriesID = $id ORDER BY TestID", r => r.Str(0), ("$id", id)));
+        var oldTests = string.Join(", ", Db.Query(tx, "SELECT TestID FROM ImageSeriesTests WHERE ImageSeriesID = $id ORDER BY TestID", r => r.Str(0), ("$id", id)));
         var newTests = string.Join(", ", sessionId is null ? Array.Empty<string>() : testIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().OrderBy(t => t, StringComparer.Ordinal));
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
         Db.Execute(tx, "UPDATE ImageSeries SET TestSessionID = $session, ModifiedAt = $now WHERE ID = $id", ("$session", sessionId), ("$now", now), ("$id", id));
         Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE ImageSeriesID = $id", ("$id", id));
         if (sessionId is { } session) InsertTests(tx, id, session, testIds);
@@ -428,7 +444,7 @@ public static partial class ImageSeriesManager
         var before = Existing(c, id);
         var old = column == "TestIssueID" ? before.TestIssueId : before.QcRecordId;
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         Db.Execute(tx, $"UPDATE ImageSeries SET {column} = $v, ModifiedAt = $now WHERE ID = $id", ("$v", value), ("$now", now), ("$id", id));
         AuditTrail.RecordChanges(tx, Entity, IdText(id), new (string, string?, string?)[]
         {
@@ -448,7 +464,7 @@ public static partial class ImageSeriesManager
         var s = Existing(c, id);
         if (s.Kind != SeriesKinds.Test) throw new InvalidOperationException(OnlyTestSeriesBaseline);
         if (s.IsBaseline) return;
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         MarkBaseline(tx, s, now);
         tx.Commit();
     }
@@ -479,10 +495,11 @@ public static partial class ImageSeriesManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        var s = Existing(c, id);
-        if (IsSignedSession(c, s.TestSessionId)) throw new InvalidOperationException(SignedDeleteMessage);
-        using (var tx = c.BeginTransaction())
+        ImageSeries s;
+        using (var tx = Db.BeginWrite(c))
         {
+            s = Existing(tx, id);
+            if (IsSignedSession(tx, s.TestSessionId)) throw new InvalidOperationException(SignedDeleteMessage);
             DeleteRows(tx, id);
             AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null,
                 $"Unit {AuditTrail.UnitLabel(tx, s.UnitId)}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
@@ -530,7 +547,7 @@ public static partial class ImageSeriesManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         DeleteRows(tx, id);
         AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null, "Save did not complete", null);
         tx.Commit();

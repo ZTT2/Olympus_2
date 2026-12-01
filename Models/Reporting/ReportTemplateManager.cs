@@ -248,7 +248,7 @@ public static class ReportTemplateManager
             Name = name.Trim(), Scope = canonical, Description = description, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName
         };
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ReportTemplates WHERE Name = $n COLLATE NOCASE", ("$n", template.Name)) > 0)
             throw new TemplateLifecycleException($"There is already a test report template named {template.Name}.");
         template.Id = InsertTemplate(transaction, template);
@@ -282,7 +282,7 @@ public static class ReportTemplateManager
             draft.BasedOnVersionId = source.Id;
         }
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (replaceExistingDraft)
             foreach (var id in Db.Query(transaction, "SELECT ID FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", r => r.GetInt32(0), ("$t", templateId)))
                 Store.DeleteDraft(transaction, id);
@@ -296,7 +296,7 @@ public static class ReportTemplateManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft template version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "A published or retired template version cannot be changed.");
         Db.Execute(transaction, "UPDATE ReportTemplateVersions SET Layout = $l, ModifiedDate = $m WHERE ID = $id AND State = 'Draft'",
             ("$l", LayoutJson.Write(layout)), ("$m", DateTime.UtcNow), ("$id", versionId));
@@ -308,7 +308,7 @@ public static class ReportTemplateManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft template version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "Only a draft can be deleted; a published or retired template version is kept.");
         Store.DeleteDraft(transaction, versionId);
         transaction.Commit();
@@ -319,7 +319,7 @@ public static class ReportTemplateManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a test report template.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ReportTemplateVersions WHERE TemplateID = $t AND State <> 'Draft'", ("$t", templateId)) > 0)
             return false;
         Db.Execute(transaction, "DELETE FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", ("$t", templateId));
@@ -333,7 +333,7 @@ public static class ReportTemplateManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a template version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (StateOf(transaction, versionId) != SuiteStates.Published)
             throw new TemplateLifecycleException("Only a published template version can be retired.");
         // A null TemplateVersionID means Standard version 1.
@@ -361,7 +361,7 @@ public static class ReportTemplateManager
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a template version.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "Only a draft can be published.");
         if (string.IsNullOrWhiteSpace(changeNote)) throw new TemplateLifecycleException("A change note is required");
 
@@ -426,7 +426,7 @@ public static class ReportTemplateManager
         ClientAccess.EnsureAdministrator("Only an administrator can import a template version.");
         if (!read.Ok) throw new TemplateLifecycleException("The file could not be read, so it cannot be imported.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var existing = Db.Query(transaction, $"SELECT {TemplateColumns} FROM ReportTemplates WHERE Name = $n COLLATE NOCASE", ReadTemplate, ("$n", read.Name)).FirstOrDefault();
         if (existing is not null && !string.Equals(existing.Scope, read.Scope, StringComparison.Ordinal))
             throw new TemplateLifecycleException($"The test report template {existing.Name} is for {existing.Scope} units, but the file is for {read.Scope}.");
@@ -534,7 +534,7 @@ public static class ReportTemplateManager
             if (current is null) return;
             var newHash = LayoutJson.ComputeHash(LayoutJson.Canonical(current));
             if (newHash == row.Hash) return;
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             Db.Execute(transaction, "UPDATE ReportTemplateVersions SET Layout = $l, ContentHash = $h WHERE ID = $id",
                 ("$l", LayoutJson.Write(current)), ("$h", newHash), ("$id", row.Id));
             AuditTrail.Record(transaction, "ReportTemplateVersion", row.Id.ToString(CultureInfo.InvariantCulture), "Corrected",
@@ -572,7 +572,7 @@ public static class ReportTemplateManager
             var json = LayoutJson.Write(layout);
             var hash = LayoutJson.ComputeHash(LayoutJson.Canonical(layout));
             var seedDate = SuiteSeeder.SeedDate;
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             var templateId = Db.Query(transaction, "SELECT ID FROM ReportTemplates WHERE Name = $n", r => r.GetInt32(0), ("$n", StandardName))
                 .Select(i => (int?)i).FirstOrDefault()
                 ?? InsertTemplate(transaction, new ReportTemplate

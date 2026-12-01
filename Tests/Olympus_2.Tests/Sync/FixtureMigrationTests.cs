@@ -135,7 +135,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
             Assert.All(Db.Query(after, $"SELECT Uid FROM {table.Name}", r => r.Str(0)), uid => Assert.True(SyncUid.IsValid(uid), $"{table.Name}: {uid}"));
         }
 
-        Assert.Equal(1, Db.ScalarLong(after, "PRAGMA user_version"));
+        Assert.Equal(SyncStore.SchemaVersion, Db.ScalarLong(after, "PRAGMA user_version"));
     }
 
     [Theory]
@@ -269,7 +269,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
         using var c = db.Open();
         Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM Sites WHERE Uid IS NULL"));
         Assert.Equal(2, Db.ScalarLong(c, "SELECT COUNT(*) FROM Sites"));
-        Assert.Equal(1, Db.ScalarLong(c, "PRAGMA user_version"));
+        Assert.Equal(SyncStore.SchemaVersion, Db.ScalarLong(c, "PRAGMA user_version"));
     }
 
     [Fact]

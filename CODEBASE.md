@@ -1541,6 +1541,8 @@ Test kinds:
 
 Each of these caused a real build failure or crash.
 
+* **Sync triggers (D146): after a table rebuild or a column rename, call `SyncTriggers.Install`.** A rebuilt table loses its `sync_*` triggers silently (start-up reinstalls them, but only at the next start). SQLite refuses `DROP COLUMN` on a column a trigger names: call `SyncTriggers.DropAll` first (tests that make an older schema use `TestSchema.Alter`). A new table or column must be in `SyncSchema` (the coverage test says so) and is tracked automatically. Write transactions use `Db.BeginWrite`, never `BeginTransaction()` (`WriteTransactionGuardTests`), and a check that decides a write is read inside it. A data fix that every installation computes for itself runs in `SyncStore.Untracked`.
+
 * **Don't use Avalonia `TimePicker`** (and avoid `DatePicker`). With Olympus's brush-based theme resources, `TimePicker` throws `InvalidCastException: ImmutableSolidColorBrush → Color` on any theme-variant refresh. Use `CalendarDatePicker` plus a `ComboBox` of times.
 * **TreeDataGrid column lambdas are expression trees.** No `is` patterns (use `== null`), and no method calls on a value type (`r => r.DaysOpen.ToString(...)`, `r => r.Date.ToString(...)`): these compile but throw `ArgumentException: Expression of type 'System.Int32' cannot be used for return type 'System.Object'` when the page opens. Bind to a plain property instead (`r => r.DaysOpen`, a `…Text` property).
 * **A binding on the element that sets `DataContext="{Binding X}"` resolves against X's type** (AVLN2000). Put `IsVisible` and similar page-level bindings on a wrapping `Panel`.

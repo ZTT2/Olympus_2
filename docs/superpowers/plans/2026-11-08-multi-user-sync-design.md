@@ -164,6 +164,11 @@ links) and path columns that a name search can't find are all declared on purpos
 | `SyncState` | key/value: DeviceUid, ServerUrl, AccountUid, LastPulledSeq, SchemaVersion, Joined, LastRun, LastError, ClockOffsetMs | Per-database sync state. |
 | `SyncConflicts` | Uid, TableName, RowUid, Kind, LocalPayload, ServerSeq, Winner, CreatedAt, Dismissed | Local copy of this installation's lost or rejected changes (with the losing payload, so *Use this version* can push it again) plus the conflicts pulled for administrators (§8.6). |
 
+**Built in Stage 1c (1 Dec 2026, D146)** with three differences: `SyncAttachments` keeps the stored path
+(`LocalPath`, plus `ColumnName` and `ModifiedTicks`) instead of `RelativePath`, because the folder-rule translation is
+the engine's (3a); its JSON-path entries come from the background hasher, not a trigger; and `SyncState` is created now
+(it holds the triggers' signature). `SyncInbox`, `SyncUnresolvedLinks` and `SyncConflicts` come with 3a.
+
 `AuditLog` gains **`EntityUid TEXT`** (backfilled where the entity row still exists), so pulled audit
 entries can point at the local record. Audit text that names local row IDs stays as written; from
 Stage 1a, new audit text uses labels (serial number, date) instead of IDs (§19 drift row).

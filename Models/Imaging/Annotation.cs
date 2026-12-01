@@ -17,6 +17,12 @@ public sealed partial class Annotation : ObservableObject
     public Annotation(AnnotationKind kind) => Kind = kind;
 
     public Guid Id { get; } = Guid.NewGuid();
+
+    /// <summary>
+    /// The <c>ImageAnnotations.Uid</c> of the row this annotation was loaded from, null for one drawn since. Saving passes
+    /// it back, so a re-saved slice keeps its annotations' identity for sync (OLY-19 F17). Never copied to another annotation.
+    /// </summary>
+    public string? SavedUid { get; set; }
     public AnnotationKind Kind { get; }
     public List<PixelPoint> Points { get; } = new();
 

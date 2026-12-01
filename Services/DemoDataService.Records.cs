@@ -518,7 +518,7 @@ public static partial class DemoDataService
         if (unitIds.Count == 0) return;
         var units = string.Join(",", unitIds);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var otherSignedTests = Db.ScalarLong(transaction, $"""
             SELECT COUNT(*) FROM TestSessions
             WHERE UnitID IN ({units}) AND SignedDate IS NOT NULL

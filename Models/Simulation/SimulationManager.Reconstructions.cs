@@ -42,7 +42,7 @@ public static partial class SimulationManager
         ArgumentNullException.ThrowIfNull(reconstruction);
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var apply = InsertReconstruction(tx, reconstruction);
         tx.Commit();
         return apply();
@@ -87,7 +87,7 @@ public static partial class SimulationManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var studyId = StudyOf(tx, id);
         ClearDefault(tx, studyId);
         Db.Execute(tx, "UPDATE SimulationReconstructions SET IsDefault = 1 WHERE ID = $id", ("$id", id));
@@ -101,7 +101,7 @@ public static partial class SimulationManager
         ClientAccess.EnsureCanEdit();
         var trimmed = SimulationText.Name(name, MaxReconstructionNameLength, EmptyReconstructionNameMessage, LongReconstructionNameMessage);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         StudyOf(tx, id);
         Db.Execute(tx, "UPDATE SimulationReconstructions SET Name = $n WHERE ID = $id", ("$n", trimmed), ("$id", id));
         tx.Commit();
@@ -118,7 +118,7 @@ public static partial class SimulationManager
         string uid;
         using (var c = Db.Open())
         {
-            using var tx = c.BeginTransaction();
+            using var tx = Db.BeginWrite(c);
             var row = Db.Query(tx, """
                                    SELECT r.Uid, r.StudyID, r.IsDefault, s.CreatedBy FROM SimulationReconstructions r
                                    JOIN SimulatedStudies s ON s.ID = r.StudyID WHERE r.ID = $id

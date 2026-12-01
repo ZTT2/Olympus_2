@@ -162,6 +162,7 @@ public partial class App : Application
             {
                 // Simulation jobs stop first (Exit already asked about a running one), so no job writes during the exit backup.
                 Services.Simulation.SimulationJobs.CancelAllAndWait();
+                Services.SyncAttachmentHasher.Stop();
                 // The open test designer saves first, so the exit backup holds the latest draft.
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
@@ -200,6 +201,8 @@ public partial class App : Application
             // The integrity check and the scheduled backup grow with the database: run them on the thread pool once
             // the window is up.
             Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
+            // The sync file registry (D146) is kept current in the background: a pass now and every 10 minutes.
+            Dispatcher.UIThread.Post(() => Services.SyncAttachmentHasher.Start(TimeSpan.FromMinutes(10)), DispatcherPriority.Background);
         }
 
         base.OnFrameworkInitializationCompleted();

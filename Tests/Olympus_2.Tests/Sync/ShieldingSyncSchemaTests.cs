@@ -30,7 +30,7 @@ public sealed class ShieldingSyncSchemaTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room 1", Revision = 1, Status = "Draft" });
-        using (var c = db.Open()) Db.Execute(c, "ALTER TABLE ShieldingDesigns DROP COLUMN Version");   // as before Stage P
+        using (var c = db.Open()) Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE ShieldingDesigns DROP COLUMN Version");   // as before Stage P
 
         ShieldingManager.CreateTables();
 

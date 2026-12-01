@@ -79,7 +79,7 @@ public static partial class ShieldingManager
         try
         {
             using var connection = Olympus_2.Data.Db.Open();
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
             var highest = Olympus_2.Data.Db.Query(transaction,
                 "SELECT MAX(Revision) FROM ShieldingDesigns WHERE UnitID = $unit AND TRIM(LOWER(Name)) = TRIM(LOWER($name))",
                 r => r.Int(0), ("$unit", source.UnitID), ("$name", source.Name ?? string.Empty)).FirstOrDefault();
@@ -109,7 +109,7 @@ public static partial class ShieldingManager
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("Give a reason for taking the design back to Draft.", nameof(reason));
 
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         var stored = Olympus_2.Data.Db.Query(transaction, "SELECT Status FROM ShieldingDesigns WHERE ID = $id", r => r.Str(0), ("$id", designId));
         if (stored is not [var status] || !IsLockedStatus(status))
             throw new InvalidOperationException("Only an approved or archived design can be taken back to Draft.");
@@ -128,7 +128,7 @@ public static partial class ShieldingManager
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         var changed = Olympus_2.Data.Db.Execute(transaction,
             "UPDATE ShieldingDesigns SET Status = $archived, ModifiedDate = $modified WHERE ID = $id AND Status = $approved",
             ("$archived", ArchivedStatus), ("$approved", ApprovedStatus), ("$id", designId),

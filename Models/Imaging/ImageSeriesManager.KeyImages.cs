@@ -27,10 +27,15 @@ public static partial class ImageSeriesManager
         using var c = Db.Open();
         Existing(c, seriesId);
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
+        // An annotation saved again under its Uid (F17) keeps who made it and when, so an unchanged slice re-saves the same rows.
+        var made = Db.Query(tx, "SELECT Uid, CreatedBy, CreatedAt FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i AND IsKeyImage = 0",
+                r => (Uid: r.GetString(0), By: r.IsDBNull(1) ? null : r.GetValue(1), At: r.IsDBNull(2) ? null : r.GetValue(2)), ("$s", seriesId), ("$i", sliceIndex))
+            .ToDictionary(x => x.Uid);
         Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i AND IsKeyImage = 0",
             ("$s", seriesId), ("$i", sliceIndex));
-        foreach (var a in annotations) InsertAnnotation(tx, seriesId, sliceIndex, a, now);
+        foreach (var a in annotations)
+            InsertAnnotation(tx, seriesId, sliceIndex, a, now, made.TryGetValue(a.Uid, out var m) ? (m.By, m.At) : null);
         tx.Commit();
     }
 
@@ -48,7 +53,7 @@ public static partial class ImageSeriesManager
         using var c = Db.Open();
         Existing(c, seriesId);
         var after = key is null ? null : new KeyFields(key.ShowInReport, key.WindowCentre, key.WindowWidth, StoredLut(key.Lut), key.GeometryJson);
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         // Read inside the transaction, so the rows compared and the signed state are the ones the write changes. A
         // slice can hold more than one key row (two installations marked it, then synced by Uid): the oldest is the
         // key image and the others are duplicates, removed here.
@@ -112,7 +117,8 @@ public static partial class ImageSeriesManager
 
     private static string? StoredLut(string? lut) => string.IsNullOrEmpty(lut) || lut == ColourLuts.Grey.Name ? null : lut;
 
-    private static void InsertAnnotation(SqliteTransaction tx, int seriesId, int sliceIndex, SavedAnnotation a, DateTime now) =>
+    private static void InsertAnnotation(SqliteTransaction tx, int seriesId, int sliceIndex, SavedAnnotation a, DateTime now,
+        (object? By, object? At)? made = null) =>
         Db.Execute(tx, """
                        INSERT INTO ImageAnnotations (Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth,
                            IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt)
@@ -120,7 +126,7 @@ public static partial class ImageSeriesManager
                        """,
             ("$uid", string.IsNullOrEmpty(a.Uid) ? Guid.NewGuid().ToString("N") : a.Uid), ("$s", seriesId), ("$i", sliceIndex),
             ("$k", a.Kind), ("$g", a.GeometryJson), ("$l", a.Label ?? string.Empty), ("$wc", a.WindowCentre), ("$ww", a.WindowWidth),
-            ("$key", a.IsKeyImage), ("$show", a.ShowInReport), ("$lut", StoredLut(a.Lut)), ("$by", AuditTrail.CurrentUserName), ("$now", now));
+            ("$key", a.IsKeyImage), ("$show", a.ShowInReport), ("$lut", StoredLut(a.Lut)), ("$by", made is { } m ? m.By : AuditTrail.CurrentUserName), ("$now", made is { } k ? k.At : now));
 
     /// <summary>
     /// Ticks or clears <i>Show in report</i> on a key image. Key images change test reports, so this is audited, and on a
@@ -130,15 +136,15 @@ public static partial class ImageSeriesManager
     {
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
-        var row = Db.Query(c, "SELECT ImageSeriesID, SliceIndex, ShowInReport FROM ImageAnnotations WHERE ID = $id AND IsKeyImage = 1",
+        using var tx = Db.BeginWrite(c);
+        var row = Db.Query(tx, "SELECT ImageSeriesID, SliceIndex, ShowInReport FROM ImageAnnotations WHERE ID = $id AND IsKeyImage = 1",
                 r => (SeriesId: r.GetInt32(0), Slice: r.GetInt32(1), Show: r.Bool(2) ?? false), ("$id", annotationId)).FirstOrDefault();
         if (row.SeriesId == 0) throw new InvalidOperationException("That key image no longer exists.");
         if (row.Show == show) return;
-        var series = Existing(c, row.SeriesId);
-        var signed = IsSignedSession(c, series.TestSessionId);
+        var series = Existing(tx, row.SeriesId);
+        var signed = IsSignedSession(tx, series.TestSessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
         var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
         Db.Execute(tx, "UPDATE ImageAnnotations SET ShowInReport = $show WHERE ID = $id", ("$show", show), ("$id", annotationId));
         var key = IdText(row.SeriesId);
         if (signed) AuditTrail.Record(tx, Entity, key, AuditTrail.Amended, "Images", null, amendmentReason!.Trim(), now);

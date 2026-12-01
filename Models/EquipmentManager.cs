@@ -53,7 +53,7 @@ public static class EquipmentManager
         if (site == null) return false;
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var id = Db.Insert(transaction, """
                                            INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner)
                                            SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner
@@ -81,7 +81,7 @@ public static class EquipmentManager
         ClientAccess.EnsureCanEdit();
         var before = site.SiteID is { } sid ? GetSite(sid) : null;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var parameters = SiteParameters(site);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $sid AND SiteName IS NOT $name", parameters) > 0
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE SiteName = $name AND ID <> $sid", parameters) > 0)
@@ -122,7 +122,7 @@ public static class EquipmentManager
         ClientAccess.EnsureCanEdit();
         var id = siteId.Value;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var name = Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var n, ..] ? n : null;
         // Units.SiteID is a TEXT column: the cast counts a unit whatever text an older build or an import left in it.
         var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
@@ -182,7 +182,7 @@ public static class EquipmentManager
         if (unit == null) return false;
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var id = Db.Insert(transaction, """
                                            INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate)
                                            SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate
@@ -210,7 +210,7 @@ public static class EquipmentManager
         ClientAccess.EnsureCanEdit();
         var before = unit.id is { } id ? GetUnit(id) : null;
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var parameters = UnitParameters(unit);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $ID AND SerialNumber IS NOT $SerialNumber", parameters) > 0
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID", parameters) > 0)
@@ -260,7 +260,7 @@ public static class EquipmentManager
         var id = unitId.Value;
         var afterCommit = new List<Action>();   // file and folder clean-up, only once the delete is committed
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
 
         var rows = Db.Query(transaction, "SELECT Make, Model, SerialNumber FROM Units WHERE ID = $id",
             r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));

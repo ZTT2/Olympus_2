@@ -55,7 +55,7 @@ public class SavedSliceMappingTests
         var (series, files) = ImageSeriesManagerTests.NewSeries(unit.id!.Value);
         var id = ImageSeriesManager.Register(series, files, Array.Empty<string>());
         using (var c = db.Open())
-            Db.Execute(c, "ALTER TABLE ImageSeriesFiles DROP COLUMN FrameCount");
+            Olympus_2.Tests.TestSupport.TestSchema.Alter(c, "ALTER TABLE ImageSeriesFiles DROP COLUMN FrameCount");
         DatabaseSchema.EnsureCreated();
         using (var c = db.Open())
             Assert.True(Db.HasColumn(c, "ImageSeriesFiles", "FrameCount"));

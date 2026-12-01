@@ -29,9 +29,15 @@ public static class Db
     /// </summary>
     internal static readonly AsyncLocal<StrongBox<int>?> TestStatementCount = new();
 
-    public static SqliteConnection Open()
+    public static SqliteConnection Open() => Open(GlobalConfig.ConnectionString);
+
+    /// <summary>
+    /// Opens the database a connection string names, with the same busy timeout. The sync engine uses only this overload
+    /// (design OLY-19 §11.1: it never reads <see cref="GlobalConfig"/>); everything else uses <see cref="Open()"/>.
+    /// </summary>
+    public static SqliteConnection Open(string connectionString)
     {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
+        var connection = new SqliteConnection(connectionString);
         connection.Open();
         // Wait for a short lock held by another connection (e.g. a backup) instead of failing at once.
         using var busy = connection.CreateCommand();
@@ -44,6 +50,14 @@ public static class Db
         }
         return connection;
     }
+
+    /// <summary>
+    /// Starts a write transaction that takes the write lock at once (<c>BEGIN IMMEDIATE</c>; OLY-19 §11.1, F15). Use it for
+    /// every transaction that reads something and then writes on the strength of it (a lock, a uniqueness check, a next
+    /// number, a stored row to compare): no other connection, such as the sync engine applying pulled changes, can write
+    /// between the read and the write. A transaction that only writes may keep <c>BeginTransaction()</c>.
+    /// </summary>
+    public static SqliteTransaction BeginWrite(SqliteConnection connection) => connection.BeginTransaction(deferred: false);
 
     /// <summary>A command with parameters given as ("$name", value) pairs; nulls become DBNull.</summary>
     public static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)

@@ -120,7 +120,7 @@ public static class InstrumentManager
         ];
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (instrument.Id is null)
         {
             instrument.Id = (int)Db.Insert(transaction, """
@@ -202,7 +202,7 @@ public static class InstrumentManager
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         if (UsageCount(transaction, instrumentId) > 0)
             throw new InvalidOperationException("This instrument was used in recorded tests or shielding verifications, so it can't be deleted. Retire it instead.");
         var existing = GetInstrument(instrumentId);

@@ -110,7 +110,7 @@ public static class QualityControl
         // daily checks get Monday to Friday (N5's default); weekly checks keep every day. Only when the column is added.
         if (!Db.HasColumn(connection, "QcChecks", "WorkingDays"))
         {
-            using var upgrade = connection.BeginTransaction();
+            using var upgrade = Db.BeginWrite(connection);
             Db.Execute(upgrade, "ALTER TABLE QcChecks ADD COLUMN WorkingDays INTEGER NOT NULL DEFAULT 127");
             Db.Execute(upgrade, "UPDATE QcChecks SET WorkingDays = $mask WHERE Frequency = $daily",
                 ("$mask", QcWorkingDays.MondayToFriday), ("$daily", QcCheck.Daily));
@@ -214,7 +214,7 @@ public static class QualityControl
         ClientAccess.EnsureCanEdit();
         if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(check));
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         check.Id = (int)Db.Insert(transaction, """
                                 INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
                                 VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
@@ -234,7 +234,7 @@ public static class QualityControl
         foreach (var check in checks)
             if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(checks));
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var ids = new List<int>(checks.Count);
         foreach (var check in checks)
         {
@@ -261,7 +261,7 @@ public static class QualityControl
         using var connection = Db.Open();
         var before = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", id)).FirstOrDefault()
                      ?? throw new InvalidOperationException("That check no longer exists.");
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, """
                                 UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units, WorkingDays = $days
                                 WHERE ID = $id
@@ -302,7 +302,7 @@ public static class QualityControl
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         // A missing or already retired check changes nothing, so nothing is audited either.
         if (Db.Execute(transaction, "UPDATE QcChecks SET Active = 0 WHERE ID = $id AND Active = 1", ("$id", checkId)) == 0) return;
         AuditTrail.Record(transaction, "QcCheck", checkId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
@@ -337,7 +337,7 @@ public static class QualityControl
         if (performed.Date > DateTime.Today) throw new ArgumentException("A check can't be recorded for a future date.", nameof(performed));
         var status = Evaluate(check, value);
         var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes)
                                 VALUES ($c, $u, $d, $by, $v, $s, $n)

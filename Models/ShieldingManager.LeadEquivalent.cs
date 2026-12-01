@@ -34,7 +34,7 @@ public static partial class ShieldingManager
         var keys = BarrierKeys(design.Barriers).ToDictionary(k => k.Barrier, k => k.Key);   // ShieldingBarrier compares by reference
         var entityId = designId.ToString(CultureInfo.InvariantCulture);
         using var connection = Olympus_2.Data.Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
         foreach (var (barrier, entry) in affected)
         {
             // Guarded inside the transaction: the row must still be this barrier of a Draft design holding the value that

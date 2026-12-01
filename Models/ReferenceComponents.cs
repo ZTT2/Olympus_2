@@ -194,9 +194,9 @@ public static class ReferenceComponents
         ClientAccess.EnsureCanEdit();
         Validate(component);
         using var connection = Db.Open();
-        EnsureUnique(connection, component);
         var now = DateTime.UtcNow;
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUnique(transaction, component);
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO ReferenceComponents (Kind, Make, Model, Data, Notes, CreatedDate, ModifiedDate)
                                 VALUES ($k, $make, $model, $data, $notes, $now, $now)
@@ -217,9 +217,9 @@ public static class ReferenceComponents
         Validate(component);
         var before = GetComponent(component.Id) ?? throw new InvalidOperationException("That catalogue entry no longer exists.");
         using var connection = Db.Open();
-        EnsureUnique(connection, component);
         var now = DateTime.UtcNow;
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
+        EnsureUnique(transaction, component);
         Db.Execute(transaction, """
                                 UPDATE ReferenceComponents SET Make = $make, Model = $model, Data = $data, Notes = $notes, ModifiedDate = $now
                                 WHERE ID = $id
@@ -254,7 +254,7 @@ public static class ReferenceComponents
             throw new InvalidOperationException(
                 $"{component.DisplayName} is fitted to {fitted.Plural("unit")}. Remove it from them first.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "DELETE FROM ReferenceComponents WHERE ID = $id", ("$id", id));
         AuditTrail.Record(transaction, ComponentEntity, id!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null,
             $"{component.DisplayName}, {component.KindLabel}", null);
@@ -287,7 +287,7 @@ public static class ReferenceComponents
         ClientAccess.EnsureCanEdit();
         var component = GetComponent(componentId) ?? throw new InvalidOperationException("That catalogue entry no longer exists.");
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var order = (int)Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM UnitComponents WHERE UnitID = $u", ("$u", unitId));
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO UnitComponents (UnitID, ComponentID, SerialNumber, Label, Notes, SortOrder, AddedDate)
@@ -307,7 +307,7 @@ public static class ReferenceComponents
         using var connection = Db.Open();
         var before = Db.Query(connection, $"SELECT {FittedColumns} FROM UnitComponents WHERE ID = $id", ReadFitted, ("$id", id));
         if (before.Count == 0) throw new InvalidOperationException("That fitted component no longer exists.");
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "UPDATE UnitComponents SET SerialNumber = $s, Label = $l, Notes = $n WHERE ID = $id",
             ("$s", serialNumber.NullIfBlank()), ("$l", label.NullIfBlank()), ("$n", notes.NullIfBlank()), ("$id", id));
         AuditTrail.RecordChanges(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
@@ -322,7 +322,7 @@ public static class ReferenceComponents
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         RemoveFitted(transaction, id);
         transaction.Commit();
     }
@@ -370,7 +370,7 @@ public static class ReferenceComponents
         if (errors.Count > 0) throw new ArgumentException(string.Join(" ", errors));
     }
 
-    private static void EnsureUnique(SqliteConnection connection, ReferenceComponent component)
+    private static void EnsureUnique(SqliteTransaction connection, ReferenceComponent component)
     {
         var count = Db.ScalarLong(connection, """
                                               SELECT COUNT(*) FROM ReferenceComponents

@@ -45,7 +45,7 @@ public static class UserSimulationSettingsManager
         ClientAccess.EnsureCanEdit();
         if (GlobalConfig.currentUser?.UserId is not { } userId) return false;
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var userUid = Db.Query(tx, "SELECT Uid FROM Users WHERE ID = $u", r => r.Str(0), ("$u", userId)).FirstOrDefault();
         Db.Execute(tx, """
                        INSERT INTO UserSimulationSettings (UserID, Layout, AutoPreview, LastTab, LayoutHintSeen, Uid)

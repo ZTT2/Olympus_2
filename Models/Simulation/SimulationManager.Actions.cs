@@ -66,7 +66,7 @@ public static partial class SimulationManager
         ClientAccess.EnsureCanEdit();
         if (notes is { Length: > MaxNotesLength }) throw new ArgumentException(LongNotesMessage);
         using var c = Db.Open();
-        using var tx = c.BeginTransaction();
+        using var tx = Db.BeginWrite(c);
         var changed = Db.Execute(tx, "UPDATE SimulatedStudies SET Notes = $n WHERE ID = $id", ("$n", notes.NullIfBlank()), ("$id", id));
         if (changed == 0) throw new InvalidOperationException(NotFoundMessage);
         tx.Commit();
@@ -87,7 +87,7 @@ public static partial class SimulationManager
         long bytes;
         using (var c = Db.Open())
         {
-            using var tx = c.BeginTransaction();
+            using var tx = Db.BeginWrite(c);
             var row = Db.Query(tx, "SELECT Uid, CreatedBy, State, RawBytes FROM SimulatedStudies WHERE ID = $id",
                 r => (Uid: r.Str(0), CreatedBy: r.Str(1), State: r.Str(2), Raw: r.IsDBNull(3) ? 0 : r.GetInt64(3)), ("$id", id)).FirstOrDefault();
             if (row.Uid is null) throw new InvalidOperationException(NotFoundMessage);

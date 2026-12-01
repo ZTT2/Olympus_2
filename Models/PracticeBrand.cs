@@ -93,7 +93,7 @@ public static class PracticeBrandManager
         var joined = lines.Count == 0 ? null : string.Join("\n", lines);
 
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var before = Read(connection);
         Upsert(transaction, "Name = excluded.Name, ContactLines = excluded.ContactLines", cleanName, joined, before.LogoPath);
         AuditTrail.RecordChanges(transaction, Entity, "1", new (string, string?, string?)[]
@@ -126,7 +126,7 @@ public static class PracticeBrandManager
         try
         {
             using var connection = Db.Open();
-            using var transaction = connection.BeginTransaction();
+            using var transaction = Db.BeginWrite(connection);
             var before = Read(connection);
             previous = before.LogoPath;
             Upsert(transaction, "LogoPath = excluded.LogoPath", before.Name, JoinLines(before.ContactLines), stored);
@@ -150,7 +150,7 @@ public static class PracticeBrandManager
     {
         ClientAccess.EnsureAdministrator(AdminMessage);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var before = Read(connection);
         if (before.LogoPath is null) return;
         Upsert(transaction, "LogoPath = excluded.LogoPath", before.Name, JoinLines(before.ContactLines), null);

@@ -73,7 +73,7 @@ public static class ServiceCalls
         ClientAccess.EnsureCanEdit();
         var (who, what) = Check(opened, closed, vendor, description);
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO ServiceCalls (UnitID, OpenedDate, ClosedDate, Vendor, Description, CreatedDate)
                                 VALUES ($u, $o, $c, $v, $d, $now)
@@ -93,7 +93,7 @@ public static class ServiceCalls
         var before = Db.Query(connection, $"SELECT {Columns} FROM ServiceCalls WHERE ID = $id", Read, ("$id", id));
         if (before.Count == 0) throw new InvalidOperationException("That service call no longer exists.");
         var old = before[0];
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, """
                                 UPDATE ServiceCalls SET OpenedDate = $o, ClosedDate = $c, Vendor = $v, Description = $d WHERE ID = $id
                                 """, ("$o", opened.Date), ("$c", closed?.Date), ("$v", who), ("$d", what), ("$id", id));
@@ -111,7 +111,7 @@ public static class ServiceCalls
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = Db.BeginWrite(connection);
         Delete(transaction, id);
         transaction.Commit();
     }

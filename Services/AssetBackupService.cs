@@ -84,7 +84,7 @@ public static class AssetBackupService
         try
         {
             using var c = Db.Open();
-            using var tx = c.BeginTransaction();
+            using var tx = Db.BeginWrite(c);
             AuditTrail.Record(tx, Entity, "Run", AuditTrail.Created, null, null, Summary(r), at);
             tx.Commit();
         }
