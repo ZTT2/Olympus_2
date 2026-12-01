@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Lucide.Avalonia;
@@ -45,7 +46,33 @@ public partial class TestSessionEditorView : UserControl
         if (e.PropertyName is null or nameof(TestSessionEditorViewModel.CanLinkImages) or nameof(TestSessionEditorViewModel.CanEdit)
             or nameof(TestSessionEditorViewModel.IsReadOnly) or nameof(TestSessionEditorViewModel.IsTrial))
             BindImageSeriesItems();
+        if (e.PropertyName is null or nameof(TestSessionEditorViewModel.IsSideBySideShown)) ApplyLayout();
     }
+
+    /// <summary>
+    /// Side by side: Data Entry in the left column, the section's cards in the right one. Tabs: whichever pane is shown
+    /// takes the whole width.
+    /// </summary>
+    private void ApplyLayout()
+    {
+        var split = _viewModel?.IsSideBySideShown == true;
+        Grid.SetColumn(DataEntryScroll, 0);
+        Grid.SetColumnSpan(DataEntryScroll, split ? 1 : 2);
+        Grid.SetColumn(TestsScroll, split ? 1 : 0);
+        Grid.SetColumnSpan(TestsScroll, split ? 1 : 2);
+        TestsBody.ColumnSpacing = split ? (this.TryFindResource("SpaceMd", out var gap) && gap is double d ? d : 12) : 0;
+    }
+
+    /// <summary>Edit in Data Entry: scrolls the Data Entry pane to the table (or the page's cells) once it is laid out.</summary>
+    private void OnDataEntryScrollRequested(object target) =>
+        Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(() =>
+        {
+            var control = DataEntryList.GetVisualDescendants().OfType<Control>().FirstOrDefault(c =>
+                ReferenceEquals(c.DataContext, target) && c is Border b && (b.Classes.Contains("PageTable") || b.Classes.Contains("PageCells")));
+            if (control is null || DataEntryScroll.Content is not Visual content) return;
+            if (control.TranslatePoint(new Point(0, 0), content) is not { } point) return;
+            DataEntryScroll.Offset = new Vector(DataEntryScroll.Offset.X, Math.Max(0, point.Y - 4));
+        }, DispatcherPriority.Background), DispatcherPriority.Background);
 
     /// <summary>
     /// Import meter file opens a file picker on the window of the control it is given. A menu item sits in a popup that
@@ -64,13 +91,18 @@ public partial class TestSessionEditorView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.ScrollRequested -= OnScrollRequested;
+            _viewModel.DataEntryScrollRequested -= OnDataEntryScrollRequested;
+            _viewModel.Closing -= OnClosing;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
         _viewModel = DataContext as TestSessionEditorViewModel;
         BindImageSeriesItems();
+        ApplyLayout();
         if (_viewModel is not null)
         {
             _viewModel.ScrollRequested += OnScrollRequested;
+            _viewModel.DataEntryScrollRequested += OnDataEntryScrollRequested;
+            _viewModel.Closing += OnClosing;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
@@ -128,6 +160,7 @@ public partial class TestSessionEditorView : UserControl
         if (_window is not null) _window.Closing -= OnWindowClosing;
         _window = null;
         if (_area is not null) _area.PropertyChanged -= OnAreaPropertyChanged;
+        RestoreHost(_area);
         _area = null;
     }
 
@@ -140,18 +173,78 @@ public partial class TestSessionEditorView : UserControl
     }
 
     /// <summary>
-    /// The testing dialog fills the area it is shown over (the page's dialog host), less a margin on each side: a session
-    /// can hold dozens of tests and large input pages. The design-time size (DialogWidthEditor, EditorMinHeight) stays as
-    /// the size until the area is known.
+    /// The testing dialog fills the window, less a margin on each side: a session can hold dozens of tests and large input
+    /// pages, and Side by side needs the width. It is shown over a page's dialog host, which covers only the page area (not
+    /// the sidebar or the header), so while it is open that host is stretched over the whole window (and the clipping of its
+    /// ancestors is turned off), then put back when the dialog closes. Without a host (a test window) the window is the
+    /// area. The design-time size (DialogWidthEditor, EditorMinHeight) stays as the size until the area is known.
     /// </summary>
     private void FitToWindow()
     {
-        if (_area is null) return;
+        if (_area is null || _closing) return;
         var margin = this.TryFindResource("EditorWindowMargin", out var m) && m is double d ? d : 24;
         var size = _area is TopLevel top ? top.ClientSize : _area.Bounds.Size;
         if (size.Width <= 0 || size.Height <= 0) return;
+        if (_area is not TopLevel && WindowIn(_area) is { } window &&
+            (window.X < -0.5 || window.Y < -0.5 || window.Right > size.Width + 0.5 || window.Bottom > size.Height + 0.5))
+        {
+            // Stretch the host over the window; the size change calls this again with the window as the area.
+            _hostMargin ??= _area.Margin;
+            var now = _area.Margin;
+            Unclip();
+            _area.Margin = new Thickness(now.Left + window.X, now.Top + window.Y,
+                now.Right - (window.Right - size.Width), now.Bottom - (window.Bottom - size.Height));
+            return;
+        }
+
         EditorCard.Width = Math.Max(640, size.Width - 2 * margin);
         EditorCard.Height = Math.Max(480, size.Height - 2 * margin);
+    }
+
+    /// <summary>True once the dialog is closing: the host is put back and not stretched again.</summary>
+    private bool _closing;
+
+    private void OnClosing()
+    {
+        _closing = true;
+        RestoreHost(_area);
+    }
+
+    /// <summary>The page host's own margin, kept while it is stretched over the window (null when it is not).</summary>
+    private Thickness? _hostMargin;
+
+    /// <summary>The ancestors whose clipping was turned off so the host can reach past the page area (restored on close).</summary>
+    private readonly List<Visual> _unclipped = new();
+
+    private void Unclip()
+    {
+        if (_area is null) return;
+        foreach (var visual in _area.GetVisualAncestors())
+        {
+            if (visual is TopLevel) break;
+            if (!visual.ClipToBounds) continue;
+            visual.ClipToBounds = false;
+            _unclipped.Add(visual);
+        }
+    }
+
+    /// <summary>Puts the page's dialog host back over the page area.</summary>
+    private void RestoreHost(Control? area)
+    {
+        if (area is not null && _hostMargin is { } margin) area.Margin = margin;
+        _hostMargin = null;
+        foreach (var visual in _unclipped) visual.ClipToBounds = true;
+        _unclipped.Clear();
+    }
+
+    /// <summary>The window's content area in the coordinates of <paramref name="area"/> (null when it cannot be worked out).</summary>
+    internal static Rect? WindowIn(Visual area)
+    {
+        if (TopLevel.GetTopLevel(area) is not { } top || top.ClientSize.Width <= 0) return null;
+        if (top.TranslatePoint(new Point(0, 0), area) is not { } topLeft ||
+            top.TranslatePoint(new Point(top.ClientSize.Width, top.ClientSize.Height), area) is not { } bottomRight) return null;
+        var rect = new Rect(topLeft, bottomRight).Normalize();
+        return rect.Width > 0 && rect.Height > 0 ? rect : null;
     }
 
     /// <summary>The window's close button asks about unsaved changes as Close does, and the window closes once they are dealt with.</summary>

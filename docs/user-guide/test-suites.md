@@ -362,6 +362,10 @@ Walkthrough steps can show a picture. In the testing dialog's **Testing Walkthro
 
 ### Entering results on input pages
 
+In the testing dialog, input pages are on the **Data Entry** tab (the first tab on the **Tests** tab), never on a test
+card. Each table says which tests use it (**Used by:**). A test card shows the values it reads under **Readings used**;
+click **Edit in Data Entry** to go to the table. **Side by side** shows Data Entry and a section's test cards together.
+
 - **Type into a cell.** Click a reading cell and type the number. Tab moves to the next cell.
   Shift+Tab moves back. Enter moves down one cell, and Shift+Enter moves up one cell.
 - **Keys.** Ctrl+Enter moves to the next new row of an open table. Delete clears a cell.
@@ -380,7 +384,8 @@ Walkthrough steps can show a picture. In the testing dialog's **Testing Walkthro
   **Select All** and **Select None** tick every cell. Click **Apply** to change the ticked cells,
   or **Cancel** to change nothing. One Ctrl+Z undoes the whole import.
 - **Not performed.** A test whose **Applies when** condition is false shows **Not performed**, with
-  the reason. Its page stays visible and can be edited.
+  the reason. Its page stays on the Data Entry tab and can be edited. A page owned by a test you mark
+  Not performed yourself stays there, locked.
 - **Shared page conflict.** If two sessions changed the same shared page, the **Resolve the page
   conflict** screen opens. Click **Keep This** to keep this session's values, or **Keep Other** to
   use the other values.

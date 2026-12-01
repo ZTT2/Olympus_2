@@ -1267,6 +1267,41 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
     </Style>
+    <!-- The table a test card's Edit in Data Entry points at: the accent edge, as a selected row -->
+    <Style Selector="Border.PageTable.Highlighted, Border.PageCells.Highlighted">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.PageCells">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+    </Style>
+    <!-- Testing dialog test card: the formula in an inset box, the Readings used tables and the charts in an inset panel -->
+    <Style Selector="Border.FormulaBox">
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Border.ReadingsUsed">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+    </Style>
+    <Style Selector="TextBlock.ReadingsCell">
+        <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.ReadingsRowLabel">
+        <Setter Property="MinWidth" Value="{DynamicResource PageRowLabelWidth}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <!-- Input page cells: numbers centred and at body size, in a box no wider than the numbers need -->
     <Style Selector="TextBox.PageCell">
         <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />

@@ -52,9 +52,14 @@
         <ItemsControl ItemsSource="{Binding Tables}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PageTableViewModel">
-                    <Border Classes="PageTable GapBottomSm">
+                    <Border Classes="PageTable GapBottomSm" Classes.Highlighted="{Binding IsHighlighted}">
                         <StackPanel Classes="StackSm">
-                            <TextBlock Classes="PanelTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <!-- The table's title, and at its right the tests whose formulas read it (testing dialog's Data Entry tab) -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" IsVisible="{Binding HasUsedBy}"
+                                           Text="{Binding UsedBy}" ToolTip.Tip="{Binding UsedByTip}" />
+                            </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
                                 <Button Classes="Outline" Content="Import Meter File…" IsVisible="{Binding CanImport}" HorizontalAlignment="Left"
                                         Command="{Binding ImportMeterFileCommand}" />
@@ -105,7 +110,12 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <!-- Page cells: a row of fields (label above, unit beside the box) that wraps, so they read as one group -->
+        <!-- Page cells: a row of fields (label above, unit beside the box) that wraps, so they read as one group; the tests
+             that read them at the right -->
+        <Border Classes="PageCells" Classes.Highlighted="{Binding IsCellsHighlighted}" IsVisible="{Binding HasCells}">
+        <StackPanel Classes="StackXs">
+        <TextBlock Classes="Hint" HorizontalAlignment="Right" IsVisible="{Binding HasCellsUsedBy}"
+                   Text="{Binding CellsUsedBy}" ToolTip.Tip="{Binding CellsUsedByTip}" />
         <ItemsControl ItemsSource="{Binding Cells}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
@@ -122,6 +132,8 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </StackPanel>
+        </Border>
         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Toast}" />
     </StackPanel>
 </UserControl>

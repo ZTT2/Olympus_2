@@ -115,11 +115,22 @@
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
                   <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
-                    <!-- The band under the tabs: one chip per group of tests with its count at the left; at the right the
-                         drop-down to jump to a test of the group shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <Panel Grid.Column="0" IsVisible="{Binding HasGroupTabs}">
-                            <ItemsControl Name="GroupTabs" ItemsSource="{Binding TestGroups}">
+                    <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
+                         per section with its tests done); at the right the layout toggle (Tabs | Side by side), the drop-down
+                         to jump to a test of the section shown, then the Data menu -->
+                    <Grid Grid.Row="0" Name="GroupBand" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
+                                   IsVisible="{Binding ShowTabStrip}">
+                            <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"
+                                    IsVisible="{Binding ShowDataEntryTab}" Command="{Binding SelectDataEntryCommand}"
+                                    ToolTip.Tip="Every input page of this session: enter, paste or import the readings here">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="Table" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Data Entry" FontSize="{DynamicResource FontSizeSmall}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Classes="Hint" Text="{Binding DataEntryBadge}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <ItemsControl Name="GroupTabs" ItemsSource="{Binding TestGroups}" IsVisible="{Binding ShowTabStrip}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
@@ -146,8 +157,17 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </Panel>
-                        <ComboBox Grid.Column="1" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
+                        </WrapPanel>
+                        <!-- Layout toggle: Tabs, or Side by side (Data Entry left, the section right); remembered per account -->
+                        <Border Grid.Column="1" Name="LayoutToggle" Classes="Segmented" VerticalAlignment="Top" IsVisible="{Binding CanChooseLayout}">
+                            <StackPanel>
+                                <RadioButton Classes="Segment" GroupName="TestingLayout" Content="Tabs" IsChecked="{Binding IsTabsLayout}"
+                                             ToolTip.Tip="Data Entry and each section on their own tab" />
+                                <RadioButton Classes="Segment" GroupName="TestingLayout" Content="Side by side" IsChecked="{Binding IsSideBySide}"
+                                             ToolTip.Tip="Data Entry on the left, the selected section's results on the right" />
+                            </StackPanel>
+                        </Border>
+                        <ComboBox Grid.Column="2" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
                                   PlaceholderText="{Binding GroupJumpPlaceholder}"
                                   ToolTip.Tip="Scroll to a test of the group shown">
@@ -163,7 +183,7 @@
                         </ComboBox>
                         <!-- One menu for the dialog's data actions (not the Primary): the time-savers (copy the previous readings, import a meter file), the input-page export and adding image series. Import meter file gets the Data button as
                              its anchor in code-behind (the item itself is in a popup). -->
-                        <Button Grid.Column="2" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                        <Button Grid.Column="3" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                     <Binding Path="CanEdit" />
@@ -205,13 +225,39 @@
                             </Button.Flyout>
                         </Button>
                     </Grid>
-                    <ScrollViewer Grid.Row="1" Name="TestsScroll" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Classes="StackMd">
+                    <!-- The body: the Data Entry pane and the section pane. Tabs shows one of them across the width; Side by side
+                         puts Data Entry in the left column and the section in the right one, each scrolling on its own
+                         (columns set in code-behind, ApplyLayout). -->
+                    <Grid Grid.Row="1" Name="TestsBody" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- Data Entry: every input page of the session in order; pages are built after the dialog is drawn
+                         (DeferredContentControl), so a suite with large pages opens at once -->
+                    <ScrollViewer Grid.Column="0" Name="DataEntryScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowDataEntryPane}">
+                        <StackPanel Classes="StackMd" Margin="{DynamicResource ScrollGutterMargin}">
                         <ItemsControl ItemsSource="{Binding PageConflicts}" IsVisible="{Binding HasPageConflicts}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PageConflictViewModel"><views:PageConflictView /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <ItemsControl Name="DataEntryList" ItemsSource="{Binding InputPages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InputPageViewModel">
+                                    <controls:DeferredContentControl Item="{Binding}">
+                                        <controls:DeferredContentControl.DataTemplates>
+                                            <DataTemplate x:DataType="vm:InputPageViewModel">
+                                                <views:InputPageEntryView />
+                                            </DataTemplate>
+                                        </controls:DeferredContentControl.DataTemplates>
+                                    </controls:DeferredContentControl>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer Grid.Column="1" Name="TestsScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowSectionPane}">
+                        <StackPanel Classes="StackMd">
                         <ItemsControl Name="TestsList" ItemsSource="{Binding VisibleTests}" Margin="{DynamicResource ScrollGutterMargin}"
                                       Grid.IsSharedSizeScope="True">
                             <ItemsControl.ItemTemplate>
@@ -235,6 +281,7 @@
                         </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+                    </Grid>
                   </Grid>
                 </TabItem>
 

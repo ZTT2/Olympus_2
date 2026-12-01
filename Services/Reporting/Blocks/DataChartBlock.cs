@@ -78,7 +78,7 @@ internal sealed class DataChartBlock : IBlockRenderer
     /// <summary>The chart's series and lines, evaluated in the session's formula scope; failing ones are left out.</summary>
     internal static ChartPlot Plot(ReportBlock block, ReportContext context)
     {
-        var kind = block.Str("kind") is "line" or "bar" or "numberLine" ? block.Str("kind")! : "scatter";
+        var kind = KindOf(block);
         FormulaScope scope;
         try { scope = ReportPageData.ChartScope(context); }
         catch (Exception ex)
@@ -86,7 +86,19 @@ internal sealed class DataChartBlock : IBlockRenderer
             LogService.Warn($"The data chart {block.Id} could not read the session values.", ex);
             return new ChartPlot(kind, Array.Empty<ChartSeries>(), Array.Empty<ChartReference>());
         }
+        return Plot(block, scope, context.Layout.Styles.Accent);
+    }
 
+    /// <summary>The chart kind of a block: scatter unless it names line, bar or numberLine.</summary>
+    internal static string KindOf(ReportBlock block) => block.Str("kind") is "line" or "bar" or "numberLine" ? block.Str("kind")! : "scatter";
+
+    /// <summary>
+    /// The chart's series and lines evaluated in a given formula scope (the report's, or the testing dialog's live one); failing
+    /// formulas are left out. The first series takes <paramref name="accent"/>, the next ones lighter tints of it.
+    /// </summary>
+    internal static ChartPlot Plot(ReportBlock block, FormulaScope scope, string accent)
+    {
+        var kind = KindOf(block);
         IReadOnlyList<double> Eval(string? formula)
         {
             if (string.IsNullOrWhiteSpace(formula)) return Array.Empty<double>();
@@ -98,7 +110,6 @@ internal sealed class DataChartBlock : IBlockRenderer
             }
         }
 
-        var accent = context.Layout.Styles.Accent;
         var series = new List<ChartSeries>();
         foreach (var line in block.Strings("series"))
         {

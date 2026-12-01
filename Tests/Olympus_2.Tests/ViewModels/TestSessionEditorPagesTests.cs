@@ -125,7 +125,7 @@ public class TestSessionEditorPagesTests
     }
 
     [AvaloniaFact]
-    public void Marked_owned_page_is_hidden_frozen_and_written_without_a_revision_bump()
+    public void Marked_owned_page_is_frozen_and_written_without_a_revision_bump()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
@@ -133,7 +133,7 @@ public class TestSessionEditorPagesTests
         session.Results[0].Inputs = new() { ["@p.c"] = "8", ["@p#rev"] = "7" };
         var editor = Open(site, unit, Suite(), session);
         editor.Tests[0].NotPerformed = true;
-        Assert.Empty(editor.Tests[0].VisiblePages);
+        Assert.True(editor.InputPages[0].IsReadOnly);   // still on the Data Entry tab, locked
         editor.InputPages[0].Cells[0].Text = "99";
         editor.SaveDraftCommand.Execute(null);
         Assert.Equal("8", editor.Result!.Results[0].Inputs["@p.c"]);

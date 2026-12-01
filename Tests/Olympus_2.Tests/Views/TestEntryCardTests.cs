@@ -16,7 +16,7 @@ namespace Olympus_2.Tests.Views;
 public class TestEntryCardTests
 {
     [AvaloniaFact]
-    public void Pages_follow_inputs_and_applies_false_keeps_them_fillable()
+    public void Readings_used_follow_inputs_and_applies_false_keeps_the_page_fillable()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
@@ -31,14 +31,18 @@ public class TestEntryCardTests
         window.Show(); Dispatcher.UIThread.RunJobs();
         try
         {
-            var page = Assert.Single(card.GetVisualDescendants().OfType<InputPageEntryView>());
+            // Pages are entered on the Data Entry tab: the card shows the readings its formulas use, read-only, under its inputs.
+            Assert.Empty(card.GetVisualDescendants().OfType<InputPageEntryView>());
+            Assert.True(editor.Tests[0].HasReadingsUsed);
             Assert.False(editor.InputPages[0].IsReadOnly);
             var descendants = card.GetVisualDescendants().ToList();
             var input = descendants.OfType<TextBox>().First(t => t.DataContext is TestInputViewModel);
-            Assert.True(descendants.IndexOf(input) < descendants.IndexOf(page));
+            var readings = descendants.OfType<StackPanel>().Single(p => p.Name == "ReadingsUsed");
+            Assert.True(readings.IsEffectivelyVisible);
+            Assert.True(descendants.IndexOf(input) < descendants.IndexOf(readings));
             Assert.Contains(descendants.OfType<TextBlock>(), t => t.Text?.Contains("Not applicable") == true);
             editor.Tests[0].NotPerformed = true; Dispatcher.UIThread.RunJobs();
-            Assert.DoesNotContain(card.GetVisualDescendants().OfType<InputPageEntryView>(), v => v.IsEffectivelyVisible);
+            Assert.True(editor.InputPages[0].IsReadOnly);   // the test's own page locks on the Data Entry tab
         }
         finally { window.Close(); }
     }

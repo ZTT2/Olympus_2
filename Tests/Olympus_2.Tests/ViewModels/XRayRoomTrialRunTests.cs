@@ -26,7 +26,7 @@ public class XRayRoomTrialRunTests
     }
 
     [AvaloniaFact]
-    public void A_shared_page_is_drawn_on_its_first_reader_and_moves_when_that_test_is_not_performed()
+    public void A_shared_page_is_on_the_data_entry_tab_once_and_names_every_test_that_reads_it()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
@@ -38,23 +38,22 @@ public class XRayRoomTrialRunTests
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved,
             TestSessionFactory.NewFromSuite(unit.id ?? 0, Modalities.XRayRoom, TestSession.TestTypes[0], DateTime.Today, null, assignment), false, SessionMode.Trial);
 
-        // The collimation page is shared by the 9 collimation tests: drawn once, on the first of them.
-        var readers = editor.Tests.Where(t => t.Pages.Any(p => p.Definition.Id == "collimation")).ToList();
+        // The collimation page is shared by the 9 collimation tests: one page on the Data Entry tab, naming all of them.
+        var page = Assert.Single(editor.InputPages, p => p.Definition.Id == "collimation");
+        var readers = editor.Tests.Where(t => t.Pages.Contains(page)).ToList();
         Assert.Equal(9, readers.Count);
-        Assert.Single(readers, t => t.VisiblePages.Any(p => p.Definition.Id == "collimation"));
-        Assert.Contains(readers[0].VisiblePages, p => p.Definition.Id == "collimation");
-        var link = Assert.Single(readers[1].SharedPagesElsewhere, l => l.PageName == "Collimation, lightfield and PBL");
-        Assert.Equal(readers[0].Name, link.HomeName);
-        Assert.True(readers[1].HasSharedPagesElsewhere);
+        var usedBy = string.Join("\n", page.Tables.Select(t => t.UsedByTip).Append(page.CellsUsedByTip));
+        Assert.All(readers, r => Assert.Contains(r.Name, usedBy));
 
-        // Marking the home test Not performed moves the page to the next reader.
+        // Marking a reader Not performed keeps the shared page on the Data Entry tab, editable.
         readers[0].NotPerformed = true;
-        Assert.DoesNotContain(readers[0].VisiblePages, p => p.Definition.Id == "collimation");
-        Assert.Contains(readers[1].VisiblePages, p => p.Definition.Id == "collimation");
-        Assert.Contains(readers[0].SharedPagesElsewhere, l => l.HomeName == readers[1].Name);
+        Assert.Contains(page, editor.InputPages);
+        Assert.False(page.IsReadOnly);
 
-        // An owned page stays on its own card.
-        Assert.Contains(editor.Tests.Single(t => t.Definition.Id == "leakage").VisiblePages, p => p.Definition.Id == "leakage");
+        // An owned page is listed too, used by its own test.
+        var leakage = Assert.Single(editor.InputPages, p => p.Definition.Id == "leakage");
+        Assert.Contains(leakage.Tables.Select(t => t.UsedByTip).Append(leakage.CellsUsedByTip),
+            t => t.Contains(editor.Tests.Single(x => x.Definition.Id == "leakage").Name));
     }
 
     [AvaloniaFact]
@@ -84,21 +83,25 @@ public class XRayRoomTrialRunTests
 
         Assert.True(editor.IsTrial);
         Assert.Equal(53, editor.Tests.Count);
-        // One group tab per group; only the shown group's cards (and the pages they draw) are built.
+        // The Data Entry tab first (it opens there): every input page drawn once. Then one section tab per section; only the
+        // shown section's cards are built, and no card draws a page.
         Assert.Equal(8, editor.TestGroups.Count);
+        Assert.True(editor.IsDataEntrySelected);
         int DrawnPages() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<InputPageEntryView>().Count();
-        int Expected() => editor.VisibleTests.SelectMany(t => t.VisiblePages).Distinct().Count();
+        Assert.Equal(editor.InputPages.Count, DrawnPages());
         Assert.Equal("X-Ray Tube Tests", editor.SelectedGroup!.Name);
         Assert.Equal(8, editor.VisibleTests.Count);
-        Assert.Equal(Expected(), DrawnPages());
-        Assert.True(DrawnPages() > 0);
+        int CardPages() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<TestEntryCard>()
+            .Sum(c => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(c).OfType<InputPageEntryView>().Count());
 
         // The jump drop-down: picking a test in another group shows that group.
         editor.JumpTarget = editor.Tests.Single(t => t.Definition.Id == "leakage");
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Shielding", editor.SelectedGroup!.Name);
+        Assert.False(editor.IsDataEntrySelected);
         Assert.Null(editor.JumpTarget);
-        Assert.Equal(Expected(), DrawnPages());
+        Assert.Equal(0, CardPages());
+        Assert.Equal(editor.InputPages.Count, DrawnPages());
         window.Close();
     }
 }

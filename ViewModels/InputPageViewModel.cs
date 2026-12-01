@@ -31,11 +31,24 @@ public partial class InputPageViewModel : ViewModelBase
     public bool IsShared => Definition.Test is null;
     public IReadOnlyList<PageTableViewModel> Tables { get; }
     public IReadOnlyList<PageCellViewModel> Cells { get; }
+    public bool HasCells => Cells.Count > 0;
     public event Action? Changed;
     internal event Action<Action>? UndoRecorded;
     internal Action? SessionUndo { get; set; }
     [ObservableProperty] private bool _isReadOnly;
     [ObservableProperty] private string _toast = string.Empty;
+
+    /// <summary>"Used by: …" for the page's cells: the tests whose formulas read them.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCellsUsedBy))] private string _cellsUsedBy = string.Empty;
+
+    [ObservableProperty] private string _cellsUsedByTip = string.Empty;
+
+    public bool HasCellsUsedBy => CellsUsedBy.Length > 0;
+
+    /// <summary>True while a test card's Edit in Data Entry points at this page's cells.</summary>
+    [ObservableProperty] private bool _isCellsHighlighted;
+
+    internal void SetCellsUsedBy(IReadOnlyList<string> tests) => (CellsUsedBy, CellsUsedByTip) = PageTableViewModel.UsedByText(tests);
     partial void OnIsReadOnlyChanged(bool value) => Refresh();
     private static string? Default(PageTable table, PageColumn column, int row) =>
         table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(column.Defaults, row) : null;

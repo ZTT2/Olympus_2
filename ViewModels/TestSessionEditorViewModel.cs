@@ -630,11 +630,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>What every way of closing the dialog does first: stops the page timer, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
     private void FinishClosing()
     {
+        Closing?.Invoke();
         StopPageTimer();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
         ReleaseWalkthroughImages();
     }
+
+    /// <summary>Raised as the dialog closes (every way of closing), before it leaves the screen.</summary>
+    public event Action? Closing;
 
     /// <summary>Opens a step image full size in the document viewer, over the testing dialog.</summary>
     internal void OpenStepImage(string title, string file)
@@ -661,7 +665,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         SelectedTabIndex = TestsTab;
         if (index < 0 || index >= Tests.Count) return;
         var entry = Tests[index];
-        SelectGroupOf(entry);
+        SelectGroupOf(entry);   // also leaves the Data Entry tab
         var shown = VisibleTests.ToList().IndexOf(entry);
         if (shown >= 0) ScrollRequested?.Invoke(TestsTab, shown);
     }

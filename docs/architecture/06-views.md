@@ -1828,7 +1828,7 @@ Code-behind of the testing dialog and the internal static class `ImageSeriesMenu
 | `OnAttachedToVisualTree` | `e` | void | Finds the window and hooks `Closing`; finds the dialog host (or top level) as `_area`, hooks its property changes and fits; posts a background action focusing the first empty reading when editable |
 | `OnDetachedFromVisualTree` | `e` | void | Unhooks window closing and area property changes |
 | `OnAreaPropertyChanged` | `sender`, `e` (AvaloniaPropertyChangedEventArgs) | void | Calls `FitToWindow` when `Bounds` or `TopLevel.ClientSize` changes |
-| `FitToWindow` | - | void | Sets `EditorCard` width and height to the area size minus twice `EditorWindowMargin` (default 24) with minimums 640 and 480; nothing when the area has no size |
+| `FitToWindow` | - | void | Sets `EditorCard` width and height to the window's content size minus twice `EditorWindowMargin` (default 24) with minimums 640 and 480; over a page's dialog host it first stretches the host over the window (negative margin, ancestors unclipped), restored on the view model's `Closing`; nothing when the area has no size |
 | `OnWindowClosing` | `sender`, `e` (WindowClosingEventArgs) | void | Ignores OS/application shutdown; with unsaved changes cancels the close and runs `vm.RequestClose(window.Close)` |
 | `OnReadingKeyDown` | `sender`, `e` (KeyEventArgs) | void | On plain Enter in a control with class "Reading" (not inside an input page, not an open drop-down) marks handled and focuses the VM's `NextReading` of the current reading |
 | `FindReading` (static) | `source` (Control) | `Control?` | Walks up the visual parents to the nearest control with class "Reading" |

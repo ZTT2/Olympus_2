@@ -35,6 +35,28 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
     public string RowLabel => Definition.RowLabel ?? string.Empty;
     public IReadOnlyList<PageColumn> Columns => Definition.Columns;
     public ObservableCollection<PageRowViewModel> Rows { get; } = new();
+
+    /// <summary>"Used by: kVp accuracy, Timer accuracy": the tests whose formulas read this table (testing dialog's Data Entry tab).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUsedBy))] private string _usedBy = string.Empty;
+
+    /// <summary>Every test that reads this table, one per line (the Used by line's tooltip).</summary>
+    [ObservableProperty] private string _usedByTip = string.Empty;
+
+    public bool HasUsedBy => UsedBy.Length > 0;
+
+    /// <summary>True while a test card's Edit in Data Entry points at this table.</summary>
+    [ObservableProperty] private bool _isHighlighted;
+
+    internal void SetUsedBy(IReadOnlyList<string> tests) => (UsedBy, UsedByTip) = UsedByText(tests);
+
+    /// <summary>The Used by line (at most three names, then "+n more") and its tooltip of every name; empty for none.</summary>
+    internal static (string Line, string Tip) UsedByText(IReadOnlyList<string> tests)
+    {
+        if (tests.Count == 0) return (string.Empty, string.Empty);
+        var shown = string.Join(", ", tests.Take(3));
+        var line = tests.Count > 3 ? $"Used by: {shown} +{tests.Count - 3} more" : $"Used by: {shown}";
+        return (line, string.Join("\n", tests));
+    }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNote))] private string _note = string.Empty;
 
     /// <summary>

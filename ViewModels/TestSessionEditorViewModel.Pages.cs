@@ -36,6 +36,7 @@ public partial class TestSessionEditorViewModel
         if (_suite is null || _suite.Pages.Count == 0 && _suite.TestList.All(t => string.IsNullOrWhiteSpace(t.Applies))) return;
         _staticSuiteNotices = SuiteNotices;
         var analysis = PageReadAnalysis.Analyze(_suite.Pages, _suite.TestList);
+        _readAnalysis = analysis;
         foreach (var entry in Tests)
             if (session.Results.FirstOrDefault(r => r.TestId == entry.Definition.Id) is { } stored)
                 foreach (var (key, value) in stored.Inputs.Where(p => p.Key.StartsWith('@'))) entry.StoredPageKeys[key] = value;
@@ -58,7 +59,6 @@ public partial class TestSessionEditorViewModel
                 PageConflicts.Add(conflict);
             }
         }
-        RefreshPageHomes();
         foreach (var entry in Tests) entry.RefreshPageVisibility();
         foreach (var page in InputPages)
             foreach (var table in page.Tables) { table.ExportTestId = ExportTestId(page); table.ExportPageId = page.Definition.Id; }
@@ -73,33 +73,13 @@ public partial class TestSessionEditorViewModel
             if (computed.NotApplicable) entry.NotPerformed = false;
         }
         RefreshPageLocks();
+        InitDataEntry();
     }
     public bool HasInputPages => InputPages.Count > 0;
 
-    /// <summary>
-    /// The card each shared page is drawn on (its page home): the first reader in suite order that is not marked Not performed,
-    /// else the first reader. The other readers show a link to it. Drawing a shared page once keeps a suite whose page many
-    /// tests read (the X-ray room kVp sweep has about 25 readers) quick to open; the PDF report and the CSV export already
-    /// place a shared page under its first reader.
-    /// </summary>
-    private readonly Dictionary<string, TestEntryViewModel> _pageHomes = new(StringComparer.Ordinal);
-
-    internal TestEntryViewModel? HomeOf(InputPageViewModel page) => _pageHomes.GetValueOrDefault(page.Definition.Id);
-
-    private void RefreshPageHomes()
-    {
-        _pageHomes.Clear();
-        foreach (var page in InputPages.Where(p => p.IsShared))
-        {
-            var readers = Tests.Where(t => t.Pages.Contains(page)).ToList();
-            if ((readers.FirstOrDefault(t => !t.NotPerformed) ?? readers.FirstOrDefault()) is { } home) _pageHomes[page.Definition.Id] = home;
-        }
-    }
-
-    /// <summary>A test was marked or unmarked Not performed: a shared page may move to another card.</summary>
+    /// <summary>A test was marked or unmarked Not performed: its own pages lock or unlock.</summary>
     internal void RefreshAllPageVisibility()
     {
-        RefreshPageHomes();
         foreach (var entry in Tests) entry.RaisePageVisibility();
         RefreshPageLocks();
     }
@@ -190,6 +170,7 @@ public partial class TestSessionEditorViewModel
             if (_pageSlots.TryGetValue(page.Definition.Id, out var slots)) page.Show(slots);
         foreach (var entry in Tests)
             foreach (var page in entry.Pages) page.Mark(entry.SuiteResult?.Error);
+        RefreshCardData();
         if (InputPages.Count == 0 && Tests.All(t => string.IsNullOrWhiteSpace(t.SuiteTest?.Applies))) return;
         SuiteNotices = string.Join("\n", new[] { _staticSuiteNotices }.Concat(Tests.Select(t => t.SuiteResult?.Notice ?? string.Empty)).Where(s => s.Length > 0).Distinct());
         OnPropertyChanged(nameof(SuiteNotices)); OnPropertyChanged(nameof(HasSuiteNotices));
@@ -325,15 +306,6 @@ public partial class TestEntryViewModel
 {
     public ObservableCollection<InputPageViewModel> Pages { get; } = new();
     internal Dictionary<string, string?> StoredPageKeys { get; } = new(StringComparer.Ordinal);
-    /// <summary>True when this card draws the page: an owned page always, a shared page only on its page home.</summary>
-    private bool Draws(InputPageViewModel page) => !page.IsShared || ReferenceEquals(_owner.HomeOf(page), this);
-    public IEnumerable<InputPageViewModel> VisiblePages => Pages.Where(p => !NotPerformed && Draws(p));
-    public IEnumerable<InputPageViewModel> MarkedSharedPages => Pages.Where(p => p.IsShared && NotPerformed && Draws(p));
-    public bool ShowMarkedSharedPages => MarkedSharedPages.Any();
-    /// <summary>The shared pages this test reads that are drawn on another card, with a link there.</summary>
-    public IReadOnlyList<SharedPageLink> SharedPagesElsewhere => Pages.Where(p => p.IsShared && !Draws(p) && _owner.HomeOf(p) is not null)
-        .Select(p => new SharedPageLink(p.Name, _owner.HomeOf(p)!)).ToList();
-    public bool HasSharedPagesElsewhere => SharedPagesElsewhere.Count > 0;
     public string RecordedPageText => string.Join("\n", RecordedPageData.Select(p => ReadablePageKey(p.Key) + " = " + p.Value));
 
     /// <summary>A stored page key in plain words: "@page.table.value#1" becomes "page › table › value (row 1)".</summary>
@@ -362,27 +334,6 @@ public partial class TestEntryViewModel
 
     internal void RaisePageVisibility()
     {
-        OnPropertyChanged(nameof(VisiblePages)); OnPropertyChanged(nameof(RecordedPageData)); OnPropertyChanged(nameof(HasRecordedPageData));
-        OnPropertyChanged(nameof(MarkedSharedPages)); OnPropertyChanged(nameof(ShowMarkedSharedPages)); OnPropertyChanged(nameof(RecordedPageText));
-        OnPropertyChanged(nameof(SharedPagesElsewhere)); OnPropertyChanged(nameof(HasSharedPagesElsewhere));
+        OnPropertyChanged(nameof(RecordedPageData)); OnPropertyChanged(nameof(HasRecordedPageData)); OnPropertyChanged(nameof(RecordedPageText));
     }
-
-    /// <summary>Go To on a shared-page link: scrolls the Tests tab to the page home.</summary>
-    internal void ShowTestCard() => _owner.ShowTest(Index);
-}
-
-/// <summary>One line on a test card: a shared page this test reads, drawn on another test's card.</summary>
-public sealed class SharedPageLink
-{
-    public SharedPageLink(string pageName, TestEntryViewModel home)
-    {
-        PageName = pageName;
-        HomeName = home.Name;
-        GoToCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(home.ShowTestCard);
-    }
-
-    public string PageName { get; }
-    public string HomeName { get; }
-    public string Text => $"Readings on \"{PageName}\" are entered under \"{HomeName}\".";
-    public CommunityToolkit.Mvvm.Input.IRelayCommand GoToCommand { get; }
 }

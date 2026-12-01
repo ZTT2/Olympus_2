@@ -9,16 +9,16 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The group tabs of the Tests tab: one tab per group (the section of the test protocol or suite), so the physicist works
-/// on one group at a time, plus the "Go to test" drop-down of the tests in that group. A suite with one group shows no
-/// group tabs and lists every test, as before.
+/// The section tabs of the Tests tab: one tab per section of the test protocol or suite (after the Data Entry tab, see
+/// TestSessionEditorViewModel.Tabs.cs), so the physicist works on one section at a time, plus the "Go to test" drop-down of the
+/// tests in that section. A suite with one section and no input pages shows no tab strip and lists every test, as before.
 /// </summary>
 public partial class TestSessionEditorViewModel
 {
     /// <summary>The groups in suite order; empty until the first summary update.</summary>
     public BulkObservableCollection<TestGroupViewModel> TestGroups { get; } = new();
 
-    /// <summary>True when the suite has more than one group: the Tests tab then shows the group tabs.</summary>
+    /// <summary>True when the suite has more than one section: the tab strip then shows the section tabs.</summary>
     public bool HasGroupTabs => TestGroups.Count > 1;
 
     [ObservableProperty]
@@ -35,8 +35,15 @@ public partial class TestSessionEditorViewModel
 
     partial void OnSelectedGroupChanged(TestGroupViewModel? value)
     {
-        foreach (var group in TestGroups) group.IsSelected = ReferenceEquals(group, value);
+        RefreshGroupSelection();
         JumpTarget = null;
+    }
+
+    /// <summary>A section tab was clicked: shows its tests (in the Tabs layout this leaves the Data Entry tab).</summary>
+    internal void SelectGroup(TestGroupViewModel group)
+    {
+        SelectedGroup = group;
+        IsDataEntrySelected = false;
     }
 
     partial void OnJumpTargetChanged(TestEntryViewModel? value)
@@ -52,6 +59,7 @@ public partial class TestSessionEditorViewModel
         TestGroups.ReplaceAll(Tests.GroupBy(t => t.Definition.Section ?? string.Empty)
             .Select(section => new TestGroupViewModel(this, string.IsNullOrWhiteSpace(section.Key) ? "Tests" : section.Key, section.ToList())).ToList());
         OnPropertyChanged(nameof(HasGroupTabs));
+        OnPropertyChanged(nameof(ShowTabStrip));
         SelectedGroup = TestGroups.FirstOrDefault();
         OnPropertyChanged(nameof(VisibleTests));
     }
@@ -65,19 +73,21 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>
     /// Where the cursor starts when the dialog opens: the first reading still to enter among the cards shown. The dialog opens
-    /// on the first group and does not jump to another group for the cursor.
+    /// on the first group and does not jump to another group for the cursor; on the Data Entry tab no card is shown, so none.
     /// </summary>
-    public ReadingViewModel? FirstEmptyShownReading() =>
+    public ReadingViewModel? FirstEmptyShownReading() => !ShowSectionPane ? null :
         VisibleTests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).Where(i => i.NeedsReading)
             .Select(i => i.FirstEmptyReading()).FirstOrDefault(r => r is not null);
 
     /// <summary>The group a test card belongs to.</summary>
     internal TestGroupViewModel? GroupOf(TestEntryViewModel entry) => TestGroups.FirstOrDefault(g => g.Tests.Contains(entry));
 
-    /// <summary>Shows the group of a test (when it is not the selected one); true when the group changed.</summary>
+    /// <summary>Shows the section tab of a test (when it is not the one shown); true when the tab changed.</summary>
     internal bool SelectGroupOf(TestEntryViewModel entry)
     {
-        if (!HasGroupTabs || GroupOf(entry) is not { } group || ReferenceEquals(group, SelectedGroup)) return false;
+        var changed = !ShowSectionPane;
+        IsDataEntrySelected = false;
+        if (!HasGroupTabs || GroupOf(entry) is not { } group || ReferenceEquals(group, SelectedGroup)) return changed;
         SelectedGroup = group;
         return true;
     }
@@ -125,7 +135,7 @@ public sealed partial class TestGroupViewModel : ObservableObject
     public bool IsDone => Tests.All(t => t.Status != TestStatus.Incomplete);
 
     [RelayCommand]
-    private void Select() => _owner.SelectedGroup = this;
+    private void Select() => _owner.SelectGroup(this);
 
     internal void Refresh()
     {

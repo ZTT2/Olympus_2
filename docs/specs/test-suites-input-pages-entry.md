@@ -85,12 +85,40 @@ read-only in a layer (S420, D§2.1).
 
 The input page is drawn by **`Views/InputPageEntryView.axaml`**, used by the testing dialog, the
 designer's preview and View Suite (read-only), exactly as `TestEntryCard.axaml` (Stage B §8.5) and
-`WalkthroughEntryView.axaml` (Stage C §4) are shared. It is placed in the test's card after the
-inputs. The testing dialog does not get a second implementation. View models:
+`WalkthroughEntryView.axaml` (Stage C §4) are shared. The testing dialog does not get a second implementation. View models:
 `InputPageViewModel`, `PageTableViewModel`, `PageRowViewModel`, `PageCellViewModel` in `ViewModels/`,
 with no Avalonia type; `TestSessionEditorViewModel.cs:1282` (`TestInputViewModel`) and `:1280-1450`
 (collecting the inputs) call them, `TestSessionFactory.cs:48-330` (new session, Start from last, retest) builds them from the resolved
 suite, and `LivePreviewViewModel.cs:228-247` feeds them in the designer.
+
+**Where pages are entered in the testing dialog (changed 2026-11-30, replaces "placed in the test's card after the
+inputs" and the page home of a shared page).** The Tests tab has a tab strip: first the **Data Entry tab** (badge: how many
+tables the session's pages hold, a page's cells counting as one table), then one **section tab** per section of the suite
+in suite order (badge: tests done / tests in the section; tests with no section are in "General"). A suite with no input
+pages has no Data Entry tab, and one with one section and no pages has no tab strip. The Data Entry tab shows every input
+page of the session once, in suite order, each with `InputPageEntryView` (entry, paste, meter import, CSV export, undo, row
+keys unchanged); at the right of each table's title (and above a page's cells) a **Used by** line names the tests whose
+formulas read it (`PageReadAnalysis.ItemsByTest`: a test's own reads plus what its calculated cells and columns read; at
+most three names then "+n more", every name in the tooltip; a page no formula reads names its own test). Pages are never
+drawn on a test card. A page owned by a test marked Not performed stays on the Data Entry tab, locked. The session opens
+on the Data Entry tab when it has pages.
+
+A **section tab** shows the test cards of its section. Under the card's header row (number and name, "Criteria: … ·
+reference", Limit and Previous, result and status) a card shows the test's formula typeset in an inset box, then
+**Readings used**: one compact read-only table per page table the formula reads (the columns it reads, every column for
+a row reference, only rows with a value) and one for the page cells it reads, with the live values. Under it **Edit in
+Data Entry** (shows the Data Entry tab, scrolls to the first table the test reads and highlights it with the accent edge)
+and **Walkthrough**. A test's own inputs (not on a page) stay on the card as before. When the session's report template
+has `dataChart` blocks, each chart is drawn on the card of the test it belongs to: the test its formulas or `when` name,
+else the test reading most of the page columns it plots (a test whose name is the chart's title first, else the first in
+suite order); it is drawn from the live values with the report's own series, reference lines, axis ranges and kinds
+(`DataChartBlock.Plot`, `Controls/DataChartView.cs`), once it has more than one point. The designer's live preview uses
+the same card, without Edit in Data Entry.
+
+**Layout toggle.** The band under the tabs has **Tabs | Side by side** (only when the session has pages). Side by side
+puts the Data Entry pane on the left and the selected section on the right, each scrolling on its own; the tab strip
+then lists only the sections. The choice is kept per account (`TestingLayoutStore`, `AppSettings` key
+`Testing.<user id>.Layout`).
 
 Reading cells are numeric reading fields as Stage B §3 describes for readings. Calculated cells and
 the row label are read-only, muted, and never take focus by Tab. A choice cell is a **picker** (its default shows as an ordinary selected item, D§3.6); a text cell a wrapping text field that grows to four lines and then scrolls (newlines are replaced by a space on entry and paste; typing past 1,000 characters is refused at the limit with a toast "Text is limited to 1,000 characters", and a paste is cut, §5.3). Error markers: a calculated cell with an error is marked on the cell (which code shows on the cell and which in the test: D§3.5); an E315 marks the empty reading cells that the failing formula reads; E314 marks the empty page cell; E316 shows a note on the table ("No rows entered"); E318 marks the row label; E319 marks the empty choice cell; E320 is not a cell marker, it appears on the test card. The tooltip is the message with the code.
@@ -314,4 +342,5 @@ Every step: 0 errors, 0 warnings, the whole suite green (CLAUDE.md §0a). The st
 | Scope picker (P5) | the Input Pages screen offers base, make and model; choosing a layer scope shows that scope's resolved pages and writes derived page ops |
 | Reports (P5) | long text wraps and is never truncated; a row taller than the rest; `readings` block with `showPages` true/false; shared page printed once; header repeat across PDF pages (text extraction); Standard template golden test unchanged for a session without pages; summaryTable unchanged |
 | Designer (P5) | Remove on a page with stored readings asks first, with the counts; renaming a test rewrites `pages[].test` of its owned pages (base and layer `addPage`); page and layer-op writes refuse a non-administrator (D§8.1) and library saves refuse one too (S§7.2a); the Applies when (live) field accepts choice cells and shows F225 for anything else; Duplicate Test copies owned pages with unique ids and rewritten formulas; Save To Library and Add To Suite… carry them and an independent owned copy of a shared page; add, move, remove, rename column; Input Pages card lists owned and shared; a shared page is read-only in a reading test with the "Edit in Input Pages" link; an owned page is edited from its test; Make Shared and Make Owned By; formula problems show in the strip; live preview equals the dialog's view model; F221 for a second test reading an owned page; label rename allowed after publish, id rename refused; `DerivePage` round trip and Revert To Base are in the Layers in the designer row |
+| Testing dialog tabs (2026-11-30) | `TestingTabsTests`: tab strip and badges, Used by, Readings used with live values, Edit in Data Entry, Side by side kept per account, no Data Entry tab without pages, chart owner and live points, the X-ray practice charts; `TestingTabsScreenshotTests`: the dialog sized to the window over a page host, screenshots with OLYMPUS_UI_SHOTS |
 | `PageOpeningTests` (P5) | no new sidebar page, so unchanged; the Test Suites page still opens with a schema-4 draft |

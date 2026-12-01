@@ -10,6 +10,12 @@ public sealed class PageReadAnalysis
     public HashSet<string> RowReferences { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, HashSet<string>> Readers { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, HashSet<string>> PagesByTest { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The page items each test reads, by test id, in the order first read: its own value reads, the items its calculated cells
+    /// and columns read in turn, and whole tables read through row references (<see cref="PageItemRead.WholeTable"/>).
+    /// </summary>
+    public Dictionary<string, List<PageItemRead>> ItemsByTest { get; } = new(StringComparer.Ordinal);
     public static PageReadAnalysis Analyze(IReadOnlyList<SuitePage> pages, IReadOnlyList<SuiteTest> tests)
     {
         var result = new PageReadAnalysis(); var byPage = pages.GroupBy(p => p.Id).ToDictionary(g => g.Key,g => g.First(),StringComparer.Ordinal);
@@ -18,10 +24,13 @@ public sealed class PageReadAnalysis
         {
             var pending = new Queue<(SuitePage Page,PageTable? Table,string Formula)>();
             var visited = new HashSet<string>(StringComparer.Ordinal); var usedPages = new HashSet<string>(StringComparer.Ordinal); result.PagesByTest[test.Id] = usedPages;
+            var items = new List<PageItemRead>(); result.ItemsByTest[test.Id] = items;
+            void Item(PageItemRead read) { if (!items.Contains(read)) items.Add(read); }
             void UsePage(string id) { usedPages.Add(id); if (result.Readers.TryGetValue(id,out var readers)) readers.Add(test.Id); }
             void Value(SuitePage page,PageTable? table,string item)
             {
                 var id = page.Id+"."+(table is null ? "" : table.Id+".")+item; result.ValueReads.Add(id); UsePage(page.Id);
+                Item(new PageItemRead(page.Id, table?.Id, item, false));
                 if (!visited.Add(id)) return;
                 var column = table?.Columns.FirstOrDefault(c => c.Id == item); var cell = table is null ? page.Cells.FirstOrDefault(c => c.Id == item) : null;
                 var formula = column?.Kind == PageColumn.Calculated ? column.Formula : cell?.Kind == PageColumn.Calculated ? cell.Formula : null;
@@ -35,7 +44,7 @@ public sealed class PageReadAnalysis
                     if (!byPage.TryGetValue(r.Page,out var page)) continue;
                     if (r.Table is null) { if (!r.RowReference) Value(page,null,r.Item); continue; }
                     var table = page.Tables.FirstOrDefault(t => t.Id == r.Table); if (table is null) continue;
-                    if (r.RowReference || r.IsRows) { result.RowReferences.Add(page.Id+"."+table.Id+"."+r.Item); continue; }
+                    if (r.RowReference || r.IsRows) { result.RowReferences.Add(page.Id+"."+table.Id+"."+r.Item); Item(new PageItemRead(page.Id, table.Id, null, true)); continue; }
                     if (r.IsRow)
                         foreach (var stat in table.StatColumns ?? table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList()) Value(page,table,stat);
                     else Value(page,table,r.Item);
@@ -53,6 +62,7 @@ public sealed class PageReadAnalysis
                 foreach (var row in FormulaWalker.RowReferences(root))
                 {
                     result.RowReferences.Add(page.Id+"."+table.Id);
+                    Item(new PageItemRead(page.Id, table.Id, null, true));
                     if (row.Property is "n" or "count") continue;
                     foreach (var stat in table.StatColumns ?? table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList()) Value(page,table,stat);
                 }
@@ -61,3 +71,6 @@ public sealed class PageReadAnalysis
         return result;
     }
 }
+
+/// <summary>One page item a test reads: a page cell (<see cref="Table"/> null), a table column, or a whole table (row references).</summary>
+public sealed record PageItemRead(string Page, string? Table, string? Item, bool WholeTable);

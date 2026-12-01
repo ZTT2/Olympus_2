@@ -15,10 +15,12 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- One test, as in the approved sample: a single row [number + name, criteria under it] | [the reading, with its
-         unit] | [Limit and Previous] | [result + status chip] | [Walkthrough, Add Note, Not performed]. A test with more
+    <!-- One test, as in the approved mockup: a single row [number + name, "Criteria: … · reference" under it] | [the reading,
+         with its unit] | [Limit and Previous] | [result + status chip] | [Walkthrough, Add Note, Not performed]. A test with more
          than one input, a multi-reading input or a target gets one compact line per input under that row instead of the
-         reading column. The row's columns share their widths across the cards (Grid.IsSharedSizeScope on TestsList). -->
+         reading column. The row's columns share their widths across the cards (Grid.IsSharedSizeScope on TestsList).
+         Under the row: the formula, the readings it uses (read-only; entered on the Data Entry tab) and the report's charts of
+         the test. Input pages are entered on the Data Entry tab, never on the card. -->
     <StackPanel Classes="StackSm GapBottomSm">
         <TextBlock Classes="Hint" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasForEachHeader}"
                    Text="{Binding ForEachHeader}" />
@@ -46,7 +48,7 @@
                                         ToolTip.Tip="Open the image series linked to this test"
                                         Command="{Binding OpenImagesCommand}" />
                             </StackPanel>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Criteria}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" />
                         </StackPanel>
                     </Grid>
 
@@ -71,15 +73,13 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Limit and Previous as two small labelled values; the reference source under them -->
+                    <!-- Limit and Previous as two small labelled values (the reference source is on the criteria line) -->
                     <StackPanel Grid.Column="2" Name="RowLimits" Classes="StackXxs" VerticalAlignment="Center"
                                 MaxWidth="{DynamicResource ComboMinWidth}">
                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasLimits}"
                                    ToolTip.Tip="{Binding LimitText}" Text="{Binding LimitText, StringFormat='Limit {0}'}" />
                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPrevious}"
                                    Text="{Binding PreviousShortText, StringFormat='Previous {0}'}" />
-                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasReference}"
-                                   ToolTip.Tip="{Binding Reference}" Text="{Binding Reference}" />
                     </StackPanel>
 
                     <!-- The live result and its status chip -->
@@ -212,45 +212,96 @@
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
                 </Border>
 
-                <!-- Pages are built after the dialog is drawn (DeferredContentControl), so a suite with large pages opens at once. -->
-                <ItemsControl ItemsSource="{Binding VisiblePages}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:InputPageViewModel">
-                            <controls:DeferredContentControl Item="{Binding}">
-                                <controls:DeferredContentControl.DataTemplates>
-                                    <DataTemplate x:DataType="vm:InputPageViewModel">
-                                        <views:InputPageEntryView />
-                                    </DataTemplate>
-                                </controls:DeferredContentControl.DataTemplates>
-                            </controls:DeferredContentControl>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <ItemsControl ItemsSource="{Binding SharedPagesElsewhere}" IsVisible="{Binding HasSharedPagesElsewhere}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SharedPageLink">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapY}">
-                                <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
-                                            Foreground="{DynamicResource MutedForegroundColor}" />
-                                <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
-                                <Button Grid.Column="2" Classes="Ghost" Command="{Binding GoToCommand}"
-                                        ToolTip.Tip="Scroll to the test card where this page is entered">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="ArrowRight" />
-                                        <TextBlock Text="Go To" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Expander Header="Shared Input Pages" IsVisible="{Binding ShowMarkedSharedPages}">
-                    <ItemsControl ItemsSource="{Binding MarkedSharedPages}">
+                <!-- The formula, typeset as on the walkthrough, in an inset box -->
+                <Border Name="FormulaBox" Classes="FormulaBox" IsVisible="{Binding HasFormula}">
+                    <controls:MathBlock Formula="{Binding FormulaText}" Symbols="{Binding FormulaSymbols}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Left" />
+                </Border>
+
+                <!-- Readings used: the page values the formula reads, read-only and live; entered on the Data Entry tab -->
+                <StackPanel Name="ReadingsUsed" Classes="StackXs" IsVisible="{Binding HasReadingsUsed}">
+                    <TextBlock Classes="FieldLabel" Text="Readings used" />
+                    <ItemsControl ItemsSource="{Binding ReadingsUsed}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:InputPageViewModel"><views:InputPageEntryView /></DataTemplate>
+                            <DataTemplate x:DataType="vm:ReadingsUsedTable">
+                                <Border Classes="ReadingsUsed">
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="Hint" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <StackPanel Classes="StackXxs">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Classes="ReadingsRowLabel Hint" Text="{Binding RowHeader}" />
+                                                    <ItemsControl ItemsSource="{Binding Headers}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <TextBlock Classes="ReadingsCell Hint" FontWeight="SemiBold" Text="{Binding}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ReadingsUsedRow">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                                <TextBlock Classes="ReadingsRowLabel Secondary" Text="{Binding Label}" />
+                                                                <ItemsControl ItemsSource="{Binding Values}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="x:String">
+                                                                            <TextBlock Classes="ReadingsCell Body" Text="{Binding}" />
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="Hint" IsVisible="{Binding IsEmpty}" Text="No readings entered yet" />
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </Expander>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Name="EditInDataEntryButton" Classes="Outline" IsVisible="{Binding ShowEditInDataEntry}"
+                                ToolTip.Tip="Show this test's readings on the Data Entry tab" Command="{Binding EditInDataEntryCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Table" />
+                                <TextBlock Text="Edit in Data Entry" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" ToolTip.Tip="How to perform this test" Command="{Binding ShowWalkthroughCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="BookOpen" />
+                                <TextBlock Text="Walkthrough" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- The report template's charts of this test, from the live values, once they have more than one point -->
+                <ItemsControl Name="CardCharts" ItemsSource="{Binding Charts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TestChartViewModel">
+                            <StackPanel Classes="StackXs GapBottomSm" IsVisible="{Binding HasData}">
+                                <TextBlock Classes="FieldLabel" IsVisible="{Binding HasTitle}" Text="{Binding Title}" />
+                                <Border Classes="ReadingsUsed">
+                                    <controls:DataChartView Chart="{Binding}" Height="{DynamicResource ChartHeight}" />
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <Border Classes="Callout Warning" IsVisible="{Binding HasRecordedPageData}">
                     <StackPanel Classes="StackXs">
                         <TextBlock Classes="FieldLabel" TextWrapping="Wrap" Text="This version's pages do not use these recorded values:" />
