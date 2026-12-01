@@ -1,35 +1,30 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
+using Olympus.SyncService.Accounts;
 
 namespace Olympus.SyncService.Data;
 
-/// <summary><see cref="IRowStore"/> on SQLite (Q-B3).</summary>
+/// <summary>
+/// <see cref="IRowStore"/> on SQLite (Q-B3): WAL, one writer at a time (an in-process gate plus <c>BEGIN IMMEDIATE</c>),
+/// readers in parallel. Plain ANSI SQL, no <c>json_extract</c>: the columns a pull filters on are stored beside the payload.
+/// </summary>
 public sealed class SqliteRowStore : IRowStore
 {
+    internal const string RowColumns =
+        "TableName, Uid, Seq, SiteUid, ParentUid, OwnerUid, VisibleVia, NaturalKey, ClientVisible, Deleted, DeleteGroup, PayloadHash, " +
+        "Payload, ChangedAt, DeviceChangedAt, ChangedBy, DeviceUid";
+
     private readonly SqliteDatabase _db;
+    private readonly SemaphoreSlim _writer = new(1, 1);
 
     public SqliteRowStore(SqliteDatabase db) => _db = db;
 
     public long AllocateSeq()
     {
-        using var connection = _db.Open();
-        using var transaction = connection.BeginTransaction();
-        using (var update = connection.CreateCommand())
-        {
-            update.Transaction = transaction;
-            update.CommandText = "UPDATE ServerState SET Seq = Seq + 1 WHERE Id = 1";
-            update.ExecuteNonQuery();
-        }
-
-        long seq;
-        using (var select = connection.CreateCommand())
-        {
-            select.Transaction = transaction;
-            select.CommandText = "SELECT Seq FROM ServerState WHERE Id = 1";
-            seq = Convert.ToInt64(select.ExecuteScalar(), CultureInfo.InvariantCulture);
-        }
-
-        transaction.Commit();
+        using var writer = BeginWrite();
+        var seq = writer.AllocateSeq();
+        writer.Commit();
         return seq;
     }
 
@@ -61,5 +56,263 @@ public sealed class SqliteRowStore : IRowStore
         command.CommandText = "VACUUM INTO $file";
         command.Parameters.AddWithValue("$file", destinationFile);
         command.ExecuteNonQuery();
+    }
+
+    public IRowWriter BeginWrite()
+    {
+        _writer.Wait();
+        try
+        {
+            return new Writer(_db.Open(), _writer);
+        }
+        catch
+        {
+            _writer.Release();
+            throw;
+        }
+    }
+
+    public StoredRow? Find(string uid)
+    {
+        using var connection = _db.Open();
+        return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
+    }
+
+    public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) +
+                              " ORDER BY Seq LIMIT $limit";
+        command.Parameters.AddWithValue("$after", after);
+        command.Parameters.AddWithValue("$limit", limit);
+        return Read(command);
+    }
+
+    public bool IsFileInScope(string sha256, RowScope scope)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT COUNT(*) FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
+            $"(r.OwnerUid = $owner OR r.ClientVisible = 1) AND {ScopeCondition(command, scope, "r.")}";
+        command.Parameters.AddWithValue("$sha", sha256);
+        command.Parameters.AddWithValue("$owner", (object?)scope.OwnerUid ?? DBNull.Value);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    /// <summary>
+    /// The client scope as SQL (§10.2): its sites' records of the site tables, every record of the global tables, its own rows.
+    /// Table names come from the catalogue, never from a request, but are passed as parameters all the same.
+    /// </summary>
+    private static string ScopeCondition(SqliteCommand command, RowScope scope, string alias)
+    {
+        string List(string prefix, IEnumerable<string> values)
+        {
+            var names = new List<string>();
+            foreach (var value in values)
+            {
+                var name = $"${prefix}{names.Count}";
+                command.Parameters.AddWithValue(name, value);
+                names.Add(name);
+            }
+            return names.Count == 0 ? "NULL" : string.Join(", ", names);
+        }
+
+        command.Parameters.AddWithValue("$scopeOwner", (object?)scope.OwnerUid ?? DBNull.Value);
+        return $"(({alias}SiteUid IN ({List("site", scope.SiteUids)}) AND {alias}TableName IN ({List("st", scope.SiteTables)}))" +
+               $" OR ({alias}SiteUid IS NULL AND {alias}TableName IN ({List("gt", scope.GlobalTables)}))" +
+               $" OR {alias}OwnerUid = $scopeOwner)";
+    }
+
+    private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        for (var i = 0; i < args.Length; i++) command.Parameters.AddWithValue("$" + (char)('a' + i), args[i] ?? DBNull.Value);
+        return Read(command);
+    }
+
+    private static List<StoredRow> Read(SqliteCommand command)
+    {
+        var rows = new List<StoredRow>();
+        using var r = command.ExecuteReader();
+        while (r.Read())
+            rows.Add(new StoredRow(r.GetString(0), r.GetString(1), r.GetInt64(2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7),
+                r.GetInt64(8) != 0, r.GetInt64(9) != 0, Str(r, 10), r.GetString(11), r.GetString(12),
+                SqliteDatabase.FromText(r.GetString(13)), SqliteDatabase.FromText(r.GetString(14)), r.GetString(15), r.GetString(16)));
+        return rows;
+    }
+
+    private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+
+    private sealed class Writer : IRowWriter
+    {
+        private readonly SqliteConnection _connection;
+        private readonly SqliteTransaction _transaction;
+        private readonly SemaphoreSlim _gate;
+        private bool _done;
+
+        public Writer(SqliteConnection connection, SemaphoreSlim gate)
+        {
+            _connection = connection;
+            _gate = gate;
+            _transaction = connection.BeginTransaction(deferred: false);   // BEGIN IMMEDIATE
+        }
+
+        public long AllocateSeq()
+        {
+            Execute("UPDATE ServerState SET Seq = Seq + 1 WHERE Id = 1");
+            return Convert.ToInt64(Scalar("SELECT Seq FROM ServerState WHERE Id = 1"), CultureInfo.InvariantCulture);
+        }
+
+        public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
+
+        public void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes)
+        {
+            Execute("DELETE FROM Rows WHERE Uid = $a", row.Uid);
+            Execute($"INSERT INTO Rows ({RowColumns}) VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q)",
+                row.Table, row.Uid, row.Seq, row.SiteUid, row.ParentUid, row.OwnerUid, row.VisibleVia, row.NaturalKey,
+                row.ClientVisible ? 1 : 0, row.Deleted ? 1 : 0, row.DeleteGroup, row.PayloadHash, row.Payload,
+                SqliteDatabase.ToText(row.ChangedAt), SqliteDatabase.ToText(row.DeviceChangedAt), row.ChangedBy, row.DeviceUid);
+            if (fileHashes is null) return;
+            Execute("DELETE FROM RowFiles WHERE Uid = $a", row.Uid);
+            foreach (var hash in fileHashes.Distinct(StringComparer.Ordinal))
+                Execute("INSERT INTO RowFiles (Uid, Sha256) VALUES ($a, $b)", row.Uid, hash);
+        }
+
+        public void AddHistory(StoredRow version, string reason, DateTimeOffset recordedAt) =>
+            Execute("""
+                    INSERT INTO RowHistory (TableName, Uid, Seq, Deleted, PayloadHash, Payload, ChangedAt, ChangedBy, DeviceUid, Reason, RecordedAt)
+                    VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k)
+                    """, version.Table, version.Uid, version.Seq == 0 ? null : version.Seq, version.Deleted ? 1 : 0, version.PayloadHash,
+                version.Payload, SqliteDatabase.ToText(version.ChangedAt), version.ChangedBy, version.DeviceUid, reason, SqliteDatabase.ToText(recordedAt));
+
+        public void AddConflict(ConflictEntry c) =>
+            Execute("""
+                    INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,
+                                           LoserChangedBy, LoserDeviceUid)
+                    VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k)
+                    """, SqliteDatabase.ToText(c.At), c.Table, c.Uid, c.Kind, c.WinnerSeq, c.WinnerChangedBy, c.WinnerDeviceUid, c.LoserPayload,
+                SqliteDatabase.ToText(c.LoserChangedAt), c.LoserChangedBy, c.LoserDeviceUid);
+
+        public IReadOnlyList<StoredRow> Children(string parentUid) =>
+            Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE ParentUid = $a ORDER BY Seq", parentUid);
+
+        public IReadOnlyList<StoredRow> InDeleteGroup(string deleteGroup) =>
+            Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE DeleteGroup = $a ORDER BY Seq", deleteGroup);
+
+        public StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid) =>
+            Query(_connection, _transaction,
+                $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND NaturalKey = $b AND Uid <> $c AND Deleted = 0", table, naturalKey, exceptUid)
+                .FirstOrDefault();
+
+        public IReadOnlyList<StoredRow> VisibleVia(string uid) =>
+            Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE VisibleVia = $a ORDER BY Seq", uid);
+
+        public void MoveDescendants(string uid, string? siteUid) =>
+            Execute("""
+                    WITH RECURSIVE Below (Uid) AS (
+                        SELECT Uid FROM Rows WHERE ParentUid = $a
+                        UNION SELECT r.Uid FROM Rows r JOIN Below b ON r.ParentUid = b.Uid)
+                    UPDATE Rows SET SiteUid = $b WHERE Uid IN (SELECT Uid FROM Below)
+                    """, uid, siteUid);
+
+        public string? BatchResponse(string deviceUid, string batchId) =>
+            Scalar("SELECT Response FROM Batches WHERE DeviceUid = $a AND BatchId = $b", deviceUid, batchId) as string;
+
+        public void SaveBatch(string deviceUid, string batchId, string accountUid, string response, DateTimeOffset at) =>
+            Execute("INSERT INTO Batches (DeviceUid, BatchId, AccountUid, At, Response) VALUES ($a, $b, $c, $d, $e)",
+                deviceUid, batchId, accountUid, SqliteDatabase.ToText(at), response);
+
+        public void Savepoint(string name) => _transaction.Save(name);
+
+        public void RollbackTo(string name) => _transaction.Rollback(name);
+
+        public void Release(string name) => _transaction.Release(name);
+
+        public bool SyncAccount(string userUid, string username, string accessLevel, bool deleted, DateTimeOffset now)
+        {
+            if (!AccessLevel.IsValid(accessLevel)) return false;
+            var key = AccountStore.Key(username);
+            var accountUid = Scalar("SELECT AccountUid FROM Accounts WHERE UserUid = $a", userUid) as string
+                             ?? Scalar("SELECT AccountUid FROM Accounts WHERE UsernameKey = $a AND UserUid IS NULL", key) as string;
+
+            // Another account holds the name: one whose Users record was deleted (a live duplicate is refused by the natural
+            // key before this). It keeps its row, under a name nobody can sign in with.
+            Execute("UPDATE Accounts SET UsernameKey = UsernameKey || ':' || AccountUid WHERE UsernameKey = $a AND AccountUid <> $b",
+                key, accountUid ?? "");
+
+            if (accountUid is null)
+            {
+                Execute("""
+                        INSERT INTO Accounts (AccountUid, UsernameKey, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled,
+                                              CreatedAt, UserUid, ScopeResetRequired)
+                        VALUES ($a, $b, $c, $d, $e, 1, $f, $g, $h, 0)
+                        """, Guid.NewGuid().ToString("D"), key, username, PasswordHasher.Unusable, accessLevel, deleted ? 1 : 0,
+                    SqliteDatabase.ToText(now), userUid);
+                return true;
+            }
+
+            Execute("UPDATE Accounts SET UserUid = $a, UsernameKey = $b, Username = $c, AccessLevel = $d, Disabled = $e WHERE AccountUid = $f",
+                userUid, key, username, accessLevel, deleted ? 1 : 0, accountUid);
+            if (deleted)
+            {
+                Execute("UPDATE Devices SET RevokedAt = $a WHERE AccountUid = $b AND RevokedAt IS NULL", SqliteDatabase.ToText(now), accountUid);
+                Execute("DELETE FROM AccessTokens WHERE DeviceUid IN (SELECT DeviceUid FROM Devices WHERE AccountUid = $a)", accountUid);
+            }
+            return true;
+        }
+
+        public void RequireScopeReset(string? userUid)
+        {
+            if (userUid is null)
+                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE AccessLevel = $a", AccessLevel.Client);
+            else
+                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE UserUid = $a AND AccessLevel = $b", userUid, AccessLevel.Client);
+        }
+
+        public void Commit()
+        {
+            _transaction.Commit();
+            _done = true;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                if (!_done) _transaction.Rollback();
+            }
+            finally
+            {
+                _transaction.Dispose();
+                _connection.Dispose();
+                _gate.Release();
+            }
+        }
+
+        private void Execute(string sql, params object?[] args)
+        {
+            using var command = Command(sql, args);
+            command.ExecuteNonQuery();
+        }
+
+        private object? Scalar(string sql, params object?[] args)
+        {
+            using var command = Command(sql, args);
+            var value = command.ExecuteScalar();
+            return value is DBNull ? null : value;
+        }
+
+        private SqliteCommand Command(string sql, object?[] args)
+        {
+            var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = sql;
+            for (var i = 0; i < args.Length; i++) command.Parameters.AddWithValue("$" + (char)('a' + i), args[i] ?? DBNull.Value);
+            return command;
+        }
     }
 }

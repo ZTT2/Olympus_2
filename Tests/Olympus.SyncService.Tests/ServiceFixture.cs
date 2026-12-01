@@ -97,13 +97,13 @@ public sealed class ServiceFixture : IDisposable
     /// <summary>Signs in from a client address, as a reverse proxy would report it in X-Forwarded-For.</summary>
     public async Task<HttpResponseMessage> LoginFromAsync(string clientAddress, string username, string password = Password)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/auth/login") { Content = JsonContent.Create(new { username, password, deviceName = "Test PC" }) };
+        var request = new HttpRequestMessage(HttpMethod.Post, "/auth/login") { Content = JsonContent.Create(new { username, password, deviceName = "Test PC", databaseEncrypted = true }) };
         request.Headers.Add("X-Forwarded-For", clientAddress);
         return await Client.SendAsync(request);
     }
 
     public async Task<HttpResponseMessage> LoginAsync(string username, string password = Password, string device = "Test PC") =>
-        await Client.PostAsJsonAsync("/auth/login", new { username, password, deviceName = device });
+        await Client.PostAsJsonAsync("/auth/login", new { username, password, deviceName = device, databaseEncrypted = true });
 
     public async Task<Session> SignInAsync(string username, string password = Password, string device = "Test PC")
     {

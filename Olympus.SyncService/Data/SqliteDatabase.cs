@@ -48,9 +48,30 @@ public sealed class SqliteDatabase
             wal.ExecuteNonQuery();
         }
 
-        using var command = connection.CreateCommand();
-        command.CommandText = Schema;
-        command.ExecuteNonQuery();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = Schema;
+            command.ExecuteNonQuery();
+        }
+
+        // Columns added after a store was first created (2-finish): added once, plain ALTER TABLE.
+        EnsureColumn(connection, "Accounts", "UserUid", "TEXT NULL");
+        EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
+        using (var index = connection.CreateCommand())
+        {
+            index.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;";
+            index.ExecuteNonQuery();
+        }
+    }
+
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
+    {
+        using var check = connection.CreateCommand();
+        check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = '{column}'";
+        if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) > 0) return;
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition}";
+        alter.ExecuteNonQuery();
     }
 
     private const string Schema = """
@@ -101,6 +122,76 @@ public sealed class SqliteDatabase
             Sha256 TEXT PRIMARY KEY,
             Size INTEGER NOT NULL,
             CreatedAt TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS Rows (
+            Uid TEXT PRIMARY KEY,
+            TableName TEXT NOT NULL,
+            Seq INTEGER NOT NULL,
+            SiteUid TEXT NULL,
+            ParentUid TEXT NULL,
+            OwnerUid TEXT NULL,
+            VisibleVia TEXT NULL,
+            NaturalKey TEXT NULL,
+            ClientVisible INTEGER NOT NULL DEFAULT 0,
+            Deleted INTEGER NOT NULL DEFAULT 0,
+            DeleteGroup TEXT NULL,
+            PayloadHash TEXT NOT NULL,
+            Payload TEXT NOT NULL,
+            ChangedAt TEXT NOT NULL,
+            DeviceChangedAt TEXT NOT NULL,
+            ChangedBy TEXT NOT NULL,
+            DeviceUid TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS UX_Rows_Seq ON Rows (Seq);
+        CREATE INDEX IF NOT EXISTS IX_Rows_ParentUid ON Rows (ParentUid);
+        CREATE INDEX IF NOT EXISTS IX_Rows_SiteUid ON Rows (SiteUid, Seq);
+        CREATE INDEX IF NOT EXISTS IX_Rows_NaturalKey ON Rows (TableName, NaturalKey);
+        CREATE INDEX IF NOT EXISTS IX_Rows_DeleteGroup ON Rows (DeleteGroup);
+        CREATE INDEX IF NOT EXISTS IX_Rows_VisibleVia ON Rows (VisibleVia);
+        CREATE INDEX IF NOT EXISTS IX_Rows_OwnerUid ON Rows (OwnerUid);
+        CREATE TABLE IF NOT EXISTS RowFiles (
+            Uid TEXT NOT NULL,
+            Sha256 TEXT NOT NULL,
+            PRIMARY KEY (Uid, Sha256)
+        );
+        CREATE INDEX IF NOT EXISTS IX_RowFiles_Sha256 ON RowFiles (Sha256);
+        CREATE TABLE IF NOT EXISTS RowHistory (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            TableName TEXT NOT NULL,
+            Uid TEXT NOT NULL,
+            Seq INTEGER NULL,
+            Deleted INTEGER NOT NULL,
+            PayloadHash TEXT NOT NULL,
+            Payload TEXT NOT NULL,
+            ChangedAt TEXT NOT NULL,
+            ChangedBy TEXT NOT NULL,
+            DeviceUid TEXT NOT NULL,
+            Reason TEXT NOT NULL,
+            RecordedAt TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS IX_RowHistory_Uid ON RowHistory (Uid);
+        CREATE TABLE IF NOT EXISTS Conflicts (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            At TEXT NOT NULL,
+            TableName TEXT NOT NULL,
+            Uid TEXT NOT NULL,
+            Kind TEXT NOT NULL,
+            WinnerSeq INTEGER NULL,
+            WinnerChangedBy TEXT NULL,
+            WinnerDeviceUid TEXT NULL,
+            LoserPayload TEXT NOT NULL,
+            LoserChangedAt TEXT NOT NULL,
+            LoserChangedBy TEXT NOT NULL,
+            LoserDeviceUid TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS IX_Conflicts_Uid ON Conflicts (Uid);
+        CREATE TABLE IF NOT EXISTS Batches (
+            DeviceUid TEXT NOT NULL,
+            BatchId TEXT NOT NULL,
+            AccountUid TEXT NOT NULL,
+            At TEXT NOT NULL,
+            Response TEXT NOT NULL,
+            PRIMARY KEY (DeviceUid, BatchId)
         );
         INSERT INTO ServerState (Id, Seq) SELECT 1, 0 WHERE NOT EXISTS (SELECT 1 FROM ServerState WHERE Id = 1);
         """;

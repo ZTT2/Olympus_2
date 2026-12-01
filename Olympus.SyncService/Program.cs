@@ -6,6 +6,7 @@ using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Endpoints;
 using Olympus.SyncService.Files;
+using Olympus.SyncService.Sync;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,7 +40,10 @@ builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<SyncOp
 });
 builder.Services.AddSingleton<AccessLogStore>();
 builder.Services.AddSingleton(sp => new BlobStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<DataPaths>().Blobs, sp.GetRequiredService<TimeProvider>()));
-builder.Services.AddSingleton<IBlobAccess, StaffOnlyBlobAccess>();
+builder.Services.AddSingleton<ClientScopes>();
+builder.Services.AddSingleton<PushService>();
+builder.Services.AddSingleton<PullService>();
+builder.Services.AddSingleton<IBlobAccess, RowStoreBlobAccess>();
 builder.Services.AddSingleton<BackupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BackupJob>());
 

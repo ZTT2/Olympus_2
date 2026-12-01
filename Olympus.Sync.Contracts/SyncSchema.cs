@@ -94,9 +94,60 @@ public sealed record TableDef(
     bool ClientCanPush = false,
     bool UidBeforeSync = false,
     IReadOnlyList<string>? SyncedKeys = null,
-    string? Note = null)
+    string? Note = null,
+    string? ClientRows = null,
+    bool RefuseLockedDelete = false,
+    string? Owner = null,
+    IReadOnlyList<string>? LifecycleColumns = null)
 {
+    /// <summary>
+    /// Root columns a locked row may still change: its lifecycle (retire a published version or release; archive an Approved
+    /// design or take it back to Draft). A change of only these is judged like an editable record (§8.1), not refused (D147).
+    /// </summary>
+    public bool IsLifecycleColumn(string column) =>
+        LifecycleColumns?.Contains(column, StringComparer.OrdinalIgnoreCase) == true;
+
     public bool IsChild => Parent is not null;
+
+    /// <summary>
+    /// The lock predicate parsed (§8.2). For group A: signed. For a group C table that has one: published, after which the row is
+    /// append-only; before it, it is edited like group B (a draft suite version, template version or release).
+    /// </summary>
+    public RowPredicate? Lock => LockPredicate is null ? null : RowPredicate.Parse(LockPredicate);
+
+    /// <summary>
+    /// The rows of this table a client account pulls (§10.2), within its sites for a table with a site path; null when client
+    /// accounts get none. Copied from the Client Report Viewer's own filters (<c>ClientRowFilterTests</c>).
+    /// </summary>
+    public RowPredicate? ClientFilter => ClientRows is null ? null : RowPredicate.Parse(ClientRows);
+
+    /// <summary>
+    /// The column naming the account a row belongs to (a link to <c>Users</c>; <c>Uid</c> for a <c>Users</c> row itself), for
+    /// tables a client account may push (<see cref="ClientCanPush"/>): it pushes and pulls only its own rows (§10.2).
+    /// </summary>
+    public bool HasOwner => Owner is not null;
+
+    /// <summary>
+    /// The record a row belongs to for delete groups and restores (§8.4): the first hop of the site path, else the first
+    /// required link to another record table; null for a top-level record. The triggers fill a delete marker's
+    /// <c>ParentUid</c> from this column and the sync service its <c>Rows.ParentUid</c>.
+    /// </summary>
+    public ColumnDef? ParentLink
+    {
+        get
+        {
+            ColumnDef? link = null;
+            if (SitePath is { } site)
+            {
+                var first = site.Split('>')[0].Split('.')[0];
+                link = Column(first) is { Kind: ColumnKind.Link } c && !string.Equals(c.Target, Name, StringComparison.OrdinalIgnoreCase) ? c : null;
+            }
+
+            return link ?? Columns.FirstOrDefault(c => c is { Kind: ColumnKind.Link, Optional: false }
+                                                      && !string.Equals(c.Target, Name, StringComparison.OrdinalIgnoreCase)
+                                                      && SyncSchema.Find(c.Target!) is { IsRecord: true });
+        }
+    }
 
     /// <summary>True for a record root or stand-alone row, which has a Uid column (children have none, §4.1).</summary>
     public bool IsRecord => HasUid && Parent is null;
@@ -124,7 +175,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 10;  // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145
+    public const int Version = 11;  // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -144,6 +195,22 @@ public static class SyncSchema
     /// <summary>True for the installation's own <c>Sync*</c> tables, which are not in the catalogue.</summary>
     public static bool IsLocalTable(string table) =>
         table.StartsWith(LocalTablePrefix, StringComparison.OrdinalIgnoreCase) && Find(table) is null;
+
+    /// <summary>
+    /// The lowest catalogue version an installation may push an aggregate with (§6.6): raised when the aggregate's child
+    /// columns change, because children are replaced whole and an older installation would erase the new column.
+    /// </summary>
+    public static int MinimumPushVersion(string table) =>
+        Find(table)?.Name switch
+        {
+            "ImageSeries" => 5,   // ImageSeriesFiles.FrameCount
+            "Releases" => 9,      // ReleaseItemTemplates
+            _ => 1
+        };
+
+    /// <summary>The aggregate children of a root, in catalogue order.</summary>
+    public static IReadOnlyList<TableDef> ChildrenOf(string table) =>
+        All.Where(t => string.Equals(t.Parent, table, StringComparison.OrdinalIgnoreCase)).ToArray();
 
     /// <summary>The tables that get a <c>Uid</c> column in Stage 1b: the record roots and stand-alone rows that don't have one yet.</summary>
     public static IEnumerable<TableDef> UidTables => All.Where(t => t.IsRecord && !t.UidBeforeSync);
@@ -179,7 +246,8 @@ public static class SyncSchema
                 "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
                 "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes TemplateVersionID>?ReportTemplateVersions " +
                 "FormulaRules",
-                site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version",
+                site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version", refuseLockedDelete: true,
+                clientRows: "Status = 'Complete'",
                 note: "FormulaRules (D139) is the formula rules the test session was saved with: NULL the original rules, 2 the revised ones."),
             Child("TestResults", "TestSessions", "SessionID",
                 "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +
@@ -193,7 +261,7 @@ public static class SyncSchema
                 "SourceCalibrationDue MeterInstrumentID>?TestInstruments MeterName MeterSerialNumber MeterCalibrationDue MeterMaxReading " +
                 "ReadingUnit DetectionMode Background ReferenceTolerancePercent PassFraction XrayKvp XrayMas XrayFiltration Version " +
                 "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate FloorplanSnapshot&Shielding/Verifications/{ID}/floorplan-{n}",
-                site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version",
+                site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version", refuseLockedDelete: true,
                 jsonPaths: new()
                 {
                     ["FloorplanSnapshot"] = ["$.FloorplanImagePath", "$.FloorplanData|$.UnderlayPath", "$.FloorplanData|$.Items[*].ImagePath"]
@@ -221,10 +289,11 @@ public static class SyncSchema
                 "CreatedDate ModifiedDate FloorplanImagePath@Shielding/{file} FloorplanData&Shielding/{file} BeamKvp TubeOutput CalculationMethod " +
                 "HeadProceduresPerWeek BodyProceduresPerWeek HeadDlp BodyDlp CtKvp CtContrastRepeatPercent NmHourlyCheck OutsideDesigner " +
                 "OutsideCompany OutsideReportReference Version", site: "UnitID>Units.SiteID",
-                lockPredicate: "Status = 'Approved'", version: "Version",
+                lockPredicate: "Status IN ('Approved', 'Archived')", version: "Version", clientRows: "Status = 'Approved'",
+                lifecycle: ["Status", "ModifiedDate"],
                 jsonPaths: new() { ["FloorplanData"] = ["$.UnderlayPath", "$.Items[*].ImagePath"] },
-                note: "An Approved design is locked (D127) and never amended: revising makes a new design, so Version stays 1 and " +
-                      "§8.2 decides between two Approved copies. FloorplanData holds file paths inside its JSON (design F12)."),
+                note: "An Approved or Archived design is locked (D127); revising makes a new design, so Version stays 1. Archiving and " +
+                      "taking a design back to Draft change only its lifecycle columns (D147). FloorplanData holds file paths inside its JSON (design F12)."),
             Child("ShieldingBarriers", "ShieldingDesigns", "DesignID",
                 "ID# DesignID>ShieldingDesigns Name BarrierType AdjacentArea Material Distance OccupancyFactor UseFactor DesignGoal Thickness " +
                 "Notes SpecifiedThickness RequiredByDesigner WallId Preshielding PreshieldingCustom SecondaryKerma RequiredThickness " +
@@ -233,19 +302,21 @@ public static class SyncSchema
             // ---- group B
             Root("Sites", B,
                 "ID# FacilityName SiteName AddressLine1 AddressLine2 City State ZIP Photopath@Sites/{SiteName}_{State}[_{hex8}] Shortcode " +
-                "CurrentTestStatus Owner", natural: new[] { "SiteName" }, site: "ID"),
-            Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID"),
+                "CurrentTestStatus Owner", natural: new[] { "SiteName" }, site: "ID", clientRows: "1 = 1"),
+            Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID", clientRows: "1 = 1"),
             Root("Units", B,
                 "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber}[_{hex8}] " +
                 "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate",
-                natural: new[] { "SerialNumber" }, site: "SiteID",
+                natural: new[] { "SerialNumber" }, site: "SiteID", clientRows: "1 = 1",
                 note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
             Root("UnitReports", B,
-                "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID"),
+                "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID",
+                clientRows: "1 = 1"),
             Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active WorkingDays", site: "UnitID>Units.SiteID",
                 note: "WorkingDays (D128) is a daily check's seven-day mask, Monday 1 to Sunday 64; weekly checks store 127."),
             Root("ServiceCalls", B, "ID# UnitID>Units OpenedDate ClosedDate Vendor Description CreatedDate", site: "UnitID>Units.SiteID"),
             Root("ReportDeliveries", B, "ID# SessionID>TestSessions SentDate AcknowledgedDate", site: "SessionID>TestSessions.UnitID>Units.SiteID",
+                clientRows: "SessionID>TestSessions",
                 note: "Kept apart from TestSessions: a signed session is locked, and sending its report is not an amendment."),
             Root("TestIssues", B,
                 "ID# SessionID>?TestSessions TestID*verification:{ShieldingVerifications}:… TestName Severity NotifiedDate Responsible " +
@@ -256,19 +327,19 @@ public static class SyncSchema
                 "ID# Name Category Make Model SerialNumber CalibrationDate CalibrationDue CalibratedBy CertificateNumber Notes Retired " +
                 "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit ActivityReferenceTime"),
             Root("ReferenceUnitModels", B, "ID# Modality Make Model UnitType Data Notes CreatedDate ModifiedDate",
-                natural: new[] { "Make", "Model", "Modality" }),
+                natural: new[] { "Make", "Model", "Modality" }, clientRows: "1 = 1"),
             Root("ReferenceComponents", B, "ID# Kind Make Model Data Notes CreatedDate ModifiedDate",
-                natural: new[] { "Kind", "Make", "Model" },
+                natural: new[] { "Kind", "Make", "Model" }, clientRows: "1 = 1",
                 note: "Component catalogues (D117). Link fields in ReferenceUnitModels.Data name entries by Uid, never by ID."),
             Root("UnitComponents", B, "ID# UnitID>Units ComponentID>ReferenceComponents SerialNumber Label Notes SortOrder AddedDate",
                 site: "UnitID>Units.SiteID"),
             Root("Resources", B,
-                "ID# Modality SubType Title FilePath@Resources/{file} Url Publisher Year Description AddedDate",
+                "ID# Modality SubType Title FilePath@Resources/{file} Url Publisher Year Description AddedDate", clientRows: "1 = 1",
                 note: "No natural key: ReferenceDataManager enforces none (design Q-1b). A linked resource with an absolute path syncs as text only."),
-            Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }),
+            Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }, clientRows: "1 = 1"),
             Root("DoseReports", B,
                 "ID# SiteID>Sites PatientMRN!= PatientName! ExamType ExamDate^year Physicist InputsJson ResultsJson Method Notes! " +
-                "CreatedDate ModifiedDate PatientDOB!", site: "SiteID",
+                "CreatedDate ModifiedDate PatientDOB!", site: "SiteID", clientRows: "1 = 1",
                 note: "Board decision D-1 (A): the patient columns and Notes stay on the installation; ExamDate syncs as the year only."),
             Child("DoseReportUnits", "DoseReports", "ReportID", "ReportID>DoseReports UnitID>Units", sortKey: "UnitID"),
             Root("ImageSeries", B,
@@ -277,6 +348,7 @@ public static class SyncSchema
                 "BaselineSince BaselineUntil TestSessionID>?TestSessions TestIssueID>?TestIssues QcRecordID>?QcRecords Description Notes " +
                 "CreatedBy CreatedAt ModifiedAt",
                 site: "UnitID>Units.SiteID", localOnlyRows: "Kind = 'Artifact'",
+                clientRows: "TestSessionID IS NULL OR TestSessionID>TestSessions",
                 note: "Board decision D-7: an artifact record (Kind = 'Artifact') may come from a patient scan, so the row, its children, " +
                       "annotations and files are local only until hosting is chosen (design §4.2). Its study dates never leave."),
             Child("ImageSeriesFiles", "ImageSeries", "ImageSeriesID",
@@ -285,7 +357,7 @@ public static class SyncSchema
                 "ID# Uid ImageSeriesID>ImageSeries TestSessionID>TestSessions TestID", sortKey: "TestID"),
             Root("ImageAnnotations", B,
                 "ID# Uid ImageSeriesID>ImageSeries SliceIndex Kind GeometryJson Label WindowCentre WindowWidth IsKeyImage ShowInReport Lut " +
-                "CreatedBy CreatedAt", site: "ImageSeriesID>ImageSeries.UnitID>Units.SiteID", localOnlyRows: "ImageSeriesID IN (SELECT ID FROM ImageSeries WHERE Kind = 'Artifact')"),
+                "CreatedBy CreatedAt", site: "ImageSeriesID>ImageSeries.UnitID>Units.SiteID", clientRows: "ImageSeriesID>ImageSeries", localOnlyRows: "ImageSeriesID IN (SELECT ID FROM ImageSeries WHERE Kind = 'Artifact')"),
             Root("CalendarTasks", B,
                 "ID# Name Description StartAt EndAt Notes AssignedUserID>?Users CreatedByUserID>?Users CreatedAt IsCompleted CompletedAt " +
                 "IsApproved ApprovedByUserID>?Users ApprovedAt BoardID>?TaskBoards ColumnID>?TaskBoardColumns CardOrder IsScheduled " +
@@ -300,9 +372,9 @@ public static class SyncSchema
             Child("CalendarTaskAttachments", "CalendarTasks", "TaskID",
                 "ID# TaskID>CalendarTasks FileName ContentType Data AddedAt", sortKey: "ID",
                 note: "BLOB column: Stage 4 sets the size limit."),
-            Root("PracticeBrand", B, "Id# Name ContactLines LogoPath@Practice/logo-{n} UpdatedAt UpdatedBy",
+            Root("PracticeBrand", B, "Id# Name ContactLines LogoPath@Practice/logo-{n} UpdatedAt UpdatedBy", clientRows: "1 = 1",
                 note: "Singleton (Id = 1), added by OLY-50 after the design. Its Uid is deterministic by table."),
-            Root("WindowLevelPresets", B, "ID# UserID>Users Modality Name Centre Width CreatedAt", clientPush: true,
+            Root("WindowLevelPresets", B, "ID# UserID>Users Modality Name Centre Width CreatedAt", clientPush: true, owner: "UserID",
                 note: "Custom window/level presets of the DICOM Viewer; each row belongs to one account (UserID) and is written by that account, client accounts included."),
 
             // ---- phantom simulation (D90)
@@ -333,22 +405,25 @@ public static class SyncSchema
             Root("QcRecords", C, "ID# CheckID>QcChecks UnitID>Units PerformedDate PerformedBy ResultValue Status Notes", site: "UnitID>Units.SiteID"),
             Root("Releases", C,
                 "ID# Name State Notes ReportTemplate CreatedDate CreatedBy PublishedDate PublishedBy RetiredDate RetiredBy",
-                natural: new[] { "Name" }),
+                natural: new[] { "Name" }, lockPredicate: "State <> 'Draft'", clientRows: "State <> 'Draft'",
+                lifecycle: ["State", "RetiredDate", "RetiredBy"]),
             Child("ReleaseItems", "Releases", "ReleaseID",
                 "ReleaseID>Releases Modality SuiteVersionID>TestSuiteVersions TemplateVersionID>?ReportTemplateVersions", sortKey: "Modality"),
             Child("ReleaseItemTemplates", "Releases", "ReleaseID",
                 "ReleaseID>Releases Modality Make TemplateVersionID>ReportTemplateVersions", sortKey: "Modality",
                 note: "Make templates (D141): per release item, the template version for the units of one make (matched by brand). " +
                       "Written with the release while it is a draft; frozen with it once published."),
-            Root("TestSuites", C, "ID# Modality Name Description CreatedDate CreatedBy", natural: new[] { "Modality" }),
+            Root("TestSuites", C, "ID# Modality Name Description CreatedDate CreatedBy", natural: new[] { "Modality" }, clientRows: "1 = 1"),
             Root("TestSuiteVersions", C,
                 "ID# SuiteID>TestSuites VersionNumber State SchemaVersion Definition ContentHash BasedOnVersionID>?TestSuiteVersions " +
                 "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
+                lockPredicate: "State <> 'Draft'", clientRows: "State <> 'Draft'", lifecycle: ["State", "RetiredDate", "RetiredBy", "ModifiedDate"],
                 note: "Published versions are append-only (group C); a draft version follows group B."),
-            Root("ReportTemplates", C, "ID# Name Scope Description CreatedDate CreatedBy", natural: new[] { "Name" }),
+            Root("ReportTemplates", C, "ID# Name Scope Description CreatedDate CreatedBy", natural: new[] { "Name" }, clientRows: "1 = 1"),
             Root("ReportTemplateVersions", C,
                 "ID# TemplateID>ReportTemplates VersionNumber State SchemaVersion Layout ContentHash BasedOnVersionID>?ReportTemplateVersions " +
                 "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
+                lockPredicate: "State <> 'Draft'", clientRows: "State <> 'Draft'", lifecycle: ["State", "RetiredDate", "RetiredBy", "ModifiedDate"],
                 note: "Published versions are append-only (group C); a draft version follows group B."),
 
             Root("TestLibrary", B, "ID# Name Modality Definition ModifiedDate ModifiedBy",
@@ -363,14 +438,14 @@ public static class SyncSchema
             Root("Users", D,
                 "ID# FirstName LastName Username$admin Password!=" + PasswordHasher.Unusable + " PasswordResetFlag!=0 AccessLevel$admin Title Role " +
                 "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn!",
-                natural: new[] { "Username" }, clientPush: true,
+                natural: new[] { "Username" }, clientPush: true, owner: "Uid",
                 note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag."),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
             Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),
 
             // ---- group E
-            Root("AppSettings", E, "Key# Value*DefaultReleaseID:{Releases}", syncedKeys: new[] { "DefaultReleaseID" },
+            Root("AppSettings", E, "Key# Value*DefaultReleaseID:{Releases}", syncedKeys: new[] { "DefaultReleaseID" }, clientRows: "1 = 1",
                 note: "Only the listed keys sync; SuiteSeed* and every other key stay local. Deterministic Uid by key.")
         };
 
@@ -390,7 +465,8 @@ public static class SyncSchema
 
     private static TableDef Root(string name, SyncGroup group, string columns, string[]? natural = null, string? site = null,
         string? lockPredicate = null, string? version = null, string? localOnlyRows = null, bool clientPush = false,
-        string[]? syncedKeys = null, Dictionary<string, string[]>? jsonPaths = null, string? note = null)
+        string[]? syncedKeys = null, Dictionary<string, string[]>? jsonPaths = null, string? note = null, string? clientRows = null,
+        bool refuseLockedDelete = false, string? owner = null, string[]? lifecycle = null)
     {
         var cols = Parse(columns);
         foreach (var (column, paths) in jsonPaths ?? [])
@@ -402,7 +478,8 @@ public static class SyncSchema
         if (cols.FirstOrDefault(c => c.Kind == ColumnKind.JsonPaths && c.JsonPaths is null) is { } bare)
             throw new InvalidOperationException($"{name}.{bare.Name} is declared with '&' but has no JSON paths.");
         return new TableDef(name, group, cols, NaturalKey: natural, SitePath: site, LockPredicate: lockPredicate,
-            VersionColumn: version, LocalOnlyRows: localOnlyRows, ClientCanPush: clientPush, SyncedKeys: syncedKeys, Note: note);
+            VersionColumn: version, LocalOnlyRows: localOnlyRows, ClientCanPush: clientPush, SyncedKeys: syncedKeys, Note: note,
+            ClientRows: clientRows, RefuseLockedDelete: refuseLockedDelete, Owner: owner, LifecycleColumns: lifecycle);
     }
 
     private static TableDef Child(string name, string parent, string parentColumn, string columns, string? sortKey = null, string? note = null) =>

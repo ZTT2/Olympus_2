@@ -10,4 +10,13 @@ public static class RequestContext
         context.Items.TryGetValue(Key, out var value) ? value as AuthContext : null;
 
     public static void SetAuth(this HttpContext context, AuthContext auth) => context.Items[Key] = auth;
+
+    private const string DetailKey = "olympus.log-detail";
+
+    /// <summary>The tables and row count the access log records for a push or pull (§10.2). Table names only, never values.</summary>
+    public static void SetLogDetail(this HttpContext context, IEnumerable<string>? tables, int rows) =>
+        context.Items[DetailKey] = (string.Join(",", (tables ?? []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)), rows);
+
+    public static (string? Tables, int? Rows) LogDetail(this HttpContext context) =>
+        context.Items.TryGetValue(DetailKey, out var value) && value is (string tables, int rows) ? (tables.Length == 0 ? null : tables, rows) : (null, null);
 }

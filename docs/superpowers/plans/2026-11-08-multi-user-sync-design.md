@@ -396,7 +396,7 @@ so; local work goes on). The engine stores `ClockOffsetMs` = server time − dev
 
 ### 6.3 Pull
 
-`GET /sync/changes?after=<LastPulledSeq>&limit=500` → the **latest** version of each record changed
+`GET /sync/pull?after=<LastPulledSeq>&limit=500` (named `/sync/changes` before Stage 2, D147) → the **latest** version of each record changed
 after that number, in the account's scope, in `Seq` order, with a `more` flag. Superseded versions
 are not sent (the row store holds one current row per Uid). The applier works in transactions of at
 most **100 changes** (or a time cap of 1 s), so it never holds the write lock long:
@@ -744,7 +744,8 @@ shows only complete ones; Stage 2 copies the exact filters from `ClientReportVie
 ### 10.4 Bootstrapping
 
 The service starts empty. The first installation does a **founding upload** (§14.1) with an
-administrator account; that account becomes the server's first account.
+administrator account; that account becomes the server's first account. The account made by `/admin/bootstrap` is linked to the founding
+upload's `Users` record by username (D147).
 
 ### 10.5 Server operations
 
@@ -1273,6 +1274,27 @@ they differ from this design, they win.
 * **U5. Laptop encryption:** SQLCipher on every installation (rev. 2 Stage 1d, with one device secret store
   for the database key and the refresh token, Q-B4) before a second installation holds data; the service
   refuses `connect` from an unencrypted installation.
+
+**Decisions of 1 Dec 2026** (the user, sync Stage 2-finish; architecture.md D147):
+
+* **Stage order:** 2-finish before rev. 2 Stage 1d. `POST /auth/login` (where a device is registered; there is no
+  separate `connect`) refuses an installation that does not send `databaseEncrypted: true`
+  (`Sync:RequireEncryptedInstallations`, on by default).
+* **Accounts from Users records (§10.3):** a pushed `Users` record keeps its account in step (username, access
+  level; a deleted record disables it and revokes its devices). The bootstrap administrator is matched by username
+  on the founding upload. A new account has no usable password until an administrator sets a temporary one
+  (`POST /admin/accounts/{userUid}/password`), which must be changed at the next sign-in.
+* **Shielding designs (§8.2, §8.4, D145):** deleting an Approved design is allowed (only signed test sessions and
+  signed verifications refuse a delete group, `TableDef.RefuseLockedDelete`); amending an Approved design is
+  accepted like a test session amendment.
+* **From the independent review:** Archived designs are locked too (`Status IN ('Approved', 'Archived')`); a change
+  of only a locked row's lifecycle columns (retire a published version or release, archive a design, take it back to
+  Draft) is judged as an ordinary edit (`TableDef.LifecycleColumns`); published suite versions, template versions and
+  releases are append-only through the group C lock predicate `State <> 'Draft'`, drafts follow group B.
+* **Client row filters (§10.2):** copied from the Client Report Viewer: complete test sessions (signed or not),
+  Approved designs, image series with no session or a complete one, report deliveries and annotations that follow
+  their session or series; no shielding verifications (the viewer shows none). A record that leaves the filter is
+  pulled as a delete.
 
 The total time also changed: about 16–19 weeks with one engineer, or 11–13 weeks with two (§17). With
 Stage 3d (D-3 answer) it is about 17–20.5 weeks with one engineer, or 12–14.5 weeks with two.

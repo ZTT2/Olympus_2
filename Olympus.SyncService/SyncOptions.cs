@@ -28,6 +28,12 @@ public sealed class SyncOptions
 
     public int BackupsToKeep { get; set; } = 7;
 
+    /// <summary>
+    /// Refuse to register a device whose installation does not say its database is encrypted (rev. 2 §4.2, U5). On by
+    /// default; only a test service turns it off. Key: <c>Sync:RequireEncryptedInstallations</c>.
+    /// </summary>
+    public bool RequireEncryptedInstallations { get; set; } = true;
+
     public const int MinSetupSecretLength = 32;
 
     /// <summary>

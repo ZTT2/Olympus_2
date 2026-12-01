@@ -142,6 +142,11 @@ public sealed class OperationsTests : IDisposable
             File.WriteAllText(destinationFile, "half");
             throw new IOException("disk full");
         }
+
+        public IRowWriter BeginWrite() => throw new NotSupportedException();
+        public StoredRow? Find(string uid) => null;
+        public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope) => [];
+        public bool IsFileInScope(string sha256, RowScope scope) => false;
     }
 
     [Fact]

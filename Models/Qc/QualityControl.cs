@@ -259,9 +259,10 @@ public static class QualityControl
         if (check.Id is not { } id) throw new ArgumentException("That check hasn't been saved yet.", nameof(check));
         if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(check));
         using var connection = Db.Open();
-        var before = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", id)).FirstOrDefault()
-                     ?? throw new InvalidOperationException("That check no longer exists.");
         using var transaction = Db.BeginWrite(connection);
+        // Read inside the write transaction, so the check can't be deleted or changed between this read and the update.
+        var before = Db.Query(transaction, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", id)).FirstOrDefault()
+                     ?? throw new InvalidOperationException("That check no longer exists.");
         Db.Execute(transaction, """
                                 UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units, WorkingDays = $days
                                 WHERE ID = $id
