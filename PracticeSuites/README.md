@@ -67,6 +67,8 @@ Every modality uses the same building blocks so the reports look alike:
   `writeTemplate()`, which adds the content hash. A modality's script writes only its own test pages.
 - `common/suite-kit.mjs` — column helpers (`reading`, `calc`, `choice`, `textCol`, `fixed`), population SD/COV
   (`popSd`, `popCovPct`, as Excel's STDEV.P) and `writeSuite()`.
+- A `dataChart` series value may be a `;` list of one-number formulas (one point each; a failing part leaves its point out), for
+  charts of chosen table rows (the X-ray shots).
 - `common/images/` — the logo, cover artwork, QR codes and services banner. A modality's own `images/` folder wins for a file of the same name.
 
 Golden tests use `Tests/Olympus_2.Tests/Suites/Practice/PracticeHarness.cs`: one fixture per folder,
@@ -121,6 +123,44 @@ reproduce the Excel's numbers and pass/fail, except for these template faults, w
 Kept as in the Excel: population standard deviation (STDEV.P) for every COV, HVL minimums by row
 (1.5 / 2.9 / 3.6 / 4.3 mm Al), the 0.8 in collimation limit (2 % of 40 in), ESE from the mR/mAs-vs-kVp
 fit with inverse square from 28 in and 0.0087 mGy/mR.
+
+### The X-ray shot table
+
+The Excel has four tables (kVp, time, output, HVL) that each repeat the four stations, but the RaySafe X2 reads kVp, time, exposure
+and HVL off the same exposure. The suites' Data Entry (`technique` page) is therefore one fixed table `shots` of seven rows, following
+the practice's technique: shot 1 is 60 kV at 40 mAs / 200 ms, shots 2 to 5 the four exposures at 80 kV at 20 mAs / 100 ms, shot 6
+100 kV at 10 mAs / 50 ms, shot 7 120 kV at 5 mAs / 25 ms. Columns: `kvp`, `mas`, `ms` (Set kVp, Set mAs, Set Time: prefilled, the
+indicated values: edit to 81 / 121 kV on Siemens units), `mkvp`, `mms`, `mr`, `hvl` (measured), and the calculated `mrPerMas`, `hvlMin`
+(the minimum HVL at the row's set kV, `minHvl`) and `hvlMargin`. HVL is read once per station, on its first shot (1, 2, 6, 7); the HVL
+of shots 3 to 5 may stay empty and no formula reads it. The page also has calculated cells `out1` to `out4` (the mR/mAs of the four
+stations: shot 1, the mean of shots 2 to 5, shot 6, shot 7) and `fitSlope` / `fitIntercept` (the least-squares line through them).
+
+How the tests read it (`xray/shots.mjs`, shared by both scripts; the result values are the Excel's):
+
+| Test | Reads |
+|---|---|
+| kVp / Timer / Exposure Reproducibility | COV of `mkvp` / `mms` / `mr` of shots 2 to 5 |
+| kVp / Timer Accuracy | Worst \|error\| over the stations: shot 1, the mean of shots 2 to 5, shot 6, shot 7 (`mkvp` against `kvp`, `mms` against `ms`) |
+| kVp vs. mR/mAs, Entrance Skin Exposure | `fitSlope` and `fitIntercept` (the ESE tests use both) |
+| HVL | Minimum `hvlMargin` of shots 1, 2, 6 and 7 |
+
+Cells are addressed by shot (`{data.technique.shots.mkvp.2}`), never by whole column, because an empty cell that a formula reads is an
+error (E315) and the HVL of shots 3 to 5 is intentionally empty. `linfit` takes two columns and the formula language has no list
+literal, so the fit is written out (n times the sum of x y minus the sums, over n times the sum of x squared minus the sum squared), which
+is the same line to rounding error; the formula is near the 2000-character limit (F101), and `build-suites.mjs` stops if one goes over.
+A unit measured at 60 and 80 kV only (a fixed-kV handheld, `rad-10`) has no used shot 6 and 7: every station formula is a `cases` on the
+highest used shot (`{data.technique.shots.rows}`: 7 uses all four stations, 6 the first three, less the first two), so such a unit still
+gets its results. A station missing inside that range (shot 6 empty but shot 7 entered) is an incomplete test.
+
+The report prints the shots table (without Set Time when the unit has no selectable timer) and charts by station: % error against kVp
+and time, mR/mAs against kVp with the fit (the same line as the test), and HVL against kVp with the minimum. A chart series may be
+written as a `;` list of one-number formulas (`{data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; ...`), one point each: a
+whole column cannot pick shots 1, 2, 6 and 7. A part that fails leaves its point out (and its pair).
+
+Golden fixture: `practice-xray-golden.json` keeps the Excel's own layout (a table per quantity, a row per station);
+`PracticeXRaySuiteTests.Entries` and `DemoData/build-readings.py` lay it out on the shots (a station's single reading goes on its first
+shot, the four 80 kV exposures on shots 2 to 5). Existing databases get the new X-ray suite and report template versions in a new
+"Practice defaults" release by the `PracticeShotTableCompleted` step of `PracticeDefaults`; sessions started earlier keep their version.
 
 ## Fluoroscopy (`fluoro/`)
 

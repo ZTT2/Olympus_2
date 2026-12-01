@@ -41,6 +41,16 @@ public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadO
 /// practice default only when the default is still the built-in practice defaults release unchanged; when an administrator chose another
 /// default, the new release is published for them to choose and the default is left alone.
 /// </para>
+/// <para>
+/// A database that got the practice defaults before the X-ray suites' one shot table gets it once (marker
+/// <c>PracticeShotTableCompleted</c>, same transaction, backup and retry rules). The step reads every practice file again; a suite or
+/// template version with the same content hash is reused, so only the X-ray (Room and Portable) suites and their report templates become
+/// new published versions (every earlier version is kept, and a test session keeps the suite and template version it was started on).
+/// A published release never changes, so the step publishes a new release with the new versions ("Practice defaults 3") and makes it the
+/// practice default only when the default is a release this step wrote (created by the system user as "Practice defaults…"); when an
+/// administrator chose another default, the new release is published for them to choose and the default is left alone. The make
+/// templates step uses the same check, since the files it reads are the current ones.
+/// </para>
 /// </summary>
 public static class PracticeDefaults
 {
@@ -122,10 +132,14 @@ public static class PracticeDefaults
         return AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null && Step(connection) is not null;
     }
 
-    /// <summary>What is left to write on this database: "defaults" (everything), "make templates" (only the make templates), or null.</summary>
+    /// <summary>
+    /// What is left to write on this database: "defaults" (everything), "make templates" (only the make templates), "shot table" (the
+    /// X-ray suites' one shot table), or null. Every step publishes the current files, so a later marker is set with an earlier step.
+    /// </summary>
     private static string? Step(SqliteConnection connection) =>
         AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
         : AppSettings.Get(connection, AppSettings.PracticeMakeTemplatesCompleted) is null ? "make templates"
+        : AppSettings.Get(connection, AppSettings.PracticeShotTableCompleted) is null ? "shot table"
         : null;
 
     /// <summary>
@@ -181,15 +195,23 @@ public static class PracticeDefaults
             string releaseName;
             using (var transaction = connection.BeginTransaction())
             {
-                releaseName = step == "defaults" ? Apply(transaction, plan, DateTime.UtcNow) : AddMakeTemplates(transaction, plan, DateTime.UtcNow);
+                releaseName = step switch
+                {
+                    "defaults" => Apply(transaction, plan, DateTime.UtcNow),
+                    "make templates" => Republish(transaction, plan, DateTime.UtcNow, MakeTemplatesNotes),
+                    _ => Republish(transaction, plan, DateTime.UtcNow, ShotTableNotes)
+                };
                 transaction.Commit();
             }
 
             var makeTemplates = plan.Suites.Sum(s => s.Templates.Count(t => t.FitsMake)).ToString(CultureInfo.InvariantCulture);
-            LogService.Info(step == "defaults"
-                ? $"Practice defaults set up: {plan.Suites.Count.ToString(CultureInfo.InvariantCulture)} practice suites, " +
-                  $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates ({makeTemplates} for specific makes), release '{releaseName}'"
-                : $"Practice defaults' make templates added: {makeTemplates} templates for specific makes, release '{releaseName}'");
+            LogService.Info(step switch
+            {
+                "defaults" => $"Practice defaults set up: {plan.Suites.Count.ToString(CultureInfo.InvariantCulture)} practice suites, " +
+                              $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates ({makeTemplates} for specific makes), release '{releaseName}'",
+                "make templates" => $"Practice defaults' make templates added: {makeTemplates} templates for specific makes, release '{releaseName}'",
+                _ => $"Practice defaults' X-ray shot table added: the X-ray suites and report templates are published again, release '{releaseName}'"
+            });
             return LastResult = new SeedResult(SeedOutcome.Seeded);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
@@ -227,32 +249,38 @@ public static class PracticeDefaults
 
         var (releaseId, name) = ReleaseFor(t, items, now, Notes);
         SetDefault(t, before, releaseId, now);
-        Complete(t, now, AppSettings.PracticeDefaultsCompleted);
+        Complete(t, now, defaults: true);
         return name;
     }
 
     /// <summary>
-    /// The make templates on a database that already has the practice defaults (written before make templates existed): a published
-    /// release is never changed, so a new release with the practice items and their make templates is published (or an identical one
-    /// reused), and it becomes the practice default only when the default is still the built-in release unchanged (the same suite
-    /// versions and default templates, no make templates). Returns the release's name.
+    /// The current practice files on a database that already has the practice defaults (written before make templates, or before the
+    /// X-ray shot table): a version with the same content hash is reused, a changed file becomes a new published version, and a published
+    /// release is never changed, so a new release with the practice items is published (or an identical one reused). It becomes the practice
+    /// default only when the default is a release the practice defaults wrote (<see cref="IsBuiltInDefault"/>). Returns the release's name.
     /// </summary>
-    private static string AddMakeTemplates(SqliteTransaction t, Plan plan, DateTime now)
+    private static string Republish(SqliteTransaction t, Plan plan, DateTime now, string notes)
     {
         var items = Items(t, plan, now);
         var before = AppSettings.Get(t, AppSettings.DefaultReleaseId);
-        var defaultIsBuiltIn = int.TryParse(before, NumberStyles.Integer, CultureInfo.InvariantCulture, out var previousDefault)
-                               && ReleaseManager.GetItems(t, previousDefault) is { } current
-                               && current.All(i => i.MakeTemplates.Count == 0)
-                               && Key(current, withMakes: false) == Key(items, withMakes: false);
-        var (releaseId, name) = ReleaseFor(t, items, now, MakeTemplatesNotes);
+        var defaultIsBuiltIn = IsBuiltInDefault(t, before);
+        var (releaseId, name) = ReleaseFor(t, items, now, notes);
         if (defaultIsBuiltIn) SetDefault(t, before, releaseId, now);
         else LogService.Info($"The practice default is not the built-in practice defaults release, so it was left alone; '{name}' is published for an administrator to choose");
-        Complete(t, now, null);
+        Complete(t, now, defaults: false);
         return name;
     }
 
+    /// <summary>True when the release is one the practice defaults wrote: created by the system user, named "Practice defaults" (and a number).</summary>
+    private static bool IsBuiltInDefault(SqliteTransaction t, string? releaseId) =>
+        int.TryParse(releaseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
+        && Db.Query(t, "SELECT Name, CreatedBy FROM Releases WHERE ID = $i", r => (Name: r.GetString(0), CreatedBy: r.IsDBNull(1) ? null : r.GetString(1)), ("$i", id))
+            .Any(r => r.CreatedBy == SuiteSeeder.SystemUser && r.Name.StartsWith(ReleaseName, StringComparison.Ordinal));
+
     private const string Notes = "The practice's own test suites and test report templates, built into Olympus.";
+
+    private const string ShotTableNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates for specific " +
+                                           "makes. The X-ray (Room and Portable) data entry is one table of shots: the kVp, time, exposure and HVL of an exposure are entered on one row.";
 
     private const string MakeTemplatesNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates " +
                                               "for specific makes: Siemens and GE mammography units and GE and Hologic DEXA units get their own test report.";
@@ -284,12 +312,14 @@ public static class PracticeDefaults
         AuditTrail.Record(t, "PracticeDefaultRelease", "default", AuditTrail.Changed, "ReleaseID", before, Id(releaseId), now, SuiteSeeder.SystemUser);
     }
 
-    private static void Complete(SqliteTransaction t, DateTime now, string? marker)
+    /// <summary>Clears the last error and sets the markers of the steps this one covers (the files it wrote are the current ones, so every later step is done too).</summary>
+    private static void Complete(SqliteTransaction t, DateTime now, bool defaults)
     {
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         AppSettings.Remove(t, AppSettings.PracticeDefaultsLastError);
-        if (marker is not null) AppSettings.Set(t, marker, stamp);
-        AppSettings.Set(t, AppSettings.PracticeMakeTemplatesCompleted, stamp);
+        if (defaults) AppSettings.Set(t, AppSettings.PracticeDefaultsCompleted, stamp);
+        foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted })
+            if (defaults || AppSettings.Get(t, marker) is null) AppSettings.Set(t, marker, stamp);
     }
 
     /// <summary>The published version of the modality's suite with the practice suite's content: an existing one, or a new version after the last.</summary>

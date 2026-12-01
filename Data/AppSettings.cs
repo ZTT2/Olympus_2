@@ -6,7 +6,7 @@ namespace Olympus_2.Data;
 /// <summary>
 /// Small key/value settings kept in the database (not the settings file), so they travel with
 /// backups: <c>DefaultReleaseID</c>, <c>SuiteSeedCompleted</c>, <c>SuiteSeedLastError</c>,
-/// <c>SuiteSeedFallbacks</c>, <c>PracticeDefaultsCompleted</c>, <c>PracticeMakeTemplatesCompleted</c>, <c>PracticeDefaultsLastError</c>. The table exists only once the suite steps of
+/// <c>SuiteSeedFallbacks</c>, <c>PracticeDefaultsCompleted</c>, <c>PracticeMakeTemplatesCompleted</c>, <c>PracticeShotTableCompleted</c>, <c>PracticeDefaultsLastError</c>. The table exists only once the suite steps of
 /// <see cref="DatabaseSchema.EnsureCreated(bool)"/> have run; reading before that answers null.
 /// </summary>
 public static class AppSettings
@@ -25,7 +25,14 @@ public static class AppSettings
     /// </summary>
     public const string PracticeMakeTemplatesCompleted = "PracticeMakeTemplatesCompleted";
 
-    /// <summary>The message of the last failed practice defaults step (either of the two), or no row.</summary>
+    /// <summary>
+    /// Set when the practice defaults hold the X-ray suites' one shot table: written with the practice defaults on a new
+    /// database, or by the one-time step that publishes the new X-ray suite and report template versions on a database that got the
+    /// practice defaults before; <c>PracticeDefaults</c>.
+    /// </summary>
+    public const string PracticeShotTableCompleted = "PracticeShotTableCompleted";
+
+    /// <summary>The message of the last failed practice defaults step (any of the three), or no row.</summary>
     public const string PracticeDefaultsLastError = "PracticeDefaultsLastError";
 
     // The table is created without a Uid column: SyncStore.EnsureSchema adds it. The Uid of a setting is computed from

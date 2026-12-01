@@ -124,7 +124,7 @@ Enum of every navigable page. Used by `PageFactory`, the sidebar/navigation code
 
 `Data/AppSettings.cs` · 72 lines
 
-Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT, Uid)` so settings travel with backups. Keys: `DefaultReleaseID`, `SuiteSeedCompleted`, `SuiteSeedLastError`, `SuiteSeedFallbacks`, `PracticeDefaultsCompleted`, `PracticeMakeTemplatesCompleted` (D141), `PracticeDefaultsLastError`. The table is created by `SuiteSeeder.CreateSuiteSchema` (`TableSql`); `Uid` is added by `SyncStore.EnsureSchema` and set to a deterministic value computed from the key.
+Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT, Uid)` so settings travel with backups. Keys: `DefaultReleaseID`, `SuiteSeedCompleted`, `SuiteSeedLastError`, `SuiteSeedFallbacks`, `PracticeDefaultsCompleted`, `PracticeMakeTemplatesCompleted` (D141), `PracticeShotTableCompleted` (D142), `PracticeDefaultsLastError`. The table is created by `SuiteSeeder.CreateSuiteSchema` (`TableSql`); `Uid` is added by `SyncStore.EnsureSchema` and set to a deterministic value computed from the key.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

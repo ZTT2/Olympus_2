@@ -3,36 +3,24 @@
 // Writes xray-room.olympus-suite.json and xray-portable.olympus-suite.json next to this file.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reading, calc, choice, fixed, popSd, popCovPct, minHvl, writeSuite } from "../common/suite-kit.mjs";
+import { reading, calc, choice, fixed, popCovPct, minHvl, writeSuite } from "../common/suite-kit.mjs";
+import { firstShot, stationValue, repeats, overStations, worstErr, fitSlope, fitIntercept, FIT, FIT0 } from "./shots.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// The repeated station (four exposures) averages m1..m4; the other stations take one reading.
-const rowMean = (repeatRow) => `cases(mean({m1}, {m2}, {m3}, {m4}) "if" ${repeatRow} = {row.n}, {m1} "otherwise")`;
-const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow) => ({
-  id, label, rowLabel, rows: fixed(sets.map((v) => `${v} ${setUnit}`)),
-  columns: [reading("set", "Indicated", setUnit, sets),
-    reading("m1", "1", unit), reading("m2", "2", unit), reading("m3", "3", unit), reading("m4", "4", unit),
-    calc("avg", "Mean", rowMean(repeatRow), unit, 2),
-    calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2)],
-});
-
-const K = "{data.technique.kvp", T = "{data.technique.time", O = "{data.technique.output";
-const kvStations = [60, 80, 100, 120];
-
 const pages = [
-  { id: "technique", name: "kV, Timer and Output", tables: [
-    stationTable("kvp", "kVp accuracy and reproducibility", "Indicated kVp", "kV", kvStations, "kV", 2),
-    stationTable("time", "Timer accuracy and reproducibility", "Indicated time", "ms", [25, 50, 100, 200], "ms", 3),
-    { id: "output", label: "Exposure output", rowLabel: "kVp", rows: fixed(kvStations.map((v) => `${v} kV`)),
-      columns: [reading("kvp", "kVp", "kV", kvStations), reading("mas", "mAs", "mAs", [40, 20, 10, 5]),
-        reading("m1", "1", "mR"), reading("m2", "2", "mR"), reading("m3", "3", "mR"), reading("m4", "4", "mR"),
-        calc("avg", "Measured Exposure", rowMean(2), "mR", 1),
-        calc("mrPerMas", "mR/mAs", "{avg} / {mas}", "mR/mAs", 2)] },
-    { id: "hvl", label: "Half-value layer", rowLabel: "kVp", rows: fixed(kvStations.map((v) => `${v} kV`)),
-      columns: [reading("kvp", "kVp", "kV", kvStations), reading("hvl", "Measured HVL", "mm Al"),
-        calc("req", "Pass Criteria", minHvl("{kvp}"), "mm Al", 2),
-        calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
+  { id: "technique", name: "kV, Timer and Output",
+    // The output of each station (shot 1, the mean of shots 2 to 5, shot 6, shot 7) and the line through them (the ESE estimate uses it).
+    cells: [...["60", "80", "100", "120"].map((kv, i) => calc(`out${i + 1}`, `mR/mAs at ${kv} kV`, stationValue("mrPerMas", i), "mR/mAs", 2)),
+      calc("fitSlope", "mR/mAs vs kVp slope", fitSlope, "mR/mAs per kV", 4), calc("fitIntercept", "mR/mAs vs kVp intercept", fitIntercept, "mR/mAs", 3)],
+    tables: [
+    { id: "shots", label: "Shots", rowLabel: "Shot", rows: fixed(["1", "2", "3", "4", "5", "6", "7"]),
+      columns: [reading("kvp", "Set kVp", "kV", [60, 80, 80, 80, 80, 100, 120]), reading("mas", "Set mAs", "mAs", [40, 20, 20, 20, 20, 10, 5]),
+        reading("ms", "Set Time", "ms", [200, 100, 100, 100, 100, 50, 25]),
+        reading("mkvp", "Meas. kVp", "kV"), reading("mms", "Meas. Time", "ms"), reading("mr", "Exposure", "mR"), reading("hvl", "HVL", "mm Al"),
+        calc("mrPerMas", "mR/mAs", "{mr} / {mas}", "mR/mAs", 2),
+        calc("hvlMin", "Min HVL", minHvl("{kvp}"), "mm Al", 2),
+        calc("hvlMargin", "Margin", "{hvl} - {hvlMin}", "mm Al", 2)] },
   ] },
   { id: "linearity", name: "Exposure Linearity", cells: [reading("kvp", "kVp setting", "kV")], tables: [
     { id: "steps", label: "Exposure linearity", rowLabel: "Focal spot", rows: fixed(["Large", "Large", "Large", "Large", "Large", "Small", "Small", "Small", "Small", "Small"]),
@@ -67,10 +55,7 @@ pages.push({ id: "ese", name: "Entrance Skin Exposure", tables: [{ id: "exams", 
     calc("ad", "AD", 'cases({const.adLumbar} "if" {row.n} = 1, {const.adChest} "if" {row.n} = 2, {const.adAbdomen} "otherwise")', "mGy", 2),
     calc("drl", "DRL", 'cases({const.drlLumbar} "if" {row.n} = 1, {const.drlChest} "if" {row.n} = 2, {const.drlAbdomen} "otherwise")', "mGy", 2)] }] });
 
-const worstAbs = (list) => `max(max(${list}), -min(${list}))`;
-const at = (base, row) => [1, 2, 3, 4].map((j) => `${base}.m${j}.${row}}`);
-const fit = `linfit(${O}.kvp}, ${O}.mrPerMas})`;
-const eseMr = (i) => `(${fit}_1 times {data.ese.exams.kvp.${i}} + ${fit}_2) times {data.ese.exams.mas.${i}} / ({data.ese.exams.sdd.${i}} / {const.eseDistance})^2`;
+const eseMr = (i) => `(${FIT} times {data.ese.exams.kvp.${i}} + ${FIT0}) times {data.ese.exams.mas.${i}} / ({data.ese.exams.sdd.${i}} / {const.eseDistance})^2`;
 const lin = (a) => `max(max(${a}) / mean(${a}) - 1, 1 - min(${a}) / mean(${a})) times 100`;
 const chamberMeans = (p) => ["L", "C", "R"].map((s) => `mean({data.${p}.exposures.mr${s}})`).join(", ");
 const aecBalance = (p) => `(max(${chamberMeans(p)}) - min(${chamberMeans(p)})) / mean(${chamberMeans(p)}) times 100`;
@@ -93,16 +78,16 @@ const test = (id, name, section, formula, o = {}) => {
 };
 const AAPM = "AAPM Report 74; state regulations";
 const tests = [
-  test("kvpRepro", "kVp Reproducibility", "Generator", popCovPct(...at(K, 2)), { unit: "%", max: 5, criteria: "COV ≤ 5 % at 80 kVp", reference: AAPM }),
-  test("kvpAccuracy", "kVp Accuracy", "Generator", worstAbs(`${K}.err}`), { unit: "%", max: 5, criteria: "Error ≤ 5 % at every station", reference: AAPM }),
-  test("timerRepro", "Timer Reproducibility", "Generator", popCovPct(...at(T, 3)), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: AAPM }),
-  test("timerAccuracy", "Timer Accuracy", "Generator", worstAbs(`${T}.err}`), { unit: "%", max: 5, applies: "{unit.selectableTimer}", criteria: "Error ≤ 5 % at every station", reference: AAPM }),
-  test("kvpVsOutput", "kVp vs. mR/mAs", "Output", `${fit}_1`, { kind: "informational", unit: "mR/mAs per kV", decimals: 4, criteria: "Informational: slope of mR/mAs against kVp" }),
-  test("hvl", "Half-Value Layer (HVL)", "Beam quality", "min({data.technique.hvl.margin})", { unit: "mm Al", min: 0, criteria: "HVL ≥ the minimum at each kVp", reference: "21 CFR 1020.30(m)" }),
+  test("kvpRepro", "kVp Reproducibility", "Generator", popCovPct(...repeats("mkvp")), { unit: "%", max: 5, criteria: "COV ≤ 5 % at 80 kVp", reference: AAPM }),
+  test("kvpAccuracy", "kVp Accuracy", "Generator", worstErr("kvp", "mkvp"), { unit: "%", max: 5, criteria: "Error ≤ 5 % at every station", reference: AAPM }),
+  test("timerRepro", "Timer Reproducibility", "Generator", popCovPct(...repeats("mms")), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: AAPM }),
+  test("timerAccuracy", "Timer Accuracy", "Generator", worstErr("ms", "mms"), { unit: "%", max: 5, applies: "{unit.selectableTimer}", criteria: "Error ≤ 5 % at every station", reference: AAPM }),
+  test("kvpVsOutput", "kVp vs. mR/mAs", "Output", FIT, { kind: "informational", unit: "mR/mAs per kV", decimals: 4, criteria: "Informational: slope of mR/mAs against kVp" }),
+  test("hvl", "Half-Value Layer (HVL)", "Beam quality", overStations((idx) => `min(${idx.map((i) => firstShot("hvlMargin", i)).join(", ")})`), { unit: "mm Al", min: 0, criteria: "HVL ≥ the minimum at each kVp", reference: "21 CFR 1020.30(m)" }),
   test("linearity", "Exposure Linearity (mR/mAs) at Fixed kVp", "Output", lin("{data.linearity.steps.mrPerMas}"),
     { unit: "%", max: 10, applies: "{unit.selectableMas}", criteria: "Every mR/mAs within ± 10 % of the average", reference: "21 CFR 1020.31(c)" }),
   test("exposureVariability", "Exposure Variability", "Output", null, { kind: "checklist", criteria: "Visual check of exposure consistency" }),
-  test("exposureRepro", "Exposure Reproducibility", "Output", popCovPct(...at(O, 2)), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: "21 CFR 1020.31(b)" }),
+  test("exposureRepro", "Exposure Reproducibility", "Output", popCovPct(...repeats("mr")), { unit: "%", max: 5, criteria: "COV ≤ 5 %", reference: "21 CFR 1020.31(b)" }),
   test("wallAecBalance", "Wall AEC Balance", "AEC", aecBalance("aecWall"), { unit: "%", max: 10, applies: "{unit.aecWall}", criteria: "(Max − Min) ≤ 0.1 × Mean" }),
   test("wallAecRepro", "Wall AEC Reproducibility", "AEC", aecRepro("aecWall"), { unit: "%", max: 5, applies: "{unit.aecWall}", criteria: "COV ≤ 5 % per chamber" }),
   test("tableAecBalance", "Table AEC Balance", "AEC", aecBalance("aecTable"), { unit: "%", max: 10, applies: "{unit.aecTable}", criteria: "(Max − Min) ≤ 0.1 × Mean" }),
@@ -125,16 +110,17 @@ const tests = [
 
 // Walkthroughs: the practice's measurement routine from the template's X2 technique sheet.
 const X2 = "Place the X2 R/F sensor on the table at 40 in SID, centred, field collimated just past the sensor.";
+const SHOTS = "Make seven exposures and enter them on the Shots table: 60 kV at 40 mAs / 200 ms, four at 80 kV at 20 mAs / 100 ms, 100 kV at 10 mAs / 50 ms and 120 kV at 5 mAs / 25 ms.";
 const walkthroughs = {
-  kvpRepro: ["Measure the 80 kV station free in air: four exposures at 80 kV, 20 mAs (100 ms where the time can be set).", [X2, "Make four exposures at 80 kV and enter each measured kV in row 80 kV, columns 1 to 4.", "The COV of the four readings is the result."]],
-  kvpAccuracy: ["Check the measured kV against the indicated kV at 60, 80, 100 and 120 kV.", [X2, "Expose once at 60, 100 and 120 kV (40, 10 and 5 mAs); 80 kV uses the four reproducibility exposures.", "Enter the indicated kV in Indicated if it differs from the default (e.g. 81 or 121 kV on Siemens units)."]],
-  timerRepro: ["Measure the exposure time of the four 80 kV exposures.", ["Read the exposure time of each 80 kV exposure from the X2.", "Enter them in row 100 ms, columns 1 to 4 (keep 100 ms as indicated only when the time can be set)."]],
-  timerAccuracy: ["Check measured against set exposure time at 25, 50, 100 and 200 ms.", ["Use the stations' exposures: 200 ms at 60 kV, 100 ms at 80 kV, 50 ms at 100 kV and 25 ms at 120 kV.", "Enter each measured time beside its indicated time."]],
-  kvpVsOutput: ["Record the output (mR/mAs) at each kV station; the slope is used for the ESE estimate.", ["Enter the exposure of each station in Exposure output (the 80 kV row takes the four reproducibility exposures).", "Check the mAs column matches the technique used."]],
-  hvl: ["Check the beam quality with the X2's HVL reading at each station.", ["Read the HVL from the X2 for each station exposure.", "Enter it in the Half-value layer table; the minimum per row is shown in Pass Criteria."]],
+  kvpRepro: ["Measure the 80 kV station free in air: four exposures at 80 kV, 20 mAs (100 ms where the time can be set).", [X2, SHOTS, "Read the kV of shots 2 to 5 from the X2 and enter each in Meas. kVp.", "The COV of the four readings is the result."]],
+  kvpAccuracy: ["Check the measured kV against the indicated kV at 60, 80, 100 and 120 kV.", [X2, SHOTS, "Enter the measured kV of each shot in Meas. kVp; the 80 kV station is the mean of shots 2 to 5.", "Enter the indicated kV in Set kVp if it differs from the default (e.g. 81 or 121 kV on Siemens units)."]],
+  timerRepro: ["Measure the exposure time of the four 80 kV exposures.", ["Read the exposure time of each 80 kV exposure (shots 2 to 5) from the X2.", "Enter them in Meas. Time (keep 100 ms in Set Time only when the time can be set)."]],
+  timerAccuracy: ["Check measured against set exposure time at 25, 50, 100 and 200 ms.", ["Use the same exposures: 200 ms at 60 kV (shot 1), 100 ms at 80 kV (shots 2 to 5, their mean), 50 ms at 100 kV (shot 6) and 25 ms at 120 kV (shot 7).", "Enter each measured time in Meas. Time beside its set time."]],
+  kvpVsOutput: ["Record the output (mR/mAs) at each kV station; the slope is used for the ESE estimate.", ["Enter the exposure of each shot in Exposure (the 80 kV station takes the mean of shots 2 to 5).", "Check Set mAs matches the technique used."]],
+  hvl: ["Check the beam quality with the X2's HVL reading at each station.", ["Read the HVL from the X2 on the first shot of each station: shots 1, 2, 6 and 7.", "Enter it in HVL; the minimum for the shot's kV is shown in Min HVL and the margin under it. HVL of shots 3 to 5 can stay empty."]],
   linearity: ["Check mR/mAs stays constant across mAs at a fixed kV, on each focal spot.", ["Set 80 kV and step the mAs as listed (large focal spot, then small focal spot).", "Enter the measured exposure for each step; leave the small focal spot table empty when the unit has none."]],
   exposureVariability: ["Confirm exposures are consistent across the techniques used.", ["Review the station readings for any unexpected jumps or dropped exposures."]],
-  exposureRepro: ["Check the four 80 kV exposures for output reproducibility.", ["Enter the four measured exposures in row 80 kV of Exposure output."]],
+  exposureRepro: ["Check the four 80 kV exposures for output reproducibility.", ["Enter the four measured exposures of shots 2 to 5 in Exposure."]],
   wallAecBalance: ["Check the wall stand AEC chambers terminate at the same exposure.", ["Place the Cu phantom at the wall stand, 72 in SID, sensor behind the phantom.", "Make three exposures with each chamber (left, centre, right) and enter mR and mAs."]],
   wallAecRepro: ["Check each wall stand chamber repeats.", ["Use the three exposures per chamber from the balance test."]],
   tableAecBalance: ["Check the table AEC chambers terminate at the same exposure.", ["Place the Cu phantom on the table, 40 in SID, sensor on top of the bucky.", "Make three exposures with each chamber and enter mR and mAs."]],
@@ -171,6 +157,9 @@ const write = (file, modality, name, portable) => {
     constants, pages: pages.filter((p) => !portable || !isAec(p.id)), tests: tests.filter((t) => !portable || !isAec(t.id)),
     overrides: portable ? [] : overrides,
   };
+  // The app refuses a formula over 2000 characters (F101): the station formulas are written out, so keep an eye on them.
+  const formulas = [...definition.tests.map((t) => [t.id, t.formula]), ...definition.pages.flatMap((p) => [...p.cells ?? [], ...p.tables.flatMap((t) => t.columns)].map((c) => [`${p.id}.${c.id}`, c.formula]))];
+  for (const [id, formula] of formulas) if (formula && formula.length > 2000) throw new Error(`${id}: the formula is ${formula.length} characters (2000 at most)`);
   writeSuite({ dir: here, file, modality, name, description: "Annual radiographic performance evaluation",
     changeNote: "From the practice's Radiographic template V21 (Aug 2026).", definition });
 };

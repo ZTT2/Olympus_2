@@ -90,6 +90,7 @@ public class PracticeDefaultsTests
 
         // Make templates (D141): each make's own template, checked against that make's layer.
         Assert.NotNull(AppSettings.Get(AppSettings.PracticeMakeTemplatesCompleted));
+        Assert.NotNull(AppSettings.Get(AppSettings.PracticeShotTableCompleted));
         Assert.Equal(new[] { "GE=Mammography (GE)", "Siemens=Mammography (Siemens)" }, MakeTemplates(items, Modalities.MammoRoom));
         Assert.Equal(new[] { "GE=DEXA (GE)", "Hologic=DEXA (Hologic)" }, MakeTemplates(items, Modalities.DEXA));
         Assert.Equal(4, items.Sum(i => i.MakeTemplates.Count));   // the monitor Oversight template is a visit type, not a make: published only
@@ -280,6 +281,160 @@ public class PracticeDefaultsTests
         DatabaseSchema.EnsureCreated(includeSuites: true);
         Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
         Assert.False(PracticeDefaults.Pending());
+    }
+
+    // ------------------------------------------------------------------ a database from before the X-ray shot table
+
+    private static readonly string[] XRayModalities = { Modalities.XRayRoom, Modalities.XRayPortable };
+
+    /// <summary>
+    /// Turns a database with the current practice defaults back into one from before the X-ray shot table: the X-ray suite and report
+    /// template versions it holds get another content hash (they stand for the four-table versions, which this build no longer ships),
+    /// and the marker is gone. Returns the built-in release as it was.
+    /// </summary>
+    private static (Release Release, List<ReleaseItem> Items) AsBeforeShotTable(TestDatabase db)
+    {
+        var release = PracticeRelease();
+        var items = ReleaseManager.GetItems(release.Id);
+        using var c = db.Open();
+        Db.Execute(c, "UPDATE TestSuiteVersions SET ContentHash = 'four-tables-' || ContentHash WHERE SuiteID IN (SELECT ID FROM TestSuites WHERE Modality IN ($a, $b))",
+            ("$a", Modalities.XRayRoom), ("$b", Modalities.XRayPortable));
+        Db.Execute(c, "UPDATE ReportTemplateVersions SET ContentHash = 'four-tables-' || ContentHash WHERE TemplateID IN (SELECT ID FROM ReportTemplates WHERE Name IN ('Radiographic', 'Radiographic (Portable)'))");
+        AppSettings.Remove(c, AppSettings.PracticeShotTableCompleted);
+        return (release, items);
+    }
+
+    [Fact]
+    public void A_database_from_before_the_shot_table_gets_the_new_xray_versions_once_in_a_new_release_that_becomes_the_default()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (builtIn, oldItems) = AsBeforeShotTable(db);
+        var suites = Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions");
+        var templates = Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions");
+        PracticeDefaults.ResetState();
+        Assert.True(PracticeDefaults.Pending());
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // the first start of this version
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.False(PracticeDefaults.Pending());
+        Assert.NotNull(AppSettings.Get(AppSettings.PracticeShotTableCompleted));
+        var release = ReleaseManager.DefaultRelease()!;
+        Assert.Equal(PracticeDefaults.ReleaseName + " 2", release.Name);
+        Assert.Equal(SuiteStates.Published, release.State);
+        var items = ReleaseManager.GetItems(release.Id);
+        foreach (var item in items)
+        {
+            var old = oldItems.Single(i => i.Modality == item.Modality);
+            if (XRayModalities.Contains(item.Modality))
+            {
+                // A new published version of the suite and of the report template, after the old one.
+                Assert.NotEqual(old.SuiteVersionId, item.SuiteVersionId);
+                Assert.NotEqual(old.TemplateVersionID, item.TemplateVersionID);
+                Assert.Equal(SuiteManager.GetVersion(old.SuiteVersionId)!.VersionNumber + 1, SuiteManager.GetVersion(item.SuiteVersionId)!.VersionNumber);
+                Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(item.SuiteVersionId)!.State);
+                Assert.True(SuiteManager.VerifyHash(SuiteManager.GetVersion(item.SuiteVersionId)!));
+                Assert.Contains("shots", SuiteManager.GetVersion(item.SuiteVersionId)!.Definition);
+            }
+            else
+                Assert.Equal((old.SuiteVersionId, old.TemplateVersionID), (item.SuiteVersionId, item.TemplateVersionID));   // reused by content hash
+            Assert.Equal(old.MakeTemplates.Select(m => (m.Make, m.TemplateVersionID)), item.MakeTemplates.Select(m => (m.Make, m.TemplateVersionID)));
+        }
+        // The old release is published, so it is never changed: the old X-ray versions stay in it (a session keeps the version it was started on).
+        Assert.Equal(SuiteStates.Published, ReleaseManager.GetRelease(builtIn.Id)!.State);
+        Assert.Equal(oldItems.Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)),
+            ReleaseManager.GetItems(builtIn.Id).Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)));
+        Assert.Equal(suites + XRayModalities.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
+        Assert.Equal(templates + XRayModalities.Length, Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions"));
+        Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM AuditLog WHERE Entity = 'PracticeDefaultRelease' AND OldValue = '{builtIn.Id}' AND NewValue = '{release.Id}'"));
+
+        var releases = Scalar(db, "SELECT COUNT(*) FROM Releases");
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // the next start
+        Assert.Equal(SeedOutcome.AlreadySeeded, PracticeDefaults.LastResult!.Outcome);
+        using (var c = db.Open()) AppSettings.Remove(c, AppSettings.PracticeShotTableCompleted);   // even with the marker gone, nothing is duplicated
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Equal(releases, Scalar(db, "SELECT COUNT(*) FROM Releases"));
+        Assert.Equal(suites + XRayModalities.Length, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
+        Assert.Equal(templates + XRayModalities.Length, Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions"));
+        Assert.Equal(release.Id, ReleaseManager.DefaultRelease()!.Id);
+    }
+
+    [Fact]
+    public void A_session_started_before_the_shot_table_keeps_its_old_suite_version()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (builtIn, _) = AsBeforeShotTable(db);
+        var oldVersion = ReleaseManager.GetItems(builtIn.Id).Single(i => i.Modality == Modalities.XRayRoom).SuiteVersionId;
+        PracticeDefaults.ResetState();
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+
+        // The old release still resolves to the old version; the new default resolves to a newer one.
+        var current = ReleaseManager.GetItems(ReleaseManager.DefaultRelease()!.Id).Single(i => i.Modality == Modalities.XRayRoom).SuiteVersionId;
+        Assert.NotEqual(oldVersion, current);
+        Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(oldVersion)!.State);
+        Assert.Equal(oldVersion, ReleaseManager.GetItems(builtIn.Id).Single(i => i.Modality == Modalities.XRayRoom).SuiteVersionId);
+    }
+
+    [Fact]
+    public void When_an_administrator_chose_another_default_the_shot_table_release_is_published_and_the_default_left_alone()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        AsBeforeShotTable(db);
+        var imported = ReleaseManager.GetReleases().Single(r => r.Name == SuiteSeeder.ImportedReleaseName);
+        using (var c = db.Open()) AppSettings.Set(c, AppSettings.DefaultReleaseId, imported.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        PracticeDefaults.ResetState();
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Equal(imported.Id, ReleaseManager.DefaultRelease()!.Id);
+        var added = ReleaseManager.GetReleases().Single(r => r.Name == PracticeDefaults.ReleaseName + " 2");
+        Assert.Equal(SuiteStates.Published, added.State);
+        Assert.NotNull(AppSettings.Get(AppSettings.PracticeShotTableCompleted));
+    }
+
+    [Fact]
+    public void Start_up_backs_up_a_database_from_before_the_shot_table_and_a_failure_rolls_back_and_retries()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        AsBeforeShotTable(db);
+        ResetBackups();
+        SuiteSeeder.ResetState();
+        var builtIn = PracticeRelease().Id;
+
+        using (BlockBackups())
+            Assert.True(SuiteSeeder.PrepareStartup(desktopLifetime: true, Now));   // the suites stay set up
+        Assert.NotNull(PracticeDefaults.PostponedReason);
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Postponed, PracticeDefaults.LastResult!.Outcome);
+        Assert.Null(AppSettings.Get(AppSettings.PracticeShotTableCompleted));
+
+        SuiteSeeder.ResetState();
+        Assert.True(SuiteSeeder.PrepareStartup(desktopLifetime: true, Now.AddMinutes(5)));
+        Assert.Single(UpgradeBackups());
+
+        var suites = Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions");
+        using (var c = db.Open())
+            Db.Execute(c, "CREATE TRIGGER BreakReleases BEFORE INSERT ON Releases BEGIN SELECT RAISE(ABORT, 'releases are broken'); END");
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // never throws
+        Assert.Equal(SeedOutcome.Failed, PracticeDefaults.LastResult!.Outcome);
+        Assert.Contains("releases are broken", PracticeDefaults.LastError);
+        Assert.Null(AppSettings.Get(AppSettings.PracticeShotTableCompleted));
+        Assert.Equal(suites, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));   // the new X-ray versions went in before the release, and rolled back
+        Assert.Equal(builtIn, ReleaseManager.DefaultRelease()!.Id);
+
+        using (var c = db.Open()) Db.Execute(c, "DROP TRIGGER BreakReleases");
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.Null(PracticeDefaults.LastError);
+        Assert.False(PracticeDefaults.Pending());
+        Assert.NotEqual(builtIn, ReleaseManager.DefaultRelease()!.Id);
     }
 
     private static List<string> Rows(TestDatabase db)
