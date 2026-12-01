@@ -7711,7 +7711,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [PageFormulaEndToEndTests.cs](#pageformulaendtoendtestscs) | 53 |
 | [PageGuardTests.cs](#pageguardtestscs) | 11 |
 | [PageValidationTests.cs](#pagevalidationtestscs) | 42 |
-| [PracticeDefaultsTests.cs](#practicedefaultstestscs) | 395 |
+| [PracticeDefaultsTests.cs](#practicedefaultstestscs) | 550 |
 | [PreviousIdHistoryTests.cs](#previousidhistorytestscs) | 139 |
 | [ReadingKeysPageKeyTests.cs](#readingkeyspagekeytestscs) | 43 |
 | [RecordedStatisticsTests.cs](#recordedstatisticstestscs) | 117 |
@@ -8050,7 +8050,7 @@ Covers page-related `SuiteValidator` codes S417, W509, W510, W511, F218, S425, S
 
 ### PracticeDefaultsTests.cs
 
-`Tests/Olympus_2.Tests/Suites/PracticeDefaultsTests.cs` · 395 lines
+`Tests/Olympus_2.Tests/Suites/PracticeDefaultsTests.cs` · 550 lines
 
 Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade of an existing one, deduplication, rollback, the backup gate and Try Again. Each test that writes the defaults turns them on with the `On` helper (they are off in the test run) and imports the real embedded files, so these tests take a few seconds each.
 
@@ -8071,6 +8071,11 @@ Covers `PracticeDefaults` (D140): the shipped files, a new database, the upgrade
 | `A_database_from_2_16_0_gets_the_make_templates_once_in_a_new_release_that_becomes_the_default` | 2.16.0 state, next start | "Practice defaults 2" published and default with the same items plus make templates; the built-in release unchanged; template versions reused; audited; idempotent |
 | `When_an_administrator_chose_another_default_the_make_templates_release_is_published_and_the_default_left_alone` | default "Imported protocols" | default unchanged; "Practice defaults 2" published with 4 make templates |
 | `Start_up_backs_up_a_2_16_0_database_before_the_make_templates_and_reuses_that_copy_while_pending` | blocked backup, then two starts | Postponed and no marker; one before-upgrade copy, reused; then Seeded |
+| `AsBeforeShotTable` (helper) | - | gives the X-ray suite and template versions another content hash (they stand for the four-table versions) and removes `PracticeShotTableCompleted` |
+| `A_database_from_before_the_shot_table_gets_the_new_xray_versions_once_in_a_new_release_that_becomes_the_default` | that state, next start | "Practice defaults 2" published and default; X-ray items on new versions (old version number + 1, hash valid, `shots` in the definition), every other item and make template reused; the old release unchanged; two new suite and two new template versions; audited; idempotent with the marker removed |
+| `A_session_started_before_the_shot_table_keeps_its_old_suite_version` | that state, next start | the old release still names the old X-ray suite version, published; the default names a newer one |
+| `When_an_administrator_chose_another_default_the_shot_table_release_is_published_and_the_default_left_alone` | default "Imported protocols" | default unchanged; "Practice defaults 2" published; marker set |
+| `Start_up_backs_up_a_database_from_before_the_shot_table_and_a_failure_rolls_back_and_retries` | blocked backup, a trigger aborting `Releases` inserts | Postponed; one before-upgrade copy; Failed with the error stored and no new suite version; after the fix Seeded, error cleared, new default |
 
 ### PreviousIdHistoryTests.cs
 

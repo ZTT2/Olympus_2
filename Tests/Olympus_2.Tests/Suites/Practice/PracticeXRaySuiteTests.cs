@@ -185,31 +185,36 @@ public class PracticeXRaySuiteTests
         void Cell(string page, string table, string col, int row, double? v) { if (v is { } d) Page(page).TableCell(table, col, row, S(d)); }
         void Single(string page, string cell, double? v) { if (v is { } d) Page(page).Cell(cell, S(d)); }
 
+        // One shot table: shot 1 = 60 kV, shots 2 to 5 = the four 80 kV exposures, shot 6 = 100 kV, shot 7 = 120 kV. The fixture keeps the
+        // Excel's own layout (a table per quantity, rows per station); a station's single reading goes on its first shot, HVL too.
         var st = c.GetProperty("stations");
         var kvSet = Numbers(st, "kvSet"); var mas = Numbers(st, "mas");
-        // kVp: rows 60, 80 (four exposures), 100, 120
         var kvSingle = c.GetProperty("kvSingle");
-        for (var i = 0; i < 4; i++) Cell("technique", "kvp", "set", i + 1, kvSet.ElementAtOrDefault(i));
-        Cell("technique", "kvp", "m1", 1, Number(kvSingle, "60"));
-        var kv80 = Numbers(c, "kv80"); for (var j = 0; j < kv80.Length; j++) Cell("technique", "kvp", $"m{j + 1}", 2, kv80[j]);
-        Cell("technique", "kvp", "m1", 3, Number(kvSingle, "100"));
-        Cell("technique", "kvp", "m1", 4, Number(kvSingle, "120"));
-        // Timer: rows 25, 50, 100 (four exposures at 80 kV), 200 ms
-        var msSet = st.GetProperty("msSet").EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number ? e.GetDouble() : (double?)null).ToArray();
         var ms = c.GetProperty("msSingle");
-        if (msSet.Length == 4) { Cell("technique", "time", "set", 1, msSet[3]); Cell("technique", "time", "set", 2, msSet[2]); Cell("technique", "time", "set", 3, msSet[1]); Cell("technique", "time", "set", 4, msSet[0]); }
-        Cell("technique", "time", "m1", 1, Number(ms, "ms120"));
-        Cell("technique", "time", "m1", 2, Number(ms, "ms100kv"));
-        var ms100 = Numbers(c, "ms100"); for (var j = 0; j < ms100.Length; j++) Cell("technique", "time", $"m{j + 1}", 3, ms100[j]);
-        Cell("technique", "time", "m1", 4, Number(ms, "ms60"));
-        // Output: rows 60, 80 (four exposures), 100, 120
+        var msSet = st.GetProperty("msSet").EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number ? e.GetDouble() : (double?)null).ToArray();
         var mR = st.GetProperty("mR").EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number ? e.GetDouble() : (double?)null).ToArray();
-        for (var i = 0; i < 4; i++) { Cell("technique", "output", "kvp", i + 1, kvSet.ElementAtOrDefault(i)); Cell("technique", "output", "mas", i + 1, mas.ElementAtOrDefault(i)); }
-        Cell("technique", "output", "m1", 1, mR[0]);
-        var mR80 = Numbers(c, "mR80"); for (var j = 0; j < mR80.Length; j++) Cell("technique", "output", $"m{j + 1}", 2, mR80[j]);
-        Cell("technique", "output", "m1", 3, mR[2]);
-        Cell("technique", "output", "m1", 4, mR[3]);
-        var hvl = Numbers(st, "hvl"); for (var i = 0; i < hvl.Length; i++) { Cell("technique", "hvl", "kvp", i + 1, kvSet.ElementAtOrDefault(i)); Cell("technique", "hvl", "hvl", i + 1, hvl[i]); }
+        int[][] stationShots = { new[] { 1 }, new[] { 2, 3, 4, 5 }, new[] { 6 }, new[] { 7 } };
+        // The set values of every shot of the station: a unit without a selectable time has "N/A" for the set times, so Set Time keeps its default.
+        for (var i = 0; i < 4; i++)
+            foreach (var shot in stationShots[i])
+            {
+                Cell("technique", "shots", "kvp", shot, kvSet.ElementAtOrDefault(i));
+                Cell("technique", "shots", "mas", shot, mas.ElementAtOrDefault(i));
+                if (msSet.Length == 4) Cell("technique", "shots", "ms", shot, msSet[i]);
+            }
+        Cell("technique", "shots", "mkvp", 1, Number(kvSingle, "60"));
+        var kv80 = Numbers(c, "kv80"); for (var j = 0; j < kv80.Length; j++) Cell("technique", "shots", "mkvp", 2 + j, kv80[j]);
+        Cell("technique", "shots", "mkvp", 6, Number(kvSingle, "100"));
+        Cell("technique", "shots", "mkvp", 7, Number(kvSingle, "120"));
+        Cell("technique", "shots", "mms", 1, Number(ms, "ms60"));
+        var ms100 = Numbers(c, "ms100"); for (var j = 0; j < ms100.Length; j++) Cell("technique", "shots", "mms", 2 + j, ms100[j]);
+        Cell("technique", "shots", "mms", 6, Number(ms, "ms100kv"));
+        Cell("technique", "shots", "mms", 7, Number(ms, "ms120"));
+        Cell("technique", "shots", "mr", 1, mR[0]);
+        var mR80 = Numbers(c, "mR80"); for (var j = 0; j < mR80.Length; j++) Cell("technique", "shots", "mr", 2 + j, mR80[j]);
+        Cell("technique", "shots", "mr", 6, mR[2]);
+        Cell("technique", "shots", "mr", 7, mR[3]);
+        var hvl = Numbers(st, "hvl"); for (var i = 0; i < hvl.Length; i++) Cell("technique", "shots", "hvl", stationShots[i][0], hvl[i]);
         // Linearity
         Single("linearity", "kvp", Number(c, "linKvp"));
         var r = 0;

@@ -223,6 +223,36 @@ public sealed class PracticeBlocksTests
     }
 
     [Fact]
+    public void A_series_written_as_a_semicolon_list_draws_the_chosen_cells_and_keeps_the_pairs_aligned()
+    {
+        var block = Chart("scatter", "All | {data.light.t.lux} | {data.light.t.calc}",
+            "Chosen | {data.light.t.lux.1} ; {data.light.t.lux.4} | {data.light.t.calc.1} ; {data.light.t.calc.4} | points+fit",
+            "Gap | {data.light.t.lux.1} ; {data.light.t.nope.1} ; {data.light.t.lux.4} | {data.light.t.calc.1} ; 5 ; {data.light.t.calc.4}",
+            "Half | {data.light.t.lux.1} ; {data.light.t.lux.3} ; {data.light.t.lux.4} | {data.light.t.calc.1} ; {data.light.t.nope.1} ; {data.light.t.calc.4}",
+            "Numbers | 1 ; 2 | 3 ; 4");
+        var plot = DataChartBlock.Plot(block, ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } }));
+        var all = plot.Series.Single(s => s.Label == "All").Points;
+        var chosen = plot.Series.Single(s => s.Label == "Chosen");
+        Assert.Equal(new[] { all[0], all[2] }, chosen.Points);
+        Assert.NotNull(chosen.Fit);
+        Assert.Equal(new[] { all[0], all[2] }, plot.Series.Single(s => s.Label == "Gap").Points);     // the failing x part took its y part with it
+        Assert.Equal(new[] { all[0], all[2] }, plot.Series.Single(s => s.Label == "Half").Points);     // and a failing y part its x part
+        Assert.Equal(new[] { (1.0, 3.0), (2.0, 4.0) }, plot.Series.Single(s => s.Label == "Numbers").Points);
+    }
+
+    [Fact]
+    public void The_validator_checks_every_part_of_a_semicolon_list()
+    {
+        var block = ReportTestContext.Block("dataChart", "{\"kind\":\"scatter\",\"series\":[\"ok | 1 ; 2 | 3 ; 4\",\"bad | 1 ; (2 | 3 ; 4\"]}");
+        var problems = TemplateValidator.Validate(new ReportLayout { Body = { block } }, "X-Ray (Fixed)", null).Where(p => p.Code == "R607").ToList();
+        Assert.Single(problems);
+        Assert.Contains("(2", problems[0].Message);
+        Assert.Equal(new[] { "1", "2" }, ReportDataLines.ListParts("1 ; 2 ;"));
+        Assert.True(ReportDataLines.IsList("1 ; 2"));
+        Assert.False(ReportDataLines.IsList("1 + 2"));
+    }
+
+    [Fact]
     public void A_points_and_fit_series_prints_the_trendline_label()
     {
         var block = Chart("scatter", "Readings | {data.light.t.lux} | {data.light.t.calc} | points+fit");

@@ -110,17 +110,34 @@ internal sealed class DataChartBlock : IBlockRenderer
             }
         }
 
+        // A value written as "a ; b ; c" is one formula per point (chosen rows of a table); a part that fails leaves its point out.
+        // When x and y are both lists of the same length a point is kept only if both of its parts have a value, so the pairs stay aligned.
+        IReadOnlyList<double?> Values(string? formula)
+        {
+            if (!ReportDataLines.IsList(formula)) return Eval(formula).Select(v => (double?)v).ToList();
+            return ReportDataLines.ListParts(formula).Select(part => Eval(part) is { Count: 1 } one ? (double?)one[0] : null).ToList();
+        }
+
         var series = new List<ChartSeries>();
         foreach (var line in block.Strings("series"))
         {
             if (ReportDataLines.Series(line, kind) is not { } s) continue;
-            var ys = Eval(s.Y);
+            var yv = Values(s.Y);
+            IReadOnlyList<double?> xv = kind is "bar" or "numberLine" ? Array.Empty<double?>() : Values(s.X);
+            if (yv.Count > 1 && xv.Count == yv.Count && (ReportDataLines.IsList(s.X) || ReportDataLines.IsList(s.Y)))
+            {
+                var kept = Enumerable.Range(0, yv.Count).Where(i => xv[i] is not null && yv[i] is not null).ToList();
+                xv = kept.Select(i => xv[i]).ToList();
+                yv = kept.Select(i => yv[i]).ToList();
+            }
+
+            var ys = yv.Where(v => v is not null).Select(v => v!.Value).ToList();
             if (ys.Count == 0) continue;
             List<(double, double)> points;
             if (kind is "bar" or "numberLine") points = ys.Select((y, i) => ((double)i, y)).ToList();
             else
             {
-                var xs = Eval(s.X);
+                var xs = xv.Where(v => v is not null).Select(v => v!.Value).ToList();
                 if (xs.Count == 0) continue;
                 var n = xs.Count == 1 ? ys.Count : ys.Count == 1 ? xs.Count : Math.Min(xs.Count, ys.Count);
                 points = Enumerable.Range(0, n).Select(i => (xs[xs.Count == 1 ? 0 : i], ys[ys.Count == 1 ? 0 : i])).ToList();

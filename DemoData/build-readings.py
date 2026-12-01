@@ -64,25 +64,24 @@ def xray_case(c):
     st = c["stations"]
     kv_set, mas = nums(st, "kvSet"), nums(st, "mas")
     kvs = c["kvSingle"]
-    for i in range(4): cell("technique", "kvp", "set", i + 1, kv_set[i] if i < len(kv_set) else None)
-    cell("technique", "kvp", "m1", 1, kvs.get("60"))
-    for j, v in enumerate(nums(c, "kv80")): cell("technique", "kvp", f"m{j + 1}", 2, v)
-    cell("technique", "kvp", "m1", 3, kvs.get("100")); cell("technique", "kvp", "m1", 4, kvs.get("120"))
-    ms_set = st["msSet"]; ms = c["msSingle"]
-    if len(ms_set) == 4:
-        for row, i in ((1, 3), (2, 2), (3, 1), (4, 0)): cell("technique", "time", "set", row, ms_set[i])
-    cell("technique", "time", "m1", 1, ms.get("ms120")); cell("technique", "time", "m1", 2, ms.get("ms100kv"))
-    for j, v in enumerate(nums(c, "ms100")): cell("technique", "time", f"m{j + 1}", 3, v)
-    cell("technique", "time", "m1", 4, ms.get("ms60"))
-    mr = st["mR"]
-    for i in range(4):
-        cell("technique", "output", "kvp", i + 1, kv_set[i] if i < len(kv_set) else None)
-        cell("technique", "output", "mas", i + 1, mas[i] if i < len(mas) else None)
-    cell("technique", "output", "m1", 1, mr[0])
-    for j, v in enumerate(nums(c, "mR80")): cell("technique", "output", f"m{j + 1}", 2, v)
-    cell("technique", "output", "m1", 3, mr[2]); cell("technique", "output", "m1", 4, mr[3])
-    for i, v in enumerate(nums(st, "hvl")):
-        cell("technique", "hvl", "kvp", i + 1, kv_set[i] if i < len(kv_set) else None); cell("technique", "hvl", "hvl", i + 1, v)
+    # One shot table (technique.shots): shot 1 = 60 kV, shots 2 to 5 = the four 80 kV exposures, shot 6 = 100 kV, shot 7 = 120 kV.
+    stations = ((1,), (2, 3, 4, 5), (6,), (7,))
+    ms_set = st["msSet"]; ms = c["msSingle"]; mr = st["mR"]
+    for i, rows in enumerate(stations):
+        for row in rows:
+            cell("technique", "shots", "kvp", row, kv_set[i] if i < len(kv_set) else None)
+            cell("technique", "shots", "mas", row, mas[i] if i < len(mas) else None)
+            if len(ms_set) == 4: cell("technique", "shots", "ms", row, ms_set[i])
+    cell("technique", "shots", "mkvp", 1, kvs.get("60"))
+    for j, v in enumerate(nums(c, "kv80")): cell("technique", "shots", "mkvp", 2 + j, v)
+    cell("technique", "shots", "mkvp", 6, kvs.get("100")); cell("technique", "shots", "mkvp", 7, kvs.get("120"))
+    cell("technique", "shots", "mms", 1, ms.get("ms60"))
+    for j, v in enumerate(nums(c, "ms100")): cell("technique", "shots", "mms", 2 + j, v)
+    cell("technique", "shots", "mms", 6, ms.get("ms100kv")); cell("technique", "shots", "mms", 7, ms.get("ms120"))
+    cell("technique", "shots", "mr", 1, mr[0])
+    for j, v in enumerate(nums(c, "mR80")): cell("technique", "shots", "mr", 2 + j, v)
+    cell("technique", "shots", "mr", 6, mr[2]); cell("technique", "shots", "mr", 7, mr[3])
+    for i, v in enumerate(nums(st, "hvl")): cell("technique", "shots", "hvl", stations[i][0], v)
     if isinstance(c.get("linKvp"), (int, float)): cells["linearity.kvp"] = c["linKvp"]
     r = 0
     for prop in ("linLarge", "linSmall"):

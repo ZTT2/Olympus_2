@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { reportKit } from "../common/report-kit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const D = "{data.technique";
+import { firstShot, stationOut, stationErr, perStation } from "./shots.mjs";
 
 const build = (portable) => {
   const k = reportKit({ dir: here, title: "X-Ray Physics Evaluation" });
@@ -28,28 +28,30 @@ const build = (portable) => {
     [`Site ESD | | {test.${id}.result}`, `AD | | {data.ese.exams.ad.${row}}`, `DRL | | {data.ese.exams.drl.${row}}`], { yLabel: "mGy", height: 120 });
 
   const body = [...k.front(),
-    // kVp and timer
+    // The shots (one table: the X2 reads kVp, time, exposure and HVL off the same exposure), then the charts by station
+    heading("Exposure Shots"),
+    pageData("technique", "shots", ["#row | Shot", "kvp | kVp (kV)", "mas | mAs", "ms | Time (ms)", "mkvp | kVp (kV)", "mms | Time (ms)",
+      "mr | Exposure (mR)", "hvl | HVL (mm Al)", "mrPerMas | mR/mAs", "hvlMin | Min HVL (mm Al)"],
+      [" | 1", "Set | 3", "Measured | 4", "Calculated | 2"], performed("timerAccuracy")),
+    // No selectable time: the Excel prints N/A for the indicated time and % error, so the set time is left out.
+    pageData("technique", "shots", ["#row | Shot", "kvp | kVp (kV)", "mas | mAs", "mkvp | kVp (kV)", "mms | Time (ms)",
+      "mr | Exposure (mR)", "hvl | HVL (mm Al)", "mrPerMas | mR/mAs", "hvlMin | Min HVL (mm Al)"],
+      [" | 1", "Set | 2", "Measured | 4", "Calculated | 2"], `not ${performed("timerAccuracy")}`),
     heading("kVp Accuracy and Reproducibility"),
-    pageData("technique", "kvp", ["set | Indicated kVp", "m1 | 1", "m2 | 2", "m3 | 3", "m4 | 4", "avg | Mean", "err | % Error | %"],
-      [" | 1", "Measured Voltage (kV) | 4", " | 2"]),
-    chart("kVp Accuracy", "scatter", [`% Error | ${D}.kvp.set} | ${D}.kvp.err} | dashed`], { xLabel: "kVp", yLabel: "% Error", yMin: -10, yMax: 10 }),
+    chart("kVp Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("kvp", i))} | ${perStation(stationErr("kvp", "mkvp"))} | dashed`],
+      { xLabel: "kVp", yLabel: "% Error", yMin: -10, yMax: 10 }),
     heading("Timer Accuracy and Reproducibility", 2, performed("timerRepro", "timerAccuracy")),
-    pageData("technique", "time", ["set | Indicated Time (ms)", "m1 | 1", "m2 | 2", "m3 | 3", "m4 | 4", "avg | Mean", "err | % Error | %"],
-      [" | 1", "Measured Exposure Time (ms) | 4", " | 2"], performed("timerAccuracy")),
-    // No selectable time: the Excel prints N/A for the indicated time and % error, so only the readings are shown.
-    pageData("technique", "time", ["m1 | 1", "m2 | 2", "m3 | 3", "m4 | 4", "avg | Mean"],
-      ["Measured Exposure Time (ms) | 4", " | 1"], `${performed("timerRepro")} and not ${performed("timerAccuracy")}`),
-    chart("Timer Accuracy", "scatter", [`% Error | ${D}.time.set} | ${D}.time.err} | dashed`],
+    chart("Timer Accuracy", "scatter", [`% Error | ${perStation((i) => firstShot("ms", i))} | ${perStation(stationErr("ms", "mms"))} | dashed`],
       { xLabel: "Time (ms)", yLabel: "% Error", yMin: -10, yMax: 10 }, performed("timerAccuracy")),
     results("Generator"),
     pageBreak(),
     // Output and beam quality
     heading("kVp vs mR/mAs"),
-    pageData("technique", "output", ["kvp | kVp", "mas | mAs", "avg | Measured Exposure (mR)", "mrPerMas | mR/mAs"]),
-    chart("kVp vs. mR/mAs", "scatter", [`mR/mAs | ${D}.output.kvp} | ${D}.output.mrPerMas} | points+fit`], { xLabel: "kVp", yLabel: "mR/mAs" }),
+    chart("kVp vs. mR/mAs", "scatter", [`mR/mAs | ${perStation((i) => firstShot("kvp", i))} | ${perStation(stationOut)} | points+fit`],
+      { xLabel: "kVp", yLabel: "mR/mAs" }),
     heading("Half-Value Layer (Beam Quality)"),
-    pageData("technique", "hvl", ["kvp | kVp", "hvl | Measured HVL (mm Al)", "req | Pass Criteria (mm Al)"]),
-    chart("HVL vs. kVp", "line", [`Measured HVL | ${D}.hvl.kvp} | ${D}.hvl.hvl} | dashed`, `Minimum Allowed | ${D}.hvl.kvp} | ${D}.hvl.req} | dashed`],
+    chart("HVL vs. kVp", "line", [`Measured HVL | ${perStation((i) => firstShot("kvp", i))} | ${perStation((i) => firstShot("hvl", i))} | dashed`,
+      `Minimum Allowed | ${perStation((i) => firstShot("kvp", i))} | ${perStation((i) => firstShot("hvlMin", i))} | dashed`],
       { xLabel: "kVp", yLabel: "mm Al" }),
     results("Beam quality"),
     pageBreak(),

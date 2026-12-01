@@ -34,6 +34,16 @@ public static class ReportDataLines
     /// <summary>The reference line styles.</summary>
     public static readonly IReadOnlyList<string> LineStyles = new[] { "line", "dashed" };
 
+    /// <summary>
+    /// The formulas of a series value written as a list: <c>a ; b ; c</c> is three one-number formulas, one point each (a series
+    /// may draw chosen rows of a table, which a whole column cannot do). A value with no <c>;</c> is the one formula.
+    /// </summary>
+    public static IReadOnlyList<string> ListParts(string? formula) =>
+        (formula ?? string.Empty).Split(';').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+
+    /// <summary>True when the value is written as a <c>;</c> list (<see cref="ListParts"/>).</summary>
+    public static bool IsList(string? formula) => formula is not null && formula.Contains(';');
+
     /// <summary>The parts of a line, trimmed.</summary>
     public static IReadOnlyList<string> Parts(string? line) =>
         (line ?? string.Empty).Split('|').Select(p => p.Trim()).ToList();
@@ -56,7 +66,8 @@ public static class ReportDataLines
 
     /// <summary>
     /// A series line of a chart of <paramref name="kind"/>: <c>label | x | y | style</c> (style optional; x may be empty for a bar
-    /// chart), or <c>label | value [| style]</c> for a number line. Null when the parts do not fit the format.
+    /// chart), or <c>label | value [| style]</c> for a number line. x and y may each be a <c>;</c> list of one-number formulas
+    /// (<see cref="ListParts"/>). Null when the parts do not fit the format.
     /// </summary>
     public static ChartSeriesLine? Series(string? line, string? kind)
     {
@@ -104,8 +115,13 @@ public static class ReportDataLines
     private static string? FormulaProblem(string? formula)
     {
         if (string.IsNullOrWhiteSpace(formula)) return null;
-        var parsed = FormulaParser.Parse(formula);
-        return parsed.Root is null && parsed.Errors.Count > 0 ? $"Formula '{formula}': {parsed.Errors[0].Message}" : null;
+        foreach (var part in ListParts(formula))
+        {
+            var parsed = FormulaParser.Parse(part);
+            if (parsed.Root is null && parsed.Errors.Count > 0) return $"Formula '{part}': {parsed.Errors[0].Message}";
+        }
+
+        return null;
     }
 
     private static string? Part(IReadOnlyList<string> parts, int index) =>
