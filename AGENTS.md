@@ -59,6 +59,8 @@ logs, user data → §6.
   - `CODEBASE.md`: §0 + §14, then the sections the change touches.
   - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift").
   - `architecture.md`: §13 "Where new code goes" + the section a decision concerns.
+  - Claude Code enforces this: `.claude/hooks/doc-read-guard.sh` blocks a `Read` of the
+    three docs without `offset`/`limit`. A real whole-file read: say so, then pass both.
 - **Shared context:** read `CONTEXT.md` at the start of every task, small ones too.
   Before you edit, claim your files in `.agent-claims.md` in the main checkout; remove
   the claim when you commit or stop (`CONTEXT.md` §2). Add a handoff note (`CONTEXT.md`
