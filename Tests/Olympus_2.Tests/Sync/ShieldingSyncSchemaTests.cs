@@ -18,7 +18,7 @@ public sealed class ShieldingSyncSchemaTests
     {
         var designs = SyncSchema.Find("ShieldingDesigns")!;
         Assert.Equal(SyncGroup.LockedRecords, designs.Group);
-        Assert.Equal("Status = 'Approved'", designs.LockPredicate);
+        Assert.Equal("Status IN ('Approved', 'Archived')", designs.LockPredicate);   // D147: Archived stays locked (D127)
         Assert.Equal("Version", designs.VersionColumn);
         Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("ShieldingBarriers")!.Group);   // the barriers follow their design
         Assert.Equal("Approved", ShieldingManager.ApprovedStatus);                           // the predicate's literal is the app's status

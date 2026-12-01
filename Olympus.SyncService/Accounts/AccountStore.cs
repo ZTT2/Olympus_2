@@ -5,7 +5,7 @@ namespace Olympus.SyncService.Accounts;
 
 public sealed class AccountStore
 {
-    private const string Columns = "AccountUid, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled";
+    private const string Columns = "AccountUid, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled, UserUid, ScopeResetRequired";
 
     private readonly SqliteDatabase _db;
     private readonly TimeProvider _time;
@@ -67,6 +67,30 @@ public sealed class AccountStore
 
     public Account? FindByUid(string accountUid) => Find("AccountUid = $v", accountUid);
 
+    /// <summary>The account of a synced <c>Users</c> record.</summary>
+    public Account? FindByUserUid(string userUid) => Find("UserUid = $v", userUid);
+
+    /// <summary>An administrator's temporary password (D147): stored, and the account must choose a new one at its next sign-in.</summary>
+    public void SetTemporaryPassword(string accountUid, string passwordHash)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Accounts SET PasswordHash = $hash, PasswordChangeRequired = 1 WHERE AccountUid = $uid";
+        command.Parameters.AddWithValue("$hash", passwordHash);
+        command.Parameters.AddWithValue("$uid", accountUid);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Clears the scope-reset flag once the client account has started pulling its whole scope (§6.5).</summary>
+    public void ClearScopeReset(string accountUid)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Accounts SET ScopeResetRequired = 0 WHERE AccountUid = $uid";
+        command.Parameters.AddWithValue("$uid", accountUid);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>Stores a new hash and clears the password-change flag.</summary>
     public void SetPassword(string accountUid, string passwordHash)
     {
@@ -88,7 +112,8 @@ public sealed class AccountStore
         command.ExecuteNonQuery();
     }
 
-    private static string Key(string username) => username.Trim().ToLowerInvariant();
+    /// <summary>How user names compare (without case or surrounding spaces).</summary>
+    internal static string Key(string username) => username.Trim().ToLowerInvariant();
 
     private Account? Find(string where, string value)
     {
@@ -99,7 +124,7 @@ public sealed class AccountStore
         using var reader = command.ExecuteReader();
         return reader.Read()
             ? new Account(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
-                reader.GetInt32(4) != 0, reader.GetInt32(5) != 0)
+                reader.GetInt32(4) != 0, reader.GetInt32(5) != 0, reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetInt32(7) != 0)
             : null;
     }
 }

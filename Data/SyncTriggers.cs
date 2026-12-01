@@ -227,16 +227,7 @@ public static class SyncTriggers
     /// </summary>
     internal static (string? Table, string? Column) DeleteParent(TableDef t, HashSet<string>? has = null)
     {
-        ColumnDef? link = null;
-        if (t.SitePath is { } site)
-        {
-            var first = site.Split('>')[0].Split('.')[0];
-            link = t.Column(first) is { Kind: ColumnKind.Link } c && !string.Equals(c.Target, t.Name, StringComparison.OrdinalIgnoreCase) ? c : null;
-        }
-
-        link ??= t.Columns.FirstOrDefault(c => c is { Kind: ColumnKind.Link, Optional: false }
-                                                && !string.Equals(c.Target, t.Name, StringComparison.OrdinalIgnoreCase)
-                                                && SyncSchema.Find(c.Target!) is { IsRecord: true });
+        var link = t.ParentLink;   // one rule for the triggers and the sync service (TableDef.ParentLink)
         if (link is null || (has is not null && !has.Contains(link.Name))) return (null, null);
         return (SyncSchema.Find(link.Target!)?.Name, link.Name);
     }

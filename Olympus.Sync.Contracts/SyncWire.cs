@@ -1,0 +1,99 @@
+using System.Text.Json.Nodes;
+
+namespace Olympus.Sync.Contracts;
+
+/// <summary>Change operations on the wire (§6.2, §6.3).</summary>
+public static class SyncOp
+{
+    public const string Upsert = "upsert";
+    public const string Delete = "delete";
+}
+
+/// <summary>
+/// <c>POST /sync/push</c> body (§6.2). <see cref="BatchId"/> is <c>&lt;device uid&gt;:&lt;n&gt;</c>; a repeated batch gets the stored
+/// answer. Up to <see cref="MaxUpserts"/> upserts, parents before children; a delete group is never split, so its markers
+/// may take the batch past that, up to <see cref="MaxDeleteMarkers"/> markers.
+/// </summary>
+public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes)
+{
+    public const int MaxUpserts = 200;
+    public const int MaxDeleteMarkers = 2000;
+}
+
+/// <summary>
+/// One change. An upsert sends the root's columns in <see cref="Row"/> (a partial row is merged into the stored one) and,
+/// for an aggregate, all its children in <see cref="Children"/>. A delete sends only the marker: Uid, <see cref="BaseSeq"/>
+/// and <see cref="ParentUid"/> (the delete group's chain). <see cref="BaseSeq"/> null: never accepted by the server.
+/// <see cref="ChangedAt"/> is already corrected by the clock offset from <c>hello</c> (§8.1).
+/// </summary>
+public sealed record PushChange(
+    string? Table,
+    string? Uid,
+    string? Op,
+    long? BaseSeq,
+    DateTimeOffset ChangedAt,
+    JsonObject? Row = null,
+    JsonObject? Children = null,
+    string? ParentUid = null,
+    bool InsertOnly = false);
+
+/// <summary>Per-change answers (§6.2).</summary>
+public static class ChangeStatus
+{
+    public const string Accepted = "accepted";
+    public const string Lost = "lost";
+    public const string Rejected = "rejected";
+    public const string Skipped = "skipped";
+    public const string Retry = "retry";
+}
+
+/// <summary>Why a change was rejected, skipped or retried (§6.2, §8).</summary>
+public static class ChangeReason
+{
+    public const string SignedConflict = "signed conflict";
+    public const string AmendmentConflict = "amendment conflict";
+    public const string SeedConflict = "seed conflict";
+    public const string AppendOnly = "append only";
+    public const string SignedDelete = "signed delete";
+    public const string StaleDelete = "stale delete";
+    public const string Duplicate = "duplicate";
+    public const string UpgradeRequired = "upgrade required";
+    public const string Forbidden = "forbidden";
+    public const string Invalid = "invalid";
+    public const string AlreadyPresent = "already present";
+    public const string ParentDeleted = "parent deleted";
+    public const string MissingParent = "missing parent";
+}
+
+/// <summary>
+/// The answer to one change. <see cref="Payload"/> is the server's current payload for <c>lost</c> and for a rejection that
+/// carries one; <see cref="Restored"/> is the whole restored group for a rejected delete (§8.4); <see cref="OtherUid"/> is the
+/// existing record (duplicate) or the missing parent (retry).
+/// </summary>
+public sealed record ChangeResult(
+    string Uid,
+    string Status,
+    long? Seq = null,
+    string? Reason = null,
+    JsonObject? Payload = null,
+    IReadOnlyList<PulledChange>? Restored = null,
+    string? OtherUid = null);
+
+public sealed record PushResponse(string BatchId, IReadOnlyList<ChangeResult> Results);
+
+/// <summary>
+/// One change in a pull page (§6.3): the latest version of a record. A delete carries no payload. A client account also
+/// gets a delete for a record that left its scope or its row filter (§6.5, §10.2).
+/// </summary>
+public sealed record PulledChange(
+    string Table,
+    string Uid,
+    long Seq,
+    string Op,
+    DateTimeOffset ChangedAt,
+    string? ChangedBy = null,
+    JsonObject? Row = null,
+    JsonObject? Children = null);
+
+/// <summary><c>GET /sync/pull?after=&amp;limit=</c> answer: changes in <c>Seq</c> order; <see cref="More"/> when the page is full.</summary>
+public sealed record PullResponse(IReadOnlyList<PulledChange> Changes, bool More, long LastSeq);

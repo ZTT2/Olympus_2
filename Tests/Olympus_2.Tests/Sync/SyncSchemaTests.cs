@@ -66,7 +66,7 @@ public class SyncSchemaTests
         Assert.Equal(40, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents
         Assert.Equal(36, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions");
-        Assert.Equal(10, SyncSchema.Version);                                        // 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145)
+        Assert.Equal(11, SyncSchema.Version);                                        // 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147)
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
@@ -99,7 +99,12 @@ public class SyncSchemaTests
             if (table.SitePath is { } site)
                 Assert.True(table.Column(Regex.Match(site, @"^\w+").Value) is not null, $"{table.Name}: site path {site} starts with an unknown column");
             if (table.VersionColumn is { } version) Assert.NotNull(table.Column(version));
-            Assert.Equal(table.LockPredicate is null, table.VersionColumn is null);          // a locked root has both
+            if (table.Group == SyncGroup.LockedRecords && !table.IsChild)
+                Assert.True(table.LockPredicate is not null && table.VersionColumn is not null, $"{table.Name}: a locked root has both");
+            else
+                Assert.Null(table.VersionColumn);                                                 // a group C lock predicate (published) has no version
+            if (table.LockPredicate is { } lockText) Assert.NotNull(RowPredicate.Parse(lockText));
+            if (table.ClientRows is { } clientText) Assert.NotNull(RowPredicate.Parse(clientText));
         }
     }
 
