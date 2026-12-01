@@ -416,13 +416,8 @@ public sealed class AuthTests : IDisposable
     }
 
     [Fact]
-    public async Task SyncPushAndPull_AreStubbedUntilStage2b()
+    public async Task SyncPushAndPull_NeedASignedInDevice()
     {
-        _s.AddAccount("phys", AccessLevel.Physicist);
-        var session = await _s.SignInAsync("phys");
-
-        Assert.Equal(HttpStatusCode.NotImplemented, (await _s.SendAsync(HttpMethod.Post, "/sync/push", session)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotImplemented, (await _s.GetAsync("/sync/pull", session)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _s.SendAsync(HttpMethod.Post, "/sync/push", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _s.GetAsync("/sync/pull", null)).StatusCode);
     }

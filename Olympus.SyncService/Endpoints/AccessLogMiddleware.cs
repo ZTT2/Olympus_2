@@ -80,8 +80,9 @@ public sealed class AccessLogMiddleware
             var path = context.Request.Path.Value ?? "/";
             try
             {
+                var (tables, rows) = context.LogDetail();
                 log.Add(new AccessLogEntry(time.GetUtcNow(), who?.Account.AccountUid, who?.DeviceUid, context.Request.Method,
-                    path, status, null, null, false));
+                    path, status, tables, rows, false));   // patient fields never reach the service (U3), so none are sent
                 return true;
             }
             catch (Exception e)   // any failure (locked, disk full, damaged table) refuses the request: the log fails closed

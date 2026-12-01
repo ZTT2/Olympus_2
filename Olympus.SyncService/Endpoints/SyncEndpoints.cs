@@ -2,6 +2,7 @@ using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Files;
+using Olympus.SyncService.Sync;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http.Features;
@@ -10,7 +11,9 @@ using Microsoft.Extensions.Options;
 namespace Olympus.SyncService.Endpoints;
 
 public sealed record BootstrapRequest(string? Username, string? Password);
-public sealed record LoginRequest(string? Username, string? Password, string? DeviceName);
+/// <summary><see cref="DatabaseEncrypted"/>: the installation's database is encrypted (rev. 2 §4.2, Stage 1d); required unless the service allows otherwise.</summary>
+public sealed record LoginRequest(string? Username, string? Password, string? DeviceName, bool? DatabaseEncrypted = null);
+public sealed record AdminPasswordRequest(string? NewPassword);
 public sealed record RefreshRequest(string? RefreshToken);
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 public sealed record ForcedPasswordRequest(string? Username, string? CurrentPassword, string? NewPassword);
@@ -44,9 +47,11 @@ public static class SyncEndpoints
                 : Error(409, "already_bootstrapped");
         });
 
-        app.MapPost("/auth/login", (LoginRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle) =>
+        app.MapPost("/auth/login", (LoginRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.Password is null) return Error(400, "invalid_request");
+            // An installation whose database is not encrypted never gets a device (rev. 2 §4.2): refused before any password check.
+            if (options.Value.RequireEncryptedInstallations && request.DatabaseEncrypted != true) return Error(403, "installation_not_encrypted");
             // Refused before the password is looked at, so a correct password during a back-off is refused too.
             var admission = throttle.Admit(request.Username, ClientAddress(context));
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
@@ -119,31 +124,70 @@ public static class SyncEndpoints
             return Results.NoContent();
         }).AddEndpointFilter(SignedIn);
 
-        MapSyncStubs(app);
+        // An administrator's temporary password for an account made from a synced Users record (D147): it must be changed
+        // at the next sign-in (/auth/password), and the account's devices are signed out.
+        app.MapPost("/admin/accounts/{userUid}/password", (string userUid, AdminPasswordRequest request, AccountStore accounts, TokenService tokens,
+            IOptions<SyncOptions> options) =>
+        {
+            if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
+            if (accounts.FindByUserUid(userUid) is not { } account) return Error(404, "not_found");
+            accounts.SetTemporaryPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
+            tokens.RevokeOtherDevices(account.AccountUid, "");
+            return Results.NoContent();
+        }).AddEndpointFilter(SignedIn).AddEndpointFilter(Administrator);
+
+        MapSync(app);
         MapFiles(app);
     }
 
-    private static void MapSyncStubs(WebApplication app)
+    private static void MapSync(WebApplication app)
     {
-        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, IOptions<SyncOptions> options, TimeProvider time) =>
+        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time) =>
         {
-            var account = context.Auth()!.Account;
+            var auth = context.Auth()!;
+            var account = auth.Account;
+            var client = !AccessLevel.IsStaff(account.AccessLevel);
             return Results.Ok(new
             {
                 serverTime = time.GetUtcNow(),
                 minimumAppVersion = options.Value.MinimumAppVersion,
+                catalogueVersion = SyncSchema.Version,
+                minimumPushVersions = SyncSchema.Tables.Where(t => t.IsRecord && SyncSchema.MinimumPushVersion(t.Name) > 1)
+                    .ToDictionary(t => t.Name, t => SyncSchema.MinimumPushVersion(t.Name)),
                 accountUid = account.AccountUid,
+                userUid = account.UserUid,
                 accessLevel = account.AccessLevel,
-                assignedSiteUids = Array.Empty<string>(), // Stage 2b: from the synced ClientSites rows.
-                scopeResetRequired = false,
+                assignedSiteUids = client ? scopes.AssignedSites(account) : Array.Empty<string>(),
+                scopeResetRequired = client && account.ScopeResetRequired,
+                pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),
                 seq = store.CurrentSeq()
             });
         }).AddEndpointFilter(SignedIn);
 
-        // Push and pull need SyncSchema and the row store contents (Stage 2b).
-        app.MapPost("/sync/push", () => Error(501, "not_implemented")).AddEndpointFilter(SignedIn);
-        app.MapGet("/sync/pull", () => Error(501, "not_implemented")).AddEndpointFilter(SignedIn);
+        // The body is optional to the binder so a signed-out request is answered 401 by the filter, never 400 by the binder.
+        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push) =>
+        {
+            if (request is null) return Error(400, "invalid_request");
+            var outcome = push.Push(context.Auth()!, request);
+            if (outcome.Response is not { } response) return Error(400, outcome.Error ?? "invalid_request");
+            context.SetLogDetail(request.Changes?.Select(c => c.Table ?? "?"), request.Changes?.Count ?? 0);
+            return Results.Ok(response);
+        }).AddEndpointFilter(SignedIn);
+
+        app.MapGet("/sync/pull", (long? after, int? limit, HttpContext context, PullService pull) =>
+        {
+            var page = pull.Pull(context.Auth()!.Account, after ?? 0, limit);
+            context.SetLogDetail(page.Changes.Select(c => c.Table), page.Changes.Count);
+            return Results.Ok(page);
+        }).AddEndpointFilter(SignedIn);
     }
+
+    /// <summary>
+    /// When in each pull interval this device pulls (§10.1: about 100 client installations must not all pull in the same
+    /// minute): a fixed offset in [0, 300) seconds from its device Uid, the same on every hello.
+    /// </summary>
+    public static int PullOffsetSeconds(string deviceUid) =>
+        (int)(BitConverter.ToUInt32(SHA256.HashData(Encoding.UTF8.GetBytes(deviceUid)), 0) % 300);
 
     private static void MapFiles(WebApplication app)
     {
@@ -181,6 +225,9 @@ public static class SyncEndpoints
 
     private static ValueTask<object?> SignedIn(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         context.HttpContext.Auth() is null ? ValueTask.FromResult<object?>(Error(401, "invalid_token")) : next(context);
+
+    private static ValueTask<object?> Administrator(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+        context.HttpContext.Auth()?.Account.AccessLevel == AccessLevel.Administrator ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
 
     private static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         AccessLevel.IsStaff(context.HttpContext.Auth()?.Account.AccessLevel) ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
