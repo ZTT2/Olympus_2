@@ -184,6 +184,11 @@ PowerShell commands in §0a, §5 and §6 (the more specific rule).
   themselves, unless their piece is to edit one — then by section.
 - **Sub-agents return ≤ 10 lines** (what changed, anything surprising): no files, no
   diff. They don't build, test or commit unless the brief says so.
+- **Reviewer agents** (Claude Code, `.claude/agents/`; read-only, ≤ 10-line reports, allowed under the
+  default above): `glossary-arch-reviewer` for the naming and placement part of the lead's check on
+  medium / large tasks; `sync-security-reviewer` before the final check on any change to the sync service,
+  sync contracts, `Data/SyncStore.cs` or sync client code. The lead still reads the hunks and runs the
+  final check; fix CRITICAL / HIGH findings in the task, the rest go in **Later:**.
 - **The lead verifies:** it reads the changed hunks itself (`git diff --stat`, then
   targeted reads), checks names against the glossary and placement against the
   architecture, then runs the final check.
