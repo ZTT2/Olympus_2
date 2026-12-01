@@ -11,7 +11,7 @@
         <views:PageCellTemplateSelector x:Key="PageCellTemplate">
             <views:PageCellTemplateSelector.Reading>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}">
                         <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
                                  Classes.Ambiguous="{Binding Ambiguous}"
                                  Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
@@ -21,7 +21,7 @@
             </views:PageCellTemplateSelector.Reading>
             <views:PageCellTemplateSelector.Choice>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}">
                         <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
                                   IsEnabled="{Binding CanEdit}" Focusable="{Binding CanEdit}" HorizontalAlignment="Stretch" />
                         <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding Text}" />
@@ -32,7 +32,7 @@
             </views:PageCellTemplateSelector.Choice>
             <views:PageCellTemplateSelector.Text>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}">
                         <TextBox Text="{Binding Text, Mode=TwoWay}" TextWrapping="Wrap"
                                  AcceptsReturn="False" MaxLines="4" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
                     </StackPanel>
@@ -40,7 +40,7 @@
             </views:PageCellTemplateSelector.Text>
             <views:PageCellTemplateSelector.Calculated>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}" VerticalAlignment="Center">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" VerticalAlignment="Center">
                         <TextBlock Classes="PageCalculated" Text="{Binding Text}" />
                     </StackPanel>
                 </DataTemplate>
@@ -54,7 +54,7 @@
                 <DataTemplate x:DataType="vm:PageTableViewModel">
                     <Border Classes="PageTable GapBottomSm">
                         <StackPanel Classes="StackSm">
-                            <TextBlock Classes="PanelTitle" Text="{Binding Label}" />
+                            <TextBlock Classes="PanelTitle" Text="{Binding Label}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
                                 <Button Classes="Outline" Content="Import Meter File…" IsVisible="{Binding CanImport}" HorizontalAlignment="Left"
                                         Command="{Binding ImportMeterFileCommand}" />
@@ -71,12 +71,12 @@
                                 <StackPanel Classes="StackXs" Grid.IsSharedSizeScope="True">
                                     <Grid Classes="GridSm">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PageRowLabel" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <TextBlock Classes="PageRowLabel" Text="{Binding RowLabel}" />
+                                    <TextBlock Classes="PageRowLabel" Text="{Binding RowLabel}" VerticalAlignment="Center" />
                                     <ItemsControl Grid.Column="1" ItemsSource="{Binding Columns}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suite:PageColumn">
-                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" VerticalAlignment="Bottom">
+                                                <StackPanel Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" VerticalAlignment="Bottom">
                                                     <TextBlock Classes="PageColumnTitle" Text="{Binding Label}" />
                                                     <TextBlock Classes="PageColumnUnit" Text="{Binding Unit}" />
                                                 </StackPanel>

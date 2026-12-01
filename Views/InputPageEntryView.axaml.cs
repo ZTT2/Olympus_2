@@ -3,6 +3,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -18,6 +21,28 @@ namespace Olympus_2.Views;
 
 public partial class InputPageEntryView : UserControl
 {
+    /// <summary>
+    /// The width of an input page column from its title: the cell width (PageCellMinWidth), widened so the title's longest word
+    /// fits on one line (a column title wraps between words, never inside one, e.g. "Measurement"). Header and cells bind the
+    /// same column title, so every cell keeps the width of its column's title and stays under it.
+    /// </summary>
+    public static readonly IValueConverter ColumnWidth = new FuncValueConverter<string?, double>(PageColumnWidth);
+
+    internal static double PageColumnWidth(string? title)
+    {
+        var app = Application.Current;
+        var min = app?.TryFindResource("PageCellMinWidth", out var m) == true && m is double d ? d : 108;
+        var size = app?.TryFindResource("FontSizeSmall", out var f) == true && f is double fs ? fs : 17;
+        var longest = 0.0;
+        foreach (var word in (title ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            using var layout = new TextLayout(word, new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold), size, null);
+            longest = Math.Max(longest, layout.Width);
+        }
+        // A little room for font differences and the text block's own padding.
+        return Math.Max(min, Math.Ceiling(longest * 1.12 + 8));
+    }
+
     private PageCellViewModel? _typedChoice;
     private string _choicePrefix = string.Empty;
     private long _choiceInputTime;

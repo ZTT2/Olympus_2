@@ -14,6 +14,10 @@ public class SuiteDiffBulletsTests
     private static IReadOnlyList<string> Bullets(SuiteDefinition a, SuiteDefinition b) => SuiteDiffBullets.Build(SuiteDiff.Compare(a, b), a, b);
 
     [Fact]
+    public void Names_with_commas_stay_readable() =>
+        Assert.Equal("Integral uniformity, UFOV; Spatial resolution", SuiteDiffBullets.Names(new[] { "Integral uniformity, UFOV", "Spatial resolution" }));
+
+    [Fact]
     public void No_changes_is_one_bullet()
     {
         var d = new SuiteDefinition { Tests = { T("a", "Alpha") } };
@@ -36,7 +40,7 @@ public class SuiteDiffBulletsTests
             "Tests added (1): Gamma",
             "Tests removed (1): Gone test",
             "Tests renamed (1): Old name → New name",
-            "Tests changed (2): Alpha (formula, limits), New name (details)",
+            "Tests changed (2): Alpha (formula, limits); New name (details)",
             "Suite details changed (general notes)"
         }, bullets);
     }
@@ -44,8 +48,8 @@ public class SuiteDiffBulletsTests
     [Fact]
     public void Long_lists_stop_after_six_names()
     {
-        Assert.Equal("A, B, C, D, E, F", SuiteDiffBullets.Names(new[] { "A", "B", "C", "D", "E", "F" }));
-        Assert.Equal("A, B, C, D, E, F and 2 more", SuiteDiffBullets.Names(new[] { "A", "B", "C", "D", "E", "F", "G", "H" }));
+        Assert.Equal("A; B; C; D; E; F", SuiteDiffBullets.Names(new[] { "A", "B", "C", "D", "E", "F" }));
+        Assert.Equal("A; B; C; D; E; F and 2 more", SuiteDiffBullets.Names(new[] { "A", "B", "C", "D", "E", "F", "G", "H" }));
     }
 
     [Fact]
@@ -94,7 +98,7 @@ public class SuiteDiffBulletsTests
         Assert.InRange(bullets.Count, 4, 10);
         Assert.All(bullets, b => Assert.True(b.Length <= 400, b));
         Assert.Contains(bullets, b => b.StartsWith($"Tests added ({diff.Added.Count}): ", StringComparison.Ordinal) && b.EndsWith($" and {diff.Added.Count - 6} more", StringComparison.Ordinal));
-        Assert.Contains($"Input pages added (19): Intrinsic Uniformity & Artifact Evaluation, System Uniformity & Artifact Evaluation, Intrinsic Spatial Resolution, Extrinsic Spatial Resolution, Sensitivity, Energy Resolution and 13 more", bullets);
+        Assert.Contains($"Input pages added (19): Intrinsic Uniformity & Artifact Evaluation; System Uniformity & Artifact Evaluation; Intrinsic Spatial Resolution; Extrinsic Spatial Resolution; Sensitivity; Energy Resolution and 13 more", bullets);
         Assert.Contains(bullets, b => b.StartsWith("Make/model versions added (", StringComparison.Ordinal) && b.Contains("GE / Alcyone", StringComparison.Ordinal));
         Assert.Single(bullets, b => b.StartsWith("Input page edits for makes/models (", StringComparison.Ordinal));
         Assert.DoesNotContain(bullets, b => b.Contains("intrinsicFlood", StringComparison.Ordinal) || b.Contains("layer ", StringComparison.Ordinal));

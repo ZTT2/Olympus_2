@@ -65,8 +65,9 @@ public static class SuiteDiffBullets
     public static string Names(IEnumerable<string> names)
     {
         var list = names.ToList();
-        if (list.Count <= MaxNames) return string.Join(", ", list);
-        return string.Join(", ", list.Take(MaxNames)) + $" and {Count(list.Count - MaxNames)} more";
+        // Semicolons between names: a test name may hold a comma ("Integral uniformity, UFOV").
+        if (list.Count <= MaxNames) return string.Join("; ", list);
+        return string.Join("; ", list.Take(MaxNames)) + $" and {Count(list.Count - MaxNames)} more";
     }
 
     private static string Count(int n) => n.ToString(CultureInfo.InvariantCulture);

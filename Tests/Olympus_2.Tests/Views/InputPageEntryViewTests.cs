@@ -61,7 +61,7 @@ public class InputPageEntryViewTests
     {
         var page = new Olympus_2.Models.Testing.Suites.SuitePage { Id = "p", Tables = { new() { Id = "t", RowLabel = "Exam",
             Rows = new() { Labels = new() { "A", "Lumbar Spine (A/P) and a long label" } },
-            Columns = { new() { Id = "x", Label = "kVp", Unit = "kV" }, new() { Id = "pick", Label = "Filter", Kind = "choice", Items = new() { "Al", "Cu" } },
+            Columns = { new() { Id = "x", Label = "Measurement Uncertainty", Unit = "kV" }, new() { Id = "pick", Label = "Filter", Kind = "choice", Items = new() { "Al", "Cu" } },
                 new() { Id = "y", Label = "SDD", Unit = "in", Kind = "calculated", Formula = "{x} - 12" } } } } };
         var vm = new InputPageViewModel(page);
         var view = new InputPageEntryView { DataContext = vm };
@@ -81,6 +81,14 @@ public class InputPageEntryViewTests
                 }
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void A_column_is_wide_enough_for_its_longest_title_word()
+    {
+        Assert.Equal(InputPageEntryView.PageColumnWidth("kVp"), InputPageEntryView.PageColumnWidth("SDD"));
+        Assert.True(InputPageEntryView.PageColumnWidth("Measurement Uncertainty") > InputPageEntryView.PageColumnWidth("kVp"));
+        Assert.Equal(Math.Max(InputPageEntryView.PageColumnWidth("Measurement"), InputPageEntryView.PageColumnWidth("Uncertainty")), InputPageEntryView.PageColumnWidth("Measurement Uncertainty"));
     }
 
     [AvaloniaFact]
