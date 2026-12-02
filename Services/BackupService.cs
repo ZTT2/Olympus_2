@@ -47,8 +47,8 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
     public string SizeDisplay => BackupService.FormatSize(Size);
 
-    /// <summary>The asset files saved with this backup (verification photos), beside the database copy.</summary>
-    public string AssetsPath => BackupService.AssetsPathFor(Path);
+    /// <summary>The ZIP of asset files (verification photos) this backup restores: its own beside it, or the earlier one it shares.</summary>
+    public string AssetsPath => BackupService.ResolveAssetsPath(Path);
 
     public bool HasAssets => File.Exists(AssetsPath);
 }
@@ -196,12 +196,13 @@ public static partial class BackupService
 
             try
             {
-                WriteAssets(AssetsPathFor(full));
+                WriteBackupAssets(full);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 // Never leave a new database next to the assets of an older backup.
                 DeleteQuietly(AssetsPathFor(full));
+                DeleteQuietly(AssetsReferencePathFor(full));
                 LogService.Error($"The database was backed up to {Path.GetFileName(full)}, but its asset files (verification photos) could not be saved", e);
             }
         }
@@ -223,16 +224,13 @@ public static partial class BackupService
     public static string AssetsPathFor(string backupPath) =>
         Path.Combine(Path.GetDirectoryName(Path.GetFullPath(backupPath)) ?? "", Path.GetFileNameWithoutExtension(backupPath) + AssetsSuffix);
 
-    /// <summary>Writes the included asset files to a ZIP (entries relative to Assets); returns how many. No files, no ZIP.</summary>
+    /// <summary>
+    /// Writes the included asset files to a ZIP (entries relative to Assets) with a manifest of them (<see cref="ManifestEntry"/>,
+    /// hashed from the same bytes the ZIP holds); returns how many files. No files, no ZIP.
+    /// </summary>
     public static int WriteAssets(string zipPath)
     {
-        var files = IncludedAssetFolders
-            .Select(f => Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.Split('/')).ToArray()))
-            .Where(Directory.Exists)
-            .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories))
-            .Where(f => !Path.GetRelativePath(GlobalConfig.assetsRoot, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Any(part => part.StartsWith('_')))
-            .ToList();
+        var files = IncludedAssetFiles();
         if (files.Count == 0)
         {
             if (File.Exists(zipPath)) File.Delete(zipPath);
@@ -245,11 +243,19 @@ public static partial class BackupService
         {
             using (var zip = ZipFile.Open(partial, ZipArchiveMode.Create))
             {
+                var manifest = new List<string>(files.Count);
                 foreach (var file in files)
                 {
-                    var entry = Path.GetRelativePath(GlobalConfig.assetsRoot, file).Replace(Path.DirectorySeparatorChar, '/');
-                    zip.CreateEntryFromFile(file, entry, CompressionLevel.Fastest);
+                    var name = EntryName(file);
+                    var bytes = File.ReadAllBytes(file);
+                    var entry = zip.CreateEntry(name, CompressionLevel.Fastest);
+                    entry.LastWriteTime = File.GetLastWriteTime(file);
+                    using (var stream = entry.Open()) stream.Write(bytes);
+                    manifest.Add(ManifestLine(name, bytes));
                 }
+
+                using (var writer = new StreamWriter(zip.CreateEntry(ManifestEntry, CompressionLevel.Fastest).Open(), new System.Text.UTF8Encoding(false)))
+                    writer.Write(string.Join("\n", manifest));
             }
 
             MoveIntoPlace(partial, zipPath);
@@ -428,7 +434,6 @@ public static partial class BackupService
             try
             {
                 File.Delete(backup.Path);
-                if (backup.HasAssets) File.Delete(backup.AssetsPath);
                 removed++;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -437,6 +442,8 @@ public static partial class BackupService
             }
         }
 
+        // A shared ZIP whose own backup went stays while a newer backup still references it.
+        DeleteUnusedAssets();
         return removed;
     }
 
@@ -557,7 +564,7 @@ public static partial class BackupService
         // The photos saved with the backup (older backups have none).
         try
         {
-            var assets = RestoreAssetsCore(AssetsPathFor(path));
+            var assets = RestoreAssetsCore(ResolveAssetsPath(path));
             if (assets > 0) LogService.Info($"Restored {assets.ToString(CultureInfo.InvariantCulture)} asset files with the backup");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
