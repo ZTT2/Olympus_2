@@ -350,7 +350,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         }
         catch (SqliteException e)
         {
-            Console.WriteLine($"[Olympus] Could not read the original test: {e.Message}");
+            LogService.Warn("Could not read the original test.", e);
             return new List<TestResult>();
         }
     }
@@ -531,16 +531,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private void LoadInstruments(TestSession? existing)
     {
         var used = existing?.Instruments ?? new List<SessionInstrument>();
-        List<TestInstrument> active;
-        try
-        {
-            active = InstrumentManager.GetInstruments();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load the test equipment: {e.Message}");
-            active = new List<TestInstrument>();
-        }
+        var active = new List<TestInstrument>();
+        // A failed read leaves the list empty (logged); the session's own instruments are still shown below.
+        Attempt(() => active = InstrumentManager.GetInstruments(), "Could not load the test equipment.");
 
         var day = TestDate ?? DateTime.Today;
         // A completed test keeps the calibration it was tested with; a draft picks up a recalibration made since.
@@ -822,7 +815,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private async Task ExportPdf(Control? anchor)
     {
         if (IsTrial) return;
-        try
+        var failed = await AttemptAsync(async () =>
         {
             var session = BuildSession(_existing?.Status ?? TestSession.Draft);
             // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
@@ -830,11 +823,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
                 () => CreateExportPdfAsync(session));
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = $"Could not create the report: {e.Message}";
-        }
+        }, "Could not create the report.");
+        if (failed is not null) ValidationMessage = failed;
     }
 
     /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>

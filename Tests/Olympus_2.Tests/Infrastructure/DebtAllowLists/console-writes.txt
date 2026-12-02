@@ -1,3 +1,2 @@
 Models/Testing/TestProtocolService.cs
 Models/Testing/TestSession.cs
-ViewModels/TestSessionEditorViewModel.cs
