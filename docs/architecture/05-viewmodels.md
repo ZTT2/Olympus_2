@@ -14,6 +14,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
 - [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (7 files)
+- [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
 
 ## ViewModels
 
@@ -6205,3 +6206,16 @@ Abstract base of the study screen's workspaces (Ribbon, Pipeline, Instrument, No
 | `HostsViewerRibbon`, `StartsViewerRibbonMinimised`, `ShowsHeaderNotes` | - | `bool` (virtual) | Defaults false, false, true. |
 | `For` | `layout`, `study` | `WorkspaceViewModel` (static) | Factory: Pipeline, Instrument, Notebook, otherwise Ribbon. |
 
+## ViewModels (Sim Med console)
+
+The Sim Med console (D150): `SimMedViewModel` in five partial files, plus `ViewModels/SimMed`. The console drives the Sim Med engine (`Monitor.Physiology`) and implements `ISimOrderTarget` for the order bar. Rows that hold inputs are refreshed in place, so a refresh never steals focus. Overview per file.
+
+| File | What it holds |
+|---|---|
+| SimMedViewModel.cs | The core: presets, transitions (with a custom one in seconds, `UseCustomTransition`), the vitals fields with `Apply` / `Revert`, `CycleNibp`, `ShowMonitor`, the `ISimOrderTarget` members. Every change is logged as a sim event. |
+| SimMedViewModel.Layout.cs | Workspaces (`Workspace`, `IsPrepare` to `IsPlan`), Plan views, the collapse flags of the phase bar, ABCDE rail and score strip, the Resus bay sheet (`IsBayOpen`, `BayItem`), `ShowV1`. |
+| SimMedViewModel.Treat.cs | The order bar (`OrderText`, `OrderPreview`, `OrderWarning`, `RunOrder`), the drug cart (`DoseCalcText`, `IsDoseHigh`, `GiveDose`), pumps, intervention groups, bleeds and transfusion, imaging, rhythm. |
+| SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library, team decisions, the patient form (`ApplyPatient`). |
+| SimMedViewModel.Plan.cs | Scenarios (`StartScenario`), the phase bar, scheduled steps (`AddScheduledStep`), the event log and review lists, the trend, `DrawVersion`, `Tick` (called by the view's clock). |
+| SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging) with `SimMedText`. |
+| SimMed/PatientMonitorViewModel.cs | The monitor: steps the engine with the instructor's ramped vitals, draws the ECG with `RhythmGenerator`, `EcgV1Trace` shown when `ShowV1`. |

@@ -2152,4 +2152,81 @@
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <!-- Sim Med console (Views/SimMed): the phase bar, ABCDE rail and score strip around the workspaces, the Resus bay sheet,
+         pump and bleed rows, phase cards, ABCDE letters, comorbidity chips and the event log's emphasis. Existing tokens only. -->
+    <Style Selector="Border.SimPhaseBar">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+    </Style>
+    <Style Selector="Border.SimRail">
+        <Setter Property="Background" Value="{DynamicResource SidebarBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
+    <Style Selector="Border.SimScoreStrip">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+    </Style>
+    <Style Selector="Border.SimBaySheet">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="1,0,1,1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource CardGridMargin}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource SurfaceShadow}" />
+    </Style>
+    <Style Selector="Border.SimBayFloor">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+    </Style>
+    <Style Selector="Button.SimBayItem">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.SimPumpRow, Border.SimBleed, Border.SimPhaseCard">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource ListRowMargin}" />
+    </Style>
+    <Style Selector="Border.SimPumpRow.Running">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+    </Style>
+    <Style Selector="Border.SimBleed.Uncontrolled">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorForegroundColor}" />
+        <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
+    </Style>
+    <Style Selector="TextBlock.SimLetter">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="TextBlock.SimDanger">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+    <Style Selector="TextBlock.SimWarning">
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+    </Style>
+    <Style Selector="TextBlock.SimTeam">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="ToggleButton.SimChip">
+        <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+    </Style>
+    <Style Selector="ToggleButton.SimChip:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+
 </Styles>

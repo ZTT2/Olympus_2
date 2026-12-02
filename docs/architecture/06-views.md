@@ -17,6 +17,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Views/Simulation/Panels](#viewssimulationpanels) (43 files)
 - [Views/Simulation/Workspaces](#viewssimulationworkspaces) (12 files)
 - [Views/Simulation/Workspaces/Notebook](#viewssimulationworkspacesnotebook) (2 files)
+- [Views (Sim Med console)](#views-sim-med-console) (9 files)
 
 ## Views
 
@@ -4966,3 +4967,19 @@ The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we sc
 | `NotebookSetupCells` (class) | - | - | UserControl, arrangement only |
 | `NotebookSetupCells()` | - | - | Loads the XAML |
 
+## Views (Sim Med console)
+
+The Sim Med console (D150, layout: `docs/design/sim-med/console-final-shortlist.html` option 5). Each `.axaml.cs` only calls `InitializeComponent`, except `SimMedView.axaml.cs`. Overview per file.
+
+| File | What it shows |
+|---|---|
+| SimMedView.axaml | The page: header (workspace segments Prepare, Run, Treat, Assess, Plan; Resus bay button; the order bar, Enter runs it; a disabled microphone for voice later; rhythm badge; Cycle NIBP; Show Monitor), the phase bar, the ABCDE rail beside the workspace, the Resus bay sheet over it, and the score strip. Phase bar, rail and score strip collapse. |
+| SimMedView.axaml.cs | Opens and closes `PatientMonitorWindow` and runs the console's clock (`Tick`). |
+| SimMed/SimMedPhaseBar.axaml | Scenario name, phase, what comes next and the expected actions as chips. |
+| SimMed/SimMedRail.axaml | ABCDE findings with an Assessed button each, and a quick team decision. |
+| SimMed/SimMedRunView.axaml | Monitor values now, the vitals with presets and transition, rhythm (and lead V1), a quick dose and the common interventions. |
+| SimMed/SimMedTreatView.axaml | Drug cart with the dose sum, pumps, interventions by letter, bleeding and valves (bleed controls, new bleed, blood loss), imaging. |
+| SimMed/SimMedAssessView.axaml | ABCDE findings in full, team decisions, complications, the patient form and the comorbidity library. |
+| SimMed/SimMedPlanView.axaml | Timeline (trend), conductor's score with next steps, and review (expected actions, team events). |
+| SimMed/SimMedPrepareView.axaml | Scenario list and the chosen scenario's phases, with Start scenario. |
+| SimMed/SimMedBaySheet.axaml | The Resus bay: a floor plan of the bay; each item (bed, monitor, IV pole, crash cart, airway trolley, warmer, blood valves, To CT) opens its controls beside it. |

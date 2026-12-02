@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedRail">
+
+    <!-- The ABCDE rail: the key findings per letter with Assessed (the team examined it), and a team decision logger.
+         One tap from any workspace. Collapses to the letters A to E. -->
+    <Border Classes="SimRail">
+        <Panel>
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsRailCollapsed}" Width="32" HorizontalAlignment="Center">
+                <Button Classes="Ghost IconButton" Command="{Binding ToggleRailCommand}" AutomationProperties.Name="Show the ABCDE rail"
+                        ToolTip.Tip="Show the ABCDE rail">
+                    <LucideIcon Kind="ChevronRight" />
+                </Button>
+                <ItemsControl ItemsSource="{Binding FindingGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="simMed:FindingGroup">
+                            <TextBlock Classes="SimLetter" HorizontalAlignment="Center" Text="{Binding Letter}" Margin="0,4" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <ScrollViewer IsVisible="{Binding !IsRailCollapsed}" Width="250" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="ABCDE" />
+                        <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding ToggleRailCommand}"
+                                AutomationProperties.Name="Hide the ABCDE rail" ToolTip.Tip="Hide the ABCDE rail">
+                            <LucideIcon Kind="ChevronLeft" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding RailFindingGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="simMed:FindingGroup">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,8">
+                                    <TextBlock Classes="SimLetter" Text="{Binding Letter}" />
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="simMed:FindingRow">
+                                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                    <Button Grid.RowSpan="2" Grid.Column="1" Classes="Outline" Content="Assessed"
+                                                            VerticalAlignment="Center" Command="{Binding AssessedCommand}"
+                                                            ToolTip.Tip="The team examined this: log what they found, with the vitals now" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Team decision" />
+                        <ComboBox AutomationProperties.Name="Team decision" ItemsSource="{Binding DecisionChoices}" SelectedItem="{Binding SelectedDecision}" HorizontalAlignment="Stretch" />
+                        <Button Classes="Outline" Content="Log decision" HorizontalAlignment="Left" Command="{Binding RecordSelectedDecisionCommand}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding TeamLog}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="simMed:EventRow">
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="0,0,0,4">
+                                    <Run Text="{Binding Time}" /><Run Text="  " /><Run Text="{Binding Text}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </Border>
+</UserControl>

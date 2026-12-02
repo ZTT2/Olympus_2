@@ -16,7 +16,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Models/Qc](#modelsqc) (3 files)
 - [Models/Reporting](#modelsreporting) (14 files)
 - [Models/Shielding](#modelsshielding) (3 files)
-- [Models/SimMed](#modelssimmed) (18 files)
+- [Models/SimMed](#modelssimmed) (19 files)
 - [Models/Simulation](#modelssimulation) (15 files)
 - [Models/Testing](#modelstesting) (14 files)
 - [Models/Testing/Suites](#modelstestingsuites) (36 files)
@@ -2049,6 +2049,7 @@ The Sim Med engine and its catalogues (D149, D150). Overview per file; the patie
 | ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
 | SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |
 | SimEvent.cs | `SimEvent` (seconds, text, kind, lane, vitals snapshot, action key), `SimEventKind`, `SimEventLane`, `VitalsSnapshot`. |
+| SimOrderParser.cs | The order bar's language: `SimOrderParser.Parse` turns a typed order (a drug and dose, a pump rate, a rhythm, vitals with "over …", assess, decide, tourniquet, bleed, imaging, interventions, complications, cycle nibp; "in N s/min" schedules it) into a `SimOrder` (label, run, warning) against an `ISimOrderTarget`. |
 | SimPatient.cs | `SimPatient` (demographics, comorbidities, `Modifiers`, `SuggestedBaseline`) and `PatientSex`. |
 | VitalsRamp.cs | `VitalsRamp` and `VitalsTransition` (Instant to 10 min, `Custom`, `Label`). |
 

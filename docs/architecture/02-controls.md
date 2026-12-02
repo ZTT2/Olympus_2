@@ -9,6 +9,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 ## Contents
 
 - [Controls](#controls) (58 files)
+- [Controls (Sim Med)](#controls-sim-med) (2 files)
 
 ## Controls
 
@@ -1209,3 +1210,11 @@ A small decorative `Control` that draws the outline layout of a simulation works
 | `WorkspaceGlyph.RegionsOf` | `layout` (SimulationLayout) | `IReadOnlyList<Rect>` - rectangles in a unit square | Region rectangles for Pipeline (5 nodes + drawer), Instrument (gantry, readouts, filmstrip), Notebook (margin and 3 cells); any other value yields the Ribbon layout. |
 | `WorkspaceGlyph.Render` | `context` | void | Returns if no foreground or the bounds are too small; draws every region as an outlined rounded rectangle scaled into the bounds. |
 
+## Controls (Sim Med)
+
+The Sim Med console's two drawn controls (D150). Overview per file.
+
+| File | What it holds |
+|---|---|
+| SimScoreView.cs | The conductor's score: one lane per kind of event (phase, A to E, drugs, bleeding, decisions), six minutes behind the now line and four ahead; assessed findings as diamonds, decisions as squares, planned steps dashed. `Compact` draws the thin score strip (no labels). One label per stretch of a lane, so marks close together keep their dots but not overlapping text. Redraws when `DrawVersion` changes. |
+| SimTrendView.cs | The Plan timeline's trend: heart rate, systolic and SpO2 over the last ten minutes, with dashed lines at actions. |

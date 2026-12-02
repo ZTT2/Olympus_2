@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedPhaseBar">
+
+    <!-- The phase bar: the running scenario, its phases, the next timed move and the expected actions of this phase
+         (done, due, late or missed). Collapses to one line; says so when no scenario runs. -->
+    <Border Classes="SimPhaseBar">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
+                <TextBlock Classes="FieldValue" Text="{Binding ScenarioName}" IsVisible="{Binding HasScenario}" />
+                <TextBlock Classes="FieldValue" Text="{Binding PhaseText}" IsVisible="{Binding HasScenario}" />
+                <TextBlock Classes="Hint" Text="{Binding NextTriggerText}" IsVisible="{Binding HasScenario}" />
+                <TextBlock Classes="Hint" Text="No scenario running: everything is live. Pick one in Prepare."
+                           IsVisible="{Binding !HasScenario}" />
+            </StackPanel>
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding PhaseExpectations}" IsVisible="{Binding !IsPhaseBarCollapsed}"
+                          HorizontalAlignment="Right" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="simMed:ExpectationRow">
+                        <Border Classes="StatusBadge" Classes.Pass="{Binding IsMet}" Classes.Fail="{Binding IsLateOrMissed}"
+                                Classes.Neutral="{Binding !IsMet}" ToolTip.Tip="{Binding Phase}">
+                            <TextBlock>
+                                <Run Text="{Binding Action}" /><Run Text=" · " /><Run Text="{Binding StateText}" />
+                            </TextBlock>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding TogglePhaseBarCommand}"
+                    AutomationProperties.Name="Show or hide the expected actions" ToolTip.Tip="Show or hide the expected actions">
+                <Panel>
+                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding !IsPhaseBarCollapsed}" />
+                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsPhaseBarCollapsed}" />
+                </Panel>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

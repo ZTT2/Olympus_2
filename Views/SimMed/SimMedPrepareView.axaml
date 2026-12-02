@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedPrepareView">
+
+    <!-- Prepare: pick a scenario, read its phases (what each does, how it moves on, what is expected of the team) and start
+         it. Live control stays available while it runs. Editing and saving scenarios come with their database tables. -->
+    <Grid ColumnDefinitions="320,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
+        <Border Classes="Panel" VerticalAlignment="Top">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Scenarios" />
+                <ListBox ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Scenarios}" SelectedItem="{Binding SelectedScenario}" AutomationProperties.Name="Scenarios">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="model:Scenario">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Brief}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Built-in examples. Writing and saving your own scenarios comes next." />
+            </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="PanelTitle" Text="{Binding SelectedScenario.Name}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedScenario.Brief}" />
+                    </StackPanel>
+                    <Button AutomationProperties.Name="Start scenario" Grid.Column="1" Classes="Primary" VerticalAlignment="Top" Command="{Binding StartScenarioCommand}"
+                            ToolTip.Tip="Load the scenario's patient and start its first phase; you can still change anything live">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Play" /><TextBlock Text="Start scenario" /></StackPanel>
+                    </Button>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding SelectedScenarioPhases}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="simMed:PhaseRow">
+                            <Border Classes="SimPhaseCard">
+                                <Grid ColumnDefinitions="32,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                                    <TextBlock Classes="SimLetter" Text="{Binding Number}" />
+                                    <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Name}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Entry}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Triggers, StringFormat='Moves on: {0}'}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Expected, StringFormat='Expected: {0}'}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

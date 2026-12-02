@@ -54,10 +54,15 @@
             <Grid Grid.Row="1" ColumnDefinitions="2.6*,*">
                 <!-- Traces -->
                 <Grid Grid.Column="0" RowDefinitions="*,*,*,*,*,*" Margin="{DynamicResource CardPadding}">
-                    <Grid Grid.Row="0" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" RowDefinitions="Auto,*,Auto,*">
                         <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorEcgColor}" Text="II" />
                         <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.EcgTrace}"
                                                 Stroke="{DynamicResource PatientMonitorEcgColor}" Minimum="-0.6" Maximum="1.4" />
+                        <!-- Lead V1 (Brugada and other V1 teaching), shown from the console's Rhythm panel -->
+                        <TextBlock Grid.Row="2" Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorEcgColor}" Text="V1"
+                                   IsVisible="{Binding Monitor.ShowV1}" />
+                        <controls:WaveformTrace Grid.Row="3" Buffer="{Binding Monitor.EcgV1Trace}" IsVisible="{Binding Monitor.ShowV1}"
+                                                Stroke="{DynamicResource PatientMonitorEcgColor}" Minimum="-1.2" Maximum="1.0" />
                     </Grid>
                     <Grid Grid.Row="1" RowDefinitions="Auto,*">
                         <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorRespColor}" Text="RESP" />

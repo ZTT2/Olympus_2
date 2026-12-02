@@ -196,7 +196,7 @@ public class SimMedConsoleTests
     }
 
     [AvaloniaFact]
-    public void The_monitor_follows_the_window_standard_and_draws_six_traces_in_the_monitor_colours()
+    public void The_monitor_follows_the_window_standard_and_draws_seven_traces_in_the_monitor_colours()
     {
         using var vm = new SimMedViewModel();
         var host = TestWindows.Show(new TextBlock(), 800, 600);
@@ -211,10 +211,10 @@ public class SimMedConsoleTests
             Assert.Equal(UiScaleService.CurrentScale, transform.ScaleX, 6);
 
             var traces = monitor.GetVisualDescendants().OfType<WaveformTrace>().ToList();
-            Assert.Equal(6, traces.Count);
+            Assert.Equal(7, traces.Count);   // six, and V1 shown on request
             Assert.All(traces, t => Assert.NotNull(t.Buffer));
             Assert.All(traces, t => Assert.NotNull(t.Stroke));
-            Assert.Equal(6, traces.Select(t => t.Buffer).Distinct().Count());
+            Assert.Equal(7, traces.Select(t => t.Buffer).Distinct().Count());
 
             var black = Assert.IsAssignableFrom<ISolidColorBrush>(monitor.Background);
             Assert.Equal(Colors.Black, black.Color);

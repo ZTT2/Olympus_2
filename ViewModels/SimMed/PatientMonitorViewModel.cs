@@ -79,6 +79,9 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     /// <summary>The monitor's clock, refreshed with the numerics.</summary>
     [ObservableProperty] private DateTime _clock;
 
+    /// <summary>Shows lead V1 under lead II on the patient monitor window (Sim Med console, Rhythm).</summary>
+    [ObservableProperty] private bool _showV1;
+
     /// <summary>True while the vitals are still moving towards <see cref="Target"/>.</summary>
     [ObservableProperty] private bool _isInTransition;
 

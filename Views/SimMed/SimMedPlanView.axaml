@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedPlanView">
+
+    <!-- Plan: Timeline (trends with every action marked, and the next steps), Conductor's score (the run as lanes past a
+         now line) and Review (expected actions, and the team's checks and decisions with the vitals at the time). -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource CardGridMargin}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+            <Border Classes="Segmented">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Timeline" IsChecked="{Binding IsTimelineView}" />
+                    <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Conductor's score" IsChecked="{Binding IsScoreView}" />
+                    <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Review" IsChecked="{Binding IsReviewView}" />
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Plan ahead, watch it unfold, then review it with the team." />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,380" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsReviewView}">
+            <Border Classes="Panel">
+                <Grid RowDefinitions="Auto,*" Margin="{DynamicResource SectionPadding}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsTimelineView}"
+                               Text="Heart rate (green), systolic (red) and SpO2 (blue) over the last ten minutes; dashed lines mark actions." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsScoreView}"
+                               Text="Six minutes behind the now line, four ahead: assessed findings as diamonds, decisions as squares, planned steps dashed." />
+                    <controls:SimTrendView Grid.Row="1" IsVisible="{Binding IsTimelineView}" Points="{Binding Trend}" Physiology="{Binding Physiology}"
+                                           Version="{Binding DrawVersion}" TextBrush="{DynamicResource MutedColor}"
+                                           HeartRateBrush="{DynamicResource PatientMonitorEcgColor}" PressureBrush="{DynamicResource PatientMonitorArtColor}"
+                                           SpO2Brush="{DynamicResource PatientMonitorPlethColor}" MarkBrush="{DynamicResource AccentColor}" />
+                    <controls:SimScoreView Grid.Row="1" IsVisible="{Binding IsScoreView}" Physiology="{Binding Physiology}" Version="{Binding DrawVersion}"
+                                           LaneBrush="{DynamicResource SurfaceInsetColor}" TextBrush="{DynamicResource MutedColor}"
+                                           AccentBrush="{DynamicResource AccentColor}" WarningBrush="{DynamicResource PatientMonitorTempColor}"
+                                           DangerBrush="{DynamicResource PatientMonitorArtColor}" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="Next steps" />
+                    <ComboBox AutomationProperties.Name="Next step" ItemsSource="{Binding ScheduleChoices}" SelectedItem="{Binding SelectedScheduleChoice}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ScheduleChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="In" />
+                        <ComboBox AutomationProperties.Name="When" Grid.Column="1" ItemsSource="{Binding ScheduleDelays}" SelectedItem="{Binding ScheduleDelay}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="model:VitalsTransition"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Classes="Primary" Content="Add step" Command="{Binding AddScheduledStepCommand}" />
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Or type it in the order bar: &quot;in 2 min vt&quot;." />
+                    <ItemsControl ItemsSource="{Binding ScheduledRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Margin="0,2" Text="{Binding}" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsReviewView}">
+            <Border Classes="Panel">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Expected actions" />
+                        <TextBlock Classes="Hint" Text="Start a scenario in Prepare to score expected actions." IsVisible="{Binding !HasScenario}" />
+                        <ItemsControl ItemsSource="{Binding ReviewExpectations}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:ExpectationRow">
+                                    <Grid ColumnDefinitions="2*,2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,3">
+                                        <TextBlock Text="{Binding Action}" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Phase}" />
+                                        <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding By}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Done}" />
+                                        <Border Grid.Column="4" Classes="StatusBadge" Classes.Pass="{Binding IsMet}" Classes.Fail="{Binding IsLateOrMissed}">
+                                            <TextBlock Text="{Binding StateText}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Phases, assessments and decisions" />
+                        <ItemsControl ItemsSource="{Binding ReviewTeamEvents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:EventRow">
+                                    <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto" Margin="0,3">
+                                        <TextBlock Classes="Hint" Text="{Binding Time}" />
+                                        <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="Hint" Text="{Binding Vitals}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
