@@ -23,8 +23,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
 | [AssetBackupService.cs](#assetbackupservicecs) | 199 |
 | [AttachableFileTypes.cs](#attachablefiletypescs) | 39 |
-| [BackupService.cs](#backupservicecs) | 626 |
-| [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
+| [BackupService.cs](#backupservicecs) | 634 |
+| [BackupService.Guards.cs](#backupserviceguardscs) | 158 |
+| [BackupService.SharedAssets.cs](#backupservicesharedassetscs) | 169 |
 | [ChartStyle.cs](#chartstylecs) | 150 |
 | [Cleanup.cs](#cleanupcs) | 47 |
 | [ColorParser.cs](#colorparsercs) | 140 |
@@ -41,7 +42,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DesignEnergy.cs](#designenergycs) | 100 |
 | [DocumentReaders.cs](#documentreaderscs) | 635 |
 | [DoseReportService.cs](#dosereportservicecs) | 138 |
-| [ExportService.cs](#exportservicecs) | 127 |
+| [ExportService.cs](#exportservicecs) | 123 |
 | [ImageService.cs](#imageservicecs) | 161 |
 | [LauncherService.cs](#launcherservicecs) | 124 |
 | [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
@@ -57,7 +58,6 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [NmShieldingCalculator.cs](#nmshieldingcalculatorcs) | 165 |
 | [OutsideDesign.cs](#outsidedesigncs) | 32 |
 | [PageCsvFiles.cs](#pagecsvfilescs) | 87 |
-| [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageCsvText.cs](#pagecsvtextcs) | 21 |
 | [PdfText.cs](#pdftextcs) | 28 |
 | [PhotoLoader.cs](#photoloadercs) | 287 |
@@ -149,14 +149,14 @@ The one list of file types a user can attach to a record (glossary: Attachable f
 
 ### BackupService.cs
 
-`Services/BackupService.cs` · 626 lines
+`Services/BackupService.cs` · 634 lines
 
-Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each. Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
+Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each (or, when the files have not changed since the newest earlier backup, a small reference to that backup's ZIP: see `BackupService.SharedAssets.cs`). Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `BackupSettings` (class) | - | - | State properties: AutomaticBackups (default true), BackupOnExit (true), IntervalHours (24), KeepCount (10), AssetBackupFolder, AssetBackupAfterAutomatic, LastAssetBackup (UTC). |
-| `BackupInfo` (record) | Path (string), Created (DateTime), Size (long) | - | Derived members: FileName, IsAutomatic/IsBeforeRestore/IsBeforeUpgrade (by filename prefix), Kind (display text), CreatedDisplay ("g" current culture), SizeDisplay, AssetsPath (via `AssetsPathFor`), HasAssets (File.Exists on the ZIP). |
+| `BackupInfo` (record) | Path (string), Created (DateTime), Size (long) | - | Derived members: FileName, IsAutomatic/IsBeforeRestore/IsBeforeUpgrade (by filename prefix), Kind (display text), CreatedDisplay ("g" current culture), SizeDisplay, AssetsPath (via `ResolveAssetsPath`: its own ZIP or the shared one it references), HasAssets (File.Exists on that ZIP). |
 | `BackupCheck` (record) | IsValid (bool), Message (string), NeedsRecoveryKey (bool) | - | Result of `Validate`; NeedsRecoveryKey is true when the file is encrypted with another computer's key (or the key given does not open it). |
 | `BackupService.Folder` / `SettingsPath` | - | string | `<appFolder>/Backups` and `<appFolder>/backup-settings.json`. |
 | `BackupService.Settings` | - | BackupSettings | Static property initialised from `LoadSettings()` at type load. |
@@ -164,10 +164,10 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `ReloadSettings` | - | void | Replaces `Settings` with a fresh `LoadSettings()`. |
 | `SaveSettings` | - | bool | Under SettingsGate: sanitises, creates the app folder and writes indented JSON; returns false (logged) on any exception. |
 | `Sanitize` | `s` (BackupSettings) | BackupSettings | Clamps KeepCount to 1..365 and IntervalHours to 1..744; mutates and returns s. |
-| `BackupTo` | `path` (string) - target .db file | void | Under BackupGate: refuses a target that must not be replaced (`EnsureTargetCanBeReplaced`, throws InvalidOperationException with a sentence for the user); creates the folder; opens the live DB and a non-pooled `<path>.<8 hex>.partial` target and runs `BackupDatabase`; moves the partial over the target (`MoveIntoPlace`) and deletes any partial left in `finally`, so a failed backup leaves the old file as it was; then writes the assets ZIP beside it, logging (not throwing) IO/UnauthorizedAccess failures and deleting the old ZIP so a new database is never paired with old assets. |
+| `BackupTo` | `path` (string) - target .db file | void | Under BackupGate: refuses a target that must not be replaced (`EnsureTargetCanBeReplaced`, throws InvalidOperationException with a sentence for the user); creates the folder; opens the live DB and a non-pooled `<path>.<8 hex>.partial` target and runs `BackupDatabase`; moves the partial over the target (`MoveIntoPlace`) and deletes any partial left in `finally`, so a failed backup leaves the old file as it was; then saves the assets with `WriteBackupAssets` (own ZIP or a reference to a shared one), logging (not throwing) IO/UnauthorizedAccess failures and deleting the old ZIP and reference so a new database is never paired with old assets. |
 | `AssetsPathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.zip". |
-| `WriteAssets` | `zipPath` (string) | int - files written | Collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; with no files deletes an existing ZIP and returns 0; else writes entries relative to Assets (forward slashes, Fastest compression) to a `.partial` file and moves it over the ZIP. |
-| `RestoreAssets` | `zipPath` (string) | int - files restored | `ClientAccess.EnsureAdministrator(RestoreRefusal)` first (`Restore` calls the private `RestoreAssetsCore` and skips it). Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
+| `WriteAssets` | `zipPath` (string) | int - files written | Collects files with `IncludedAssetFiles` (verification photos, practice brand; no path segment starting with `_`); with no files deletes an existing ZIP and returns 0; else writes entries relative to Assets (forward slashes, Fastest compression, file's last-write time) to a `.partial` file, adds the `ManifestEntry` (one line per file: path, length, SHA-256 of the bytes written) and moves it over the ZIP. |
+| `RestoreAssets` | `zipPath` (string) | int - files restored | `ClientAccess.EnsureAdministrator(RestoreRefusal)` first (`Restore` calls the private `RestoreAssetsCore` and skips it). Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets (the manifest entry is skipped), overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
 | `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. Since 2.19.0 the file is encrypted with the device key; so are `BackupTo` copies (Export Database Copy). |
 | `GetBackups` | - | List<BackupInfo> | All `*.db` files in Backups, newest (by LastWriteTime) first; files that vanish during listing are skipped. |
 | `LatestAutomatic` | - | BackupInfo? | First automatic backup from `GetBackups`. |
@@ -177,11 +177,11 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `LastChanged` | `dbPath` (string) | DateTime | Later of the DB file's and its `-wal` file's last-write time (local). |
 | `HasDatabase` | - | bool | Live DB file exists and is non-empty. |
 | `Prune` | - | int | Takes BackupGate and runs `PruneLocked`, which also removes `.partial` files over one hour old (`DeleteStalePartials`). |
-| `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5 (and their assets ZIPs); a delete failure is logged and skipped. |
+| `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5; a delete failure is logged and skipped. Then `DeleteUnusedAssets` removes assets ZIPs and references no backup uses any more. |
 | `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. With an optional `backupKey` (DatabaseKey?) it opens an encrypted file with that key instead of this computer's (D148); an encrypted file the key does not open gives `NeedsRecoveryKey`. |
 | `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureAdministrator(RestoreRefusal)`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. Optional `backupKey` as for `Validate`; the restored database is always re-encrypted with this computer's device key (`DatabaseEncryption.EncryptCopy`). |
 | `Serialised` | `action` (Action) | void | Runs the action under BackupGate. |
-| `RestoreLocked` | `path` (string), `now` (DateTime) | BackupInfo | Makes a before-restore safety backup; clears connection pools; `BackupDatabase` from the chosen file into the live DB path; clears pools; restores the assets ZIP (IO/Unauthorized/InvalidData logged); resets and re-runs `SuiteSeeder` start-up preparation; `DatabaseSchema.EnsureCreated()`; marks running simulations Interrupted (`SimulationManager.InterruptRunning`); `RecordRestore`; prunes; clears `StartupTasks.IntegrityProblem`; logs. |
+| `RestoreLocked` | `path` (string), `now` (DateTime) | BackupInfo | Makes a before-restore safety backup; clears connection pools; `BackupDatabase` from the chosen file into the live DB path; clears pools; restores the assets ZIP found by `ResolveAssetsPath` (IO/Unauthorized/InvalidData logged); resets and re-runs `SuiteSeeder` start-up preparation; `DatabaseSchema.EnsureCreated()`; marks running simulations Interrupted (`SimulationManager.InterruptRunning`); `RecordRestore`; prunes; clears `StartupTasks.IntegrityProblem`; logs. |
 | `RecordRestore` (private) | `path` (string) | void | Writes the restore as the newest row of the restored database's audit trail: entity `RestoreEntity` ("Backup"), ID `RestoreEntityId` ("Restore"), action `AuditTrail.Restored`, "<file name>, taken <UTC time> UTC", by the signed-in user. A Sqlite/IO failure is logged, not thrown (the restore has happened). |
 | `FormatSize` | `bytes` (long) | string | "n B", "x.x KB" or "x.x MB" (current culture). |
 | `IncludedAssetFolders` / constants | - | - | Folders `VerificationPhotoStore.AssetSubfolder` and `PracticeBrandManager.AssetSubfolder`; prefixes "Olympus auto ", "Olympus backup ", "Olympus before restore ", "Olympus before upgrade "; `BeforeRestoreKeepCount` 5; `AssetsSuffix`. |
@@ -189,7 +189,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 
 ### BackupService.Guards.cs
 
-`Services/BackupService.Guards.cs` · 153 lines
+`Services/BackupService.Guards.cs` · 158 lines
 
 The part of the static `BackupService` that keeps a backup from damaging a file it should not touch (code review A14-01): the target checks and the `.partial` files a backup is written through. It opens no database connection (those stay in `BackupService.cs`).
 
@@ -204,6 +204,29 @@ The part of the static `BackupService` that keeps a backup from damaging a file 
 | `MoveIntoPlace` | `partial`, `target` (string) | void | `File.Move` with overwrite; an IOException is tried again twice, 150 ms apart. |
 | `DeletePartial`, `DeleteQuietly` | path (string) | void | Best-effort delete of a partial file and its `-wal`, `-shm` and `-journal`; a failure is logged as a warning. |
 | `DeleteStalePartials` | - | void | Deletes `.partial` files (and their SQLite side files) in the Backups folder whose last write is over one hour old. |
+
+### BackupService.SharedAssets.cs
+
+`Services/BackupService.SharedAssets.cs` · 169 lines
+
+The part of the static `BackupService` that lets backups share one assets ZIP (D149). While the verification photos and brand files do not change, a new backup in the Backups folder gets a small reference file (`<backup> assets.ref`, holding the ZIP's file name) instead of its own ZIP. Restore and the backup list follow the reference. A ZIP is deleted only when no backup owns or references it. Backups written to any other folder always get their own ZIP.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AssetsReferenceSuffix` | - | const string | " assets.ref". |
+| `ManifestEntry` | - | internal const string | Name of the entry at the root of an assets ZIP that lists its files; restore ignores it. |
+| `AssetsReferencePathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.ref". |
+| `ResolveAssetsPath` | `backupPath` (string) | string | The backup's own ZIP if it exists, else the ZIP its reference names if that exists, else the own ZIP's path (which does not exist). |
+| `ReferencedZipName` (private) | `referencePath` (string) | string? | The file name in the reference; null when the file is missing, unreadable (IO/Unauthorized) or not a plain name ending in `AssetsSuffix` (so a reference cannot point outside the folder). |
+| `IncludedAssetFiles` (private) | - | List<string> | Files under `IncludedAssetFolders` with no path segment starting with `_`, sorted by path. |
+| `ManifestLine` (private) | `entry` (string), `bytes` (byte[]) | string | "path, tab, length, tab, SHA-256 in hex". |
+| `CurrentManifest` (private) | `files` | string | The manifest the current files would get, lines joined by newline. |
+| `EntryName` (private) | `file` (string) | string | Path relative to Assets with forward slashes. |
+| `ManifestOf` (private) | `zipPath` (string) | string? | The manifest text inside a ZIP; null for a ZIP without one (made before shared assets) or one that cannot be read. |
+| `WriteBackupAssets` (private) | `backupFull` (string) | void | Removes an old reference. In the Backups folder, when `SharedZipFor` finds a ZIP, writes a reference to it and deletes the backup's own ZIP; otherwise calls `WriteAssets` for its own ZIP. |
+| `SharedZipFor` (private) | `backupFull` (string) | string? | The newest other backup's ZIP when its manifest equals `CurrentManifest` of the current files; null with no files, no earlier ZIP or no match. |
+| `WriteReference` (private) | `referencePath`, `zipName` (string) | void | Writes the name through a `.partial` file and `MoveIntoPlace`; the partial is deleted in `finally`. |
+| `DeleteUnusedAssets` (private) | - | void | In the Backups folder: deletes references whose backup is gone, then ZIPs that no backup owns or references. Called by `PruneLocked`. |
 
 ### ChartStyle.cs
 
@@ -543,14 +566,14 @@ Patient dosimetry report view-model and PDF builder. `DoseReportDisplay` lays a 
 
 ### ExportService.cs
 
-`Services/ExportService.cs` · 127 lines
+`Services/ExportService.cs` · 123 lines
 
 Static helpers for save-dialog exports: the PNG, PDF and CSV file-type filters, default file names for floorplan/shielding exports, the generic `SaveAsync` flow, and PNG encoding of the floorplan or any bitmap. Used by view models for floorplan PNG, shielding report PDF and CSV exports; `UnitLabel` is also used by dose reports.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `PngFile`, `PdfFile`, `CsvFile` | - | FilePickerFileType | Pattern, UTI and MIME definitions for the save dialog. |
-| `UnitLabel` | `unit` (Units) | string | "Make Model" without blanks, else the modality, else "Unit". |
+| `UnitLabel` | `unit` (Units) | string | Calls `Units.MakeModelLabel`: "Make Model" without blanks, else the modality, else "Unit". |
 | `DefaultFileName` | `site` (Sites), `unit` (Units), `kind` (string), `revision` (int?), `extension` (string) | string | "Site_Unit_Kind_Rev n_yyyy-MM-dd<ext>" with site and unit made file-safe; revision defaults to 1; date is today. |
 | `SaveAsync` | `anchor` (Control?), `title`, `suggestedName` (string), `type` (FilePickerFileType), `produce` (Func<Task<byte[]>>) | Task<string?> | Finds a top level (anchor, else the main window; InvalidOperationException if none), shows the save picker with overwrite prompt, returns null on cancel; otherwise awaits `produce`, writes the bytes (truncating an existing file) and returns the local path or file name. |
 | `RenderFloorplanPng` | `model` (FloorplanModel), `underlay` (IImage?), `showGrid` (bool), `width`, `height` (int), `markers` | byte[]? | Renders through `FloorplanRenderer.RenderToBitmap` and encodes PNG; null when nothing is drawn. UI thread only. |
@@ -797,19 +820,6 @@ File naming and disk writing for the CSV export of input pages: names are built 
 | `Existing` | `folder` (string), `names` | IReadOnlyList<string> | The names that already exist as files in the folder. |
 | `WriteAll` | `folder` (string), `files` (list of (Name, Bytes)), `replaceExisting` (bool) | IReadOnlyList<string> - written paths | Throws DirectoryNotFoundException if the folder is missing. When not replacing, each name that clashes with an existing file or an earlier name in this call gets the next free "-n" suffix. Then writes every file with `File.WriteAllBytes` (not atomic; an IO exception stops part-way). |
 | `Part` / `Numbered` | id (string) / name, number | string | File-safe id; "<stem>-<n><ext>". |
-
-### PageCsvRows.cs
-
-`Services/PageCsvRows.cs` · 56 lines
-
-Builds the string rows of the input-page CSV exports exactly as shown on screen: a table (header row, then displayed rows; a row-label column for fixed-row tables) or the list of page cells ("Cell", "Value"). Calculated cells are re-formatted with the invariant culture at the column's decimals so the CSV is culture-neutral. Quoting and formula protection are left to `CsvWriter.Field`. Depends on the page view models (`PageTableViewModel`, `InputPageViewModel`, `PageCellViewModel`).
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `Table` | `table` (PageTableViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header: optional row-label heading plus each column's label (or id) with "(unit)"; then one row per displayed row with the label (fixed rows) and each cell's shown text. |
-| `PageCells` | `page` (InputPageViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header ("Cell", "Value") then one row per page cell: label with unit and the shown value. |
-| `Heading` | `label` (string), `unit` (string?) | string | "label (unit)" or just the label. |
-| `Shown` | `cell` (PageCellViewModel), `decimals` (int?) | string | Cell text as displayed; for a calculated, non-empty cell whose text parses as a number in the current culture re-formats it invariantly with `decimals` (default 2, clamped 0-6) places; other text unchanged. |
 
 ### PageCsvText.cs
 

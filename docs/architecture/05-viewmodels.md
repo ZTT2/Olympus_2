@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [ViewModels](#viewmodels) (135 files)
+- [ViewModels](#viewmodels) (139 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
@@ -20,11 +20,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [AdminRows.cs](#adminrowscs) | 103 |
-| [AdminViewModel.AssetBackup.cs](#adminviewmodelassetbackupcs) | 165 |
-| [AdminViewModel.Backups.cs](#adminviewmodelbackupscs) | 232 |
-| [AdminViewModel.cs](#adminviewmodelcs) | 315 |
+| [AdminViewModel.Backups.cs](#adminviewmodelbackupscs) | 259 |
+| [AdminViewModel.cs](#adminviewmodelcs) | 320 |
 | [AdminViewModel.DemoData.cs](#adminviewmodeldemodatacs) | 101 |
 | [AdminViewModel.PracticeBrand.cs](#adminviewmodelpracticebrandcs) | 166 |
+| [AssetBackupViewModel.cs](#assetbackupviewmodelcs) | 182 |
 | [BackupRecoveryKeyViewModel.cs](#backuprecoverykeyviewmodelcs) | 68 |
 | [BarrierRowViewModel.cs](#barrierrowviewmodelcs) | 326 |
 | [BlackoutEditorViewModel.cs](#blackouteditorviewmodelcs) | 195 |
@@ -74,6 +74,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [MainViewModel.cs](#mainviewmodelcs) | 344 |
 | [MeterImportPreviewViewModel.cs](#meterimportpreviewviewmodelcs) | 116 |
 | [PageCellViewModel.cs](#pagecellviewmodelcs) | 81 |
+| [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageNavigation.cs](#pagenavigationcs) | 52 |
 | [PageRowViewModel.cs](#pagerowviewmodelcs) | 14 |
 | [PageTableViewModel.cs](#pagetableviewmodelcs) | 130 |
@@ -96,6 +97,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SaveSeriesViewModel.cs](#saveseriesviewmodelcs) | 467 |
 | [SelectedUnitDetails.cs](#selectedunitdetailscs) | 22 |
 | [SeriesPickerRow.cs](#seriespickerrowcs) | 13 |
+| [SessionEquipmentViewModel.cs](#sessionequipmentviewmodelcs) | 77 |
+| [SessionSummaryViewModel.cs](#sessionsummaryviewmodelcs) | 50 |
 | [SetPasswordViewModel.cs](#setpasswordviewmodelcs) | 81 |
 | [SettingsViewModel.Compute.cs](#settingsviewmodelcomputecs) | 128 |
 | [SettingsViewModel.cs](#settingsviewmodelcs) | 368 |
@@ -141,12 +144,13 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 469 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
-| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 919 |
+| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 791 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
 | [TestSessionEditorViewModel.FormulaRules.cs](#testsessioneditorviewmodelformularulescs) | 211 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
 | [TestSessionEditorViewModel.MeterImport.cs](#testsessioneditorviewmodelmeterimportcs) | 117 |
+| [TestSessionEditorViewModel.Navigation.cs](#testsessioneditorviewmodelnavigationcs) | 124 |
 | [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
 | [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
@@ -195,30 +199,9 @@ Small row/helper types for the Admin page: a record for system counts, a checkli
 | `ModalityIntervalRow.ApplyCustom` (command) | - | void | Parses `CustomMonths` with `TestSchedule.TryParseCustom`; on failure sets `CustomProblem` and stops. On success calls `_changed`, rebuilds `Options` for the new month count with `_loading` set, selects it and clears `CustomMonths`. |
 | State properties | - | - | `Modality` (read-only name), `Options` (choices), `Choice` (selected), `CustomMonths` (typed text), `CustomProblem` (validation message). |
 
-### AdminViewModel.AssetBackup.cs
-
-`ViewModels/AdminViewModel.AssetBackup.cs` · 165 lines
-
-Asset backup section of Admin: chosen backup folder, "run after automatic backups" flag, a manual "Back up assets now" command with progress, a last-run summary and a storage-used text. Settings live in `BackupService.Settings` (persisted by `BackupService.SaveSettings`); the copy is done by `AssetBackupService.RunAsync`.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `AssetBackupFolderText` / `HasAssetBackupFolder` | - | string / bool | Folder text or "No folder chosen"; whether a non-blank folder is set. |
-| `AssetBackupSummary` | - | string | "Last asset backup <local time>" or "No asset backup yet.", plus the last problem if any. |
-| `OnAssetBackupFolderChanged` / `OnAssetBackupAfterAutomaticChanged` | value | void | Both call `SaveAssetBackupSettings`. |
-| `SaveAssetBackupSettings` | - | void | Unless loading, writes trimmed folder (null when blank) and the flag into `BackupService.Settings` and saves; toasts on failure. |
-| `LoadAssetBackup` | - | void | Copies settings into properties with `_loadingAssetBackup` set, raises the summary, starts `RefreshAssetStorageAsync` (kept in `AssetStorageRefresh`). |
-| `AssetStorageRefresh` | - | Task | The last started storage refresh (tests await it). |
-| `RefreshAssetStorageAsync` | - | Task | Walks the asset root, simulation studies root and cache root on the pool (`FolderSize`), then `Loading.Run` for `ImageSeriesManager.TotalSizeBytes()` and sets `AssetStorageText`. |
-| `FolderSize` | `folder` (string) | long | Sum of file lengths recursively; 0 if missing or on IO/access errors. |
-| `ChooseAssetBackupFolder` (command) | `anchor` (Control?) | Task | Folder picker; sets `AssetBackupFolder` (which saves). |
-| `CanBackUpAssets` | - | bool | Folder chosen and not running. |
-| `BackUpAssetsNow` (command) | - | Task | Sets running/progress, runs `AssetBackupService.RunAsync(folder, progress, CancellationToken.None)` in `AttemptAsync`; records `_lastAssetProblem`, toasts success/failure; finally resets running flag, progress text and summary. |
-| State properties | - | - | `AssetBackupFolder`, `AssetBackupAfterAutomatic`, `IsAssetBackupRunning`, `AssetBackupProgress` (0-100), `AssetBackupProgressText`, `AssetStorageText`. |
-
 ### AdminViewModel.Backups.cs
 
-`ViewModels/AdminViewModel.Backups.cs` · 232 lines
+`ViewModels/AdminViewModel.Backups.cs` · 259 lines
 
 Automatic and manual database backups and restore for the Admin page: list of backups, backup settings (automatic, on exit, keep count, interval hours), integrity warning, restore from list or file with confirmation, audit trail and log folder commands. Uses `BackupService` and `SimulationJobs`.
 
@@ -228,7 +211,7 @@ Automatic and manual database backups and restore for the Admin page: list of ba
 | `IntegrityWarning` / `HasIntegrityWarning` | - | string? / bool | Warning text from `StartupTasks.IntegrityProblem`, or null/false. |
 | `OnAutomaticBackupsChanged`, `OnBackupOnExitChanged`, `OnKeepCountChanged`, `OnIntervalHoursChanged` | value | void | Each calls `SaveBackupSettings`. |
 | `SaveBackupSettings` | - | void | Unless loading, writes the four settings to `BackupService.Settings`, saves (toast on failure), updates the summary. |
-| `LoadBackups` | - | void | Reloads settings (keep count/interval fall back to 10 / 24 when not in the option lists), calls `LoadAssetBackup`, `Loading.Run("the backups")` over `BackupService.GetBackups()` restoring selection by path, refreshes integrity properties and summary. |
+| `LoadBackups` | - | void | Reloads settings (keep count/interval fall back to 10 / 24 when not in the option lists), calls `AssetBackup.Load`, `Loading.Run("the backups")` over `BackupService.GetBackups()` restoring selection by path, refreshes integrity properties and summary. |
 | `UpdateBackupSummary` | - | void | Sets `BackupSummary`: off / none yet / last automatic backup time and keep count. |
 | `BackupNow` (command) | - | void | `Try` `BackupService.CreateBackup(ManualPrefix, now)`; then `LoadBackups`, selects the new backup, toasts. |
 | `RestoreSelectedBackup` (command) | - | void | Confirms restoring the selected backup. |
@@ -241,14 +224,15 @@ Automatic and manual database backups and restore for the Admin page: list of ba
 
 ### AdminViewModel.cs
 
-`ViewModels/AdminViewModel.cs` · 315 lines
+`ViewModels/AdminViewModel.cs` · 320 lines
 
-Main part of the Admin page view model (access level 0 only). Owns the Dialog/Toast managers, the user accounts grid (a `FlatTreeDataGridSource<User>` over the filtered `VisibleUsers`), the account filter, system info (database size and per-table row counts), account commands and the per-modality test intervals. Other partials add backups, asset backup, demo data and practice brand. Registered transient in DI. If `HomeViewModel.CanOpenAdmin` is false nothing is loaded (`IsAuthorised` false). Reads go through `Loading.Run`; writes through `Try`/`Attempt`.
+Main part of the Admin page view model (access level 0 only). Owns the Dialog/Toast managers, the user accounts grid (a `FlatTreeDataGridSource<User>` over the filtered `VisibleUsers`), the account filter, system info (database size and per-table row counts), account commands and the per-modality test intervals. Other partials add backups, demo data and practice brand; the asset backup section is the child `AssetBackupViewModel` (property `AssetBackup`). Registered transient in DI. If `HomeViewModel.CanOpenAdmin` is false nothing is loaded (`IsAuthorised` false). Reads go through `Loading.Run`; writes through `Try`/`Attempt`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `AdminViewModel` (class) | - | - | Page view model (PageViewModel). |
-| `AdminViewModel()` ctor | - | - | Creates the DialogManager (registers UserEditor, SetPassword, AuditLog views), ToastManager, builds the grid columns (Username, Name, Title/role, Access, Sites, Last sign-in, template "Password" badge column), hooks row selection to `SelectedUser`, sets `IsAuthorised` and, if authorised, calls `Refresh()` and `LoadPracticeBrand()`. |
+| `AdminViewModel()` ctor | - | - | Creates the DialogManager (registers UserEditor, SetPassword, AuditLog views), ToastManager and `AssetBackup` (an `AssetBackupViewModel` that toasts through the page and shows read problems on the page's load banner), builds the grid columns (Username, Name, Title/role, Access, Sites, Last sign-in, template "Password" badge column), hooks row selection to `SelectedUser`, sets `IsAuthorised` and, if authorised, calls `Refresh()` and `LoadPracticeBrand()`. |
+| `AssetBackup` | - | AssetBackupViewModel | Admin › Backups › Asset backup: the child view model the Backups tab binds to. |
 | `Toasts` (override) | - | ToastManager | Returns the page's `Toast`. |
 | `SitesText` | `u` (User) | string | "All sites" for physicists/admins; otherwise "None assigned", "1 site" or "N sites" from `_clientSiteCounts`. |
 | `TitleAndRole` | `u` (User) | string | Title and Role joined by " · ", blanks dropped. |
@@ -304,6 +288,28 @@ Practice-brand section of Admin: name, up to three contact lines and logo, with 
 | `CanRemoveLogo` / `RemoveLogo` (command) | - | bool / void | Enabled when a logo exists; `Try(PracticeBrandManager.RemoveLogo)` then `ShowLogo(null)`. |
 | `Dispose` | - | void | Disposes and clears the logo bitmap. |
 | State properties | - | - | `BrandName`, `BrandLine1-3`, `BrandLogo`. |
+
+### AssetBackupViewModel.cs
+
+`ViewModels/AssetBackupViewModel.cs` · 182 lines
+
+Asset backup section of Admin (property `AdminViewModel.AssetBackup`, a `ViewModelBase`): chosen backup folder, "run after automatic backups" flag, a manual "Back up assets now" command with progress, a last-run summary and a storage-used text. It holds no reference to the page: toasts go through the `notify` action and storage read problems show on the page's `LoadState`. Settings live in `BackupService.Settings` (persisted by `BackupService.SaveSettings`); the copy is done by `AssetBackupService.RunAsync`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AssetBackupViewModel(notify, pageLoading)` | `notify` (Action<string,string,bool>) - title, message, success; `pageLoading` (LoadState) | - | Keeps both; `NotifyUser` calls `notify`. |
+| `AssetBackupFolderText` / `HasAssetBackupFolder` | - | string / bool | Folder text or "No folder chosen"; whether a non-blank folder is set. |
+| `AssetBackupSummary` | - | string | "Last asset backup <local time>" or "No asset backup yet.", plus the last problem if any. |
+| `OnAssetBackupFolderChanged` / `OnAssetBackupAfterAutomaticChanged` | value | void | Both call `SaveAssetBackupSettings`. |
+| `SaveAssetBackupSettings` | - | void | Unless loading, writes trimmed folder (null when blank) and the flag into `BackupService.Settings` and saves; toasts on failure. |
+| `Load` (internal) | - | void | Called by `AdminViewModel.LoadBackups`. Copies settings into properties with `_loadingAssetBackup` set, raises the summary, starts `RefreshAssetStorageAsync` (kept in `AssetStorageRefresh`). |
+| `AssetStorageRefresh` | - | Task | The last started storage refresh (tests await it). |
+| `RefreshAssetStorageAsync` | - | Task | Walks the asset root, simulation studies root and cache root on the pool (`FolderSize`), then runs `ImageSeriesManager.TotalSizeBytes()` through the page's `LoadState.Run` and sets `AssetStorageText`. |
+| `FolderSize` | `folder` (string) | long | Sum of file lengths recursively; 0 if missing or on IO/access errors. |
+| `ChooseAssetBackupFolder` (command) | `anchor` (Control?) | Task | Folder picker; sets `AssetBackupFolder` (which saves). |
+| `CanBackUpAssets` | - | bool | Folder chosen and not running. |
+| `BackUpAssetsNow` (command) | - | Task | Sets running/progress, runs `AssetBackupService.RunAsync(folder, progress, CancellationToken.None)` in `AttemptAsync`; records `_lastAssetProblem`, toasts success/failure; finally resets running flag, progress text and summary. |
+| State properties | - | - | `AssetBackupFolder`, `AssetBackupAfterAutomatic`, `IsAssetBackupRunning`, `AssetBackupProgress` (0-100), `AssetBackupProgressText`, `AssetStorageText`. |
 
 ### BackupRecoveryKeyViewModel.cs
 
@@ -1180,13 +1186,13 @@ View model of one suite input page (a shared or per-test `SuitePage`): a diction
 
 `ViewModels/InstrumentChoiceViewModel.cs` · 80 lines
 
-One test instrument offered on the Equipment tab of the testing dialog. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+One test instrument offered on the Equipment tab of the testing dialog. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36); its owner is now `SessionEquipmentViewModel`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `InstrumentChoiceViewModel` | `owner`, `instrument`, `recorded`, `testDate`, `keepRecorded` | - | A tickable instrument; shows recorded snapshot for completed/removed instruments, else the current instrument; state: `InstrumentId`, `Name`, `Detail`, `IsSelected`, `IsExpired`, `IsDueSoon`, `IsCurrent`, `IsPending`, `StatusText`, `CanSelect` |
+| `InstrumentChoiceViewModel` | `owner` (SessionEquipmentViewModel), `instrument`, `recorded`, `testDate`, `keepRecorded` | - | A tickable instrument; shows recorded snapshot for completed/removed instruments, else the current instrument; state: `InstrumentId`, `Name`, `Detail`, `IsSelected`, `IsExpired`, `IsDueSoon`, `IsCurrent`, `IsPending`, `StatusText`, `CanSelect` |
 | `InstrumentChoiceViewModel.Evaluate` | `testDate` | void | Recomputes calibration state and status text against the test date |
-| `InstrumentChoiceViewModel.OnIsSelectedChanged` | `value` | void | Updates the owner's summary |
+| `InstrumentChoiceViewModel.OnIsSelectedChanged` | `value` | void | Calls the owner's `InstrumentsChanged`, which raises its summary |
 | `ToSessionInstrument` | - | `SessionInstrument` | The snapshot to save |
 
 ### IPageLeaveGuard.cs
@@ -1331,6 +1337,19 @@ One input cell (page cell or table cell) of an input page: label, kind (reading 
 | `Refresh` (internal) | - | void | Raises change notifications for Text, NotInList, ChoiceNotice, SelectedChoice, IsReadOnly, CanEdit. |
 | `Show` (internal) | `slot` (CellSlot), `decimals` (int) | void | Sets `Error` to "code: message" and `CalculatedText` to the error code, "Yes"/"No" or the number formatted with `TestFormat.Number`. |
 | `PageChoiceItems.ContainsOrdinal` | `items`, `value` | bool | Ordinal membership test. |
+
+### PageCsvRows.cs
+
+`ViewModels/PageCsvRows.cs` · 56 lines
+
+Builds the string rows of the input-page CSV exports exactly as shown on screen: a table (header row, then displayed rows; a row-label column for fixed-row tables) or the list of page cells ("Cell", "Value"). Calculated cells are re-formatted with the invariant culture at the column's decimals so the CSV is culture-neutral. Quoting and formula protection are left to `CsvWriter.Field`. Depends on the page view models (`PageTableViewModel`, `InputPageViewModel`, `PageCellViewModel`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Table` | `table` (PageTableViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header: optional row-label heading plus each column's label (or id) with "(unit)"; then one row per displayed row with the label (fixed rows) and each cell's shown text. |
+| `PageCells` | `page` (InputPageViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header ("Cell", "Value") then one row per page cell: label with unit and the shown value. |
+| `Heading` | `label` (string), `unit` (string?) | string | "label (unit)" or just the label. |
+| `Shown` | `cell` (PageCellViewModel), `decimals` (int?) | string | Cell text as displayed; for a calculated, non-empty cell whose text parses as a number in the current culture re-formats it invariantly with `decimals` (default 2, clamped 0-6) places; other text unchanged. |
 
 ### PageNavigation.cs
 
@@ -1757,6 +1776,39 @@ Row types of the series picker's flat, virtualised list.
 | `SeriesPickerRow` (abstract record) | - | - | Base of the picker rows. |
 | `SeriesRow` (record) | `Item` (ImportedSeriesItem) | - | An imported series. |
 | `SliceRow` (record) | `Item`, `Index` (0-based), `Label` ("n / N · position mm") | - | A slice under an expanded series. |
+
+### SessionEquipmentViewModel.cs
+
+`ViewModels/SessionEquipmentViewModel.cs` · 77 lines
+
+The testing dialog's Test Equipment tab (property `TestSessionEditorViewModel.SessionEquipment`, a `ViewModelBase`): the instruments to choose from and which were used. It holds no reference to the dialog; the dialog passes a `canEdit` function that is asked each time.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SessionEquipmentViewModel(canEdit)` | `canEdit` (Func<bool>) | - | Keeps the function. |
+| `Instruments` | - | ObservableCollection<InstrumentChoiceViewModel> | Active instruments to choose from, plus any the session recorded (as they were then). |
+| `HasInstruments` | - | bool | The list is not empty. |
+| `InstrumentsSummary` | - | string | "No test equipment recorded for this test", "1 instrument used" or "N instruments used". |
+| `CanEdit` (internal) | - | bool | Asks the dialog's function; used by `InstrumentChoiceViewModel.CanSelect`. |
+| `Load` | `existing` (TestSession?), `readOnly` (bool), `testDate` (DateTime) | void | Reads `InstrumentManager.GetInstruments` through `Attempt` (a failure is logged and leaves the list empty). Adds each active instrument with its recorded snapshot (when viewing only used ones); a completed session keeps its recorded calibration. Then adds recorded instruments since retired or deleted. Raises `HasInstruments` and `InstrumentsSummary`. |
+| `Evaluate` | `testDate` (DateTime) | void | Re-checks every instrument's calibration against the date. |
+| `SelectUsed` | `instrumentIds` (IReadOnlySet<int>) | void | Ticks the listed instruments unless already ticked or expired (Copy previous readings). |
+| `Selected` | - | List<SessionInstrument> | The ticked instruments as the session stores them. |
+| `InstrumentsChanged` (internal) | - | void | Raises `InstrumentsSummary` (called when a tick changes). |
+
+### SessionSummaryViewModel.cs
+
+`ViewModels/SessionSummaryViewModel.cs` · 50 lines
+
+The testing dialog's result counts (property `TestSessionEditorViewModel.Summary`, an `ObservableObject`): the Summary tab's tiles, the overall result badge and the footer's progress. The dialog hands it every test's status; it holds no reference back.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| Observable properties | - | - | `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `RecordedCount` (tests with a value and no pass/fail judgement), `TotalCount` (notifies `DoneCount`, `ProgressText`), `OverallResult` (starts Incomplete; notifies the three `OverallIs...` flags). |
+| `OverallIsPass` / `OverallIsFail` / `OverallIsIncomplete` | - | bool | `OverallResult` is Pass / is Fail / is neither. |
+| `DoneCount` | - | int | `TotalCount` minus `IncompleteCount`: the footer progress bar value. |
+| `ProgressText` | - | string | "<done> of <total> tests done". |
+| `Update` | `statuses` (IReadOnlyCollection<string>) | void | Recounts each status, sets `TotalCount` and `OverallResult` (`TestStatus.Overall`), raises `DoneCount` and `ProgressText`. |
 
 ### SetPasswordViewModel.cs
 
@@ -2710,17 +2762,19 @@ One input of a test card with its readings. Moved out of `TestSessionEditorViewM
 
 ### TestSessionEditorViewModel.cs
 
-`ViewModels/TestSessionEditorViewModel.cs` · 919 lines
+`ViewModels/TestSessionEditorViewModel.cs` · 791 lines
 
-The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
+The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The Test Equipment tab and the result counts are child view models (`SessionEquipmentViewModel.cs`, `SessionSummaryViewModel.cs`); moving around the dialog (Enter between readings, step images, closing, scrolling) is in `TestSessionEditorViewModel.Navigation.cs`. The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (through `SessionEquipment`, from `InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestSessionEditorViewModel` (class) | - | - | The testing dialog view model |
 | `TestSessionEditorViewModel(dialog, site, unit, protocol, existing, readOnly, retestOf)` | `dialog` (DialogManager), `site` (Sites), `unit` (Units), `protocol` (TestProtocol), `existing` (TestSession?), `readOnly` (bool), `retestOf` (TestSession?) | - | Protocol path constructor. Read-only if requested or the current user cannot edit client data. Sets date (yyyy-MM-dd), type (Post-repair for a retest), physicist; a retest shows only the failed tests (or the ones it holds on reopen); loads the previous completed test; builds one `TestEntryViewModel` and `WalkthroughEntryViewModel` per test; keeps results for tests no longer in the protocol in `_archived`; loads instruments, summary, images; snapshots state; registers the crash draft saver unless read-only |
 | `TestSessionEditorViewModel(dialog, site, unit, resolved, session, readOnly, mode)` | `resolved` (ResolvedSuite), `session` (TestSession), `mode` (SessionMode Normal/Trial) | - | Suite path constructor. Builds a protocol view of the suite (`ProtocolOf`), unit attributes from the session snapshot, start notice and suite notices, dependency graph, previous test, carried results, per-test entries (marks tests Not performed from stored status/`:markedNotPerformed`, propagated Not performed handled via graph and left-out ids), for-each headers, carried result rows, input pages, evaluates every test in graph order, then archive, instruments, summary, images, state snapshot; no crash draft saver in trial |
-| Mode/state properties | - | - | `Site`, `Unit`, `Protocol`, `IsReadOnly`, `CanEdit`, `IsNew`, `Mode`, `IsTrial`, `ShowSessionActions`, `ShowSaveDraft`, `ShowComplete`, `CanLinkImages`, `Title`, `IsRetest`, `RetestText`, `IsSigned`, `CanSaveDraft`, `NeedsAmendmentReason`, `CompleteText`, `SignedText`, `StartNotice`/`HasStartNotice`, `SuiteNotices`/`HasSuiteNotices`, `CarriedResults`/`HasCarriedResults`, `Result` (saved session), `HasPrevious`, `PreviousText`, `CanFillFromPrevious`, `Subtitle`, `ProtocolText`, `ProtocolProblem`/`HasProtocolProblem`, `ProtocolFile`, `TestTypes`, `Tests`, `Walkthrough`, `Instruments`, `HasInstruments`, `InstrumentsSummary`, `ProtocolDescription`, `Equipment`, `GeneralNotes`, `HasEquipment`, `HasGeneralNotes`, `OverallIsPass/Fail/Incomplete`, `ProgressText`, `DoneCount`, `TotalCount`, `IsClosed`, `IsConfirmingClose`, `CloseSaveText`, `HasUnsavedChanges`, `SuiteConstants` |
-| Observable properties | - | - | `AmendmentReason`, `InfoMessage` (notifies `HasInfoMessage`), `SelectedTabIndex`, `TestDateText`, `TestType`, `Physicist`, `SessionNotes`, `ValidationMessage` (notifies `HasValidationMessage`), `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `RecordedCount`, `OverallResult` |
+| Mode/state properties | - | - | `Site`, `Unit`, `Protocol`, `IsReadOnly`, `CanEdit`, `IsNew`, `Mode`, `IsTrial`, `ShowSessionActions`, `ShowSaveDraft`, `ShowComplete`, `CanLinkImages`, `Title`, `IsRetest`, `RetestText`, `IsSigned`, `CanSaveDraft`, `NeedsAmendmentReason`, `CompleteText`, `SignedText`, `StartNotice`/`HasStartNotice`, `SuiteNotices`/`HasSuiteNotices`, `CarriedResults`/`HasCarriedResults`, `Result` (saved session), `HasPrevious`, `PreviousText`, `CanFillFromPrevious`, `Subtitle`, `ProtocolText`, `ProtocolProblem`/`HasProtocolProblem`, `ProtocolFile`, `TestTypes`, `Tests`, `Walkthrough`, `SessionEquipment`, `Summary`, `ProtocolDescription`, `Equipment`, `GeneralNotes`, `HasEquipment`, `HasGeneralNotes`, `IsClosed`, `IsConfirmingClose`, `CloseSaveText`, `HasUnsavedChanges`, `SuiteConstants` |
+| Observable properties | - | - | `AmendmentReason`, `InfoMessage` (notifies `HasInfoMessage`), `SelectedTabIndex`, `TestDateText`, `TestType`, `Physicist`, `SessionNotes`, `ValidationMessage` (notifies `HasValidationMessage`) |
+| `SessionEquipment` | - | `SessionEquipmentViewModel` | The Test Equipment tab, created in both constructors with `() => CanEdit`; the dialog binds `SessionEquipment.Instruments`, `HasInstruments`, `InstrumentsSummary`. |
+| `Summary` | - | `SessionSummaryViewModel` | The result counts, overall result and progress (Summary tab and footer). |
 | `ReevaluateFrom` | `changed` (TestEntryViewModel) | void | Suite path only (and not while loading): re-evaluates the test and its transitive dependants in order, then updates page display and summary |
 | `EvaluateSuiteEntry` | `id` (string) | void | Evaluates one suite test: an "Resolve the page conflict" Incomplete result when a conflicted page is read by it, else `SuiteTestEvaluator.Evaluate` with the dialog's `Rules` and the entry's values, constants, results so far, Not performed flag, unit attributes, left-out ids and page slots; stores in `_suiteResults` and applies to the entry |
 | `EarlierResult` | `earlier` (dictionary of TestResult), `ids` (ids to try) | `TestResult?` | First result found for the test id or its previous ids |
@@ -2729,21 +2783,11 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `CarriedFor` | `session`, `resolved`, `fromDate` (out) | `List<TestResult>` | The session's carried results, or (for a reopened stored draft retest) re-reads them along the retest chain (`TestSessionFactory.CarriedForStoredRetest`); SqliteException is logged and gives an empty list |
 | `ProtocolOf` | `resolved`, `session` | `TestProtocol` | Maps the resolved suite to the protocol shape the dialog/report use (method "checklist"/"informational"/"formula", literal numeric limits only) |
 | `LiteralLimits` | `limits` (SuiteLimits?) | `TestLimits?` | Parses min/max with invariant culture; null when neither is a plain number |
-| `ActiveReadings` / `NextReading` | `current` (ReadingViewModel) | `ReadingViewModel?` | Next reading box in display order skipping Not performed tests |
 | `TestDate` | get/set `DateTime?` | `DateTime?` | Parses `TestDateText` (yyyy-MM-dd exact, else current culture); setter writes the invariant text |
-| `LoadInstruments` | `existing` (TestSession?) | void | Fills `Instruments` with active instruments (only used ones when read-only) plus recorded ones since deleted/retired; a completed session keeps its recorded calibration |
-| `OnTestDateTextChanged` | `value` | void | Raises `TestDate` and re-evaluates every instrument's calibration against the new day |
-| `InstrumentsChanged` | - | void | Raises `InstrumentsSummary` |
-| `UpdateSummary` | - | void | Recounts pass/fail/incomplete/not performed/recorded, overall result, progress properties and refreshes groups |
-| `RegisterDocumentViewer` | - | void | Registers the document viewer view/view model on `InnerDialog` (a step image opens in it) |
-| `OnSelectedTabIndexChanged` | `value` (int) | void | First time the Walkthrough tab is selected, starts loading step images |
-| `LoadWalkthroughImagesAsync` | - | `Task` | Loads step images of every walkthrough entry in parallel |
-| `ReleaseWalkthroughImages` | - | void | Releases every loaded step image |
-| `FinishClosing` | - | void | What Save and the plain close both do first: stops the page timer, unregisters the crash saver, marks the dialog closed, releases the step images |
-| `OpenStepImage` | `title`, `file` | void | Opens the picture in `DocumentViewerViewModel` over the dialog |
-| `ShowWalkthrough` | `index` (int) | void | Selects the Walkthrough tab and requests scroll to the entry |
-| `ShowTest` | `index` (int) | void | Selects Tests tab, selects the entry's group, requests scroll to its position among visible tests |
-| `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, `FormulaRules` of the dialog's `Rules`, results of every entry plus archived ones, selected instruments, overall result over `CountedResults` (as the summary: not rows kept for left-out tests) |
+| `LoadInstruments` | `existing` (TestSession?) | void | Calls `SessionEquipment.Load(existing, IsReadOnly, TestDate or today)` |
+| `OnTestDateTextChanged` | `value` | void | Raises `TestDate` and calls `SessionEquipment.Evaluate` for the new day |
+| `UpdateSummary` | - | void | Calls `Summary.Update` with every test's status, then refreshes groups |
+| `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, `FormulaRules` of the dialog's `Rules`, results of every entry plus archived ones, selected instruments (`SessionEquipment.Selected`), overall result over `CountedResults` (as the summary: not rows kept for left-out tests) |
 | `SaveDraft` / `Complete` ([RelayCommand]) | - | void | Save as Draft / Complete (Complete is disabled while page conflicts exist) |
 | `Save` | `status` (string) | `bool` | Persists, `FinishClosing`, closes the dialog with Success; no-op in trial |
 | `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session (a signed one through `BuildAmendment`, which may reopen the dialog instead: false), `PreparePageSave`, `TestManager.SaveSession` (the save and, when complete, its follow-ups commit together; WP-68), `Stored`, then the retest link (the only step after the commit); Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage`: before the commit the dialog goes back to the stored rules (`RestoreStoredRules`), after it `StoredButFailed` keeps it on what was saved; the amendment rules are cleared however the save ends |
@@ -2856,6 +2900,30 @@ The testing dialog's meter file import (Data menu › Import meter file…), mov
 | `MeterImportMessage` | `text`, `fileName` (string) | string | Parses with `MeterImport.Parse`, fills via `ApplyReadings`, returns "Filled n readings from file." plus the file's warnings, "Not matched: …" and each refusal ("Dose: file mGy/s, field mGy/min, not filled.") |
 | `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `MeterFill` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; compares the reading's unit with the input's; refuses a different quantity; writes into the first empty reading (or the only reading): converted values as decimal text, others as before (current-culture text) |
 
+### TestSessionEditorViewModel.Navigation.cs
+
+`ViewModels/TestSessionEditorViewModel.Navigation.cs` · 124 lines
+
+Partial of the testing dialog view model, moved out of `TestSessionEditorViewModel.cs`: moving around the dialog. Enter from reading to reading, the Walkthrough tab's step images, scrolling the view to a test or step, and what every way of closing does first.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ActiveReadings` (private) | - | `List<ReadingViewModel>` | Every reading box in display order, skipping tests marked Not performed. |
+| `NextReading` | `current` (ReadingViewModel) | `ReadingViewModel?` | The reading box after this one (next reading of the input, then the first of the next input); null after the last. Enter in a reading moves here. |
+| `StepImageFolder` (internal const) | - | string | "TestSuites/images", the Assets subfolder of step images. |
+| `StepImageStore` (internal) | get/set `ContentImageStore` | - | Where step images are read from (tests point it at a temp folder); read each time pictures are loaded. |
+| `WalkthroughImagesLoad` (internal) | - | `Task` | The load the first showing of the Walkthrough tab started (completed when none has). |
+| `RegisterDocumentViewer` | - | void | Registers the document viewer view/view model on `InnerDialog` (a step image opens in it) |
+| `OnSelectedTabIndexChanged` | `value` (int) | void | First time the Walkthrough tab is selected, starts loading step images |
+| `LoadWalkthroughImagesAsync` | - | `Task` | Loads step images of every walkthrough entry in parallel |
+| `ReleaseWalkthroughImages` | - | void | Releases every loaded step image |
+| `FinishClosing` | - | void | What Save and the plain close both do first: raises `Closing`, stops the page timer, unregisters the crash saver, marks the dialog closed, releases the step images |
+| `Closing` (event) | - | `Action?` | Raised as the dialog closes (every way of closing), before it leaves the screen. |
+| `OpenStepImage` | `title`, `file` | void | Opens the picture in `DocumentViewerViewModel` over the dialog |
+| `ScrollRequested` (event) | - | `Action<int,int>?` | Asks the view to scroll a tab to an entry (the tab and the entry's index). |
+| `ShowWalkthrough` | `index` (int) | void | Selects the Walkthrough tab and requests scroll to the entry |
+| `ShowTest` | `index` (int) | void | Selects Tests tab, selects the entry's group, requests scroll to its position among visible tests |
+
 ### TestSessionEditorViewModel.Pages.cs
 
 `ViewModels/TestSessionEditorViewModel.Pages.cs` · 388 lines
@@ -2908,7 +2976,7 @@ The previous test of the testing dialog (moved out of `TestSessionEditorViewMode
 |---|---|---|---|
 | `LoadPrevious` | `unit`, `existing`, `suite` (ResolvedSuite?), `latest` (out LatestResults?) | `TestSession?` | Previous completed test of the unit on or before the session's date, and the walk (`LatestResults.For`, leaving out the session itself, same day bound); errors logged (`LogService.Warn`) and both null The previous session is `Counted()`. |
 | `HasPrevious`, `PreviousText`, `CanFillFromPrevious` | - | various | Whether there is a previous test, its caption, and whether copying is offered (editable, unsigned, a previous test) |
-| `FillFromPrevious` ([RelayCommand]) | - | void | Copies into empty fields of comparable tests each test's newest stored result from the walk (by id history), copies page data (`FillPreviousPages`), ticks the in-calibration instruments of every session a copied value came from, and sets `InfoMessage` with the count, each date copied from and any notice |
+| `FillFromPrevious` ([RelayCommand]) | - | void | Copies into empty fields of comparable tests each test's newest stored result from the walk (by id history), copies page data (`FillPreviousPages`), ticks the in-calibration instruments of every session a copied value came from (`SessionEquipment.SelectUsed`), and sets `InfoMessage` with the count, each date copied from and any notice |
 | `DateList` | `sessions` | string | The distinct test dates, "a", "a and b" or "a, b and c" |
 
 ### ThicknessTextReviewRow.cs

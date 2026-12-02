@@ -34,7 +34,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [EquipmentManager.cs](#equipmentmanagercs) | 326 |
 | [Floorplan.cs](#floorplancs) | 650 |
 | [FloorplanItems.cs](#floorplanitemscs) | 242 |
-| [GlobalSearch.cs](#globalsearchcs) | 113 |
+| [GlobalSearch.cs](#globalsearchcs) | 112 |
 | [NumberText.cs](#numbertextcs) | 149 |
 | [PerformanceAverages.cs](#performanceaveragescs) | 82 |
 | [PracticeBrand.cs](#practicebrandcs) | 273 |
@@ -54,7 +54,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
 | [TextTools.cs](#texttoolscs) | 52 |
-| [Units.cs](#unitscs) | 62 |
+| [Units.cs](#unitscs) | 71 |
 | [User.cs](#usercs) | 115 |
 | [UserAuthentication.cs](#userauthenticationcs) | 110 |
 | [UserManager.cs](#usermanagercs) | 424 |
@@ -382,7 +382,7 @@ Annotation items on a floorplan and the catalogue of insertable symbols. `Floorp
 
 ### GlobalSearch.cs
 
-`Models/GlobalSearch.cs` · 113 lines
+`Models/GlobalSearch.cs` · 112 lines
 
 The Ctrl+K global search over sites, units and test sessions. `BuildIndex` reads everything the signed-in account may see once (sites, units, then all test sessions of visible units) into an in-memory `SearchIndex`; `Find` then filters that index per keystroke. Clients see only matches at their assigned sites (via `ClientAccess.VisibleSiteIds`) and only Complete test sessions. Used by `HomeViewModel` (through `Loading.Run`).
 
@@ -808,7 +808,7 @@ The small text helpers that managers and view models used to copy privately (WP-
 
 ### Units.cs
 
-`Models/Units.cs` · 62 lines
+`Models/Units.cs` · 71 lines
 
 Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`.
 
@@ -816,6 +816,7 @@ Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`
 |---|---|---|---|
 | `Units` (class) | - | - | Auto-properties only. |
 | `Units.Clone` / `CopyFrom` | `other` (Units) for `CopyFrom` | Units / void | As `Sites.Clone` / `CopyFrom`, for the unit editor (reflection test covers every property). |
+| `Units.MakeModelLabel` (static) | `unit` (Units) | string | "Make Model" without blanks, else the modality, else "Unit". Used for file names, search hits and the test schedule; `ExportService.UnitLabel` calls it. |
 
 ### User.cs
 
@@ -2340,7 +2341,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [TestManager.cs](#testmanagercs) | 634 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
-| [TestSchedule.cs](#testschedulecs) | 252 |
+| [TestSchedule.cs](#testschedulecs) | 264 |
 | [TestSession.cs](#testsessioncs) | 207 |
 | [TestSessionFactory.cs](#testsessionfactorycs) | 398 |
 | [TestStatistics.cs](#teststatisticscs) | 159 |
@@ -2568,7 +2569,7 @@ Loads and caches the per-modality protocol JSON files from `GlobalConfig.appFold
 
 ### TestSchedule.cs
 
-`Models/Testing/TestSchedule.cs` · 252 lines
+`Models/Testing/TestSchedule.cs` · 264 lines
 
 Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` and the static `TestSchedule`, which owns table `TestIntervals (Modality NOCASE PRIMARY KEY, IntervalMonths)` and the `Units.TestIntervalMonths` column (added with `Db.EnsureColumns`). A unit's own interval overrides its modality's standard (default 12 months; 0 or null means not scheduled). Due is last completed test plus the interval; never tested means due now; "due soon" is within 30 days.
 
