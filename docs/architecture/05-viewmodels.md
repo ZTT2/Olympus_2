@@ -23,7 +23,6 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AdminViewModel.Backups.cs](#adminviewmodelbackupscs) | 259 |
 | [AdminViewModel.cs](#adminviewmodelcs) | 320 |
 | [AdminViewModel.DemoData.cs](#adminviewmodeldemodatacs) | 101 |
-| [AdminViewModel.PracticeBrand.cs](#adminviewmodelpracticebrandcs) | 166 |
 | [AssetBackupViewModel.cs](#assetbackupviewmodelcs) | 182 |
 | [BackupRecoveryKeyViewModel.cs](#backuprecoverykeyviewmodelcs) | 68 |
 | [BarrierRowViewModel.cs](#barrierrowviewmodelcs) | 326 |
@@ -80,10 +79,12 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PageTableViewModel.cs](#pagetableviewmodelcs) | 130 |
 | [PageViewModel.cs](#pageviewmodelcs) | 9 |
 | [PerformanceAveragesViewModel.cs](#performanceaveragesviewmodelcs) | 220 |
+| [PracticeBrandViewModel.cs](#practicebrandviewmodelcs) | 181 |
 | [QcGridRows.cs](#qcgridrowscs) | 138 |
 | [QualityControlViewModels.cs](#qualitycontrolviewmodelscs) | 491 |
 | [QualityControlViewModels.Grid.cs](#qualitycontrolviewmodelsgridcs) | 272 |
 | [QualityControlViewModels.Images.cs](#qualitycontrolviewmodelsimagescs) | 60 |
+| [RadiographicWorkloadViewModel.cs](#radiographicworkloadviewmodelcs) | 113 |
 | [ReadingViewModel.cs](#readingviewmodelcs) | 59 |
 | [ReferenceComponentEditorViewModel.cs](#referencecomponenteditorviewmodelcs) | 144 |
 | [ReferenceComponentLinks.cs](#referencecomponentlinkscs) | 20 |
@@ -233,6 +234,7 @@ Main part of the Admin page view model (access level 0 only). Owns the Dialog/To
 | `AdminViewModel` (class) | - | - | Page view model (PageViewModel). |
 | `AdminViewModel()` ctor | - | - | Creates the DialogManager (registers UserEditor, SetPassword, AuditLog views), ToastManager and `AssetBackup` (an `AssetBackupViewModel` that toasts through the page and shows read problems on the page's load banner), builds the grid columns (Username, Name, Title/role, Access, Sites, Last sign-in, template "Password" badge column), hooks row selection to `SelectedUser`, sets `IsAuthorised` and, if authorised, calls `Refresh()` and `LoadPracticeBrand()`. |
 | `AssetBackup` | - | AssetBackupViewModel | Admin › Backups › Asset backup: the child view model the Backups tab binds to. |
+| `PracticeBrand` | - | PracticeBrandViewModel | Admin › Practice Brand: the child view model the Practice tab binds to; loaded with the page, disposed by the page's `Dispose`. |
 | `Toasts` (override) | - | ToastManager | Returns the page's `Toast`. |
 | `SitesText` | `u` (User) | string | "All sites" for physicists/admins; otherwise "None assigned", "1 site" or "N sites" from `_clientSiteCounts`. |
 | `TitleAndRole` | `u` (User) | string | Title and Role joined by " · ", blanks dropped. |
@@ -270,24 +272,6 @@ Demonstration-data add/remove commands for Admin, plus two small backup helpers 
 | `RemoveDemoDataNow` | - | Task | As Add but with `DemoDataService.Remove()`. |
 | `DefaultBackupName` (internal static) | `now` (DateTime) | string | "Olympus backup yyyy-MM-dd HHmm.db" (invariant culture). |
 | `BackupTo` (public static) | `path` (string) | void | Delegates to `BackupService.BackupTo`. |
-
-### AdminViewModel.PracticeBrand.cs
-
-`ViewModels/AdminViewModel.PracticeBrand.cs` · 166 lines
-
-Practice-brand section of Admin: name, up to three contact lines and logo, with letterhead preview properties. Also implements `IDisposable` for the logo bitmap. Persists through `PracticeBrandManager`.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `PreviewName` / `PreviewContact` / `HasPreviewContact` / `HasPreview` / `HasLogo` | - | string / bool | Derived preview values (trimmed name, non-empty lines joined by " · ", whether any logo or name exists). |
-| `BrandLines` | - | string[] | The three trimmed contact lines. |
-| `LoadPracticeBrand` | - | void | `Loading.Run("the practice brand")` reading brand and logo bytes; fills fields, shows logo, sets `_brandLoaded`. |
-| `ShowLogo` | `png` (byte[]?) | void | Decodes a new Bitmap from bytes (warns and shows none on failure), assigns it, then disposes the old one. |
-| `SavePracticeBrand` (command) | - | void | Refuses with a toast if the brand never loaded; else `Try(PracticeBrandManager.Save(name, lines))`. |
-| `ChooseLogo` (command) | `anchor` (Control?) | Task | Picker (png/jpg); inside `TryAsync` copies a stream-only file to a temp file, runs `PracticeBrandManager.SetLogo` on the pool, reloads and shows the logo; deletes the temp file. |
-| `CanRemoveLogo` / `RemoveLogo` (command) | - | bool / void | Enabled when a logo exists; `Try(PracticeBrandManager.RemoveLogo)` then `ShowLogo(null)`. |
-| `Dispose` | - | void | Disposes and clears the logo bitmap. |
-| State properties | - | - | `BrandName`, `BrandLine1-3`, `BrandLogo`. |
 
 ### AssetBackupViewModel.cs
 
@@ -1423,6 +1407,26 @@ Read-only "Performance Averages" tab of a reference model: tabulates the complet
 | `ShortName` (internal static) | `name` | string | Delegates to `ChartStyle.ShortName`. |
 | `Plural` (private static) | `n`, `word` | string | Adds "s" unless n = 1. |
 
+### PracticeBrandViewModel.cs
+
+`ViewModels/PracticeBrandViewModel.cs` · 181 lines
+
+Admin › Practice Brand as a child view model of `AdminViewModel` (`PracticeBrand`): name, up to three contact lines and logo, with letterhead preview properties. It holds no reference to the page: toasts go through `notify`, the read reports on the page's `LoadState`. Implements `IDisposable` for the logo bitmap (the page's `Dispose` calls it). Persists through `PracticeBrandManager`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PreviewName` / `PreviewContact` / `HasPreviewContact` / `HasPreview` / `HasLogo` | - | string / bool | Derived preview values (trimmed name, non-empty lines joined by " · ", whether any logo or name exists). |
+| `BrandLines` | - | string[] | The three trimmed contact lines. |
+| `PracticeBrandViewModel(notify, pageLoading)` | `notify` (Action<string,string,bool>); `pageLoading` (LoadState) | - | Keeps both; `NotifyUser` goes to `notify`. |
+| `Load` | - | void | `pageLoading.Run("the practice brand")` reading brand and logo bytes; fills fields, shows logo, sets `_brandLoaded`. |
+| `ShowLogo` | `png` (byte[]?) | void | Decodes a new Bitmap from bytes (warns and shows none on failure), assigns it, then disposes the old one. |
+| `SavePracticeBrand` (command) | - | void | Refuses with a toast if the brand never loaded; else `Try(PracticeBrandManager.Save(name, lines))`. |
+| `ChooseLogo` (command) | `anchor` (Control?) | Task | Picker (png/jpg); inside `TryAsync` copies a stream-only file to a temp file, runs `PracticeBrandManager.SetLogo` on the pool, reloads and shows the logo; deletes the temp file. |
+| `CanRemoveLogo` / `RemoveLogo` (command) | - | bool / void | Enabled when a logo exists; `Try(PracticeBrandManager.RemoveLogo)` then `ShowLogo(null)`. |
+| `Dispose` | - | void | Disposes and clears the logo bitmap. |
+| State properties | - | - | `BrandName`, `BrandLine1-3`, `BrandLogo`. |
+
+
 ### QcGridRows.cs
 
 `ViewModels/QcGridRows.cs` · 138 lines
@@ -1516,6 +1520,27 @@ Daily QC image attachment. `QcHistoryRow` is a history entry (record plus its im
 | `QcHistoryRow.AttachFiles` / `AttachFolder` (commands) | - | Task | Ask the owner to attach an image series from files or a folder. |
 | `QcHistoryRow.OpenImages` (command) | - | Task | Opens the first attached series in the DICOM viewer window. |
 | `QualityControlViewModel.AttachImageSeries` (internal) | `row` (QcHistoryRow), `folder` (bool) | Task | With edit rights, runs `ImageSeriesPicker.AddAsync` with a `SaveSeriesContext` (unit, no session, kind Test, QC record id); on save reloads the history; messages go to `NotifyUser("QC", ...)`. |
+
+### RadiographicWorkloadViewModel.cs
+
+`ViewModels/RadiographicWorkloadViewModel.cs` · 113 lines
+
+The shielding design editor's radiographic workload (NCRP 147) as a child view model (`Workload`): workload distribution, patients per week, workload per patient, beam kVp and tube output, with the untouched-number tracking that keeps stored values bit for bit until their text changes (A17-07). It holds no reference to the editor; the editor recalculates its barriers on `Changed`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Changed` (event) | - | - | Raised from each input's property-changed hook, before its own PropertyChanged. |
+| State properties | - | - | `WorkloadDistribution`, `PatientsPerWeekText`, `WorkloadPerPatientText` (both -> TotalWorkloadDisplay), `BeamKvpChoice` (-> BeamKvp, TransmissionSourceHint; default "Workload distribution fits"), `TubeOutputText` (-> TubeOutputHint). |
+| `PatientsPerWeek`, `WorkloadPerPatient`, `TubeOutput` | - | double? | The numbers the boxes stand for: stored while untouched, else the text parsed (`ShieldingDesignEditorViewModel.ParseNumber`). |
+| `BeamKvp` | - | int? | Parses the choice ("n kVp", invariant culture); null for "Workload distribution fits". |
+| `TransmissionSourceHint` | - | string | Says where alpha, beta, gamma come from (NCRP 147 Table A.1 at the kVp, with a Mo-anode note, or the constants-file fits). |
+| `UseDistributionFits`, `LowTubeOutput` | const | string / double | "Workload distribution fits"; 0.5 mGy/mA·min. |
+| `TubeOutputHint` | - | string? | Soft warning when the tube output is above 0 and below `LowTubeOutput` (most likely a value in mGy/mAs); never blocks saving. |
+| `TotalWorkloadDisplay` | - | string | Patients per week x workload per patient, "0.##" mA·min/wk, or "—". |
+| `WorkloadDistributionOptions`, `BeamKvpOptions` | - | string[] | `ShieldingOptions.WorkloadDistributions`; "Workload distribution fits" then the Table A.1 kVp labels. |
+| `ShowStored` | `design` (ShieldingDesign) | void | Shows a saved design's workload (numbers rounded for display, stored values kept). |
+| `FillFromSource` | `patientsPerWeek`, `workloadPerPatient` (double) | void | With one source location, its non-zero workload fills in the boxes (`UntouchedNumbers.Sync`). |
+
 
 ### ReadingViewModel.cs
 
@@ -1928,6 +1953,7 @@ Partial of the shielding design editor: the calculation method (NCRP 147 radiogr
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `MethodInputs` | - | ShieldingMethodInputsViewModel | CT, NM and outside-designer inputs (created in the constructor). |
+| `Workload` | - | RadiographicWorkloadViewModel | The radiographic workload (created in the constructor; `Changed` recalculates). |
 | `IsOutsideMethod`, `IsNmMethod`, `IsCtMethod`, `IsRadiographicMethod` | - | bool | Effective method (`ShieldingOptions.EffectiveCalculationMethod`) equals outside / nuclear medicine / CT / radiographic. |
 | `MethodColumnHeader`, `RequiredColumnHeader`, `DesignGoalHeader` | - | string | Barrier table headings that depend on the method ("SPECIFIED", "METHOD", "PRESHIELDING / K1 SEC", "REQUIRED (DESIGNER)", "P (mSv/wk)" or "P (mGy/wk)"). |
 | `NuclideOptions`, `DefaultNuclide` | - | list / string | Nuclide names; "F-18" for PET units, "Tc-99m" otherwise. |
@@ -1936,10 +1962,8 @@ Partial of the shielding design editor: the calculation method (NCRP 147 radiogr
 | `SelectedSourceActivityMciDisplay` | - | string | "= n mCi" from MBq / 37 for a source with activity. |
 | `OnCalculationMethodChanged` | `value` | void | For CT (not read-only) fills blank head / body DLP, contrast repeat % and kVp with NCRP 147 typical values; pushes the method flags to every barrier row; for NM fills default nuclides; recalculates. |
 | `FillDefaultNuclides` (private) | - | void | Sets the default nuclide on source locations that have none. |
-| State properties | - | - | `Status` (-> IsStatusApproved), `Designer`, `WorkloadDistribution`, `PatientsPerWeekText`, `WorkloadPerPatientText` (both -> TotalWorkloadDisplay), `Notes`, `BeamKvpChoice` (-> BeamKvp, TransmissionSourceHint), `TubeOutputText`, `ValidationMessage` (-> HasValidationMessage, HasInfoMessage); const `UseDistributionFits`; `BeamKvpOptions`. |
+| State properties | - | - | `Status` (-> IsStatusApproved), `Designer`, `Notes`, `ValidationMessage`. |
 | `KvpLabel` (static) | `kvp` (int) | string | "100 kVp". |
-| `BeamKvp` | - | int? | Parses the choice ("n kVp", invariant culture); null for "Workload distribution fits". |
-| `TransmissionSourceHint` | - | string | Says where alpha, beta, gamma come from (NCRP 147 Table A.1 at the kVp, with a Mo-anode note, or the constants-file fits). |
 
 ### ShieldingDesignEditorViewModel.cs
 
@@ -2074,9 +2098,8 @@ One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/
 | `NewSourceKind` | get | string | Source kind the Source tool adds: CT isocentre for CT, NM source location for nuclear medicine, otherwise X-ray tube. |
 | `ShowWallSourceChoices`, `HasSeveralSources` | get | bool | True when a wall is selected and more than one source exists / more than one source exists. |
 | `Title`, `Description`, `PrimaryButtonText`, `CancelButtonText` | get | string | Mode-dependent header strings (Create/Edit/View; Close vs Cancel). |
-| `TotalWorkloadDisplay` | get | string | Patients per week x workload per patient formatted "0.##" with "mA·min/wk", or "—" when either does not parse. |
 | Derived flags | get | bool | `HasBarriers`, `BarrierCountDisplay`, `IsReadOnly` (Mode==View), `IsEditable`, `IsViewMode` (same as IsReadOnly), `HasValidationMessage`, `HasInfoMessage` (info present and no validation message), `HasFloorplanPreview`, `HasUnderlay`, `CanRemoveFloorplanImage`, `HasFloorplanContent`, `ShowCalculationMethod`. |
-| Option arrays | get | string[] | `DesignTypeOptions`, `CalculationMethodOptions`, `StatusOptions`, `WorkloadDistributionOptions`, `BarrierTypeOptions`, `MaterialOptions` (from `ShieldingOptions`), `AreaTypeOptions` (Controlled/Uncontrolled), `SourceKindNames`. |
+| Option arrays | get | string[] | `DesignTypeOptions`, `CalculationMethodOptions`, `StatusOptions`, `BarrierTypeOptions`, `MaterialOptions` (from `ShieldingOptions`), `AreaTypeOptions` (Controlled/Uncontrolled), `SourceKindNames`. |
 | State properties | - | - | `DrawingImport`, `Floorplan`, `Barriers`, `ZoneChoices`, `SelectedWallSourceChoices`, `UnitDisplay`; observable: `InsertKind`, `InsertImagePath`, `SelectedFloorplanItem` (notifies ~25 dependent selection/display properties), `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InfoMessage`, `IsExporting`, `CursorText`. |
 
 ### ShieldingDesignEditorViewModel.Tools.cs
@@ -2103,8 +2126,6 @@ Partial of the design editor holding CAD tool flags, selection-dependent display
 | `SelectedWallDistanceDisplay`, `SelectedWallLengthDisplay`, `SelectedWallAreaDisplay`, `SelectedZoneGoalDisplay`, `SelectedSourceWorkloadDisplay` | get | string | Formatted strings for the properties pane (distance incl. occupied point offset; wall length; adjacent zone with T and P; zone design goal; source workload patients x workload). |
 | `SelectedWallAdditionalDisplay`, `SelectedWallRequiredDisplay` | get | string | Looks up the barrier row linked to the selected wall and shows its long additional/required display, else "—". |
 | `OnModeChanged` | `value` | void | `UpdateRowLocks()`. |
-| `OnWorkloadDistributionChanged`, `OnPatientsPerWeekTextChanged`, `OnWorkloadPerPatientTextChanged`, `OnBeamKvpChoiceChanged`, `OnTubeOutputTextChanged` | `value` | void | Each calls `Recalculate()`; the tube-output one first raises `TubeOutputHint`. |
-| `LowTubeOutput`, `TubeOutputHint` | const / get | double / string? | 0.5 mGy/mA·min; soft warning under the tube-output box when the typed value is above 0 and below it (most likely a value in mGy/mAs), else null. Never blocks saving. |
 | `CalculationStatus`, `HasCalculationStatus` | - | string? / bool | Summary of rows that failed to calculate. |
 | `ConstantsFilePath`, `BarrierMethodNote`, `PreshieldingOptions`, `SecondaryKermaOptions` | get | string / string[] | Constants file path; method-specific note under the barrier table; option lists from `ShieldingConstantsService` and `NcrpTable47`. |
 | `ReloadConstants` (command) | - | void | `ShieldingConstantsService.Reload()`, raises `PreshieldingOptions`, recalculates. |

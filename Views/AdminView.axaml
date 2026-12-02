@@ -305,14 +305,14 @@
                                     <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                Text="Shown at the top of test, visit, shielding and dose reports. Leave empty to print reports without a letterhead." />
                                     <TextBox shadUi:ControlAssist.Label="Practice name" PlaceholderText="Shown at the top of reports"
-                                             MaxLength="120" Text="{Binding BrandName}" />
+                                             MaxLength="120" Text="{Binding PracticeBrand.BrandName}" />
                                     <TextBox shadUi:ControlAssist.Label="Contact line 1" PlaceholderText="Address, phone, e-mail, web"
-                                             MaxLength="100" Text="{Binding BrandLine1}" />
+                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine1}" />
                                     <TextBox shadUi:ControlAssist.Label="Contact line 2"
-                                             MaxLength="100" Text="{Binding BrandLine2}" />
+                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine2}" />
                                     <TextBox shadUi:ControlAssist.Label="Contact line 3"
-                                             MaxLength="100" Text="{Binding BrandLine3}" />
-                                    <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding SavePracticeBrandCommand}">
+                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine3}" />
+                                    <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding PracticeBrand.SavePracticeBrandCommand}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Save" />
                                             <TextBlock Text="Save" />
@@ -325,14 +325,14 @@
                                     <TextBlock Classes="SectionLabel" Text="LOGO" />
                                     <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
                                                LineSpacing="{DynamicResource SpaceSm}">
-                                        <Button Classes="Outline" Command="{Binding ChooseLogoCommand}" CommandParameter="{Binding $self}"
+                                        <Button Classes="Outline" Command="{Binding PracticeBrand.ChooseLogoCommand}" CommandParameter="{Binding $self}"
                                                 ToolTip.Tip="PNG or JPEG, at most 2 MB. At least 600 px wide, with a transparent or white background. A new logo is saved at once.">
                                             <StackPanel Classes="ButtonContent">
                                                 <LucideIcon Kind="ImagePlus" />
                                                 <TextBlock Text="Choose logo…" />
                                             </StackPanel>
                                         </Button>
-                                        <Button Classes="Outline" Command="{Binding RemoveLogoCommand}">
+                                        <Button Classes="Outline" Command="{Binding PracticeBrand.RemoveLogoCommand}">
                                             <StackPanel Classes="ButtonContent">
                                                 <LucideIcon Kind="Trash" />
                                                 <TextBlock Text="Remove logo" />
@@ -345,18 +345,18 @@
                                              This previews the printed letterhead (always dark ink on white paper), so it must not follow
                                              the app's colours, mode or text size. -->
                                         <Border Background="White" BorderBrush="#D4D4D8" BorderThickness="0,0,0,1" Padding="12,8"
-                                                IsVisible="{Binding HasPreview}">
+                                                IsVisible="{Binding PracticeBrand.HasPreview}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                                <Image Source="{Binding BrandLogo}" IsVisible="{Binding HasLogo}"
+                                                <Image Source="{Binding PracticeBrand.BrandLogo}" IsVisible="{Binding PracticeBrand.HasLogo}"
                                                        MaxHeight="36" MaxWidth="144" Stretch="Uniform" />
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PreviewName}" Foreground="#111113" FontSize="14" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{Binding PreviewContact}" Foreground="#5F5F66" FontSize="10"
-                                                               IsVisible="{Binding HasPreviewContact}" />
+                                                    <TextBlock Text="{Binding PracticeBrand.PreviewName}" Foreground="#111113" FontSize="14" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding PracticeBrand.PreviewContact}" Foreground="#5F5F66" FontSize="10"
+                                                               IsVisible="{Binding PracticeBrand.HasPreviewContact}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Classes="Hint" Text="No letterhead: reports print without one." IsVisible="{Binding !HasPreview}" />
+                                        <TextBlock Classes="Hint" Text="No letterhead: reports print without one." IsVisible="{Binding !PracticeBrand.HasPreview}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Grid>

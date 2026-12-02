@@ -30,16 +30,16 @@ public class AdminAssetBackupAndBrandFailureTests
             var page = new AdminViewModel();
 
             Assert.True(page.Loading.HasError);
-            Assert.Equal(string.Empty, page.BrandName);
+            Assert.Equal(string.Empty, page.PracticeBrand.BrandName);
 
             db.RenameTable("PracticeBrand_x", "PracticeBrand");
-            page.SavePracticeBrandCommand.Execute(null);   // a blank form after a failed read must not overwrite the stored brand
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);   // a blank form after a failed read must not overwrite the stored brand
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
             page.Loading.RetryCommand.Execute(null);
 
             Assert.False(page.Loading.HasError);
-            Assert.Equal("Provident Physics", page.BrandName);
-            Assert.Equal("123 Main St", page.BrandLine1);
+            Assert.Equal("Provident Physics", page.PracticeBrand.BrandName);
+            Assert.Equal("123 Main St", page.PracticeBrand.BrandLine1);
         }
         finally
         {
@@ -90,10 +90,10 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
-            page.BrandName = "Changed by a physicist";
+            page.PracticeBrand.BrandName = "Changed by a physicist";
 
             GlobalConfig.currentUser = AddPhysicist();
-            page.SavePracticeBrandCommand.Execute(null);
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);
 
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
         }
@@ -112,9 +112,9 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
-            page.BrandName = new string('x', PracticeBrandManager.MaxNameLength + 1);
+            page.PracticeBrand.BrandName = new string('x', PracticeBrandManager.MaxNameLength + 1);
 
-            page.SavePracticeBrandCommand.Execute(null);
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);
 
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
         }

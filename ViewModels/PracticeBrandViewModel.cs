@@ -12,9 +12,25 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-// Admin › Practice Brand: name, up to three contact lines and logo, with a preview of the report letterhead.
-public partial class AdminViewModel : IDisposable
+/// <summary>
+/// Admin › Practice Brand: name, up to three contact lines and logo, with a preview of the report letterhead.
+/// It holds no reference to the page: its toasts go through <c>notify</c> and its read reports on the page's load banner.
+/// </summary>
+public sealed partial class PracticeBrandViewModel : ViewModelBase, IDisposable
 {
+    private readonly Action<string, string, bool> _notify;
+    private readonly LoadState _pageLoading;
+
+    /// <param name="notify">Shows a toast on the page (title, message, success).</param>
+    /// <param name="pageLoading">The page's load state: a failed read shows on the page's banner, with Retry.</param>
+    public PracticeBrandViewModel(Action<string, string, bool> notify, LoadState pageLoading)
+    {
+        _notify = notify;
+        _pageLoading = pageLoading;
+    }
+
+    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PreviewName), nameof(HasPreview))]
     private string _brandName = string.Empty;
@@ -49,9 +65,10 @@ public partial class AdminViewModel : IDisposable
 
     private string[] BrandLines() => new[] { BrandLine1, BrandLine2, BrandLine3 }.Select(l => l.Trim()).ToArray();
 
-    private void LoadPracticeBrand()
+    /// <summary>Reads the stored brand and logo into the form.</summary>
+    public void Load()
     {
-        _ = Loading.Run("the practice brand",
+        _ = _pageLoading.Run("the practice brand",
             () =>
             {
                 var brand = PracticeBrandManager.Get();
