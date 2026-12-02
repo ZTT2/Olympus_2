@@ -101,12 +101,7 @@ public partial class ShieldingDesignEditorViewModel
 
         // One source: its workload is the design's (as before the source list). Several: each keeps its own.
         if (Floorplan.Sources.Count == 1 && Floorplan.Sources[0] is { } src)
-        {
-            if (src.PatientsPerWeek > 0)
-                Numbers.Sync(nameof(PatientsPerWeekText), src.PatientsPerWeek, Format(src.PatientsPerWeek), PatientsPerWeekText, t => PatientsPerWeekText = t);
-            if (src.WorkloadPerPatient > 0)
-                Numbers.Sync(nameof(WorkloadPerPatientText), src.WorkloadPerPatient, Format(src.WorkloadPerPatient), WorkloadPerPatientText, t => WorkloadPerPatientText = t);
-        }
+            Workload.FillFromSource(src.PatientsPerWeek, src.WorkloadPerPatient);
 
         UpdateRowLocks();
         Recalculate();

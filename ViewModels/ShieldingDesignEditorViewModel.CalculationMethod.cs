@@ -26,6 +26,12 @@ public partial class ShieldingDesignEditorViewModel
     /// </summary>
     public ShieldingMethodInputsViewModel MethodInputs { get; }
 
+    /// <summary>
+    /// The radiographic workload (NCRP 147). The editor recalculates its barriers when it changes
+    /// (<see cref="RadiographicWorkloadViewModel.Changed"/>).
+    /// </summary>
+    public RadiographicWorkloadViewModel Workload { get; }
+
     // ----- Outside designs (no calculation)
     /// <summary>The design records an outside designer's specification: nothing is calculated.</summary>
     public bool IsOutsideMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodOutside;
@@ -116,38 +122,9 @@ public partial class ShieldingDesignEditorViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsStatusApproved))]
     private string? _status;
     [ObservableProperty] private string? _designer;
-    [ObservableProperty] private string? _workloadDistribution;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TotalWorkloadDisplay))]
-    private string? _patientsPerWeekText;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TotalWorkloadDisplay))]
-    private string? _workloadPerPatientText;
-
     [ObservableProperty] private string? _notes;
 
-    /// <summary>"Workload distribution fits" or e.g. "100 kVp" (NCRP 147 Table A.1).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BeamKvp), nameof(TransmissionSourceHint))]
-    private string? _beamKvpChoice = UseDistributionFits;
-
-    /// <summary>Measured tube output at 1 m, mGy/mA·min.</summary>
-    [ObservableProperty] private string? _tubeOutputText;
-
-    public const string UseDistributionFits = "Workload distribution fits";
-
     public static string KvpLabel(int kvp) => $"{kvp} kVp";
-
-    public string[] BeamKvpOptions { get; } =
-        new[] { UseDistributionFits }.Concat(NcrpTableA1.KvpValues.Select(KvpLabel)).ToArray();
-
-    public int? BeamKvp => BeamKvpChoice is { } c && c.EndsWith(" kVp", StringComparison.Ordinal) &&
-                           int.TryParse(c[..^4], NumberStyles.Integer, CultureInfo.InvariantCulture, out var k)
-        ? k
-        : null;
-
-    public string TransmissionSourceHint => BeamKvp is { } k
-        ? $"α, β, γ from NCRP 147 Table A.1 at {k} kVp" + (NcrpTableA1.IsMolybdenumAnode(k) ? " (Mo-anode fits)" : "")
-        : "α, β, γ from the workload-distribution fits in the constants file";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage), nameof(HasInfoMessage))]

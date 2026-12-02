@@ -24,10 +24,10 @@ public class ShieldingDesignEditorViewModelTests
     /// <summary>Workload for the hand-checked 100 kVp example (tube output 0.05 mGy/mA·min, 100 patients × 1 mA·min).</summary>
     private static void SetWorkload(ShieldingDesignEditorViewModel vm)
     {
-        vm.PatientsPerWeekText = "100";
-        vm.WorkloadPerPatientText = "1";
-        vm.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
-        vm.TubeOutputText = "0.05";
+        vm.Workload.PatientsPerWeekText = "100";
+        vm.Workload.WorkloadPerPatientText = "1";
+        vm.Workload.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
+        vm.Workload.TubeOutputText = "0.05";
     }
 
     [AvaloniaFact]
@@ -37,9 +37,9 @@ public class ShieldingDesignEditorViewModelTests
         Assert.Equal("1", vm.RevisionText);
         Assert.Equal("Draft", vm.Status);
         Assert.Equal("Test Physicist", vm.Designer);
-        Assert.False(string.IsNullOrEmpty(vm.WorkloadDistribution));
-        Assert.Equal(ShieldingDesignEditorViewModel.UseDistributionFits, vm.BeamKvpChoice);
-        Assert.Null(vm.BeamKvp);
+        Assert.False(string.IsNullOrEmpty(vm.Workload.WorkloadDistribution));
+        Assert.Equal(RadiographicWorkloadViewModel.UseDistributionFits, vm.Workload.BeamKvpChoice);
+        Assert.Null(vm.Workload.BeamKvp);
         Assert.False(vm.IsReadOnly);
         Assert.Empty(vm.Barriers);
         Assert.Contains("Prov Test", vm.UnitDisplay);
@@ -49,10 +49,10 @@ public class ShieldingDesignEditorViewModelTests
     public void Kvp_choice_lists_every_table_a1_kvp()
     {
         var vm = NewEditor();
-        Assert.Equal(NcrpTableA1.KvpValues.Length + 1, vm.BeamKvpOptions.Length);
-        vm.BeamKvpChoice = "80 kVp";
-        Assert.Equal(80, vm.BeamKvp);
-        Assert.Contains("80 kVp", vm.TransmissionSourceHint);
+        Assert.Equal(NcrpTableA1.KvpValues.Length + 1, vm.Workload.BeamKvpOptions.Length);
+        vm.Workload.BeamKvpChoice = "80 kVp";
+        Assert.Equal(80, vm.Workload.BeamKvp);
+        Assert.Contains("80 kVp", vm.Workload.TransmissionSourceHint);
     }
 
     [AvaloniaFact]
@@ -90,9 +90,9 @@ public class ShieldingDesignEditorViewModelTests
     {
         var vm = NewEditor();
         SetWorkload(vm);
-        vm.WorkloadPerPatientText = "2.5";
-        vm.TubeOutputText = null;
-        vm.WorkloadDistribution = "Rad Room (all barriers)";
+        vm.Workload.WorkloadPerPatientText = "2.5";
+        vm.Workload.TubeOutputText = null;
+        vm.Workload.WorkloadDistribution = "Rad Room (all barriers)";
         vm.AddBarrierCommand.Execute(null);
         var row = vm.Barriers[0];
         row.DistanceText = "2";
@@ -329,11 +329,11 @@ public class ShieldingDesignEditorViewModelTests
     {
         var vm = NewEditor();
         var raised = false;
-        vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(ShieldingDesignEditorViewModel.TubeOutputHint);
+        vm.Workload.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(RadiographicWorkloadViewModel.TubeOutputHint);
 
-        vm.TubeOutputText = text;
+        vm.Workload.TubeOutputText = text;
 
-        Assert.Equal(warns, vm.TubeOutputHint is not null);
+        Assert.Equal(warns, vm.Workload.TubeOutputHint is not null);
         if (warns) Assert.True(raised);
     }
 
@@ -352,8 +352,8 @@ public class ShieldingDesignEditorViewModelTests
         Assert.True(vm.IsReadOnly);
         Assert.Equal("Existing", vm.Name);
         Assert.Equal("4", vm.RevisionText);
-        Assert.Equal("90 kVp", vm.BeamKvpChoice);
-        Assert.Equal("0.0523", vm.TubeOutputText);
+        Assert.Equal("90 kVp", vm.Workload.BeamKvpChoice);
+        Assert.Equal("0.0523", vm.Workload.TubeOutputText);
         var row = Assert.Single(vm.Barriers);
         Assert.True(row.IsReadOnly);
         Assert.True(row.IsSpecReadOnly);
@@ -375,12 +375,12 @@ public class ShieldingDesignEditorViewModelTests
         Assert.True(vm.HasValidationMessage);
 
         vm.Name = "Room";
-        vm.PatientsPerWeekText = "-5";
+        vm.Workload.PatientsPerWeekText = "-5";
         vm.SaveCommand.Execute(null);
         Assert.Contains("Patients", vm.ValidationMessage, StringComparison.OrdinalIgnoreCase);
 
-        vm.PatientsPerWeekText = "50";
-        vm.TubeOutputText = "abc";
+        vm.Workload.PatientsPerWeekText = "50";
+        vm.Workload.TubeOutputText = "abc";
         vm.SaveCommand.Execute(null);
         Assert.Contains("Tube output", vm.ValidationMessage);
     }
