@@ -61,27 +61,39 @@ public static class GlobalConfig
     public static string currentDBPath => dbLocation_test;
 
     /// <summary>
-    /// Connection string that works identically on every OS. The builder quotes the path, so
-    /// folders containing spaces or semicolons (e.g. macOS "Application Support") are safe.
+    /// The device key the database is encrypted with (D148), set by <c>DatabaseEncryption.Prepare</c> or <c>Unlock</c>
+    /// before anything opens the database; null only while the database is locked (or plain, in a test that wants it).
+    /// The test run sets a fixed test key.
+    /// </summary>
+    public static volatile DatabaseKey? databaseKey;
+
+    /// <summary>
+    /// The connection string of the installation's database (<see cref="Db.ConnectionStringFor"/>): a <c>file:</c> URI
+    /// that works identically on every OS, with the device key. It holds the key: never log it.
     /// </summary>
     public static string ConnectionString
     {
         get
         {
             var path = currentDBPath;
+            var key = databaseKey;
             var cached = connectionStringCache;
-            if (cached.Path == path) return cached.Value;
-            var value = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
-            connectionStringCache = new ConnectionStringCache(path, value);
+            if (cached.Path == path && ReferenceEquals(cached.Key, key)) return cached.Value;
+            var value = Db.ConnectionStringFor(path, key);
+            connectionStringCache = new ConnectionStringCache(path, key, value);
             return value;
         }
     }
 
-    // Rebuilt only when the database path changes (tests switch databases by assigning dbLocation_test).
+    // Rebuilt only when the database path or key changes (tests switch databases by assigning dbLocation_test).
     // One immutable object in one field, so a reader on another thread never sees a new path with an old value.
-    private sealed record ConnectionStringCache(string? Path, string Value);
+    private sealed record ConnectionStringCache(string? Path, DatabaseKey? Key, string Value)
+    {
+        // The value holds the key: a record's own ToString would print it.
+        public override string ToString() => nameof(ConnectionStringCache);
+    }
 
-    private static volatile ConnectionStringCache connectionStringCache = new(null, "");
+    private static volatile ConnectionStringCache connectionStringCache = new(null, null, "");
 
     private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources", "Images" };
 

@@ -1529,6 +1529,12 @@
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- The recovery key (D148): one monospace line that wraps by group, large enough to copy by hand. -->
+    <Style Selector="SelectableTextBlock.RecoveryKey">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
     <Style Selector="Border.CodeChip > TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />

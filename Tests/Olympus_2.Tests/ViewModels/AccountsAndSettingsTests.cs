@@ -484,7 +484,7 @@ public class AdminPageTests
         AdminViewModel.BackupTo(path);
         AdminViewModel.BackupTo(path);   // replaces an existing file
 
-        using var copy = new SqliteConnection($"Data Source={path};Pooling=False");
+        using var copy = new SqliteConnection(TestEnvironment.ConnectionStringFor(path));
         copy.Open();
         using var cmd = copy.CreateCommand();
         cmd.CommandText = "SELECT SiteName FROM Sites";

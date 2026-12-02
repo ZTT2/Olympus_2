@@ -54,7 +54,9 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
 }
 
 /// <summary>The result of checking a backup file before restoring it.</summary>
-public sealed record BackupCheck(bool IsValid, string Message);
+/// <param name="NeedsRecoveryKey">The file is encrypted with another installation's device key: <see cref="BackupService.Validate"/>
+/// again with that installation's recovery key (D148).</param>
+public sealed record BackupCheck(bool IsValid, string Message, bool NeedsRecoveryKey = false);
 
 /// <summary>
 /// Copies of the database in the data folder's Backups folder: automatic ones (at start-up when due and on exit
@@ -174,8 +176,10 @@ public static partial class BackupService
             var partial = PartialPathFor(full);
             try
             {
+                // Encrypted with the device key like the database itself (D148): the backup API copies pages between
+                // two connections with the same key.
                 using (var source = new SqliteConnection(GlobalConfig.ConnectionString))
-                using (var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = partial, Pooling = false }.ToString()))
+                using (var target = new SqliteConnection(Db.ConnectionStringFor(partial, GlobalConfig.databaseKey, pooling: false)))
                 {
                     source.Open();
                     target.Open();
@@ -440,19 +444,22 @@ public static partial class BackupService
 
     /// <summary>
     /// Checks that a file is a readable, undamaged Olympus database: SQLite's integrity check passes and the
-    /// core tables are there. The message says what it holds (or what is wrong).
+    /// core tables are there. The message says what it holds (or what is wrong). A plain file (a backup from before
+    /// Stage 1d) is read as it is; an encrypted one with <paramref name="backupKey"/> when given, else with this
+    /// computer's device key. An encrypted file the key does not open is reported with <see cref="BackupCheck.NeedsRecoveryKey"/>.
     /// </summary>
-    public static BackupCheck Validate(string path)
+    public static BackupCheck Validate(string path, DatabaseKey? backupKey = null)
     {
         if (!File.Exists(path)) return new BackupCheck(false, "The file doesn't exist.");
         if (new FileInfo(path).Length == 0) return new BackupCheck(false, "The file is empty.");
+        var key = KeyFor(path, backupKey);
+        if (!DatabaseEncryption.IsPlainFile(path) && !DatabaseEncryption.CanOpen(path, key))
+            return backupKey is null
+                ? new BackupCheck(false, "This backup is encrypted with another computer's key. Enter that computer's recovery key to open it.", NeedsRecoveryKey: true)
+                : new BackupCheck(false, "That recovery key doesn't open this backup. Check it, or use the recovery key of the computer that made the backup.", NeedsRecoveryKey: true);
         try
         {
-            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-            {
-                DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-            }.ToString());
-            connection.Open();
+            using var connection = Db.Open(Db.ConnectionStringFor(path, key, readOnly: true, pooling: false));
 
             var integrity = Db.Query(connection, "PRAGMA integrity_check", r => r.Str(0) ?? string.Empty);
             if (integrity is not ["ok"])
@@ -485,10 +492,10 @@ public static partial class BackupService
     /// </summary>
     /// <exception cref="InvalidOperationException">The file is not a valid backup, is the current database, or a
     /// <see cref="DatabaseRestoring"/> handler refused (a simulation is still stopping).</exception>
-    public static BackupInfo Restore(string path, DateTime now)
+    public static BackupInfo Restore(string path, DateTime now, DatabaseKey? backupKey = null)
     {
         ClientAccess.EnsureAdministrator(RestoreRefusal);
-        var check = Validate(path);
+        var check = Validate(path, backupKey);
         if (!check.IsValid) throw new InvalidOperationException(check.Message);
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("That is the database Olympus is using now.");
@@ -498,7 +505,7 @@ public static partial class BackupService
 
         // No backup may read the database while it is being replaced.
         BackupInfo safety;
-        lock (BackupGate) safety = RestoreLocked(path, now);
+        lock (BackupGate) safety = RestoreLocked(path, now, KeyFor(path, backupKey));
 
         // Raised after leaving the gate, so a handler that starts a backup is not holding it.
         DatabaseRestored?.Invoke(null, EventArgs.Empty);
@@ -511,27 +518,41 @@ public static partial class BackupService
         lock (BackupGate) action();
     }
 
-    private static BackupInfo RestoreLocked(string path, DateTime now)
+    private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey)
     {
         var safety = CreateBackup(BeforeRestorePrefix, now);
 
-        // Pooled connections would keep the old pages cached; close them before and after the copy.
-        SqliteConnection.ClearAllPools();
-        using (var source = new SqliteConnection(new SqliteConnectionStringBuilder
-               {
-                   DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-               }.ToString()))
-        using (var target = new SqliteConnection(new SqliteConnectionStringBuilder
-               {
-                   DataSource = GlobalConfig.currentDBPath, Pooling = false
-               }.ToString()))
+        // The SQLite backup API copies between encrypted databases (re-encrypting another computer's backup with this
+        // computer's key) but refuses a plain source: a plain backup is encrypted into a temporary copy first (D148).
+        var source = path;
+        string? encrypted = null;
+        if (sourceKey is null)
         {
-            source.Open();
-            target.Open();
-            source.BackupDatabase(target);
+            // A .partial name: the backup pruning sweeps it (and its -wal/-shm) if a crash leaves this plain-then-encrypted copy.
+            encrypted = PartialPathFor(Path.Combine(Folder, "restore.db"));
+            DatabaseEncryption.EncryptCopy(path, null, encrypted, GlobalConfig.databaseKey ?? throw new InvalidOperationException("The database is locked."));
+            source = encrypted;
+            sourceKey = GlobalConfig.databaseKey;
         }
 
-        SqliteConnection.ClearAllPools();
+        try
+        {
+            // Pooled connections would keep the old pages cached; close them before and after the copy.
+            SqliteConnection.ClearAllPools();
+            using (var from = new SqliteConnection(Db.ConnectionStringFor(source, sourceKey, readOnly: true, pooling: false)))
+            using (var target = new SqliteConnection(Db.ConnectionStringFor(GlobalConfig.currentDBPath, GlobalConfig.databaseKey, pooling: false)))
+            {
+                from.Open();
+                target.Open();
+                from.BackupDatabase(target);
+            }
+
+            SqliteConnection.ClearAllPools();
+        }
+        finally
+        {
+            if (encrypted is not null) DeletePartial(encrypted);
+        }
 
         // The photos saved with the backup (older backups have none).
         try
@@ -565,6 +586,10 @@ public static partial class BackupService
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
         return safety;
     }
+
+    /// <summary>The key a backup file is opened with: none for a plain file, else the given one or the device key.</summary>
+    private static DatabaseKey? KeyFor(string path, DatabaseKey? backupKey) =>
+        DatabaseEncryption.IsPlainFile(path) ? null : backupKey ?? GlobalConfig.databaseKey;
 
     /// <summary>The audit entity of a restore; the entity ID is <see cref="RestoreEntityId"/>.</summary>
     public const string RestoreEntity = "Backup";

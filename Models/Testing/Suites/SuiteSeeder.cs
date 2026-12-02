@@ -170,11 +170,8 @@ public static class SuiteSeeder
     private static bool IsPreUpgradeCopy(BackupInfo backup, Func<SqliteConnection, bool> isPendingCopy)
     {
         if (!BackupService.Validate(backup.Path).IsValid) return false;
-        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = backup.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-        }.ToString());
-        connection.Open();
+        var key = DatabaseEncryption.IsPlainFile(backup.Path) ? null : GlobalConfig.databaseKey;
+        using var connection = Db.Open(Db.ConnectionStringFor(backup.Path, key, readOnly: true, pooling: false));
         return isPendingCopy(connection);
     }
 

@@ -76,7 +76,9 @@ public class GlobalConfigTests
     [Fact]
     public void Connection_string_points_at_the_current_database()
     {
-        Assert.Contains(GlobalConfig.currentDBPath, GlobalConfig.ConnectionString);
+        // A file: URI of the path with the SQLCipher 4 parameters, and the device key (D148).
+        Assert.Contains(Db.FileUri(GlobalConfig.currentDBPath), GlobalConfig.ConnectionString);
+        Assert.Contains(GlobalConfig.databaseKey!.ToRawKey(), GlobalConfig.ConnectionString);
     }
 }
 

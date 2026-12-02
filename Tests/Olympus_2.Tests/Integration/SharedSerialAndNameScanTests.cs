@@ -1,3 +1,4 @@
+using Olympus_2.Tests.Infrastructure;
 using Microsoft.Data.Sqlite;
 
 namespace Olympus_2.Tests.Integration;
@@ -25,7 +26,7 @@ public class SharedSerialAndNameScanTests(ITestOutputHelper output)
             var copy = Path.Combine(folder, "scan.db");
             File.Copy(source!, copy);
             var lines = new List<string>();
-            using (var connection = new SqliteConnection($"Data Source={copy};Mode=ReadOnly;Pooling=False"))
+            using (var connection = new SqliteConnection(TestEnvironment.ConnectionStringFor(copy, readOnly: true)))
             {
                 connection.Open();
                 lines.Add($"Units: {Count(connection, "SELECT COUNT(*) FROM Units")}, sites: {Count(connection, "SELECT COUNT(*) FROM Sites")}");

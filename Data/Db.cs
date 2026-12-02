@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -49,6 +50,44 @@ public static class Db
             busy.ExecuteNonQuery();
         }
         return connection;
+    }
+
+    /// <summary>
+    /// The connection string for a database file (D148): the path as a <c>file:</c> URI that selects the SQLCipher 4
+    /// format, and the device key as SQLCipher's raw key. With a null key the file is opened as plain SQLite (a backup
+    /// from before Stage 1d, or the plain database the upgrade reads). Every connection to an Olympus database file is
+    /// built here; <see cref="GlobalConfig.ConnectionString"/> is this for the installation's own database. The string
+    /// holds the key: never log it.
+    /// </summary>
+    public static string ConnectionStringFor(string path, DatabaseKey? key, bool readOnly = false, bool pooling = true) =>
+        new SqliteConnectionStringBuilder
+        {
+            DataSource = FileUri(path),
+            Password = key?.ToRawKey() ?? string.Empty,
+            Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate,
+            Pooling = pooling,
+        }.ToString();
+
+    /// <summary>The cipher settings every Olympus database file is opened with: SQLCipher 4, so other SQLCipher tools read it.</summary>
+    internal const string CipherParameters = "cipher=sqlcipher&legacy=4";
+
+    /// <summary>
+    /// A path as a SQLite <c>file:</c> URI with <see cref="CipherParameters"/> (and <paramref name="extra"/> parameters).
+    /// Every character but letters, digits and <c>/:-_.~</c> is percent-encoded, so spaces, <c>#</c>, <c>?</c> and
+    /// <c>%</c> in a folder name are safe.
+    /// </summary>
+    internal static string FileUri(string path, string extra = "")
+    {
+        var full = Path.GetFullPath(path).Replace('\\', '/');
+        var text = new System.Text.StringBuilder("file:");
+        // A Windows drive path becomes file:/C:/…; a POSIX path is already /…
+        if (!full.StartsWith('/')) text.Append('/');
+        foreach (var c in full)
+        {
+            if (char.IsAsciiLetterOrDigit(c) || c is '/' or ':' or '-' or '_' or '.' or '~') text.Append(c);
+            else foreach (var b in System.Text.Encoding.UTF8.GetBytes(c.ToString())) text.Append('%').Append(b.ToString("X2", CultureInfo.InvariantCulture));
+        }
+        return text.Append('?').Append(CipherParameters).Append(extra).ToString();
     }
 
     /// <summary>

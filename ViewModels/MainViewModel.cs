@@ -37,10 +37,13 @@ public partial class MainViewModel : PageViewModel
         _pageFactory = pageFactory;
         _dialog = new DialogManager();
         _dialog.Register<Views.ReleaseNotesView, ReleaseNotesViewModel>();
+        _dialog.Register<Views.RecoveryKeyView, RecoveryKeyViewModel>();
         _toastManager = new ToastManager();
         UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
         // A restored database may have different accounts: everyone signs in again.
         Services.BackupService.DatabaseRestored += (_, _) => Logout();
+        // A locked database (D148) shows the unlock page; once the recovery key has opened it, the sign-in page.
+        Services.DatabaseEncryption.Unlocked += (_, _) => GoToLogin();
         // A page that has been left can't show its own toast, so it raises a notice and the main window shows it.
         // It may be raised from a worker thread (the GPU lost mid-job): the toast is made on the UI thread.
         Services.UserNotices.Raised += (title, message) =>
@@ -107,7 +110,7 @@ public partial class MainViewModel : PageViewModel
     [RelayCommand]
     private void GoToLogin()
     {
-        CurrentPage = _pageFactory.GetPageViewModel(ApplicationPageNames.Login);
+        CurrentPage = _pageFactory.GetPageViewModel(Services.DatabaseEncryption.IsLocked ? ApplicationPageNames.UnlockDatabase : ApplicationPageNames.Login);
     }
 
 
@@ -122,6 +125,20 @@ public partial class MainViewModel : PageViewModel
             h.ShowStartPage();
         }
         CurrentPage = home;
+    }
+
+    /// <summary>
+    /// After sign-in, one dialog at most: the recovery key for the first administrator after a new device key was made
+    /// (D148; "Later" shows it again at the next sign-in), else the release notes.
+    /// </summary>
+    private void ShowAfterSignIn()
+    {
+        if (CurrentUser?.IsAdministrator == true && Services.DatabaseEncryption.RecoveryKeyNeedsSaving)
+        {
+            Dialog.CreateDialog(RecoveryKeyViewModel.ForNewKey(Dialog)).Show();
+            return;
+        }
+        ShowReleaseNotes();
     }
 
     /// <summary>
@@ -267,7 +284,7 @@ public partial class MainViewModel : PageViewModel
             {
                 CurrentUser = changed;
                 GoToHome();
-                ShowReleaseNotes();
+                ShowAfterSignIn();
                 ToastManager.CreateToast("Password changed")
                     .WithContent("Your new password is saved.")
                     .WithDelay(2)
@@ -321,7 +338,7 @@ public partial class MainViewModel : PageViewModel
             case SignInResult.Succeeded:
                 CurrentUser = GlobalConfig.currentUser;
                 GoToHome();
-                ShowReleaseNotes();
+                ShowAfterSignIn();
                 break;
             case SignInResult.PasswordChangeRequired when CurrentPage is LoginViewModel login:
                 login.BeginPasswordChange(account!);

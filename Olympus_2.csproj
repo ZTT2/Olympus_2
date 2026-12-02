@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.18.4</Version>
+        <Version>2.19.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -61,7 +61,9 @@
         <PackageReference Include="fo-dicom" />
         <PackageReference Include="fo-dicom.Codecs" />
         <PackageReference Include="Lucide.Avalonia" />
-        <PackageReference Include="Microsoft.Data.Sqlite" />
+        <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+        <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
         <PackageReference Include="SkiaSharp" />

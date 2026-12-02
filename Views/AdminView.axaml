@@ -155,7 +155,7 @@
                                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldValue" Text="Export a copy" />
                                         <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Save the database to a file and folder you choose, such as a USB drive." />
+                                                   Text="Save the database to a file and folder you choose, such as a USB drive. The copy is encrypted: another computer needs the recovery key to open it." />
                                     </StackPanel>
                                     <Button Grid.Column="1" Classes="Outline" Command="{Binding BackupDatabaseCommand}"
                                             CommandParameter="{Binding $self}" VerticalAlignment="Center"
@@ -182,6 +182,25 @@
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="FolderOpen" />
                                             <TextBlock Text="Restore From File…" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <Rectangle Classes="HDivider" />
+
+                                <!-- 4. Recovery key (D148) -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <TextBlock Classes="FieldValue" Text="Recovery key" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="Opens this computer's encrypted database and backups anywhere else. Keep a copy away from this computer." />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding ShowRecoveryKeyCommand}"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="Show the recovery key after your password">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="KeyRound" />
+                                            <TextBlock Text="Show Recovery Key…" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>

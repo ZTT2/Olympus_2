@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Services](#services-1) (50 files)
+- [Services](#services-1) (51 files)
 - [Services/Dicom](#servicesdicom) (19 files)
 - [Services/Imaging](#servicesimaging) (8 files)
 - [Services/Reporting](#servicesreporting) (8 files)
@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
 | [AssetBackupService.cs](#assetbackupservicecs) | 199 |
 | [AttachableFileTypes.cs](#attachablefiletypescs) | 39 |
-| [BackupService.cs](#backupservicecs) | 572 |
+| [BackupService.cs](#backupservicecs) | 626 |
 | [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
 | [ChartStyle.cs](#chartstylecs) | 150 |
 | [Cleanup.cs](#cleanupcs) | 47 |
@@ -32,6 +32,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CrashHandler.cs](#crashhandlercs) | 256 |
 | [CsvWriter.cs](#csvwritercs) | 60 |
 | [CtShieldingCalculator.cs](#ctshieldingcalculatorcs) | 161 |
+| [DatabaseEncryption.cs](#databaseencryptioncs) | 372 |
 | [DemoDataService.cs](#demodataservicecs) | 438 |
 | [DemoDataService.Fleet.cs](#demodataservicefleetcs) | 525 |
 | [DemoDataService.Practice.cs](#demodataservicepracticecs) | 324 |
@@ -148,7 +149,7 @@ The one list of file types a user can attach to a record (glossary: Attachable f
 
 ### BackupService.cs
 
-`Services/BackupService.cs` · 572 lines
+`Services/BackupService.cs` · 626 lines
 
 Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each. Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
 
@@ -156,7 +157,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 |---|---|---|---|
 | `BackupSettings` (class) | - | - | State properties: AutomaticBackups (default true), BackupOnExit (true), IntervalHours (24), KeepCount (10), AssetBackupFolder, AssetBackupAfterAutomatic, LastAssetBackup (UTC). |
 | `BackupInfo` (record) | Path (string), Created (DateTime), Size (long) | - | Derived members: FileName, IsAutomatic/IsBeforeRestore/IsBeforeUpgrade (by filename prefix), Kind (display text), CreatedDisplay ("g" current culture), SizeDisplay, AssetsPath (via `AssetsPathFor`), HasAssets (File.Exists on the ZIP). |
-| `BackupCheck` (record) | IsValid (bool), Message (string) | - | Result of `Validate`. |
+| `BackupCheck` (record) | IsValid (bool), Message (string), NeedsRecoveryKey (bool) | - | Result of `Validate`; NeedsRecoveryKey is true when the file is encrypted with another computer's key (or the key given does not open it). |
 | `BackupService.Folder` / `SettingsPath` | - | string | `<appFolder>/Backups` and `<appFolder>/backup-settings.json`. |
 | `BackupService.Settings` | - | BackupSettings | Static property initialised from `LoadSettings()` at type load. |
 | `LoadSettings` | - | BackupSettings | Reads and sanitises backup-settings.json; any exception (or missing file) logs a warning and yields defaults. |
@@ -167,7 +168,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `AssetsPathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.zip". |
 | `WriteAssets` | `zipPath` (string) | int - files written | Collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; with no files deletes an existing ZIP and returns 0; else writes entries relative to Assets (forward slashes, Fastest compression) to a `.partial` file and moves it over the ZIP. |
 | `RestoreAssets` | `zipPath` (string) | int - files restored | `ClientAccess.EnsureAdministrator(RestoreRefusal)` first (`Restore` calls the private `RestoreAssetsCore` and skips it). Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
-| `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. |
+| `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. Since 2.19.0 the file is encrypted with the device key; so are `BackupTo` copies (Export Database Copy). |
 | `GetBackups` | - | List<BackupInfo> | All `*.db` files in Backups, newest (by LastWriteTime) first; files that vanish during listing are skipped. |
 | `LatestAutomatic` | - | BackupInfo? | First automatic backup from `GetBackups`. |
 | `IsDue` | `now` (DateTime) | bool | AutomaticBackups is on and there is no automatic backup or the newest is at least IntervalHours old. |
@@ -177,8 +178,8 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `HasDatabase` | - | bool | Live DB file exists and is non-empty. |
 | `Prune` | - | int | Takes BackupGate and runs `PruneLocked`, which also removes `.partial` files over one hour old (`DeleteStalePartials`). |
 | `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5 (and their assets ZIPs); a delete failure is logged and skipped. |
-| `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. |
-| `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureAdministrator(RestoreRefusal)`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. |
+| `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. With an optional `backupKey` (DatabaseKey?) it opens an encrypted file with that key instead of this computer's (D148); an encrypted file the key does not open gives `NeedsRecoveryKey`. |
+| `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureAdministrator(RestoreRefusal)`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. Optional `backupKey` as for `Validate`; the restored database is always re-encrypted with this computer's device key (`DatabaseEncryption.EncryptCopy`). |
 | `Serialised` | `action` (Action) | void | Runs the action under BackupGate. |
 | `RestoreLocked` | `path` (string), `now` (DateTime) | BackupInfo | Makes a before-restore safety backup; clears connection pools; `BackupDatabase` from the chosen file into the live DB path; clears pools; restores the assets ZIP (IO/Unauthorized/InvalidData logged); resets and re-runs `SuiteSeeder` start-up preparation; `DatabaseSchema.EnsureCreated()`; marks running simulations Interrupted (`SimulationManager.InterruptRunning`); `RecordRestore`; prunes; clears `StartupTasks.IntegrityProblem`; logs. |
 | `RecordRestore` (private) | `path` (string) | void | Writes the restore as the newest row of the restored database's audit trail: entity `RestoreEntity` ("Backup"), ID `RestoreEntityId` ("Restore"), action `AuditTrail.Restored`, "<file name>, taken <UTC time> UTC", by the signed-in user. A Sqlite/IO failure is logged, not thrown (the restore has happened). |
@@ -330,6 +331,27 @@ NCRP 147 CT shielding by the DLP method for one barrier: computes weekly seconda
 | `WeeklyKermaAt1m` | `headN`, `bodyN`, `headDlp`, `bodyDlp`, `contrastPercent` (double?) | double? (mGy/wk) | Null when no workload or a DLP is missing for a used region; else (N_head*kappa_head*DLP + N_body*1.2*kappa_body*DLP) times the contrast factor. Used for display and the report. |
 | `Calculate` | `i` (CtBarrierInputs) | BarrierResult | Validates inputs in order (workload, DLPs, kVp 120/140, occupancy, design goal, material, distance or sources with positive distances, fit) returning a failed result with a message; computes K1/wk, K(0) (single distance or sum of share*K1/d^2), B, thickness via `ArcherCalculator.Thickness`, a lead equivalent for non-lead materials, warnings (fallback fit, primary flag ignored); result thickness is clamped at 0. |
 | `Fail` (local function) | `problem` (string) | BarrierResult | Failed result carrying the message in both text fields. |
+
+### DatabaseEncryption.cs
+
+`Services/DatabaseEncryption.cs` · 372 lines
+
+Encryption of the database file (D148, 2.19.0), SQLite3 Multiple Ciphers in the SQLCipher 4 format. At start `Prepare` finds or makes this computer's device key, upgrades a plain database once and sets `GlobalConfig.databaseKey`. Keeps `database-encryption.json` in the data folder (installation id, whether the recovery key was saved; no secrets). Declares the enum `DatabaseLockState` (`Ready`, `Locked`, ...).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DatabaseEncryption.Prepare` | `store` (IDeviceSecrets), `now` | `DatabaseLockState` | New installation: makes a key, stores it, creates an encrypted database. Plain database: copies it to `Backups/Before encryption/`, encrypts a `.encrypting` copy, checks table row counts, swaps it in. Encrypted: reads the stored key; `Locked` when none opens the file |
+| `DatabaseEncryption.IsLocked`, `IsEncrypted` | - | `bool` | The page to show (Unlock Database or sign-in); the database file is encrypted |
+| `DatabaseEncryption.Unlock` | `recoveryKey` (string?) | `string?` | Parses the key, checks it opens the database, stores it as this computer's device key, raises `Unlocked`; returns the problem text or null |
+| `DatabaseEncryption.Unlocked` (event) | - | - | `MainViewModel` goes to sign-in |
+| `DatabaseEncryption.RecoveryKeyNeedsSaving`, `MarkRecoveryKeySaved` | - | `bool` / void | True until an administrator has ticked "saved" (kept in the JSON file) |
+| `DatabaseEncryption.CurrentRecoveryKey` | - | `string` | The device key as a recovery key |
+| `DatabaseEncryption.IsPlainFile`, `CanOpen` | `path`; `path`, `key` | `bool` | Plain SQLite header; the file opens with that key (null = plain) |
+| `DatabaseEncryption.EncryptCopy` | `source`, `sourceKey`, `target`, `key` | void | Copies a database into a new file under `key` with the backup API, then checks the target opens |
+| `DatabaseEncryption.EncryptPlainBackups` | - | `int` | Encrypts plain backups from before 2.19.0 once, in the background, keeping their dates |
+| `DatabaseEncryption.PruneBeforeEncryptionCopies` | `now` | `int` | Deletes before-encryption copies older than `BeforeEncryptionKeep` (7 days) |
+| `BeforeEncryptionFolder`, `BeforeEncryptionKeep` | - | `string` / `TimeSpan` | `Backups/Before encryption`; 7 days. Not listed with the backups |
+| `TableCounts`, `EncryptInPlace`, `NewKey`, `Use`, `LoadState`, `SaveState`, `DeleteLeftover`, `ResetForTests` | - | private / internal | Helpers for the upgrade and the state file |
 
 ### DemoDataService.cs
 

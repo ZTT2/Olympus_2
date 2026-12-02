@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Views](#views-1) (139 files)
+- [Views](#views-1) (145 files)
 - [Views/Boards](#viewsboards) (4 files)
 - [Views/Designer](#viewsdesigner) (66 files)
 - [Views/Reporting](#viewsreporting) (10 files)
@@ -26,6 +26,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AdminView.axaml.cs](#adminviewaxamlcs) | 11 |
 | [AuditLogView.axaml](#auditlogviewaxaml) | 65 |
 | [AuditLogView.axaml.cs](#auditlogviewaxamlcs) | 11 |
+| [BackupRecoveryKeyView.axaml](#backuprecoverykeyviewaxaml) | 32 |
+| [BackupRecoveryKeyView.axaml.cs](#backuprecoverykeyviewaxamlcs) | 11 |
 | [BlackoutEditorView.axaml](#blackouteditorviewaxaml) | 72 |
 | [BlackoutEditorView.axaml.cs](#blackouteditorviewaxamlcs) | 11 |
 | [ClientReportViewerView.axaml](#clientreportviewerviewaxaml) | 321 |
@@ -84,6 +86,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QualityControlGridView.axaml.cs](#qualitycontrolgridviewaxamlcs) | 12 |
 | [QualityControlView.axaml](#qualitycontrolviewaxaml) | 155 |
 | [QualityControlView.axaml.cs](#qualitycontrolviewaxamlcs) | 95 |
+| [RecoveryKeyView.axaml](#recoverykeyviewaxaml) | 66 |
+| [RecoveryKeyView.axaml.cs](#recoverykeyviewaxamlcs) | 11 |
 | [ReferenceComponentEditorView.axaml](#referencecomponenteditorviewaxaml) | 170 |
 | [ReferenceComponentEditorView.axaml.cs](#referencecomponenteditorviewaxamlcs) | 11 |
 | [ReferenceModelEditorView.axaml](#referencemodeleditorviewaxaml) | 194 |
@@ -136,6 +140,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 279 |
 | [TestSuitesView.axaml](#testsuitesviewaxaml) | 97 |
 | [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 97 |
+| [UnlockDatabaseView.axaml](#unlockdatabaseviewaxaml) | 66 |
+| [UnlockDatabaseView.axaml.cs](#unlockdatabaseviewaxamlcs) | 11 |
 | [UnitComparisonPanel.axaml](#unitcomparisonpanelaxaml) | 150 |
 | [UnitComparisonPanel.axaml.cs](#unitcomparisonpanelaxamlcs) | 11 |
 | [UnitComponentEditorView.axaml](#unitcomponenteditorviewaxaml) | 59 |
@@ -225,6 +231,29 @@ Code-behind for AuditLogView; only `InitializeComponent`.
 |---|---|---|---|
 | `AuditLogView` (class) | - | - | UserControl partial class |
 | `AuditLogView()` | - | - | Calls `InitializeComponent()` |
+
+### BackupRecoveryKeyView.axaml
+
+`Views/BackupRecoveryKeyView.axaml` · 32 lines
+
+The "Recovery Key Needed" dialog (x:DataType `BackupRecoveryKeyViewModel`): a sentence about the backup, a recovery key box and the buttons.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| Header | `DialogTitle`, `Lead` | Title and what the backup is |
+| Recovery key box (placeholder "XXXXX-XXXXX-XXXXX-…"), error text | `RecoveryKeyText`, `ValidationMessage` | The other computer's key |
+| Buttons | `CancelCommand`, `OpenCommand` ("Open Backup") | Cancel, check the key |
+
+### BackupRecoveryKeyView.axaml.cs
+
+`Views/BackupRecoveryKeyView.axaml.cs` · 11 lines
+
+Code-behind for BackupRecoveryKeyView: only `InitializeComponent()`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BackupRecoveryKeyView` (class) | - | - | UserControl |
+| `BackupRecoveryKeyView()` | - | - | Calls `InitializeComponent()` |
 
 ### BlackoutEditorView.axaml
 
@@ -1106,6 +1135,32 @@ Code-behind for the QC page: switches the layout with the unit picker, and takes
 | `ApplyLayout` | `single` (bool) | void (private) | Sets `Body` columns/rows (`*` and `Auto,*`, or `*,Auto` and `*`), moves `DetailArea` to its row and column, toggles the `Single` class on `GridArea`, sets `DetailArea.IsWide` |
 | `OnKeyDown` | `sender`, `e` | void (private) | On plain Escape while visible in single-unit mode, unless a drop-down is open, the source is in a TextBox or inside a `DialogHost` (`PageViewHelpers.IsInsideHostedDialog`), runs `ShowAllUnitsCommand` and marks the event handled |
 
+### RecoveryKeyView.axaml
+
+`Views/RecoveryKeyView.axaml` · 66 lines
+
+The recovery key dialog (x:DataType `RecoveryKeyViewModel`), both for a new key and from Administration: a password step, then the key with Copy and Save to File.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| Header | `DialogTitle`, `Lead` | Title and explanation |
+| Password box | `IsAskingForPassword`, `Password`, `ValidationMessage` | Administrator's password (Administration route) |
+| Key panel | `IsKeyVisible`, `RecoveryKey`, `Status` | The 55-character key |
+| Copy, Save to File | `CopyCommand`, `SaveToFileCommand` | Take the key away |
+| "I have saved the recovery key somewhere safe" tick | `IsNewKey`, `HasSaved` | Done waits for it (new key only) |
+| Footer buttons | `CancelCommand` (`CancelText`), `PrimaryCommand` (`PrimaryText`, `IsPrimaryEnabled`) | Cancel; Continue, Show or Done |
+
+### RecoveryKeyView.axaml.cs
+
+`Views/RecoveryKeyView.axaml.cs` · 11 lines
+
+Code-behind for RecoveryKeyView: only `InitializeComponent()`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RecoveryKeyView` (class) | - | - | UserControl |
+| `RecoveryKeyView()` | - | - | Calls `InitializeComponent()` |
+
 ### ReferenceComponentEditorView.axaml
 
 `Views/ReferenceComponentEditorView.axaml` · 170 lines
@@ -1872,6 +1927,30 @@ Code-behind of the Test Suites page. Supplies the file pickers for suite and rel
 | `PickBundleSavePathAsync` | `suggestedName` | `Task<string?>` | Save picker "Export release" (zip) |
 | `PickBundleOpenPathAsync` | - | `Task<string?>` | Open picker "Import release" (zip, single file) |
 | `PickOpenPathAsync` | - | `Task<string?>` | Open picker "Import suite version" (json/zip, single file) |
+
+### UnlockDatabaseView.axaml
+
+`Views/UnlockDatabaseView.axaml` · 66 lines
+
+The Unlock Database page (x:DataType `UnlockDatabaseViewModel`), laid out like the sign-in screen: a centred 480 px card with the logo, title and description, a recovery key box and a hint. Return unlocks, Escape exits.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| Logo images | `IsDarkTheme` resource; `LogoOnDark` | Theme-appropriate logo |
+| Card header | `Title`, `Description` | Page text |
+| Recovery key box (`RecoveryKeyBox`), error text, hint | `RecoveryKeyText`, `ValidationMessage` | The key (55 characters in groups of five) |
+| Buttons | `MainViewModel.ExitCommand`, `UnlockCommand` | Exit, Unlock |
+
+### UnlockDatabaseView.axaml.cs
+
+`Views/UnlockDatabaseView.axaml.cs` · 11 lines
+
+Code-behind for UnlockDatabaseView: only `InitializeComponent()`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UnlockDatabaseView` (class) | - | - | UserControl |
+| `UnlockDatabaseView()` | - | - | Calls `InitializeComponent()` |
 
 ### UnitComparisonPanel.axaml
 

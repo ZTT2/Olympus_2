@@ -1,3 +1,4 @@
+using Olympus_2.Tests.Infrastructure;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Services;
@@ -35,8 +36,7 @@ public class ThicknessTextScanTests
         try
         {
             File.Copy(source!, copy);
-            using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-                   { DataSource = copy, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+            using (var connection = new SqliteConnection(TestEnvironment.ConnectionStringFor(copy, readOnly: true)))
             {
                 connection.Open();
                 foreach (var field in Fields) Scan(connection, field, report);

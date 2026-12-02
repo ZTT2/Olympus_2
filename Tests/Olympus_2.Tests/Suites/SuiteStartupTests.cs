@@ -61,10 +61,7 @@ public class SuiteStartupTests
         Assert.False(DatabaseSchema.SuiteSeedPending());
         Assert.False(SuiteSeeder.State.Pending);
 
-        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = Assert.Single(UpgradeBackups()).Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-        }.ToString());
+        using var copy = new SqliteConnection(TestEnvironment.ConnectionStringFor(Assert.Single(UpgradeBackups()).Path, readOnly: true));
         copy.Open();
         Assert.Equal(0, Db.ScalarLong(copy, "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('TestSuites', 'AppSettings')"));
         Assert.False(Db.HasColumn(copy, "TestSessions", "SuiteVersionID"));

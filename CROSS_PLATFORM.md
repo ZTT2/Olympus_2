@@ -50,6 +50,24 @@ database tables are created automatically on first launch.
 paths are now stored portably (`Sites/Name_State.png`); older rows that contain absolute Windows
 paths such as `C:\Users\…\Assets\Sites\x.png` are resolved automatically on macOS/Linux.
 
+## Database encryption
+
+From 2.19.0 the database is encrypted with SQLite3 Multiple Ciphers (NuGet `SQLite3MC.PCLRaw.bundle`, MIT licence), in the SQLCipher 4 format, through `Microsoft.Data.Sqlite.Core`. The key (the device key) is random, made on first run or at the one-time upgrade, and kept in the computer's secret store. The recovery key is the same key as text. Asset files are not encrypted. The data folder also holds `Secrets/` (Windows and the Linux fallback) and `database-encryption.json` (installation id and whether the recovery key was saved; no secrets).
+
+| OS | Secret store | Where |
+|----|--------------|-------|
+| Windows | DPAPI, current Windows account | `<data folder>\Secrets\*.dpapi` |
+| macOS | login Keychain | service "Olympus" |
+| Ubuntu | libsecret through `secret-tool` (GNOME Keyring) | the user's keyring |
+| Ubuntu, no secret service (headless) | files readable only by the user | `<data folder>/Secrets/*.secret`, files 0600, folder 0700 |
+
+### Still to check on macOS and Ubuntu
+
+- The SQLite3MC native library loads on osx-arm64, osx-x64, linux-x64 and linux-arm64, and the round trip works: a new database, the upgrade of a plain one, a backup and a restore.
+- `KeychainSecrets`: the first-run prompt, the item surviving a restart, and deleting it. It has never been compiled and run on a Mac.
+- `LibsecretSecrets` with GNOME Keyring, and the 0600 file fallback when no secret service runs (also on headless Ubuntu).
+- A data folder with spaces in its path on macOS (`Application Support`) opens, backs up and restores.
+
 ## Display scaling
 
 The views are designed on a **2560 × 1440** reference canvas. On every launch Olympus detects the

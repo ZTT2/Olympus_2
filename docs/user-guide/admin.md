@@ -29,7 +29,22 @@ All of this is on the **Backups** tab.
 1. Under **Automatic backups**, tick **Back up automatically when Olympus starts**, and optionally **Also back up when Olympus closes, if anything changed**. Set **At most every (hours)** and **Automatic backups to keep**. A line under the title summarises the settings.
 2. **Back Up Now** saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list under **Backups in the Backups folder** shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore). The folder button on that header opens the Backups folder.
 3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive. Olympus refuses to write over the database it is using, over a database that is open, or over a file that is not a database; an earlier copy with the same name is replaced only once the new copy is complete.
-4. To restore, select a backup in the list and choose **Restore Selected**, or choose **Restore From File…** (under **Restore**) for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards.
+4. To restore, select a backup in the list and choose **Restore Selected**, or choose **Restore From File…** (under **Restore**) for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards. If the backup was made on another computer, Olympus first asks for that computer's recovery key (see below).
+
+### Recovery key
+
+The database is encrypted with a key that Olympus keeps on this computer. The **recovery key** is that same key written out as 55 letters and digits in 11 groups of five. Backups and database copies you export are encrypted with it too, so the recovery key is how you open them on another computer.
+
+- The first time an administrator signs in after the database is encrypted, Olympus shows the recovery key once. Choose **Copy** or **Save to File**, tick that you have saved it, then choose **Done**.
+- To see it again, go to **Backups** and choose **Show Recovery Key…**, then enter your password.
+- Keep it away from this computer, for example in the practice's password manager or printed in a locked drawer. Anyone who has the key and a copy of the database can read it.
+- Restoring a backup made on another computer asks for that computer's recovery key (the "Recovery Key Needed" box). The restored database is encrypted again with this computer's own key.
+
+Photos, attached reports and DICOM series in the Assets folder are not encrypted.
+
+### If Olympus asks for the recovery key
+
+If this computer has no key that opens the database, for example after you move the data folder to another computer or sign in with a different Windows account, Olympus shows **Unlock Database** instead of the sign-in page. Enter the recovery key and choose **Unlock**. Olympus remembers the key on this computer, so you are only asked once. If nobody has the recovery key, the database cannot be opened: restore a backup that this computer can open instead.
 
 The **Database** panel on the **Data** tab shows which database is open (production or test), its path and size, and the number of records in the main tables.
 
