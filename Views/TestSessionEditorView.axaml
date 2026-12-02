@@ -348,35 +348,35 @@
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Passed" />
-                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding Summary.PassCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource ErrorColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Failed" />
-                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding Summary.FailCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Recorded" />
-                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding RecordedCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding Summary.RecordedCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource WarningColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Still to do" />
-                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding Summary.IncompleteCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Not performed" />
-                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding Summary.NotPerformedCount}" />
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
@@ -447,10 +447,10 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
                                            Text="Tick the instruments used for this test. They are printed on the report with their calibration. An instrument whose calibration had expired by the test date can't be used to complete a test." />
                             </Border>
-                            <TextBlock Classes="FieldLabel" Text="{Binding InstrumentsSummary}" />
-                            <TextBlock Classes="Hint" IsVisible="{Binding !HasInstruments}" TextWrapping="Wrap"
+                            <TextBlock Classes="FieldLabel" Text="{Binding SessionEquipment.InstrumentsSummary}" />
+                            <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
-                            <ItemsControl ItemsSource="{Binding Instruments}">
+                            <ItemsControl ItemsSource="{Binding SessionEquipment.Instruments}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:InstrumentChoiceViewModel">
                                         <StackPanel>
@@ -604,28 +604,28 @@
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Overall result" />
                         <Panel VerticalAlignment="Center">
-                            <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
+                            <Border Classes="StatusBadge Pass" IsVisible="{Binding Summary.OverallIsPass}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                     <LucideIcon Kind="CircleCheck" />
-                                    <TextBlock Text="{Binding OverallResult}" />
+                                    <TextBlock Text="{Binding Summary.OverallResult}" />
                                 </StackPanel>
                             </Border>
-                            <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
+                            <Border Classes="StatusBadge Fail" IsVisible="{Binding Summary.OverallIsFail}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                     <LucideIcon Kind="CircleX" />
-                                    <TextBlock Text="{Binding OverallResult}" />
+                                    <TextBlock Text="{Binding Summary.OverallResult}" />
                                 </StackPanel>
                             </Border>
-                            <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
-                                <TextBlock Text="{Binding OverallResult}" />
+                            <Border Classes="StatusBadge Pending" IsVisible="{Binding Summary.OverallIsIncomplete}">
+                                <TextBlock Text="{Binding Summary.OverallResult}" />
                             </Border>
                         </Panel>
                     </StackPanel>
-                    <TextBlock Classes="Hint" Text="{Binding ProgressText}" />
+                    <TextBlock Classes="Hint" Text="{Binding Summary.ProgressText}" />
                 </StackPanel>
                 <ProgressBar Grid.Column="1" Name="SessionProgress" Classes="SessionProgress"
-                             Maximum="{Binding TotalCount}" Value="{Binding DoneCount}"
-                             ToolTip.Tip="{Binding ProgressText}" AutomationProperties.Name="{Binding ProgressText}" />
+                             Maximum="{Binding Summary.TotalCount}" Value="{Binding Summary.DoneCount}"
+                             ToolTip.Tip="{Binding Summary.ProgressText}" AutomationProperties.Name="{Binding Summary.ProgressText}" />
                 <!-- Keyboard shortcuts (were beside the tab headers) -->
                 <StackPanel Grid.Column="2" Name="KeyHints" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">

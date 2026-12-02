@@ -83,10 +83,10 @@ public class AdminTabsTests
                 {
                     ("AddDemoDataCommand", admin.AddDemoDataCommand),
                     ("AddUserCommand", admin.AddUserCommand),
-                    ("BackUpAssetsNowCommand", admin.BackUpAssetsNowCommand),
+                    ("BackUpAssetsNowCommand", admin.AssetBackup.BackUpAssetsNowCommand),
                     ("BackupDatabaseCommand", admin.BackupDatabaseCommand),
                     ("BackupNowCommand", admin.BackupNowCommand),
-                    ("ChooseAssetBackupFolderCommand", admin.ChooseAssetBackupFolderCommand),
+                    ("ChooseAssetBackupFolderCommand", admin.AssetBackup.ChooseAssetBackupFolderCommand),
                     ("ChooseLogoCommand", admin.ChooseLogoCommand),
                     ("DeleteUserCommand", admin.DeleteUserCommand),
                     ("EditUserCommand", admin.EditUserCommand),
@@ -112,7 +112,7 @@ public class AdminTabsTests
                 Assert.True(In("Backups", admin.BackupNowCommand));
                 Assert.True(In("Backups", admin.BackupDatabaseCommand)); // labelled "Export Database Copy…"
                 Assert.True(In("Backups", admin.RestoreFromFileCommand));
-                Assert.True(In("Backups", admin.BackUpAssetsNowCommand));
+                Assert.True(In("Backups", admin.AssetBackup.BackUpAssetsNowCommand));
                 Assert.True(In("Practice", admin.SavePracticeBrandCommand));
                 Assert.True(In("Data", admin.ShowAuditTrailCommand));
                 Assert.True(In("Data", admin.AddDemoDataCommand));

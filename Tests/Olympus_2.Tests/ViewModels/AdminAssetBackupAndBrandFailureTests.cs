@@ -55,25 +55,25 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
-            await page.AssetStorageRefresh;   // the refresh the page started on its own finishes first
-            await page.RefreshAssetStorageAsync();
+            await page.AssetBackup.AssetStorageRefresh;   // the refresh the page started on its own finishes first
+            await page.AssetBackup.RefreshAssetStorageAsync();
             Assert.False(page.Loading.HasError);
-            Assert.Contains("Image series", page.AssetStorageText);
-            Assert.Contains("Simulation ", page.AssetStorageText);   // shown separately, its cache marked not backed up (6.10b)
-            Assert.Contains("not backed up", page.AssetStorageText);
-            var shown = page.AssetStorageText;
+            Assert.Contains("Image series", page.AssetBackup.AssetStorageText);
+            Assert.Contains("Simulation ", page.AssetBackup.AssetStorageText);   // shown separately, its cache marked not backed up (6.10b)
+            Assert.Contains("not backed up", page.AssetBackup.AssetStorageText);
+            var shown = page.AssetBackup.AssetStorageText;
 
             db.RenameTable("ImageSeries", "ImageSeries_x");
-            await page.RefreshAssetStorageAsync();
+            await page.AssetBackup.RefreshAssetStorageAsync();
 
             Assert.True(page.Loading.HasError);
-            Assert.Equal(shown, page.AssetStorageText);
+            Assert.Equal(shown, page.AssetBackup.AssetStorageText);
 
             db.RenameTable("ImageSeries_x", "ImageSeries");
             await page.Loading.RetryCommand.ExecuteAsync(null);
 
             Assert.False(page.Loading.HasError);
-            Assert.Contains("Image series", page.AssetStorageText);
+            Assert.Contains("Image series", page.AssetBackup.AssetStorageText);
         }
         finally
         {
@@ -133,16 +133,16 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
-            page.AssetBackupFolder = dest.Path;
+            page.AssetBackup.AssetBackupFolder = dest.Path;
             var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.assets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
             GlobalConfig.currentUser = client;
             var refusal = Assert.Throws<UnauthorizedAccessException>(ClientAccess.EnsureCanEdit).Message;
 
-            await page.BackUpAssetsNowCommand.ExecuteAsync(null);
+            await page.AssetBackup.BackUpAssetsNowCommand.ExecuteAsync(null);
 
-            Assert.False(page.IsAssetBackupRunning);
-            Assert.Equal(string.Empty, page.AssetBackupProgressText);
-            Assert.Contains(refusal, page.AssetBackupSummary);
+            Assert.False(page.AssetBackup.IsAssetBackupRunning);
+            Assert.Equal(string.Empty, page.AssetBackup.AssetBackupProgressText);
+            Assert.Contains(refusal, page.AssetBackup.AssetBackupSummary);
         }
         finally
         {

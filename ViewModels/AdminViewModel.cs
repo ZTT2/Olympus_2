@@ -32,6 +32,9 @@ public partial class AdminViewModel : PageViewModel
     /// <summary>The test-suite upgrade banner (failure, postponed or fallback) with Try Again.</summary>
     public SuiteSeedBannerViewModel SeedBanner { get; } = new();
 
+    /// <summary>Admin › Backups › Asset backup.</summary>
+    public AssetBackupViewModel AssetBackup { get; }
+
     public AdminViewModel()
     {
         Dialog = new DialogManager();
@@ -41,6 +44,7 @@ public partial class AdminViewModel : PageViewModel
         Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
         Dialog.Register<AuditLogView, AuditLogViewModel>();
         Toast = new ToastManager();
+        AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
 
         UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })

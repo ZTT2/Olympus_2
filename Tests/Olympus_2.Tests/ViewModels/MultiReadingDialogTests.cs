@@ -350,11 +350,11 @@ public class MultiReadingDialogTests
             Assert.False(info.IsFail);
             Assert.False(info.IsPending);
             Assert.Equal(5, info.Evaluation.Value);
-            Assert.Equal(1, editor.RecordedCount);
-            Assert.Equal(1, editor.PassCount);
-            Assert.Equal(0, editor.FailCount);
-            Assert.Equal(0, editor.IncompleteCount);
-            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+            Assert.Equal(1, editor.Summary.RecordedCount);
+            Assert.Equal(1, editor.Summary.PassCount);
+            Assert.Equal(0, editor.Summary.FailCount);
+            Assert.Equal(0, editor.Summary.IncompleteCount);
+            Assert.Equal(TestStatus.Pass, editor.Summary.OverallResult);
         }
     }
 
@@ -383,7 +383,7 @@ public class MultiReadingDialogTests
             TestManager.SaveSession(session);
             var reopened = Open(site, unit, assignment, TestManager.GetSession(session.Id!.Value)!);
             Assert.Equal(TestStatus.Recorded, Entry(reopened, "info").Status);
-            Assert.Equal(1, reopened.RecordedCount);
+            Assert.Equal(1, reopened.Summary.RecordedCount);
         }
     }
 

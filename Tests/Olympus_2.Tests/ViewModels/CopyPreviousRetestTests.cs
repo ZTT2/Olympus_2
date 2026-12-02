@@ -89,9 +89,9 @@ public class CopyPreviousRetestTests
             Assert.Equal(new[] { "2", "1", "1" }, new[] { "a", "b", "c" }.Select(id => Value(editor, id)));
             Assert.Contains(FullDate.ToString("yyyy-MM-dd"), editor.InfoMessage);
             Assert.Contains(RetestDate.ToString("yyyy-MM-dd"), editor.InfoMessage);
-            Assert.True(editor.Instruments.Single(i => i.Name == "Full meter").IsSelected);
-            Assert.True(editor.Instruments.Single(i => i.Name == "Retest meter").IsSelected);
-            Assert.False(editor.Instruments.Single(i => i.Name == "Older meter").IsSelected);
+            Assert.True(editor.SessionEquipment.Instruments.Single(i => i.Name == "Full meter").IsSelected);
+            Assert.True(editor.SessionEquipment.Instruments.Single(i => i.Name == "Retest meter").IsSelected);
+            Assert.False(editor.SessionEquipment.Instruments.Single(i => i.Name == "Older meter").IsSelected);
         }
     }
 

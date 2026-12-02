@@ -330,18 +330,18 @@ public class AssetBackupTests
         try
         {
             var admin = new AdminViewModel();
-            Assert.False(admin.BackUpAssetsNowCommand.CanExecute(null));
-            Assert.Contains("No asset backup yet", admin.AssetBackupSummary);
-            admin.AssetBackupFolder = dest.Path;
+            Assert.False(admin.AssetBackup.BackUpAssetsNowCommand.CanExecute(null));
+            Assert.Contains("No asset backup yet", admin.AssetBackup.AssetBackupSummary);
+            admin.AssetBackup.AssetBackupFolder = dest.Path;
             Assert.Equal(dest.Path, BackupService.Settings.AssetBackupFolder);
-            Assert.True(admin.BackUpAssetsNowCommand.CanExecute(null));
+            Assert.True(admin.AssetBackup.BackUpAssetsNowCommand.CanExecute(null));
 
-            await admin.BackUpAssetsNowCommand.ExecuteAsync(null);
+            await admin.AssetBackup.BackUpAssetsNowCommand.ExecuteAsync(null);
 
             Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
-            Assert.Contains("Last asset backup", admin.AssetBackupSummary);
-            await admin.RefreshAssetStorageAsync();
-            Assert.Contains("Image series", admin.AssetStorageText);
+            Assert.Contains("Last asset backup", admin.AssetBackup.AssetBackupSummary);
+            await admin.AssetBackup.RefreshAssetStorageAsync();
+            Assert.Contains("Image series", admin.AssetBackup.AssetStorageText);
 
             var window = new Avalonia.Controls.Window { Width = 1400, Height = 1000, Content = new Olympus_2.Views.AdminView { DataContext = admin } };
             window.Show();

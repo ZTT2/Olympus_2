@@ -71,8 +71,7 @@ public partial class TestSessionEditorViewModel
         sources = sources.Distinct().OrderBy(s => s.TestDate).ThenBy(s => s.Id).ToList();
 
         var used = sources.SelectMany(s => s.Instruments).Select(i => i.InstrumentId).ToHashSet();
-        foreach (var instrument in Instruments.Where(i => !i.IsSelected && !i.IsExpired && used.Contains(i.InstrumentId)))
-            instrument.IsSelected = true;
+        SessionEquipment.SelectUsed(used);
 
         InfoMessage = filled == 0
             ? "Every field already has a value: nothing was copied."
