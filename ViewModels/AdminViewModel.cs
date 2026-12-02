@@ -37,6 +37,8 @@ public partial class AdminViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<UserEditorView, UserEditorViewModel>();
         Dialog.Register<SetPasswordView, SetPasswordViewModel>();
+        Dialog.Register<RecoveryKeyView, RecoveryKeyViewModel>();
+        Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
         Dialog.Register<AuditLogView, AuditLogViewModel>();
         Toast = new ToastManager();
 

@@ -38,6 +38,7 @@ public partial class App : Application
         collection.AddSingleton<MainViewModel>();
         collection.AddSingleton<HomeViewModel>();
         collection.AddTransient<LoginViewModel>();
+        collection.AddTransient<UnlockDatabaseViewModel>();
         collection.AddTransient<EquipmentManagerViewModel>();
         collection.AddTransient<DashboardViewModel>();
         collection.AddSingleton<DialogManager>();
@@ -53,6 +54,7 @@ public partial class App : Application
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
             ApplicationPageNames.Login => x.GetRequiredService<LoginViewModel>(),
+            ApplicationPageNames.UnlockDatabase => x.GetRequiredService<UnlockDatabaseViewModel>(),
             ApplicationPageNames.Home => x.GetRequiredService<HomeViewModel>(),
             ApplicationPageNames.Dashboard => x.GetRequiredService<DashboardViewModel>(),
             ApplicationPageNames.EquipmentManager => x.GetRequiredService<EquipmentManagerViewModel>(),
@@ -101,13 +103,31 @@ public partial class App : Application
         Services.LogService.Info($"Data folder: {GlobalConfig.appFolder}");
         Services.LogService.Info($"Database: {GlobalConfig.currentDBPath}");
 
-        using (Services.LogService.Time("Start-up: schema"))
+        // The device key comes first (D148): it opens the database, and a plain database is encrypted here once. The test
+        // run sets its key before the app starts. Without a key that opens the database the app shows the unlock page
+        // and the schema step waits for the recovery key.
+        var locked = false;
+        using (Services.LogService.Time("Start-up: encryption"))
         try
         {
             // The data folder must exist before SQLite can create the database file
             // (it does not exist yet on a fresh macOS/Linux install).
             GlobalConfig.EnsureFolders();
+            if (GlobalConfig.databaseKey is null)
+                locked = Services.DatabaseEncryption.Prepare(DeviceSecrets.ForThisComputer(GlobalConfig.appFolder), DateTime.Now)
+                         == Services.DatabaseLockState.Locked;
+        }
+        catch (Exception e)
+        {
+            // The database stays as it was (a failed upgrade leaves the plain file); the next start tries again.
+            Services.LogService.Error("Could not prepare database encryption", e);
+        }
 
+        void OpenDatabase()
+        {
+        using (Services.LogService.Time("Start-up: schema"))
+        try
+        {
             // A database with test sessions is backed up before the test-suite upgrade changes its schema; when
             // that backup fails the upgrade is postponed and the next start tries again.
             var includeSuites = Models.Testing.Suites.SuiteSeeder.PrepareStartup(desktopLifetime is not null, DateTime.Now);
@@ -153,6 +173,16 @@ public partial class App : Application
         {
             Services.LogService.Error("Could not initialise local storage", e);
         }
+        }
+
+        if (!locked) OpenDatabase();
+        else
+            Services.DatabaseEncryption.Unlocked += (_, _) =>
+            {
+                // Before the main view model's handler (subscribed later, with the window) shows the sign-in page.
+                OpenDatabase();
+                if (desktopLifetime is not null) StartBackgroundWork();
+            };
 
         if (desktopLifetime is not null)
         {
@@ -198,13 +228,19 @@ public partial class App : Application
                     DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
                 };
 
-            // The integrity check and the scheduled backup grow with the database: run them on the thread pool once
-            // the window is up.
-            Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
-            // The sync file registry (D146) is kept current in the background: a pass now and every 10 minutes.
-            Dispatcher.UIThread.Post(() => Services.SyncAttachmentHasher.Start(TimeSpan.FromMinutes(10)), DispatcherPriority.Background);
+            // A locked database starts them when it is unlocked (above).
+            if (!locked) StartBackgroundWork();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void StartBackgroundWork()
+    {
+        // The integrity check and the scheduled backup grow with the database: run them on the thread pool once
+        // the window is up.
+        Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
+        // The sync file registry (D146) is kept current in the background: a pass now and every 10 minutes.
+        Dispatcher.UIThread.Post(() => Services.SyncAttachmentHasher.Start(TimeSpan.FromMinutes(10)), DispatcherPriority.Background);
     }
 }

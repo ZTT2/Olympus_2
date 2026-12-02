@@ -1,3 +1,4 @@
+using Olympus_2.Tests.Infrastructure;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -38,8 +39,7 @@ public class StoredNumberCommaScanTests
             // A copy taken while the app ran may keep recent rows in its write-ahead log: copy the log beside it.
             foreach (var suffix in new[] { "-wal", "-shm" })
                 if (File.Exists(source + suffix)) File.Copy(source + suffix, copy + suffix);
-            using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-                   { DataSource = copy, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+            using (var connection = new SqliteConnection(TestEnvironment.ConnectionStringFor(copy, readOnly: true)))
             {
                 connection.Open();
                 Section(report, "reference-model and component Number values with \",\" and no \".\"", Scan(connection, NumberValue));

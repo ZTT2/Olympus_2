@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [ViewModels](#viewmodels) (132 files)
+- [ViewModels](#viewmodels) (135 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
@@ -25,6 +25,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AdminViewModel.cs](#adminviewmodelcs) | 315 |
 | [AdminViewModel.DemoData.cs](#adminviewmodeldemodatacs) | 101 |
 | [AdminViewModel.PracticeBrand.cs](#adminviewmodelpracticebrandcs) | 166 |
+| [BackupRecoveryKeyViewModel.cs](#backuprecoverykeyviewmodelcs) | 68 |
 | [BarrierRowViewModel.cs](#barrierrowviewmodelcs) | 326 |
 | [BlackoutEditorViewModel.cs](#blackouteditorviewmodelcs) | 195 |
 | [BulkObservableCollection.cs](#bulkobservablecollectioncs) | 23 |
@@ -87,6 +88,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReferenceComponentLinks.cs](#referencecomponentlinkscs) | 20 |
 | [ReferenceDataEditorViewModels.cs](#referencedataeditorviewmodelscs) | 418 |
 | [ReferenceFieldEditors.cs](#referencefieldeditorscs) | 197 |
+| [RecoveryKeyViewModel.cs](#recoverykeyviewmodelcs) | 199 |
 | [ReleaseNotesViewModel.cs](#releasenotesviewmodelcs) | 217 |
 | [RequiredFields.cs](#requiredfieldscs) | 30 |
 | [ResourceViewModels.Components.cs](#resourceviewmodelscomponentscs) | 122 |
@@ -148,6 +150,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
 | [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
+| [UnlockDatabaseViewModel.cs](#unlockdatabaseviewmodelcs) | 42 |
 | [UntouchedNumbers.cs](#untouchednumberscs) | 63 |
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
 | [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 168 |
@@ -230,8 +233,9 @@ Automatic and manual database backups and restore for the Admin page: list of ba
 | `BackupNow` (command) | - | void | `Try` `BackupService.CreateBackup(ManualPrefix, now)`; then `LoadBackups`, selects the new backup, toasts. |
 | `RestoreSelectedBackup` (command) | - | void | Confirms restoring the selected backup. |
 | `RestoreFromFile` (command) | `anchor` (Control?) | Task | Open-file picker (*.db), then `ConfirmRestore`. |
-| `ConfirmRestore` | `path`, `description` (string) | void | `BackupService.Validate(path)`; if invalid toasts; else a destructive confirm dialog that closes and fires `RestoreNow`. |
+| `ConfirmRestore` | `path`, `description` (string) | void | `BackupService.Validate(path)`; if invalid toasts; else a destructive confirm dialog that closes and fires `RestoreNow`. A backup that `Validate` says `NeedsRecoveryKey` first opens `BackupRecoveryKeyViewModel` ("Recovery Key Needed"); the key it returns goes to `Restore`. |
 | `RestoreNow` (internal) | `path` (string) | Task | Ignores re-entry; if simulation jobs exist, cancels and waits via `Loader.Heavy(SimulationJobs.CancelAllAndWait)` showing "Stopping"; if still running, toasts and reloads; otherwise `Try(BackupService.Restore(path, now))`, reloading backups on failure (success signs everybody out via DatabaseRestored). |
+| `ShowRecoveryKey` (command) | - | void | Administrators only (D148): asks for the administrator's password inside `RecoveryKeyViewModel.ForAdministrator`, then shows the recovery key; a toast when the database is not encrypted. |
 | `OpenBackupFolder`, `OpenLogFolder` (commands) | `anchor` (Control?) | Task | Create the folder if needed and open it; toast on failure. |
 | `ShowAuditTrail` (command) | - | void | Dialog with `AuditLogViewModel`. |
 
@@ -300,6 +304,20 @@ Practice-brand section of Admin: name, up to three contact lines and logo, with 
 | `CanRemoveLogo` / `RemoveLogo` (command) | - | bool / void | Enabled when a logo exists; `Try(PracticeBrandManager.RemoveLogo)` then `ShowLogo(null)`. |
 | `Dispose` | - | void | Disposes and clears the logo bitmap. |
 | State properties | - | - | `BrandName`, `BrandLine1-3`, `BrandLogo`. |
+
+### BackupRecoveryKeyViewModel.cs
+
+`ViewModels/BackupRecoveryKeyViewModel.cs` · 68 lines
+
+Dialog "Recovery Key Needed" (D148): asks for the recovery key of the computer that made a backup when Administration › Backups restores one this computer's device key does not open.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BackupRecoveryKeyViewModel(dialog, path, description)` | `dialog`, `path`, `description` | - | Sets `Lead` to the sentence naming the backup |
+| `DialogTitle`, `Lead`, `RecoveryKeyText`, `ValidationMessage` | - | string | Text and the typed key; the message clears when the text changes |
+| `Open` (command) | - | void | Parses the key, checks `DatabaseEncryption.CanOpen`; on success sets `Key` and `Contents` and closes with success, else sets `ValidationMessage` |
+| `Key`, `Contents` | - | `DatabaseKey?` / `string?` | The key that opened the backup; what the backup holds |
+| `Cancel` (command) | - | void | Closes the dialog |
 
 ### BarrierRowViewModel.cs
 
@@ -1248,6 +1266,7 @@ The root shell view model (window DataContext). Owns the `DialogManager` and `To
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
+| First page (D148) | - | - | The first page is Unlock Database when `DatabaseEncryption.IsLocked`, else Login; `DatabaseEncryption.Unlocked` goes to Login. After an administrator's sign-in, when `RecoveryKeyNeedsSaving`, the `RecoveryKeyViewModel.ForNewKey` dialog opens (view registered with the dialog manager). |
 | `MainViewModel(PageFactory)` | `pageFactory` | - | Creates the dialog manager (registers the release-notes dialog) and toast manager, subscribes to the static events and opens the login page. |
 | State properties | - | - | `CurrentPage`, `CurrentUser` (raises UsersName, AccessLevelName, AccountTooltip, IsAdministrator, CanUsePhysicistApplications, IsSignedIn), `Dialog`, `ToastManager`, `IsStoppingSimulation`; consts `OpenNoticeLabel` ("Open") and `StoppingDetail`. |
 | `ShowInfo` (internal) | `title`, `message`, `open` (Action?) | void | Shows an info toast with an optional "Open" action button. |
@@ -1581,6 +1600,21 @@ Static helper shared by the reference model editor and the component editor (WP-
 | `All` | `sections`, `moreSections` | IEnumerable<ReferenceFieldEditor> | Every field editor in the order shown. |
 | `ValidateFields` | `sections`, `moreSections` | string? | Each field's `ReferenceModelSchema.Validate` message on its `EffectiveValue`, joined by a space; null when all are valid. |
 | `SafeLinks` | `source`, `target`, `unitType` | IReadOnlyList<LinkOption> | Calls the link source; a `SqliteException` is logged and gives an empty list. |
+
+### RecoveryKeyViewModel.cs
+
+`ViewModels/RecoveryKeyViewModel.cs` · 199 lines
+
+Shows the recovery key to an administrator (D148), with Copy and Save to File. Two ways in: `ForNewKey` (after the first administrator signs in, the key shows at once and Done waits for "I have saved the recovery key somewhere safe") and `ForAdministrator` (Administration › Backups › Show Recovery Key…: the administrator's password first).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ForNewKey`, `ForAdministrator` | `dialog` | `RecoveryKeyViewModel` | The two entry points |
+| State properties | - | - | `DialogTitle`, `Lead`, `RecoveryKey`, `IsKeyVisible`, `IsAskingForPassword`, `Password`, `HasSaved`, `IsNewKey`, `IsPrimaryEnabled`, `PrimaryText`, `CancelText`, `ValidationMessage`, `Status` |
+| `Primary` (command) | - | Task | Password step: checks the password and an administrator, then reveals the key. Key step: for a new key marks it saved (`MarkRecoveryKeySaved`) and closes |
+| `Copy`, `SaveToFile` (commands) | `anchor` (Control?) | Task | Clipboard; save-file picker writing `FileText` |
+| `FileText` | `recoveryKey`, `computer`, `saved` | `string` | The saved file: the key and how to use it |
+| `Cancel` (command) | - | void | Closes the dialog |
 
 ### ReleaseNotesViewModel.cs
 
@@ -2902,6 +2936,17 @@ Static extension helpers that add text/template columns to TreeDataGrid sources 
 | `WithItemTemplate<T>` | `source`, `header`, `cell` (Func<T,Control>), `sortText` (Func<T,string?>), `width` | the same source | Adds a template column whose cell is built by `cell` for item rows (an empty TextBlock for group rows), sorted by `sortText` |
 | `WithTrimmedText<T>` | `source` (FlatTreeDataGridSource<T>), `header`, `value`, `width` | the same source | Flat-list equivalent of `WithItemTrimmedText` |
 | `TrimmedCell` | `text` (string?) | `Control` | A vertically centred TextBlock with character-ellipsis trimming and a tooltip when text is non-blank |
+
+### UnlockDatabaseViewModel.cs
+
+`ViewModels/UnlockDatabaseViewModel.cs` · 42 lines
+
+The Unlock Database page (D148; `ApplicationPageNames.UnlockDatabase`), shown instead of sign-in when this computer has no key that opens the database.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Title`, `Description`, `RecoveryKeyText`, `ValidationMessage` | - | string | Page text and the typed key |
+| `Unlock` (command) | - | void | `DatabaseEncryption.Unlock(RecoveryKeyText)`; a problem goes to `ValidationMessage`, success raises `DatabaseEncryption.Unlocked` and the window shows sign-in |
 
 ### UntouchedNumbers.cs
 

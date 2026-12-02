@@ -112,6 +112,18 @@ public partial class AdminViewModel
                 : $"Last automatic backup {last.CreatedDisplay} · the newest {KeepCount} are kept";
     }
 
+    /// <summary>Shows the recovery key (D148) after the administrator's password: Copy and Save to File.</summary>
+    [RelayCommand]
+    private void ShowRecoveryKey()
+    {
+        if (DatabaseEncryption.IsLocked || GlobalConfig.databaseKey is null)
+        {
+            NotifyUser("Recovery key", "The database is not encrypted, so there is no recovery key.", success: false);
+            return;
+        }
+        Dialog.CreateDialog(RecoveryKeyViewModel.ForAdministrator(Dialog)).Dismissible().Show();
+    }
+
     /// <summary>A manual backup in the Backups folder (kept until deleted by hand).</summary>
     [RelayCommand]
     private void BackupNow()
@@ -150,12 +162,27 @@ public partial class AdminViewModel
     private void ConfirmRestore(string path, string description)
     {
         var check = BackupService.Validate(path);
+        if (check.NeedsRecoveryKey)
+        {
+            // Another computer's backup (D148): its recovery key opens it, then the usual question.
+            var ask = new BackupRecoveryKeyViewModel(Dialog, path, description);
+            Dialog.CreateDialog(ask)
+                .WithSuccessCallback(_ => { if (ask.Key is { } key) AskToRestore(path, description, ask.Contents!, key); })
+                .Show();
+            return;
+        }
         if (!check.IsValid)
         {
             NotifyUser("Restore", $"This file can't be restored. {check.Message}", success: false);
             return;
         }
 
+        AskToRestore(path, description, check.Message, backupKey: null);
+    }
+
+    private void AskToRestore(string path, string description, string contents, DatabaseKey? backupKey)
+    {
+        var check = new BackupCheck(true, contents);
         Dialog.CreateDialog("Restore the database?",
                 $"Olympus will replace the current database with {description} ({check.Message}). Changes made since that " +
                 "backup will be lost. A copy of the current database is saved in the Backups folder first, so this can be " +
@@ -163,7 +190,7 @@ public partial class AdminViewModel
             .WithPrimaryButton("Restore", () =>
                 {
                     Dialog.Close(true);
-                    _ = RestoreNow(path);
+                    _ = RestoreNow(path, backupKey);
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
@@ -179,7 +206,7 @@ public partial class AdminViewModel
     /// (<see cref="Loader.Heavy{T}"/>) with "Stopping the simulation…" shown; a job that is still running then refuses the
     /// restore (<see cref="SimulationJobs.StillStoppingMessage"/>). A second restore while one waits does nothing.
     /// </summary>
-    internal async Task RestoreNow(string path)
+    internal async Task RestoreNow(string path, DatabaseKey? backupKey = null)
     {
         if (IsStoppingSimulation) return;
         if (SimulationJobs.Jobs.Count > 0)
@@ -206,7 +233,7 @@ public partial class AdminViewModel
 
         // Signs out (MainViewModel listens for DatabaseRestored), which closes this page. The jobs have stopped, so the
         // restore's own wait for them (BackupService.DatabaseRestoring) returns at once.
-        if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now), failure: "Restore failed."))
+        if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now, backupKey), failure: "Restore failed."))
             LoadBackups();
     }
 

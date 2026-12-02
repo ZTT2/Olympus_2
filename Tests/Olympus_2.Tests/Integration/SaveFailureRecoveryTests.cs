@@ -49,8 +49,7 @@ public class SaveFailureRecoveryTests
 
             var backup = BackupService.RunExitBackup(DateTime.Now);
             Assert.NotNull(backup);                                    // before the fix: skipped
-            using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
-                { DataSource = backup!.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            using var copy = new SqliteConnection(TestEnvironment.ConnectionStringFor(backup!.Path, readOnly: true));
             copy.Open();
             using var cmd = copy.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-LATE'";

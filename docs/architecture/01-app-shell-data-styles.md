@@ -9,7 +9,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 ## Contents
 
 - [(repository root)](#repository-root) (5 files)
-- [Data](#data) (17 files)
+- [Data](#data) (20 files)
 - [Factories](#factories) (1 files)
 - [Styles](#styles) (2 files)
 
@@ -93,10 +93,13 @@ Avalonia data template that maps a view model to its view by name: the view mode
 |---|---|
 | [ApplicationPageNames.cs](#applicationpagenamescs) | 23 |
 | [AppSettings.cs](#appsettingscs) | 72 |
+| [DatabaseKey.cs](#databasekeycs) | 124 |
 | [DatabaseSchema.cs](#databaseschemacs) | 285 |
-| [Db.cs](#dbcs) | 302 |
+| [Db.cs](#dbcs) | 341 |
 | [DbErrors.cs](#dberrorscs) | 15 |
-| [GlobalConfig.cs](#globalconfigcs) | 343 |
+| [DeviceSecrets.cs](#devicesecretscs) | 192 |
+| [DeviceSecrets.Unix.cs](#devicesecretsunixcs) | 240 |
+| [GlobalConfig.cs](#globalconfigcs) | 351 |
 | [IsoDate.cs](#isodatecs) | 16 |
 | [Modalities.cs](#modalitiescs) | 56 |
 | [NcrpCtData.cs](#ncrpctdatacs) | 64 |
@@ -141,6 +144,22 @@ Static key/value store in the SQLite table `AppSettings (Key TEXT PK, Value TEXT
 | `AppSettings.Remove(SqliteConnection, string)` | `connection`, `key` | void | Same without a transaction |
 | `AppSettings.Upsert` (private const) | - | `string` | The INSERT ... ON CONFLICT(Key) DO UPDATE SQL |
 
+### DatabaseKey.cs
+
+`Data/DatabaseKey.cs` · 124 lines
+
+The 256-bit key of the encrypted database (D148): the **device key**, and its text form, the **recovery key**. Immutable, compares in constant time and never prints its bytes (`ToString` gives "DatabaseKey").
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DatabaseKey` (sealed class) | - | - | The key; `Length` = 32 bytes |
+| `DatabaseKey.Create` | - | `DatabaseKey` | New random key (`RandomNumberGenerator`) |
+| `DatabaseKey.FromBytes` / `ToBytes` | 32 bytes / - | `DatabaseKey` / `byte[]` (copy) | Wrap or copy the bytes; wrong length throws |
+| `DatabaseKey.ToRawKey` | - | `string` | `x'<64 hex>'`, the form SQLite3MC takes as a raw key |
+| `DatabaseKey.ToRecoveryKey` | - | `string` | 55 Crockford base-32 characters in 11 groups of five, with a checksum |
+| `DatabaseKey.ParseRecoveryKey` | `text`, `problem` (out string?) | `DatabaseKey?` | Accepts any case, spaces, dashes and look-alike letters (O for 0, I and L for 1); null with a reason when too short, wrong character or checksum fails |
+| `Equals` / `GetHashCode` / `ToString` | - | - | Fixed-time compare; hash of the first four bytes; fixed text |
+
 ### DatabaseSchema.cs
 
 `Data/DatabaseSchema.cs` · 285 lines
@@ -163,9 +182,9 @@ Creates and upgrades the whole database in one place; safe to run on every start
 
 ### Db.cs
 
-`Data/Db.cs` · 302 lines
+`Data/Db.cs` · 341 lines
 
-Static helpers over Microsoft.Data.Sqlite so data classes share connection, parameter and null handling. Parameters are `("$name", value)` tuples; `null` becomes `DBNull`, `DateTime` becomes ISO-8601 "O" text, `bool` becomes 1/0. Every connection gets `PRAGMA busy_timeout = 5000`. Reader extensions (`Str`, `Int`, `Real`, `Bool`, `Date`) read nullable values culture-invariantly.
+Static helpers over Microsoft.Data.Sqlite.Core (with the SQLite3 Multiple Ciphers native library, D148) so data classes share connection, parameter and null handling. Parameters are `("$name", value)` tuples; `null` becomes `DBNull`, `DateTime` becomes ISO-8601 "O" text, `bool` becomes 1/0. Every connection gets `PRAGMA busy_timeout = 5000`. Reader extensions (`Str`, `Int`, `Real`, `Bool`, `Date`) read nullable values culture-invariantly.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -174,6 +193,9 @@ Static helpers over Microsoft.Data.Sqlite so data classes share connection, para
 | `Db.TestConnectionPragma` | - | `string?` (internal static) | Test-only extra statement run on each new connection |
 | `Db.TestStatementCount` | - | `AsyncLocal<StrongBox<int>?>` (internal static) | Test-only: while set on the current flow, `Command` adds one per statement (query-count tests, WP-23); null in the app |
 | `Db.Open` | - / `connectionString` | `SqliteConnection` (open) | New connection from `GlobalConfig.ConnectionString` (or the given string: the sync engine's overload, OLY-19 §11.1); sets busy timeout and the test pragma; caller disposes |
+| `Db.ConnectionStringFor` | `path`, `key` (DatabaseKey?), `readOnly`, `pooling` | `string` | Connection string for a database file: a `file:` URI from `FileUri` and, when `key` is not null, `Password` set to the key's raw hex form (`x'...'`). `GlobalConfig.ConnectionString` and the sync service use it |
+| `Db.CipherParameters` | - | `const string` (internal) | `cipher=sqlcipher&legacy=4`: the SQLCipher 4 format on every connection |
+| `Db.FileUri` | `path`, `extra` (string) | `string` (internal) | The path as a SQLite `file:` URI with `CipherParameters`; escapes spaces, `%`, `#` and `?` so a data folder like "Application Support" opens |
 | `Db.BeginWrite` | `connection` | `SqliteTransaction` | `BEGIN IMMEDIATE`: every write transaction in app code (D146; `WriteTransactionGuardTests`), so no other connection writes between a check and the write |
 | `Db.Command` | `connection`, `sql`, `parameters` | `SqliteCommand` | Counts the statement when `TestStatementCount` is set, creates the command and adds every parameter through `Value()` |
 | `Db.Execute(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `int` - rows affected | `ExecuteNonQuery` |
@@ -211,19 +233,47 @@ Classifies SQLite errors for view models.
 | `DbErrors` (static class) | - | - | Error classifier |
 | `DbErrors.IsBusy` | `e` (Exception) | `bool` | True for `SqliteException` with error code 5 (BUSY) or 6 (LOCKED) |
 
+### DeviceSecrets.cs
+
+`Data/DeviceSecrets.cs` · 192 lines
+
+Where this computer keeps its secrets (D148): the device key and, later, the sync refresh token. `DeviceSecrets.ForThisComputer` picks the store for the OS; the others serve tests and the fallback. Names are checked (letters, digits, `-`, `_`); files are written to a temporary file and moved into place.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `IDeviceSecrets` (interface) | - | - | `Read(name)` (`byte[]?`, null when missing or unreadable), `Write(name, value)`, `Delete(name)` |
+| `DeviceSecrets.DatabaseKeyName` / `RefreshTokenName` | `installationId` | `string` | `database-key-<id>` and `sync-refresh-token-<id>` |
+| `DeviceSecrets.ForThisComputer` | `folder` (data folder) | `IDeviceSecrets` | Windows `DpapiSecrets`; macOS `KeychainSecrets`; Linux `LibsecretSecrets` when `secret-tool` and a secret service answer, else `UserOnlyFileSecrets` |
+| `DeviceSecrets.CheckName`, `WriteAtomically` | name; path, content, mode | internal | Name guard; temp file then move, optional Unix mode |
+| `DpapiSecrets` | `folder` | `IDeviceSecrets` | `<folder>/Secrets/<name>.dpapi`, protected with DPAPI for the current Windows account; a blob from another account reads as missing |
+| `UserOnlyFileSecrets` | `folder` | `IDeviceSecrets` | `<folder>/Secrets/<name>.secret`; folder mode 0700, file 0600 (Unix) |
+| `InMemorySecrets` | - | `IDeviceSecrets` | Dictionary, for tests |
+
+### DeviceSecrets.Unix.cs
+
+`Data/DeviceSecrets.Unix.cs` · 240 lines
+
+The macOS and Linux stores. Not yet run on a Mac (see `CROSS_PLATFORM.md`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `KeychainSecrets` | - | `IDeviceSecrets` | macOS login Keychain, service "Olympus", account = name, through the Security framework generic-password calls (P/Invoke); a refused call throws `InvalidOperationException` with the status |
+| `LibsecretSecrets` | - | `IDeviceSecrets` | Linux libsecret through the `secret-tool` program (store, lookup, clear); the secret goes in on standard input |
+| `LibsecretSecrets.IsAvailable` | - | `bool` | `secret-tool` exists and a lookup does not fail for lack of a secret service |
+
 ### GlobalConfig.cs
 
-`Data/GlobalConfig.cs` · 343 lines
+`Data/GlobalConfig.cs` · 351 lines
 
 Application-wide paths and state. Resolves the data folder per OS (Windows `%APPDATA%\Olympus\Olympus2`, macOS `Application Support`, Linux XDG data home; `OLYMPUS_DATA_DIR` overrides), the Assets sub-folders, the database file (`Olympus2.db` or `Olympus2_Test.db`, chosen by `appState`), the signed-in `User`, simulation cache sizes, and asset-path helpers. All fields are mutable statics (tests reassign them). `appState` is `"Design"` by default and nothing in the app sets `"Prod"`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `GlobalConfig` (static class) | - | - | Paths and state |
-| State fields | - | static fields | `appDataFolder`, `appFolder`, `appState`, `currentUser` (User?), `assetsRoot` and `assetPath_Sites/Units/Personnel/Shielding/Resources/Reports/Images`, `simulationCacheQuotaBytes`, `simulationStageCacheCapBytes`, `dbLocation_prod`, `dbLocation_test` |
+| State fields | - | static fields | `appDataFolder`, `appFolder`, `appState`, `currentUser` (User?), `assetsRoot` and `assetPath_Sites/Units/Personnel/Shielding/Resources/Reports/Images`, `databaseKey` (volatile `DatabaseKey?`: the device key once `DatabaseEncryption.Prepare` or `Unlock` has set it), `simulationCacheQuotaBytes`, `simulationStageCacheCapBytes`, `dbLocation_prod`, `dbLocation_test` |
 | `DefaultSimulationCacheQuotaBytes`, `DefaultSimulationStageCacheCapBytes` | - | `const long` | 20 GiB and 5 GiB |
 | `GlobalConfig.currentDBPath` | - | `string` (property) | `dbLocation_prod` when `appState == "Prod"`, otherwise `dbLocation_test` |
-| `GlobalConfig.ConnectionString` | - | `string` (property) | `SqliteConnectionStringBuilder{DataSource}` text, cached in one immutable record keyed by path so a change of path rebuilds it and cross-thread readers see a consistent pair |
+| `GlobalConfig.ConnectionString` | - | `string` (property) | `Db.ConnectionStringFor(path, databaseKey)` text (so it holds the key once the database is unlocked), cached in one immutable record keyed by path so a change of path rebuilds it and cross-thread readers see a consistent pair |
 | `ConnectionStringCache` | `Path` (string?), `Value` (string) | private record | Cache entry |
 | `GlobalConfig.ResolveBaseDataFolder` | - | `string` (private) | Windows ApplicationData; else LocalApplicationData (created), falling back to Library/Application Support or ~/.local/share |
 | `GlobalConfig.ResolveAppFolder` | - | `string` (private) | `OLYMPUS_DATA_DIR` full path, or `<base>/Olympus/Olympus2` |

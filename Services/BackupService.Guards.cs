@@ -79,12 +79,17 @@ public static partial class BackupService
             throw new InvalidOperationException("That file is not a database backup, so it was left as it is. Choose another file name or folder.");
     }
 
+    // An empty file, a plain SQLite file, or a database this computer's device key opens (an earlier encrypted backup, D148).
     private static bool IsEmptyOrSqliteFile(string path)
     {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        if (stream.Length == 0) return true;
-        var header = new byte[SqliteHeader.Length];
-        return stream.Read(header, 0, header.Length) == header.Length && header.AsSpan().SequenceEqual(SqliteHeader);
+        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            if (stream.Length == 0) return true;
+            var header = new byte[SqliteHeader.Length];
+            if (stream.Read(header, 0, header.Length) == header.Length && header.AsSpan().SequenceEqual(SqliteHeader)) return true;
+        }
+
+        return GlobalConfig.databaseKey is { } key && DatabaseEncryption.CanOpen(path, key);
     }
 
     /// <summary>A unique temporary name beside <paramref name="path"/>; the file is moved over it when complete.</summary>

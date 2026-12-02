@@ -1,3 +1,4 @@
+using Olympus_2.Tests.Infrastructure;
 using System.Globalization;
 using System.Text.Json;
 using FellowOakDicom;
@@ -41,7 +42,7 @@ public class SimulationKeyScanTests
         try
         {
             var db = Path.Combine(folder, "fixture.db");
-            using (var c = new SqliteConnection($"Data Source={db};Pooling=False"))
+            using (var c = new SqliteConnection(TestEnvironment.ConnectionStringFor(db)))
             {
                 c.Open();
                 Exec(c, "CREATE TABLE SimulatedStudies (ID INTEGER PRIMARY KEY, ParametersJson TEXT NOT NULL, PhysicsJson TEXT NOT NULL, FingerprintJson TEXT)");
@@ -86,7 +87,7 @@ public class SimulationKeyScanTests
             var thickness = new List<string>();
             var unreadable = new List<string>();
             int total = 0;
-            using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = copy, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+            using (var connection = new SqliteConnection(TestEnvironment.ConnectionStringFor(copy, readOnly: true)))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();

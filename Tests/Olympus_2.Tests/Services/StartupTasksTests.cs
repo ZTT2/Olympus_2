@@ -52,10 +52,7 @@ public class StartupTasksTests
 
     private static string QuickCheck(string path)
     {
-        using var c = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-        }.ToString());
+        using var c = new SqliteConnection(TestEnvironment.ConnectionStringFor(path, readOnly: true));
         c.Open();
         return Db.Query(c, "PRAGMA quick_check", r => r.Str(0) ?? string.Empty).First();
     }

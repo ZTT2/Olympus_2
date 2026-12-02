@@ -20,7 +20,7 @@ public static class LogService
 
     private static readonly object Gate = new();
     private static StreamWriter? _writer;
-    private static DateTime _writerDay;
+    private static string? _writerPath;
 
     public static string Folder => Path.Combine(GlobalConfig.appFolder, "Logs");
 
@@ -89,15 +89,16 @@ public static class LogService
         {
             try
             {
-                var today = DateTime.Today;
-                if (_writer is null || _writerDay != today)
+                // The next day's file after midnight, or another file when the data folder changed (a test that
+                // points Olympus at a data folder of its own must not keep the log there afterwards).
+                var path = Path.Combine(Folder, FileNameFor(DateTime.Today));
+                if (_writer is null || _writerPath != path)
                 {
                     _writer?.Dispose();
                     Directory.CreateDirectory(Folder);
-                    var stream = new FileStream(Path.Combine(Folder, FileNameFor(today)), FileMode.Append, FileAccess.Write,
-                        FileShare.ReadWrite | FileShare.Delete);
+                    var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
                     _writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
-                    _writerDay = today;
+                    _writerPath = path;
                 }
 
                 _writer.WriteLine(line);

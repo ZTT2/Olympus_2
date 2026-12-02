@@ -43,7 +43,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
                 DatabaseSchema.EnsureCreated(includeSuites: true);
                 _copiesBySchema[schema] = PreUpgradeBackups().Where(b => !known.Contains(b.Path)).Select(b =>
                 {
-                    using var copy = new SqliteConnection($"Data Source={b.Path};Mode=ReadOnly;Pooling=False");
+                    using var copy = new SqliteConnection(TestEnvironment.ConnectionStringFor(b.Path, readOnly: true));
                     copy.Open();
                     return new UpgradeCopy(b.FileName, b.IsAutomatic, Db.HasColumn(copy, "Sites", "Uid"));
                 }).ToList();

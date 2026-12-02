@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.RecoveryKeyView"
+             x:DataType="vm:RecoveryKeyViewModel"
+             controls:DialogKeys.SaveCommand="{Binding PrimaryCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <Panel>
+            <!-- From Administration: the administrator's password first. -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsAskingForPassword}">
+                <TextBox Name="PasswordBox" PasswordChar="•" shadUi:ControlAssist.Label="Your password"
+                         Text="{Binding Password}">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Return" Command="{Binding PrimaryCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <TextBlock Classes="ErrorText" Text="{Binding ValidationMessage}"
+                           IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- The key, with Copy and Save to File. -->
+            <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsKeyVisible}">
+                <Border Classes="Callout">
+                    <SelectableTextBlock Classes="RecoveryKey" Text="{Binding RecoveryKey}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Name="CopyButton" Classes="Outline" Command="{Binding CopyCommand}"
+                            CommandParameter="{Binding #CopyButton}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Copy" />
+                            <TextBlock Text="Copy" />
+                        </StackPanel>
+                    </Button>
+                    <Button Name="SaveButton" Classes="Outline" Command="{Binding SaveToFileCommand}"
+                            CommandParameter="{Binding #SaveButton}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Download" />
+                            <TextBlock Text="Save to File" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Classes="Hint" Text="{Binding Status}" TextWrapping="Wrap"
+                           IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <CheckBox IsVisible="{Binding IsNewKey}" IsChecked="{Binding HasSaved}"
+                          Content="I have saved the recovery key somewhere safe" />
+            </StackPanel>
+        </Panel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}" CancelText="{Binding CancelText}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Check" PrimaryCommand="{Binding PrimaryCommand}"
+                                   IsPrimaryEnabled="{Binding IsPrimaryEnabled}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

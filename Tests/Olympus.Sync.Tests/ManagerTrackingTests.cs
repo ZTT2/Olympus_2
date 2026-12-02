@@ -73,6 +73,14 @@ public sealed class ManagerTrackingTests
                     });
                 }
                 catch (Exception e) { errors.Enqueue(e); }
+                finally
+                {
+                    // A real applier pauses between batches (a network round trip at least). Without the pause it takes the write lock
+                    // again the moment it lets go and the manager's busy wait seldom wins: on master 1 run in 3 saw 1 or 2
+                    // saves, and with database encryption (D148, slightly longer transactions) every run did; SQLite's busy wait
+                    // backs off in steps up to 100 ms, so a few milliseconds were still missed 1 run in 5.
+                    Thread.Sleep(20);
+                }
         }, TestContext.Current.CancellationToken);
 
         var saves = 0;

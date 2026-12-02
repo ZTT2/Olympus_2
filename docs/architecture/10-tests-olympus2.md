@@ -17,14 +17,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/Perf](#testsolympus_2testsperf) (3 files)
 - [Tests/Olympus_2.Tests/ReportDesigner](#testsolympus_2testsreportdesigner) (5 files)
 - [Tests/Olympus_2.Tests/Reporting](#testsolympus_2testsreporting) (35 files)
-- [Tests/Olympus_2.Tests/Services](#testsolympus_2testsservices) (19 files)
+- [Tests/Olympus_2.Tests/Services](#testsolympus_2testsservices) (21 files)
 - [Tests/Olympus_2.Tests/Simulation](#testsolympus_2testssimulation) (62 files)
 - [Tests/Olympus_2.Tests/SuiteFormulas](#testsolympus_2testssuiteformulas) (33 files)
 - [Tests/Olympus_2.Tests/Suites](#testsolympus_2testssuites) (53 files)
 - [Tests/Olympus_2.Tests/Sync](#testsolympus_2testssync) (4 files)
 - [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (10 files)
-- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (80 files)
-- [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (46 files)
+- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (81 files)
+- [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (48 files)
 
 ## Tests/Olympus_2.Tests/Calculation
 
@@ -2889,7 +2889,7 @@ Covers `WindowPresetManager` (per-user custom window presets stored in `WindowLe
 | [SignedOutAfterEachTest.cs](#signedoutaftereachtestcs) | 18 |
 | [StressData.cs](#stressdatacs) | 148 |
 | [TestDatabaseTests.cs](#testdatabasetestscs) | 44 |
-| [TestEnvironment.cs](#testenvironmentcs) | 263 |
+| [TestEnvironment.cs](#testenvironmentcs) | 281 |
 
 ### DebtRatchetTests.cs
 
@@ -2942,7 +2942,7 @@ Tests of the `TestDatabase` fixture itself.
 
 ### TestEnvironment.cs
 
-`Tests/Olympus_2.Tests/Infrastructure/TestEnvironment.cs` · 263 lines
+`Tests/Olympus_2.Tests/Infrastructure/TestEnvironment.cs` · 281 lines
 
 Infrastructure for the whole test assembly: disables xUnit parallelisation, registers the headless Avalonia app, and defines `TestEnvironment` and `TestDatabase`.
 
@@ -2955,6 +2955,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | `TestDatabase.Create(includeSuites=false, fromEmpty=false)` | resets suite seeder state, signs out, picks a new db file, sets `appState` "Design", own simulation cache folder; copies the once-built plain template, optionally runs the suite seed (or builds the schema from empty) | disposable DB |
 | `TestDatabase.EnsureTemplate` (private) | builds `template_plain.db` once, checkpoints WAL, clears pools | path |
 | `Open`, `RenameTable`, `AddSiteAndUnit(siteName, serial)`, `SkipAdminPasswordChange`, `StoredPassword(username)` | raw connection; `ALTER TABLE ... RENAME`; adds "Test Hospital" site and a Siemens Ysio x-ray unit; clears Admin's reset flag; reads password column | connection; site and unit; stored value |
+| `TestEnvironment.TestKey`, `TestEnvironment.ConnectionStringFor` | a fixed `DatabaseKey` (set as `GlobalConfig.databaseKey`); a path, `readOnly`, `pooling` | the key for test databases (D148); the connection string of a file, keyed unless the file is plain |
 | `Dispose` | restores previous db location and simulation cache override, resets suite state, clears pools, deletes db/-wal/-shm | n/a |
 
 ## Tests/Olympus_2.Tests/Integration
@@ -5007,6 +5008,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [BackupAndLogTests.cs](#backupandlogtestscs) | 387 |
 | [ConfigAndOptionsTests.cs](#configandoptionstestscs) | 240 |
 | [ContentImageStoreTests.cs](#contentimagestoretestscs) | 430 |
+| [DatabaseEncryptionTests.cs](#databaseencryptiontestscs) | 445 |
 | [DoseReportDisplayTitleTests.cs](#dosereportdisplaytitletestscs) | 29 |
 | [LogTimingTests.cs](#logtimingtestscs) | 19 |
 | [MeterImportTableTests.cs](#meterimporttabletestscs) | 175 |
@@ -5017,6 +5019,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [ParserTests.cs](#parsertestscs) | 134 |
 | [PhotoLoaderTests.cs](#photoloadertestscs) | 288 |
 | [PracticeBrandTests.cs](#practicebrandtestscs) | 335 |
+| [RealDatabaseUpgradeTests.cs](#realdatabaseupgradetestscs) | 76 |
 | [ShieldingVerificationReportTests.cs](#shieldingverificationreporttestscs) | 136 |
 | [StartupTasksTests.cs](#startuptaskstestscs) | 139 |
 | [StoredNumberCommaScanTests.cs](#storednumbercommascantestscs) | 174 |
@@ -5135,6 +5138,32 @@ Covers `ContentImageStore`: hash-named PNG files, scaling, 20 MB limit, path res
 | `Sweep_compares_stored_paths_without_regard_to_case` | Reference in upper case | Sweep 0; file stays |
 | `Sweep_with_nothing_referenced_removes_every_old_file` | Two 45-day-old files | Returns 2; folder empty |
 | `Sweep_of_a_missing_folder_returns_zero` | No folder | 0 |
+
+### DatabaseEncryptionTests.cs
+
+`Tests/Olympus_2.Tests/Services/DatabaseEncryptionTests.cs` · 445 lines
+
+Database encryption (D148): `DatabaseKey`, `DatabaseEncryption`, encrypted backups and the secret stores. Uses an `InMemorySecrets` store and temp folders under `TestEnvironment.Root`; restores `GlobalConfig` and `DatabaseEncryption` state on dispose.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_recovery_key_round_trips_and_forgives_case_spaces_and_look_alike_letters` | A key made and printed as a recovery key; typed back in other case, with spaces and O/I/L | Parses to an equal key |
+| `A_mistyped_or_short_recovery_key_is_refused_with_a_reason` | Short key, wrong character, changed character | No key; a reason for each |
+| `A_key_never_prints_itself` | `ToString` and string interpolation | "DatabaseKey", no key text |
+| `A_new_installation_gets_a_stored_key_and_an_encrypted_database` | `Prepare` on an empty folder | Key stored under the installation id; file is not plain and opens with the key; recovery key needs saving |
+| `The_upgrade_encrypts_a_plain_database_in_place_and_keeps_the_plain_copy` | A plain database with rows | Encrypted with every row; plain copy in `Backups/Before encryption/` |
+| `An_encrypted_database_opens_with_the_stored_key_at_the_next_start` | A second `Prepare` | Same key, ready, no new copy |
+| `Without_a_key_that_opens_it_the_database_is_locked_until_the_right_recovery_key_is_entered` | Empty store; wrong, then right recovery key | Locked; wrong key gives a message; right key unlocks and is stored |
+| `A_locked_database_shows_the_unlock_page_and_the_right_key_leads_to_sign_in` | `MainViewModel` on a locked database | Unlock Database page; after unlock the Login page |
+| `Marking_the_recovery_key_saved_lasts_across_starts` | `MarkRecoveryKeySaved`, new start | `RecoveryKeyNeedsSaving` false |
+| `Before_encryption_copies_are_deleted_after_seven_days` | Copies 6 and 8 days old | Only the older is removed |
+| `Plain_backups_are_encrypted_once_and_keep_their_date` | Plain backup files | Encrypted; mtime kept; second run does nothing |
+| `A_backup_is_encrypted_with_the_device_key_and_restores` | `CreateBackup`, `Restore` | Backup is not plain; restore gives the rows back |
+| `A_plain_backup_from_before_encryption_restores_into_the_encrypted_database` | A plain backup | Restored database is encrypted with this key |
+| `Another_computers_backup_needs_its_recovery_key_and_is_re_encrypted_with_this_ones` | A backup made under another key | `Validate` says `NeedsRecoveryKey`; with the key it restores, re-encrypted |
+| `The_windows_store_round_trips_with_dpapi_and_reads_a_foreign_blob_as_missing` | `DpapiSecrets` (Windows only) | Round trip; garbage blob reads as null |
+| `The_file_store_round_trips_and_is_readable_only_by_the_user_on_unix` | `UserOnlyFileSecrets` (Unix only) | Round trip; file 0600, folder 0700 |
+| `A_database_in_a_folder_with_spaces_hashes_and_percent_signs_opens_by_its_uri` | A folder named with spaces, `#` and `%` | Opens through `Db.FileUri` |
 
 ### DoseReportDisplayTitleTests.cs
 
@@ -5304,6 +5333,16 @@ Covers `PracticeBrandManager` (single-row PracticeBrand table, logo checks, acce
 | `A_two_page_test_report_and_a_two_test_visit_report_make_a_pdf_with_a_letterhead` (Avalonia) | Letterhead with a 600x200 logo | Two-page report has more than one page; visit report has more pages than the two-page report |
 | `A_missing_logo_file_prints_without_the_logo_and_does_not_throw` | Logo stored then its file deleted | Before deletion logo present; after: Logo null, Name "Example", CreatorName "Example"; `ReportLetterhead.None.CreatorName` is "Olympus" |
 | `Backups_include_the_practice_folder_and_a_restore_brings_the_logo_back` (Avalonia) | Logo stored, manual backup, logo file deleted, restore | Practice folder in `IncludedAssetFolders`; backup HasAssets and zip holds the logo entry; before restore Logo null (file gone); after restore file exists and name intact |
+
+### RealDatabaseUpgradeTests.cs
+
+`Tests/Olympus_2.Tests/Services/RealDatabaseUpgradeTests.cs` · 76 lines
+
+Opt-in check of the one-time upgrade on a copy of a real plain database. Skipped unless `OLYMPUS_UPGRADE_DB` names the copy.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_copy_of_a_real_database_is_encrypted_with_every_row_and_then_upgrades` | The copy in a temp folder; `DatabaseEncryption.Prepare`, then the normal schema upgrade | Every table keeps its row count; the file is encrypted; the schema upgrade runs |
 
 ### ShieldingVerificationReportTests.cs
 
@@ -9188,6 +9227,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [EquipmentManagerListTests.cs](#equipmentmanagerlisttestscs) | 249 |
 | [EquipmentManagerLoadFailureTests.cs](#equipmentmanagerloadfailuretestscs) | 453 |
 | [EquipmentManagerStructureTests.cs](#equipmentmanagerstructuretestscs) | 858 |
+| [EncryptionScreensTests.cs](#encryptionscreenstestscs) | 109 |
 | [ExistingFilesViewModelTests.cs](#existingfilesviewmodeltestscs) | 95 |
 | [FollowUpsListTests.cs](#followupslisttestscs) | 93 |
 | [FormulaDialogTests.cs](#formuladialogtestscs) | 195 |
@@ -9704,6 +9744,19 @@ Covers the structure of `EquipmentManagerViewModel`: Reports and Designs tabs (l
 | `Unit_designs_tab_clears_the_designs_when_another_unit_fails_to_load` | "First room" then second unit fails | Cleared with error; "Second room" after Retry |
 | `Unit_designs_tab_drops_a_failed_load_when_no_unit_is_selected` | Failed load, no unit | No error; empty |
 | `The_page_drops_a_tabs_failed_load_when_its_unit_is_no_longer_selected` | Page-level designs tab load fails then unit deselected | Tab error cleared and designs empty after Retry |
+
+### EncryptionScreensTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/EncryptionScreensTests.cs` · 109 lines
+
+The recovery key dialog (D148).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_new_key_shows_at_once_and_Done_waits_for_the_saved_tick` | `ForNewKey` | Key visible; Done disabled until "saved" is ticked, then marks the key saved |
+| `From_Administration_the_key_shows_only_after_the_administrators_password` | `ForAdministrator`; wrong then right password | Key hidden until the password is right |
+| `Only_an_administrator_can_ask_to_see_the_key` | A non-administrator signed in | `ShowRecoveryKey` refused |
+| `The_saved_file_holds_the_key_and_says_how_to_use_it` | `FileText` | Contains the key, the computer and the instructions |
 
 ### ExistingFilesViewModelTests.cs
 
@@ -11032,6 +11085,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [DesignerStyleTests.cs](#designerstyletestscs) | 206 |
 | [DialogAnatomyTests.cs](#dialoganatomytestscs) | 295 |
 | [DialogAnatomyTests.DesignerDialogs.cs](#dialoganatomytestsdesignerdialogscs) | 41 |
+| [DialogAnatomyTests.EncryptionDialogs.cs](#dialoganatomytestsencryptiondialogscs) | 16 |
 | [DialogAnatomyTests.ImagingDialogs.cs](#dialoganatomytestsimagingdialogscs) | 95 |
 | [DialogAnatomyTests.RecordDialogs.cs](#dialoganatomytestsrecorddialogscs) | 22 |
 | [DialogAnatomyTests.SiteDialogs.cs](#dialoganatomytestssitedialogscs) | 25 |
@@ -11039,6 +11093,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [DicomViewerWindowTests.cs](#dicomviewerwindowtestscs) | 121 |
 | [EntryGridAndReleaseNotesScreenshotTests.cs](#entrygridandreleasenotesscreenshottestscs) | 78 |
 | [EmptyStateLoadErrorTests.cs](#emptystateloaderrortestscs) | 55 |
+| [EncryptionScreensScreenshotTests.cs](#encryptionscreensscreenshottestscs) | 66 |
 | [EquipmentManagerLayoutTests.cs](#equipmentmanagerlayouttestscs) | 317 |
 | [FormulaEditorTests.cs](#formulaeditortestscs) | 216 |
 | [HeaderTabViewTests.cs](#headertabviewtestscs) | 127 |
@@ -11226,6 +11281,16 @@ Partial of `DialogAnatomyTests`: one data table `BatchDesignerDialogs` (view typ
 |---|---|---|
 | `BatchDesignerDialogs` | `NewTestPatternView` (NewTestPatternViewModel with "General" section), `TryDraftView` (empty SuiteDefinition, "CT"), `MeterImportPreviewView` (`MeterImportFixture.Table()` and Cells), `PublishTemplateView` (ensures schema, Admin sign-in, creates a template and draft) | Returns the view model for each view; consumed by `Collect()` |
 
+### DialogAnatomyTests.EncryptionDialogs.cs
+
+`Tests/Olympus_2.Tests/Views/DialogAnatomyTests.EncryptionDialogs.cs` · 16 lines
+
+Partial of `DialogAnatomyTests`: data table `BatchEncryptionDialogs` for the shared-anatomy theory. No test methods.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `BatchEncryptionDialogs` | `RecoveryKeyView` (`ForAdministrator`), `BackupRecoveryKeyView` | Each follows the dialog anatomy |
+
 ### DialogAnatomyTests.ImagingDialogs.cs
 
 `Tests/Olympus_2.Tests/Views/DialogAnatomyTests.ImagingDialogs.cs` · 95 lines
@@ -11319,6 +11384,16 @@ Covers `FollowUpsView` hiding its "No open follow-ups" empty state while the fir
 |---|---|---|
 | `EmptyStateShown(view, text)` helper | Visual TextBlock starting with text and visible | Bool |
 | `FollowUps_hides_its_empty_state_while_the_first_load_has_failed` | Physicist user, rename `TestIssues`, show view 1280x800, then restore and Retry | HasError, HasNoItems, banner visible, empty text hidden; after retry no error and the empty text shown |
+
+### EncryptionScreensScreenshotTests.cs
+
+`Tests/Olympus_2.Tests/Views/EncryptionScreensScreenshotTests.cs` · 66 lines
+
+Opt-in screenshots of the Unlock Database page and the two recovery key dialogs, dark and light. Skipped unless `OLYMPUS_UI_SHOTS` names an output folder.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Screenshots_of_the_encryption_screens` (Theory dark, light) | Unlock page with and without an error; new key; password step; backup key dialog | Saves a .png of each (nothing asserted) |
 
 ### EquipmentManagerLayoutTests.cs
 

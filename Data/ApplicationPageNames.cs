@@ -21,5 +21,6 @@ public enum ApplicationPageNames
     Boards,
     Simulation,
     SimMed,
-    Cbt
+    Cbt,
+    UnlockDatabase
 }

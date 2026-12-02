@@ -36,6 +36,9 @@ public static class TestEnvironment
 {
     public static string Root { get; private set; } = string.Empty;
 
+    /// <summary>The device key of every test database (fixed, so a failing test's file can be opened by hand).</summary>
+    public static readonly DatabaseKey TestKey = DatabaseKey.FromBytes(Convert.FromHexString("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"));
+
     [ModuleInitializer]
     public static void Initialise()
     {
@@ -87,6 +90,9 @@ public static class TestEnvironment
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
 
+        // Test databases are encrypted like the app's (D148), with one fixed key; DatabaseEncryptionTests use their own.
+        GlobalConfig.databaseKey = TestKey;
+
         GlobalConfig.EnsureFolders();
 
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
@@ -102,6 +108,14 @@ public static class TestEnvironment
             }
         };
     }
+
+    /// <summary>
+    /// The connection string for a database file a test opens by itself (a copy, a backup, a scan source): no key for a
+    /// plain file, else the test key (D148). Not pooled by default, so the file can be deleted afterwards.
+    /// </summary>
+    public static string ConnectionStringFor(string path, bool readOnly = false, bool pooling = false) =>
+        Db.ConnectionStringFor(path, File.Exists(path) && Olympus_2.Services.DatabaseEncryption.IsPlainFile(path) ? null : GlobalConfig.databaseKey,
+            readOnly, pooling);
 
     /// <summary>Sets en-US on the current thread (Avalonia's UI thread is created by the test runner).</summary>
     public static void UseInvariantNumbers()

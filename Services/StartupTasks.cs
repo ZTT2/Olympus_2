@@ -30,6 +30,8 @@ public static class StartupTasks
     /// </summary>
     public static AssetBackupResult? RunOnExit(DateTime now)
     {
+        // A database still locked at exit was never opened: nothing to back up (D148).
+        if (DatabaseEncryption.IsLocked) return null;
         if (BackupService.RunExitBackup(now) is null) return null;
         using var budget = new CancellationTokenSource(AssetBackupService.ExitBudget);
         try
@@ -71,6 +73,11 @@ public static class StartupTasks
         {
             using (LogService.Time("Start-up: integrity check"))
                 BackupService.Serialised(() => IntegrityProblem = DatabaseSchema.CheckIntegrity());
+
+            // Plain backups from before database encryption (D148) are encrypted once; the upgrade's own plain copy is
+            // kept for 7 days in its own folder, then deleted.
+            DatabaseEncryption.EncryptPlainBackups();
+            DatabaseEncryption.PruneBeforeEncryptionCopies(now);
 
             BackupInfo? scheduledBackup;
             using (LogService.Time("Start-up: scheduled backup"))

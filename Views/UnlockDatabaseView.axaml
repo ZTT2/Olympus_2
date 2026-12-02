@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
+             x:Class="Olympus_2.Views.UnlockDatabaseView"
+             x:DataType="viewmodel:UnlockDatabaseViewModel">
+
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Return" Command="{Binding UnlockCommand}" />
+        <KeyBinding Gesture="Escape"
+                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}" />
+    </UserControl.KeyBindings>
+
+    <Grid Background="{DynamicResource WindowBackdropBrush}">
+        <shadUi:Card Width="480" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <shadUi:Card.Header>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <!-- Light artwork on the dark theme, dark artwork on the light theme (as the sign-in page) -->
+                    <Panel Width="360" HorizontalAlignment="Center" Margin="0,8,0,24">
+                        <Image Name="LogoOnDark" Source="../Assets/Logos/Olympus Logo-on-dark.png"
+                               IsVisible="{DynamicResource IsDarkTheme}" />
+                        <Image Source="../Assets/Logos/Olympus Logo-on-light.png"
+                               IsVisible="{Binding !#LogoOnDark.IsVisible}" />
+                    </Panel>
+                    <shadUi:CardTitle Content="{Binding Title}" />
+                    <shadUi:CardDescription>
+                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                    </shadUi:CardDescription>
+                </StackPanel>
+            </shadUi:Card.Header>
+
+            <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceSm}">
+                <TextBox Name="RecoveryKeyBox"
+                         PlaceholderText="XXXXX-XXXXX-XXXXX-…"
+                         shadUi:ControlAssist.Label="Recovery key"
+                         Classes.Error="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Text="{Binding RecoveryKeyText}" />
+                <TextBlock Classes="ErrorText" Text="{Binding ValidationMessage}" TextWrapping="Wrap"
+                           IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="The key is 55 letters and digits in groups of five. Without it this database can't be opened: ask the administrator who saved it." />
+            </StackPanel>
+
+            <shadUi:Card.Footer>
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
+                    <Button Grid.Column="0" Classes="Outline"
+                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LogOut" />
+                            <TextBlock Text="Exit" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="Primary" Command="{Binding UnlockCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LockOpen" />
+                            <TextBlock Text="Unlock" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </shadUi:Card.Footer>
+        </shadUi:Card>
+    </Grid>
+</UserControl>

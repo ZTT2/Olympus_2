@@ -11,7 +11,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" />
+        <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+        <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
         <ProjectReference Include="..\Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
     </ItemGroup>
 </Project>

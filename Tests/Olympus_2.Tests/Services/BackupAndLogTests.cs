@@ -178,7 +178,7 @@ public class BackupAndLogTests
             Assert.Contains("empty", BackupService.Validate(empty).Message);
 
             var other = Path.Combine(TestEnvironment.Root, $"other {Guid.NewGuid():N}.db");
-            using (var c = new SqliteConnection($"Data Source={other};Pooling=False"))
+            using (var c = new SqliteConnection(TestEnvironment.ConnectionStringFor(other)))
             {
                 c.Open();
                 using var cmd = c.CreateCommand();
@@ -542,7 +542,7 @@ public class BackupAndLogTests
         BackupService.BackupTo(backup);
         AddSite("In The Second Backup");
         BackupService.BackupTo(backup);
-        using var copy = new SqliteConnection($"Data Source={backup};Pooling=False");
+        using var copy = new SqliteConnection(TestEnvironment.ConnectionStringFor(backup));
         copy.Open();
         using var cmd = copy.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM Sites WHERE SiteName = 'In The Second Backup'";
