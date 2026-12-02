@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing;
-using Olympus_2.Services;
 
 namespace Olympus_2.Models;
 
@@ -58,7 +57,7 @@ public static class GlobalSearch
         {
             if (unit.id is { } id) unitsById[id] = unit;
             var siteName = unit.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : null;
-            index.Entries.Add((new SearchHit(SearchHit.Unit, $"{ExportService.UnitLabel(unit)} · {unit.Modality}",
+            index.Entries.Add((new SearchHit(SearchHit.Unit, $"{Units.MakeModelLabel(unit)} · {unit.Modality}",
                     string.Join(" · ", new[] { siteName, Prefixed("S/N ", unit.SerialNumber), Prefixed("Room ", unit.Room) }
                         .Where(x => !string.IsNullOrWhiteSpace(x))),
                     unit.id ?? 0, unit.SiteID, unit.id),
@@ -82,7 +81,7 @@ public static class GlobalSearch
                 if (!canSeeDrafts && s.Status != TestSession.Complete) continue;
                 var date = s.Date?.ToIsoDay() ?? "";
                 index.Entries.Add((new SearchHit(SearchHit.Test, $"{s.Type} · {date}",
-                        $"{ExportService.UnitLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
+                        $"{Units.MakeModelLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
                         s.Id, unit.SiteID, unit.id),
                     new[] { s.Type, date, s.Physicist, s.Status, s.Protocol, s.Result, unit.SerialNumber, unit.Make, unit.Model }
                         .Select(Norm).ToArray()));

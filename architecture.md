@@ -97,8 +97,8 @@ File and line counts of tracked `.cs`, `.axaml` and `.wgsl` files at commit `0d8
 | From | Uses |
 |---|---|
 | Data (17 files, ~1.8 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
-| Models (168 files, ~36.5 k lines) | Data, Sqlite, Audit. Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps; 4 files in all); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
-| Services (107 files, ~20.6 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts, fo-dicom (only under `Services/Dicom/`), `Olympus.Simulation`. One file, `Services/PageCsvRows.cs`, uses `Olympus_2.ViewModels` (§12). |
+| Models (168 files, ~36.5 k lines) | Data, Sqlite, Audit. Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps; 4 files in all) |
+| Services (107 files, ~20.6 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts, fo-dicom (only under `Services/Dicom/`), `Olympus.Simulation`. |
 | ViewModels (235 files, ~51.9 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 5 files, only to catch `SqliteException`; none opens a connection. Views in 36 files, for `Dialog.Register<View, ViewModel>()`. |
 | Views (301 files, ~28.8 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
 | Controls (57 files, ~10.0 k lines) | Models (floorplan, imaging, formulas, report layout), Services (palette/rendering helpers). |
@@ -108,7 +108,7 @@ File and line counts of tracked `.cs`, `.axaml` and `.wgsl` files at commit `0d8
 | `tools/` (9 files, ~1.0 k lines) | `XsecGen` and `IrStrengthCal` are also referenced by `Olympus.Simulation.Tests`. |
 | Tests | `Olympus_2.Tests` 495 files, ~107 k lines; `Olympus.Simulation.Tests` 118 files, ~15.3 k lines; `Olympus.SyncService.Tests` 6 files. |
 
-Nothing in Models or Data depends on ViewModels or Views; in Services only `PageCsvRows.cs` does.
+Nothing in Models, Data or Services depends on ViewModels or Views.
 
 ---
 
@@ -754,7 +754,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Area | Deviation | Risk | Direction |
 |---|---|---|---|
 | Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | The asset backup (D30) now copies photos incrementally; drop them from the per-backup ZIP once a restore can take them from there. |
-| Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
+| Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`. | Models can't be used without Avalonia; minor. | Accepted for floorplan geometry and the calendar task (observable editing models). |
 | Size | No file is over 800 lines except `TestSessionEditorViewModel.cs` (~1.1 k lines, the editor class alone; the input page entry and the images are split out into the partial files `.Pages.cs` and `.Images.cs`, and its card, input, reading, walkthrough, symbol and instrument types each have their own file; the rest is left for the test suites work), but some classes still are, over several partial files: `FloorplanCanvas` with its renderer and palette (~1.9 k lines, four files), `ShieldingDesignEditorViewModel` (~1.5 k, six files; its method inputs and drawing import are child view models, the radiographic workload and the tools are not), `ShieldingVerificationEditorViewModel` (~1.0 k, five files), `AdminViewModel` (~0.9 k, five files), `EquipmentManagerViewModel` (~0.9 k, four files; its unit tabs are child view models). | Hard to change safely. | Split by responsibility when next extended, into child view models that hold no reference to their parent (as the unit tabs and `DrawingImportViewModel` are). |
 | Duplication | `UnitReportsViewModel` and `UnitDesignsViewModel` carry the same keyed-load code (`SetUnit`, `Load`, `EnsureLoaded`, `Read`, about 55 lines). | A fix to the keyed-load rule must be made twice. | Extract a small helper when a third keyed tab appears. |
 | Errors | `catch (Exception` remains in view models other than `UnitTestingViewModel` (33 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |
@@ -762,7 +762,6 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Sync | Client accounts pull only their sites' records, but the Client Report Viewer's Reference Comparisons tab reads Complete results of every site's units of the same model (`PerformanceAverages.FindUnits`) (found in 2-finish, D147). | On a client installation that syncs, the tab shows only its own sites. | A per-model aggregate from the service, or a decision that the tab is site-only (Stage 3a or 7). |
 | Sync | A connection that writes in a tight loop starves a manager's save: SQLite's busy wait backs off in steps up to 100 ms and is not fair, so the saver seldom wins (`ManagerTrackingTests`; 1 run in 3 on master, every run with encryption until the test's applier paused 20 ms between transactions, found in 1d). | The 3a applier could block a physicist's save for seconds, or fail it after the 5 s busy timeout. | The 3a applier pauses between batches (or the app takes one write gate in-process) and has a contention test of its own. |
 | Encryption | Asset files (photos, attached reports, DICOM series, the backup assets ZIP and the asset backup) are not encrypted; only the database and its backups are (D148, owner decision of 1 Dec 2026). | A lost laptop or USB copy exposes photos and image series (anonymised by D28, but site photos and reports are readable). | Rely on BitLocker or FileVault; encrypt the asset backup and the assets ZIP (AES-GCM with a key from the device key) if a client asks. |
-| Layering | `Services/PageCsvRows.cs` uses `Olympus_2.ViewModels` (found 20 Nov 2026). | A service depends on a view model type. | Pass the rows in as a plain record. |
 | Duplication | The photon-transport loop exists twice (`MonteCarloScatter` and `DoseSimulation`) (review A13-03). Kept on purpose (Q15 (a)): a merge must give bit-identical results for fixed seeds, or an old study's next reconstruction would differ from its stored series. | A fix to transport must be made in both loops. | Merge only with a bit-identical seed test against the old code (WP-35). |
 | Reports | A release item chooses a template by make (D141), not by visit type, so the monitor Oversight practice template can't be chosen per test session; it reaches a report only through a release of its own. | An oversight visit prints with the evaluation layout unless the physicist is pinned to such a release. | A template choice per test type or at report time, if oversight visits need it. |
 

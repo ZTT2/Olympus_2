@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Olympus_2.Models;
 
 public class Units
@@ -59,5 +61,12 @@ public class Units
         ReferenceModelID = other.ReferenceModelID;
         TestIntervalMonths = other.TestIntervalMonths;
         ManufactureDate = other.ManufactureDate;
+    }
+
+    /// <summary>Short unit label: "Make Model", falling back to the modality (file names, search, the test schedule).</summary>
+    public static string MakeModelLabel(Units unit)
+    {
+        var name = string.Join(" ", new[] { unit.Make, unit.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return string.IsNullOrWhiteSpace(name) ? unit.Modality ?? "Unit" : name;
     }
 }

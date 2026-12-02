@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Models.Testing.Suites;
-using Olympus_2.ViewModels;
+using Olympus_2.Services;
 
-namespace Olympus_2.Services;
+namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Builds the string rows of the input page CSV export "as shown" (E§5.7). Plain strings only: no quoting and
