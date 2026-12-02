@@ -99,7 +99,10 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     private async Task ExportDoseReport(Control? anchor)
     {
         if (SelectedDoseReport is not { } d) return;
-        await DosimetryViewModel.ExportDoseReport(anchor, d, (m, success) => NotifyUser("Dosimetry", m, success));
+        await TryAsync("Dosimetry", async () =>
+        {
+            if (await DosimetryViewModel.SaveDoseReportAsync(anchor, d) is { } saved) NotifyUser("Dosimetry", $"Report saved to {saved}");
+        }, failure: "Could not export the report.");
     }
 
     /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>
