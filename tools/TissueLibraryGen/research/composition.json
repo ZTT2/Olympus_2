@@ -1,0 +1,1177 @@
+{
+ "sources": [
+  {
+   "key": "icrp145draft",
+   "citation": "ICRP TG103, Adult mesh-type reference computational phantoms, draft report for consultation (2018-09-06), Annex B Tables B.1 (AM) and B.2 (AF); final version published as ICRP Publication 145, Ann. ICRP 49(3), 2020",
+   "url": "https://icrp.org/docs/TG103%20Report%20for%20Consultation%2020180906.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "icrp110g4",
+   "citation": "ICRP Publication 110 (2009) Annex B Table B.1 adult male media, as transcribed (with ICRP permission) in Geant4 example ICRP110_HumanPhantoms, src/ICRP110PhantomMaterial_Male.cc (and _Female.cc)",
+   "url": "https://raw.githubusercontent.com/Geant4/geant4/master/examples/advanced/ICRP110_HumanPhantoms/src/ICRP110PhantomMaterial_Male.cc",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "icru44",
+   "citation": "ICRU Report 44 (1989) body-tissue compositions (from Woodard & White 1986; White, Woodard & Hammond 1987) as tabulated in NIST X-ray mass attenuation Table 2 and in the EGSnrc ESTAR-derived density-correction files (HEN_HOUSE/pegs4/density_corrections/compounds/*_icru_1986.density)",
+   "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab2.html ; https://github.com/nrc-cnrc/EGSnrc/tree/master/HEN_HOUSE/pegs4/density_corrections/compounds",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "nist-tab2",
+   "citation": "Hubbell JH, Seltzer SM. NIST X-Ray Mass Attenuation Coefficients, Table 2 (material constants and compositions)",
+   "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab2.html",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "egsbrachy",
+   "citation": "egs_brachy material database lib/media/material.dat (Carleton Laboratory for Radiotherapy Physics); entries BRAIN_WMATTER_WW1986 (Woodard & White 1986)",
+   "url": "https://raw.githubusercontent.com/clrp-code/egs_brachy/master/egs_brachy/lib/media/material.dat",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "yang2012",
+   "citation": "Phys Med Biol 2012;57(13):4095-4115, Table A1 (Woodard & White 1986 vs ICRU 44 tissue densities)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3396587/table/T10",
+   "retrieved": "2026-12-02"
+  }
+ ],
+ "tissues": {
+  "air": {
+   "massFractionsPercent": {
+    "C": 0.0124,
+    "N": 75.5268,
+    "O": 23.1781,
+    "Ar": 1.2827
+   },
+   "compositionSource": "nist-tab2",
+   "compositionWhere": "Table 2, 'Air, Dry (near sea level)'",
+   "densityGPerCm3": 0.001205,
+   "densitySource": "nist-tab2",
+   "densityWhere": "Table 2, 'Air, Dry (near sea level)'",
+   "basis": "reference",
+   "note": "Dry air at sea level. ICRP 145 'Air inside body' medium is 0.001 g/cm3 (N/O 80/20, labels unverified)."
+  },
+  "adipose": {
+   "massFractionsPercent": {
+    "H": 11.4,
+    "C": 59.8,
+    "N": 0.7,
+    "O": 27.8,
+    "Na": 0.1,
+    "S": 0.1,
+    "Cl": 0.1
+   },
+   "compositionSource": "icru44",
+   "compositionWhere": "NIST Table 2 'Adipose Tissue (ICRU-44)' (identical in EGSnrc adiposetissue_icru_1986)",
+   "densityGPerCm3": 0.95,
+   "densitySource": "icru44",
+   "densityWhere": "NIST Table 2 'Adipose Tissue (ICRU-44)'",
+   "basis": "reference",
+   "note": "ICRP 145 'Breast, adipose tissue' AM: H11.4 C58.1 N0.8 O29.4, 0.953 g/cm3; ICRP 110 adipose 0.95. range density [0.95,0.953]."
+  },
+  "skin": {
+   "massFractionsPercent": {
+    "H": 10.0,
+    "C": 19.9,
+    "N": 4.2,
+    "O": 65.0,
+    "Na": 0.2,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Skin'",
+   "densityGPerCm3": 1.089,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Skin'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "muscle-skeletal": {
+   "massFractionsPercent": {
+    "H": 10.2,
+    "C": 14.2,
+    "N": 3.4,
+    "O": 71.1,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.1,
+    "K": 0.4
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Muscle'",
+   "densityGPerCm3": 1.05,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Muscle'",
+   "basis": "reference",
+   "note": "Same ICRP 145 composition is used for tongue (medium 'Oral mucosa, Tongue'). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "myocardium": {
+   "massFractionsPercent": {
+    "H": 10.4,
+    "C": 13.5,
+    "N": 2.9,
+    "O": 72.2,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Heart wall'",
+   "densityGPerCm3": 1.051,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Heart wall'",
+   "basis": "reference",
+   "note": "ICRP 145 heart wall medium. ICRU 44 blood-filled heart: 1.06 g/cm3. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "smooth-muscle": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 11.4,
+    "N": 2.5,
+    "O": 75.0,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Stomach wall'",
+   "densityGPerCm3": 1.037,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Stomach wall'",
+   "basis": "proxy:stomach-wall",
+   "note": "No reference composition for generic smooth muscle; GI wall medium (stomach/SI/colon wall identical in ICRP 145) used; bladder wall (ICRP 145) is H10.5 C9.6 N2.6 O76.1, 1.040. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "tendon": {
+   "massFractionsPercent": {
+    "H": 10.1,
+    "C": 12.5,
+    "N": 3.7,
+    "O": 73.2,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Cornea'",
+   "densityGPerCm3": 1.1,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Cornea'",
+   "basis": "proxy:eye-sclera",
+   "note": "No ICRP/ICRU tendon medium found; dense collagenous tissue proxied by ICRP 145 cornea (also used for eye-sclera). Tendon density not found in opened sources. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "cartilage-hyaline": {
+   "massFractionsPercent": {
+    "H": 9.6,
+    "C": 9.9,
+    "N": 2.2,
+    "O": 74.4,
+    "Na": 0.5,
+    "P": 2.2,
+    "S": 0.9,
+    "Cl": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Cartilage'",
+   "densityGPerCm3": 1.099,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Cartilage'",
+   "basis": "reference",
+   "note": "ICRP 145 = ICRU 44 skeletal cartilage (1.10 g/cm3). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "fibrocartilage-disc": {
+   "massFractionsPercent": {
+    "H": 9.6,
+    "C": 9.9,
+    "N": 2.2,
+    "O": 74.4,
+    "Na": 0.5,
+    "P": 2.2,
+    "S": 0.9,
+    "Cl": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Cartilage'",
+   "densityGPerCm3": 1.099,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Cartilage'",
+   "basis": "proxy:cartilage-hyaline",
+   "note": "No disc/meniscus medium in ICRP/ICRU sources opened; hyaline cartilage used. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "vessel-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "proxy:airway-wall",
+   "note": "No vessel-wall medium; ICRP 145 generic soft-tissue wall medium (trachea, ureter, gall-bladder wall, etc.) used. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "blood-arterial": {
+   "massFractionsPercent": {
+    "H": 10.2,
+    "C": 11.0,
+    "N": 3.3,
+    "O": 74.5,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.2,
+    "Fe": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Blood'",
+   "densityGPerCm3": 1.06,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Blood'",
+   "basis": "reference",
+   "note": "Arterial and venous blood have identical reference elemental composition and density (ICRP 145, ICRU 44 'Blood, Whole' 1.06); oxygenation changes O2 content negligibly at % precision. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "blood-venous": {
+   "massFractionsPercent": {
+    "H": 10.2,
+    "C": 11.0,
+    "N": 3.3,
+    "O": 74.5,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.2,
+    "Fe": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Blood'",
+   "densityGPerCm3": 1.06,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Blood'",
+   "basis": "reference",
+   "note": "Identical to blood-arterial (same reference medium); see blood-arterial note. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "csf": {
+   "massFractionsPercent": {
+    "H": 11.2,
+    "C": 0.4,
+    "N": 0.1,
+    "O": 88.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Vitreous'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Vitreous'",
+   "basis": "proxy:eye-vitreous",
+   "note": "No CSF medium in ICRP 145/110 or ICRU 44 files opened; CSF is ~99% water, proxied by ICRP 145 vitreous (H11.2 C0.4 N0.1 O88.3). Density 1.031 is the vitreous value; real CSF is closer to ~1.007 (not verified from an opened source)."
+  },
+  "brain-grey": {
+   "massFractionsPercent": {
+    "H": 10.7,
+    "C": 14.3,
+    "N": 2.3,
+    "O": 71.3,
+    "Na": 0.2,
+    "P": 0.4,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Brain'",
+   "densityGPerCm3": 1.041,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Brain'",
+   "basis": "reference",
+   "note": "ICRP 145 'Brain' (whole brain). ICRU 44 'Brain, Grey/White Matter' 1.04: H10.7 C14.5 N2.2 O71.2. Separate ICRU 46 grey-matter values not available from opened sources. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "brain-white": {
+   "massFractionsPercent": {
+    "H": 10.6,
+    "C": 19.4,
+    "N": 2.5,
+    "O": 66.1,
+    "Na": 0.2,
+    "P": 0.4,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.3
+   },
+   "compositionSource": "egsbrachy",
+   "compositionWhere": "material.dat, medium BRAIN_WMATTER_WW1986 (Woodard & White 1986)",
+   "densityGPerCm3": 1.04,
+   "densitySource": "egsbrachy",
+   "densityWhere": "material.dat, BRAIN_WMATTER_WW1986 rho",
+   "basis": "reference",
+   "note": "Higher C (myelin lipid) than grey matter/whole brain."
+  },
+  "cerebellum": {
+   "massFractionsPercent": {
+    "H": 10.7,
+    "C": 14.3,
+    "N": 2.3,
+    "O": 71.3,
+    "Na": 0.2,
+    "P": 0.4,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Brain'",
+   "densityGPerCm3": 1.041,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Brain'",
+   "basis": "proxy:brain-grey",
+   "note": "No cerebellum medium; whole-brain ICRP 145 medium used. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "spinal-cord": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "reference",
+   "note": "Spinal cord is explicitly assigned to this shared ICRP 145 medium. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "nerve": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "proxy:spinal-cord",
+   "note": "No peripheral-nerve medium; spinal-cord medium used. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "eye-lens": {
+   "massFractionsPercent": {
+    "H": 9.6,
+    "C": 19.5,
+    "N": 5.7,
+    "O": 64.6,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.3,
+    "Cl": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Eye lens'",
+   "densityGPerCm3": 1.06,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Eye lens'",
+   "basis": "reference",
+   "note": "ICRU 44 'Eye Lens' same composition, density 1.07. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "eye-vitreous": {
+   "massFractionsPercent": {
+    "H": 11.2,
+    "C": 0.4,
+    "N": 0.1,
+    "O": 88.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Vitreous'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Vitreous'",
+   "basis": "reference",
+   "note": "ICRP 145 aqueous humour: same composition, 1.025 g/cm3."
+  },
+  "eye-sclera": {
+   "massFractionsPercent": {
+    "H": 10.1,
+    "C": 12.5,
+    "N": 3.7,
+    "O": 73.2,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Cornea'",
+   "densityGPerCm3": 1.1,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Cornea'",
+   "basis": "reference",
+   "note": "ICRP 145 cornea medium (no separate sclera medium). Minor-element labels for this row are the least certain (no labelled analogue). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "thyroid": {
+   "massFractionsPercent": {
+    "H": 10.4,
+    "C": 11.8,
+    "N": 2.5,
+    "O": 74.5,
+    "Na": 0.2,
+    "P": 0.1,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.1,
+    "I": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Thyroid'",
+   "densityGPerCm3": 1.051,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Thyroid'",
+   "basis": "reference",
+   "note": "Includes iodine 0.1%. ICRU 44 thyroid identical composition except C11.9 N2.4, 1.05. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "adrenal": {
+   "massFractionsPercent": {
+    "H": 10.4,
+    "C": 22.8,
+    "N": 2.8,
+    "O": 63.0,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Adrenal'",
+   "densityGPerCm3": 1.036,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Adrenal'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "thymus": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "salivary-gland": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "pituitary": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "lymph-node": {
+   "massFractionsPercent": {
+    "H": 10.8,
+    "C": 4.5,
+    "N": 1.2,
+    "O": 82.7,
+    "Na": 0.3,
+    "S": 0.1,
+    "Cl": 0.4
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Lymphatic nodes'",
+   "densityGPerCm3": 1.032,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Lymphatic nodes'",
+   "basis": "reference",
+   "note": "Tonsils are assigned to the shared soft-tissue medium in ICRP 145, not this one. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "breast-glandular": {
+   "massFractionsPercent": {
+    "H": 10.6,
+    "C": 32.4,
+    "N": 3.0,
+    "O": 53.5,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Breast, glandular tissue'",
+   "densityGPerCm3": 1.021,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Breast, glandular tissue'",
+   "basis": "reference",
+   "note": "ICRU 44 breast tissue (1.02): H10.6 C33.2 N3.0 O52.7. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "liver": {
+   "massFractionsPercent": {
+    "H": 10.2,
+    "C": 13.2,
+    "N": 3.1,
+    "O": 72.3,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Liver'",
+   "densityGPerCm3": 1.06,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Liver'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "gallbladder-bile": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.6,
+    "N": 2.7,
+    "O": 60.2,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Gall bladder contents'",
+   "densityGPerCm3": 1.03,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Gall bladder contents'",
+   "basis": "reference",
+   "note": "ICRP 145 gall-bladder contents medium (soft-tissue-like composition, not a measured bile analysis). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "pancreas": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 15.8,
+    "N": 2.4,
+    "O": 70.4,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Pancreas'",
+   "densityGPerCm3": 1.044,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Pancreas'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "spleen": {
+   "massFractionsPercent": {
+    "H": 10.3,
+    "C": 11.2,
+    "N": 3.2,
+    "O": 74.3,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Spleen'",
+   "densityGPerCm3": 1.06,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Spleen'",
+   "basis": "reference",
+   "note": "Labels ambiguous for the five minors; ICRU 44 spleen (labelled): Na0.1 P0.3 S0.2 Cl0.2 K0.3. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "kidney-cortex": {
+   "massFractionsPercent": {
+    "H": 10.3,
+    "C": 12.6,
+    "N": 3.1,
+    "O": 72.9,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.2,
+    "Ca": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Kidney'",
+   "densityGPerCm3": 1.053,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Kidney'",
+   "basis": "reference",
+   "note": "ICRP/ICRU give one kidney medium; no cortex/medulla split in opened sources. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "kidney-medulla": {
+   "massFractionsPercent": {
+    "H": 10.3,
+    "C": 12.6,
+    "N": 3.1,
+    "O": 72.9,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.2,
+    "Ca": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Kidney'",
+   "densityGPerCm3": 1.053,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Kidney'",
+   "basis": "proxy:kidney-cortex",
+   "note": "Same whole-kidney medium as kidney-cortex. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "stomach-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 11.4,
+    "N": 2.5,
+    "O": 75.0,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Stomach wall'",
+   "densityGPerCm3": 1.037,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Stomach wall'",
+   "basis": "reference",
+   "note": "Stomach, small-intestine and colon wall media are identical in ICRP 145 AM. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "small-intestine-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 11.4,
+    "N": 2.5,
+    "O": 75.0,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Small intestine wall'",
+   "densityGPerCm3": 1.037,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Small intestine wall'",
+   "basis": "reference",
+   "note": "Stomach, small-intestine and colon wall media are identical in ICRP 145 AM. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "colon-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 11.4,
+    "N": 2.5,
+    "O": 75.0,
+    "Na": 0.1,
+    "P": 0.1,
+    "S": 0.1,
+    "Cl": 0.2,
+    "K": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Colon wall'",
+   "densityGPerCm3": 1.037,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Colon wall'",
+   "basis": "reference",
+   "note": "Stomach, small-intestine and colon wall media are identical in ICRP 145 AM. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "stomach-contents": {
+   "massFractionsPercent": {
+    "H": 10.0,
+    "C": 22.2,
+    "N": 2.2,
+    "O": 64.4,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.1,
+    "K": 0.4,
+    "Ca": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'GI contents'",
+   "densityGPerCm3": 1.04,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'GI contents'",
+   "basis": "reference",
+   "note": "ICRP 145 uses one 'GI contents' medium for all GI contents. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "small-intestine-contents": {
+   "massFractionsPercent": {
+    "H": 10.0,
+    "C": 22.2,
+    "N": 2.2,
+    "O": 64.4,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.1,
+    "K": 0.4,
+    "Ca": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'GI contents'",
+   "densityGPerCm3": 1.04,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'GI contents'",
+   "basis": "reference",
+   "note": "ICRP 145 uses one 'GI contents' medium for all GI contents. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "colon-contents": {
+   "massFractionsPercent": {
+    "H": 10.0,
+    "C": 22.2,
+    "N": 2.2,
+    "O": 64.4,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.1,
+    "K": 0.4,
+    "Ca": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'GI contents'",
+   "densityGPerCm3": 1.04,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'GI contents'",
+   "basis": "reference",
+   "note": "ICRP 145 uses one 'GI contents' medium for all GI contents. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "oesophagus": {
+   "massFractionsPercent": {
+    "H": 10.4,
+    "C": 22.3,
+    "N": 2.8,
+    "O": 63.5,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Oesophagus'",
+   "densityGPerCm3": 1.037,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Oesophagus'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "bladder-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 9.6,
+    "N": 2.6,
+    "O": 76.1,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.3,
+    "K": 0.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Urinary bladder wall'",
+   "densityGPerCm3": 1.04,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Urinary bladder wall'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "urine": {
+   "massFractionsPercent": {
+    "H": 10.7,
+    "C": 0.3,
+    "N": 1.0,
+    "O": 87.3,
+    "Na": 0.4,
+    "P": 0.1,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Urine'",
+   "densityGPerCm3": 1.04,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Urine'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "prostate": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Prostate'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Prostate'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "testis": {
+   "massFractionsPercent": {
+    "H": 10.6,
+    "C": 9.9,
+    "N": 2.1,
+    "O": 76.5,
+    "Na": 0.2,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Gonads'",
+   "densityGPerCm3": 1.041,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Gonads'",
+   "basis": "reference",
+   "note": "ICRP 145 male 'Gonads'. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "uterus": {
+   "massFractionsPercent": {
+    "H": 10.6,
+    "C": 31.0,
+    "N": 2.4,
+    "O": 55.2,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.1,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.2 (AF), medium 'Uterus'",
+   "densityGPerCm3": 1.021,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.2, medium 'Uterus'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "ovary": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 9.5,
+    "N": 2.5,
+    "O": 76.5,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.2 (AF), medium 'Gonads'",
+   "densityGPerCm3": 1.051,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.2, medium 'Gonads'",
+   "basis": "reference",
+   "note": "ICRP 145 female 'Gonads'. ICRU 44 ovary 1.05. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "lung": {
+   "massFractionsPercent": {
+    "H": 10.3,
+    "C": 10.7,
+    "N": 3.2,
+    "O": 74.6,
+    "Na": 0.2,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.3,
+    "K": 0.2
+   },
+   "compositionSource": "icrp110g4",
+   "compositionWhere": "ICRP 110 Table B.1 medium 'Lung tissue (compressed lung)' via Geant4 ICRP110PhantomMaterial_Male.cc",
+   "densityGPerCm3": 0.382,
+   "densitySource": "icrp110g4",
+   "densityWhere": "ICRP 110 AM lung (AF 0.385) via Geant4 transcription",
+   "basis": "reference",
+   "note": "Density includes air and blood (whole-lung). ICRP 145 AM lung 0.415 (AF 0.413). Tissue-only (deflated) lung density 1.05 g/cm3 (Woodard & White 1986 and ICRU 44, yang2012 Table A1; NIST ICRU-44 lung 1.05). ICRU 44 inflated lung 0.26. range [0.26,0.415]."
+  },
+  "airway-wall": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 25.1,
+    "N": 2.7,
+    "O": 60.7,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.2,
+    "K": 0.2
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "densityGPerCm3": 1.031,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'ET, Trachea, BB, bb, Gall bladder wall, Pituitary gland, Salivary glands, Spinal cord, Thymus, Tonsils, Ureter'",
+   "basis": "reference",
+   "note": "Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "bone-cortical": {
+   "massFractionsPercent": {
+    "H": 3.6,
+    "C": 15.9,
+    "N": 4.2,
+    "O": 44.8,
+    "Na": 0.3,
+    "Mg": 0.2,
+    "P": 9.4,
+    "S": 0.3,
+    "Ca": 21.3
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Cortical bone'",
+   "densityGPerCm3": 1.904,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Cortical bone'",
+   "basis": "reference",
+   "note": "ICRU 44 cortical bone 1.92 (H3.4 C15.5 N4.2 O43.5 Na0.1 Mg0.2 P10.3 S0.3 Ca22.5). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "bone-trabecular-axial": {
+   "massFractionsPercent": {
+    "H": 9.5,
+    "C": 38.0,
+    "N": 3.0,
+    "O": 43.6,
+    "Na": 0.1,
+    "P": 1.6,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.1,
+    "Ca": 3.6,
+    "Fe": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Lumbar spine, spongiosa'",
+   "densityGPerCm3": 1.108,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Lumbar spine, spongiosa'",
+   "basis": "reference",
+   "note": "Lumbar-spine spongiosa chosen as representative red-marrow-rich axial spongiosa; ICRP 145 AM axial spongiosa densities range 1.033 (sacrum) to 1.271 (mandible). ICRU 44 spongiosa 1.18. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "bone-trabecular-peripheral": {
+   "massFractionsPercent": {
+    "H": 9.6,
+    "C": 50.4,
+    "N": 1.7,
+    "O": 30.8,
+    "Na": 0.1,
+    "P": 2.2,
+    "S": 0.2,
+    "Cl": 0.1,
+    "Ca": 4.9
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Humeri lower, Ulnae and radii, Wrists and hand bones, Femora lower, Tibiae, Ankles and foot, spongiosa'",
+   "densityGPerCm3": 1.109,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Humeri lower, Ulnae and radii, Wrists and hand bones, Femora lower, Tibiae, Ankles and foot, spongiosa'",
+   "basis": "reference",
+   "note": "ICRP 145 adult distal long-bone spongiosa (yellow-marrow rich). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "marrow-red": {
+   "massFractionsPercent": {
+    "H": 10.5,
+    "C": 41.4,
+    "N": 3.4,
+    "O": 43.9,
+    "P": 0.1,
+    "S": 0.2,
+    "Cl": 0.2,
+    "K": 0.2,
+    "Fe": 0.1
+   },
+   "compositionSource": "icru44",
+   "compositionWhere": "EGSnrc redmarrow_skeletal_icru_1986.density (ICRU 44 red marrow)",
+   "densityGPerCm3": 1.03,
+   "densitySource": "icru44",
+   "densityWhere": "same file; also yang2012 Table A1 (1.03)",
+   "basis": "reference",
+   "note": "ICRP 145 has no separate red-marrow medium (it is folded into spongiosa)."
+  },
+  "marrow-yellow": {
+   "massFractionsPercent": {
+    "H": 11.5,
+    "C": 63.6,
+    "N": 0.7,
+    "O": 23.9,
+    "Na": 0.1,
+    "S": 0.1,
+    "Cl": 0.1
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Medullary cavity'",
+   "densityGPerCm3": 0.981,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Medullary cavity'",
+   "basis": "reference",
+   "note": "ICRP 145 'Medullary cavity' = yellow marrow; ICRU 44 yellow marrow 0.98 with C64.4 O23.1. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "tooth-dentin": {
+   "massFractionsPercent": {
+    "H": 2.3,
+    "C": 9.5,
+    "N": 2.9,
+    "O": 42.6,
+    "Mg": 0.7,
+    "P": 13.5,
+    "Ca": 28.5
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Teeth'",
+   "densityGPerCm3": 2.688,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Teeth'",
+   "basis": "reference",
+   "note": "ICRP 145 'Teeth' (whole tooth, dentin-dominated). Separate ICRU 46 dentine values not obtained from an opened source. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "tooth-enamel": {
+   "massFractionsPercent": {
+    "H": 2.3,
+    "C": 9.5,
+    "N": 2.9,
+    "O": 42.6,
+    "Mg": 0.7,
+    "P": 13.5,
+    "Ca": 28.5
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Teeth'",
+   "densityGPerCm3": 2.688,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Teeth'",
+   "basis": "proxy:tooth-dentin",
+   "note": "No enamel-specific composition opened; whole-tooth medium used. Real enamel is more mineralised (higher Ca/P, density ~2.9-3.0, unverified). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "synovial-fluid": {
+   "massFractionsPercent": {
+    "H": 10.8,
+    "C": 4.5,
+    "N": 1.2,
+    "O": 82.7,
+    "Na": 0.3,
+    "S": 0.1,
+    "Cl": 0.4
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Lymphatic nodes'",
+   "densityGPerCm3": 1.032,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Lymphatic nodes'",
+   "basis": "proxy:lymph-node",
+   "note": "No synovial-fluid medium; watery lymph-like composition used (ICRU 44 lymph fluid: H10.8 C4.1 N1.1 O83.2 Na0.3 S0.1 Cl0.4, 1.03). Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  },
+  "mucosa": {
+   "massFractionsPercent": {
+    "H": 10.2,
+    "C": 14.2,
+    "N": 3.4,
+    "O": 71.1,
+    "Na": 0.1,
+    "P": 0.2,
+    "S": 0.3,
+    "Cl": 0.1,
+    "K": 0.4
+   },
+   "compositionSource": "icrp145draft",
+   "compositionWhere": "Annex B Table B.1 (AM), medium 'Oral mucosa, Tongue'",
+   "densityGPerCm3": 1.05,
+   "densitySource": "icrp145draft",
+   "densityWhere": "Annex B Table B.1, medium 'Oral mucosa, Tongue'",
+   "basis": "reference",
+   "note": "ICRP 145 'Oral mucosa, Tongue' medium (muscle-like). Nasal mucosa (ET region) uses the shared soft-tissue medium in ICRP 145. Minor-element labels: minor-element labels assigned by the table's column order (Na,Mg,P,S,Cl,K,Ca,Fe,I) and checked against the labelled ICRP 110 / ICRU 44 composition of the same tissue, because the PDF text extraction lost column alignment."
+  }
+ }
+}

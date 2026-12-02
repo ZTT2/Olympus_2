@@ -1,0 +1,3323 @@
+{
+ "sources": [
+  {
+   "key": "icrp53",
+   "citation": "ICRP, 1987. Radiation Dose to Patients from Radiopharmaceuticals. ICRP Publication 53. Ann. ICRP 18(1-4). Pergamon.",
+   "url": "local: /mnt/user-data/uploads/Olympus2_DataResources/ICRP ICRU/ICRP Publications/ICRP 53 Radiation Dose from Radiopharmaceuticals.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "icrp106",
+   "citation": "ICRP, 2008. Radiation Dose to Patients from Radiopharmaceuticals - Addendum 3 to ICRP Publication 53. ICRP Publication 106. Ann. ICRP 38(1-2).",
+   "url": "https://e-lactancia.org/media/papers/RadiofarmacosBF-AnICRP2008.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "icrpTG36draft",
+   "citation": "ICRP Task Group 36, draft report 'Radiation dose to patients from radiopharmaceuticals' for public consultation (marked DRAFT - DO NOT REFERENCE; values must be checked against the final publication).",
+   "url": "https://icrp.org/docs\\Report TG36 - Radiopharmaceuticals - for public consultation final.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kamp2023",
+   "citation": "Kamp A, Andersson M, Leide-Svegborn S, Nosske D, Mattsson S, Giussani A. A revised compartmental model for biokinetics and dosimetry of 2-[18F]FDG. EJNMMI Phys. 2023;10:10.",
+   "url": "https://doi.org/10.1186/s40658-023-00528-9",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "emaMibi2013",
+   "citation": "EMA/CHMP/617617/2013. Guideline on core SmPC and package leaflet for technetium (99mTc) sestamibi.",
+   "url": "https://www.ema.europa.eu/documents/scientific-guideline/guideline-core-summary-product-characteristics-package-leaflet-technetium-99mtc-sestamibi_en.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "dias2022",
+   "citation": "Dias AH, Hansen AK, Munk OL, et al. Normal values for 18F-FDG uptake in organs and tissues measured by dynamic whole body multiparametric FDG PET in 126 patients. EJNMMI Res. 2022;12:15.",
+   "url": "https://ejnmmires.springeropen.com/articles/10.1186/s13550-022-00884-0/tables/2",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ddepF18",
+   "citation": "LNE-LNHB/CEA, DDEP recommended data, F-18 tables (evaluation 2002-2014).",
+   "url": "https://www.lnhb.fr/nuclides/F-18_tables.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ddepGa68",
+   "citation": "LNE-LNHB/CEA, DDEP recommended data, Ga-68 tables (rev. 2012).",
+   "url": "https://www.lnhb.fr/nuclides/Ga-68_tables.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ddepTc99m",
+   "citation": "LNE-LNHB/CEA, DDEP recommended data, Tc-99m tables (rev. 2012).",
+   "url": "https://www.lnhb.fr/nuclides/Tc-99m_tables.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ddepI123",
+   "citation": "LNE-LNHB/CEA, DDEP recommended data, I-123 tables (2001-2004).",
+   "url": "https://www.lnhb.fr/nuclides/I-123_tables.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ddepI131",
+   "citation": "LNE-LNHB/CEA, DDEP recommended data, I-131 tables (rev. 2014).",
+   "url": "https://www.lnhb.fr/nuclides/I-131_tables.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "arsac2026",
+   "citation": "ARSAC. Notes for Guidance on the Clinical Administration of Radiopharmaceuticals and Use of Sealed Radioactive Sources, July 2026. UKHSA. Tables 5.1 and 5.2 (national DRLs, adults).",
+   "url": "https://assets.publishing.service.gov.uk/media/6a510b75c3d64d94cacab7aa/ARSAC_NfG_July_2026.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "boktor2013",
+   "citation": "Boktor RR, Walker G, Stacey R, Gledhill S, Pitman AG. Reference range for intrapatient variability in blood-pool and liver SUV for 18F-FDG PET. J Nucl Med. 2013;54(5):677-682.",
+   "url": "https://jnm.snmjournals.org/content/54/5/677",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "delbeke2006",
+   "citation": "Delbeke D, Coleman RE, Guiberteau MJ, et al. Procedure guideline for tumor imaging with 18F-FDG PET/CT 1.0. J Nucl Med. 2006;47(5):885-895.",
+   "url": "https://jnm.snmjournals.org/content/47/5/885",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kuyumcu2013",
+   "citation": "Kuyumcu S, Ozkan ZG, Sanli Y, et al. Physiological and tumoral uptake of 68Ga-DOTATATE: standardized uptake values and challenges in interpretation. Ann Nucl Med. 2013;27(6):538-545.",
+   "url": "https://link.springer.com/article/10.1007/s12149-013-0718-4",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "netspotLabel2021",
+   "citation": "NETSPOT (kit for Ga 68 dotatate injection) US prescribing information, rev. 2021 (NDA 208547).",
+   "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2021/208547s024lbl.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "pylarifyLabel",
+   "citation": "PYLARIFY (piflufolastat F 18) US prescribing information, Lantheus/Progenics.",
+   "url": "https://www.lantheus.com/assets/PYLARIFY-Prescibing-Information.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "locametzLabel",
+   "citation": "LOCAMETZ (kit for Ga 68 gozetotide [PSMA-11]) US prescribing information, Novartis.",
+   "url": "https://www.novartis.com/us-en/sites/novartis_us/files/locametz.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "afsharOromieh2015",
+   "citation": "Afshar-Oromieh A, Hetzheim H, Kubler W, et al. Radiation dosimetry of 68Ga-PSMA-11 (HBED-CC) and preliminary evaluation of optimal imaging timing. J Nucl Med. 2015;56(11):1697-1705 (dosimetry n=4; Table 3).",
+   "url": "https://jnm.snmjournals.org/content/56/11/1697",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "prasad2016",
+   "citation": "Prasad V, Steffen IG, Diederichs G, Makowski MR, Wust P, Brenner W. Biodistribution of [68Ga]PSMA-HBED-CC in patients with prostate cancer: characterization of uptake in normal organs and tumour lesions. Mol Imaging Biol. 2016;18(3):428-436.",
+   "url": "https://link.springer.com/doi/10.1007/s11307-016-0945-x",
+   "retrieved": "2026-12-02"
+  }
+ ],
+ "conventions": {
+  "fraction": "fraction of administered activity (Fs)",
+  "retention": "sum of a_i*exp(-ln2 t/T_i) biological; infinite:true means retained for the radionuclide's life",
+  "uptakeHalfTimeH": "biological uptake half-time",
+  "cumulatedActivityH": "time-integrated activity coefficient (A~/A0, hours, includes physical decay, adult)",
+  "remainder": "pseudo tissue key = all tissues not listed for that tracer",
+  "computed": "computed by this researcher from source numbers (branching ratios k_i/sum k, half-times ln2/k)"
+ },
+ "tracers": {
+  "f18-fdg": {
+   "displayName": "[18F]FDG (fludeoxyglucose)",
+   "nuclide": "F-18",
+   "halfLifeMin": {
+    "value": 109.734,
+    "source": "ddepF18",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 109.77 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 511,
+     "yieldPerDecay": 1.9372,
+     "type": "annihilation",
+     "source": "ddepF18",
+     "where": "511 keV 193.72 %, beta+ 96.86 % per 100 dis.",
+     "basis": "reference"
+    }
+   ],
+   "positronYield": {
+    "value": 0.9686,
+    "source": "ddepF18",
+    "where": "511 keV 193.72 %, beta+ 96.86 % per 100 dis.",
+    "basis": "reference"
+   },
+   "typicalActivityMBq": {
+    "value": 3.5,
+    "source": "arsac2026",
+    "where": "Table 5.2 p.49, 18F-57-169 whole-body tumour imaging: NDRL 3.5 MBq/kg (=245 MBq at 70 kg)",
+    "basis": "reference",
+    "note": "value in MBq/kg"
+   },
+   "uptakeTimeMin": {
+    "value": 60,
+    "source": "delbeke2006",
+    "where": "IV.E.3: emission imaging at least 45 min p.i., many sites 60 or 90 min",
+    "basis": "reference",
+    "range": [
+     45,
+     90
+    ]
+   },
+   "model": "ICRP 106 (adopted unchanged in ICRP 128 per kamp2023 Introduction)",
+   "regions": [
+    {
+     "region": "Brain",
+     "tissueKeys": [
+      "brain-grey",
+      "brain-white",
+      "cerebellum"
+     ],
+     "fraction": {
+      "value": 0.08,
+      "source": "icrp106",
+      "where": "ICRP 106 Annex C.9.1 para C28 (p.85) and table C.9.3 (p.86)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.21,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Heart wall",
+     "tissueKeys": [
+      "myocardium"
+     ],
+     "fraction": {
+      "value": 0.04,
+      "source": "icrp106",
+      "where": "ICRP 106 Annex C.9.1 para C28 (p.85) and table C.9.3 (p.86)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.11,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Lungs",
+     "tissueKeys": [
+      "lung"
+     ],
+     "fraction": {
+      "value": 0.03,
+      "source": "icrp106",
+      "where": "ICRP 106 Annex C.9.1 para C28 (p.85) and table C.9.3 (p.86)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.079,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.05,
+      "source": "icrp106",
+      "where": "ICRP 106 Annex C.9.1 para C28 (p.85) and table C.9.3 (p.86)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.13,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Other organs and tissues",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.8,
+      "source": "icrp106",
+      "where": "ICRP 106 Annex C.9.1 para C28 (p.85) and table C.9.3 (p.86)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.075,
+       "tHalfH": 0.2
+      },
+      {
+       "a": 0.225,
+       "tHalfH": 1.5
+      },
+      {
+       "a": 0.7,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.7,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86",
+      "basis": "reference"
+     },
+     "note": "Retention of 'other tissues' 12 min (0.075), 1.5 h (0.225), infinite (0.70) as printed in table C.9.3; the 0.3 excreted fraction leaves via kidneys with 12 min (25%) / 1.5 h (75%) half-times."
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 0.24,
+      "source": "icrp106",
+      "where": "fraction of 0.80 'other' (0.3x0.8) excreted in urine, para C28 p.85",
+      "basis": "computed",
+      "note": "formula: 0.3 x 0.80 (urinary fraction of 'other tissues' x its Fs)"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.26,
+      "source": "icrp106",
+      "where": "table C.9.3 p.86 (adult; 0.24 in one column, 0.26 adult/15y/10y by-age line)",
+      "basis": "reference"
+     }
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.24,
+     "source": "icrp106",
+     "where": "para C28 p.85: 0.3 of activity in other tissues excreted in urine, half-times 12 min (0.25) and 1.5 h (0.75)",
+     "basis": "computed",
+     "note": "formula: 0.3 x 0.80 (urinary fraction of 'other tissues' x its Fs)"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp106",
+     "where": "para C28 p.85: no other excretion route in model",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    },
+    "note": "Kamp 2023 (Discussion) states ICRP 128 FDG assumes a constant 3.5 h voiding interval for adults."
+   },
+   "olderModel": {
+    "source": "icrp53",
+    "where": "p.75 biokinetic data table",
+    "regions": [
+     {
+      "region": "Brain",
+      "fraction": 0.06,
+      "uptakeHalfTimeH": 0.1333,
+      "retention": "infinite"
+     },
+     {
+      "region": "Heart wall",
+      "fraction": 0.04,
+      "uptakeHalfTimeH": 0.1333,
+      "retention": "infinite"
+     },
+     {
+      "region": "Total body (excl. bladder contents)",
+      "fraction": 1.0,
+      "retention": [
+       {
+        "a": 0.075,
+        "tHalfH": 0.2
+       },
+       {
+        "a": 0.225,
+        "tHalfH": 1.5
+       },
+       {
+        "a": 0.7,
+        "infinite": true
+       }
+      ]
+     },
+     {
+      "region": "Kidneys/bladder (urine)",
+      "fraction": 0.3,
+      "note": "renal half-times 12 min (0.25), 1.5 h (0.75)"
+     }
+    ]
+   },
+   "compartmentalModel": {
+    "source": "icrpTG36draft",
+    "where": "Annex A.16, Table A.16.1 p.91 (transfer coefficients, h^-1); TIACs Table A.16.2 p.92",
+    "note": "Revised Kamp 2023 model proposed in ICRP TG36 draft; blood split plasma(1)/erythrocytes(2); bladder emptied before first scan at 1 h then dynamic bladder model.",
+    "transferCoefficientsPerH": {
+     "blood1>blood2": 201,
+     "blood1>brain": 1.12,
+     "blood1>lungs": 0.43,
+     "blood1>liver": 8.08,
+     "blood1>heartWall1": 1.19,
+     "blood1>other1": 25.4,
+     "blood1>kidneys": 1.32,
+     "blood1>pancreas": 0.39,
+     "blood1>spleen": 0.28,
+     "blood2>blood1": 441,
+     "brain>blood1": 0.8,
+     "heartWall1>blood1": 2.06,
+     "heartWall1>heartWall2": 0.2,
+     "kidneys>bladderContents": 9.2,
+     "liver>blood1": 21.0,
+     "lungs>blood1": 9.59,
+     "other1>blood1": 5.3,
+     "other1>other2": 0.84,
+     "other2>blood1": 0.78,
+     "pancreas>blood1": 11.2,
+     "spleen>blood1": 7.73
+    },
+    "tiacH": {
+     "blood": 0.278,
+     "brain": 0.182,
+     "lung": 0.00825,
+     "liver": 0.0723,
+     "heartWall": 0.132,
+     "kidneys": 0.0263,
+     "pancreas": 0.00644,
+     "spleen": 0.0066,
+     "other": 1.28,
+     "bladderContentsAdultMale": 0.3,
+     "bladderContentsAdultFemale": 0.32
+    }
+   },
+   "normalSuv": {
+    "brain-grey": {
+     "value": 8.08,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      4.85,
+      13.56
+     ]
+    },
+    "brain-white": {
+     "value": 3.39,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      2.09,
+      5.29
+     ]
+    },
+    "myocardium": {
+     "value": 4.48,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      0.72,
+      14.5
+     ],
+     "note": "'Heart' VOI; very variable (fasting dependent)"
+    },
+    "kidney-cortex": {
+     "value": 2.03,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      0.67,
+      3.03
+     ],
+     "note": "'Kidney' VOI (parenchyma), cortex/medulla not separated"
+    },
+    "kidney-medulla": {
+     "value": 2.03,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "proxy:kidney-cortex",
+     "range": [
+      0.67,
+      3.03
+     ],
+     "note": "proxy: same 'Kidney' VOI"
+    },
+    "liver": {
+     "value": 2.26,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      1.31,
+      3.11
+     ],
+     "note": "Boktor 2013: liver SUVmean 2.17 (SD 0.44), n=132"
+    },
+    "lung": {
+     "value": 0.4,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      0.07,
+      0.83
+     ]
+    },
+    "muscle-skeletal": {
+     "value": 0.65,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      0.38,
+      1.01
+     ],
+     "note": "'Muscle back' (paravertebral); thigh 0.55 [0.36-1.41]"
+    },
+    "pancreas": {
+     "value": 1.68,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      1.15,
+      2.44
+     ]
+    },
+    "spleen": {
+     "value": 1.96,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      1.41,
+      5.93
+     ]
+    },
+    "stomach-wall": {
+     "value": 2.26,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      1.33,
+      5.25
+     ]
+    },
+    "colon-wall": {
+     "value": 1.26,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      0.52,
+      6.36
+     ]
+    },
+    "bone-trabecular-axial": {
+     "value": 1.9,
+     "source": "dias2022",
+     "where": "Table 2, non-diabetic N=100 (brain N=61), median [min-max], 60-70 min p.i.",
+     "basis": "measured",
+     "range": [
+      1.12,
+      4.87
+     ],
+     "note": "'Bone' single VOI, site not stated in the fetched table; assigned to axial spongiosa"
+    },
+    "blood-arterial": {
+     "value": 1.55,
+     "source": "boktor2013",
+     "where": "Results: aortic-arch blood-pool SUVmean 1.55 (SD 0.38) visit 1, 1.58 (0.37) visit 2; n=132; uptake 69.5 min",
+     "basis": "measured"
+    },
+    "blood-venous": {
+     "value": 1.55,
+     "source": "boktor2013",
+     "where": "Results: aortic-arch blood-pool SUVmean 1.55 (SD 0.38) visit 1, 1.58 (0.37) visit 2; n=132; uptake 69.5 min",
+     "basis": "proxy:blood-arterial",
+     "note": "Venous blood pool assumed equal to arterial at 60 min."
+    }
+   },
+   "note": "For a static 60 min PET use normalSuv; brain ICRP fraction 0.08 covers grey+white+cerebellum."
+  },
+  "tc99m-mdp": {
+   "displayName": "[99mTc]Tc-MDP (medronate)",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 361.2 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 600,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.44, 99mTc-137-11 bone imaging: 600 MBq planar, 800 SPECT",
+    "basis": "reference",
+    "range": [
+     600,
+     800
+    ]
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 common model for 99mTc phosphates/phosphonates (MDP, HMDP, HEDP, DPD, PYP...)",
+   "regions": [
+    {
+     "region": "Bone",
+     "tissueKeys": [
+      "bone-cortical",
+      "bone-trabecular-axial",
+      "bone-trabecular-peripheral",
+      "marrow-red"
+     ],
+     "fraction": {
+      "value": 0.5,
+      "source": "icrp53",
+      "where": "p.213 biokinetic model text and p.214 biokinetic data table (normal case)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": 0.25,
+     "retention": [
+      {
+       "a": 0.3,
+       "tHalfH": 2
+      },
+      {
+       "a": 0.7,
+       "tHalfH": 72
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 3.01,
+      "source": "icrp53",
+      "where": "p.214",
+      "basis": "reference"
+     },
+     "note": "ICRP models bone uptake on bone surfaces; in the phantom distribute over cortical+trabecular bone (marrow listed only because trabecular voxels contain it; weight to bone surface)."
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.02,
+      "source": "icrp53",
+      "where": "p.213 biokinetic model text and p.214 biokinetic data table (normal case)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.3,
+       "tHalfH": 0.5
+      },
+      {
+       "a": 0.3,
+       "tHalfH": 2
+      },
+      {
+       "a": 0.4,
+       "tHalfH": 72
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.125,
+      "source": "icrp53",
+      "where": "p.214 (7.5 min)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Total body (excl. bladder contents) - used as remainder",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.213 biokinetic model text and p.214 biokinetic data table (normal case)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.3,
+       "tHalfH": 0.5
+      },
+      {
+       "a": 0.3,
+       "tHalfH": 2
+      },
+      {
+       "a": 0.4,
+       "tHalfH": 72
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 4.06,
+      "source": "icrp53",
+      "where": "p.214",
+      "basis": "reference"
+     },
+     "note": "ICRP total-body curve includes bone and kidney; remainder activity = total body minus bone minus kidneys at each time."
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.214 bladder contents Fs=1.0",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 1.15,
+      "source": "icrp53",
+      "where": "p.214",
+      "basis": "reference"
+     }
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 1.0,
+     "source": "icrp53",
+     "where": "p.213: excretion via renal system",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "p.213",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    },
+    "note": "24 h whole-body retention normally ~30% (p.213, Fogelman 1978). Pathological variant: bone F=0.7, uptake 0.25 h, infinite retention, no excretion (p.214 case 2)."
+   },
+   "normalSuv": {},
+   "note": "Planar/SPECT tracer; no SUV.",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "tc99m-maa": {
+   "displayName": "[99mTc]Tc-MAA (macroaggregated albumin)",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 361.2 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 100,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.46, 99mTc-5-70 lung perfusion: 100 MBq, 200 SPECT",
+    "basis": "reference",
+    "range": [
+     100,
+     200
+    ]
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 Tc-MAA (same as iodine-MAA; released Tc excreted per blocked-pertechnetate renal model)",
+   "regions": [
+    {
+     "region": "Lungs",
+     "tissueKeys": [
+      "lung"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.223 biokinetic data",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.85,
+       "tHalfH": 6
+      },
+      {
+       "a": 0.15,
+       "tHalfH": 72
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 4.89,
+      "source": "icrp53",
+      "where": "p.223",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.25,
+      "source": "icrp53",
+      "where": "p.223 biokinetic data",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": 6,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 120
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.04,
+      "source": "icrp53",
+      "where": "p.223",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Total body (excl. bladder contents)",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.223",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 7.61,
+      "source": "icrp53",
+      "where": "p.223",
+      "basis": "reference"
+     },
+     "note": "Total-body cumulated activity includes lungs+liver; no explicit remainder curve given."
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.223 (renal pathway fraction)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.017833333333333333,
+      "source": "icrp53",
+      "where": "p.223 (1.07 min)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.223",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.21666666666666667,
+      "source": "icrp53",
+      "where": "p.223 (13.0 min)",
+      "basis": "reference"
+     }
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 1.0,
+     "source": "icrp53",
+     "where": "p.223: released Tc excreted by kidneys",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "p.223",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    }
+   },
+   "normalSuv": {},
+   "note": "Particles lodge in pulmonary capillaries on first pass; image immediately.",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "tc99m-sulfur-colloid": {
+   "displayName": "[99mTc]Tc-sulfur colloid",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 361.2 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 80,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.45, 99mTc-24-64 liver/spleen: 80 MBq, 200 SPECT; bone marrow 400 (p.44); lymphoscintigraphy 20 per limb",
+    "basis": "reference",
+    "range": [
+     80,
+     200
+    ]
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 large colloid (100-1000 nm), immediate uptake, no redistribution or excretion",
+   "regions": [
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.7,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 6.08,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Spleen",
+     "tissueKeys": [
+      "spleen"
+     ],
+     "fraction": {
+      "value": 0.1,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.8683333333333334,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Red marrow",
+     "tissueKeys": [
+      "marrow-red"
+     ],
+     "fraction": {
+      "value": 0.1,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.8683333333333334,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     },
+     "note": "Phantom: red marrow lives inside bone-trabecular-axial voxels."
+    },
+    {
+     "region": "Remaining tissues",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.1,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.8683333333333334,
+      "source": "icrp53",
+      "where": "p.179 biokinetic data for large colloids (sulphur colloid, tin colloid, phytate), normal liver",
+      "basis": "reference"
+     }
+    }
+   ],
+   "variants": {
+    "earlyLiverDisease": {
+     "liver": 0.5,
+     "spleen": 0.2,
+     "marrow-red": 0.15,
+     "remainder": 0.15
+    },
+    "advancedLiverDisease": {
+     "liver": 0.3,
+     "spleen": 0.3,
+     "marrow-red": 0.25,
+     "remainder": 0.15
+    },
+    "source": "icrp53",
+    "where": "p.179 cases (2) and (3)"
+   },
+   "excretion": {
+    "urine": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "p.179: no excretion assumed",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "p.179",
+     "basis": "reference"
+    },
+    "bladderVoiding": null
+   },
+   "normalSuv": {},
+   "note": "Small-colloid model (p.180) differs: liver 0.70, spleen 0.10, marrow 0.15, remainder 0.05.",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "tc99m-dtpa": {
+   "displayName": "[99mTc]Tc-DTPA (pentetate)",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 361.2 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 300,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.45, 99mTc-40-113 renal imaging 300 MBq; GFR 10 MBq",
+    "basis": "reference"
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 GFR-substance + kidney-bladder model",
+   "regions": [
+    {
+     "region": "Total body (excl. bladder contents) (extracellular fluid) - used as remainder",
+     "tissueKeys": [
+      "remainder",
+      "blood-arterial",
+      "blood-venous"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.99,
+       "tHalfH": 1.67
+      },
+      {
+       "a": 0.01,
+       "tHalfH": 168
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.97,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function)",
+      "basis": "reference"
+     },
+     "note": "Initial distribution in extracellular fluid; blood pool high early."
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function); renal transit time 5 min",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.07333333333333333,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function) (4.4 min)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 1.51,
+      "source": "icrp53",
+      "where": "p.187 biokinetic model text and data (normal renal function)",
+      "basis": "reference"
+     }
+    }
+   ],
+   "variants": {
+    "abnormalRenal": {
+     "tbRetention": [
+      {
+       "a": 0.99,
+       "tHalfH": 16.7
+      },
+      {
+       "a": 0.01,
+       "tHalfH": 168
+      }
+     ],
+     "renalTransitMin": 20,
+     "source": "icrp53",
+     "where": "p.187 case (2)"
+    }
+   },
+   "excretion": {
+    "urine": {
+     "value": 1.0,
+     "source": "icrp53",
+     "where": "p.187 biokinetic model text and data (normal renal function)",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "p.187 biokinetic model text and data (normal renal function)",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    }
+   },
+   "normalSuv": {},
+   "note": "Dynamic renography: kidney time-activity follows renal transit (5 min).",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "tc99m-pertechnetate": {
+   "displayName": "[99mTc]Na pertechnetate",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 361.2 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 80,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.43, 99mTc-132-142 thyroid imaging 80 MBq (uptake 40); Meckel's 400 MBq p.44",
+    "basis": "reference"
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 pertechnetate (MIRD 8 based), IV, no blocking",
+   "regions": [
+    {
+     "region": "Thyroid",
+     "tissueKeys": [
+      "thyroid"
+     ],
+     "fraction": {
+      "value": 0.02,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.85,
+       "tHalfH": 1
+      },
+      {
+       "a": 0.15,
+       "tHalfH": 10
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.03716666666666667,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Salivary glands",
+     "tissueKeys": [
+      "salivary-gland"
+     ],
+     "fraction": {
+      "value": 0.03,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.85,
+       "tHalfH": 1
+      },
+      {
+       "a": 0.15,
+       "tHalfH": 10
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.05583333333333333,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Stomach wall",
+     "tissueKeys": [
+      "stomach-wall",
+      "mucosa"
+     ],
+     "fraction": {
+      "value": 0.2,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 1
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.24833333333333335,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Stomach contents",
+     "tissueKeys": [
+      "stomach-contents"
+     ],
+     "fraction": {
+      "value": 0.2,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.154,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "note": "GI transit per ICRP 30 GI model."
+    },
+    {
+     "region": "Small intestine contents",
+     "tissueKeys": [
+      "small-intestine-contents"
+     ],
+     "fraction": {
+      "value": 0.2,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.4216666666666667,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Upper large intestine wall",
+     "tissueKeys": [
+      "colon-wall"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": 3,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 10
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.5433333333333333,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "ULI contents",
+     "tissueKeys": [
+      "colon-contents"
+     ],
+     "fraction": {
+      "value": 0.35,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.7433333333333334,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "LLI contents",
+     "tissueKeys": [
+      "colon-contents"
+     ],
+     "fraction": {
+      "value": 0.35,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.36333333333333334,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.65,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.03333333333333333,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 0.65,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.345,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Remaining tissues (all except brain)",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.75,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.2,
+       "tHalfH": 3
+      },
+      {
+       "a": 0.24,
+       "tHalfH": 4.5
+      },
+      {
+       "a": 0.56,
+       "tHalfH": 45
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 4.32,
+      "source": "icrp53",
+      "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+      "basis": "reference"
+     },
+     "note": "Brain excluded from uniform distribution (p.197)."
+    }
+   ],
+   "variants": {
+    "blocked": {
+     "tbF": 1.0,
+     "tbRetention": [
+      {
+       "a": 0.6,
+       "tHalfH": 4.5
+      },
+      {
+       "a": 0.4,
+       "tHalfH": 45
+      }
+     ],
+     "urine": 1.0,
+     "source": "icrp53",
+     "where": "p.198 case (2) blocking agent given"
+    }
+   },
+   "excretion": {
+    "urine": {
+     "value": 0.65,
+     "source": "icrp53",
+     "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.35,
+     "source": "icrp53",
+     "where": "p.198 biokinetic data, IV, no blocking agent (model text p.197)",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    }
+   },
+   "normalSuv": {},
+   "note": "Oral: fractional absorption 0.8 (p.197).",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "tc99m-sestamibi": {
+   "displayName": "[99mTc]Tc-sestamibi (MIBI)",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 360.9 min (icrpTG36draft)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "myocardialPerfusion": {
+     "value": null,
+     "source": "emaMibi2013",
+     "where": "s.4.2: 400-900 MBq overall; 2-day 600-900 MBq/study; 1-day 400-500 MBq first, ~3x second",
+     "basis": "reference",
+     "range": [
+      400,
+      900
+     ]
+    },
+    "breast": {
+     "value": null,
+     "source": "emaMibi2013",
+     "where": "s.4.2",
+     "basis": "reference",
+     "range": [
+      700,
+      1000
+     ]
+    },
+    "parathyroid": {
+     "value": null,
+     "source": "emaMibi2013",
+     "where": "s.4.2: 200-700 MBq, typical 500-700",
+     "basis": "reference",
+     "range": [
+      200,
+      700
+     ]
+    }
+   },
+   "uptakeTimeMin": {
+    "value": null,
+    "source": "emaMibi2013",
+    "where": "s.4.2: cardiac imaging from 30-60 min (up to 6 h); breast 5-10 min; parathyroid 10 min and 1-2 h",
+    "basis": "reference",
+    "range": [
+     30,
+     60
+    ]
+   },
+   "model": "ICRP TG36 draft compartmental model (rest/exercise); fractions below are first-pass branching ratios out of blood1 computed from Table A.23.1 transfer coefficients, retention half-times = ln2/k of compartment outflow.",
+   "regions": [
+    {
+     "region": "Heart wall",
+     "tissueKeys": [
+      "myocardium"
+     ],
+     "fraction": {
+      "value": 0.0272,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.67,
+       "tHalfH": 1.3
+      },
+      {
+       "a": 0.33,
+       "tHalfH": 23.98
+      }
+     ],
+     "note": "EMA SmPC s.5.2 gives myocardial uptake ~1.2% (rest) / 1.5% (stress) of injected activity and biological myocardial half-life ~7 h; the branching ratio here (~2.7%) is higher - prefer the SmPC value for image contrast. Heart wall1 -> blood2 k=0.533/h, wall2 -> blood2 k=0.0289/h.",
+     "fractionExercise": {
+      "value": 0.0316,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Skeletal muscle",
+     "tissueKeys": [
+      "muscle-skeletal"
+     ],
+     "fraction": {
+      "value": 0.3618,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 23.98
+      }
+     ],
+     "fractionExercise": {
+      "value": 0.6328,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Salivary glands",
+     "tissueKeys": [
+      "salivary-gland"
+     ],
+     "fraction": {
+      "value": 0.0271,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 23.98
+      }
+     ],
+     "fractionExercise": {
+      "value": 0.0158,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Thyroid",
+     "tissueKeys": [
+      "thyroid"
+     ],
+     "fraction": {
+      "value": 0.0054,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 2.0
+      }
+     ],
+     "fractionExercise": {
+      "value": 0.0032,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.3254,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.85,
+       "tHalfH": 1.3
+      },
+      {
+       "a": 0.15,
+       "tHalfH": 23.96
+      }
+     ],
+     "note": "Liver1 -> small intestine 0.355/h, -> gallbladder 0.178/h; liver2 -> SI 0.0193/h, -> GB 0.00963/h. Blood2 also feeds liver1 (76.5/h) and liver2 (13.5/h) vs urinary path (30/h), i.e. recirculated activity goes 75% hepatobiliary / 25% renal. a-split shown for rest.",
+     "fractionExercise": {
+      "value": 0.1583,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.2531,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - resting",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 7.0
+      }
+     ],
+     "fractionExercise": {
+      "value": 0.1582,
+      "source": "icrpTG36draft",
+      "where": "Annex A.23, Table A.23.1 p.115 (blood1 branching ratios, derived) - exercise",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood1->organ) / sum of all k out of blood1 (Table A.23.1); tHalf = ln2/k_out"
+     }
+    },
+    {
+     "region": "Gallbladder contents",
+     "tissueKeys": [
+      "gallbladder-bile"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Receives liver outflow (see liver note); 25% of liver activity to gallbladder (A.23.3 p.115)."
+    },
+    {
+     "region": "Small intestine / colon contents",
+     "tissueKeys": [
+      "small-intestine-contents",
+      "colon-contents"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Hepatobiliary excretion via ICRP 100 alimentary tract model."
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Urinary path -> bladder k=12/h."
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.27,
+     "source": "emaMibi2013",
+     "where": "s.5.2: ~27% of injected dose renally cleared by 24 h",
+     "basis": "measured"
+    },
+    "faeces": {
+     "value": 0.33,
+     "source": "emaMibi2013",
+     "where": "s.5.2: ~33% via faeces by 48 h",
+     "basis": "measured"
+    },
+    "bladderVoiding": null,
+    "note": "TG36 draft A.23 bladder voiding not stated in the excerpt read. Blood: ~8% of injected dose in blood pool at 5 min (SmPC s.5.2). Effective half-life heart ~3 h, liver ~30 min (SmPC)."
+   },
+   "normalSuv": {},
+   "note": "Adult effective dose 0.0090 (rest) / 0.0079 (exercise) mSv/MBq (SmPC s.11, ICRP 80)."
+  },
+  "tc99m-mag3": {
+   "displayName": "[99mTc]Tc-MAG3 (mertiatide)",
+   "nuclide": "Tc-99m",
+   "halfLifeMin": {
+    "value": 360.402,
+    "source": "ddepTc99m",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 360.9 min (icrpTG36draft)"
+   },
+   "emissions": [
+    {
+     "keV": 140.511,
+     "yieldPerDecay": 0.885,
+     "type": "gamma",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.367,
+     "yieldPerDecay": 0.0421,
+     "type": "xray Ka1",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 18.251,
+     "yieldPerDecay": 0.0222,
+     "type": "xray Ka2",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 20.7,
+     "yieldPerDecay": 0.0112,
+     "type": "xray Kb group",
+     "source": "ddepTc99m",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 100,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.43, 99mTc-113-113 renography 100 MBq",
+    "basis": "reference"
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 80/128 MAG3 model as restated in ICRP TG36 draft A.22 (normal renal function)",
+   "regions": [
+    {
+     "region": "Total body (excl. bladder contents) - used as remainder",
+     "tissueKeys": [
+      "remainder",
+      "blood-arterial",
+      "blood-venous"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrpTG36draft",
+      "where": "Annex A.22 p.107-108 (text) and Table A.22.1 p.108",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.4,
+       "tHalfH": 0.028
+      },
+      {
+       "a": 0.4,
+       "tHalfH": 0.053
+      },
+      {
+       "a": 0.2,
+       "tHalfH": 0.72
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 0.231,
+      "source": "icrpTG36draft",
+      "where": "Table A.22.2 p.110 'other' (blood 0.0559 h separately)",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrpTG36draft",
+      "where": "Annex A.22 p.107-108 (text) and Table A.22.1 p.108; renal transit time 4 min (normal), 20 min (impaired)",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.064,
+      "source": "icrpTG36draft",
+      "where": "Table A.22.2 p.110",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrpTG36draft",
+      "where": "Annex A.22 p.107-108 (text) and Table A.22.1 p.108",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 1.37,
+      "source": "icrpTG36draft",
+      "where": "Table A.22.2 p.110 adult male (female 1.40)",
+      "basis": "reference"
+     }
+    }
+   ],
+   "variants": {
+    "impaired": "liver fraction 0.04 added; tissue clearance /10; renal transit 20 min",
+    "unilateralBlockage": "0.5 of renal activity to blocked kidney, released with 5 d half-time",
+    "source": "icrpTG36draft",
+    "where": "A.22 p.107-108"
+   },
+   "excretion": {
+    "urine": {
+     "value": 1.0,
+     "source": "icrpTG36draft",
+     "where": "Annex A.22 p.107-108 (text) and Table A.22.1 p.108: entirely renal",
+     "basis": "reference"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrpTG36draft",
+     "where": "Annex A.22 p.107-108 (text) and Table A.22.1 p.108",
+     "basis": "reference"
+    },
+    "bladderVoiding": null,
+    "note": "Voiding scheme not stated in the excerpt read; ICRP 53-era models use 3.5 h (icrp53 p.19)."
+   },
+   "normalSuv": {},
+   "note": "Adult effective dose 2.6E-3 (M) / 3.4E-3 (F) mSv/MBq, Table A.22.3(a) p.111 (draft).",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "i123-nai": {
+   "displayName": "[123I]Sodium iodide",
+   "nuclide": "I-123",
+   "halfLifeMin": {
+    "value": 793.404,
+    "source": "ddepI123",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 792.0 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 158.97,
+     "yieldPerDecay": 0.8325,
+     "type": "gamma",
+     "source": "ddepI123",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 528.96,
+     "yieldPerDecay": 0.0128,
+     "type": "gamma",
+     "source": "ddepI123",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 27.4726,
+     "yieldPerDecay": 0.4598,
+     "type": "xray Ka1",
+     "source": "ddepI123",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 27.202,
+     "yieldPerDecay": 0.2469,
+     "type": "xray Ka2",
+     "source": "ddepI123",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    },
+    {
+     "keV": 31.0,
+     "yieldPerDecay": 0.1316,
+     "type": "xray Kb1 group",
+     "source": "ddepI123",
+     "where": "gamma/X-ray table",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 20,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.42, 123I-93-142 thyroid imaging 20 MBq (uptake 2); column alignment in extracted text uncertain",
+    "basis": "reference"
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 iodide model (thyroid uptake a free parameter 0.05-0.55; default here 0.25)",
+   "regions": [
+    {
+     "region": "Thyroid",
+     "tissueKeys": [
+      "thyroid"
+     ],
+     "fraction": {
+      "value": 0.25,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262 case (4) thyroid uptake 25%; range 0.05-0.55 tabulated",
+      "basis": "reference",
+      "range": [
+       0.05,
+       0.55
+      ]
+     },
+     "uptakeHalfTimeH": 8,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 1920
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 2.94,
+      "source": "icrp53",
+      "where": "p.261 adult thyroid, 25% uptake",
+      "basis": "reference"
+     },
+     "note": "Adult discharge half-time 80 d. Cumulated activity (h) per uptake: {\"0.05\": 0.583, \"0.15\": 1.77, \"0.25\": 2.94, \"0.35\": 4.12, \"0.45\": 5.3, \"0.55\": 6.48}"
+    },
+    {
+     "region": "Stomach",
+     "tissueKeys": [
+      "stomach-wall",
+      "stomach-contents"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.08,
+      "source": "icrp53",
+      "where": "p.261",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Small intestine",
+     "tissueKeys": [
+      "small-intestine-wall",
+      "small-intestine-contents"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.08,
+      "source": "icrp53",
+      "where": "p.261",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Remaining tissues",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.7,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 5.03,
+      "source": "icrp53",
+      "where": "p.261-262",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262 kidney-bladder model, renal half-time 8 h",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 0.833,
+      "source": "icrp53",
+      "where": "p.262 adult 25% uptake",
+      "basis": "reference"
+     },
+     "note": "Bladder cumulated activity (h) per thyroid uptake: {\"0.00\": 1.1, \"0.05\": 1.05, \"0.15\": 0.933, \"0.25\": 0.833, \"0.35\": 0.717, \"0.45\": 0.6}"
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.75,
+     "source": "icrp53",
+     "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262: all non-thyroid iodide excreted renally (8 h); thyroid iodine released with 80 d half-time",
+     "basis": "computed",
+     "note": "formula: 1 - thyroid F (0.25 default case); all non-thyroid iodide leaves via kidneys with 8 h half-time (icrp53 p.259)"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    }
+   },
+   "variants": {
+    "blocked": {
+     "tbRetention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "tbCumH": 7.14,
+     "source": "icrp53",
+     "where": "p.261 case (1)"
+    }
+   },
+   "newerModel": {
+    "source": "icrpTG36draft",
+    "where": "Annex A.27 p.135-139, 151",
+    "note": "Draft compartmental iodide model: 24 h thyroid uptake low/medium/high = 16/26/36%; organic iodine thyroid->blood 90 d (adult); blood iodide->bladder 0.493/h. Adult thyroid TIAC (h): I-123 IV: saturated 0.255, low 2.68, medium 4.30, high 6.03"
+   },
+   "normalSuv": {},
+   "note": "Stomach and SI fractions are transit fractions in ICRP 53 (both 0.15) applied in addition to thyroid uptake; oral administration adds stomach dose (~40% for I-123, ~30% for I-131) but same organ distribution (p.259-260). Imaging typically 4-24 h (not sourced).",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "i131-nai": {
+   "displayName": "[131I]Sodium iodide",
+   "nuclide": "I-131",
+   "halfLifeMin": {
+    "value": 11553.552,
+    "source": "ddepI131",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 11577.599999999999 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 364.489,
+     "yieldPerDecay": 0.812,
+     "type": "gamma",
+     "source": "ddepI131",
+     "where": "gamma table; main beta- branch 89.4 %, mean 191.59 keV",
+     "basis": "reference"
+    },
+    {
+     "keV": 636.989,
+     "yieldPerDecay": 0.0712,
+     "type": "gamma",
+     "source": "ddepI131",
+     "where": "gamma table; main beta- branch 89.4 %, mean 191.59 keV",
+     "basis": "reference"
+    },
+    {
+     "keV": 284.305,
+     "yieldPerDecay": 0.0614,
+     "type": "gamma",
+     "source": "ddepI131",
+     "where": "gamma table; main beta- branch 89.4 %, mean 191.59 keV",
+     "basis": "reference"
+    },
+    {
+     "keV": 80.185,
+     "yieldPerDecay": 0.02607,
+     "type": "gamma",
+     "source": "ddepI131",
+     "where": "gamma table; main beta- branch 89.4 %, mean 191.59 keV",
+     "basis": "reference"
+    },
+    {
+     "keV": 722.911,
+     "yieldPerDecay": 0.01786,
+     "type": "gamma",
+     "source": "ddepI131",
+     "where": "gamma table; main beta- branch 89.4 %, mean 191.59 keV",
+     "basis": "reference"
+    }
+   ],
+   "typicalActivityMBq": {
+    "value": 400,
+    "source": "arsac2026",
+    "where": "Table 5.1 p.43, 131I-93-143 metastases imaging after ablation 400 MBq; thyroid uptake 0.2 MBq",
+    "basis": "reference"
+   },
+   "uptakeTimeMin": null,
+   "model": "ICRP 53 iodide model (thyroid uptake a free parameter 0.05-0.55; default here 0.25)",
+   "regions": [
+    {
+     "region": "Thyroid",
+     "tissueKeys": [
+      "thyroid"
+     ],
+     "fraction": {
+      "value": 0.25,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262 case (4) thyroid uptake 25%; range 0.05-0.55 tabulated",
+      "basis": "reference",
+      "range": [
+       0.05,
+       0.55
+      ]
+     },
+     "uptakeHalfTimeH": 8,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 1920
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 60.72,
+      "source": "icrp53",
+      "where": "p.261 adult thyroid, 25% uptake",
+      "basis": "reference"
+     },
+     "note": "Adult discharge half-time 80 d. Cumulated activity (h) per uptake: {\"0.05\": 12.1, \"0.15\": 36.48, \"0.25\": 60.72, \"0.35\": 84.96, \"0.45\": 109.44, \"0.55\": 133.68}"
+    },
+    {
+     "region": "Stomach",
+     "tissueKeys": [
+      "stomach-wall",
+      "stomach-contents"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.66,
+      "source": "icrp53",
+      "where": "p.261",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Small intestine",
+     "tissueKeys": [
+      "small-intestine-wall",
+      "small-intestine-contents"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 1.66,
+      "source": "icrp53",
+      "where": "p.261",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Remaining tissues",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.7,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "cumulatedActivityH": {
+      "value": 7.76,
+      "source": "icrp53",
+      "where": "p.261-262",
+      "basis": "reference"
+     }
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 1.0,
+      "source": "icrp53",
+      "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262 kidney-bladder model, renal half-time 8 h",
+      "basis": "reference"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "cumulatedActivityH": {
+      "value": 1.32,
+      "source": "icrp53",
+      "where": "p.262 adult 25% uptake",
+      "basis": "reference"
+     },
+     "note": "Bladder cumulated activity (h) per thyroid uptake: {\"0.00\": 1.76, \"0.05\": 1.67, \"0.15\": 1.5, \"0.25\": 1.32, \"0.35\": 1.14, \"0.45\": 0.967}"
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.75,
+     "source": "icrp53",
+     "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262: all non-thyroid iodide excreted renally (8 h); thyroid iodine released with 80 d half-time",
+     "basis": "computed",
+     "note": "formula: 1 - thyroid F (0.25 default case); all non-thyroid iodide leaves via kidneys with 8 h half-time (icrp53 p.259)"
+    },
+    "faeces": {
+     "value": 0.0,
+     "source": "icrp53",
+     "where": "ICRP 53 iodide model p.259-260 (text) and biokinetic data p.261-262",
+     "basis": "reference"
+    },
+    "bladderVoiding": {
+     "intervalH": {
+      "value": 3.5,
+      "source": "icrp53",
+      "where": "p.19, para 67 (eqn A.3): constant 3.5 h bladder filling/voiding interval, first void at 3.5 h, all ages; S-values for fixed 200 ml adult bladder content",
+      "basis": "reference"
+     }
+    }
+   },
+   "variants": {
+    "blocked": {
+     "tbRetention": [
+      {
+       "a": 1.0,
+       "tHalfH": 8
+      }
+     ],
+     "tbCumH": 11.1,
+     "source": "icrp53",
+     "where": "p.261 case (1)"
+    }
+   },
+   "newerModel": {
+    "source": "icrpTG36draft",
+    "where": "Annex A.27 p.135-139, 151",
+    "note": "Draft compartmental iodide model: 24 h thyroid uptake low/medium/high = 16/26/36%; organic iodine thyroid->blood 90 d (adult); blood iodide->bladder 0.493/h. Adult thyroid TIAC (h): I-131 oral: saturated 0.384, low 48.8, medium 75.8, high 103"
+   },
+   "normalSuv": {},
+   "note": "Stomach and SI fractions are transit fractions in ICRP 53 (both 0.15) applied in addition to thyroid uptake; oral administration adds stomach dose (~40% for I-123, ~30% for I-131) but same organ distribution (p.259-260). Imaging typically 4-24 h (not sourced).",
+   "uptakeTimeNote": "Not filled: imaging-time guideline for this SPECT/planar study not opened in this session."
+  },
+  "ga68-dotatate": {
+   "displayName": "[68Ga]Ga-DOTATATE",
+   "nuclide": "Ga-68",
+   "halfLifeMin": {
+    "value": 67.83,
+    "source": "ddepGa68",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 67.71 min (icrpTG36draft)"
+   },
+   "emissions": [
+    {
+     "keV": 511,
+     "yieldPerDecay": 1.778,
+     "type": "annihilation",
+     "source": "ddepGa68",
+     "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+     "basis": "reference"
+    },
+    {
+     "keV": 1077.34,
+     "yieldPerDecay": 0.03235,
+     "type": "gamma",
+     "source": "ddepGa68",
+     "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+     "basis": "reference"
+    }
+   ],
+   "positronYield": {
+    "value": 0.8888,
+    "source": "ddepGa68",
+    "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+    "basis": "reference"
+   },
+   "typicalActivityMBq": {
+    "value": 200,
+    "source": "netspotLabel2021",
+    "where": "s.2.2: 2 MBq/kg up to 200 MBq; ARSAC Table 5.2 p.49 NDRL 250 MBq",
+    "basis": "reference",
+    "range": [
+     150,
+     250
+    ]
+   },
+   "uptakeTimeMin": {
+    "value": 60,
+    "source": "netspotLabel2021",
+    "where": "s.2.6: imaging 40-90 min p.i. (midpoint chosen)",
+    "basis": "reference",
+    "range": [
+     40,
+     90
+    ]
+   },
+   "model": "ICRP TG36 draft compartmental model A.18; fractions are first-pass branching ratios from blood; compartments with no listed outflow retained for the life of Ga-68.",
+   "regions": [
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.0963,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ]
+    },
+    {
+     "region": "Spleen",
+     "tissueKeys": [
+      "spleen"
+     ],
+     "fraction": {
+      "value": 0.023,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ]
+    },
+    {
+     "region": "Adrenals",
+     "tissueKeys": [
+      "adrenal"
+     ],
+     "fraction": {
+      "value": 0.0019,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ]
+    },
+    {
+     "region": "Red marrow",
+     "tissueKeys": [
+      "marrow-red"
+     ],
+     "fraction": {
+      "value": 0.0275,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 2.37
+      }
+     ],
+     "note": "Red marrow -> blood 0.292/h."
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.0938,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 0.644,
+       "tHalfH": 0.03
+      },
+      {
+       "a": 0.356,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "note": "Kidneys1 -> kidneys2 8.17/h (retained), -> bladder 14.8/h; so ~0.356 of renal-uptake fraction is retained in kidneys2."
+    },
+    {
+     "region": "Small intestine contents",
+     "tissueKeys": [
+      "small-intestine-contents"
+     ],
+     "fraction": {
+      "value": 0.0214,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": 2.77
+      }
+     ],
+     "note": "SI contents -> right colon 0.25/h."
+    },
+    {
+     "region": "Other tissues",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.7361,
+      "source": "icrpTG36draft",
+      "where": "Annex A.18, Table A.18.1 p.97 (blood branching ratios, derived)",
+      "basis": "computed",
+      "note": "formula: fraction = k(blood->organ) / sum of all k out of blood (Table A.18.1); tHalf = ln2/k_out"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": 1.0,
+       "tHalfH": null,
+       "infinite": true
+      }
+     ],
+     "note": "No outflow from 'Other' listed in the excerpt read."
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Fed from kidneys1 (14.8/h); bladder voiding 'None' per A.18.3."
+    },
+    {
+     "region": "Pituitary",
+     "tissueKeys": [
+      "pituitary"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Not a source organ in the DOTATATE model; the DOTATOC model (A.20) has blood->pituitary 1.01E-3/h and blood->thyroid 2.14E-2/h."
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.12,
+     "source": "netspotLabel2021",
+     "where": "s.12.3: 12% of injected dose in urine in first 4 h",
+     "basis": "measured"
+    },
+    "faeces": {
+     "value": 0.0214,
+     "source": "icrpTG36draft",
+     "where": "A.18: blood -> SI contents route",
+     "basis": "computed",
+     "note": "formula: k(blood->SI contents)/sum k out of blood = 0.424/19.83 (Table A.18.1)"
+    },
+    "bladderVoiding": null
+   },
+   "normalSuv": {
+    "spleen": {
+     "value": 24.67,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "measured",
+     "note": "SUVmax, not SUVmean; SUVmean typically lower (scale ~0.6-0.7 not sourced)."
+    },
+    "kidney-cortex": {
+     "value": 14.3,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "measured",
+     "note": "SUVmax, not SUVmean; SUVmean typically lower (scale ~0.6-0.7 not sourced)."
+    },
+    "adrenal": {
+     "value": 13.73,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "measured",
+     "note": "SUVmax, not SUVmean; SUVmean typically lower (scale ~0.6-0.7 not sourced)."
+    },
+    "liver": {
+     "value": 9.12,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "measured",
+     "note": "SUVmax, not SUVmean; SUVmean typically lower (scale ~0.6-0.7 not sourced)."
+    },
+    "pituitary": {
+     "value": 9.74,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "measured",
+     "note": "SUVmax, not SUVmean; SUVmean typically lower (scale ~0.6-0.7 not sourced)."
+    },
+    "kidney-medulla": {
+     "value": 14.3,
+     "source": "kuyumcu2013",
+     "where": "Abstract: mean SUVmax in pathology-free organs, n=120 cohort; SUVmean not given in the text read",
+     "basis": "proxy:kidney-cortex",
+     "note": "SUVmax of whole kidney"
+    }
+   },
+   "note": "Lungs treated as blood-equivalent in the model."
+  },
+  "f18-psma": {
+   "displayName": "[18F]PSMA (piflufolastat / DCFPyL)",
+   "nuclide": "F-18",
+   "halfLifeMin": {
+    "value": 109.734,
+    "source": "ddepF18",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 109.77 min (icrp53)"
+   },
+   "emissions": [
+    {
+     "keV": 511,
+     "yieldPerDecay": 1.9372,
+     "type": "annihilation",
+     "source": "ddepF18",
+     "where": "511 keV 193.72 %, beta+ 96.86 % per 100 dis.",
+     "basis": "reference"
+    }
+   ],
+   "positronYield": {
+    "value": 0.9686,
+    "source": "ddepF18",
+    "where": "511 keV 193.72 %, beta+ 96.86 % per 100 dis.",
+    "basis": "reference"
+   },
+   "typicalActivityMBq": {
+    "value": 333,
+    "source": "pylarifyLabel",
+    "where": "s.2.2: 333 MBq (range 296-370); ARSAC Table 5.2 p.49 NDRL 280 MBq",
+    "basis": "reference",
+    "range": [
+     296,
+     370
+    ]
+   },
+   "uptakeTimeMin": {
+    "value": 60,
+    "source": "pylarifyLabel",
+    "where": "s.2.4: start 60 min p.i.; >90 min may degrade",
+    "basis": "reference",
+    "range": [
+     60,
+     90
+    ]
+   },
+   "regions": [
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.165,
+      "source": "pylarifyLabel",
+      "where": "s.12.3: distribution within 60 min, % of administered activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.093,
+      "source": "pylarifyLabel",
+      "where": "s.12.3: distribution within 60 min, % of administered activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Lungs",
+     "tissueKeys": [
+      "lung"
+     ],
+     "fraction": {
+      "value": 0.029,
+      "source": "pylarifyLabel",
+      "where": "s.12.3: distribution within 60 min, % of administered activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Blood / remainder",
+     "tissueKeys": [
+      "remainder",
+      "blood-arterial",
+      "blood-venous"
+     ],
+     "fraction": {
+      "value": 0.713,
+      "source": "pylarifyLabel",
+      "where": "1 - (kidneys+liver+lung) at 60 min",
+      "basis": "computed",
+      "note": "formula: 1 - 0.165 - 0.093 - 0.029; excludes activity already in bladder"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [
+      {
+       "a": null,
+       "tHalfH": 0.17,
+       "note": "blood distribution phase"
+      },
+      {
+       "a": null,
+       "tHalfH": 3.47,
+       "note": "blood elimination phase (s.12.3)"
+      }
+     ],
+     "note": null
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.5,
+     "source": "pylarifyLabel",
+     "where": "s.12.3: ~50% of activity in urine in first 8 h",
+     "basis": "measured"
+    },
+    "faeces": null,
+    "bladderVoiding": null
+   },
+   "normalSuv": {},
+   "note": "Salivary/lacrimal/small-bowel uptake not quantified in the label read; kidney dose 0.123 mGy/MBq, effective dose 0.0116 mSv/MBq (Table 1). For SUVs use the ga68-psma11 pattern as a qualitative guide only.",
+   "model": "No ICRP model. Snapshot fractions at 60 min from the FDA label; treat as static uptake for a 60 min image."
+  },
+  "ga68-psma11": {
+   "displayName": "[68Ga]Ga-PSMA-11",
+   "nuclide": "Ga-68",
+   "halfLifeMin": {
+    "value": 67.83,
+    "source": "ddepGa68",
+    "where": "half-life line",
+    "basis": "reference",
+    "note": "ICRP model tables use 67.71 min (icrpTG36draft)"
+   },
+   "emissions": [
+    {
+     "keV": 511,
+     "yieldPerDecay": 1.778,
+     "type": "annihilation",
+     "source": "ddepGa68",
+     "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+     "basis": "reference"
+    },
+    {
+     "keV": 1077.34,
+     "yieldPerDecay": 0.03235,
+     "type": "gamma",
+     "source": "ddepGa68",
+     "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+     "basis": "reference"
+    }
+   ],
+   "positronYield": {
+    "value": 0.8888,
+    "source": "ddepGa68",
+    "where": "511 keV 177.8 %, 1077.34 keV 3.235 %, beta+ total 88.88 %",
+    "basis": "reference"
+   },
+   "typicalActivityMBq": {
+    "value": null,
+    "source": "locametzLabel",
+    "where": "s.2.2: 111-259 MBq; ARSAC Table 5.2 p.50 NDRL 200 MBq",
+    "basis": "reference",
+    "range": [
+     111,
+     259
+    ]
+   },
+   "uptakeTimeMin": {
+    "value": 60,
+    "source": "locametzLabel",
+    "where": "s.2.7: 50-100 min p.i.",
+    "basis": "reference",
+    "range": [
+     50,
+     100
+    ]
+   },
+   "regions": [
+    {
+     "region": "Liver",
+     "tissueKeys": [
+      "liver"
+     ],
+     "fraction": {
+      "value": 0.15,
+      "source": "locametzLabel",
+      "where": "s.12.3: organ uptake, % of injected activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Kidneys",
+     "tissueKeys": [
+      "kidney-cortex",
+      "kidney-medulla"
+     ],
+     "fraction": {
+      "value": 0.07,
+      "source": "locametzLabel",
+      "where": "s.12.3: organ uptake, % of injected activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Afshar-Oromieh 2015 Table 3 kidney residence time 0.05-0.20 h"
+    },
+    {
+     "region": "Spleen",
+     "tissueKeys": [
+      "spleen"
+     ],
+     "fraction": {
+      "value": 0.02,
+      "source": "locametzLabel",
+      "where": "s.12.3: organ uptake, % of injected activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Salivary glands",
+     "tissueKeys": [
+      "salivary-gland"
+     ],
+     "fraction": {
+      "value": 0.005,
+      "source": "locametzLabel",
+      "where": "s.12.3: organ uptake, % of injected activity",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Afshar-Oromieh 2015: lacrimal and salivary each <2% IA"
+    },
+    {
+     "region": "Small intestine",
+     "tissueKeys": [
+      "small-intestine-wall"
+     ],
+     "fraction": null,
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": "Residence time 0.002-0.02 h (Afshar-Oromieh 2015 Table 3); colon 0.004-0.05 h"
+    },
+    {
+     "region": "Remainder",
+     "tissueKeys": [
+      "remainder"
+     ],
+     "fraction": {
+      "value": 0.755,
+      "source": "locametzLabel",
+      "where": "1 - sum of listed organ fractions",
+      "basis": "computed",
+      "note": "formula: 1 - 0.15 - 0.07 - 0.02 - 0.005; Afshar-Oromieh 2015 remainder ~65-75% of activity"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    },
+    {
+     "region": "Urinary bladder contents",
+     "tissueKeys": [
+      "urine"
+     ],
+     "fraction": {
+      "value": 0.14,
+      "source": "locametzLabel",
+      "where": "s.12.3: 14% of injected dose in urine in first 2 h",
+      "basis": "measured"
+     },
+     "uptakeHalfTimeH": null,
+     "retention": [],
+     "note": null
+    }
+   ],
+   "excretion": {
+    "urine": {
+     "value": 0.14,
+     "source": "locametzLabel",
+     "where": "s.12.3: 14% in first 2 h",
+     "basis": "measured"
+    },
+    "faeces": null,
+    "bladderVoiding": null
+   },
+   "normalSuv": {
+    "kidney-cortex": {
+     "value": 49.6,
+     "source": "prasad2016",
+     "where": "Abstract: median SUVmax (IQR) in normal organs, n=101, 109 MBq, uptake median 50 min",
+     "basis": "measured",
+     "range": [
+      40.7,
+      57.6
+     ],
+     "note": "SUVmax median, IQR in range"
+    },
+    "salivary-gland": {
+     "value": 17.3,
+     "source": "prasad2016",
+     "where": "Abstract: median SUVmax (IQR) in normal organs, n=101, 109 MBq, uptake median 50 min",
+     "basis": "measured",
+     "range": [
+      13.7,
+      21.2
+     ],
+     "note": "SUVmax median, IQR in range; submandibular 17.3, parotid 16.1 (12.2-19.8)"
+    },
+    "kidney-medulla": {
+     "value": 49.6,
+     "source": "prasad2016",
+     "where": "Abstract: median SUVmax (IQR) in normal organs, n=101, 109 MBq, uptake median 50 min",
+     "basis": "proxy:kidney-cortex",
+     "range": [
+      40.7,
+      57.6
+     ],
+     "note": "whole-kidney SUVmax"
+    },
+    "small-intestine-wall": {
+     "value": 13.8,
+     "source": "prasad2016",
+     "where": "Abstract: median SUVmax (IQR) in normal organs, n=101, 109 MBq, uptake median 50 min (duodenum)",
+     "basis": "measured",
+     "range": [
+      10.5,
+      17.2
+     ],
+     "note": "SUVmax median (duodenum)"
+    }
+   },
+   "note": "Liver/spleen SUV not available in the sources read; effective dose 0.0169 mSv/MBq, kidneys 0.371 mGy/MBq (label Table 2). Afshar-Oromieh 2015: effective dose ~0.021 mSv/MBq.",
+   "model": "No ICRP model. Fractions from the FDA label; residence-time ranges from Afshar-Oromieh 2015 Table 3 (n=4)."
+  }
+ }
+}

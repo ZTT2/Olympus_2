@@ -39,6 +39,8 @@ public enum SourceId
     Hubbell1975Xraylib,
     /// <summary>ASTM D4976-04, polyethylene plastics molding and extrusion materials: density classes (low density 0.910–0.925 g/cm³).</summary>
     AstmD4976,
+    /// <summary>The Olympus tissue library (Resources/tissues/tissue-library.json); each value there carries its own citation.</summary>
+    TissueLibrary,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -139,6 +141,10 @@ public static class Sources
             + "(SHA-256 45BED1BB58C57F64A969A2485D0305C6AA2A24117BDB263F54B4696AA3ECE154) at commit 17c3e7287a750bdda3e78ba088ad54e56000e69e; "
             + "converted by tools/FormFactorGen into Resources/scattering-factors.bin.",
             "https://github.com/tschoonj/xraylib/tree/master/data", "2026-11-15", true),
+        new(SourceId.TissueLibrary, "Olympus tissue library",
+            "Olympus tissue library (Resources/tissues/tissue-library.json), compiled from ICRP Publications 110 and 145, ICRU Reports 44 and 46, "
+            + "and peer-reviewed MR, acoustic and perfusion measurements; every value in the library names its own source, table and page.",
+            "", "2026-12-02", true),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

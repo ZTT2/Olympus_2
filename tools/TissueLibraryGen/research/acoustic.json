@@ -1,0 +1,4037 @@
+{
+ "sources": [
+  {
+   "key": "culjat2010",
+   "citation": "Culjat MO, Goldenberg D, Tewari P, Singh RS. A review of tissue substitutes for ultrasound imaging. Ultrasound Med Biol 2010;36(6):861-873",
+   "url": "https://www.ccn.ucla.edu/wiki/images/2/26/Culjat2010.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "mcgarry2020",
+   "citation": "McGarry CK et al. Tissue mimicking materials for imaging and therapy phantoms: a review. Phys Med Biol 2020;65:23TR01 (Table 4 from IEC 60601-2-37, ICRU 61, Mast 2000, Culjat 2010)",
+   "url": "https://discovery-pp.ucl.ac.uk/10134606/1/McGarry_2020_Phys._Med._Biol._65_23TR01.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "suomi2018",
+   "citation": "Suomi V, Jaros J, Treeby B, Cleveland R. Full modelling of high-intensity focused ultrasound and thermal heating in the kidney using realistic patient models. IEEE TBME 2018 (arXiv:1708.02860), Table 1 (typical values from Mast 2000; kidney spread from Turnbull 1989)",
+   "url": "https://arxiv.org/pdf/1708.02860",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "scott2017",
+   "citation": "Scott SJ, Adams MS, Salgaonkar V, Sommer FG, ..., Diederich CJ. Theoretical investigation of transgastric and intraductal approaches for ultrasound-based thermal therapy of the pancreas. J Ther Ultrasound 2017;5:10, Table 1 (values from Duck 1990 [ref 52] and Prakash 2012 [ref 16])",
+   "url": "https://jtultrasound.biomedcentral.com/articles/10.1186/s40349-017-0090-2/tables/1",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "sode-pinton",
+   "citation": "Sode M, Pinton G. Spatially heterogeneous power-law attenuation with multiple relaxation mechanisms for ultrasound modeling. arXiv:2606.11103, Table 3 (fat: Errabolu 1987; muscle: Korta Martiartu 2021; liver: Lin/Chen/Sehgal 1986-87; skin: Edwards 1988, Youssef 2018)",
+   "url": "https://arxiv.org/pdf/2606.11103",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "frizzell1981",
+   "citation": "Frizzell LA, Gindorf JD. Measurement of ultrasonic velocity in several biological tissues. Ultrasound Med Biol 1981;7(4):385-387, Table 1 (100 MHz, 23-26 C)",
+   "url": "https://scispace.com/pdf/measurement-of-ultrasonic-velocity-in-several-biological-4z1don7hp9.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "goss1980",
+   "citation": "Goss SA, Johnston RL, Dunn F. Compilation of empirical ultrasonic properties of mammalian tissues. II. J Acoust Soc Am 1980;68(1):93-108, Table I (text extraction partly garbled)",
+   "url": "https://scispace.com/pdf/compilation-of-empirical-ultrasonic-properties-of-mammalian-4ip4j9x24l.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "szabo-rad225",
+   "citation": "Stanford RAD 225 lecture slides, Class 3 (tables labelled Szabo and Duck); secondary source",
+   "url": "https://web.stanford.edu/class/rad225/subdir/Class3.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "jimenez2014",
+   "citation": "Jimenez N, Redondo J, Sanchez-Morcillo V, Camarena F, Hou Y, Konofagou EE. Nonlinear acoustics FDTD method including frequency power law attenuation for soft tissue modeling. arXiv:1401.6669, Table II (exponents after Hill, Bamber & ter Haar 2004)",
+   "url": "https://arxiv.org/pdf/1401.6669",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "bjorno1992",
+   "citation": "Bjorno L. Acoustic nonlinearity parameter B/A of biological media. Proc Inst Acoust 1992;14(3):129-144, Table I",
+   "url": "https://www.ioa.org.uk/system/files/publications/L%20BJ%C3%98RN%C3%98%20ACOUSTIC%20NONLINEARITY%20PARAMETER%20B-A%20OF%20BIOLOGICAL%20MEDIA.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "nowicki2024",
+   "citation": "Nowicki A et al. Ultrasound imaging of nonlinear media response using a pressure-dependent nonlinearity index. Arch Acoust 2024;49(4):557-563, Introduction (B/A values quoted from Duck 2002, Varray 2010, Zhang 2001)",
+   "url": "https://www.ippt.pan.pl/repository/open/o9184.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "statpearls-biometry",
+   "citation": "StatPearls: Ultrasound Biometry (ed. Tripathy K), updated 2024-01-11",
+   "url": "https://www.statpearls.com/point-of-care/144077",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "deja-ophthalmic",
+   "citation": "Deja K, Witek M, Tobola A, Zaleska-Zmijewska A, Klekot G, Skopinski P. History of sonography in ophthalmology",
+   "url": "https://publikacje.pan.pl/Content/130246",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "wear2000",
+   "citation": "Wear KA. The effects of frequency-dependent attenuation and dispersion on sound speed measurements: applications in human trabecular bone. IEEE TUFFC 2000;47(1):265-273",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9207814/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "hansen2016",
+   "citation": "Hansen KL, Nielsen MB, Ewertsen C. Ultrasonography of the kidney: a pictorial review. Diagnostics 2016;6(1):2",
+   "url": "https://www.mdpi.com/2075-4418/6/1/2",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "wfumb-ch17",
+   "citation": "Kim SH, Cantisani V, Bertolotto M. Ultrasound of the kidneys and adrenal glands. WFUMB Course Book, ch. 17",
+   "url": "https://arts.units.it/bitstream/11368/2991851/2/Chapter_17.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "sirli2016",
+   "citation": "Sirli R, Sporea I. Course of Abdominal Ultrasound for Students. Ed. Victor Babes, Timisoara, 2016",
+   "url": "https://www.umft.ro/wp-content/uploads/2021/10/Course_of_abdominal_ultrasound_for_students_EN_ebook.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kim2016",
+   "citation": "Kim SY, Cheon JH, Seo WJ, Yang GY, Choi YM, Kim KH. A pictorial review of signature patterns living in musculoskeletal ultrasonography. Korean J Pain 2016;29(4):217-228",
+   "url": "https://synapse.koreamed.org/articles/1159649",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "acep-msk",
+   "citation": "Gullett JP, Swanson JF. Musculoskeletal ultrasound - overview. ACEP Sonoguide, 2025-10-09",
+   "url": "https://www.acep.org/sonoguide/basic/msk",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "russell2022",
+   "citation": "Russell MD, Orloff LA. Ultrasonography of the thyroid, parathyroids, and beyond. HNO 2022;70(5):333-344",
+   "url": "https://link.springer.com/article/10.1007/s00106-022-01162-0",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "lotti2021",
+   "citation": "Lotti F, Bertolotto M, Maggi M. Historical trends for the standards in scrotal ultrasonography. Andrology 2021;9:1331-1355",
+   "url": "https://arts.units.it/bitstream/11368/2991847/4/andr.13062.pdf",
+   "retrieved": "2026-12-02"
+  }
+ ],
+ "tissues": {
+  "air": {
+   "speedOfSoundMPerS": {
+    "value": 330,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Air'",
+    "basis": "measured",
+    "range": [
+     330,
+     344
+    ],
+    "note": "szabo-rad225: 344 m/s at 25 C"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 0.0012,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Air' (1.2 kg/m3)",
+    "basis": "measured",
+    "range": [
+     0.00116,
+     0.0012
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 12,
+    "source": "szabo-rad225",
+    "where": "slide 'Duck' attenuation table, 'Air'",
+    "basis": "reference",
+    "note": "secondary source citing Duck"
+   },
+   "frequencyExponent": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "nonlinearityBOverA": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic (intense reflector, posterior shadowing)",
+    "source": "sirli2016",
+    "where": "p.5",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 0.0004,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "adipose": {
+   "speedOfSoundMPerS": {
+    "value": 1478,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat' (Mast 2000)",
+    "basis": "reference",
+    "range": [
+     1412,
+     1478
+    ],
+    "note": "culjat2010 1478; szabo 1430; sode-pinton 1412; goss1980 human ~1476"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 0.95,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat'",
+    "basis": "reference",
+    "range": [
+     0.928,
+     0.985
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.48,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat'",
+    "basis": "reference",
+    "range": [
+     0.4,
+     0.48
+    ],
+    "note": "culjat2010 0.48; sode-pinton 0.40"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Fat' (Errabolu 1987)",
+    "basis": "measured"
+   },
+   "nonlinearityBOverA": {
+    "value": 10.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat'",
+    "basis": "reference",
+    "range": [
+     8.5,
+     11.3
+    ],
+    "note": "mcgarry2020 fatty soft tissue 8.5; nowicki2024 fatty soft tissue 9.6-11.3"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic (with hyperechoic septa)",
+    "source": "acep-msk",
+    "where": "subcutaneous fat",
+    "basis": "reference",
+    "note": "russell2022 describes fatty connective tissue in the larynx as hyperechoic; appearance depends on septa"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.404,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "skin": {
+   "speedOfSoundMPerS": {
+    "value": 1772,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Skin'",
+    "basis": "measured",
+    "range": [
+     1566,
+     1772
+    ],
+    "note": "goss1980 human skin in vivo ~1566-1601 (garbled extraction)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.09,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Skin'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 2.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Skin'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Skin'",
+    "basis": "measured",
+    "range": [
+     0.6,
+     1.0
+    ],
+    "note": "jimenez2014 f^0.6"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:tendon",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.931,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "muscle-skeletal": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "measured",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "measured",
+    "range": [
+     1.041,
+     1.07
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "measured",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "measured"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "measured",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "mcgarry2020 skeletal muscle BSC 920 (table units) @4 MHz would be +13.8 dB vs liver; not used because it conflicts with hypoechoic B-mode appearance and depends on fibre orientation"
+   },
+   "echogenicity": {
+    "value": "hypoechoic (fascicles) with hyperechoic fascial septa",
+    "source": "acep-msk",
+    "where": "muscle",
+    "basis": "reference",
+    "note": "kim2016 mixed echogenicity; russell2022 strap muscles hypoechoic to thyroid"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "myocardium": {
+   "speedOfSoundMPerS": {
+    "value": 1576,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cardiac'",
+    "basis": "measured"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cardiac'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.52,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cardiac'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no myocardium exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "bjorno1992",
+    "where": "Table I, 'Beef heart' 30 C, 6.8-7.4",
+    "basis": "measured",
+    "range": [
+     6.8,
+     7.4
+    ],
+    "note": "bovine; midpoint"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "mcgarry2020 cardiac BSC 316 (table units) given over 2-10 MHz, not comparable at 4 MHz; anisotropic"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.671,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "smooth-muscle": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1.041,
+     1.07
+    ],
+    "note": "muscular wall; no organ-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "muscular wall; no organ-specific value"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "tendon": {
+   "speedOfSoundMPerS": {
+    "value": 1670,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "measured"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic, fibrillar (anisotropic)",
+    "source": "kim2016",
+    "where": "tendon/ligament",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.837,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "cartilage-hyaline": {
+   "speedOfSoundMPerS": {
+    "value": 1613,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Connective Tissue'",
+    "basis": "proxy:tendon",
+    "note": "no cartilage-specific value; Culjat generic connective-tissue row"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:tendon",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic to homogeneously hypoechoic",
+    "source": "kim2016",
+    "where": "hyaline cartilage",
+    "basis": "reference",
+    "note": "acep-msk: very hypoechoic rim"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.774,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "fibrocartilage-disc": {
+   "speedOfSoundMPerS": {
+    "value": 1670,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:tendon",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.837,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "vessel-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1670,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:tendon",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic (thin wall)",
+    "source": "sirli2016",
+    "where": "pp.12-13",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.837,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "blood-arterial": {
+   "speedOfSoundMPerS": {
+    "value": 1584,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Blood'",
+    "basis": "measured",
+    "range": [
+     1570,
+     1584
+    ],
+    "note": "mcgarry2020 1570; no arterial/venous distinction"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Blood'",
+    "basis": "measured",
+    "range": [
+     1.05,
+     1.06
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.139,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Blood' 1.6 Np/m at f^1.21",
+    "basis": "measured",
+    "range": [
+     0.1,
+     0.2
+    ],
+    "note": "converted 1.6*0.08686; culjat 0.2, mcgarry 0.1, Duck slide 0.14"
+   },
+   "frequencyExponent": {
+    "value": 1.21,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Blood'",
+    "basis": "measured",
+    "range": [
+     1.0,
+     1.4
+    ],
+    "note": "mcgarry2020 f^1; jimenez2014 f^1.4 and f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Blood'",
+    "basis": "reference",
+    "range": [
+     6.1,
+     6.2
+    ],
+    "note": "nowicki2024 (Duck 2002) whole blood 6.1 at 26 C; bjorno1992 porcine 6.2"
+   },
+   "backscatterRelativeDb": {
+    "value": -10.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Blood' 3.4 vs 'Liver' 10-150 @4 MHz",
+    "basis": "computed",
+    "range": [
+     -16.4,
+     -4.7
+    ],
+    "note": "10*log10(3.4/38.7); blood BSC depends on haematocrit, flow and aggregation; likely too bright for clinical B-mode",
+    "absoluteBsc": {
+     "value": 3.4,
+     "unit": "1e-3 /(m sr) as extracted",
+     "frequencyMHz": 4
+    }
+   },
+   "echogenicity": {
+    "value": "anechoic (vessel lumen)",
+    "source": "sirli2016",
+    "where": "pp.12-13, 21-22 (hepatic veins, portal vein, aorta, IVC)",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.679,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "blood-venous": {
+   "speedOfSoundMPerS": {
+    "value": 1584,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Blood'",
+    "basis": "measured",
+    "range": [
+     1570,
+     1584
+    ],
+    "note": "mcgarry2020 1570; no arterial/venous distinction"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Blood'",
+    "basis": "measured",
+    "range": [
+     1.05,
+     1.06
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.139,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Blood' 1.6 Np/m at f^1.21",
+    "basis": "measured",
+    "range": [
+     0.1,
+     0.2
+    ],
+    "note": "converted 1.6*0.08686; culjat 0.2, mcgarry 0.1, Duck slide 0.14"
+   },
+   "frequencyExponent": {
+    "value": 1.21,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Blood'",
+    "basis": "measured",
+    "range": [
+     1.0,
+     1.4
+    ],
+    "note": "mcgarry2020 f^1; jimenez2014 f^1.4 and f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Blood'",
+    "basis": "reference",
+    "range": [
+     6.1,
+     6.2
+    ],
+    "note": "nowicki2024 (Duck 2002) whole blood 6.1 at 26 C; bjorno1992 porcine 6.2"
+   },
+   "backscatterRelativeDb": {
+    "value": -10.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Blood' 3.4 vs 'Liver' 10-150 @4 MHz",
+    "basis": "computed",
+    "range": [
+     -16.4,
+     -4.7
+    ],
+    "note": "10*log10(3.4/38.7); blood BSC depends on haematocrit, flow and aggregation; likely too bright for clinical B-mode",
+    "absoluteBsc": {
+     "value": 3.4,
+     "unit": "1e-3 /(m sr) as extracted",
+     "frequencyMHz": 4
+    }
+   },
+   "echogenicity": {
+    "value": "anechoic (vessel lumen)",
+    "source": "sirli2016",
+    "where": "pp.12-13, 21-22 (hepatic veins, portal vein, aorta, IVC)",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.679,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "csf": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "physiology",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "CSF treated as water; fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "CSF treated as water"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "physiology",
+    "note": "CSF treated as water; culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "physiology",
+    "note": "CSF treated as water"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "CSF treated as water; nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic",
+    "source": "sirli2016",
+    "where": "p.5 (fluid 'completely black')",
+    "basis": "proxy:urine",
+    "note": "no CSF-specific statement; simple fluid"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "brain-grey": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "measured",
+    "note": "single 'brain' value; grey/white not distinguished"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.6,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "no brain exponent found in opened sources; soft parenchymal tissue | source note: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Brain'",
+    "basis": "reference",
+    "range": [
+     7.1,
+     7.6
+    ],
+    "note": "bjorno1992 beef brain 7.6"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.622,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "brain-white": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value | brain-grey: single 'brain' value; grey/white not distinguished"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.6,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "neural tissue; no separate value | brain-grey: no brain exponent found in opened sources; soft parenchymal tissue | source note: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     7.1,
+     7.6
+    ],
+    "note": "neural tissue; no separate value | brain-grey: bjorno1992 beef brain 7.6"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.622,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "cerebellum": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value | brain-grey: single 'brain' value; grey/white not distinguished"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.6,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "neural tissue; no separate value | brain-grey: no brain exponent found in opened sources; soft parenchymal tissue | source note: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     7.1,
+     7.6
+    ],
+    "note": "neural tissue; no separate value | brain-grey: bjorno1992 beef brain 7.6"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.622,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "spinal-cord": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value | brain-grey: single 'brain' value; grey/white not distinguished"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.6,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "neural tissue; no separate value | brain-grey: no brain exponent found in opened sources; soft parenchymal tissue | source note: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     7.1,
+     7.6
+    ],
+    "note": "neural tissue; no separate value | brain-grey: bjorno1992 beef brain 7.6"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.622,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "nerve": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value | brain-grey: single 'brain' value; grey/white not distinguished"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.6,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "note": "neural tissue; no separate value"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "neural tissue; no separate value | brain-grey: no brain exponent found in opened sources; soft parenchymal tissue | source note: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.1,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Brain'",
+    "basis": "proxy:brain-grey",
+    "range": [
+     7.1,
+     7.6
+    ],
+    "note": "neural tissue; no separate value | brain-grey: bjorno1992 beef brain 7.6"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "fascicular; hypoechoic relative to tendon",
+    "source": "kim2016",
+    "where": "peripheral nerve",
+    "basis": "reference",
+    "note": "acep-msk describes hyperechoic fibrinous cords longitudinally"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.622,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "eye-lens": {
+   "speedOfSoundMPerS": {
+    "value": 1641,
+    "source": "statpearls-biometry",
+    "where": "text: lens velocity",
+    "basis": "reference",
+    "note": "deja-ophthalmic: healthy lens 1641"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.076,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cornea'",
+    "basis": "proxy:eye-sclera",
+    "note": "adjacent ocular tissue"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:eye-sclera",
+    "note": "adjacent ocular tissue | eye-sclera: collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:eye-sclera",
+    "note": "adjacent ocular tissue | eye-sclera: collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:eye-sclera",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "adjacent ocular tissue | eye-sclera: collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.766,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "eye-vitreous": {
+   "speedOfSoundMPerS": {
+    "value": 1532,
+    "source": "deja-ophthalmic",
+    "where": "text: vitreous at 37 C",
+    "basis": "measured",
+    "note": "statpearls-biometry 1532"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "vitreous treated as water for density/attenuation/B/A"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "physiology",
+    "note": "vitreous treated as water for density/attenuation/B/A; culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "physiology",
+    "note": "vitreous treated as water for density/attenuation/B/A"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "vitreous treated as water for density/attenuation/B/A; nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic",
+    "source": "sirli2016",
+    "where": "p.5 (fluid 'completely black')",
+    "basis": "proxy:csf",
+    "note": "clear fluid | source note: no CSF-specific statement; simple fluid"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.532,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "eye-sclera": {
+   "speedOfSoundMPerS": {
+    "value": 1586,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cornea'",
+    "basis": "measured",
+    "range": [
+     1586,
+     1641
+    ],
+    "note": "statpearls uses 1641 for cornea; sclera not separately available"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.076,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Cornea'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:tendon",
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:tendon",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.707,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "thyroid": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "homogeneous; hyperechoic relative to strap muscles",
+    "source": "russell2022",
+    "where": "thyroid section",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "adrenal": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "mixed: medulla more echogenic than cortex",
+    "source": "wfumb-ch17",
+    "where": "adrenal section",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "thymus": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "salivary-gland": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "homogeneous; similar to thyroid",
+    "source": "russell2022",
+    "where": "salivary glands",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "pituitary": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "lymph-node": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic with central hyperechoic (fatty) hilum",
+    "source": "russell2022",
+    "where": "lymph nodes",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "breast-glandular": {
+   "speedOfSoundMPerS": {
+    "value": 1510,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Breast'",
+    "basis": "measured",
+    "note": "whole breast (fat + glandular); glandular alone likely faster"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.02,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Breast'",
+    "basis": "measured"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.75,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Breast'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.2,
+    "source": "jimenez2014",
+    "where": "Table II, 'Breast' (f^0.9, f^1.2)",
+    "basis": "measured",
+    "range": [
+     0.9,
+     1.2
+    ]
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.54,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "liver": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "measured",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "measured",
+    "range": [
+     1.05,
+     1.064
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "measured",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "measured",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "reference",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": 0.0,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver' BSC 10-150 (table units, x10^-3 m^-1 sr^-1 as extracted) @4 MHz",
+    "basis": "reference",
+    "note": "0 dB reference; geometric mean 38.7 of the range used for relative values",
+    "absoluteBsc": {
+     "range": [
+      10,
+      150
+     ],
+     "unit": "1e-3 /(m sr) as extracted",
+     "frequencyMHz": 4
+    }
+   },
+   "echogenicity": {
+    "value": "isoechoic (reference; 'normoechoic')",
+    "source": "sirli2016",
+    "where": "p.11",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "gallbladder-bile": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "physiology",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "bile treated as water; fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "bile treated as water"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "physiology",
+    "note": "bile treated as water; culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "physiology",
+    "note": "bile treated as water"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "bile treated as water; nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic",
+    "source": "sirli2016",
+    "where": "p.16 (gallbladder)",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "pancreas": {
+   "speedOfSoundMPerS": {
+    "value": 1591,
+    "source": "frizzell1981",
+    "where": "Table 1, pig pancreas (exocrine) 1591 +/-9.2",
+    "basis": "measured",
+    "note": "porcine, 100 MHz, 23-26 C; Gray et al 2023 (Med Phys) report human pancreas lower than animal literature (values not opened)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Pancreas'",
+    "basis": "reference"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.034,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Pancreas' 11.9 Np/m at f^0.78",
+    "basis": "reference",
+    "note": "converted to dB/cm at 1 MHz"
+   },
+   "frequencyExponent": {
+    "value": 0.78,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Pancreas'",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "isoechoic to slightly hypoechoic vs liver; hyperechoic with age/obesity",
+    "source": "sirli2016",
+    "where": "p.18",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.671,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "spleen": {
+   "speedOfSoundMPerS": {
+    "value": 1575,
+    "source": "frizzell1981",
+    "where": "Table 1, pig spleen 1575 +/-9.7",
+    "basis": "measured",
+    "note": "porcine, 100 MHz, 23-26 C"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Spleen'",
+    "basis": "reference"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.147,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Spleen' 13.2 Np/m/MHz",
+    "basis": "reference",
+    "note": "converted to dB/cm"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Spleen' (13.2 f)",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Human spleen (Normal)' 30 C, 7.8 +/-0.8",
+    "basis": "measured"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "isoechoic (similar to liver)",
+    "source": "sirli2016",
+    "where": "p.20",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.654,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "kidney-cortex": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney' 1560 +/-10",
+    "basis": "reference",
+    "range": [
+     1550,
+     1578
+    ],
+    "note": "whole kidney; frizzell1981 porcine cortex 1578, medulla 1564 (100 MHz, room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney'",
+    "basis": "reference",
+    "note": "scott2017 (Duck) 1050"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney' 1.00 +/-0.24",
+    "basis": "reference",
+    "range": [
+     0.52,
+     1.24
+    ],
+    "note": "scott2017 (Duck) 6 Np/m/MHz = 0.52"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Kidney' (6 f)",
+    "basis": "measured"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney'",
+    "basis": "reference",
+    "range": [
+     7.2,
+     7.4
+    ],
+    "note": "mcgarry2020 7.4; bjorno1992 dog kidney 7.2"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic (slightly) to isoechoic vs liver/spleen in adults",
+    "source": "hansen2016",
+    "where": "Normal anatomy",
+    "basis": "reference",
+    "note": "wfumb-ch17 'slightly lower than liver or spleen'; neonates <6 months: cortex more echogenic than liver"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.638,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "kidney-medulla": {
+   "speedOfSoundMPerS": {
+    "value": 1560,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney' 1560 +/-10",
+    "basis": "reference",
+    "range": [
+     1550,
+     1578
+    ],
+    "note": "whole kidney value; frizzell1981 porcine medulla 1564 m/s"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney'",
+    "basis": "reference",
+    "note": "scott2017 (Duck) 1050"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney' 1.00 +/-0.24",
+    "basis": "reference",
+    "range": [
+     0.52,
+     1.24
+    ],
+    "note": "scott2017 (Duck) 6 Np/m/MHz = 0.52"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Kidney' (6 f)",
+    "basis": "measured"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Kidney'",
+    "basis": "reference",
+    "range": [
+     7.2,
+     7.4
+    ],
+    "note": "mcgarry2020 7.4; bjorno1992 dog kidney 7.2"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic (pyramids slightly less echogenic than cortex)",
+    "source": "hansen2016",
+    "where": "Normal anatomy",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.638,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "stomach-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Duodenal wall'",
+    "basis": "proxy:small-intestine-wall",
+    "note": "stomach-wall density cell garbled; duodenal wall value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.434,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Stomach wall' 5 Np/m/MHz",
+    "basis": "reference"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Stomach wall' (5 f)",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "stomach-contents": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "physiology",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "gastric contents (Scott row includes gastric contents); fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "gastric contents (Scott row includes gastric contents)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "reference",
+    "note": "gastric contents (Scott row includes gastric contents); culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "reference",
+    "note": "gastric contents (Scott row includes gastric contents)"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "gastric contents (Scott row includes gastric contents); nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic early (air bubbles), then anechoic/transonic",
+    "source": "sirli2016",
+    "where": "p.18 (after drinking water)",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "small-intestine-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Duodenal wall'",
+    "basis": "reference"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.434,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Duodenal wall' 5 Np/m/MHz",
+    "basis": "reference"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Duodenal wall'",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "small-intestine-contents": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "proxy:stomach-contents",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "fluid contents assumed (Scott row: water/gastric contents); fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "proxy:stomach-contents",
+    "note": "fluid contents assumed (Scott row: water/gastric contents)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "proxy:stomach-contents",
+    "note": "fluid contents assumed (Scott row: water/gastric contents); culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "proxy:stomach-contents",
+    "note": "fluid contents assumed (Scott row: water/gastric contents)"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "proxy:stomach-contents",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "fluid contents assumed (Scott row: water/gastric contents); nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic early (air bubbles), then anechoic/transonic",
+    "source": "sirli2016",
+    "where": "p.18 (after drinking water)",
+    "basis": "proxy:stomach-contents",
+    "note": "fluid contents"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "colon-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.04,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bowel'",
+    "basis": "reference"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.486,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bowel' 5.6 Np/m/MHz",
+    "basis": "reference"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bowel'",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.609,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "colon-contents": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "oesophagus": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1.041,
+     1.07
+    ],
+    "note": "muscular wall; no organ-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "muscular wall; no organ-specific value"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "bladder-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1.041,
+     1.07
+    ],
+    "note": "muscular wall; no organ-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "muscular wall; no organ-specific value"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic (wall)",
+    "source": "sirli2016",
+    "where": "p.23",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "urine": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "physiology",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "urine treated as water; fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "urine treated as water"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "physiology",
+    "note": "urine treated as water; culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "physiology",
+    "note": "urine treated as water"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "urine treated as water; nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic",
+    "source": "sirli2016",
+    "where": "p.23 (bladder) and p.5",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "prostate": {
+   "speedOfSoundMPerS": {
+    "value": 1614,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Prostate'",
+    "basis": "measured"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.86,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Prostate'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.711,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "testis": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "goss1980",
+    "where": "Table I entry 142, human testis in vivo 30 C, 4 MHz",
+    "basis": "measured"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "isoechoic ('normoechoic'), homogeneous; similar to thyroid",
+    "source": "lotti2021",
+    "where": "normal testis",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "uterus": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1.041,
+     1.07
+    ],
+    "note": "muscular wall; no organ-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "muscular wall; no organ-specific value"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hypoechoic (myometrium)",
+    "source": "sirli2016",
+    "where": "p.23",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "ovary": {
+   "speedOfSoundMPerS": {
+    "value": 1595,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1550,
+     1612
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: mcgarry2020 1595; szabo 1578; sode-pinton 1566; goss1980 human 1550-1612"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     0.39,
+     0.5
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: scott2017 (Prakash 2012) 4.5 Np/m/MHz = 0.39; szabo/Duck 0.45"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "slightly hypoechoic",
+    "source": "sirli2016",
+    "where": "p.23",
+    "basis": "reference"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.691,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "lung": {
+   "speedOfSoundMPerS": {
+    "value": 330,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Air'",
+    "basis": "proxy:air",
+    "note": "aerated lung acts as gas for ultrasound | air: szabo-rad225: 344 m/s at 25 C"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 0.0012,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Air' (1.2 kg/m3)",
+    "basis": "proxy:air",
+    "note": "aerated lung acts as gas for ultrasound"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 12,
+    "source": "szabo-rad225",
+    "where": "slide 'Duck' attenuation table, 'Air'",
+    "basis": "proxy:air",
+    "note": "aerated lung acts as gas for ultrasound | air: secondary source citing Duck"
+   },
+   "frequencyExponent": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "nonlinearityBOverA": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic (intense reflector, posterior shadowing)",
+    "source": "sirli2016",
+    "where": "p.5",
+    "basis": "proxy:air",
+    "note": "aerated lung behaves as gas"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 0.0004,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "airway-wall": {
+   "speedOfSoundMPerS": {
+    "value": 1613,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Connective Tissue'",
+    "basis": "proxy:cartilage-hyaline",
+    "note": "cartilage-supported wall | cartilage-hyaline: no cartilage-specific value; Culjat generic connective-tissue row"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:cartilage-hyaline",
+    "note": "cartilage-supported wall | cartilage-hyaline: collagen-rich connective tissue; no tissue-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 4.7,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Tendon'",
+    "basis": "proxy:cartilage-hyaline",
+    "note": "cartilage-supported wall | cartilage-hyaline: collagen-rich connective tissue; no tissue-specific value"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:cartilage-hyaline",
+    "note": "cartilage-supported wall | cartilage-hyaline: collagen-rich connective tissue; no tissue-specific value | tendon: no tendon exponent found"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:cartilage-hyaline",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "cartilage-supported wall | cartilage-hyaline: collagen-rich connective tissue; no tissue-specific value | tendon: no tendon B/A found | source note: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.774,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "bone-cortical": {
+   "speedOfSoundMPerS": {
+    "value": 3476,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Cortical'",
+    "basis": "measured",
+    "range": [
+     3360,
+     4080
+    ],
+    "note": "mcgarry 3635; szabo 3360; suomi 4080"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.975,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Cortical'",
+    "basis": "measured",
+    "range": [
+     1.6,
+     1.975
+    ]
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 6.9,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Cortical'",
+    "basis": "measured",
+    "range": [
+     6.9,
+     22
+    ],
+    "note": "mcgarry 14-22; suomi 20; wide uncertainty"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bone' (105 f)",
+    "basis": "reference",
+    "range": [
+     0.5,
+     2.1
+    ],
+    "note": "jimenez2014 skull f^0.9, f^2.1, f^0.5"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Bone'",
+    "basis": "reference",
+    "note": "simulation value from a Mast-based table; bone B/A poorly characterised"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic surface with posterior acoustic shadowing",
+    "source": "kim2016",
+    "where": "bone cortex",
+    "basis": "reference",
+    "note": "acep-msk: no echoes deep to cortex"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 6.865,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "bone-trabecular-axial": {
+   "speedOfSoundMPerS": {
+    "value": 1886,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     1475,
+     1886
+    ],
+    "note": "wear2000 calcaneus ~1475-1650"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.055,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     1.055,
+     1.42
+    ],
+    "note": "scott2017 (Duck) bone 1420"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 9.94,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     4,
+     32
+    ],
+    "note": "wear2000 calcaneus 4-32; scott2017 bone 105 Np/m/MHz = 9.1"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bone' (105 f)",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Bone'",
+    "basis": "proxy:bone-cortical",
+    "note": "no trabecular B/A | source note: simulation value from a Mast-based table; bone B/A poorly characterised"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic surface with posterior acoustic shadowing",
+    "source": "kim2016",
+    "where": "bone cortex",
+    "basis": "proxy:bone-cortical",
+    "note": "bone surface | source note: acep-msk: no echoes deep to cortex"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.99,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "bone-trabecular-peripheral": {
+   "speedOfSoundMPerS": {
+    "value": 1886,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     1475,
+     1886
+    ],
+    "note": "generic trabecular row; wear2000 calcaneus (peripheral, fatty marrow) ~1475-1650"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.055,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     1.055,
+     1.42
+    ],
+    "note": "scott2017 (Duck) bone 1420"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 9.94,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Bone, Trabecular'",
+    "basis": "measured",
+    "range": [
+     4,
+     32
+    ],
+    "note": "wear2000 calcaneus 4-32; scott2017 bone 105 Np/m/MHz = 9.1"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bone' (105 f)",
+    "basis": "reference"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Bone'",
+    "basis": "proxy:bone-cortical",
+    "note": "no trabecular B/A | source note: simulation value from a Mast-based table; bone B/A poorly characterised"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic surface with posterior acoustic shadowing",
+    "source": "kim2016",
+    "where": "bone cortex",
+    "basis": "proxy:bone-cortical",
+    "note": "bone surface | source note: acep-msk: no echoes deep to cortex"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.99,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "marrow-red": {
+   "speedOfSoundMPerS": {
+    "value": 1435,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Marrow'",
+    "basis": "measured",
+    "note": "not split red/yellow"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.06,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.05,
+     1.064
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Marrow'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     1.0,
+     1.2
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: jimenez2014 f^1.2; scott2017 f^1"
+   },
+   "nonlinearityBOverA": {
+    "value": 6.6,
+    "source": "mcgarry2020",
+    "where": "Table 4, p.16, 'Liver'",
+    "basis": "proxy:liver",
+    "range": [
+     6.6,
+     7.6
+    ],
+    "note": "parenchymal soft tissue; no organ-specific value (IT'IS fills missing tissues by histological similarity) | liver: bjorno1992 human liver (normal) 7.6 at 30 C; nowicki2024 healthy liver 7"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.521,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "marrow-yellow": {
+   "speedOfSoundMPerS": {
+    "value": 1435,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Marrow'",
+    "basis": "measured",
+    "note": "not split red/yellow"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 0.95,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat'",
+    "basis": "proxy:adipose",
+    "range": [
+     0.928,
+     0.985
+    ],
+    "note": "yellow marrow is mostly fat"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.5,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Marrow'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.1,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Fat' (Errabolu 1987)",
+    "basis": "proxy:adipose",
+    "note": "yellow marrow is mostly fat"
+   },
+   "nonlinearityBOverA": {
+    "value": 10.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Fat'",
+    "basis": "proxy:adipose",
+    "range": [
+     8.5,
+     11.3
+    ],
+    "note": "yellow marrow is mostly fat | adipose: mcgarry2020 fatty soft tissue 8.5; nowicki2024 fatty soft tissue 9.6-11.3"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.363,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "tooth-enamel": {
+   "speedOfSoundMPerS": {
+    "value": 5700,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Enamel'",
+    "basis": "measured",
+    "range": [
+     5700,
+     6250
+    ],
+    "note": "goss1980 entry 146: 6250 +/-410 at 150 MHz"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 2.9,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Enamel'/'Dentin'",
+    "basis": "measured",
+    "note": "extracted density column read enamel 2100/dentin 2900, but printed impedances (16.5, 8.0 MRayl) fit enamel 2900/dentin 2100; swapped. Verify in PDF."
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 120,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Enamel'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bone' (105 f)",
+    "basis": "proxy:bone-cortical",
+    "range": [
+     0.5,
+     2.1
+    ],
+    "note": "mineralised hard tissue | bone-cortical: jimenez2014 skull f^0.9, f^2.1, f^0.5"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Bone'",
+    "basis": "proxy:bone-cortical",
+    "note": "mineralised hard tissue | bone-cortical: simulation value from a Mast-based table; bone B/A poorly characterised"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic surface with posterior acoustic shadowing",
+    "source": "kim2016",
+    "where": "bone cortex",
+    "basis": "proxy:bone-cortical",
+    "note": "mineralised hard tissue | source note: acep-msk: no echoes deep to cortex"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 16.53,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "tooth-dentin": {
+   "speedOfSoundMPerS": {
+    "value": 3800,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Dentin'",
+    "basis": "measured",
+    "note": "goss1980 entry 145: 3800 +/-370"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 2.1,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Enamel'/'Dentin'",
+    "basis": "measured",
+    "note": "see tooth-enamel"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 80,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Dentin'",
+    "basis": "measured"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Bone' (105 f)",
+    "basis": "proxy:bone-cortical",
+    "range": [
+     0.5,
+     2.1
+    ],
+    "note": "mineralised hard tissue | bone-cortical: jimenez2014 skull f^0.9, f^2.1, f^0.5"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.4,
+    "source": "suomi2018",
+    "where": "Table 1, 'Bone'",
+    "basis": "proxy:bone-cortical",
+    "note": "mineralised hard tissue | bone-cortical: simulation value from a Mast-based table; bone B/A poorly characterised"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "hyperechoic surface with posterior acoustic shadowing",
+    "source": "kim2016",
+    "where": "bone cortex",
+    "basis": "proxy:bone-cortical",
+    "note": "mineralised hard tissue | source note: acep-msk: no echoes deep to cortex"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 7.98,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "synovial-fluid": {
+   "speedOfSoundMPerS": {
+    "value": 1520,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water' (body-temperature simulation value)",
+    "basis": "physiology",
+    "range": [
+     1480,
+     1520
+    ],
+    "note": "synovial fluid treated as water (real fluid is viscous); fluid assumed water-like; culjat2010 water 1480 (room temp)"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.0,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "note": "synovial fluid treated as water (real fluid is viscous)"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 0.00217,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), 'Water, pancreatic juices, gastric contents' 0.025 Np/m at f^2",
+    "basis": "physiology",
+    "note": "synovial fluid treated as water (real fluid is viscous); culjat2010 water 0.0022"
+   },
+   "frequencyExponent": {
+    "value": 2.0,
+    "source": "scott2017",
+    "where": "Table 1 (Duck 1990), same row (f^2)",
+    "basis": "physiology",
+    "note": "synovial fluid treated as water (real fluid is viscous)"
+   },
+   "nonlinearityBOverA": {
+    "value": 5.2,
+    "source": "suomi2018",
+    "where": "Table 1, 'Water'",
+    "basis": "physiology",
+    "range": [
+     4.96,
+     5.38
+    ],
+    "note": "synovial fluid treated as water (real fluid is viscous); nowicki2024 (Duck 2002): 4.96 at 20 C, 5.38 at 40 C"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": "anechoic",
+    "source": "acep-msk",
+    "where": "joint fluid",
+    "basis": "reference",
+    "note": "kim2016: simple effusion anechoic"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.52,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  },
+  "mucosa": {
+   "speedOfSoundMPerS": {
+    "value": 1547,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1527,
+     1580
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: mcgarry 1547; szabo 1580; sode-pinton 1527"
+   },
+   "acousticDensityGPerCm3": {
+    "value": 1.05,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     1.041,
+     1.07
+    ],
+    "note": "muscular wall; no organ-specific value"
+   },
+   "attenuationDbPerCmPerMHz": {
+    "value": 1.09,
+    "source": "culjat2010",
+    "where": "Table 1, p.863, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     0.15,
+     1.09
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: sode-pinton 0.15; Duck slide 1.0; anisotropic"
+   },
+   "frequencyExponent": {
+    "value": 1.0,
+    "source": "sode-pinton",
+    "where": "Table 3, 'Muscle'",
+    "basis": "proxy:muscle-skeletal",
+    "note": "muscular wall; no organ-specific value"
+   },
+   "nonlinearityBOverA": {
+    "value": 7.8,
+    "source": "bjorno1992",
+    "where": "Table I, 'Pig muscle' 30 C, 7.5-8.1",
+    "basis": "proxy:muscle-skeletal",
+    "range": [
+     6.5,
+     8.1
+    ],
+    "note": "muscular wall; no organ-specific value | muscle-skeletal: porcine; midpoint of 7.5-8.1"
+   },
+   "backscatterRelativeDb": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "echogenicity": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value found in opened sources"
+   },
+   "acousticImpedanceMRayl": {
+    "value": 1.624,
+    "source": null,
+    "where": "density x speed / 1000",
+    "basis": "computed"
+   }
+  }
+ }
+}

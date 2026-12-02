@@ -1,0 +1,2606 @@
+{
+ "sources": [
+  {
+   "key": "icrp89",
+   "citation": "ICRP, 2002. Basic Anatomical and Physiological Data for Use in Radiological Protection: Reference Values. ICRP Publication 89. Ann. ICRP 32(3-4).",
+   "url": "https://lappd.uchicago.edu/Simulation/icrpp89.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "levitt2003",
+   "citation": "Levitt DG. The pharmacokinetics of the interstitial space in humans. BMC Clin Pharmacol 2003;3:3. doi:10.1186/1472-6904-3-3",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC194216/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "mcnally2015",
+   "citation": "McNally K, Loizou GD. A probabilistic model of human variability in physiology for future application to dose reconstruction and QIVIVE. Front Pharmacol 2015;6:213.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4600921/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "itis41doc",
+   "citation": "IT'IS Foundation. Tissue Properties Database V4.1 documentation (heat transfer rate section; based on Williams & Leggett 1989). doi:10.13099/VIP21000-04-1",
+   "url": "https://itis.swiss/assets/Downloads/TissueDb/V4-1/Documentation-v4-1.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "gadavist-label2018",
+   "citation": "Bayer HealthCare. GADAVIST (gadobutrol) injection, US prescribing information, NDA 201277 s016, 2018.",
+   "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2018/201277s016lbl.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "dotarem-label2025",
+   "citation": "Guerbet. DOTAREM (gadoterate meglumine) injection, US prescribing information, NDA 204781 s017, 2025.",
+   "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/204781s017lbl.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "szomolanyi2019",
+   "citation": "Szomolanyi P, Rohrer M, Frenzel T, et al. Comparison of the relaxivities of macrocyclic gadolinium-based contrast agents in human plasma at 1.5, 3, and 7 T, and blood at 3 T. Invest Radiol 2019;54(9):559-564.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6738537",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "seminroentgenol2016",
+   "citation": "Review, Semin Roentgenol 2016;51(4):308-316, Table I (r1 in plasma 37 C at 1.5/3 T from FDA labelling; the values match Rohrer et al. Invest Radiol 2005;40:715). Authors not captured.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5515085/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "vandermolen2023",
+   "citation": "van der Molen AJ, Dekkers IA, Geenen RWF, et al. Waiting times between examinations with intravascularly administered contrast media: a review of contrast media pharmacokinetics and updated ESUR Contrast Media Safety Committee guidelines. Eur Radiol 2024;34(4):2512-2523.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10957598/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "solbak2020",
+   "citation": "Solbak MS, Henning MK, England A, et al. Impact of iodine concentration and scan parameters on image quality, contrast enhancement and radiation dose in thoracic CT. Eur Radiol Exp 2020;4:57.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7486352",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kulkarni2021",
+   "citation": "Kulkarni N, Fung A, Kambadakone AR, Yeh BM. CT techniques, protocols, advancements and future directions in liver diseases. Magn Reson Imaging Clin N Am 2021;29(3):305-320.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8388239",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "radiologyassistant",
+   "citation": "Radiology Assistant. CT contrast injection and protocols (web teaching page).",
+   "url": "https://radiologyassistant.nl/more/ct-contrast-injection-and-protocols",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "scholtz2017",
+   "citation": "Scholtz JE, Ghoshhajra B. Advances in cardiac CT contrast injection and acquisition protocols. Cardiovasc Diagn Ther 2017;7(5):439-451.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5716940",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "gruner2011",
+   "citation": "Gruner JM, Paamand R, Hojgaard L, Law I. Brain perfusion CT compared with 15O-H2O-PET in healthy subjects. EJNMMI Res 2011;1:28.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3251173",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "roy2017",
+   "citation": "Roy C, Slimani A, de Meester C, et al. Age and sex corrected normal reference values of T1, T2, T2* and ECV in healthy subjects at 3T CMR. J Cardiovasc Magn Reson 2017;19:72.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5609021/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "eovist-label2024",
+   "citation": "Bayer HealthCare. EOVIST (gadoxetate disodium) injection, US prescribing information, NDA 022090 s024, 2024.",
+   "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/022090s024lbl.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "hammon2016",
+   "citation": "Hammon M, Janka R, Siegl C, et al. Reproducibility of kidney perfusion measurements with arterial spin labeling at 1.5 Tesla MRI combined with semiautomatic segmentation for differential cortical and medullary assessment. Medicine (Baltimore) 2016;95(11):e3083.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4839924/",
+   "retrieved": "2026-12-02"
+  }
+ ],
+ "conventions": {
+  "bloodVolumeFraction": "ICRP 89 regional blood (Table 2.14, % of 5600 ml male total blood volume) divided by ICRP 89 organ mass (Table 2.8). ICRP organ masses are taken to include their contained blood. Result is ml per g; multiply by tissue mass density for ml/ml (soft tissue density is about 1.0-1.1, so the difference is under ~10%).",
+  "perfusion": "Organ-specific values derived as McNally 2015 male flow fraction of cardiac output x 6700 ml/min (IT'IS v4.1 doc male CO from Williams & Leggett 1989) / ICRP 89 organ mass; Levitt 2003 Table 6B values give the range. Resting adult.",
+  "ve": "Levitt 2003 Table 6A extracellular (interstitial) water per kg organ, a proxy for the EES that small-molecule Gd/iodine reach (plasma counted separately). 'Portal' = Levitt's lumped GI tract + spleen + pancreas.",
+  "kTrans": "No normal-tissue Ktrans source opened; null except brain (0, intact BBB). Where Levitt says exchange is flow-limited (liver, heart, lung, kidney), Ktrans is about plasma flow.",
+  "basisValues": "reference = compiled reference value used as given; measured = primary measurement; computed = arithmetic combination of opened values (formula in 'where'/'note'); proxy:<key> = taken from another tissue; physiology = 0/1 by definition."
+ },
+ "contrastAgents": {
+  "agents": [
+   {
+    "key": "iohexol-350",
+    "displayName": "Iohexol 350",
+    "kind": "iodinated",
+    "distribution": "extracellular; renal excretion",
+    "values": {
+     "concentrationMgIPerMl": {
+      "value": 350,
+      "source": "vandermolen2023",
+      "where": "text: iohexol pharmacokinetic study used the 350 mgI/ml formulation; Table 1 lists iohexol 300",
+      "basis": "reference",
+      "range": [
+       300,
+       370
+      ]
+     },
+     "typicalDoseMgIPerKg": {
+      "value": 584,
+      "source": "kulkarni2021",
+      "where": "Table 1: 1.5-2 ml/kg giving 521-647 mgI/kg (liver CT); value = midpoint (computed)",
+      "basis": "computed",
+      "range": [
+       521,
+       647
+      ]
+     },
+     "injectionRateMlPerS": {
+      "value": 5,
+      "source": "kulkarni2021",
+      "where": "Table 1: 5 ml/s if possible; radiologyassistant: 3-4 ml/s via 20G if 5 not possible; scholtz2017: >=5 ml/s for coronary CTA",
+      "basis": "reference",
+      "range": [
+       3,
+       5
+      ]
+     },
+     "plasmaDistributionHalfLifeMin": {
+      "value": 18.5,
+      "source": "vandermolen2023",
+      "where": "Text: distribution half-lives 15-22 min; value = midpoint",
+      "basis": "computed",
+      "range": [
+       15,
+       22
+      ]
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 120,
+      "source": "vandermolen2023",
+      "where": "Table 2: iohexol 2.0 h normal renal function (nonionic ICM 1.8-2.3 h)",
+      "basis": "reference",
+      "range": [
+       108,
+       138
+      ]
+     },
+     "huPerMgIPerMl120kVp": {
+      "value": 23.8,
+      "source": "solbak2020",
+      "where": "Methods: 1.2 ml contrast (4.2 mgI/ml) gave 100 HU at 120 kVp on GE Revolution; Table 2 proportional series; 100/4.2 = 23.8",
+      "basis": "computed",
+      "note": "Scanner/filter/phantom dependent. Brief expected about 25-26; not confirmed from an opened source. Solbak: at 80 kVp enhancement is 59% higher and at 70 kVp 91% higher than at 120 kVp. A spectral simulator should compute it from iodine mass attenuation."
+     },
+     "phaseArterialLateS": {
+      "value": 40,
+      "source": "kulkarni2021",
+      "where": "Table 3: 35-45 s fixed delay; Table 4: 40 s for 15-s time-to-peak",
+      "basis": "reference",
+      "range": [
+       35,
+       45
+      ]
+     },
+     "phasePortalVenousS": {
+      "value": 70,
+      "source": "kulkarni2021",
+      "where": "Table 3: 60-80 s; Table 4: 68 s average; radiologyassistant 70-80 s",
+      "basis": "reference",
+      "range": [
+       60,
+       90
+      ]
+     },
+     "phaseEquilibriumS": {
+      "value": 240,
+      "source": "kulkarni2021",
+      "where": "Table 3: 3-5 min; midpoint",
+      "basis": "computed",
+      "range": [
+       180,
+       300
+      ]
+     }
+    }
+   },
+   {
+    "key": "gadobutrol",
+    "displayName": "Gadobutrol 1.0 mmol/ml",
+    "kind": "gadolinium",
+    "distribution": "extracellular; renal excretion",
+    "values": {
+     "concentrationMmolPerMl": {
+      "value": 1.0,
+      "source": "gadavist-label2018",
+      "where": "Sections 3, 11",
+      "basis": "reference"
+     },
+     "typicalDoseMmolPerKg": {
+      "value": 0.1,
+      "source": "gadavist-label2018",
+      "where": "Section 2.1 (0.1 ml/kg)",
+      "basis": "reference"
+     },
+     "r1@1.5": {
+      "value": 5.2,
+      "source": "seminroentgenol2016",
+      "where": "Table I (plasma 37 C); label section 12.2 also 5.2; szomolanyi2019 measured 4.78+-0.12",
+      "basis": "reference",
+      "range": [
+       4.78,
+       5.2
+      ]
+     },
+     "r2@1.5": {
+      "value": 6.1,
+      "source": "gadavist-label2018",
+      "where": "Section 12.2 (plasma, 37 C)",
+      "basis": "reference"
+     },
+     "r1@3.0": {
+      "value": 5.0,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       4.97,
+       5.0
+      ],
+      "note": "szomolanyi2019: 4.97+-0.59"
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 108,
+      "source": "gadavist-label2018",
+      "where": "Table 4/Section 12.3: 1.80 h (range 1.20-6.55 h)",
+      "basis": "reference"
+     }
+    }
+   },
+   {
+    "key": "gadoterate",
+    "displayName": "Gadoterate 0.5 mmol/ml",
+    "kind": "gadolinium",
+    "distribution": "extracellular; renal excretion",
+    "values": {
+     "concentrationMmolPerMl": {
+      "value": 0.5,
+      "source": "dotarem-label2025",
+      "where": "Sections 3, 11",
+      "basis": "reference"
+     },
+     "typicalDoseMmolPerKg": {
+      "value": 0.1,
+      "source": "dotarem-label2025",
+      "where": "Section 2.1 (0.2 ml/kg)",
+      "basis": "reference"
+     },
+     "r1@1.5": {
+      "value": 3.6,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       3.32,
+       3.6
+      ],
+      "note": "szomolanyi2019: 3.32+-0.13"
+     },
+     "r1@3.0": {
+      "value": 3.5,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       3.0,
+       3.5
+      ],
+      "note": "szomolanyi2019: 3.00+-0.13"
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 120,
+      "source": "dotarem-label2025",
+      "where": "Section 12.3: males 2.0+-0.7 h, females 1.4+-0.2 h",
+      "basis": "reference",
+      "range": [
+       84,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "key": "gadoxetate",
+    "displayName": "Gadoxetate (hepatobiliary)",
+    "kind": "gadolinium",
+    "distribution": "extracellular + hepatocyte uptake; about 50% biliary, rest renal",
+    "values": {
+     "r1@1.5": {
+      "value": 6.9,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference"
+     },
+     "r1@3.0": {
+      "value": 6.2,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference"
+     },
+     "biliaryExcretionFraction": {
+      "value": 0.5,
+      "source": "vandermolen2023",
+      "where": "text: about 50% biliary in humans, rest renal",
+      "basis": "reference",
+      "note": "eovist-label2024 s12.3: equally eliminated via renal and hepatobiliary routes"
+     },
+     "concentrationMmolPerMl": {
+      "value": 0.25,
+      "source": "eovist-label2024",
+      "where": "Section 3",
+      "basis": "reference"
+     },
+     "typicalDoseMmolPerKg": {
+      "value": 0.025,
+      "source": "eovist-label2024",
+      "where": "Section 2.1 (0.1 ml/kg)",
+      "basis": "reference"
+     },
+     "injectionRateMlPerS": {
+      "value": 1.5,
+      "source": "eovist-label2024",
+      "where": "Section 2.2: 1-2 ml/s; midpoint",
+      "basis": "computed",
+      "range": [
+       1,
+       2
+      ]
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 56,
+      "source": "eovist-label2024",
+      "where": "Section 12.3: terminal half-life 0.91-0.95 h; 0.93 h = 56 min",
+      "basis": "computed",
+      "range": [
+       55,
+       57
+      ]
+     },
+     "hepatobiliaryPhaseStartMin": {
+      "value": 20,
+      "source": "eovist-label2024",
+      "where": "Section 2.3: about 20 min, up to 120 min",
+      "basis": "reference",
+      "range": [
+       20,
+       120
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "tissues": {
+  "air": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Gas; no blood supply. Contrast never present."
+  },
+  "adipose": {
+   "bloodVolumeFraction": {
+    "value": 0.015,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Fat: 5.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (adipose tissue total: 18200 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 2.0,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Adipose=0.053 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass adipose total 18200 g",
+    "basis": "computed",
+    "range": [
+     1.9,
+     4.4
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.2,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Adipose: ECF water 3.5 L / weight 17.5 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ve from Levitt: adipose ECF water is all of its 20% water; per kg adipose = 0.20. Flow range: McNally-derived 1.9 vs Levitt Table 6B 4.4 ml/100g/min. ICRP female: 8.5% x 4100 ml / 22500 g = 0.015, same as male."
+  },
+  "skin": {
+   "bloodVolumeFraction": {
+    "value": 0.051,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Skin: 3.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (skin: 3300 g)",
+    "basis": "reference",
+    "range": [
+     0.01,
+     0.051
+    ]
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 10.8,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Skin=0.053 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass skin 3300 g",
+    "basis": "computed",
+    "range": [
+     10.0,
+     10.8
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.42,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Skin: ECF water 1.092 L / weight 2.6 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Levitt Table 6B gives 10 ml/100g/min. Levitt Table 4 footnote: skin plasma volume 0.6 ml/100 g (blood roughly 0.010 ml/g), much lower than the ICRP-derived 0.051, which includes the subcutaneous venous plexus. Levitt: EDTA (small-molecule) PS about 5 ml/min/100 g in skin and muscle. Ktrans not set."
+  },
+  "muscle-skeletal": {
+   "bloodVolumeFraction": {
+    "value": 0.027,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Skeletal muscle: 14% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (skeletal muscle: 29000 g)",
+    "basis": "reference",
+    "range": [
+     0.007,
+     0.027
+    ]
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 4.2,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Muscle=0.181 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass skeletal muscle 29000 g",
+    "basis": "computed",
+    "range": [
+     2.25,
+     4.2
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.117,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Muscle: ECF water 3.042 L / weight 26 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Resting values. Levitt Table 6B: 2.25 ml/100g/min. Levitt Table 4 footnote: plasma volume 0.4 ml/100 g (blood about 0.007 ml/g) vs ICRP-derived 0.027, which includes larger intramuscular vessels. Levitt: EDTA PS about 5 ml/min/100 g, so small-molecule exchange is partly flow-limited at rest (Ktrans of order the plasma flow, about 0.01-0.02 /min); not set as a value."
+  },
+  "myocardium": {
+   "bloodVolumeFraction": {
+    "value": 0.17,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Coronary tissue: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (heart, tissue only: 330 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 87.3,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Heart=0.043 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass heart tissue only 330 g",
+    "basis": "computed",
+    "range": [
+     80,
+     87.3
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.2,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Heart: ECF water 0.066 L / weight 0.33 kg",
+    "basis": "reference",
+    "range": [
+     0.2,
+     0.266
+    ]
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Chamber blood excluded (ICRP right/left heart 4.5% each are lumen blood: use blood keys). Levitt Table 6B flow 80 ml/100g/min. Levitt: heart PS = 50 x muscle, so exchange is flow-limited; Ktrans is about the plasma flow (not set). Levitt Table 4 footnote: heart plasma volume 2.0 ml/100 g. Late gadolinium enhancement depends on ve; roy2017 3T CMR normal ECV 26.6+-3.2% (male 25.1, female 28.4); ECV includes the plasma space, so ve is about ECV minus plasma fraction."
+  },
+  "smooth-muscle": {
+   "bloodVolumeFraction": {
+    "value": 0.295,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
+    "basis": "proxy:stomach-wall"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 49.1,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Stomach=0.011 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass stomach wall 150 g",
+    "basis": "proxy:stomach-wall"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "proxy:stomach-wall"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Generic hollow-organ wall fallback: uses stomach-wall values. Bladder wall is much less vascular (see bladder-wall)."
+  },
+  "tendon": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 1.0,
+    "source": "levitt2003",
+    "where": "Table 6B, Tendon flow 0.01 L/kg/min",
+    "basis": "reference"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.85,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Tendon: ECF water 2.55 L / weight 3.0 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Levitt treats tendon/connective tissue as all-extracellular (ECF fraction 1 of its water), so ve 0.85. No blood volume source opened."
+  },
+  "cartilage-hyaline": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Avascular; small agents reach it only by slow diffusion (delayed-Gd cartilage imaging relies on that), ignored here."
+  },
+  "fibrocartilage-disc": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Adult disc/meniscus largely avascular (outer meniscus rim excepted); ignored here."
+  },
+  "vessel-wall": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "No source opened. Large-vessel wall is supplied by vasa vasorum only; contrast shows in the lumen (blood keys)."
+  },
+  "blood-arterial": {
+   "bloodVolumeFraction": {
+    "value": 1,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Blood itself: contrast concentration = plasma concentration x (1 - Hct) for whole blood. Perfusion not applicable."
+  },
+  "blood-venous": {
+   "bloodVolumeFraction": {
+    "value": 1,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Blood itself: contrast concentration = plasma concentration x (1 - Hct) for whole blood. Perfusion not applicable."
+  },
+  "csf": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Non-perfused fluid. Gd/iodine enter CSF only by slow leakage, which is ignored here."
+  },
+  "brain-grey": {
+   "bloodVolumeFraction": {
+    "value": 0.046,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 48.7,
+    "source": "gruner2011",
+    "where": "15O-H2O PET, 12 healthy volunteers, grey matter 48.7+-5.0",
+    "basis": "measured",
+    "range": [
+     48.7,
+     71.8
+    ],
+    "note": "perfusion CT in same subjects 71.8 (overestimates)"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Table 6A Brain ECF water 0 (BBB excludes small hydrophilic solutes)",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Methods: PS = 0 for BBB-limited solutes in brain",
+    "basis": "reference"
+   },
+   "note": "Blood volume is the whole-brain mean; grey matter flow and blood volume are higher than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+  },
+  "brain-white": {
+   "bloodVolumeFraction": {
+    "value": 0.046,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 17.4,
+    "source": "gruner2011",
+    "where": "15O-H2O PET, white matter 17.4+-2.0",
+    "basis": "measured",
+    "range": [
+     17.4,
+     21.8
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Table 6A Brain ECF water 0 (BBB excludes small hydrophilic solutes)",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Methods: PS = 0 for BBB-limited solutes in brain",
+    "basis": "reference"
+   },
+   "note": "Blood volume is the whole-brain mean; white matter flow and blood volume are lower than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+  },
+  "cerebellum": {
+   "bloodVolumeFraction": {
+    "value": 0.046,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 59.1,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Brain=0.128 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass brain 1450 g",
+    "basis": "computed",
+    "range": [
+     56,
+     59.1
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Table 6A Brain ECF water 0 (BBB excludes small hydrophilic solutes)",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Methods: PS = 0 for BBB-limited solutes in brain",
+    "basis": "reference"
+   },
+   "note": "Values are the whole-brain mean. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+  },
+  "spinal-cord": {
+   "bloodVolumeFraction": {
+    "value": 0.046,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
+    "basis": "proxy:brain"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 59.1,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Brain=0.128 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass brain 1450 g",
+    "basis": "proxy:brain",
+    "range": [
+     56,
+     59.1
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Table 6A Brain ECF water 0 (BBB excludes small hydrophilic solutes)",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": "levitt2003",
+    "where": "Methods: PS = 0 for BBB-limited solutes in brain",
+    "basis": "reference"
+   },
+   "note": "Values are the whole-brain mean used as proxy. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+  },
+  "nerve": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced. Peripheral nerves have a blood-nerve barrier; small-molecule leakage is low."
+  },
+  "eye-lens": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Avascular."
+  },
+  "eye-vitreous": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Avascular gel."
+  },
+  "eye-sclera": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Cornea is avascular; sclera is poorly vascular. No source opened; treat as near-zero."
+  },
+  "thyroid": {
+   "bloodVolumeFraction": {
+    "value": 0.168,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Thyroid: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (thyroid: 20 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Flow not sourced (fetch limit)."
+  },
+  "adrenal": {
+   "bloodVolumeFraction": {
+    "value": 0.24,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Adrenals: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (adrenals (2): 14 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Flow not sourced."
+  },
+  "thymus": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "salivary-gland": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "pituitary": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "lymph-node": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ICRP 89 Table 2.14 lymph nodes 0.2% TBV (11.2 ml, male); no lymph-node mass obtained (Table 2.15 'fixed lymphatic tissue' 730 g would give 0.015 ml/g but the mass mapping is uncertain), so not set."
+  },
+  "breast-glandular": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "liver": {
+   "bloodVolumeFraction": {
+    "value": 0.311,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Liver: 10% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (liver: 1800 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 102.7,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Liver (hepatic artery)=0.069 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass liver 1800 g; total = hepatic artery 0.069 + portal inflow (stomach 0.011 + small int 0.11 + large int 0.043 + spleen 0.032 + pancreas 0.011) of CO",
+    "basis": "computed",
+    "range": [
+     87.5,
+     102.7
+    ],
+    "hepaticArterialFraction": {
+     "value": 0.25,
+     "source": "mcnally2015",
+     "where": "0.069/(0.069+0.207)",
+     "basis": "computed",
+     "range": [
+      0.25,
+      0.29
+     ],
+     "note": "Levitt Table 6B: 0.45/(0.45+1.125) = 0.29"
+    }
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.161,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Liver: ECF water 0.2898 L / weight 1.8 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Dual blood supply: arterial phase enhancement comes from the hepatic artery fraction; portal-venous phase from portal inflow. Levitt: liver exchange is flow-limited (sinusoids fenestrated), so the EES fills almost immediately and a one-compartment model is adequate. Levitt total liver flow (0.45 + 1.125 L/min)/1.8 kg = 87.5 ml/100g/min.",
+   "intracellularUptake": {
+    "agent": "gadoxetate (Gd-EOB-DTPA); also gadobenate in small part",
+    "value": true,
+    "basis": "physiology",
+    "note": "Hepatocytes take up gadoxetate selectively (lipophilic EOB moiety; eovist-label2024 s12.2) and excrete it into bile; about 50% of the dose leaves by the hepatobiliary route (vandermolen2023; eovist-label2024 s12.3). Hepatobiliary phase from about 20 min to 120 min (eovist-label2024 s2.3). Uptake rate constant not sourced.",
+    "biliaryFraction": {
+     "value": 0.5,
+     "source": "eovist-label2024",
+     "where": "Section 12.3",
+     "basis": "reference"
+    },
+    "hepatobiliaryPhaseStartMin": {
+     "value": 20,
+     "source": "eovist-label2024",
+     "where": "Section 2.3",
+     "basis": "reference"
+    }
+   }
+  },
+  "gallbladder-bile": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Non-perfused lumen contents. With hepatobiliary agents (gadoxetate), bile becomes enhanced late (excreted agent), not by perfusion: see liver.intracellularUptake."
+  },
+  "pancreas": {
+   "bloodVolumeFraction": {
+    "value": 0.24,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Pancreas: 0.6% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (pancreas: 140 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 52.6,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Pancreas=0.011 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass pancreas 140 g",
+    "basis": "computed"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "proxy:portal-organs"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ve uses Levitt's lumped 'portal' organs (GI tract, spleen, pancreas)."
+  },
+  "spleen": {
+   "bloodVolumeFraction": {
+    "value": 0.523,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Spleen: 1.4% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (spleen: 150 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 142.9,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Spleen=0.032 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass spleen 150 g",
+    "basis": "computed"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "proxy:portal-organs"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ve uses Levitt's lumped 'portal' organs. Spleen shows heterogeneous (arciform) arterial-phase enhancement from red-pulp flow; not modelled here."
+  },
+  "kidney-cortex": {
+   "bloodVolumeFraction": {
+    "value": 0.361,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (kidneys (2): 310 g)",
+    "basis": "proxy:kidney-whole"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 337.1,
+    "source": "hammon2016",
+    "where": "Results/Table 1: cortical ASL perfusion 337.10+-34.83, 1.5 T, n=14",
+    "basis": "measured",
+    "range": [
+     337.1,
+     469
+    ]
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.132,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Kidney: ECF water 0.04092 L / weight 0.31 kg",
+    "basis": "proxy:kidney-whole"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Blood volume and ve are whole-kidney proxies; perfusion is ASL-measured cortex (hammon2016). Whole-kidney mean from McNally/ICRP: 469; Levitt: 400. Filtered agent in tubules adds an extra non-vascular compartment.",
+   "renalExcretion": {
+    "value": true,
+    "basis": "physiology",
+    "note": "Small-molecule iodinated and Gd agents are filtered at the glomerulus and not reabsorbed or secreted: corticomedullary (arterial) phase, then nephrographic phase, then excretory phase with agent concentrated in collecting system and urine. Filtration fraction and transit times not sourced (fetch limit)."
+   }
+  },
+  "kidney-medulla": {
+   "bloodVolumeFraction": {
+    "value": 0.361,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (kidneys (2): 310 g)",
+    "basis": "proxy:kidney-whole"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 279.6,
+    "source": "hammon2016",
+    "where": "Results/Table 1: medullary ASL perfusion 279.61+-26.73, 1.5 T, n=14",
+    "basis": "measured"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.132,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Kidney: ECF water 0.04092 L / weight 0.31 kg",
+    "basis": "proxy:kidney-whole"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Blood volume and ve are whole-kidney proxies. Perfusion is ASL-measured medulla (hammon2016; cohort of 5 healthy + 9 treated hypertensive). ASL medullary values are likely raised by cortical partial volume; classic physiology puts medullary flow well below cortex. Medulla enhances later (nephrographic phase) and holds concentrated filtrate.",
+   "renalExcretion": {
+    "value": true,
+    "basis": "physiology",
+    "note": "Small-molecule iodinated and Gd agents are filtered at the glomerulus and not reabsorbed or secreted: corticomedullary (arterial) phase, then nephrographic phase, then excretory phase with agent concentrated in collecting system and urine. Filtration fraction and transit times not sourced (fetch limit)."
+   }
+  },
+  "stomach-wall": {
+   "bloodVolumeFraction": {
+    "value": 0.295,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 49.1,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Stomach=0.011 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass stomach wall 150 g",
+    "basis": "computed"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ve from Levitt lumped portal organs."
+  },
+  "stomach-contents": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Lumen contents; not perfused."
+  },
+  "small-intestine-wall": {
+   "bloodVolumeFraction": {
+    "value": 0.327,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Small intestine: 3.8% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (small intestine wall: 650 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 113.4,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Small intestine=0.11 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass small intestine wall 650 g",
+    "basis": "computed"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Levitt lumped portal organs: 75 ml/100g/min. The ICRP blood volume likely includes mesenteric vessels."
+  },
+  "small-intestine-contents": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Lumen contents; not perfused."
+  },
+  "colon-wall": {
+   "bloodVolumeFraction": {
+    "value": 0.56,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Large intestine: 2.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (large intestine wall (colon 150 + rectosigmoid 70): 220 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 131.0,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Large intestine=0.043 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass large intestine wall (colon 150 + rectosigmoid 70) 220 g",
+    "basis": "computed"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ICRP-derived blood volume (0.56 ml/g) is high because it probably includes mesenteric vessels; use with care."
+  },
+  "colon-contents": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Lumen contents; not perfused."
+  },
+  "oesophagus": {
+   "bloodVolumeFraction": {
+    "value": 0.295,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 49.1,
+    "source": "mcnally2015",
+    "where": "McNally 2015 Table 4A UK male flow fraction Stomach=0.011 x CO 6700 ml/min (itis41doc) / ICRP89 Table 2.8 mass stomach wall 150 g",
+    "basis": "proxy:stomach-wall"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.234,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Portal: ECF water 0.351 L / weight 1.5 kg",
+    "basis": "proxy:portal-organs"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ICRP combines stomach and oesophagus blood. Perfusion uses stomach wall as proxy."
+  },
+  "bladder-wall": {
+   "bloodVolumeFraction": {
+    "value": 0.022,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Urinary bladder: 0.02% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (urinary bladder: 50 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Flow and ve not sourced."
+  },
+  "urine": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Not perfused, but excreted contrast concentrates here in the excretory phase: see kidney renalExcretion."
+  },
+  "prostate": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "testis": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "uterus": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "ovary": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  },
+  "lung": {
+   "bloodVolumeFraction": {
+    "value": 0.49,
+    "unit": "ml blood per g of lung (tissue + blood, air excluded); multiply by the voxel mass density of inflated lung for ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 Pulmonary 10.5% x 5600 ml / Table 2.8 lungs with blood 1200 g",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 558.3,
+    "unit": "ml/min per 100 g lung (tissue + blood)",
+    "source": "itis41doc",
+    "where": "whole cardiac output 6700 ml/min (itis41doc) passes through lungs / ICRP89 Table 2.8 lungs with blood 1200 g",
+    "basis": "computed",
+    "range": [
+     558,
+     1048
+    ],
+    "note": "Levitt Table 6B: 10.482 L/kg/min per kg lung tissue (0.536 kg)"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0.16,
+    "unit": "L extracellular (interstitial) water per kg tissue (~ml/ml)",
+    "source": "levitt2003",
+    "where": "Table 6A, Lung: ECF water 0.08576 L / weight 0.536 kg",
+    "basis": "reference"
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Pulmonary (functional) circulation = whole cardiac output; the bronchial circulation (ICRP 2% TBV) is separate. Contrast reaches lung in the pulmonary-arterial phase first. ve is per kg of lung tissue (air excluded); Levitt: lung PS = 50 x muscle."
+  },
+  "airway-wall": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ICRP 89 bronchial tissue 2% TBV (112 ml) but no matching mass obtained; not set."
+  },
+  "bone-cortical": {
+   "bloodVolumeFraction": {
+    "value": 0.01,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Cortical bone: 0.8% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (cortical bone: 4400 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Skeleton mean flow (McNally bone 0.053 CO x 6700 / ICRP skeleton 10500 g) = 3.4 ml/100g/min, not split by bone type, so left null here."
+  },
+  "bone-trabecular-axial": {
+   "bloodVolumeFraction": {
+    "value": 0.128,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 trabecular bone 1.2% + red marrow 4.0% (x 5600 ml) / Table 2.8 trabecular bone 1100 g + red marrow 1170 g",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Treats axial spongiosa as trabecular bone + red marrow only (ignores its yellow-marrow share). Flow not sourced."
+  },
+  "bone-trabecular-peripheral": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "ICRP puts yellow marrow under 'other skeleton' (1.0% TBV, with cartilage etc.), so it cannot be isolated; that gives at most 56 ml / 2480 g = 0.023 ml/g for yellow marrow. Not set."
+  },
+  "marrow-red": {
+   "bloodVolumeFraction": {
+    "value": 0.191,
+    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
+    "source": "icrp89",
+    "where": "Table 2.14 (Red marrow: 4.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (red (active) marrow: 1170 g)",
+    "basis": "reference"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Flow not sourced. Marrow sinusoids are fenestrated (high ve expected), but no value was opened."
+  },
+  "marrow-yellow": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Upper bound about 0.023 ml/g (see bone-trabecular-peripheral). Not set."
+  },
+  "tooth-enamel": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Acellular, avascular."
+  },
+  "tooth-dentin": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Avascular (the vascular pulp is not modelled separately)."
+  },
+  "synovial-fluid": {
+   "bloodVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "kTransPerMin": {
+    "value": 0,
+    "source": null,
+    "where": null,
+    "basis": "physiology"
+   },
+   "note": "Non-perfused fluid; small agents equilibrate slowly from synovium, ignored here."
+  },
+  "mucosa": {
+   "bloodVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "perfusionMlPer100gPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "extravascularExtracellularVolumeFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "kTransPerMin": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null
+   },
+   "note": "Not sourced: ICRP 89 Table 2.14 lumps it in 'all other tissues' (or 'gonads', 0.04% male / 0.02% female, with no reliable adult gonad mass obtained). Pituitary has no blood-brain barrier and enhances strongly; prostate, uterus and breast DCE values were not opened (fetch limit)."
+  }
+ },
+ "contrastAgentsExtra": {
+  "note": "Supplementary sourced values not read by the assembler (blood relaxivities, kVp scaling, extra phases, generic GBCA kinetics).",
+  "previous": {
+   "iodinated": {
+    "model": "iohexol-like nonionic monomer",
+    "concentrationMgIPerMl": {
+     "value": 300,
+     "source": "vandermolen2023",
+     "where": "Table 1, iohexol 300 mgI/ml (350 also marketed)",
+     "basis": "reference",
+     "range": [
+      300,
+      370
+     ]
+    },
+    "osmolalityMOsmPerKg": {
+     "value": 640,
+     "source": "vandermolen2023",
+     "where": "Table 1, iohexol 300, 37 C",
+     "basis": "reference"
+    },
+    "viscosityMPaS37C": {
+     "value": 6.1,
+     "source": "vandermolen2023",
+     "where": "Table 1, iohexol 300",
+     "basis": "reference"
+    },
+    "typicalDoseMgIPerKg": {
+     "value": 584,
+     "source": "kulkarni2021",
+     "where": "Table 1: 1.5-2 ml/kg giving 521-647 mgI/kg (liver CT); value = midpoint (computed)",
+     "basis": "computed",
+     "range": [
+      521,
+      647
+     ]
+    },
+    "maxTotalIodineG": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "kulkarni2021 Table 1 caps large patients at 63-70 g I"
+    },
+    "injectionRateMlPerS": {
+     "value": 5,
+     "source": "kulkarni2021",
+     "where": "Table 1: 5 ml/s if possible; radiologyassistant: 3-4 ml/s via 20G if 5 not possible; scholtz2017: >=5 ml/s for coronary CTA",
+     "basis": "reference",
+     "range": [
+      3,
+      5
+     ]
+    },
+    "plasmaDistributionHalfLifeMin": {
+     "value": 18.5,
+     "source": "vandermolen2023",
+     "where": "Text: distribution half-lives 15-22 min; value = midpoint",
+     "basis": "computed",
+     "range": [
+      15,
+      22
+     ]
+    },
+    "plasmaEliminationHalfLifeMin": {
+     "value": 120,
+     "source": "vandermolen2023",
+     "where": "Table 2: iohexol 2.0 h normal renal function (nonionic ICM 1.8-2.3 h)",
+     "basis": "reference",
+     "range": [
+      108,
+      138
+     ]
+    },
+    "eliminationHalfLifeSevereRenalImpairmentH": {
+     "value": 27.1,
+     "source": "vandermolen2023",
+     "where": "Table 2, iohexol, eGFR<30",
+     "basis": "reference"
+    },
+    "volumeOfDistributionMlPerKg": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "range": [
+      165,
+      280
+     ],
+     "note": "vandermolen2023 text: 165-280 ml/kg (extracellular distribution)"
+    },
+    "urinaryExcretionFraction": {
+     "at4h": {
+      "value": 0.8,
+      "source": "vandermolen2023",
+      "where": "text, about 80% within 4 h",
+      "basis": "reference"
+     },
+     "at24h": {
+      "value": 0.955,
+      "source": "vandermolen2023",
+      "where": "text, 93-98% within 24 h; midpoint",
+      "basis": "computed",
+      "range": [
+       0.93,
+       0.98
+      ]
+     }
+    },
+    "distribution": "extracellular (plasma + EES), no cellular uptake; renal glomerular filtration, no tubular secretion/reabsorption (physiology)",
+    "huPerMgIPerMl_120kVp": {
+     "value": 23.8,
+     "source": "solbak2020",
+     "where": "Methods: 1.2 ml contrast (4.2 mgI/ml) gave 100 HU at 120 kVp on GE Revolution; Table 2 proportional series; 100/4.2 = 23.8",
+     "basis": "computed",
+     "note": "Scanner/filter/phantom dependent. Brief expected about 25-26; not confirmed from an opened source. Solbak: at 80 kVp enhancement is 59% higher and at 70 kVp 91% higher than at 120 kVp. A spectral simulator should compute it from iodine mass attenuation.",
+     "kVpScaling": {
+      "70": {
+       "value": 1.91,
+       "source": "solbak2020",
+       "where": "Results: +91% vs 120 kVp",
+       "basis": "reference"
+      },
+      "80": {
+       "value": 1.59,
+       "source": "solbak2020",
+       "where": "Results: +59% vs 120 kVp",
+       "basis": "reference"
+      }
+     }
+    }
+   },
+   "gadolinium": {
+    "gadobutrol": {
+     "concentrationMmolPerMl": {
+      "value": 1.0,
+      "source": "gadavist-label2018",
+      "where": "Sections 3, 11",
+      "basis": "reference"
+     },
+     "typicalDoseMmolPerKg": {
+      "value": 0.1,
+      "source": "gadavist-label2018",
+      "where": "Section 2.1 (0.1 ml/kg)",
+      "basis": "reference"
+     },
+     "injectionRateMlPerS": {
+      "value": 2,
+      "source": "gadavist-label2018",
+      "where": "Section 2.2: about 2 ml/s CNS; about 1.5 ml/s adult MRA + 30 ml saline flush",
+      "basis": "reference",
+      "range": [
+       1.5,
+       2
+      ]
+     },
+     "r1_1p5T_plasma": {
+      "value": 5.2,
+      "source": "seminroentgenol2016",
+      "where": "Table I (plasma 37 C); label section 12.2 also 5.2; szomolanyi2019 measured 4.78+-0.12",
+      "basis": "reference",
+      "range": [
+       4.78,
+       5.2
+      ]
+     },
+     "r2_1p5T_plasma": {
+      "value": 6.1,
+      "source": "gadavist-label2018",
+      "where": "Section 12.2 (plasma, 37 C)",
+      "basis": "reference"
+     },
+     "r1_3T_plasma": {
+      "value": 5.0,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       4.97,
+       5.0
+      ],
+      "note": "szomolanyi2019: 4.97+-0.59"
+     },
+     "r2_3T_plasma": {
+      "value": null,
+      "source": null,
+      "where": null,
+      "basis": null,
+      "note": "Not found in an opened source (Rohrer 2005 itself not reachable)"
+     },
+     "r1_3T_blood": {
+      "value": 3.47,
+      "source": "szomolanyi2019",
+      "where": "Abstract/Table 2, human blood 3 T",
+      "basis": "measured"
+     },
+     "r1_1p5T_blood": {
+      "value": 5.3,
+      "source": "vandermolen2023",
+      "where": "Table 3, T1 relaxivity in blood 1.5 T",
+      "basis": "reference"
+     },
+     "r2_1p5T_blood": {
+      "value": 5.4,
+      "source": "vandermolen2023",
+      "where": "Table 3, T2 relaxivity in blood 1.5 T",
+      "basis": "reference"
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 108,
+      "source": "gadavist-label2018",
+      "where": "Table 4/Section 12.3: 1.80 h (range 1.20-6.55 h)",
+      "basis": "reference"
+     },
+     "urinaryExcretion12h": {
+      "value": 0.9,
+      "source": "gadavist-label2018",
+      "where": "Section 12.3: >90% in urine within 12 h",
+      "basis": "reference"
+     },
+     "proteinBinding": "none (gadavist-label2018 s12.3)"
+    },
+    "gadoterate": {
+     "concentrationMmolPerMl": {
+      "value": 0.5,
+      "source": "dotarem-label2025",
+      "where": "Sections 3, 11",
+      "basis": "reference"
+     },
+     "typicalDoseMmolPerKg": {
+      "value": 0.1,
+      "source": "dotarem-label2025",
+      "where": "Section 2.1 (0.2 ml/kg)",
+      "basis": "reference"
+     },
+     "injectionRateMlPerS": {
+      "value": 2,
+      "source": "dotarem-label2025",
+      "where": "Section 2.1",
+      "basis": "reference"
+     },
+     "r1_1p5T_plasma": {
+      "value": 3.6,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       3.32,
+       3.6
+      ],
+      "note": "szomolanyi2019: 3.32+-0.13"
+     },
+     "r1_3T_plasma": {
+      "value": 3.5,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference",
+      "range": [
+       3.0,
+       3.5
+      ],
+      "note": "szomolanyi2019: 3.00+-0.13"
+     },
+     "r1_3T_blood": {
+      "value": 2.72,
+      "source": "szomolanyi2019",
+      "where": "Table 2, blood 3 T",
+      "basis": "measured"
+     },
+     "r1_1p5T_blood": {
+      "value": 4.2,
+      "source": "vandermolen2023",
+      "where": "Table 3",
+      "basis": "reference"
+     },
+     "r2_1p5T_blood": {
+      "value": 6.7,
+      "source": "vandermolen2023",
+      "where": "Table 3",
+      "basis": "reference"
+     },
+     "r2_1p5T_plasma": {
+      "value": null,
+      "source": null,
+      "where": null,
+      "basis": null,
+      "note": "not found in an opened source"
+     },
+     "r2_3T_plasma": {
+      "value": null,
+      "source": null,
+      "where": null,
+      "basis": null,
+      "note": "not found in an opened source"
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 120,
+      "source": "dotarem-label2025",
+      "where": "Section 12.3: males 2.0+-0.7 h, females 1.4+-0.2 h",
+      "basis": "reference",
+      "range": [
+       84,
+       120
+      ]
+     },
+     "volumeOfDistributionMlPerKg": {
+      "value": 211,
+      "source": "dotarem-label2025",
+      "where": "Section 12.3: males 211+-35, females 179+-26",
+      "basis": "reference",
+      "range": [
+       179,
+       211
+      ]
+     }
+    },
+    "gadoxetate": {
+     "r1_1p5T_plasma": {
+      "value": 6.9,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference"
+     },
+     "r1_3T_plasma": {
+      "value": 6.2,
+      "source": "seminroentgenol2016",
+      "where": "Table I",
+      "basis": "reference"
+     },
+     "r1_1p5T_blood": {
+      "value": 7.3,
+      "source": "vandermolen2023",
+      "where": "Table 3",
+      "basis": "reference"
+     },
+     "r2_1p5T_blood": {
+      "value": 9.1,
+      "source": "vandermolen2023",
+      "where": "Table 3",
+      "basis": "reference"
+     },
+     "biliaryExcretionFraction": {
+      "value": 0.5,
+      "source": "vandermolen2023",
+      "where": "text: about 50% biliary in humans, rest renal",
+      "basis": "reference"
+     },
+     "note": "Hepatocyte-specific; see tissues.liver.intracellularUptake. Dose/concentration not opened (Eovist label not fetched)."
+    },
+    "genericGBCA": {
+     "plasmaDistributionHalfLifeMin": {
+      "value": 12,
+      "source": "vandermolen2023",
+      "where": "systematic review: alpha half-life 0.2+-0.1 h",
+      "basis": "reference"
+     },
+     "plasmaEliminationHalfLifeMin": {
+      "value": 96,
+      "source": "vandermolen2023",
+      "where": "optimised 3-compartment model: 1.3-1.8 h, mean 1.6 h",
+      "basis": "reference",
+      "range": [
+       78,
+       108
+      ]
+     },
+     "volumeOfDistributionMlPerKg": {
+      "value": null,
+      "source": null,
+      "where": null,
+      "basis": null,
+      "range": [
+       180,
+       250
+      ],
+      "note": "vandermolen2023: 180-250 ml/kg"
+     },
+     "urinaryExcretion": {
+      "at4h": {
+       "value": 0.8,
+       "source": "vandermolen2023",
+       "where": "75-85% within 4 h; midpoint",
+       "basis": "computed",
+       "range": [
+        0.75,
+        0.85
+       ]
+      },
+      "at24h": {
+       "value": 0.96,
+       "source": "vandermolen2023",
+       "where": "94-98% within 24 h; midpoint",
+       "basis": "computed",
+       "range": [
+        0.94,
+        0.98
+       ]
+      }
+     }
+    }
+   },
+   "phaseTiming": {
+    "basisNote": "Seconds after start of injection, fixed-delay, about 5 ml/s, average patient. Bae 2010 Radiology 256:32 itself was not reachable (publisher blocked); kulkarni2021 and scholtz2017 cite it.",
+    "earlyArterialS": {
+     "value": 17.5,
+     "source": "radiologyassistant",
+     "where": "15-20 s; midpoint",
+     "basis": "computed",
+     "range": [
+      15,
+      20
+     ]
+    },
+    "lateArterialS": {
+     "value": 40,
+     "source": "kulkarni2021",
+     "where": "Table 3: 35-45 s fixed delay; Table 4: 40 s for 15-s time-to-peak",
+     "basis": "reference",
+     "range": [
+      35,
+      45
+     ]
+    },
+    "pancreaticPhaseS": {
+     "value": 50,
+     "source": "radiologyassistant",
+     "where": "about 50 s",
+     "basis": "reference"
+    },
+    "portalVenousS": {
+     "value": 70,
+     "source": "kulkarni2021",
+     "where": "Table 3: 60-80 s; Table 4: 68 s average; radiologyassistant 70-80 s",
+     "basis": "reference",
+     "range": [
+      60,
+      90
+     ]
+    },
+    "nephrographicS": {
+     "value": 100,
+     "source": "radiologyassistant",
+     "where": "about 100 s",
+     "basis": "reference"
+    },
+    "delayedEquilibriumS": {
+     "value": 240,
+     "source": "kulkarni2021",
+     "where": "Table 3: 3-5 min; midpoint",
+     "basis": "computed",
+     "range": [
+      180,
+      300
+     ]
+    },
+    "excretoryS": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "range": [
+      360,
+      600
+     ],
+     "note": "radiologyassistant: delayed 6-10 min"
+    },
+    "bolusTrackingTriggerHU": {
+     "value": 150,
+     "source": "radiologyassistant",
+     "where": "PE protocol trigger 150 HU; kulkarni2021 100-150 HU aortic trigger",
+     "basis": "reference",
+     "range": [
+      100,
+      150
+     ]
+    },
+    "lateArterialAfterTriggerS": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "range": [
+      10,
+      30
+     ],
+     "note": "kulkarni2021: 10-30 s after trigger; radiologyassistant 15-20 s"
+    },
+    "injectionRateDelayCorrection": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "kulkarni2021 Table 4 footnote: add 8 s to portal delay at 4 ml/s, 16 s at 3 ml/s"
+    },
+    "aortaTargetHU": {
+     "value": 275,
+     "source": "scholtz2017",
+     "where": "optimal coronary CTA enhancement 250-300 HU; midpoint",
+     "basis": "computed",
+     "range": [
+      250,
+      300
+     ]
+    },
+    "liverTargetEnhancementHU": {
+     "value": 50,
+     "source": "kulkarni2021",
+     "where": "Table 1: at least 50 HU ideal maximum hepatic enhancement",
+     "basis": "reference"
+    }
+   }
+  }
+ }
+}

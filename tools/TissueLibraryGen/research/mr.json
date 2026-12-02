@@ -1,0 +1,5221 @@
+{
+ "sources": [
+  {
+   "key": "baselice2014",
+   "citation": "Baselice F, Ferraioli G, Grassia A, Pascazio V. Optimal configuration for relaxation times estimation in complex spin echo imaging. Sensors 2014;14(2):2182-2198. Table 3 reproduces Stanisz GJ et al., T1, T2 relaxation and magnetization transfer in tissue at 3T, Magn Reson Med 2005;54:507-512 (their ref 25).",
+   "url": "https://www.mdpi.com/1424-8220/14/2/2182/htm",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "rank2013",
+   "citation": "Rank CM, Tremmel C, Huenemohr N, et al. MRI-based treatment plan simulation and adaptation for ion radiotherapy using a classification-based approach. Radiat Oncol 2013;8:51. Table 1 compiles Stanisz 2005 (MRM 54:507), Gold 2004 (AJR 183:343) and Reichert 2005 (MRI 23:611); 3 T in vivo except cortical bone (1.5 T, T2*).",
+   "url": "https://ro-journal.biomedcentral.com/articles/10.1186/1748-717X-8-51/tables/1",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "debazelaire2004",
+   "citation": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC. MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results. Radiology 2004;230(3):652-659. doi:10.1148/radiol.2303021331 (3 T values taken from the abstract on the Harvard DASH record).",
+   "url": "https://dash.harvard.edu/entities/publication/299d4e7e-6445-4fda-833e-693ca5728a0f",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "bojorquez2017",
+   "citation": "Bojorquez JZ, Bricq S, Acquitter C, Brunotte F, Walker PM, Lalande A. What are normal relaxation times of tissues at 3 T? Magn Reson Imaging 2017;35:69-80. doi:10.1016/j.mri.2016.08.021",
+   "url": "https://mriquestions.com/uploads/3/4/5/7/34572113/normal_relaxation_times_at_3t.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "wang2023",
+   "citation": "Wang YXJ, Zhao KX, Ma FZ, Xiao BH. The contribution of T2 relaxation time to diffusion MRI quantification and its clinical implications: a hypothesis. arXiv:2306.02011 (Table 1 quotes de Bazelaire 2004 1.5 T and 3 T values for liver and spleen).",
+   "url": "https://arxiv.org/pdf/2306.02011",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "wang2023qims",
+   "citation": "Wang YXJ, Aparisi Gomez MP, Ruiz Santiago F, Bazzocchi A. The relevance of T2 relaxation time in interpreting MRI ADC map for musculoskeletal structures. Quant Imaging Med Surg 2023;13(12):7657-7666. doi:10.21037/qims-23-1392 (Table 1 compiles normal ADC).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10722044",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "jafar2016",
+   "citation": "Jafar MM, Parsai A, Miquel ME. Diffusion-weighted magnetic resonance imaging in cancer: reported apparent diffusion coefficients, in-vitro and in-vivo reproducibility. World J Radiol 2016;8(1):21-49. doi:10.4329/wjr.v8.i1.21 (tables of normal-organ ADC).",
+   "url": "https://www.wjgnet.com/1949-8470/tables/v8/i1/21.htm",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "helenius2002",
+   "citation": "Helenius J, Soinne L, Perkio J, et al. Diffusion-weighted MR imaging in normal human brains in various age groups. AJNR Am J Neuroradiol 2002;23(2):194-199.",
+   "url": "https://www.ajnr.org/content/23/2/194/tab-figures-data",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "west2013",
+   "citation": "West J, Blystad I, Engstrom M, Warntjes JBM, Lundberg P. Application of quantitative MRI for brain tissue segmentation at 1.5 T and 3.0 T field strengths. PLoS ONE 2013;8(9):e74795. doi:10.1371/journal.pone.0074795",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3774721/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "hamilton2011",
+   "citation": "Hamilton G, Yokoo T, Bydder M, Cruite I, Schroeder ME, Sirlin CB, Middleton MS. In vivo characterization of the liver fat 1H MR spectrum. NMR Biomed 2011;24(7):784-790.",
+   "url": "https://scispace.com/pdf/in-vivo-characterization-of-the-liver-fat-1h-mr-spectrum-1rqrb0yrkg.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "reichenbach2016",
+   "citation": "Reichenbach JR. Susceptibility properties of tissue. Proc Intl Soc Mag Reson Med 24 (2016) educational abstract 7180 (water -9.05 ppm SI; Spees 2001 oxy/deoxy erythrocyte difference).",
+   "url": "https://cds.ismrm.org/protected/16MProceedings/PDFfiles/7180.html",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "mccallister2018",
+   "citation": "McCallister D, Zhang L, Burant A, Katz L, Branca RT. Effect of microscopic susceptibility gradients on chemical-shift based fat fraction quantification in supraclavicular fat. J Magn Reson Imaging 2019;49(1):141-151 (fat -7.79 ppm SI, citing Hopkins & Wehrli 1997).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6298794/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "lee2011",
+   "citation": "Lee GC. Tissue magnetic susceptibility matched pyrolytic graphite foam for improved MRI. PhD dissertation, UC Berkeley/UCSF, 2011 (air +0.36 ppm SI; Schenck 1996 cited for tissue range -7 to -11 ppm).",
+   "url": "https://escholarship.org/content/qt9pd0r56m/qt9pd0r56m_noSplash_dbb8382d0da2a251bb3f992c7ed33937.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "pmc4683123",
+   "citation": "UTE-based cortical bone susceptibility study, PMC4683123 (Introduction quotes Hopkins & Wehrli 1997, Magn Reson Med 37:494: cortical bone -11.3 ppm, water -8.9 ppm).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4683123",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "he2009",
+   "citation": "He X, Yablonskiy DA. Biophysical mechanisms of phase contrast in gradient echo MRI. Proc Natl Acad Sci USA 2009;106(32):13558-13563. doi:10.1073/pnas.0904899106 (Table 2: susceptibility of GM/WM/CSF relative to water).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2714760/table/T2",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "granitz2019",
+   "citation": "Granitz M, Motloch LJ, Granitz C, et al. Comparison of native myocardial T1 and T2 mapping at 1.5T and 3T in healthy volunteers. Wien Klin Wochenschr 2019;131:143-155. doi:10.1007/s00508-018-1411-3",
+   "url": "https://link.springer.com/content/pdf/10.1007/s00508-018-1411-3.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "lu2004",
+   "citation": "Lu H, Clingman C, Golay X, van Zijl PCM. Determining the longitudinal relaxation time (T1) of blood at 3.0 Tesla. Magn Reson Med 2004;52(3):679-682. doi:10.1002/mrm.20178 (abstract).",
+   "url": "https://api-pubmed-ncbi.laibokeji.com/15334591",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "luge2008",
+   "citation": "Lu H, Ge Y. Quantitative evaluation of oxygenation in venous vessels using T2-Relaxation-Under-Spin-Tagging MRI. Magn Reson Med 2008;60(2):357-363.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2587050",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ito2004",
+   "citation": "Ito H, Kanno I, Kato C, et al. Database of normal human cerebral blood flow, cerebral blood volume, cerebral oxygen extraction fraction and cerebral metabolic rate of oxygen measured by PET. Eur J Nucl Med Mol Imaging 2004;31(5):635-643.",
+   "url": "https://link.springer.com/doi/10.1007/s00259-003-1430-8",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "vanderzwaag2009",
+   "citation": "fMRI at 1.5, 3 and 7 T: characterising BOLD signal changes. NeuroImage 2009 (van der Zwaag W et al.; EPFL Infoscience record 177788, abstract).",
+   "url": "https://infoscience.epfl.ch/record/177788",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "alam2016",
+   "citation": "Alam MH, Auger D, McGill LA, et al. Comparison of 3 T and 1.5 T for T2* magnetic resonance of tissue iron. J Cardiovasc Magn Reson 2016;18:40.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4938967/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "pmc5603702",
+   "citation": "Renal BOLD review, PMC5603702, Table 2 (renal cortex/medulla T2* and R2* in healthy participants at 1.5 T and 3 T; article title not captured because of a browser check).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5603702/table/T2",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "meloni2012",
+   "citation": "Meloni A, Positano V, Keilberg P, et al. Feasibility, reproducibility, and reliability for the T2* iron evaluation at 3 T in comparison with 1.5 T. Magn Reson Med 2012;68:543-551.",
+   "url": "https://www.research.unipd.it/bitstream/11577/3407465/1/39_3T.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "siemonsen2008",
+   "citation": "Siemonsen S, Finsterbusch J, Matschke J, et al. Age-dependent normal values of T2* and T2' in brain parenchyma. AJNR Am J Neuroradiol 2008;29(5):950-955.",
+   "url": "https://www.ajnr.org/content/ajnr/29/5/950.full.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "li2009",
+   "citation": "Li et al. (Magn Reson Med 2009) white-matter T2* heterogeneity at 1.5 T and 3.0 T in healthy volunteers (n=8), PMC3508464.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3508464",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "franz2018",
+   "citation": "Franz D, Weidlich D, Freitag F, et al. Association of proton density fat fraction in adipose tissue with imaging-based and anthropometric obesity markers in adults. Int J Obes 2018;42:175-182.",
+   "url": "https://link.springer.com/10.1038/ijo.2017.194",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "burian2020",
+   "citation": "Burian E, Syvari J, Dieckmeyer M, et al. Age- and BMI-related variations of fat distribution in sacral and lumbar bone marrow and their association with local muscle fat content. Sci Rep 2020;10:9686.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7297969/",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "idilman2022",
+   "citation": "Idilman IS, Yildiz AE, Karaosmanoglu AD, et al. Proton density fat fraction: magnetic resonance imaging applications beyond the liver. Diagn Interv Radiol 2022;28(1):83-91.",
+   "url": "https://dirjournal.org/pdf/beb8919b-f013-4ea1-b1c8-40332e840fe1/articles/dir.2021.21845/Diagn Interv Radiol-28-83-En.pdf",
+   "retrieved": "2026-12-02"
+  }
+ ],
+ "bold": {
+  "deltaChiDeoxyOxyPpmPerHct": {
+   "value": 3.32,
+   "source": "reichenbach2016",
+   "where": "text: 4*pi*0.264 ppm (Spees et al. 2001)",
+   "basis": "computed",
+   "note": "SI conversion of the cgs value 0.264 ppm"
+  },
+  "haematocrit": {
+   "value": 0.42,
+   "source": "lu2004",
+   "where": "abstract: typical human Hct (studied range 0.38-0.46)",
+   "basis": "physiology",
+   "range": [
+    0.38,
+    0.46
+   ]
+  },
+  "venousOxygenSaturation": {
+   "value": 0.648,
+   "source": "luge2008",
+   "where": "abstract/Results, sagittal sinus, n=24",
+   "basis": "measured",
+   "note": "SD 0.063; Barhoum 2014: 0.632-0.659"
+  },
+  "cbvFractionGrey": {
+   "value": 0.038,
+   "source": "ito2004",
+   "where": "abstract, cortical CBV 3.8 +/- 0.7 ml/100 ml (PET, n=70)",
+   "basis": "measured"
+  },
+  "boldSignalChangePercent1_5T": {
+   "value": 4.2,
+   "source": "vanderzwaag2009",
+   "where": "abstract: dR2*/R2* = 0.042 (motor task, motor cortex)",
+   "basis": "computed",
+   "note": "dS/S = dR2* x TE with TE = T2*, i.e. = dR2*/R2*; dR2* 0.51 s^-1"
+  },
+  "boldSignalChangePercent3T": {
+   "value": 5.4,
+   "source": "vanderzwaag2009",
+   "where": "abstract: dR2*/R2* = 0.054 (motor task, motor cortex)",
+   "basis": "computed",
+   "note": "dS/S at TE = T2*; dR2* 0.98 s^-1"
+  }
+ },
+ "fat": {
+  "spectrum": {
+   "peaks": [
+    {
+     "offsetPpm": 0.59,
+     "relativeAmplitude": 0.037
+    },
+    {
+     "offsetPpm": 0.49,
+     "relativeAmplitude": 0.01
+    },
+    {
+     "offsetPpm": -0.5,
+     "relativeAmplitude": 0.039
+    },
+    {
+     "offsetPpm": -1.95,
+     "relativeAmplitude": 0.006
+    },
+    {
+     "offsetPpm": -2.46,
+     "relativeAmplitude": 0.058
+    },
+    {
+     "offsetPpm": -2.68,
+     "relativeAmplitude": 0.062
+    },
+    {
+     "offsetPpm": -3.1,
+     "relativeAmplitude": 0.058
+    },
+    {
+     "offsetPpm": -3.4,
+     "relativeAmplitude": 0.642
+    },
+    {
+     "offsetPpm": -3.8,
+     "relativeAmplitude": 0.088
+    }
+   ],
+   "source": "hamilton2011",
+   "where": "peak table (liver fat, 3 T STEAM); offsets = peak ppm - 4.70 water",
+   "basis": "measured",
+   "note": "liver triglyceride; paper states spectrum applies at all field strengths; adipose has more diunsaturated FA. Peak T2 at 3 T: 2.75 ppm 51 ms, 2.1 ppm 52 ms, 1.3 ppm 62 ms, 0.90 ppm 83 ms."
+  },
+  "1.5": {},
+  "3.0": {
+   "t1Ms": {
+    "value": 382,
+    "source": "debazelaire2004",
+    "where": "abstract, 3.0 T, mean of volunteers",
+    "basis": "measured",
+    "range": [
+     253,
+     450
+    ],
+    "note": "subcutaneous fat, SD 13; Bojorquez Table 1d range ~250-450"
+   },
+   "t2Ms": {
+    "value": 68,
+    "source": "debazelaire2004",
+    "where": "abstract, 3.0 T, mean of volunteers",
+    "basis": "measured",
+    "range": [
+     41,
+     154
+    ],
+    "note": "subcutaneous fat, SD 4; Bojorquez Table 2a range 41-154 (method-dependent)"
+   }
+  }
+ },
+ "tissues": {
+  "air": {
+   "1.5": {
+    "protonDensity": {
+     "value": 0,
+     "source": null,
+     "where": "no MR-visible protons (gas)",
+     "basis": "physiology"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0,
+     "source": null,
+     "where": "no MR-visible protons (gas)",
+     "basis": "physiology"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": 0.36,
+    "source": "lee2011",
+    "where": "ch. on susceptibility matching (value for air)",
+    "basis": "measured"
+   }
+  },
+  "adipose": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 382,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      371,
+      382
+     ],
+     "note": "subcutaneous fat, SD 13; Gold 2004 (via Rank): 371"
+    },
+    "t2Ms": {
+     "value": 68,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      68,
+      133
+     ],
+     "note": "subcutaneous fat, SD 4; Gold 2004 (via Rank): 133 (method-dependent; fat J-coupling)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.897,
+    "source": "franz2018",
+    "where": "Results: gluteal subcutaneous WAT PDFF 89.7 +/- 2.9%",
+    "basis": "measured",
+    "range": [
+     0.822,
+     0.941
+    ]
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -7.79,
+    "source": "mccallister2018",
+    "where": "Methods (fat, citing Hopkins & Wehrli 1997)",
+    "basis": "measured"
+   }
+  },
+  "skin": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "muscle-skeletal": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1008,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 44,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1412,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured",
+     "range": [
+      898,
+      1420
+     ],
+     "note": "Gold 2004 (via Rank Table 1): 1420; de Bazelaire paravertebral: 898 +/- 33."
+    },
+    "t2Ms": {
+     "value": 32,
+     "source": "rank2013",
+     "where": "Table 1, muscle, ref d (Gold 2004), 3 T",
+     "basis": "measured",
+     "range": [
+      29,
+      50
+     ],
+     "note": "Chosen in-vivo human MSK value; Stanisz 50, de Bazelaire paravertebral 29 +/- 4."
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "measured",
+    "range": [
+     0.00139,
+     0.0016
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "myocardium": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1030,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured",
+     "note": "Stanisz 'heart'"
+    },
+    "t2Ms": {
+     "value": 55.8,
+     "source": "granitz2019",
+     "where": "Table 2 global mean T2, GraSE, 1.5 T",
+     "basis": "measured",
+     "range": [
+      40,
+      55.8
+     ],
+     "note": "Stanisz 'heart' 40"
+    },
+    "t2StarMs": {
+     "value": 32.3,
+     "source": "alam2016",
+     "where": "Table 1, healthy controls (n=20), median, white-blood",
+     "basis": "measured",
+     "range": [
+      28.9,
+      36.7
+     ]
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1169,
+     "source": "bojorquez2017",
+     "where": "Table 1f myocardium (Piechnik MOLLI)",
+     "basis": "measured",
+     "range": [
+      1116,
+      1471
+     ],
+     "note": "range 1116-1341 (Bojorquez); Stanisz 'heart' 1471"
+    },
+    "t2Ms": {
+     "value": 51.6,
+     "source": "granitz2019",
+     "where": "Table 2 global mean T2, GraSE, 3 T",
+     "basis": "measured",
+     "range": [
+      39,
+      67
+     ],
+     "note": "Stanisz 47; Bojorquez Table 2c 39-67"
+    },
+    "t2StarMs": {
+     "value": 20.5,
+     "source": "alam2016",
+     "where": "Table 1, healthy controls, median, white-blood",
+     "basis": "measured",
+     "range": [
+      18.3,
+      24.3
+     ],
+     "note": "Meloni 2012 3 T global heart 23.6 +/- 1.9"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "smooth-muscle": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "tendon": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "cartilage-hyaline": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1038,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 44,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1240,
+     "source": "bojorquez2017",
+     "where": "Table 1g cartilage (Gold 2004)",
+     "basis": "measured",
+     "range": [
+      1156,
+      1240
+     ],
+     "note": "Stanisz 1156"
+    },
+    "t2Ms": {
+     "value": 37,
+     "source": "bojorquez2017",
+     "where": "Table 2e cartilage (Gold 2004)",
+     "basis": "measured",
+     "range": [
+      27,
+      45
+     ],
+     "note": "Stanisz 43; Pai 28-45"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.0015,
+    "source": "wang2023qims",
+    "where": "Table 1, Raya review, 3 T",
+    "basis": "measured",
+    "range": [
+     0.0014,
+     0.0019
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "fibrocartilage-disc": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00178,
+    "source": "wang2023qims",
+    "where": "Table 1, Hamaguchi, disc NP+IAF, 3 T",
+    "basis": "measured",
+    "range": [
+     0.00165,
+     0.00216
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "vessel-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "blood-arterial": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1441,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured",
+     "note": "Stanisz 'blood'; oxygenation not stated in the compiling table. Blood T2 depends strongly on oxygen saturation."
+    },
+    "t2Ms": {
+     "value": 290,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured",
+     "note": "Stanisz 'blood'; oxygenation not stated in the compiling table. Blood T2 depends strongly on oxygen saturation."
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1664,
+     "source": "lu2004",
+     "where": "abstract, arterial blood, Hct 0.42, SO2 92%",
+     "basis": "measured",
+     "range": [
+      1664,
+      1932
+     ],
+     "note": "SD 14; Stanisz 'blood' 1932"
+    },
+    "t2Ms": {
+     "value": 275,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured",
+     "note": "Stanisz 'blood', oxygenation not stated"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "blood-venous": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1441,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:blood-arterial",
+     "note": "Stanisz 'blood', oxygenation not stated. Deoxygenated blood has a markedly shorter T2 (no value opened)."
+    },
+    "t2Ms": {
+     "value": 290,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:blood-arterial",
+     "note": "Stanisz 'blood', oxygenation not stated. Deoxygenated blood has a markedly shorter T2 (no value opened)."
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1584,
+     "source": "lu2004",
+     "where": "abstract, venous blood, Hct 0.42, SO2 69%",
+     "basis": "measured",
+     "note": "SD 5"
+    },
+    "t2Ms": {
+     "value": 62.4,
+     "source": "luge2008",
+     "where": "Results/abstract, sagittal sinus CPMG T2 (Yv 64.8%)",
+     "basis": "measured",
+     "note": "SD 12.0; strongly oxygenation-dependent"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "csf": {
+   "1.5": {
+    "protonDensity": {
+     "value": 1.0376,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 4167,
+     "source": "west2013",
+     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
+     "basis": "computed",
+     "note": "1000/R1"
+    },
+    "t2Ms": {
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "computed",
+     "note": "1000/R2; SD large (0.55 s^-1), so T2 is poorly defined"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.944,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 4391,
+     "source": "bojorquez2017",
+     "where": "Table 1c CSF (Shin)",
+     "basis": "measured",
+     "range": [
+      3817,
+      4522
+     ],
+     "note": "reported 3817-4522 (non-VFA methods)"
+    },
+    "t2Ms": {
+     "value": 1266,
+     "source": "west2013",
+     "where": "Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "computed",
+     "note": "1000/R2; SD large"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00302,
+    "source": "helenius2002",
+    "where": "tables, lateral ventricle middle part",
+    "basis": "measured",
+    "note": "SD 0.16"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.04967,
+    "source": "he2009",
+    "where": "Table 2 total relative to water + water -9.05 ppm (reichenbach2016)",
+    "basis": "computed"
+   }
+  },
+  "brain-grey": {
+   "1.5": {
+    "protonDensity": {
+     "value": 0.8806,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 1124,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 95,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 82,
+     "source": "vanderzwaag2009",
+     "where": "abstract: R2* = 0.51/0.042 = 12.1 s^-1 (motor cortex)",
+     "basis": "computed"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.8688,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 1820,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 99,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 55,
+     "source": "vanderzwaag2009",
+     "where": "abstract: R2* = 0.98/0.054 = 18.1 s^-1 (motor cortex)",
+     "basis": "computed"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00089,
+    "source": "helenius2002",
+    "where": "tables, cerebral lobe GM average (ADCav)",
+    "basis": "measured",
+    "note": "SD 0.04"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.0465,
+    "source": "he2009",
+    "where": "Table 2 total relative to water + water -9.05 ppm (reichenbach2016)",
+    "basis": "computed"
+   }
+  },
+  "brain-white": {
+   "1.5": {
+    "protonDensity": {
+     "value": 0.6451,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 884,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 72,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 69,
+     "source": "li2009",
+     "where": "text: mean over WM bundles 69 +/- 8 ms (Table 2 range 57-79)",
+     "basis": "measured",
+     "range": [
+      57,
+      79
+     ],
+     "note": "Siemonsen 2008 pooled WM 67.6 +/- 11.0"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.656,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "measured"
+    },
+    "t1Ms": {
+     "value": 1084,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 69,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 50,
+     "source": "li2009",
+     "where": "text: mean over WM bundles 50 +/- 8 ms (Table 2 range 36-59)",
+     "basis": "measured",
+     "range": [
+      36,
+      59
+     ]
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.0007,
+    "source": "helenius2002",
+    "where": "tables, cerebral WM average",
+    "basis": "measured",
+    "note": "SD 0.03"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.04443,
+    "source": "he2009",
+    "where": "Table 2 total relative to water + water -9.05 ppm (reichenbach2016)",
+    "basis": "computed"
+   }
+  },
+  "cerebellum": {
+   "1.5": {
+    "protonDensity": {
+     "value": 0.8806,
+     "source": "west2013",
+     "where": "Table 1, GM, 1.5 T",
+     "basis": "proxy:brain-grey"
+    },
+    "t1Ms": {
+     "value": 1124,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:brain-grey",
+     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+    },
+    "t2Ms": {
+     "value": 95,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:brain-grey",
+     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+    },
+    "t2StarMs": {
+     "value": 82,
+     "source": "vanderzwaag2009",
+     "where": "abstract: R2* = 0.51/0.042 = 12.1 s^-1 (motor cortex)",
+     "basis": "proxy:brain-grey"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.8688,
+     "source": "west2013",
+     "where": "Table 1, GM, 3 T",
+     "basis": "proxy:brain-grey"
+    },
+    "t1Ms": {
+     "value": 1820,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "proxy:brain-grey",
+     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+    },
+    "t2Ms": {
+     "value": 99,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "proxy:brain-grey",
+     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+    },
+    "t2StarMs": {
+     "value": 55,
+     "source": "vanderzwaag2009",
+     "where": "abstract: R2* = 0.98/0.054 = 18.1 s^-1 (motor cortex)",
+     "basis": "proxy:brain-grey"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00082,
+    "source": "helenius2002",
+    "where": "tables, cerebellar grey matter 0.80-0.84",
+    "basis": "computed",
+    "range": [
+     0.0008,
+     0.00084
+    ],
+    "note": "midpoint L/R"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "spinal-cord": {
+   "1.5": {
+    "protonDensity": {
+     "value": 0.6451,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "proxy:brain-white",
+     "note": "myelinated CNS tissue"
+    },
+    "t1Ms": {
+     "value": 745,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 74,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 69,
+     "source": "li2009",
+     "where": "text: mean over WM bundles 69 +/- 8 ms (Table 2 range 57-79)",
+     "basis": "proxy:brain-white",
+     "range": [
+      57,
+      79
+     ],
+     "note": "no cord value opened"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.656,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "proxy:brain-white",
+     "note": "myelinated CNS tissue"
+    },
+    "t1Ms": {
+     "value": 993,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 78,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": 50,
+     "source": "li2009",
+     "where": "text: mean over WM bundles 50 +/- 8 ms (Table 2 range 36-59)",
+     "basis": "proxy:brain-white",
+     "range": [
+      36,
+      59
+     ],
+     "note": "no cord value opened"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.0007,
+    "source": "helenius2002",
+    "where": "cerebral WM average",
+    "basis": "proxy:brain-white",
+    "note": "no cord value opened"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "nerve": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 815,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005) optic nerve, 1.5 T",
+     "basis": "proxy:optic-nerve",
+     "note": "optic nerve (CNS tract) used for peripheral nerve"
+    },
+    "t2Ms": {
+     "value": 77,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005) optic nerve, 1.5 T",
+     "basis": "proxy:optic-nerve"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1083,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005) optic nerve, 3 T",
+     "basis": "proxy:optic-nerve"
+    },
+    "t2Ms": {
+     "value": 78,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005) optic nerve, 3 T",
+     "basis": "proxy:optic-nerve"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "eye-lens": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "eye-vitreous": {
+   "1.5": {
+    "protonDensity": {
+     "value": 1.0376,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 4167,
+     "source": "west2013",
+     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2Ms": {
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.944,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 4391,
+     "source": "bojorquez2017",
+     "where": "Table 1c CSF (Shin)",
+     "basis": "proxy:csf",
+     "range": [
+      3817,
+      4522
+     ],
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2Ms": {
+     "value": 1266,
+     "source": "west2013",
+     "where": "Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "text, water chi = -9.05e-6 SI",
+    "basis": "proxy:water",
+    "note": "aqueous fluid approximated by water"
+   }
+  },
+  "eye-sclera": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "thyroid": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "adrenal": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "thymus": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "salivary-gland": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "pituitary": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "lymph-node": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "breast-glandular": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1502,
+     "source": "bojorquez2017",
+     "where": "Table 1g fibroglandular, range 1324-1680",
+     "basis": "computed",
+     "range": [
+      1324,
+      1680
+     ],
+     "note": "midpoint of reported range"
+    },
+    "t2Ms": {
+     "value": 62.5,
+     "source": "bojorquez2017",
+     "where": "Table 2f fibroglandular, range 54-71",
+     "basis": "computed",
+     "range": [
+      54,
+      71
+     ],
+     "note": "midpoint of reported range"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00162,
+    "source": "jafar2016",
+    "where": "normal ADC table, McDonald 2014, 3 T",
+    "basis": "measured",
+    "range": [
+     0.00159,
+     0.00237
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "liver": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 586,
+     "source": "wang2023",
+     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "basis": "measured",
+     "range": [
+      576,
+      586
+     ],
+     "note": "SD 39; Stanisz 576"
+    },
+    "t2Ms": {
+     "value": 46,
+     "source": "wang2023",
+     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "basis": "measured",
+     "note": "SD 6"
+    },
+    "t2StarMs": {
+     "value": 25.8,
+     "source": "alam2016",
+     "where": "Table 1, healthy controls, median",
+     "basis": "measured",
+     "range": [
+      23.1,
+      28.0
+     ]
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 809,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      809,
+      818
+     ],
+     "note": "SD 71. Stanisz 3 T: 818 (Baselice Table 3) / 812 (Rank Table 1)."
+    },
+    "t2Ms": {
+     "value": 34,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      34,
+      42
+     ],
+     "note": "SD 4. Stanisz 3 T: 42."
+    },
+    "t2StarMs": {
+     "value": 17.3,
+     "source": "alam2016",
+     "where": "Table 1, healthy controls, median",
+     "basis": "measured",
+     "range": [
+      14.8,
+      21.4
+     ],
+     "note": "Meloni 2012 3 T: 18.9 +/- 4.2"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00107,
+    "source": "wang2023qims",
+    "where": "Table 1, Kim et al., 3 T, b 0/800",
+    "basis": "measured",
+    "range": [
+     0.00087,
+     0.001697
+    ],
+    "note": "Jafar 2016 compiles 0.87-1.70 depending on b-values"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "gallbladder-bile": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00293,
+    "source": "jafar2016",
+    "where": "normal ADC table, Miquel 2012, 1.5 T, b 100-1000",
+    "basis": "measured",
+    "range": [
+     0.00281,
+     0.0035
+    ]
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "text, water chi = -9.05e-6 SI",
+    "basis": "proxy:water",
+    "note": "aqueous fluid approximated by water"
+   }
+  },
+  "pancreas": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 725,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 71"
+    },
+    "t2Ms": {
+     "value": 43,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 7"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00144,
+    "source": "jafar2016",
+    "where": "normal ADC table, Ma 2015, 3 T, b 0/600",
+    "basis": "measured",
+    "range": [
+     0.00102,
+     0.00144
+    ],
+    "note": "SD 0.11"
+   },
+   "fatFraction": {
+    "value": 0.036,
+    "source": "idilman2022",
+    "where": "Table 1, Patel 2013 healthy controls 3.6 +/- 2.3%",
+    "basis": "measured",
+    "range": [
+     0.036,
+     0.079
+    ]
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "spleen": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1057,
+     "source": "wang2023",
+     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "basis": "measured",
+     "note": "SD 42"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "wang2023",
+     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "basis": "measured",
+     "note": "SD 15"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1328,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 31"
+    },
+    "t2Ms": {
+     "value": 61,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 9"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00079,
+    "source": "wang2023qims",
+    "where": "Table 1, Kim et al., 3 T, b 0/800",
+    "basis": "measured",
+    "range": [
+     0.00079,
+     0.00126
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "kidney-cortex": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 690,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured",
+     "note": "Stanisz 'kidney' (region not separated in the compiling table)."
+    },
+    "t2Ms": {
+     "value": 55,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "measured",
+     "note": "Stanisz 'kidney' (region not separated in the compiling table)."
+    },
+    "t2StarMs": {
+     "value": 70.7,
+     "source": "pmc5603702",
+     "where": "Table 2, cortex T2*, 1.5 T",
+     "basis": "measured",
+     "note": "SD 2.4, n=8"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1142,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      1142,
+      1194
+     ],
+     "note": "SD 154"
+    },
+    "t2Ms": {
+     "value": 76,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "range": [
+      56,
+      76
+     ],
+     "note": "SD 7"
+    },
+    "t2StarMs": {
+     "value": 49.6,
+     "source": "pmc5603702",
+     "where": "Table 2, cortex T2*, 3 T",
+     "basis": "measured",
+     "note": "SD 6.6, n=18"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00203,
+    "source": "jafar2016",
+    "where": "normal ADC table, Thoeny 2005, 1.5 T, b 0-1000",
+    "basis": "measured",
+    "range": [
+     0.00203,
+     0.00208
+    ],
+    "note": "SD 0.09; Kilickesmez 2.08"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "kidney-medulla": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 690,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:kidney-cortex",
+     "note": "Stanisz whole 'kidney'; at 3 T medulla T1 is ~35% above cortex (de Bazelaire), so this probably underestimates."
+    },
+    "t2Ms": {
+     "value": 55,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "proxy:kidney-cortex",
+     "note": "Stanisz whole 'kidney'."
+    },
+    "t2StarMs": {
+     "value": 40.7,
+     "source": "pmc5603702",
+     "where": "Table 2, medulla T2*, 1.5 T",
+     "basis": "measured",
+     "note": "SD 2.8, n=8"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1545,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 142"
+    },
+    "t2Ms": {
+     "value": 81,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 8"
+    },
+    "t2StarMs": {
+     "value": 29.7,
+     "source": "pmc5603702",
+     "where": "Table 2, medulla T2*, 3 T",
+     "basis": "measured",
+     "note": "SD 5.4, n=18"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00187,
+    "source": "jafar2016",
+    "where": "normal ADC table, Thoeny 2005, 1.5 T",
+    "basis": "measured",
+    "range": [
+     0.00187,
+     0.00194
+    ],
+    "note": "SD 0.08; Kilickesmez 1.94"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "stomach-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "stomach-contents": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "small-intestine-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "small-intestine-contents": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "colon-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "colon-contents": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "oesophagus": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "bladder-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus",
+     "note": "myometrium is smooth muscle; no organ-specific value opened"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, myometrium",
+     "basis": "proxy:uterus"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "urine": {
+   "1.5": {
+    "protonDensity": {
+     "value": 1.0376,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 4167,
+     "source": "west2013",
+     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2Ms": {
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.944,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 4391,
+     "source": "bojorquez2017",
+     "where": "Table 1c CSF (Shin)",
+     "basis": "proxy:csf",
+     "range": [
+      3817,
+      4522
+     ],
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2Ms": {
+     "value": 1266,
+     "source": "west2013",
+     "where": "Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "text, water chi = -9.05e-6 SI",
+    "basis": "proxy:water",
+    "note": "aqueous fluid approximated by water"
+   }
+  },
+  "prostate": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1597,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 42"
+    },
+    "t2Ms": {
+     "value": 74,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "SD 9"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00169,
+    "source": "jafar2016",
+    "where": "normal ADC table, Liu 2013, 3 T, peripheral zone",
+    "basis": "measured",
+    "range": [
+     0.00117,
+     0.00172
+    ],
+    "note": "central gland 1.36"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "testis": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "uterus": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 1514,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "myometrium, SD 156; endometrium 1453/59, cervix 1616/83"
+    },
+    "t2Ms": {
+     "value": 79,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, mean of volunteers",
+     "basis": "measured",
+     "note": "myometrium, SD 10"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.001496,
+    "source": "jafar2016",
+    "where": "normal ADC table, Cao 2012, 1.5 T, myometrium",
+    "basis": "measured",
+    "range": [
+     0.001496,
+     0.00162
+    ]
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "ovary": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "lung": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "airway-wall": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "bone-cortical": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 200,
+     "source": "rank2013",
+     "where": "Table 1, cortical bone, ref b (Reichert 2005 UTE), 1.5 T",
+     "basis": "measured",
+     "range": [
+      140,
+      260
+     ],
+     "note": "midpoint of reported 140-260"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": 0.46,
+     "source": "rank2013",
+     "where": "Table 1, cortical bone, ref b (Reichert 2005 UTE), 1.5 T",
+     "basis": "measured",
+     "range": [
+      0.42,
+      0.5
+     ],
+     "note": "midpoint of reported 0.42-0.50 (listed as T2, actually T2*)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -11.3,
+    "source": "pmc4683123",
+    "where": "Introduction (Hopkins & Wehrli 1997)",
+    "basis": "measured"
+   }
+  },
+  "bone-trabecular-axial": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 586,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "basis": "measured",
+     "note": "SD 73; vertebral body = spongiosa + red/mixed marrow"
+    },
+    "t2Ms": {
+     "value": 49,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "basis": "measured",
+     "note": "SD 4"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00068,
+    "source": "wang2023qims",
+    "where": "Table 1, Padhani red marrow",
+    "basis": "proxy:marrow-red"
+   },
+   "fatFraction": {
+    "value": 0.4,
+    "source": "burian2020",
+    "where": "Table 1, L5 PDFF men 38.8 / women 40.7%",
+    "basis": "computed",
+    "range": [
+     0.388,
+     0.547
+    ],
+    "note": "n-weighted mean; sacrum 54.6-54.7%"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "bone-trabecular-peripheral": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 365,
+     "source": "rank2013",
+     "where": "Table 1, yellow marrow (Gold 2004), 3 T",
+     "basis": "proxy:marrow-yellow",
+     "note": "fatty spongiosa dominated by yellow marrow signal"
+    },
+    "t2Ms": {
+     "value": 133,
+     "source": "rank2013",
+     "where": "Table 1, yellow marrow (Gold 2004), 3 T",
+     "basis": "proxy:marrow-yellow"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00038,
+    "source": "wang2023qims",
+    "where": "Table 1, Padhani yellow marrow",
+    "basis": "proxy:marrow-yellow"
+   },
+   "fatFraction": {
+    "value": 0.897,
+    "source": "franz2018",
+    "where": "gluteal WAT PDFF",
+    "basis": "proxy:adipose",
+    "note": "adult long-bone epiphyseal marrow is fatty"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "marrow-red": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 586,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "basis": "proxy:bone-trabecular-axial",
+     "note": "adult vertebral marrow is mixed red/yellow"
+    },
+    "t2Ms": {
+     "value": 49,
+     "source": "debazelaire2004",
+     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "basis": "proxy:bone-trabecular-axial"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00068,
+    "source": "wang2023qims",
+    "where": "Table 1, Padhani red marrow",
+    "basis": "measured",
+    "range": [
+     0.00068,
+     0.00086
+    ]
+   },
+   "fatFraction": {
+    "value": 0.4,
+    "source": "burian2020",
+    "where": "Table 1, L5 PDFF",
+    "basis": "proxy:bone-trabecular-axial",
+    "note": "adult axial marrow is mixed red/yellow"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "marrow-yellow": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": 365,
+     "source": "rank2013",
+     "where": "Table 1, skeleton yellow marrow, ref d (Gold 2004), 3 T",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 133,
+     "source": "rank2013",
+     "where": "Table 1, skeleton yellow marrow, ref d (Gold 2004), 3 T",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": 0.00038,
+    "source": "wang2023qims",
+    "where": "Table 1, Padhani yellow marrow, 1.5 T",
+    "basis": "measured",
+    "range": [
+     0.00021,
+     0.00045
+    ]
+   },
+   "fatFraction": {
+    "value": 0.897,
+    "source": "franz2018",
+    "where": "gluteal WAT PDFF",
+    "basis": "proxy:adipose",
+    "note": "yellow marrow is predominantly fat; no direct yellow-marrow PDFF opened"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -7.79,
+    "source": "mccallister2018",
+    "where": "Methods (fat)",
+    "basis": "proxy:adipose"
+   }
+  },
+  "tooth-enamel": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "tooth-dentin": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  },
+  "synovial-fluid": {
+   "1.5": {
+    "protonDensity": {
+     "value": 1.0376,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 4167,
+     "source": "west2013",
+     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2Ms": {
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": 0.944,
+     "source": "west2013",
+     "where": "Table 1, PD % / 100, 3.0 T",
+     "basis": "proxy:csf",
+     "note": "water-like fluid; no tissue-specific value opened"
+    },
+    "t1Ms": {
+     "value": 3620,
+     "source": "bojorquez2017",
+     "where": "Table 1g synovial fluid (Gold 2004)",
+     "basis": "measured"
+    },
+    "t2Ms": {
+     "value": 767,
+     "source": "bojorquez2017",
+     "where": "Table 2f synovial fluid (Gold 2004)",
+     "basis": "measured"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": 0.0,
+    "source": null,
+    "where": "aqueous fluid / gas: no triglyceride signal",
+    "basis": "physiology"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "text, water chi = -9.05e-6 SI",
+    "basis": "proxy:water",
+    "note": "aqueous fluid approximated by water"
+   }
+  },
+  "mucosa": {
+   "1.5": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "3.0": {
+    "protonDensity": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t1Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2Ms": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    },
+    "t2StarMs": {
+     "value": null,
+     "source": null,
+     "where": null,
+     "basis": null,
+     "note": "no value from an opened source; left null (no sensible proxy)"
+    }
+   },
+   "adcMm2PerS": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "fatFraction": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   },
+   "magneticSusceptibilityPpm": {
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "no value from an opened source; left null (no sensible proxy)"
+   }
+  }
+ }
+}

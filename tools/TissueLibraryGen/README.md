@@ -1,0 +1,16 @@
+# TissueLibraryGen
+
+Builds `Olympus.Simulation/Resources/tissues/tissue-library.json` and `tracer-library.json` (architecture D150).
+
+    python tools/TissueLibraryGen/assemble.py
+
+`research/` holds the cited working tables, one per property group: `composition.json` (ICRP 110/145, ICRU 44/46),
+`mr.json` (T1, T2, T2*, PD at 1.5/3 T, ADC, fat fraction, susceptibility, BOLD constants, fat spectrum), `acoustic.json`,
+`perfusion.json` (blood volume, flow, ve, Ktrans, contrast agents) and `tracers.json` (13 radiopharmaceuticals), plus
+`tissues.md`, the list of tissue classes. Every value records its source key, table or page and basis; a gap is null.
+
+The assembler only reshapes: it drops nulls, turns `proxy:<key>` into a proxy of a tissue class (or a generic class value
+when `<key>` is not a tissue class), gives tracer regions a role, and fails on an unknown basis or an unlisted source.
+
+To fill gaps: edit the research table with a value from a source you opened (citation, table/page), run the assembler,
+run `TissueLibraryTests`. After a release, bump `VERSION` and keep the previous library file (never change a released version).

@@ -33,6 +33,8 @@
         <EmbeddedResource Include="Resources\units\*.json" LogicalName="Olympus.Simulation.Resources.units.%(Filename)%(Extension)" />
         <!-- QA criteria tables (plan §2.10): numbers and freshly written labels only. -->
         <EmbeddedResource Include="Resources\criteria\*.json" LogicalName="Olympus.Simulation.Resources.criteria.%(Filename)%(Extension)" />
+        <None Remove="Resources\tissues\*.json" />
+        <EmbeddedResource Include="Resources\tissues\*.json" LogicalName="Olympus.Simulation.Resources.tissues.%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>
