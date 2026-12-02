@@ -16,7 +16,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Models/Qc](#modelsqc) (3 files)
 - [Models/Reporting](#modelsreporting) (14 files)
 - [Models/Shielding](#modelsshielding) (3 files)
-- [Models/SimMed](#modelssimmed) (16 files)
+- [Models/SimMed](#modelssimmed) (18 files)
 - [Models/Simulation](#modelssimulation) (15 files)
 - [Models/Testing](#modelstesting) (14 files)
 - [Models/Testing/Suites](#modelstestingsuites) (36 files)
@@ -2040,9 +2040,11 @@ The Sim Med engine and its catalogues (D149, D150). Overview per file; the patie
 | Complication.cs | Complications (`Complications.All`: effect, onset, treated-by action keys, findings, temperature and ST change) and `ActiveComplication.Strength` (develops over the onset, fades after treatment). |
 | ImagingOrder.cs | Imaging studies, `ImagingOrder` (ordered → on the table → images or no images yet) and the Sim Rad tie-in `ISimImagingProvider` (`PendingSimImaging` makes none). |
 | Intervention.cs | `AbcdeLetter`, `InterventionKind` and `Interventions.All` (letter, name, action key, ongoing or once). |
+| PatientWaveforms.Ecg.cs | `PatientWaveforms.EcgComplex` (one beat in II or V1 with ST shift, T inversion, Brugada; ventricular and dropped beats), `NormalPr`, `Compression` (CPR artefact). |
 | PatientPhysiology.cs | The Sim Med engine's state and actions: `GiveBolus`, `SetInfusion`, `Perform` / `Stop`, `StartBleed` / `ControlBleed` / `EffectiveRate`, `StartComplication`, `SetRhythm`, `SetFinding`, `RecordAssessed`, `RecordDecision`, `OrderImaging`, `Schedule`, `StartScenario` / `EnterPhase` / `Expectations`, the event log and `VitalsRequested`. |
 | PatientPhysiology.Step.cs | `Step(manual, dt)`: drug effects with comorbidity modifiers, blood loss, complications, temperature drift, breathing support and apnoea, rhythm and pulse, ECG morphology, findings, valve commands, imaging progress, scheduled steps and scenario triggers. |
 | Pharmacology.cs | `DrugOnBoard`, `Pharmacology` (`Response`, `Step`: half-life and effect site), `InfusionPump`, the IV rig interface `IInfusionDevice` with `SimulatedInfusionDevice`. |
+| RhythmGenerator.cs | `RhythmGenerator.Next` (II and V1 for every rhythm; beat clock `BeatTime`, `BeatSeconds`, `Perfusing`), `EcgLead`. |
 | Scenario.cs | `Scenario` (with `Problems()`), `ScenarioPhase`, `PhaseEntry`, `VitalsPatch`, `PhaseTrigger`, `ExpectedAction`, `BuiltInScenarios`, `ExpectationResult` and `SimActions` (action key names). |
 | ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
 | SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |

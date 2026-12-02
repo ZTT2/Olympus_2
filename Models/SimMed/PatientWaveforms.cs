@@ -7,7 +7,7 @@ namespace Olympus_2.Models.SimMed;
 /// beat's length (both in seconds); breathing traces take the phase of the breath (0 to 1). Shapes are for teaching,
 /// not physiological models.
 /// </summary>
-public static class PatientWaveforms
+public static partial class PatientWaveforms
 {
     /// <summary>Time from the start of a beat to the R wave, in seconds.</summary>
     public const double RWaveTime = 0.20;

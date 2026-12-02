@@ -7,11 +7,12 @@ using Olympus_2.Models.SimMed;
 namespace Olympus_2.ViewModels.SimMed;
 
 /// <summary>The traces of the Sim Med patient monitor, top to bottom.</summary>
-public enum MonitorTrace { Ecg, Respiration, Pleth, Co2, Arterial, Cvp }
+public enum MonitorTrace { Ecg, Respiration, Pleth, Co2, Arterial, Cvp, EcgV1 }
 
 /// <summary>
-/// The simulated patient behind the Sim Med patient monitor window: the vitals now (moving along the current
-/// <see cref="VitalsRamp"/>), the beat and breath under way, a <see cref="SweepBuffer"/> per trace, and the numerics,
+/// The simulated patient behind the Sim Med patient monitor window: the instructor's vitals (moving along the current
+/// <see cref="VitalsRamp"/>) run through the Sim Med engine (<see cref="Physiology"/>: drugs, bleeding, complications,
+/// rhythm) to give the vitals now; the rhythm generator draws the ECG; a <see cref="SweepBuffer"/> per trace, and the numerics,
 /// which refresh once a second like a real monitor's. The cuff pressure (NIBP) changes only when it is cycled.
 /// Time moves only through <see cref="Advance"/>, which the patient monitor window calls once per frame.
 /// </summary>
@@ -31,18 +32,22 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
 
     private readonly Func<DateTime> _now;
     private readonly Dictionary<MonitorTrace, SweepBuffer> _traces = new();
+    private readonly RhythmGenerator _rhythm = new();
     private VitalsRamp _ramp;
+    private PatientVitals _manual;
     private double _rampElapsed;
     private double _sinceNumerics;
     private double _carry;
-    private double _beatTime;
-    private double _beatSeconds;
     private double _breathPhase;
+    private double _time;
 
-    public PatientMonitorViewModel(PatientVitals initial, Func<DateTime>? now = null)
+    public PatientMonitorViewModel(PatientVitals initial, Func<DateTime>? now = null, PatientPhysiology? physiology = null)
     {
         _now = now ?? (() => DateTime.Now);
+        Physiology = physiology ?? new PatientPhysiology();
+        Physiology.VitalsRequested += (_, r) => SetTarget(r.Patch.ApplyTo(Target), r.Seconds);
         var start = initial.Clamped();
+        _manual = start;
         _ramp = VitalsRamp.At(start);
         _current = start;
         _shown = start;
@@ -50,13 +55,15 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
         _nibp = start;
         _nibpTime = _now();
         _clock = _now();
-        _beatSeconds = BeatSeconds(start.HeartRate);
         UpdateScales(start, start);
         foreach (var trace in Enum.GetValues<MonitorTrace>())
             _traces[trace] = new SweepBuffer((int)(SampleRate * SweepSeconds));
     }
 
-    /// <summary>The vitals at this moment of the simulation (along the ramp).</summary>
+    /// <summary>The Sim Med engine: what happens to the patient besides the instructor's vitals.</summary>
+    public PatientPhysiology Physiology { get; }
+
+    /// <summary>The vitals at this moment of the simulation: the instructor's ramp through the Sim Med engine.</summary>
     [ObservableProperty] private PatientVitals _current;
 
     /// <summary>The vitals the monitor is moving towards (the last ones applied).</summary>
@@ -116,6 +123,7 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     public SweepBuffer Co2Trace => _traces[MonitorTrace.Co2];
     public SweepBuffer ArterialTrace => _traces[MonitorTrace.Arterial];
     public SweepBuffer CvpTrace => _traces[MonitorTrace.Cvp];
+    public SweepBuffer EcgV1Trace => _traces[MonitorTrace.EcgV1];
 
     /// <summary>
     /// Moves the patient towards <paramref name="vitals"/> over <paramref name="seconds"/> (0 = at once; the numerics
@@ -125,11 +133,12 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     {
         var target = vitals.Clamped();
         Target = target;
-        _ramp = new VitalsRamp(Current, target, Math.Max(0, seconds));
+        _ramp = new VitalsRamp(_manual, target, Math.Max(0, seconds));
         _rampElapsed = 0;
         IsInTransition = !_ramp.IsDoneAt(0);
         UpdateScales(IsInTransition ? Current : target, target);
         if (IsInTransition) return;
+        _manual = target;
         Current = target;
         Shown = target;
     }
@@ -166,37 +175,40 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
 
     private void Step()
     {
+        _time += Dt;
         if (IsInTransition)
         {
             _rampElapsed += Dt;
-            var now = _ramp.ValueAt(_rampElapsed);
-            if (now != Current) Current = now;
+            _manual = _ramp.ValueAt(_rampElapsed);
             if (_ramp.IsDoneAt(_rampElapsed))
             {
                 IsInTransition = false;
                 UpdateScales(Target, Target);
             }
         }
-        var v = Current;
+        var v = Physiology.Step(_manual, Dt);
+        if (v != Current) Current = v;
 
-        // A beat keeps its length, so a change of rate doesn't jump the trace, but it ends early when the rate now
-        // asks for a shorter one: a recovery from a very slow rate (or asystole) beats again at once, not after 60 s.
-        _beatTime += Dt;
-        var limit = Math.Min(_beatSeconds, BeatSeconds(v.HeartRate));
-        if (_beatTime >= limit)
-        {
-            _beatTime = limit == _beatSeconds ? _beatTime - limit : 0;
-            _beatSeconds = BeatSeconds(v.HeartRate);
-        }
+        // The rhythm generator keeps the beat clock: a beat keeps its length when the rate changes, but ends early
+        // when the rate asks for a shorter one, so a recovery from asystole beats again at once.
+        var (ii, v1) = _rhythm.Next(Dt, v.HeartRate, Physiology.Rhythm, Physiology.Morphology);
+        var beatTime = _rhythm.BeatTime;
+        var beatSeconds = _rhythm.BeatSeconds;
+        var perfusing = _rhythm.Perfusing;
+        var compressions = !Physiology.RhythmInfo.HasPulse && Physiology.RunningInterventions.ContainsKey(InterventionKind.Cpr);
+        var compression = compressions ? PatientWaveforms.Compression(_time) : 0;
 
         if (v.RespiratoryRate > 0) _breathPhase = (_breathPhase + Dt * v.RespiratoryRate / 60.0) % 1;
 
-        _traces[MonitorTrace.Ecg].Add(PatientWaveforms.Ecg(_beatTime, _beatSeconds));
+        _traces[MonitorTrace.Ecg].Add(ii + 0.6 * compression);
+        _traces[MonitorTrace.EcgV1].Add(v1 + 0.4 * compression);
         _traces[MonitorTrace.Respiration].Add(v.RespiratoryRate > 0 ? PatientWaveforms.Respiration(_breathPhase) : 0);
-        _traces[MonitorTrace.Pleth].Add(v.SpO2 > 0 ? PatientWaveforms.Pleth(_beatTime, _beatSeconds) : 0);
+        _traces[MonitorTrace.Pleth].Add(v.SpO2 > 0 && perfusing ? PatientWaveforms.Pleth(beatTime, beatSeconds) : 0.3 * compression);
         _traces[MonitorTrace.Co2].Add(v.RespiratoryRate > 0 ? PatientWaveforms.Capnogram(_breathPhase, v.EtCo2) : 0);
-        _traces[MonitorTrace.Arterial].Add(PatientWaveforms.Arterial(_beatTime, _beatSeconds, v.ArtSystolic, v.ArtDiastolic));
-        _traces[MonitorTrace.Cvp].Add(PatientWaveforms.CentralVenous(_beatTime, _beatSeconds, v.Cvp));
+        _traces[MonitorTrace.Arterial].Add(compressions
+            ? v.ArtDiastolic + (v.ArtSystolic - v.ArtDiastolic) * compression
+            : perfusing ? PatientWaveforms.Arterial(beatTime, beatSeconds, v.ArtSystolic, v.ArtDiastolic) : v.ArtDiastolic);
+        _traces[MonitorTrace.Cvp].Add(PatientWaveforms.CentralVenous(beatTime, beatSeconds, v.Cvp));
     }
 
     // The traces' full-scale values, stepped like a real monitor's so the waveform's size still shows the pressure.
@@ -225,5 +237,5 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     }
 
     /// <summary>Seconds per beat; infinite with no heart rate (asystole: a flat line).</summary>
-    internal static double BeatSeconds(int heartRate) => heartRate > 0 ? 60.0 / heartRate : double.PositiveInfinity;
+    internal static double BeatSeconds(int heartRate) => RhythmGenerator.BeatSecondsFor(heartRate);
 }
