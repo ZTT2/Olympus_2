@@ -242,7 +242,11 @@ label .in,.col>.in{width:100%}
 .stagechips{list-style:none;display:flex;gap:4px;margin:0;padding:0}
 .stagechips li{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
 .stagechips li.cur{border-color:var(--warn);color:var(--warn);background:rgba(245,165,36,.1)}.stagechips li.past{color:var(--lead)}
-.strip{border-top:1px solid var(--border)}
+.strip{border-top:1px solid var(--border);position:relative}
+.strip .striphead{position:absolute;right:6px;top:4px;z-index:1}
+.strip.mini,.stagebar.mini{display:flex;align-items:center;gap:12px;padding:3px 14px;min-height:28px}
+.rail3.mini{align-items:center;padding:8px 4px;gap:14px}.rail3.mini .letter{font:700 18px var(--cond);color:var(--accent)}
+.minbtn{padding:2px 6px}
 .col[style*="overflow:auto"]>.panel{flex-shrink:0}
 .cmp.small td,.cmp.small th{padding:6px 8px}
 </style>
@@ -871,7 +875,7 @@ function remotePhone(){ const sh=UI.sheet; const sheets={drug:['Give medication'
 </script>
 <script>
 /* ===================== round 3: workspaces ===================== */
-Object.assign(UI,{ws:'run', bayOpen:false, bay:'pole', planView:'timeline', prepScn:0, prepStage:0, cmq:'', variantCls:''});
+Object.assign(UI,{min:{stage:false,rail:false,strip:false}, ws:'run', bayOpen:false, bay:'pole', planView:'timeline', prepScn:0, prepStage:0, cmq:'', variantCls:''});
 const _order=orderImaging; orderImaging=function(study){ _order(study); S.log[0].cat='E'; if(/CT head/i.test(study)) act('ctHead'); if(/trauma|abdomen|chest/i.test(study)) act('ctTrauma'); };
 const ICON_MIC=`<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5V15"/></svg>`;
 const WS=[['prep','Prepare'],['run','Run'],['treat','Treat'],['assess','Assess'],['plan','Plan']];
@@ -985,11 +989,14 @@ function baySheet(){ if(!UI.bayOpen) return ''; const sel=UI.bay;
 
 /* ---- the frame chrome around the workspace ---- */
 function wsBody(){ return {prep:wsPrep,run:wsRun,treat:wsTreat,assess:wsAssess,plan:wsPlan}[UI.ws](); }
-function abcdeRail(){ return `<aside class="rail3" aria-label="ABCDE">${Object.entries(FINDINGS).map(([L,list])=>`<div class="rl"><b class="letter">${L}</b><div class="col" style="gap:3px;flex:1;min-width:0">${list.slice(0,L==='D'?3:2).map(([k,l])=>`<div class="rf"><span class="small muted">${l}</span><span class="small" data-b="f_${k}"></span><button class="btn g sm" data-act="check" data-k="${k}" aria-label="Team checked ${l}">Checked</button></div>`).join('')}</div></div>`).join('')}
+const minBtn=(k,dir,label)=>`<button class="btn g sm minbtn" data-act="min" data-k="${k}" aria-expanded="${!UI.min[k]}" aria-label="${UI.min[k]?'Show':'Hide'} ${label}" title="${UI.min[k]?'Show':'Hide'} ${label}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${dir}" stroke="currentColor" fill="none" stroke-width="1.6"/></svg></button>`;
+function abcdeRail(){ if(UI.min.rail) return `<aside class="rail3 mini" aria-label="ABCDE (hidden)">${minBtn('rail','M4 2l4 4-4 4','ABCDE rail')}${Object.keys(FINDINGS).map(L=>`<b class="letter">${L}</b>`).join('')}</aside>`;
+  return `<aside class="rail3" aria-label="ABCDE"><div class="row" style="justify-content:space-between"><span class="lbl" style="margin:0">ABCDE</span>${minBtn('rail','M7 2L3 6l4 4','ABCDE rail')}</div>${Object.entries(FINDINGS).map(([L,list])=>`<div class="rl"><b class="letter">${L}</b><div class="col" style="gap:3px;flex:1;min-width:0">${list.slice(0,L==='D'?3:2).map(([k,l])=>`<div class="rf"><span class="small muted">${l}</span><span class="small" data-b="f_${k}"></span><button class="btn g sm" data-act="check" data-k="${k}" aria-label="Team checked ${l}">Checked</button></div>`).join('')}</div></div>`).join('')}
   <div class="rl" style="display:block"><div class="lbl">Decision</div><div class="row"><select class="in" data-decsel style="flex:1;min-width:0">${DECISIONS.map(d=>`<option>${d}</option>`).join('')}</select><button class="btn sm" data-act="decidesel">Log</button></div></div></aside>`; }
-function stageBar(){ if(!S.scn) return `<div class="stagebar"><span class="small muted">No scenario loaded. Running free.</span><button class="btn sm" data-act="ui" data-k="ws" data-v="prep">Pick one in Prepare</button></div>`;
-  return `<div class="stagebar"><b class="small">${esc(S.scn.def.name)}</b><ol class="stagechips">${S.scn.def.stages.map((s,i)=>`<li class="${i===S.scn.stage?'cur':i<S.scn.stage?'past':''}">${i+1}. ${esc(s.name)}</li>`).join('')}</ol><span class="small" data-b="nextTrig"></span><span class="row" data-list="expchips" style="margin-left:auto"></span></div>`; }
-const scoreStrip=()=>`<div class="strip"><svg data-score data-lanes="strip" viewBox="0 0 1000 150" preserveAspectRatio="none" style="width:100%;height:150px;display:block" aria-label="Live score"></svg></div>`;
+function stageBar(){ if(UI.min.stage) return `<div class="stagebar mini">${S.scn?`<b class="small">Stage ${S.scn.stage+1}: ${esc(S.scn.def.stages[S.scn.stage].name)}</b><span class="small" data-b="nextTrig"></span>`:'<span class="small muted">Stage bar</span>'}<span style="margin-left:auto"></span>${minBtn('stage','M2 4l4 4 4-4','stage bar')}</div>`;
+  if(!S.scn) return `<div class="stagebar"><span class="small muted">No scenario loaded. Running free.</span><button class="btn sm" data-act="ui" data-k="ws" data-v="prep">Pick one in Prepare</button><span style="margin-left:auto"></span>${minBtn('stage','M2 7l4-4 4 4','stage bar')}</div>`;
+  return `<div class="stagebar"><b class="small">${esc(S.scn.def.name)}</b><ol class="stagechips">${S.scn.def.stages.map((s,i)=>`<li class="${i===S.scn.stage?'cur':i<S.scn.stage?'past':''}">${i+1}. ${esc(s.name)}</li>`).join('')}</ol><span class="small" data-b="nextTrig"></span><span class="row" data-list="expchips" style="margin-left:auto"></span>${minBtn('stage','M2 7l4-4 4 4','stage bar')}</div>`; }
+const scoreStrip=()=>UI.min.strip?`<div class="strip mini"><span class="small muted">Score</span><span class="small" data-b="nextStep"></span><span style="margin-left:auto"></span>${minBtn('strip','M2 7l4-4 4 4','score')}</div>`:`<div class="strip"><div class="striphead">${minBtn('strip','M2 4l4 4 4-4','score')}</div><svg data-score data-lanes="strip" viewBox="0 0 1000 150" preserveAspectRatio="none" style="width:100%;height:150px;display:block" aria-label="Live score"></svg></div>`;
 
 const VARIANTS=[
 { id:'tabs', name:'Workspaces', sub:'Tabs only, nothing extra', chrome:{},
@@ -1017,14 +1024,14 @@ const VARIANTS=[
   fit:'Pre-planned scenarios', score:{speed:4,learn:4,build:4,depth:4},
   screens:{later:[['Touch 1','Treat'],['Touch 2','Assess']]} },
 { id:'full', name:'Stage bar, rail and score', sub:'Everything at once', chrome:{stage:true,rail:true,strip:true},
-  pitch:'All three: the stage bar on top, the ABCDE rail on the left and the live score at the bottom, with the workspace in the middle. Made for a 1080p console screen and an experienced instructor.',
+  pitch:'All three: the stage bar on top, the ABCDE rail on the left and the live score at the bottom, each one collapsible to a thin strip that still shows the essentials (current stage, A to E letters, next step). Hide what you don\'t need for this scenario.',
   good:['Nothing important is ever off screen','Best data capture for the review','The chrome splits naturally onto touchscreens later'],
-  risk:['Dense on a 1080p screen; workspaces lose about a third of their room','Most to learn'],
+  risk:['Dense with all three open on a 1080p screen: collapse what you don\'t need','Most to learn'],
   fit:'Experienced instructors; the full rig', score:{speed:5,learn:2,build:3,depth:5},
   screens:{later:[['Touch 1','ABCDE rail'],['Touch 2','Score'],['Touch 3','Treat']]} },
 ];
 VARIANTS.forEach(v=>v.render=function(){ const c=v.chrome;
-  return `<div class="pg">${hdr3()}${c.stage?stageBar():''}<div class="wsrow" style="grid-template-columns:${c.rail?'250px ':''}1fr">${c.rail?abcdeRail():''}<div class="wsmain">${wsBody()}${baySheet()}</div></div>${c.strip?scoreStrip():''}</div>`; });
+  return `<div class="pg">${hdr3()}${c.stage?stageBar():''}<div class="wsrow" style="grid-template-columns:${c.rail?(UI.min.rail?'40px ':'250px '):''}1fr">${c.rail?abcdeRail():''}<div class="wsmain">${wsBody()}${baySheet()}</div></div>${c.strip?scoreStrip():''}</div>`; });
 
 /* ---- live lists and bindings for round 3 ---- */
 Object.assign(listRenderers,{
@@ -1129,6 +1136,7 @@ root.addEventListener('click',e=>{
     case 'preset': { const x=b.dataset.x; if(x==='laryngo') setManual({rr:4,spo2:85,etco2:12},30); if(x==='apnoea') setManual({rr:0},0); if(x==='breathe') setManual({rr:BASE.rr,spo2:BASE.spo2,etco2:BASE.etco2},60); break; }
     case 'rhythmsel': setRhythm(b.parentElement.querySelector('[data-rhythmsel]').value); break;
     case 'bay': UI.bay=b.dataset.x; renderVariant(); return;
+    case 'min': UI.min[b.dataset.k]=!UI.min[b.dataset.k]; renderVariant(); return;
     case 'baytoggle': UI.bayOpen=!UI.bayOpen; renderVariant(); return;
     case 'prepscn': UI.prepScn=+b.dataset.i; UI.prepStage=0; renderVariant(); return;
     case 'prepstage': UI.prepStage=+b.dataset.i; renderVariant(); return;
