@@ -73,7 +73,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-33b | One helper for "is a dialog open", Run and the file pickers | - | merged `7a7c63b` (batch 6) | - |
 | WP-33c | Shared Set-up chrome for the simulation arrangements | - | merged `b6bc5e3` (batch 7) | - |
 | WP-34a | One set of PropertyKind rules for the editor and the validator | - | merged `c47a8c8` (batch 5) | - |
-| WP-34b | One QC status rule | - | not built: Q18 default (neither) | - |
+| WP-34b | One QC status rule | - | built in batch 17 (owner chose Q18 (a), D136: `QcStanding.IsOutOfLimit`) | - |
 | WP-34c | One mapping from the shielding design form to a design | - | merged `a5d0d68` (batch 7) | - |
 | WP-34d | "Add test" in one place | - | merged `e37c853` (batch 6) | - |
 | WP-35 | One photon-transport loop, same random-number stream (only if you choose it) | - | not built: Q15 default (a) | - |
@@ -102,7 +102,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A02-26 | P2 | WP-25 | open |
 | A02-32 | P2 | WP-10d | fixed |
 | A04-11 | P2 | WP-23 | fixed |
-| A04-12 | P2 | WP-34b | open |
+| A04-12 | P2 | WP-34b | fixed (D136) |
 | A04-17 | P2 | WP-03b | fixed in `3cc2ee9` |
 | A04-23 | P2 | WP-03c | fixed in `5c22708` |
 | A04-24 | P2 | - | closed: refuted by the review's verification |
