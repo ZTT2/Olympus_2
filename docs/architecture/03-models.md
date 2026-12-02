@@ -16,6 +16,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Models/Qc](#modelsqc) (3 files)
 - [Models/Reporting](#modelsreporting) (14 files)
 - [Models/Shielding](#modelsshielding) (3 files)
+- [Models/SimMed](#modelssimmed) (16 files)
 - [Models/Simulation](#modelssimulation) (15 files)
 - [Models/Testing](#modelstesting) (14 files)
 - [Models/Testing/Suites](#modelstestingsuites) (36 files)
@@ -2025,6 +2026,29 @@ The floor plan a verification was surveyed on (D127), stored as JSON in `Shieldi
 | `ToJson` / `FromJson` | - / `json` | string / snapshot? | Serialise; read (null for empty or unreadable text). |
 | `Take` (internal) | `transaction`, `designId`, `verificationId`, `copies` (PendingCopies) | snapshot | The stored design's snapshot read inside the caller's transaction (empty when the design is gone), its images copied by `VerificationFloorplanFiles.Copy`. |
 | `AuditForm` (internal) | `json` | string? | The snapshot with file paths cut to file names, so a re-copy of the same drawing isn't audited as a change. |
+
+## Models/SimMed
+
+The Sim Med engine and its catalogues (D149, D150). Overview per file; the patient monitor's older files (`PatientVitals.cs`, `PatientPresets.cs`, `PatientWaveforms.cs`, `SweepBuffer.cs`) are not described here yet.
+
+| File | What it holds |
+|---|---|
+| AbcdeFindings.cs | ABCDE findings (`AbcdeFindings.All`: key, letter, label, options) and the patient's values now (`AbcdeFindingValues`: `Set`, `Follow`; capillary refill and pulses track the vitals until set). |
+| Bleeding.cs | Bleed sites and controls (`BleedSites`: names, action keys, flow factors, which control fits which site), `Bleed`, the blood rig interface `IBloodValveController` with `SimulatedBloodValves`, and `BloodLoss` (blood volume, haemorrhage class). |
+| CardiacRhythm.cs | `CardiacRhythm`, `CardiacRhythms.Info` (name, pulse, fixed rate or rate factor, shockable) and `EcgMorphology` (ST shift, T inversion, Brugada; `Findings()` in words). |
+| Comorbidity.cs | The comorbidity library (`Comorbidity`, `Comorbidities.All` with group, effect and `ResponseModifiers`; `ResponseModifiers.For` multiplies a set). |
+| Complication.cs | Complications (`Complications.All`: effect, onset, treated-by action keys, findings, temperature and ST change) and `ActiveComplication.Strength` (develops over the onset, fades after treatment). |
+| ImagingOrder.cs | Imaging studies, `ImagingOrder` (ordered → on the table → images or no images yet) and the Sim Rad tie-in `ISimImagingProvider` (`PendingSimImaging` makes none). |
+| Intervention.cs | `AbcdeLetter`, `InterventionKind` and `Interventions.All` (letter, name, action key, ongoing or once). |
+| PatientPhysiology.cs | The Sim Med engine's state and actions: `GiveBolus`, `SetInfusion`, `Perform` / `Stop`, `StartBleed` / `ControlBleed` / `EffectiveRate`, `StartComplication`, `SetRhythm`, `SetFinding`, `RecordAssessed`, `RecordDecision`, `OrderImaging`, `Schedule`, `StartScenario` / `EnterPhase` / `Expectations`, the event log and `VitalsRequested`. |
+| PatientPhysiology.Step.cs | `Step(manual, dt)`: drug effects with comorbidity modifiers, blood loss, complications, temperature drift, breathing support and apnoea, rhythm and pulse, ECG morphology, findings, valve commands, imaging progress, scheduled steps and scenario triggers. |
+| Pharmacology.cs | `DrugOnBoard`, `Pharmacology` (`Response`, `Step`: half-life and effect site), `InfusionPump`, the IV rig interface `IInfusionDevice` with `SimulatedInfusionDevice`. |
+| Scenario.cs | `Scenario` (with `Problems()`), `ScenarioPhase`, `PhaseEntry`, `VitalsPatch`, `PhaseTrigger`, `ExpectedAction`, `BuiltInScenarios`, `ExpectationResult` and `SimActions` (action key names). |
+| ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
+| SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |
+| SimEvent.cs | `SimEvent` (seconds, text, kind, lane, vitals snapshot, action key), `SimEventKind`, `SimEventLane`, `VitalsSnapshot`. |
+| SimPatient.cs | `SimPatient` (demographics, comorbidities, `Modifiers`, `SuggestedBaseline`) and `PatientSex`. |
+| VitalsRamp.cs | `VitalsRamp` and `VitalsTransition` (Instant to 10 min, `Custom`, `Label`). |
 
 ## Models/Simulation
 

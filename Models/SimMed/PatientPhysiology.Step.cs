@@ -1,0 +1,232 @@
+using System;
+using System.Linq;
+
+namespace Olympus_2.Models.SimMed;
+
+public sealed partial class PatientPhysiology
+{
+    /// <summary>Seconds the ECG changes take to follow the patient's state (time constant).</summary>
+    public const double EcgTimeConstant = 20;
+
+    private double _clottingFactor = 1;
+    private double _desaturation;
+    private double _temperatureDrift;
+    private bool _stLogged, _brugadaLogged;
+
+    /// <summary>
+    /// Runs the patient on by <paramref name="dt"/> seconds from the instructor's vitals <paramref name="manual"/> and
+    /// returns what the patient shows. Scheduled steps and scenario triggers fire first.
+    /// </summary>
+    public PatientVitals Step(PatientVitals manual, double dt)
+    {
+        if (!double.IsFinite(dt) || dt <= 0) return Current;
+        Seconds += dt;
+        RunScheduled();
+        ScenarioTick();
+
+        var m = Patient.Modifiers;
+        var fx = new Effects();
+        var brugadaDrive = 0.0;
+        var clotting = 1.0;
+
+        foreach (var d in _boluses)
+        {
+            Pharmacology.Step(d, dt, m.HalfLife);
+            Add(fx, d, m, ref brugadaDrive, ref clotting);
+        }
+        _boluses.RemoveAll(d => d.Plasma < Pharmacology.Negligible && d.EffectSite < Pharmacology.Negligible);
+        foreach (var p in _pumps.Where(p => p.OnBoard is not null))
+        {
+            Pharmacology.Step(p.OnBoard!, dt, m.HalfLife, p.Intensity);
+            Add(fx, p.OnBoard!, m, ref brugadaDrive, ref clotting);
+        }
+        _clottingFactor = clotting;
+
+        double hr = manual.HeartRate + fx.HeartRate, sbp = manual.ArtSystolic + fx.Systolic,
+            dbp = manual.ArtDiastolic + fx.Diastolic, rr = manual.RespiratoryRate + fx.Respiratory,
+            spo2 = manual.SpO2 + fx.SpO2, etco2 = manual.EtCo2 + fx.EtCo2;
+
+        // Bleeding: the net loss drives the haemorrhage response.
+        foreach (var b in _bleeds) BloodLossMl += EffectiveRate(b) * dt / 60;
+        var f = BloodLossFraction * m.Shock;
+        if (f > 0.08) { hr += Math.Min(70, (f - 0.08) * 260); rr += Math.Min(14, f * 35); }
+        if (f > 0.2) { sbp -= Math.Min(90, (f - 0.2) * 320); dbp -= Math.Min(55, (f - 0.2) * 200); }
+
+        // Complications develop over their onset and fade after treatment.
+        double temperatureShift = 0, stShift = 0;
+        foreach (var c in _complications)
+        {
+            var k = c.Strength(Seconds);
+            if (k <= 0) continue;
+            var e = c.Info.Effect;
+            hr += e.HeartRate * k;
+            sbp += e.Systolic * k;
+            dbp += e.Diastolic * k;
+            rr += e.RespiratoryRate * k * (e.RespiratoryRate < 0 ? m.RespiratoryDepression : 1);
+            spo2 += e.SpO2 * k * (e.SpO2 < 0 ? m.RespiratoryDepression : 1);
+            etco2 += e.EtCo2 * k;
+            temperatureShift += c.Info.TemperatureChange * (c.IsActive ? Math.Min(1, (Seconds - c.StartedAt) / c.Info.OnsetSeconds) : k);
+            stShift += c.Info.StShiftMv * k;
+        }
+
+        // Warming and cooling move the temperature slowly (°C per minute).
+        var warming = (Running(InterventionKind.WarmBlankets) ? 0.05 : 0) + (Running(InterventionKind.ForcedAirWarmer) ? 0.1 : 0)
+                      - (Running(InterventionKind.IcePacks) ? 0.08 : 0) - (Running(InterventionKind.EvaporativeCooling) ? 0.15 : 0);
+        _temperatureDrift = Math.Clamp(_temperatureDrift + warming * dt / 60, -8, 6);
+        var temp = manual.Temperature + temperatureShift + _temperatureDrift;
+
+        // Breathing: apnoea desaturates; bagging or a ventilator breathes for the patient.
+        var ventilated = Running(InterventionKind.BagValveMask) || Running(InterventionKind.Ventilator);
+        if (rr < 6 && !ventilated) _desaturation += dt * (6 - Math.Max(0, rr)) * 0.08 * m.ApnoeaDesaturation;
+        else _desaturation = Math.Max(0, _desaturation - dt * (ventilated ? 1.5 : 0.6));
+        spo2 -= _desaturation;
+        etco2 += _desaturation * 0.5;
+        if (ventilated) { rr = Math.Max(rr, 14); spo2 = Math.Max(spo2, 93); }
+        if (Running(InterventionKind.Oxygen) && rr > 4) spo2 += Math.Min(6, 100 - spo2);
+
+        // The rhythm sets or scales the rate; without a pulse there is no pressure.
+        var rhythm = RhythmInfo;
+        if (rhythm.FixedRate is { } fixedRate) hr = fixedRate;
+        else hr *= rhythm.RateFactor;
+        if (Rhythm == CardiacRhythm.VentricularTachycardia) { sbp *= 0.65; dbp *= 0.7; }
+        if (Rhythm == CardiacRhythm.ThirdDegreeBlock) sbp *= 0.8;
+        if (!rhythm.HasPulse)
+        {
+            sbp = 0;
+            dbp = 0;
+            spo2 = Math.Min(spo2, Current.SpO2 - dt * 0.6);
+            etco2 = Math.Min(etco2, 12);
+            if (Running(InterventionKind.Cpr)) { sbp = 55; dbp = 18; etco2 = 16; }
+        }
+        else
+        {
+            if (Running(InterventionKind.Pacing) && (Rhythm == CardiacRhythm.ThirdDegreeBlock || hr < 50)) { hr = 70; sbp += 15; }
+            if (Patient.Has(Comorbidity.Pacemaker) && hr > 0) hr = Math.Max(hr, 60);
+        }
+
+        dbp = Math.Min(dbp, Math.Max(0, sbp - 8));
+        int R(double x) => (int)Math.Round(x, MidpointRounding.AwayFromZero);
+        int sbpI = R(Math.Max(0, sbp)), dbpI = R(Math.Max(0, dbp));
+        var v = new PatientVitals(R(hr), R(rr), R(spo2), R(etco2), Math.Round(temp, 1), sbpI, dbpI, manual.Cvp,
+            manual.NibpSystolic + (sbpI - manual.ArtSystolic), manual.NibpDiastolic + (dbpI - manual.ArtDiastolic)).Clamped();
+        if (v.NibpDiastolic >= v.NibpSystolic && v.NibpSystolic > 0) v = v with { NibpDiastolic = Math.Max(0, v.NibpSystolic - 8) };
+
+        UpdateMorphology(v, dt, brugadaDrive, stShift);
+        Findings.Track(v, rhythm);
+        DriveValves();
+        AdvanceImaging();
+        Current = v;
+        return v;
+    }
+
+    private bool Running(InterventionKind kind) => _running.ContainsKey(kind);
+
+    private sealed class Effects
+    {
+        public double HeartRate, Systolic, Diastolic, Respiratory, SpO2, EtCo2;
+    }
+
+    private static void Add(Effects fx, DrugOnBoard d, ResponseModifiers m, ref double brugadaDrive, ref double clotting)
+    {
+        var intensity = d.EffectSite;
+        if (intensity <= 0) return;
+        var r = Pharmacology.Response(intensity);
+        var e = d.Drug.Effect;
+        fx.HeartRate += e.HeartRate * r * (e.HeartRate > 0 ? m.HeartRateRise : 1);
+        fx.Systolic += e.Systolic * r * (e.Systolic < 0 ? m.PressureFall : 1);
+        fx.Diastolic += e.Diastolic * r * (e.Diastolic < 0 ? m.PressureFall : 1);
+        fx.Respiratory += e.RespiratoryRate * r * (e.RespiratoryRate < 0 ? m.RespiratoryDepression : 1);
+        fx.SpO2 += e.SpO2 * r * (e.SpO2 < 0 ? m.RespiratoryDepression : 1);
+        fx.EtCo2 += e.EtCo2 * r;
+        if (d.Drug.BrugadaThreshold is { } threshold) brugadaDrive += Math.Max(0, (intensity - threshold) / 1.2);
+        if (intensity > 0.05)
+        {
+            if (d.Drug.IsLytic) clotting = Math.Max(clotting, 2.2);
+            if (d.Drug.BleedingFactor != 1) clotting *= d.Drug.BleedingFactor;
+        }
+    }
+
+    /// <summary>
+    /// Demand ischaemia (ST depression, then T-wave inversion) with coronary disease when heart rate, pressure or hypoxia
+    /// climb; a Brugada pattern in V1 with latent Brugada under high-dose ketamine or fever; ST shift from complications.
+    /// </summary>
+    private void UpdateMorphology(PatientVitals v, double dt, double brugadaDrive, double stShift)
+    {
+        var demand = Math.Max(0, (v.HeartRate - 105) / 40.0) + Math.Max(0, (v.ArtSystolic - 170) / 50.0)
+                     + Math.Max(0, (90 - v.SpO2) / 15.0);
+        var coronary = Patient.Has(Comorbidity.CoronaryArteryDisease) || Patient.Has(Comorbidity.PreviousMyocardialInfarction);
+        var st = (coronary ? -Math.Min(0.25, demand * 0.14) : -Math.Min(0.08, Math.Max(0, demand - 1) * 0.05)) + stShift;
+        var tInversion = coronary && demand > 0.9 ? Math.Min(1, demand - 0.9) : 0;
+        var brugada = Patient.Has(Comorbidity.LatentBrugada)
+            ? Math.Min(1, brugadaDrive + Math.Max(0, v.Temperature - 38.3))
+            : 0;
+
+        var a = Math.Min(1, dt / EcgTimeConstant);
+        var now = Morphology;
+        Morphology = new EcgMorphology(now.StShiftMv + (st - now.StShiftMv) * a,
+            now.TWaveInversion + (tInversion - now.TWaveInversion) * a, now.Brugada + (brugada - now.Brugada) * a);
+
+        if (!_stLogged && Morphology.StShiftMv <= -0.08)
+        {
+            _stLogged = true;
+            Log("ECG: ST depression developing", SimEventKind.Warning, SimEventLane.C);
+        }
+        if (!_brugadaLogged && Morphology.Brugada > 0.5)
+        {
+            _brugadaLogged = true;
+            Log("ECG: coved ST elevation in V1 (Brugada type 1 pattern)", SimEventKind.Danger, SimEventLane.C);
+        }
+    }
+
+    /// <summary>Opens each valve of the blood rig in proportion to its bleed's flow; sends only real changes.</summary>
+    private void DriveValves()
+    {
+        foreach (var b in _bleeds)
+        {
+            if (b.Valve is not { } valve) continue;
+            var fraction = Math.Clamp(EffectiveRate(b) / _valves.FullFlowMlPerMin, 0, 1);
+            if (_valveSent.TryGetValue(valve, out var last) && Math.Abs(last - fraction) < 0.01 && !(fraction == 0 && last != 0)) continue;
+            _valveSent[valve] = fraction;
+            _valves.Apply(new ValveCommand(valve, fraction));
+        }
+    }
+
+    private void AdvanceImaging()
+    {
+        foreach (var o in _orders)
+        {
+            if (o.Status == ImagingOrderStatus.Ordered && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds)
+            {
+                o.Status = ImagingOrderStatus.OnTable;
+                Log("On the table: " + o.Study.Name, SimEventKind.Note, SimEventLane.E);
+            }
+            else if (o.Status == ImagingOrderStatus.OnTable && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds + ImagingOrder.ScanSeconds)
+            {
+                var active = _complications.Where(c => c.IsActive).Select(c => c.Kind).ToList();
+                o.ImagesReference = _imaging.MakeImages(o.Study, Patient, active);
+                o.Status = o.ImagesReference is null ? ImagingOrderStatus.NoImagesYet : ImagingOrderStatus.ImagesReady;
+                Log(o.ImagesReference is null ? "Scanned (no simulated images yet): " + o.Study.Name : "Images ready: " + o.Study.Name,
+                    SimEventKind.Note, SimEventLane.E);
+            }
+        }
+    }
+
+    private void RunScheduled()
+    {
+        while (_scheduled.Count > 0)
+        {
+            var due = _scheduled.Where(s => s.At <= Seconds).OrderBy(s => s.At).FirstOrDefault();
+            if (due is null) return;
+            _scheduled.Remove(due);
+            due.Run(this);
+        }
+    }
+
+    private void ScenarioTick()
+    {
+        if (Scenario is not { } run) return;
+        var t = run.Phase.Triggers.Where(t => t.Kind == PhaseTriggerKind.AfterSeconds && Seconds - run.PhaseStartedAt >= t.Seconds)
+            .OrderBy(t => t.Seconds).FirstOrDefault();
+        if (t is not null) EnterPhase(t.GoTo);
+    }
+}
