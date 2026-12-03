@@ -51,19 +51,75 @@ public sealed class SimRadCt : ISimRadModality
     public static string VoxelHeadNote(SimRadPhantomFile file) => VoxelHeadNoteStart + " Anatomy: " + file.Source + ".";
 
     /// <summary>
-    /// The bleed Sim Med's intracranial haemorrhage puts in the real head (D186): an acute left subdural haematoma over the frontoparietal
-    /// convexity, 12 mm at its thickest (contract v1 gives no type, side or size; v2 will).
+    /// The bleed Sim Med's intracranial haemorrhage puts in the real head when the order has no neuro picture (D186, contract v1): an acute
+    /// left subdural haematoma over the frontoparietal convexity, 12 mm at its thickest.
     /// </summary>
     public static readonly IntracranialBleed HeadBleed = new(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, AzimuthDeg: 85.0, ElevationDeg: 15.0);
 
-    /// <summary>The findings of a real head with <see cref="HeadBleed"/> painted in.</summary>
-    public const string VoxelHeadBleedNoteStart =
-        "Simulated CT of a real adult head with this patient's brain bleed shown as an acute left subdural haematoma, up to 12 mm thick " +
-        "(no mass effect yet). Other injuries, contrast and head size are not shown yet.";
+    /// <summary>
+    /// Greatest thickness of a fully grown bleed at GCS 15 and GCS 3, mm (contract v2): CQ500's acute subdurals measure 7-22 mm and its
+    /// epidurals up to 25 mm.
+    /// </summary>
+    public const double SubduralMinMm = 7.0, SubduralMaxMm = 22.0, EpiduralMinMm = 8.0, EpiduralMaxMm = 25.0;
 
-    /// <summary>The bleeds to paint into the real head for <paramref name="order"/>: <see cref="HeadBleed"/> with an intracranial haemorrhage.</summary>
-    public static IReadOnlyList<IntracranialBleed> BleedsFor(SimImagingRequest order) =>
-        order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage) ? [HeadBleed] : [];
+    /// <summary>How much of its GCS thickness above the minimum a bleed shows as the scan starts it (it grows to all of it over the complication's onset).</summary>
+    public const double NewBleedFraction = 0.6;
+
+    /// <summary>Below this age a head injury bleeds epidurally (the dura still peels off the skull); from it, and after lytics, subdurally.</summary>
+    public const int EpiduralBelowAgeYears = 60;
+
+    /// <summary>Where an epidural sits: over the temporal squama, under the middle meningeal artery (azimuth, elevation, degrees).</summary>
+    public const double EpiduralAzimuthDeg = 90.0, EpiduralElevationDeg = 5.0;
+
+    /// <summary>The GCS assumed when the neuro picture has none (the complication's own finding).</summary>
+    public const int DefaultGcs = 9;
+
+    /// <summary>The findings of a real head with <see cref="HeadBleed"/> painted in.</summary>
+    public static readonly string VoxelHeadBleedNoteStart = BleedNote(HeadBleed);
+
+    /// <summary>The findings of a real head with <paramref name="bleed"/> painted in: its type, side and greatest thickness.</summary>
+    public static string BleedNote(IntracranialBleed bleed)
+    {
+        ArgumentNullException.ThrowIfNull(bleed);
+        string side = bleed.Side == BleedSide.Left ? "left" : "right";
+        string kind = bleed.Kind == BleedKind.Epidural ? "epidural (extradural)" : "subdural";
+        return "Simulated CT of a real adult head with this patient's brain bleed shown as an acute " + side + " " + kind + " haematoma, up to "
+            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick (no mass effect yet). "
+            + "Other injuries, contrast and head size are not shown yet.";
+    }
+
+    /// <summary>The bleeds to paint into the real head for <paramref name="order"/>: <see cref="HeadBleedFor"/>, when there is one.</summary>
+    public static IReadOnlyList<IntracranialBleed> BleedsFor(SimImagingRequest order) => HeadBleedFor(order) is { } bleed ? [bleed] : [];
+
+    /// <summary>
+    /// The brain bleed for <paramref name="order"/>, or null without an intracranial haemorrhage. Without a neuro picture (contract v1)
+    /// it is <see cref="HeadBleed"/>. With one (v2): epidural after a head injury (a scalp bleed) below <see cref="EpiduralBelowAgeYears"/>
+    /// and without lytics, else acute subdural; on the blown pupil's side (the bleed pushes the uncus onto the same side's third nerve),
+    /// else opposite the weak side, else left; thickness from the GCS, linear from the type's minimum at 15 to its maximum at 3, of which
+    /// a new bleed shows <see cref="NewBleedFraction"/> above the minimum and all of it once the complication has fully developed; rounded
+    /// to 0.5 mm. The same order always gives the same bleed.
+    /// </summary>
+    public static IntracranialBleed? HeadBleedFor(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        if (!order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage)) return null;
+        if (order.Neuro is not { HaemorrhageSeconds: { } seconds } neuro) return HeadBleed;
+        bool headInjury = order.Bleeds.Any(b => b.Site == BleedSite.Scalp);
+        BleedKind kind = headInjury && order.Patient.AgeYears < EpiduralBelowAgeYears && !order.LyticGiven ? BleedKind.Epidural : BleedKind.AcuteSubdural;
+        BleedSide side = neuro.BlownPupil is { } pupil ? Side(pupil)
+            : neuro.WeakSide is { } weak ? (Side(weak) == BleedSide.Left ? BleedSide.Right : BleedSide.Left)
+            : BleedSide.Left;
+        (double min, double max) = kind == BleedKind.Epidural ? (EpiduralMinMm, EpiduralMaxMm) : (SubduralMinMm, SubduralMaxMm);
+        double severity = (15 - Math.Clamp(neuro.Gcs ?? DefaultGcs, 3, 15)) / 12.0;
+        double onset = Complications.Info(ComplicationKind.IntracranialHaemorrhage).OnsetSeconds;
+        double grown = NewBleedFraction + (1 - NewBleedFraction) * Math.Clamp(seconds / onset, 0, 1);
+        double thickness = Math.Round((min + (max - min) * severity * grown) * 2, MidpointRounding.AwayFromZero) / 2;
+        return kind == BleedKind.Epidural
+            ? new IntracranialBleed(kind, side, thickness, EpiduralAzimuthDeg, EpiduralElevationDeg)
+            : HeadBleed with { Side = side, ThicknessMm = thickness };
+    }
+
+    private static BleedSide Side(SimBodySide side) => side == SimBodySide.Left ? BleedSide.Left : BleedSide.Right;
 
     /// <summary>
     /// Views per rotation: with one sub-ray, 360 views leave moiré across the brain (1 mm pixels against the skull) and over the
@@ -121,7 +177,7 @@ public sealed class SimRadCt : ISimRadModality
         };
         SimulationDicomResult written = await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
         return new SimImagingResult(written.Folder, head is null ? BaselineNote
-            : BleedsFor(job.Request).Count > 0 ? VoxelHeadBleedNoteStart + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
+            : HeadBleedFor(job.Request) is { } bleed ? BleedNote(bleed) + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
             : VoxelHeadNote(SimRadVoxelPhantoms.Head));
     }
 

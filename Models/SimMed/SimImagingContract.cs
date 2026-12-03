@@ -39,6 +39,47 @@ public sealed record SimImagingRequest(
 {
     public SimImagingRegion Region => Study.Region;
     public bool WithContrast => Study.WithContrast;
+
+    /// <summary>
+    /// The neuro picture when the scan ended (contract v2); null on a v1 request, and Sim Rad then shows its default brain bleed.
+    /// </summary>
+    public SimImagingNeuro? Neuro { get; init; }
+}
+
+/// <summary>The patient's side (their own left or right).</summary>
+public enum SimBodySide { Left, Right }
+
+/// <summary>
+/// The neuro picture Sim Rad needs to place and size a brain bleed (contract v2): the GCS and pupils and motor findings as the team
+/// would find them now (null when a finding is normal or not a number), and how long the intracranial haemorrhage has been under way.
+/// </summary>
+/// <param name="Gcs">The GCS finding, 3-15; null when the instructor wrote something that is not a number.</param>
+/// <param name="BlownPupil">The side of a blown pupil, or null.</param>
+/// <param name="WeakSide">The side of a weakness, or null.</param>
+/// <param name="HaemorrhageSeconds">Seconds since the active intracranial haemorrhage started; null when there is none.</param>
+public sealed record SimImagingNeuro(int? Gcs, SimBodySide? BlownPupil, SimBodySide? WeakSide, double? HaemorrhageSeconds)
+{
+    /// <summary>The GCS in a finding's value ("9", "GCS 9", "9 (E2 V2 M5)"), or null; clamped to 3-15.</summary>
+    public static int? ParseGcs(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        int i = 0;
+        while (i < value.Length && !char.IsDigit(value[i])) i++;
+        int start = i;
+        while (i < value.Length && char.IsDigit(value[i]) && i - start < 2) i++;
+        return i > start && int.TryParse(value.AsSpan(start, i - start), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out int gcs) ? Math.Clamp(gcs, 3, 15) : null;
+    }
+
+    /// <summary>
+    /// The side a finding names when it also says <paramref name="what"/> ("Left blown" with "blown" is Left; "Equal, reactive" is null).
+    /// </summary>
+    public static SimBodySide? ParseSide(string? value, string what)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !value.Contains(what, StringComparison.OrdinalIgnoreCase)) return null;
+        bool left = value.Contains("left", StringComparison.OrdinalIgnoreCase), right = value.Contains("right", StringComparison.OrdinalIgnoreCase);
+        return left == right ? null : left ? SimBodySide.Left : SimBodySide.Right;
+    }
 }
 
 /// <summary>What Sim Rad sends back: where the series is (a DICOM Viewer reference) and a short report.</summary>
@@ -46,8 +87,11 @@ public sealed record SimImagingResult(string SeriesReference, string? Findings =
 
 public static class SimImagingContract
 {
-    /// <summary>Raise when a field is added or its meaning changes; providers refuse requests newer than they know.</summary>
-    public const int Version = 1;
+    /// <summary>
+    /// Raise when a field is added or its meaning changes; providers refuse requests newer than they know. 2: the neuro picture
+    /// (<see cref="SimImagingRequest.Neuro"/>), so the brain bleed's type, side and size follow the patient.
+    /// </summary>
+    public const int Version = 2;
 
     /// <summary>How long Sim Med waits for a provider when a modality is not listed in <see cref="TimeoutFor"/>.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);
