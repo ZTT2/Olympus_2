@@ -19,6 +19,9 @@ public sealed class CsiReceptor
         [53] = 126.904 / (132.905 + 126.904),
     };
 
+    /// <summary>Lowest energy of the cross-section tables, keV; photons below it leave nothing.</summary>
+    public const double MinKeV = 1.0;
+
     private readonly double _thicknessCm;
     private readonly double _density;
     private readonly IReadOnlyList<(PhantomMaterial Material, double ThicknessMm)> _front;
@@ -57,6 +60,7 @@ public sealed class CsiReceptor
     /// <summary>Mean energy (keV) a photon of <paramref name="keV"/> arriving at the receptor leaves in the CsI.</summary>
     public double AbsorbedKeV(double keV)
     {
+        if (!(keV >= MinKeV)) return 0.0; // below the cross-section tables (the transport's response table starts at 0 keV)
         double mu = MaterialMixing.MassAttenuation(CsiMassFractions, keV, _tables);
         double muEn = MaterialMixing.MassEnergyAbsorption(CsiMassFractions, keV, _tables);
         return FrontTransmission(keV) * keV * Interaction(keV) * (muEn / mu);
