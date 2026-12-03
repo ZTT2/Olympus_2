@@ -12,8 +12,7 @@ namespace Olympus.Sync.Tests;
 
 /// <summary>
 /// File paths, the paths inside JSON columns and keyed settings rows on the wire (design OLY-19 §7, F3, F12; D165). Each
-/// installation rebuilds a file's folder from its own row values; bytes move in Stage 4, so a pulled file is registered as
-/// Missing with its hash.
+/// installation rebuilds a file's folder from its own row values; the bytes follow by hash (Stage 4, <see cref="FileSyncTests"/>).
 /// </summary>
 public sealed class PathTests
 {
@@ -52,8 +51,8 @@ public sealed class PathTests
         var stored = h.Service<Olympus.SyncService.Data.IRowStore>().Find(uid)!.Payload;
         Assert.Contains("\"path\":\"Annual survey.pdf\"", stored);
         Assert.Contains(Sha(bytes), stored);
-        // B knows the file it still has to fetch (Stage 4).
-        Assert.Equal("Missing", Scalar(b, "SELECT State FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid)));
+        // B fetched the file by its hash after the pull (Stage 4, D197).
+        Assert.Equal("Present", Scalar(b, "SELECT State FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid)));
         Assert.Equal(Sha(bytes), Scalar(b, "SELECT Sha256 FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid)));
         Projection.AssertConverged(a, b, "UnitReports");
         Assert.Equal((0, 0), ((await h.SyncAsync(a)).Pushed, (await h.SyncAsync(b)).Pushed));

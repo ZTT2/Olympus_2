@@ -57,6 +57,7 @@ public sealed class SqliteDatabase
         // Columns added after a store was first created (2-finish): added once, plain ALTER TABLE.
         EnsureColumn(connection, "Accounts", "UserUid", "TEXT NULL");
         EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D200)
         using (var index = connection.CreateCommand())
         {
             index.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;";

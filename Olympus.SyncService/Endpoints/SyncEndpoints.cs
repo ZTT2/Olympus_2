@@ -219,7 +219,8 @@ public static class SyncEndpoints
             if (!BlobStore.IsValidHash(sha256)) return Error(400, "invalid_hash");
             // Missing and not-allowed look the same, so a client cannot probe which hashes exist.
             if (!access.CanRead(context.Auth()!.Account, sha256) || blobs.OpenRead(sha256) is not { } stream) return Error(404, "not_found");
-            return Results.Stream(stream, "application/octet-stream");
+            // Range requests let a dropped download carry on where it stopped (Stage 4, D199).
+            return Results.Stream(stream, "application/octet-stream", enableRangeProcessing: true);
         }).AddEndpointFilter(SignedIn);
     }
 

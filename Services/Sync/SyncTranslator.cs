@@ -115,7 +115,9 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         string? skip = null)
     {
         var have = Columns(table.Name);
-        var sent = table.Columns.Where(c => IsSent(c) && have.Contains(c.Name)
+        // A child row's own Uid travels inside the record (catalogue 14): series files and test links are named by it, and the
+        // receiver's NOT NULL column needs it. A root's Uid is the change's.
+        var sent = table.Columns.Where(c => (IsSent(c) || (table.IsChild && c.Kind == ColumnKind.Uid)) && have.Contains(c.Name)
                                             && !string.Equals(c.Name, skip, StringComparison.OrdinalIgnoreCase)).ToList();
         if (sent.Count == 0 && includeKey is null) return [];
         var order = table.SortKey is { } sort && have.Contains(sort) ? $" ORDER BY {sort}" : "";
@@ -277,15 +279,19 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
     {
         if (local is null || file.Text is not null || file.Tail is not { Length: > 0 }) return;
         var present = File.Exists(Path.Combine(assetsRoot, local.Replace('/', Path.DirectorySeparatorChar)));
+        // A file already on disk under that name is there; an image series' files wait until the series is opened (D-5,
+        // D198); every other file is fetched after the pull (SyncFiles). The service has each pulled file: its sender
+        // uploaded it before pushing the record (D197).
+        var state = present ? SyncFiles.Present : SyncFiles.IsSeriesFile(owner.Name, column.Name) ? SyncFiles.NotDownloaded : SyncFiles.Missing;
         Db.Execute(transaction, """
-                                INSERT INTO SyncAttachments (Uid, OwnerTable, OwnerUid, ColumnName, LocalPath, Sha256, SizeBytes, State)
-                                VALUES (lower(hex(randomblob(16))), $t, $o, $c, $p, $h, $s, $st)
+                                INSERT INTO SyncAttachments (Uid, OwnerTable, OwnerUid, ColumnName, LocalPath, Sha256, SizeBytes, State, UploadedSha256)
+                                VALUES (lower(hex(randomblob(16))), $t, $o, $c, $p, $h, $s, $st, $h)
                                 ON CONFLICT (OwnerTable, OwnerUid, ColumnName, LocalPath) DO UPDATE SET Sha256 = excluded.Sha256,
-                                    SizeBytes = excluded.SizeBytes, State = CASE WHEN SyncAttachments.Sha256 = excluded.Sha256 THEN SyncAttachments.State ELSE excluded.State END
+                                    SizeBytes = excluded.SizeBytes, UploadedSha256 = excluded.Sha256,
+                                    State = CASE WHEN SyncAttachments.Sha256 = excluded.Sha256 THEN SyncAttachments.State ELSE excluded.State END
                                 """,
             ("$t", owner.Name), ("$o", rootUid), ("$c", column.Name), ("$p", local), ("$h", file.Sha256), ("$s", file.Size),
-            // A file already on disk under that name with the same hash is simply there; otherwise Stage 4 downloads it.
-            ("$st", present && file.Sha256 is null ? "Present" : present ? "Present" : "Missing"));
+            ("$st", state));
     }
 
     // ------------------------------------------------------------------ keyed settings rows
@@ -413,8 +419,13 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
                 // A child's own required links (TestResults to a test, …) were checked when the root's links were: a child
                 // whose link is missing keeps NULL and an unresolved-link row, so the aggregate is never half applied.
                 Translate(child, uid, childRow, values, prefix: $"{child.Name}[{index}].", childOptional: true);
-                // A child's paths (series files, verification photos) go under the folder its root's values give.
+                // A child row's own Uid (catalogue 14); one from an older sender has none, so it gets a new one here.
                 var have = Columns(child.Name);
+                if (have.Contains(SyncSchema.UidColumn) && !values.Any(v => string.Equals(v.Column, SyncSchema.UidColumn, StringComparison.OrdinalIgnoreCase)))
+                    values.Add((SyncSchema.UidColumn,
+                        childRow[SyncSchema.UidColumn] is JsonValue sentUid && sentUid.TryGetValue<string>(out var childUid) && SyncUid.IsValid(childUid)
+                            ? childUid : SyncUid.New()));
+                // A child's paths (series files, verification photos) go under the folder its root's values give.
                 var own = values.ToDictionary(v => v.Column, v => v.Value, StringComparer.OrdinalIgnoreCase);
                 foreach (var column in child.Columns.Where(c => c.Kind is ColumnKind.Path or ColumnKind.JsonPaths && have.Contains(c.Name)
                                                                 && childRow.ContainsKey(c.Name)))

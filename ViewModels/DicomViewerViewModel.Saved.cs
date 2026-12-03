@@ -15,6 +15,7 @@ using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Imaging;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Sync;
 
 namespace Olympus_2.ViewModels;
 
@@ -150,6 +151,15 @@ public sealed partial class DicomViewerViewModel
             StatusText = NotASeriesFolderMessage;
             return;
         }
+        // A series from the sync service downloads on first open (D198), with its progress on the status line.
+        string? downloadProblem = null;
+        if (SeriesDownload.Needed(s))
+        {
+            StatusText = DownloadingText(0);
+            downloadProblem = await SeriesDownload.RunAsync(s, new Progress<double>(f => StatusText = DownloadingText(f)));
+            StatusText = downloadProblem;
+        }
+
         var files = ImageSeriesManager.Files(s.Id);
         var missing = files.Count(f => ImageSeriesManager.FullPath(f) is var path && (!GlobalConfig.IsUnder(path, folder) || !File.Exists(path)));
         ImportedSeries? series = null;
@@ -160,15 +170,20 @@ public sealed partial class DicomViewerViewModel
         }
         if (series is null)
         {
-            StatusText = missing > 0 || files.Count == 0 ? MissingFilesMessage : "This series has no images to show.";
+            StatusText = downloadProblem ?? (missing > 0 || files.Count == 0 ? MissingFilesMessage : "This series has no images to show.");
             return;
         }
         if (ReferenceEquals(pane, ActivePane)) HostTitle = TitleFor(s);
         pane.Load(series);
         pane.RestoreSaved(s, ImageSeriesManager.Annotations(s.Id), SavedSliceMap.Build(files, series));
         foreach (var (_, a) in pane.AllAnnotations()) WatchLabel(a);
-        StatusText = pane.HasShiftedSlices && CanSaveAnnotations ? ShiftedSlicesMessage : missing > 0 ? MissingFilesMessage : null;
+        StatusText = pane.HasShiftedSlices && CanSaveAnnotations ? ShiftedSlicesMessage
+            : downloadProblem ?? (missing > 0 ? MissingFilesMessage : null);
     }
+
+    /// <summary>The status line while a series downloads from the sync service: "Downloading this series from the sync service: 40 %".</summary>
+    public static string DownloadingText(double fraction) =>
+        $"Downloading this series from the sync service: {(int)Math.Round(Math.Clamp(fraction, 0, 1) * 100)} %";
 
 
     /// <summary>The status line when the simulated images given to <see cref="OpenSimulatedAsync"/> hold no series.</summary>

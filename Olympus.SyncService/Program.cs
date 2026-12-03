@@ -46,6 +46,8 @@ builder.Services.AddSingleton<PullService>();
 builder.Services.AddSingleton<IBlobAccess, RowStoreBlobAccess>();
 builder.Services.AddSingleton<BackupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BackupJob>());
+builder.Services.AddSingleton<BlobCleanupJob>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BlobCleanupJob>());
 
 var app = builder.Build();
 

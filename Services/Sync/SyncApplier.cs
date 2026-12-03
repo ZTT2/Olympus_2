@@ -349,12 +349,19 @@ internal sealed class SyncApplier(SyncContext context)
         Forget(transaction, table.Name, uid);
     }
 
-    /// <summary>Drops the installation's bookkeeping for a record that is gone (its files stay until Stage 4's clean-up).</summary>
+    /// <summary>
+    /// Drops the installation's bookkeeping for a record that is gone. Its files are listed for removal after the run
+    /// (<see cref="SyncFiles.RemoveOrphans"/>), which removes each one only when no other record names it (§9 item 7).
+    /// </summary>
     private static void Forget(SqliteTransaction transaction, string table, string uid)
     {
         Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, """
+            INSERT INTO SyncFileRemovals (LocalPath) SELECT DISTINCT LocalPath FROM SyncAttachments WHERE OwnerUid = $u
+            ON CONFLICT (LocalPath) DO NOTHING
+            """, ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
     }

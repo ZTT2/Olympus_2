@@ -29,6 +29,12 @@ public sealed class SyncOptions
     public int BackupsToKeep { get; set; } = 7;
 
     /// <summary>
+    /// Days a stored file must go unnamed by any live record before the daily clean-up removes it (design §9 item 5,
+    /// D200); 0 turns the clean-up off. Key: <c>Sync:UnreferencedFileDays</c>.
+    /// </summary>
+    public int UnreferencedFileDays { get; set; } = 90;
+
+    /// <summary>
     /// Refuse to register a device whose installation does not say its database is encrypted (rev. 2 §4.2, U5). On by
     /// default; only a test service turns it off. Key: <c>Sync:RequireEncryptedInstallations</c>.
     /// </summary>

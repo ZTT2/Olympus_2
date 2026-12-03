@@ -159,20 +159,36 @@ public static partial class ImageSeriesManager
         || (r.SiteId is { } site && visible.Contains(site)
             && (r.Series.Kind == SeriesKinds.Artifact || r.Series.TestSessionId is null || r.SessionStatus == TestSession.Complete));
 
-    private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters) =>
-        ReadVisible(c, where, order, parameters)
-            .Select(s => s with { FilesMissing = SeriesFolder(s) is not { } own || !Directory.Exists(own) })   // a stored folder that isn't the series' own is never probed
-            .ToList();
+    private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters)
+    {
+        var waiting = NotDownloadedUids(c);
+        return ReadVisible(c, where, order, parameters).Select(s => WithFileState(s, waiting)).ToList();
+    }
 
     /// <summary>The same as <see cref="Read(SqliteConnection, string, string, (string, object?)[])"/> inside a write transaction.</summary>
     private static List<ImageSeries> Read(SqliteTransaction tx, string where, string order, params (string, object?)[] parameters)
     {
         var visible = Visible();
+        // Writers read the series they change; whether its files wait on the sync service doesn't matter to them.
+        var waiting = new HashSet<string>();
         return Db.Query(tx, $"SELECT {Columns} {From} WHERE {where} ORDER BY {order}", ReadRow, parameters)
             .Where(r => IsVisible(r, visible))
-            .Select(r => r.Series with { FilesMissing = SeriesFolder(r.Series) is not { } own || !Directory.Exists(own) })
+            .Select(r => WithFileState(r.Series, waiting))
             .ToList();
     }
+
+    // A stored folder that isn't the series' own is never probed. A series whose files wait on the sync service (D198) is
+    // "not downloaded yet", not missing.
+    private static ImageSeries WithFileState(ImageSeries s, IReadOnlySet<string> waiting) =>
+        waiting.Contains(s.Uid)
+            ? s with { NotDownloaded = true }
+            : s with { FilesMissing = SeriesFolder(s) is not { } own || !Directory.Exists(own) };
+
+    /// <summary>The series whose files the sync service holds and this computer has not fetched yet (Stage 4, D198).</summary>
+    private static IReadOnlySet<string> NotDownloadedUids(SqliteConnection c) =>
+        Db.TableExists(c, "SyncAttachments")
+            ? Db.Query(c, "SELECT DISTINCT OwnerUid FROM SyncAttachments WHERE State = 'NotDownloaded'", r => r.GetString(0)).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>();
 
     /// <summary>The series the signed-in account may see, without the missing-files probe (<see cref="ImageSeries.FilesMissing"/> stays false).</summary>
     private static List<ImageSeries> ReadVisible(SqliteConnection c, string where, string order, params (string, object?)[] parameters)

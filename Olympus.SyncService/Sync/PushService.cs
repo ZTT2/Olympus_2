@@ -107,6 +107,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
+            // A file inside the row (a calendar attachment) is capped (§9 item 5, D200); bigger files go by hash as blobs.
+            if (SyncPayload.LargestBlobBytes(change.Row, change.Children) > SyncPayload.MaxBlobColumnBytes)
+                return (Rejected(uid, ChangeReason.TooLarge), false);
             var stored = w.Find(uid);
             if (stored is not null && stored.Table != table.Name) return (Rejected(uid, ChangeReason.Invalid), false);
             var storedPayload = stored is null ? null : Parse(stored.Payload);
@@ -385,8 +388,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         /// </summary>
         private static bool ColumnsAllowed(TableDef table, JsonObject row, JsonObject? children)
         {
+            // A child row may carry its own Uid (catalogue 14, D197); a root's is the change's own and never in the row.
             static bool Allowed(TableDef t, JsonObject r) =>
-                r.All(p => t.Column(p.Key) is not { Kind: ColumnKind.LocalKey or ColumnKind.LocalOnly or ColumnKind.Derived or ColumnKind.Uid }
+                r.All(p => t.Column(p.Key) is not { Kind: ColumnKind.LocalKey or ColumnKind.LocalOnly or ColumnKind.Derived }
+                           && (t.IsChild || t.Column(p.Key) is not { Kind: ColumnKind.Uid })
                            && (t.Column(p.Key) is not { Transform: { } transform } || SyncTransform.IsValidWire(transform, p.Value)));
 
             if (!Allowed(table, row)) return false;
