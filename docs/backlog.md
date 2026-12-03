@@ -566,7 +566,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-015 · Simulation: GPU photon transport is slow on anatomy grids
 - Kind: CHG
-- Status: open
+- Status: fixed (a822af7)
 - Priority: P2 important
 - Area: Simulation
 - Where: `Olympus.Simulation.Gpu/Shaders/transport.wgsl`, `TransportGpu` (branch claude/sim-rad-dx-mr)
@@ -583,6 +583,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
   anatomy-chest parity case with parity kept; then raise `GpuPreferredMaterials`.
 - Size: medium
 - Depends: none
+- Notes: fixed on claude/sim-rad-gpu-perf (D177, 2.21.6). Cause: one workgroup takes ~40 ms on the chest, so the proportional submit sizing shrank every submit to one batch and left the GPU nearly idle (not the material lookups or memory). Now 1.1–1.5 M histories/s against 0.57–0.60 M/s on the CPU, parity kept; the device requests the adapter's buffer sizes (2048 MiB binding), so the whole 2 mm chest runs on the GPU; grids up to 64 materials go to the GPU.
 
 ## Parked / won't do
 
