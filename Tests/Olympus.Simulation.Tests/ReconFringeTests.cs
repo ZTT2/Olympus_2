@@ -11,11 +11,14 @@ namespace Olympus.Simulation.Tests;
 /// D182's open item: are the posterior-fossa fringes (1–2 HU, 4–5 lp/cm) made by the reconstruction? The head phantom's posterior-fossa
 /// slice (Gaussian 5 mm profile, noise-free) is projected in 2-D and reconstructed several ways with the HeadStandard kernel on the 512,
 /// 247 mm grid; each is compared with a gold FBP (parallel, 4x views and 4x bins). Explicit: it needs the downloaded phantom. Writes the
-/// difference images (float32 HU) and a report to %LOCALAPPDATA%\Temp\olympus-recon-fringes.
+/// difference images and images (float32 HU) and a report to %LOCALAPPDATA%\Temp\olympus-recon-fringes. Found (D185): linear rebinning makes the
+/// 4–5 lp/cm fringes (cubic in both angles removes them), the linear backprojector on 0.29 mm bins a 9–14 lp/cm hatch (filtered upsampling
+/// removes it). Environment: OLYMPUS_FR_Z slice z, OLYMPUS_FR_FAN=1 the fan variants, OLYMPUS_FR_ROT degrees to turn the head, OLYMPUS_FR_LP
+/// a low-pass of the object (lp/cm), OLYMPUS_FR_FINE the object grid factor.
 /// </summary>
 public class ReconFringeTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-6.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-6.ovox"; // or OLYMPUS_OVOX
     private static readonly double SliceZ = double.TryParse(Environment.GetEnvironmentVariable("OLYMPUS_FR_Z"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double fz) ? fz : -19.0;
     private const double FovMm = 247.0, MuWater = 0.0195;
     private const int M = 512;
