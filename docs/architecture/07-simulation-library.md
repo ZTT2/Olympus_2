@@ -19,9 +19,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Olympus.Simulation/Phantoms/Generators](#olympussimulationphantomsgenerators) (8 files)
 - [Olympus.Simulation/Physics/Ct](#olympussimulationphysicsct) (51 files)
 - [Olympus.Simulation/Physics/Ct/ReconKernels](#olympussimulationphysicsctreconkernels) (12 files)
+- [Olympus.Simulation/Physics/Mr](#olympussimulationphysicsmr) (8 files)
+- [Olympus.Simulation/Physics/Radiography](#olympussimulationphysicsradiography) (14 files)
 - [Olympus.Simulation/Physics/Transport](#olympussimulationphysicstransport) (15 files)
 - [Olympus.Simulation/Physics/Xray](#olympussimulationphysicsxray) (3 files)
-- [Olympus.Simulation/Pipeline](#olympussimulationpipeline) (11 files)
+- [Olympus.Simulation/Pipeline](#olympussimulationpipeline) (13 files)
 - [Olympus.Simulation/Random](#olympussimulationrandom) (1 files)
 - [Olympus.Simulation/Raster](#olympussimulationraster) (4 files)
 - [Olympus.Simulation/Reference](#olympussimulationreference) (6 files)
@@ -2036,6 +2038,284 @@ The modelled blur M_sys of one simulated CT unit up to the image at the isocentr
 | `SystemMtf.Sinc` (private static) | `x` (double) | double | sin(pi x)/(pi x), 1 at 0. |
 | State properties | - | - | `Geometry`, `DetectorSubRays`, `FocalSpotSubRays`, `ApertureMm`, `FocalSpotSigmaMm`, `ParallelBinSpacingMm`, `RebinFraction`. |
 
+## Olympus.Simulation/Physics/Mr
+
+The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6–D9, D19–D23): tissue parameters, Bloch-equation signals, the susceptibility field map, a 2D Cartesian acquisition kernel, noise and SWI processing, the head model and the stroke protocol.
+
+| File | Lines |
+|---|---|
+| [MrAcquisition.cs](#mracquisitioncs) | 180 |
+| [MrHeadModel.cs](#mrheadmodelcs) | 152 |
+| [MrNoise.cs](#mrnoisecs) | 34 |
+| [MrProtocol.cs](#mrprotocolcs) | 167 |
+| [MrSignal.cs](#mrsignalcs) | 113 |
+| [MrTissue.cs](#mrtissuecs) | 114 |
+| [SusceptibilityField.cs](#susceptibilityfieldcs) | 144 |
+| [SusceptibilityWeighting.cs](#susceptibilityweightingcs) | 96 |
+
+### MrAcquisition.cs
+
+`Olympus.Simulation/Physics/Mr/MrAcquisition.cs` · 180 lines
+
+One 2D slice acquired on a Cartesian k-space grid from a finer object and reconstructed by the inverse DFT. Readout along x (columns), phase encoding along y (rows). Each phase-encode line has its own acquisition time, and every object voxel contributes m·e^(−(t − t_decay)R)·e^(−i2πΔf(t − t_phase)), which gives k-space truncation, T2/T2* blur of echo trains and the EPI shift along phase encode. Object voxel n sits at (n − N/2)·d, image pixel j at (j − M/2)·FOV/M.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Acquire(...)` | object magnetisation, decay rate and off-resonance maps (may be empty), object size and spacing, matrix, FOVs, line times (NaN = not acquired), decay and phase reference times, parallelism | `Complex[]` image (M_x × M_y, x fastest) | Phase-encodes each object column per line, reconstructs rows, then truncates and reconstructs along the readout. Folds decay and phase into the object once when every line shares one time. |
+| `EpiLineTimes(my, te, esp, acceleration, firstLine)` | lines, TE, echo spacing, in-plane acceleration, partial-Fourier start | `double[]` | Linear single-shot EPI timing centred on TE with spacing ESP/R; lines before `firstLine` are NaN. |
+| `SingleEchoLineTimes(my, te)` | lines, TE | `double[]` | Every line at TE. |
+| `TurboSpinEchoLineTimes(my, etl, esp, teEff)` | lines, echo train length, echo spacing, effective TE | `double[]` | Linear segments, one per echo, shifted cyclically so the centre segment gets the echo nearest TEeff. |
+
+### MrHeadModel.cs
+
+`Olympus.Simulation/Physics/Mr/MrHeadModel.cs` · 152 lines
+
+The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255) on a regular LPS grid with B0 along +z. Fits fuzzy BrainWeb maps and crisp labelled grids. A key with a `#` suffix (`brain-grey#infarct`) is a lesion map of the library tissue before the `#`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrHeadModel(nx, ny, nz, spacing, origin, keys, fractions)` | grid size, voxel edge (mm), centre of voxel 0, tissue keys, one map per key | instance | Validates sizes and distinct keys. |
+| `Fractions(t)`, `Index(x, y, z)`, `FractionAt(t, x, y, z)` | tissue index, voxel or LPS point | span, index, fraction | Raw map, linear index, trilinear fraction (0 outside). |
+| `AccumulateFractions(x, y, z, weight, sums)` | LPS point, weight, one sum per tissue | void | Adds every tissue's trilinear fraction × weight (weights computed once per point). |
+| `Downsampled(factor)` | block size | `MrHeadModel` | Block-averaged copy (for the field map). |
+
+### MrNoise.cs
+
+`Olympus.Simulation/Physics/Mr/MrNoise.cs` · 34 lines
+
+Thermal noise: zero-mean Gaussian of one σ in each channel, so magnitude images are Rician (Rayleigh with no signal). One generator per row, seeded, so results repeat.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AddComplexGaussian(image, columns, sigma, seed)` | complex image, width, σ per channel, seed | void | Box–Muller noise added in place. |
+| `RayleighMean(sigma)` | σ | `double` | σ·√(π/2). |
+
+### MrProtocol.cs
+
+`Olympus.Simulation/Physics/Mr/MrProtocol.cs` · 167 lines
+
+Series records and the stroke protocols. Every parameter names its source; the ones without a source are listed in `UnsourcedParameters`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
+| `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
+| `MrProtocol(name, field, series)` | — | record | A named set of series. |
+| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008; MGH EPI printout) and the 3 T SWI (Nandigam 2009). |
+| `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
+
+### MrSignal.cs
+
+`Olympus.Simulation/Physics/Mr/MrSignal.cs` · 113 lines
+
+Steady-state magnitude signal of one tissue's water, in units of proton density, for ideal pulses and spoiling (Bernstein 2004; Haacke 1999).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SpinEcho(t, tr, te)` | tissue, TR, TE | `double` | PD(1 − 2e^(−(TR−TE/2)/T1) + e^(−TR/T1))e^(−TE/T2). |
+| `TurboSpinEcho(t, tr, teEff, etl, esp)` | | `double` | Recovery over TR − ETL·ESP, weighted e^(−TEeff/T2). |
+| `InversionRecovery(t, tr, ti, teEff, etl, esp)` | | `double` | Magnitude IR with a TSE readout. |
+| `InversionNullTimeMs(t1, recovery)` | | `double` | T1·ln(2/(1 + e^(−TR′/T1))). |
+| `SpoiledGradientEcho(t, tr, te, flip)`, `ErnstAngleDeg(t1, tr)` | | `double` | Ernst-formula signal with T2* decay; the angle that maximises it. |
+| `DiffusionWeighted(s0, b, adc)`, `FitAdc(s0, sb, b)` | | `double` | S0·e^(−b·ADC); two-point ADC (0 for no signal or sb ≥ s0). |
+
+### MrTissue.cs
+
+`Olympus.Simulation/Physics/Mr/MrTissue.cs` · 114 lines
+
+One tissue's MR parameters at one field, all filled in (PD, T1, T2, T2*, ADC, susceptibility, fat fraction). A missing value is an error naming it; a tissue with zero PD needs no relaxation times. `TissueOverride` (D23) holds the values that replace them for a lesion or a test.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FromLibrary(tissue, field, fill)` | tissue class, 1.5 or 3 T, optional override | `MrTissue` | Reads the tissue library, the override taking precedence; validates (T2* ≤ T2, fractions 0–1). |
+| `With(change)` | override for the same tissue | `MrTissue` | Copy with the set values replaced. |
+| `TissueOverride(key, reason)` | init: PD, T1, T2, T2*, ADC, susceptibility, fat fraction | record | Only the set values change. |
+
+### SusceptibilityField.cs
+
+`Olympus.Simulation/Physics/Mr/SusceptibilityField.cs` · 144 lines
+
+The B0 offset from tissue susceptibility by the Fourier dipole kernel 1/3 − kz²/|k|² (Lorentz-corrected; Salomir 2003, Marques and Bowtell 2005), padded to powers of two, with the k = 0 term zero.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RelativeFieldPpm(chi, nx, ny, nz, dx, dy, dz, background, margin, maxDop, ct)` | susceptibility grid (ppm SI) | `float[]` δB/B0 (ppm) | 3D FFT, kernel, inverse FFT over the padded grid. |
+| `RemoveMean(field, mask)` | field, tissue mask | mean removed | The scanner's centre-frequency adjustment. |
+| `OffResonanceHz(ppm, field)` | | `double` | ppm × γ/2π × B0. |
+
+### SusceptibilityWeighting.cs
+
+`Olympus.Simulation/Physics/Mr/SusceptibilityWeighting.cs` · 96 lines
+
+SWI processing (Haacke 2004): high-pass phase from dividing the image by a Hann-windowed low-pass copy, a negative-phase mask (π + φ)/π raised to a power, multiplied into the magnitude.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `HighPassPhase(image, columns, rows, lowPassFraction)` | complex image | `double[]` phase | Phase of image / low-pass(image). |
+| `Weighted(image, columns, rows, power, paramagneticPhaseNegative, lowPassFraction)` | | `double[]` | The SWI magnitude; the handedness flag picks which phase sign is paramagnetic. |
+
+## Olympus.Simulation/Physics/Radiography
+
+Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D10–D16, D25, D27): geometry, primary tracers for meshes and voxels, tube spectra, receptor, grid, Monte Carlo scatter and dose, detector, exposure control, processing and organ dose. Every number is in `DxReference` with its source.
+
+| File | Lines |
+|---|---|
+| [CsiReceptor.cs](#csireceptorcs) | 68 |
+| [DxReference.cs](#dxreferencecs) | 170 |
+| [ExposureControl.cs](#exposurecontrolcs) | 95 |
+| [FlatPanelDetector.cs](#flatpaneldetectorcs) | 149 |
+| [FocusedLinearGrid.cs](#focusedlineargridcs) | 107 |
+| [IRadiographTracer.cs](#iradiographtracercs) | 17 |
+| [OrganDose.cs](#organdosecs) | 127 |
+| [PrimaryImage.cs](#primaryimagecs) | 97 |
+| [ProjectionGeometry.cs](#projectiongeometrycs) | 81 |
+| [RadiographMonteCarlo.cs](#radiographmontecarlocs) | 182 |
+| [RadiographProcessing.cs](#radiographprocessingcs) | 131 |
+| [RadiographTracer.cs](#radiographtracercs) | 186 |
+| [TubeBeam.cs](#tubebeamcs) | 78 |
+| [VoxelRadiographTracer.cs](#voxelradiographtracercs) | 173 |
+
+### CsiReceptor.cs
+
+`Olympus.Simulation/Physics/Radiography/CsiReceptor.cs` · 68 lines
+
+The CsI(Tl) scintillator's energy response E·(1 − e^(−μt))·μen/μ behind its front covers.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Reference(front)` | extra front layers (table top) | `CsiReceptor` | The reference panel's CsI (`DxReference`). |
+| `AbsorbedKeV(keV)`, `FrontTransmission(keV)`, `Interaction(keV)` | energy | `double` | Absorbed energy per incident photon (0 below 1 keV), cover transmission, interaction probability. |
+| `SwankFactor` | — | `double` | The panel's Swank factor (cited). |
+
+### DxReference.cs
+
+`Olympus.Simulation/Physics/Radiography/DxReference.cs` · 170 lines
+
+Every cited DX number as a `CitedValue(Value, Source, Where, Basis, Note)`: tube filtration and anode angles, grids, panel pitch and MTF, CsI, SIDs (chest 72 in, pelvis 40 in, user D25), kVp, target EI, NCRP 172 and UKHSA reference levels, RQA5. `All` lists them by reflection.
+
+### ExposureControl.cs
+
+`Olympus.Simulation/Physics/Radiography/ExposureControl.cs` · 95 lines
+
+Manual and AEC exposure (D11) and the IEC 62494-1 indices.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ExposureMode`, `ExposureField`, `LungFields`, `CentreField` | — | enum, record, field sets | Modes and chamber cells (generic sizes). |
+| `Mas(mode, kermaPerMas, g, fields, targetEi)` | | `double` | AEC: exactly the mAs that reaches the target EI over the cells; manual: rounded to the R10 series. |
+| `MeanOver`, `ExposureIndex`, `DeviationIndex`, `NearestR10` | | `double` | Cell mean, EI = 100·K(µGy), DI = 10·log10(EI/EI_T), R10 rounding. |
+
+### FlatPanelDetector.cs
+
+`Olympus.Simulation/Physics/Radiography/FlatPanelDetector.cs` · 149 lines
+
+Indirect flat panel: Gaussian quantum noise with variance from the second energy moment over the Swank factor, then a separable exponential light spread fitted to the cited MTF at 1 cycle/mm. No electronic noise (user: gain-corrected).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Reference(receptor)` | | `FlatPanelDetector` | The reference panel. |
+| `Read(cols, rows, mean, secondMoment, noise, seed, maxDop, ct)` | energy per pixel and its second moment | `float[]` µGy | Noise, blur, calibration (`SignalPerMicroGray`, RQA5). |
+| `Mtf(f)` | cycles/mm | `double` | The model's MTF (pixel sinc × LSF). |
+
+### FocusedLinearGrid.cs
+
+`Olympus.Simulation/Physics/Radiography/FocusedLinearGrid.cs` · 107 lines
+
+A focused linear anti-scatter grid: transmission through lead strips and aluminium interspace for a ray's drift angle, averaged over 256 entry positions; the grid reciprocates (no grid lines).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FocusedLinearGrid(ratio, linesPerCm, stripMm, focusMm)` | | instance | Geometry from the cited ratio, frequency, strip and focus. |
+| `Transmission(tanDelta, keV)`, `Tabulated(keV, maxTan, points)` | | `double`, `Func` | Transmission; a lookup table over tan Δ. |
+| `TanDelta(direction, uMm, u, normal)`, `TableGrid` | | `double`, instance | Drift of a ray against the local strip; the table bucky's grid. |
+
+### IRadiographTracer.cs
+
+`Olympus.Simulation/Physics/Radiography/IRadiographTracer.cs` · 17 lines
+
+What the primary image needs from a tracer: `MaterialKeys`, `WorldMaterialKey` and `TraceAll(geometry, sink, maxDop, ct)` calling `RadiographTracer.PixelSink` once per pixel with the path length, the covered length and per-material plain and density-weighted chords. Implemented by `RadiographTracer` (meshes) and `VoxelRadiographTracer` (voxels).
+
+### OrganDose.cs
+
+`Olympus.Simulation/Physics/Radiography/OrganDose.cs` · 127 lines
+
+ICRP 103 organ and effective dose from Monte Carlo energy per tissue class.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Classes(voxels, materials)` | voxel grid | class per voxel, class keys, class masses | Groups voxels by tissue class. |
+| `Compute(classKeys, classKeV, classMassG)` | | `OrganDoseReport` | Organ doses (mGy) and effective dose (mSv) with ICRP 103 weights and the male remainder. |
+
+### PrimaryImage.cs
+
+`Olympus.Simulation/Physics/Radiography/PrimaryImage.cs` · 97 lines
+
+The primary signal per pixel: the spectrum grouped into 2 keV bins, attenuated along the traced chords and the air, times the receptor response, inverse square and obliquity.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Compute(tracer, materials, geometry, perMasAt1m, receptor, groupKeV, transmissionAt, maxDop, ct)` | any `IRadiographTracer`; optional per-pixel, per-energy extra transmission (the grid) | `PrimarySignal` | First and second energy moments per pixel per mAs. |
+
+### ProjectionGeometry.cs
+
+`Olympus.Simulation/Physics/Radiography/ProjectionGeometry.cs` · 81 lines
+
+A point source and a flat panel (centre, U and V axes, pitch, columns, rows) in the scanner frame (LPS).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Normal`, `SourceToImageMm`, `PanelSizeMm`, `PixelCount` | — | values | Derived geometry. |
+| `PixelCentre(col, row)`, `ProjectToPixels(point)` | | `Vec3`, pixel or null | Pixel centre; perspective projection of a point. |
+| `AnteriorPosterior(...)`, `Validate()` | | geometry, void | An AP set-up; checks orthonormal axes. |
+
+### RadiographMonteCarlo.cs
+
+`Olympus.Simulation/Physics/Radiography/RadiographMonteCarlo.cs` · 182 lines
+
+Monte Carlo scatter and dose for a radiograph on the transport grid, using the shared transport (`MonteCarloScatter`, `DoseSimulation`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Scatter(grid, g, beam, receptor, antiScatter, binMm, histories, seed, maxDop, ct, field)` | | `ScatterImage` | Planar forced detection (8 bins), grid acceptance tabulated at the beam's mean energy, 12 mm Gaussian smoothing, resampled to the panel. |
+| `Dose(grid, g, beam, voxelClass, classes, cavity, histories, seed, maxDop, ct, field)` | | `ClassDoseResult` | Energy per tissue class and kerma in an entrance cavity. |
+| `SourceFor(g, beam, field)` | | `ScatterSource` | The collimated cone. |
+
+### RadiographProcessing.cs
+
+`Olympus.Simulation/Physics/Radiography/RadiographProcessing.cs` · 131 lines
+
+From receptor kerma to the DICOM images: for-processing (linear, 100 units per µGy) and for-presentation (log, equalisation, edge enhancement, percentile window, inverted, 12-bit). Generic processing values in `ProcessingSettings.Default`.
+
+### RadiographTracer.cs
+
+`Olympus.Simulation/Physics/Radiography/RadiographTracer.cs` · 186 lines
+
+`IRadiographTracer` for a compiled mesh phantom: exact chords with the CT projector's overlap rule (D161), regions culled per 32-pixel tile by their projected bounding boxes.
+
+### TubeBeam.cs
+
+`Olympus.Simulation/Physics/Radiography/TubeBeam.cs` · 78 lines
+
+SpekPy tungsten spectra for a radiographic technique.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TubeTechnique(kvp, anodeAngle, filtrationAl, filtrationCu)` | | record | The technique. |
+| `PerMasAt1m(technique)` | | `XraySpectrum` | Photons per mm² per bin per mAs at 1 m (anode angle interpolated). |
+| `AirKermaMicroGray(spectrum)`, `ThroughAir(spectrum, mm)` | | `double`, spectrum | Air kerma; air attenuation. |
+
+### VoxelRadiographTracer.cs
+
+`Olympus.Simulation/Physics/Radiography/VoxelRadiographTracer.cs` · 173 lines
+
+`IRadiographTracer` for a labelled voxel grid (D27): Amanatides–Woo voxel walk; each voxel's chord goes to its label's material, weighted by the per-voxel density scale when the grid has one; mixed voxels split by fraction (a bitset finds them); label 0 is the world.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VoxelRadiographTracer(grid)` | `VoxelGrid` | instance | Material index per label, mixed-voxel bitset. |
+| `TraceAll(...)` | | work count | Parallel over rows. |
+| `Trace(from, to, length, weighted, ref steps)` (internal) | segment | covered length | One ray (tests use it directly). |
+
 ## Olympus.Simulation/Physics/Transport
 
 | File | Lines |
@@ -2408,7 +2688,9 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Reconstruction.cs](#ctacquisitionpipelinereconstructioncs) | 37 |
 | [CtAcquisitionPipeline.Run.cs](#ctacquisitionpipelineruncs) | 220 |
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
+| [MrStudyPipeline.cs](#mrstudypipelinecs) | 413 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
+| [RadiographPipeline.cs](#radiographpipelinecs) | 542 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
 | [StageCache.cs](#stagecachecs) | 165 |
@@ -2601,6 +2883,18 @@ Partial of the pipeline for the primary projection and scatter stages: primary p
 | `RunContext.KernelTable` | `centreZMm`, `progress` (nullable) | `ScatterKernelTable` | Cached per extent; generated through the photon-transport operator |
 | `RunContext.ScatterFingerprint` | - | `ScatterFingerprint` | Model, correction flag, grid, kernel table key and mean amplitude, per-rotation fingerprints |
 
+### MrStudyPipeline.cs
+
+`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 413 lines
+
+Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions averaged through a rectangular slice profile; per series, water and fat signals per tissue from `MrSignal` (b-weighted for DWI), weighted by fraction; `MrAcquisition` with the series' line timing, signal-weighted relaxation rate and the field map's off-resonance (EPI and gradient echoes); fat suppressed to the residue and shifted −3.4 ppm in EPI and gradient echoes; noise scaled from the reference white-matter SNR by voxel volume, √(samples × averages, × partitions for 3D) and B0. DWI gives trace images per b and an ADC map; SWI gives the processed and the magnitude series.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `MaxDop`, `StepDone` | record | The study to simulate. |
+| `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
+| `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study. |
+
 ### PhysicsDataVersion.cs
 
 `Olympus.Simulation/Pipeline/PhysicsDataVersion.cs` · 51 lines
@@ -2615,6 +2909,20 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 | `Value` | - | string | Lazily computed (thread-safe) "version;xcom=sha;sf=sha;spectrum=sha..." text |
 | `Compute` (private) | - | string | Joins the version with the hashes of the two tables and every spectra resource in ordinal name order |
 | `ResourceSha256` (private) | `name` (string) | string | Lower-case hex SHA-256 of an embedded resource; `InvalidOperationException` when missing |
+
+### RadiographPipeline.cs
+
+`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 542 lines
+
+Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place and collimate the field, the panel sits behind the exit surface, the primary is traced (mesh or voxel tracer) through the grid table, Monte Carlo scatter and dose run on a 1 mm grid of the beam's footprint plus a margin, exposure control sets the mAs, the detector reads out, doses are worked out (NCRP 172 incident kerma, DAP, MC organ doses, entrance kerma) and the image is processed and shuttered.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
+| `RadiographRequest(anatomy, view)` | mesh anatomy or init `Voxels`; init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
+| `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
+| `RadiographPipeline(materials).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. |
+| `DefaultMode(view)` | | `ExposureMode` | Manual for the portable chest, AEC otherwise (D11). |
 
 ### SimulationFingerprint.cs
 

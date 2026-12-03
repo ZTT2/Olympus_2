@@ -9,7 +9,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 ## Contents
 
 - [Services](#services-1) (51 files)
-- [Services/Dicom](#servicesdicom) (19 files)
+- [Services/Dicom](#servicesdicom) (21 files)
 - [Services/Imaging](#servicesimaging) (8 files)
 - [Services/Reporting](#servicesreporting) (8 files)
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
@@ -1402,11 +1402,13 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 |---|---|
 | [DicomAnonymiser.cs](#dicomanonymisercs) | 225 |
 | [DicomBlackout.cs](#dicomblackoutcs) | 170 |
+| [DicomDxWriter.cs](#dicomdxwritercs) | 344 |
 | [DicomFileReader.cs](#dicomfilereadercs) | 416 |
 | [DicomFolderWalker.cs](#dicomfolderwalkercs) | 48 |
 | [DicomHeader.cs](#dicomheadercs) | 101 |
 | [DicomHeaderSummary.cs](#dicomheadersummarycs) | 173 |
 | [DicomImportWarmUp.cs](#dicomimportwarmupcs) | 64 |
+| [DicomMrWriter.cs](#dicommrwritercs) | 335 |
 | [DicomPixelLoader.cs](#dicompixelloadercs) | 162 |
 | [DicomSeriesLoader.cs](#dicomseriesloadercs) | 216 |
 | [DicomSetup.cs](#dicomsetupcs) | 49 |
@@ -1461,6 +1463,17 @@ Covers burned-in text in a saved copy before anonymisation: decides whether a se
 | `DicomBlackout.Apply` | `source` (DicomDataset), `firstFrameIndex` (int), `plan` | DicomDataset - new copy | Transcodes encapsulated data (or clones), reads pixel format, converts uncompressed YBR to RGB, writes the minimum stored value (signed mono: -2^(bitsStored-1), else 0) into every rectangle for every frame (per-frame rectangles by `firstFrameIndex + frame`), rebuilds the pixel data, updates frame count and photometric interpretation, sets Burned In Annotation NO; throws `DicomPixelException` for unsupported bit depths/YBR |
 | `DicomBlackout.ToRgb` | `data` (IByteBuffer), `photometric` (string), `planar` (bool), `cols` (int) | IByteBuffer | Converts a YBR_FULL / YBR_FULL_422 / YBR_PARTIAL_422 frame to interleaved RGB; throws for others |
 | `DicomBlackout.Write` | `bytes`, `offset`, `size`, `value` (long) | void | Writes `value` little-endian into `size` bytes |
+
+### DicomDxWriter.cs
+
+`Services/Dicom/DicomDxWriter.cs` · 344 lines
+
+Writes a Sim Rad radiograph (`RadiographResult`) as one study of three series (D14): DX for presentation (12-bit, LOG, inverted), DX for processing (16-bit, LIN) and the X-Ray Radiation Dose SR (TID 10001: DAP, Dose (RP), kVp, exposure, SID, field area, organ and effective doses as `99OLYMPUS` codes, entrance kerma), with the technique tags (EI, DI, grid, filtration), the simulation markers and the burned-in band.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DxDicomRequest(radiograph, unitModelName, studyDescription, outputFolder)` | init: `StudyDateTimeUtc`, `StudyKey`, `FirstSeriesNumber` | record | What to write. |
+| `WriteAsync(request)` | | `DxDicomResult` | Writes the three files into an empty folder; returns the UIDs and paths. |
 
 ### DicomFileReader.cs
 
@@ -1552,6 +1565,17 @@ Runs the import pipeline once on a small synthetic CT series in the background t
 | `DicomImportWarmUp.Completion` | - | Task | The warm-up task, completed when not started or disabled |
 | `DicomImportWarmUp.Start` | - | Task | Starts it once per session (interlocked flag) on the pool and returns at once |
 | `DicomImportWarmUp.RunAsync` | - | Task | Writes a synthetic CT series, scans it, preloads, decodes frame 0 per series via `DicomPixelLoader.Load`, clears the frame store; IO/DICOM/InvalidOperation errors are logged; always deletes the temp folder |
+
+### DicomMrWriter.cs
+
+`Services/Dicom/DicomMrWriter.cs` · 335 lines
+
+Writes a Sim Rad MR study (`MrStudyResult`) as MR Image Storage, one file per slice per series in `<folder>/<series 3 digits>/<instance 4 digits>.dcm`, one study and frame of reference. Magnitudes are scaled so each series' 99.9th percentile is 4000 (12 bits, clipped at 4095, no rescale); the ADC map is stored in 10⁻⁶ mm²/s. Geometry follows the pipeline's slice plane (tilted by the pitch). Technique tags per kind (scanning sequence and variant, TR/TE/TI, flip, echo train, field and frequency, acquisition matrix, phase-encode direction COL for AP and ROW for LR, parallel factor); DWI carries b-value and directionality (NONE at b = 0, ISOTROPIC for trace), ADC and processed SWI are DERIVED. Image Comments hold the scale note, the series' source and its unsourced parameters. Simulation markers and band as for DX.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrDicomRequest(study, …, outputFolder)` | init: `StudyDateTimeUtc`, `StudyKey`, `FirstSeriesNumber` | record | What to write. |
+| `WriteAsync(request)` | | `MrDicomResult(StudyUid, FrameOfReferenceUid, Series)` | Writes every series into an empty folder. |
 
 ### DicomPixelLoader.cs
 
