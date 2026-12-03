@@ -10,6 +10,15 @@ public enum BleedKind
 
     /// <summary>Epidural haematoma: a lens against the inner table, thickest at its centre, short in extent.</summary>
     Epidural,
+
+    /// <summary>Traumatic subarachnoid haemorrhage: blood in the convexity sulci near the impact (CtLesions.Csf.cs; thickness = the clot layer).</summary>
+    Subarachnoid,
+
+    /// <summary>Subarachnoid haemorrhage in the aneurysmal pattern: basal cisterns and Sylvian fissures, the named side fuller (CtLesions.Csf.cs).</summary>
+    SubarachnoidBasal,
+
+    /// <summary>Intraventricular haemorrhage: blood layered dependently in the ventricles (thickness = the layer's depth, mm; CtLesions.Csf.cs).</summary>
+    Intraventricular,
 }
 
 /// <summary>The patient's side of a lesion (left is +x in the phantom frame: display right, head-first supine).</summary>
@@ -41,7 +50,7 @@ public sealed record PaintedHead(CtVoxelVolume Volume, IReadOnlyList<double> Vol
 /// subdural and epidural cases (BHX boxes): median 57–73 HU, interquartile range about 10 HU at 5 mm. Before the blood goes in, the
 /// brain is pushed away from it (mass effect, <see cref="Displace"/>, D188): midline shift, a squeezed near ventricle, effaced sulci.
 /// </summary>
-public static class CtLesions
+public static partial class CtLesions
 {
     /// <summary>Mean CT number of acute clotted blood, HU (CQ500 acute subdurals and epidurals: medians 57–73).</summary>
     public const double AcuteBloodHu = 65.0;
@@ -81,9 +90,10 @@ public static class CtLesions
         Vec3 centre = HeadCentre(head);
         float[] table = InnerTable(head, centre);
         double voxelMl = head.DxMm * head.DyMm * head.DzMm / 1000.0, edge = Math.Max(head.DxMm, Math.Max(head.DyMm, head.DzMm));
-        var hu = massEffect ? Displace(head, bleeds, centre, table, edge) : (short[])head.Hu.Clone();
+        var hu = massEffect ? Displace(head, bleeds.Where(b => !IsCsfKind(b.Kind)).ToList(), centre, table, edge) : (short[])head.Hu.Clone();
         foreach (IntracranialBleed bleed in bleeds)
         {
+            if (IsCsfKind(bleed.Kind)) { PaintCsf(head, hu, bleed, centre, table, volumes, thick); continue; }
             Vec3 dir = Direction(bleed);
             var paint = new float[hu.Length]; // blood fraction per voxel
             System.Threading.Tasks.Parallel.For(0, head.Nz, k =>
