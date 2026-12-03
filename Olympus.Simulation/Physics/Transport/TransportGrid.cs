@@ -138,6 +138,21 @@ public sealed partial class TransportGrid
         if (bounds.IsEmpty) throw new ArgumentException("The phantom has no regions to transport through.", nameof(phantom));
         VoxelGridGeometry g = VoxelGridGeometry.Covering(bounds, voxelMm);
         VoxelGrid raster = new PhantomRasterizer(phantom, g).Build(maxDegreeOfParallelism, cancellationToken);
+        return FromVoxels(raster, materials);
+    }
+
+    /// <summary>
+    /// A grid from an already rasterised phantom with cubic voxels (e.g. <see cref="AnatomyVoxeliser"/>): each voxel keeps its labels'
+    /// materials with density = material density × region density scale × volume fraction; the world label is vacuum.
+    /// </summary>
+    public static TransportGrid FromVoxels(VoxelGrid raster, PhantomMaterialLibrary materials)
+    {
+        ArgumentNullException.ThrowIfNull(raster);
+        ArgumentNullException.ThrowIfNull(materials);
+        VoxelGridGeometry g = raster.Geometry;
+        if (g.SpacingMm.X != g.SpacingMm.Y || g.SpacingMm.X != g.SpacingMm.Z)
+            throw new ArgumentException("Transport needs cubic voxels.", nameof(raster));
+        double voxelMm = g.SpacingMm.X;
         var materialSlots = new List<TransportMaterial>();
         var slotByKey = new Dictionary<string, int>(StringComparer.Ordinal);
         int labelCount = raster.LabelTable.Count;
