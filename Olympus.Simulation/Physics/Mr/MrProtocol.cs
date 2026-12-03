@@ -78,6 +78,12 @@ public sealed record MrSeries(
     /// <summary>Signal averages.</summary>
     public int Averages { get; init; } = 1;
 
+    /// <summary>
+    /// Whether the series is a 3D acquisition (slices are partitions of one slab): every partition contributes to every image's
+    /// signal averaging, so SNR gains √(slices) over a 2D series. Images are still formed slice by slice.
+    /// </summary>
+    public bool ThreeDimensional { get; init; }
+
     /// <summary>Parameters that are defaults without a source yet (to replace with cited values).</summary>
     public IReadOnlyList<string> UnsourcedParameters { get; init; } = [];
 
@@ -142,11 +148,11 @@ public static class MrProtocols
         },
     ]);
 
-    /// <summary>The 3 T susceptibility-weighted series.</summary>
+    /// <summary>The 3 T susceptibility-weighted series (a 3D gradient echo, as in Haacke et al. 2004).</summary>
     public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 29, 20, 448, 336, 280, 210, PhaseEncodeAxis.LeftRight, 40, 2,
         "Unsourced 3 T SWI defaults (Haacke et al. 2004 method; parameters to cite)")
     {
-        FlipDeg = 15,
+        FlipDeg = 15, ThreeDimensional = true,
         UnsourcedParameters = ["TR 29 ms", "TE 20 ms", "flip 15°", "matrix 448 × 336", "2 mm slices"],
     };
 }

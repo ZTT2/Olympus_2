@@ -339,7 +339,7 @@ public static class MrStudyPipeline
 
     private static double Voxel(MrSeries s) => s.ReadoutFovMm / s.ReadoutMatrix * (s.PhaseFovMm / s.PhaseMatrix) * s.SliceThicknessMm;
 
-    private static double Samples(MrSeries s) => (double)s.ReadoutMatrix * s.PhaseMatrix / s.Acceleration * s.Averages;
+    private static double Samples(MrSeries s) => (double)s.ReadoutMatrix * s.PhaseMatrix / s.Acceleration * s.Averages * (s.ThreeDimensional ? s.Slices : 1);
 
     private static MrImage Meta(MrSeries s, (double X, double Y, double Z) centre)
     {
