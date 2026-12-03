@@ -8,7 +8,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>The rigs on Meadow boards (D155): the line protocol, switching rigs mid-run, and the TCP link.</summary>
+/// <summary>The rigs on Meadow boards (D156): the line protocol, switching rigs mid-run, and the TCP link.</summary>
 public class SimMedRigTests
 {
     /// <summary>A rig board on loopback: answers HELLO with <paramref name="hello"/>, OK to the rest, and keeps every line.</summary>

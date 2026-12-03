@@ -2,7 +2,7 @@ namespace Olympus_2.Models.SimMed;
 
 /// <summary>
 /// The Sim Med devices of this installation (Prepare › Devices): where the Meadow rig boards are. Kept per installation
-/// in <c>display-settings.json</c>, not synced: the boards belong to the room. D155.
+/// in <c>display-settings.json</c>, not synced: the boards belong to the room. D156.
 /// </summary>
 public sealed class SimMedDeviceSettings
 {

@@ -12,7 +12,7 @@ public enum SimImagingRegion { Head, HeadAndNeck, Chest, AbdomenAndPelvis, Pelvi
 public sealed record SimImagingBleed(BleedSite Site, double RateMlPerMin, BleedControl Control);
 
 /// <summary>
-/// What Sim Med sends Sim Rad when a scan ends (the Sim Rad contract, D154): everything a phantom needs to show the
+/// What Sim Med sends Sim Rad when a scan ends (the Sim Rad contract, D155): everything a phantom needs to show the
 /// patient as they are now - who they are, what is bleeding, what has gone wrong, and what contrast and lytics they had.
 /// </summary>
 /// <param name="Version">The contract version (<see cref="SimImagingContract.Version"/>); a provider refuses a newer one.</param>

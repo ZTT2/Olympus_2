@@ -29,7 +29,7 @@ public interface ISpeechToText : IDisposable
 }
 
 /// <summary>
-/// Voice orders (D157): push-to-talk on the console's microphone, recognised offline by Whisper (whisper.cpp through
+/// Voice orders (D158): push-to-talk on the console's microphone, recognised offline by Whisper (whisper.cpp through
 /// Whisper.net) with the base English model, which is downloaded once (142 MB, SHA-1 checked) when the instructor asks.
 /// Nothing leaves the computer after that. Windows only for now (the microphone goes through WinMM).
 /// </summary>

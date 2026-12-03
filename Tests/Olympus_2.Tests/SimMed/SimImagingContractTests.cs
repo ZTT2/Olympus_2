@@ -2,7 +2,7 @@ using Olympus_2.Models.SimMed;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>The Sim Rad contract (D154): what Sim Med sends when a scan ends, and how it waits for the provider.</summary>
+/// <summary>The Sim Rad contract (D155): what Sim Med sends when a scan ends, and how it waits for the provider.</summary>
 public class SimImagingContractTests
 {
     private sealed class FakeSimRad(Func<SimImagingRequest, Task<SimImagingResult?>> make) : ISimImagingProvider

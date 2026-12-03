@@ -9,7 +9,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Voice orders (D157): the mic button beside the order bar records while on; pressing it again stops, recognises the
+/// Voice orders (D158): the mic button beside the order bar records while on; pressing it again stops, recognises the
 /// speech offline and puts the text in the order bar for the instructor to check and run with Enter. Never runs an
 /// order by itself. The model is downloaded once from Prepare › Devices.
 /// </summary>

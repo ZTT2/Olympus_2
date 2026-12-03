@@ -59,7 +59,7 @@ public sealed class DisplaySettings
     /// <summary>The Sim Med panels that were in their own windows, and where, to reopen them with the page (D153).</summary>
     public List<Models.SimMed.SimMedPanelPlacement> SimMedPanels { get; set; } = [];
 
-    /// <summary>The Sim Med rig boards of this installation (D155).</summary>
+    /// <summary>The Sim Med rig boards of this installation (D156).</summary>
     public Models.SimMed.SimMedDeviceSettings SimMedDevices { get; set; } = new();
 }
 

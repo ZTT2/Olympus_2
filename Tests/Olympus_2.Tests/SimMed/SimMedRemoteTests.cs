@@ -9,7 +9,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>The bedside remote (D156): HTTP reading, pairing, the local-network rule, the server and the console's side.</summary>
+/// <summary>The bedside remote (D157): HTTP reading, pairing, the local-network rule, the server and the console's side.</summary>
 public class SimMedRemoteTests
 {
     private static HttpClient Client(int port) =>

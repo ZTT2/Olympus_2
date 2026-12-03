@@ -6,7 +6,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Prepare › Devices (D155): the IV rig and the blood rig on Meadow boards. Each rig is simulated until connected; the
+/// Prepare › Devices (D156): the IV rig and the blood rig on Meadow boards. Each rig is simulated until connected; the
 /// engine drives whichever is in use (<see cref="SimMedRigs"/>), so a rig can be connected or dropped mid-run.
 /// </summary>
 public sealed partial class SimMedViewModel

@@ -1,6 +1,6 @@
 namespace Olympus_2.Services;
 
-/// <summary>The one page the bedside remote serves (D156): pair with the code, then the patient and the buttons.</summary>
+/// <summary>The one page the bedside remote serves (D157): pair with the code, then the patient and the buttons.</summary>
 internal static class SimMedRemotePage
 {
     public const string Html = """

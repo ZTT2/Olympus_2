@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// Turns what speech recognition heard into order-bar text (D157): "Ketamine 1.5 milligrams per kilo." becomes
+/// Turns what speech recognition heard into order-bar text (D158): "Ketamine 1.5 milligrams per kilo." becomes
 /// "ketamine 1.5 mg/kg", "blood pressure 90 over 50 over 2 minutes" becomes "bp 90/50 over 2 min". Pure.
 /// </summary>
 public static partial class VoiceOrderText

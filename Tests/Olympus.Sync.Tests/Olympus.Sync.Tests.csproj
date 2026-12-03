@@ -22,6 +22,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Avalonia.Headless.XUnit" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     </ItemGroup>
 
     <ItemGroup>
@@ -31,5 +32,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\Olympus_2.csproj" />
+        <!-- The two-installation harness hosts the real sync service in-process (design OLY-19 §16.4, D154). -->
+        <ProjectReference Include="..\..\Olympus.SyncService\Olympus.SyncService.csproj" />
     </ItemGroup>
 </Project>

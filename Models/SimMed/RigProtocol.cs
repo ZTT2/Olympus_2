@@ -10,7 +10,7 @@ public enum RigKind { Iv, Blood }
 public sealed record RigHello(RigKind Kind, int Channels, int Protocol, double FullFlowMlPerMin, string Name);
 
 /// <summary>
-/// The rig protocol (D155): one ASCII line per message over TCP, Olympus to the Meadow board.
+/// The rig protocol (D156): one ASCII line per message over TCP, Olympus to the Meadow board.
 /// <list type="bullet">
 /// <item><c>HELLO 1</c> - the board answers <c>RIG IV 4 1 0 IV rig</c> or <c>RIG BLOOD 4 1 250 Blood rig</c>
 /// (kind, channels, protocol, mL/min of one fully open valve, name).</item>

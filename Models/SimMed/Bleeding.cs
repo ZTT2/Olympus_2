@@ -90,7 +90,7 @@ public sealed record ValveCommand(int Valve, double Fraction);
 
 /// <summary>
 /// The blood rig: valves that let simulated blood out of the manikin's wounds. The Sim Med engine sends a command when a
-/// valve's opening changes; a Meadow rig board (D155) turns them into valve positions.
+/// valve's opening changes; a Meadow rig board (D156) turns them into valve positions.
 /// </summary>
 public interface IBloodValveController
 {

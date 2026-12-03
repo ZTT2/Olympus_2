@@ -12,7 +12,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The bedside remote (D156): a web page on the local network for a phone or tablet at the bedside. Off until started in
+/// The bedside remote (D157): a web page on the local network for a phone or tablet at the bedside. Off until started in
 /// Prepare › Devices; the device pairs with the code shown here. Its buttons and orders run on the console's clock,
 /// if clicked here.
 /// </summary>

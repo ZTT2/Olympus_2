@@ -14,7 +14,7 @@ using Olympus_2.Models.SimMed;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// The bedside remote (D156): a small web server on the local network that serves one page to a phone or tablet at the
+/// The bedside remote (D157): a small web server on the local network that serves one page to a phone or tablet at the
 /// bedside. The device pairs with the 6-digit code shown on the console, then reads the patient (<see cref="Snapshot"/>,
 /// published by the console) and sends buttons and orders, which the console runs on its own clock
 /// (<see cref="TryTake"/>). Off until the instructor starts it; private-network addresses only; plain HTTP, so it carries

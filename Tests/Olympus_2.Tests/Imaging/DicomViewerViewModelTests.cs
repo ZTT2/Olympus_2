@@ -90,6 +90,34 @@ public class DicomViewerViewModelTests
         var temp = Assert.Single(vm.TempFolders);
         Assert.True(Directory.Exists(temp));
         vm.Dispose();
+        await vm.TempCleanupTask;      // a preload or thumbnail read may still hold a file open at Dispose
+        Assert.False(Directory.Exists(temp));
+    }
+
+    [AvaloniaFact]
+    public async Task A_temp_folder_still_in_use_at_Dispose_is_deleted_once_it_is_free()
+    {
+        using var t = new TempFolder();
+        var src = Path.Combine(t.Path, "src");
+        SyntheticDicom.WriteCtSeries(src, 2);
+        var zip = t.File("s.zip");
+        ZipFile.CreateFromDirectory(src, zip);
+        var vm = new DicomViewerViewModel();
+        await vm.ImportPathsAsync(new[] { zip });
+        await Task.WhenAll(vm.PreloadTask, vm.ThumbnailsTask, vm.ActivePane.LoadTask);
+        var temp = Assert.Single(vm.TempFolders);
+        var held = File.Open(Directory.GetFiles(temp, "*", SearchOption.AllDirectories)[0], FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            vm.Dispose();
+            if (OperatingSystem.IsWindows()) Assert.True(Directory.Exists(temp));   // an open file blocks the delete on Windows only
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        await vm.TempCleanupTask;
         Assert.False(Directory.Exists(temp));
     }
 

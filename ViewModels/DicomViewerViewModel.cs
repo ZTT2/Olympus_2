@@ -129,6 +129,12 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     /// <summary>The decoding of every imported frame ahead of viewing (completed when nothing is being preloaded).</summary>
     public Task PreloadTask { get; private set; } = Task.CompletedTask;
 
+    /// <summary>
+    /// After <see cref="Dispose"/>: the removal of the extracted ZIP folders that were still in use (a preload, thumbnail or
+    /// pane read holding a file open). Completed when nothing was left over.
+    /// </summary>
+    public Task TempCleanupTask { get; private set; } = Task.CompletedTask;
+
     private readonly CancellationTokenSource _preloadCts = new();
 
     /// <summary>The series each pane showed last, so the thumbnail of a series a pane stops showing can be redrawn.</summary>
@@ -543,6 +549,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();
         _preloadCts.Cancel();
+        // The reads that may still hold an extracted file open; the temp folders go once they have stopped.
+        var readers = Task.WhenAll(new[] { PreloadTask, ThumbnailsTask }.Concat(Panes.Select(p => p.LoadTask)));
         foreach (var item in Series) SeriesPreloader.FramesOf(item.Series).Clear();   // the decoded frames are large
         FlushAnnotations();
         Panes.CollectionChanged -= OnPanesCollectionChanged;
@@ -553,8 +561,25 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             p.Dispose();
         }
         _paneSeries.Clear();
-        DeleteFolders(_tempFolders);
+        var leftover = _tempFolders.Where(f => !Cleanup.TryDeleteFolder(f, log: false) && Directory.Exists(f)).ToList();
         _tempFolders.Clear();
+        if (leftover.Count > 0) TempCleanupTask = DeleteWhenReadersStopAsync(leftover, readers);
+    }
+
+    /// <summary>
+    /// Deletes folders a background read still held open at Dispose: waits (at most 30 s) for the reads to stop, then tries
+    /// a few times, 200 ms apart. Never throws; a folder that still cannot go is logged.
+    /// </summary>
+    private static async Task DeleteWhenReadersStopAsync(IReadOnlyList<string> folders, Task readers)
+    {
+        await Task.WhenAny(readers, Task.Delay(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var left = folders.Where(Directory.Exists).ToList();
+            if (left.Count == 0) return;
+            foreach (var folder in left) Cleanup.TryDeleteFolder(folder, "the extracted ZIP folder", log: attempt == 5);
+            if (attempt < 5) await Task.Delay(200).ConfigureAwait(false);
+        }
     }
 
     private static void DeleteFolders(IEnumerable<string> folders)

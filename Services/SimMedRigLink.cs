@@ -14,7 +14,7 @@ namespace Olympus_2.Services;
 public enum RigLinkState { Connecting, Connected, WrongRig, Failed, Closed }
 
 /// <summary>
-/// The TCP link to one Meadow rig board (D155). Runs on a background task: connects, checks the board is the rig asked
+/// The TCP link to one Meadow rig board (D156). Runs on a background task: connects, checks the board is the rig asked
 /// for, sends it every channel's current setting, then each change as it comes and a <c>PING</c> every second (the
 /// board stops everything if the pings stop). Reconnects by itself after a failure. Thread-safe; the console polls
 /// <see cref="State"/> and <see cref="Problem"/>.

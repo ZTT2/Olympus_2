@@ -6,7 +6,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>Voice orders (D157): what was heard becomes order-bar text, push-to-talk on the console, and the model download.</summary>
+/// <summary>Voice orders (D158): what was heard becomes order-bar text, push-to-talk on the console, and the model download.</summary>
 public class SimMedVoiceTests
 {
     private sealed class FakeRecorder(int samples) : IVoiceRecorder

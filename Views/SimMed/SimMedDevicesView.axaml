@@ -4,7 +4,7 @@
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMed.SimMedDevicesView">
 
-    <!-- Prepare › Devices: the rigs on Meadow boards (D155). A rig is simulated until connected; the run carries on either way. -->
+    <!-- Prepare › Devices: the rigs on Meadow boards (D156). A rig is simulated until connected; the run carries on either way. -->
     <StackPanel Spacing="{DynamicResource SpaceLg}" MaxWidth="900" HorizontalAlignment="Left">
         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border Classes="Panel" VerticalAlignment="Top">

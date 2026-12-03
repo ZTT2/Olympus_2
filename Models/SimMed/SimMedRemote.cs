@@ -34,7 +34,7 @@ public sealed record RemoteSnapshot(
 public sealed record RemoteRequest(string? ActionId, string? Order);
 
 /// <summary>
-/// Pairing for the bedside remote (D156): a 6-digit code shown on the console; a phone or tablet that types it gets a
+/// Pairing for the bedside remote (D157): a 6-digit code shown on the console; a phone or tablet that types it gets a
 /// session token, sent with every later request. Five wrong codes replace the code. Only private-network addresses are
 /// served. Thread-safe.
 /// </summary>

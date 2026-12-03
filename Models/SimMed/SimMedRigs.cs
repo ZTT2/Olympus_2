@@ -4,7 +4,7 @@ using System.Linq;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// The IV rig and the blood rig the engine drives (D155). Each starts simulated and can be switched to hardware (a Meadow
+/// The IV rig and the blood rig the engine drives (D156). Each starts simulated and can be switched to hardware (a Meadow
 /// board) and back mid-run: the switch stops the old device and sends the new one every channel's current setting.
 /// </summary>
 public sealed class SimMedRigs

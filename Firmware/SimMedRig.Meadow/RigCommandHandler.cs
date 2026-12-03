@@ -11,7 +11,7 @@ public interface IRigOutputs
 }
 
 /// <summary>
-/// Turns Olympus's lines into output levels (the rig protocol, D155 in Olympus's architecture.md) and stops everything
+/// Turns Olympus's lines into output levels (the rig protocol, D156 in Olympus's architecture.md) and stops everything
 /// when Olympus goes quiet. Pure: the TCP server feeds it lines and the clock.
 /// </summary>
 public sealed class RigCommandHandler
