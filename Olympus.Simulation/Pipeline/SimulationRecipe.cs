@@ -65,6 +65,19 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public bool SliceProfileInBasis { get; init; }
 
     /// <summary>
+    /// The FBP rebinner's interpolation (<see cref="RebinInterpolation"/>): linear (the default, every validated result) or Keys cubic in fan
+    /// and view angle, which removes fine fringes the linear rebinning draws across a detailed voxel head (D185). OS-SART keeps linear.
+    /// </summary>
+    public RebinInterpolation Rebinning { get; init; } = RebinInterpolation.Linear;
+
+    /// <summary>
+    /// FBP only: the filtered views come out on bins this many times finer (a power of two; band-limited interpolation in the ramp filter)
+    /// before the linear backprojector reads them. 1 (the default, every validated result) is off; 4 removes the fine 9–14 lp/cm hatch the
+    /// backprojector's linear interpolation draws on a detailed voxel head (D185).
+    /// </summary>
+    public int FilteredUpsampling { get; init; } = 1;
+
+    /// <summary>
     /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
     /// one; it needs <see cref="WaterBeamHardeningCorrection"/>. False is the teaching case (bone reads low, streaks between dense objects).
     /// </summary>

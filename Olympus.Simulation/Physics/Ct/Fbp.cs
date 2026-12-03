@@ -19,11 +19,12 @@ public static class Fbp
 
     /// <summary>Reconstructs every row of <paramref name="fan"/> onto <paramref name="grid"/> (1/mm).</summary>
     public static float[] ReconstructMu(Sinogram fan, FanBeamGeometry geometry, IKernelWindow kernel, ReconstructionGrid grid,
-        IBackprojector? backprojector = null, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        IBackprojector? backprojector = null, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default,
+        RebinInterpolation rebinning = RebinInterpolation.Linear, int filteredUpsampling = 1)
     {
-        ParallelSinogram parallel = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
+        ParallelSinogram parallel = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken, rebinning);
         progress?.Report(RebinShare);
-        ParallelSinogram filtered = RampFilter.Apply(parallel, kernel, maxThreads, cancellationToken);
+        ParallelSinogram filtered = RampFilter.Apply(parallel, kernel, maxThreads, cancellationToken, filteredUpsampling);
         progress?.Report(RebinShare + FilterShare);
         IProgress<double>? inner = progress is null ? null : new ScaledProgress(progress, RebinShare + FilterShare, 1.0 - RebinShare - FilterShare);
         return backprojector is null

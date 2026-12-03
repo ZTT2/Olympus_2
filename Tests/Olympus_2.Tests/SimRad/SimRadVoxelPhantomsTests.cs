@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
+using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
@@ -116,6 +117,10 @@ public sealed class SimRadVoxelPhantomsTests : IDisposable
         Assert.Equal(SliceProfileShape.Gaussian, onVoxels.Recipe.SliceProfile);
         Assert.True(onVoxels.Recipe.SliceProfileInBasis);
         Assert.Null(onVoxels.Recipe.SliceProfileSamples);
+        Assert.Equal(RebinInterpolation.Cubic, onVoxels.Recipe.Rebinning); // D185: no linear-interpolation fringes
+        Assert.Equal(4, onVoxels.Recipe.FilteredUpsampling);
+        Assert.Equal(RebinInterpolation.Linear, onMesh.Recipe.Rebinning); // the mesh heads and bodies keep the validated reconstruction
+        Assert.Equal(1, onMesh.Recipe.FilteredUpsampling);
         Assert.Equal(Olympus.Simulation.Compute.ScatterModel.Off, onVoxels.Recipe.Scatter);
         Assert.Equal(SimRadCt.HeadFovMm, onVoxels.FieldOfViewMm);
         Assert.Equal(SimRadCt.VoxelHeadMas, onVoxels.MAs); // D180: the real series' noise on the generic unit
