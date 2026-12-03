@@ -1638,16 +1638,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 1124,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 1235,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R1 0.81 +/- 0.08 s^-1, 1.5 T",
+     "basis": "computed",
+     "range": [
+      1123.6,
+      1369.9
+     ],
+     "note": "1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 1124 ms (baselice2014: Table 3 (Stanisz 2005), 1.5 T)."
     },
     "t2Ms": {
-     "value": 95,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 97.2,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R2 10.29 +/- 0.59 s^-1, 1.5 T",
+     "basis": "computed",
+     "range": [
+      91.9,
+      103.1
+     ],
+     "note": "1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 95 ms (baselice2014: Table 3 (Stanisz 2005), 1.5 T)."
     },
     "t2StarMs": {
      "value": 82,
@@ -1664,26 +1674,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 1516,
-     "source": "jordanova2025",
-     "where": "Results, 3 T, cerebral cortex GM, mean over 20 participants",
-     "basis": "measured",
+     "value": 1299,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R1 0.77 +/- 0.08 s^-1, 3 T",
+     "basis": "computed",
      "range": [
-      1477,
-      1555
+      1176.5,
+      1449.3
      ],
-     "note": "human in vivo MRF; range = mean +/- SD. Bojorquez 2017 Table 1a lists 3 T GM T1 968-1815 across methods. Replaces earlier 1820 (baselice2014, measured)."
+     "note": "1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 1516 ms (jordanova2025: Results, 3 T, cerebral cortex GM, mean over 20 participants)."
     },
     "t2Ms": {
-     "value": 71,
-     "source": "gelman1999",
-     "where": "Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD",
-     "basis": "measured",
+     "value": 93.5,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R2 10.69 +/- 0.76 s^-1, 3 T",
+     "basis": "computed",
      "range": [
-      61,
-      81
+      87.3,
+      100.7
      ],
-     "note": "Human in vivo, multi-echo spin-echo (chosen for simulating conventional SE/FSE). MR fingerprinting (Jordanova 2025) gives 68 ms (range [61, 75]); Stanisz's own bovine ex vivo value is 99 ms."
+     "note": "1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 71 ms (gelman1999: Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD)."
     },
     "t2StarMs": {
      "value": 55,
@@ -1700,11 +1710,11 @@
     "note": "SD 0.04"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "brain parenchyma: no triglyceride signal",
+    "basis": "physiology",
+    "note": "Brain and cord lipids are membrane and myelin lipids with very short T2, not visible at the triglyceride resonance: no fat signal."
    },
    "magneticSusceptibilityPpm": {
     "value": -9.0465,
@@ -1722,16 +1732,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 884,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 617,
+     "source": "west2013",
+     "where": "Table 1, WM (average of 8 ROIs), R1 1.62 +/- 0.14 s^-1, 1.5 T",
+     "basis": "computed",
+     "range": [
+      568.2,
+      675.7
+     ],
+     "note": "1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 884 ms (baselice2014: Table 3 (Stanisz 2005), 1.5 T)."
     },
     "t2Ms": {
-     "value": 72,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 77.9,
+     "source": "west2013",
+     "where": "Table 1, WM (average of 8 ROIs), R2 12.84 +/- 1.09 s^-1, 1.5 T",
+     "basis": "computed",
+     "range": [
+      71.8,
+      85.1
+     ],
+     "note": "1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 72 ms (baselice2014: Table 3 (Stanisz 2005), 1.5 T)."
     },
     "t2StarMs": {
      "value": 69,
@@ -1753,26 +1773,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 1046,
-     "source": "jordanova2025",
-     "where": "Results, 3 T, cerebral WM, mean over 20 participants",
-     "basis": "measured",
+     "value": 725,
+     "source": "west2013",
+     "where": "Table 1, WM (average of 8 ROIs), R1 1.38 +/- 0.08 s^-1, 3 T",
+     "basis": "computed",
      "range": [
-      1017,
-      1075
+      684.9,
+      769.2
      ],
-     "note": "human in vivo MRF; range = mean +/- SD. Bojorquez 2017 Table 1b: 728-1735 across methods. Replaces earlier 1084 (baselice2014, measured)."
+     "note": "1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 1046 ms (jordanova2025: Results, 3 T, cerebral WM, mean over 20 participants)."
     },
     "t2Ms": {
-     "value": 56,
-     "source": "gelman1999",
-     "where": "Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD",
-     "basis": "measured",
+     "value": 72.7,
+     "source": "west2013",
+     "where": "Table 1, WM (average of 8 ROIs), R2 13.76 +/- 1.1 s^-1, 3 T",
+     "basis": "computed",
      "range": [
-      52,
-      60
+      67.3,
+      79.0
      ],
-     "note": "Human in vivo, multi-echo spin-echo (chosen for simulating conventional SE/FSE). MR fingerprinting (Jordanova 2025) gives 46 ms (range [44, 48]); Stanisz's own bovine ex vivo value is 69 ms."
+     "note": "1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo. Previous value 56 ms (gelman1999: Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD)."
     },
     "t2StarMs": {
      "value": 50,
@@ -1793,11 +1813,11 @@
     "note": "SD 0.03"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "brain parenchyma: no triglyceride signal",
+    "basis": "physiology",
+    "note": "Brain and cord lipids are membrane and myelin lipids with very short T2, not visible at the triglyceride resonance: no fat signal."
    },
    "magneticSusceptibilityPpm": {
     "value": -9.04443,
@@ -1815,18 +1835,26 @@
      "basis": "proxy:brain-grey"
     },
     "t1Ms": {
-     "value": 1124,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 1235,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R1 0.81 +/- 0.08 s^-1, 1.5 T",
      "basis": "proxy:brain-grey",
-     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+     "range": [
+      1123.6,
+      1369.9
+     ],
+     "note": "proxy of cerebral GM: 1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo."
     },
     "t2Ms": {
-     "value": 95,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 97.2,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R2 10.29 +/- 0.59 s^-1, 1.5 T",
      "basis": "proxy:brain-grey",
-     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+     "range": [
+      91.9,
+      103.1
+     ],
+     "note": "proxy of cerebral GM: 1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo."
     },
     "t2StarMs": {
      "value": 82,
@@ -1843,26 +1871,26 @@
      "basis": "proxy:brain-grey"
     },
     "t1Ms": {
-     "value": 1516,
-     "source": "jordanova2025",
-     "where": "Results, 3 T, cerebral cortex GM, mean over 20 participants",
+     "value": 1299,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R1 0.77 +/- 0.08 s^-1, 3 T",
      "basis": "proxy:brain-grey",
      "range": [
-      1477,
-      1555
+      1176.5,
+      1449.3
      ],
-     "note": "Cerebellar cortex approximated by cerebral GM (Jordanova reports cerebellum only in supplementary Table S2, not opened). Replaces earlier 1820 (baselice2014, proxy:brain-grey; cerebellar cortex is grey matter; no cerebellum-specific value opened)."
+     "note": "proxy of cerebral GM: 1000/R1; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo."
     },
     "t2Ms": {
-     "value": 71,
-     "source": "gelman1999",
-     "where": "Stanisz 2005 Table 1, grey matter T2 3 T literature column (ref. 27)",
+     "value": 93.5,
+     "source": "west2013",
+     "where": "Table 1, GM (frontal cortex), R2 10.69 +/- 0.76 s^-1, 3 T",
      "basis": "proxy:brain-grey",
      "range": [
-      61,
-      81
+      87.3,
+      100.7
      ],
-     "note": "Cerebellar cortex approximated by cerebral grey matter, human in vivo spin-echo."
+     "note": "proxy of cerebral GM: 1000/R2; range from the SD. Same subjects and sequence as this tissue's PD (QRAPMASTER/SyMRI, 10 healthy adults), so PD, T1 and T2 form one consistent set; mixing them with other studies' T1 gave GM brighter than WM on T1-weighted spin echo."
     },
     "t2StarMs": {
      "value": 55,
@@ -1883,11 +1911,11 @@
     "note": "midpoint L/R"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "brain parenchyma: no triglyceride signal",
+    "basis": "physiology",
+    "note": "Brain and cord lipids are membrane and myelin lipids with very short T2, not visible at the triglyceride resonance: no fat signal."
    },
    "magneticSusceptibilityPpm": {
     "value": null,
@@ -1971,11 +1999,11 @@
     "note": "no cord value opened"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "brain parenchyma: no triglyceride signal",
+    "basis": "physiology",
+    "note": "Brain and cord lipids are membrane and myelin lipids with very short T2, not visible at the triglyceride resonance: no fat signal."
    },
    "magneticSusceptibilityPpm": {
     "value": null,

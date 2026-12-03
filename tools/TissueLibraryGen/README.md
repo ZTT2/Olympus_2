@@ -13,4 +13,6 @@ The assembler only reshapes: it drops nulls, turns `proxy:<key>` into a proxy of
 when `<key>` is not a tissue class), gives tracer regions a role, and fails on an unknown basis or an unlisted source.
 
 To fill gaps: edit the research table with a value from a source you opened (citation, table/page), run the assembler,
-run `TissueLibraryTests`. After a release, bump `VERSION` and keep the previous library file (never change a released version).
+run `TissueLibraryTests`. After a release, bump `VERSION` and copy the previous library file to `released/` (never change a released version).
+`released/tissue-library@1.json` is version 1; version 2 takes GM and WM T1/T2 from West 2013, the source of their PD, and sets
+the brain fat fraction to 0.
