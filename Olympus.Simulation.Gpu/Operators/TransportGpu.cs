@@ -14,8 +14,15 @@ namespace Olympus.Simulation.Gpu.Operators;
 /// </summary>
 public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport cpu) : GpuOperator<IPhotonTransport>(gpu, cpu), IPhotonTransport
 {
-    /// <summary>Most materials in a transport grid (the shader's per-thread arrays; anatomy grids carry about 40).</summary>
+    /// <summary>Most materials in a transport grid the shader can run (anatomy grids carry about 40).</summary>
     public const int MaxMaterials = 64;
+
+    /// <summary>
+    /// Most materials for which the GPU is used. Up to this many the shader caches every material's attenuation per energy (the
+    /// CT phantoms); above it the shader is correct (statistical parity on a 40-material anatomy grid) but measured several times
+    /// slower than the CPU on an RTX 5080 (2026-12-03), so such grids run on the CPU twin until that is understood (backlog).
+    /// </summary>
+    public const int GpuPreferredMaterials = 16;
 
     /// <summary>Most forced-detection bins per collision drawn by partial shuffle (the shader's sparse permutation holds 2k entries); all bins always work.</summary>
     public const int MaxForcedBins = 16;
@@ -41,7 +48,7 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
         Func<CtScatterResult> onCpu = () => Cpu.Estimate(request, progress, cancellationToken);
         if (!Supports(request)) return OnCpu(onCpu);
         TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, 0, cancellationToken);
-        if (grid.Materials.Count > MaxMaterials) return OnCpu(onCpu);
+        if (grid.Materials.Count > GpuPreferredMaterials) return OnCpu(onCpu);
         return Run(progress, p =>
         {
             ResetStats();

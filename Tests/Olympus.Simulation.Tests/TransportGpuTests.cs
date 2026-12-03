@@ -4,6 +4,7 @@ using Olympus.Simulation.Compute;
 using Olympus.Simulation.Gpu;
 using Olympus.Simulation.Gpu.Operators;
 using Olympus.Simulation.Materials;
+using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Transport;
@@ -105,6 +106,7 @@ public class TransportGpuTests
     [InlineData("water-200@1", 2.0)]
     [InlineData("acr-ct-464@1", 2.0)]
     [InlineData("acr-ct-464@1", 2.2)]
+    [InlineData(AnatomyChest, 2.0)] // more than 16 materials: the shader's 64-material arrays (D24)
     public void Gpu_scatter_map_matches_the_CPU_statistically(string phantom, double voxelMm)
     {
         GpuDeviceFactory gpu = GpuTestDevice.Require();
@@ -241,6 +243,9 @@ public class TransportGpuTests
     private static string F(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A CT scatter run's sparse views as <see cref="CtScatterSimulation.Run(TransportGrid, FanBeamGeometry, int, double, Func{double, XraySpectrum}, ScatterResponse, ulong, CtScatterOptions?, Func{ArcScatterDetector, ScatterAcceptance}?, IProgress{double}?, CancellationToken, ScatterKernelTable?, double)"/> builds them (Realistic settings, 120 kV body bowtie, the unit's grid).</summary>
+    /// <summary>A 120 mm chest slab of the anatomical phantom (about 40 materials).</summary>
+    private const string AnatomyChest = "anatomy-chest";
+
     private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
     {
         public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm)
@@ -252,8 +257,23 @@ public class TransportGpuTests
             CtScatterOptions o = SimulationRecipe.Realistic.ScatterOptions;
             ScatterResponse response = e => e >= 1.0 ? EnergyIntegratingDetector.GenericGos.Response(e).FirstMomentKeV : 0.0;
             AntiScatterGrid antiScatter = AntiScatterGrid.GenericCt(g.SourceToDetectorMm * g.ChannelPitchRad);
-            TransportGrid grid = TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default),
-                PhantomMaterialLibrary.BuiltIn, voxelMm, 0, ct);
+            TransportGrid grid;
+            if (phantom == AnatomyChest)
+            {
+                // Mesh anatomy goes through the scanline voxeliser (the generic rasteriser is far too slow for meshes).
+                CompiledPhantom chest = CompiledPhantom.Compile(AnatomicalPhantoms.ToPhantomDefinition(AnatomicalPhantom.AdultMale, 1090, 1210), PhantomPlacement.Default);
+                var body = Olympus.Simulation.Geometry.Box3.Empty;
+                foreach (CompiledRegion r in chest.ByPriority) if (!r.Bounds.IsEmpty) body = body.Union(r.Bounds);
+                // The crop keeps whole structures (whole lungs and arms); clip the grid to ±100 mm around the slab, which also keeps it
+                // under the device's 128 MiB storage-binding limit.
+                body = new Olympus.Simulation.Geometry.Box3(new Olympus.Simulation.Geometry.Vec3(body.Min.X, body.Min.Y, -100),
+                    new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
+                grid = TransportGrid.FromVoxels(new AnatomyVoxeliser(chest, VoxelGridGeometry.Covering(body, voxelMm)).Build(0, ct), PhantomMaterialLibrary.BuiltIn);
+                Assert.True(grid.Materials.Count > 16, $"{grid.Materials.Count} materials");
+            }
+            else
+                grid = TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default),
+                    PhantomMaterialLibrary.BuiltIn, voxelMm, 0, ct);
             FanBeamGeometry sparse = CtScatterSimulation.SparseGeometry(g, o.SparseViews);
             var views = new List<MonteCarloScatter>();
             ScatterSpectrum? spectrum = null;
