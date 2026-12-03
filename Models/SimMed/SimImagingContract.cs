@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Olympus_2.Models.SimMed;
+
+/// <summary>The part of the body a study covers; Sim Rad picks the phantom section from it.</summary>
+public enum SimImagingRegion { Head, HeadAndNeck, Chest, AbdomenAndPelvis, Pelvis, WholeBody }
+
+/// <summary>One bleed as Sim Rad needs it: where, how fast now (mL/min) and what has been done to it.</summary>
+public sealed record SimImagingBleed(BleedSite Site, double RateMlPerMin, BleedControl Control);
+
+/// <summary>
+/// What Sim Med sends Sim Rad when a scan ends (the Sim Rad contract, D154): everything a phantom needs to show the
+/// patient as they are now - who they are, what is bleeding, what has gone wrong, and what contrast and lytics they had.
+/// </summary>
+/// <param name="Version">The contract version (<see cref="SimImagingContract.Version"/>); a provider refuses a newer one.</param>
+/// <param name="OrderId">The order's number in this run, so a provider can make repeatable images.</param>
+/// <param name="Study">The study ordered; <see cref="Region"/> and <see cref="WithContrast"/> come from it.</param>
+/// <param name="Patient">Age, sex, size and comorbidities (custom ones included).</param>
+/// <param name="SecondsIntoRun">When the scan ended, seconds from the start of the run.</param>
+/// <param name="BloodLossMl">Blood lost so far, mL.</param>
+/// <param name="Bleeds">Every bleed, including the ones that have stopped (rate 0).</param>
+/// <param name="Complications">The complications active when the scan ended.</param>
+/// <param name="ContrastEarlier">True when an earlier contrast study in this run already gave contrast.</param>
+/// <param name="LyticGiven">True when a thrombolytic was given in this run.</param>
+public sealed record SimImagingRequest(
+    int Version,
+    int OrderId,
+    ImagingStudy Study,
+    SimPatient Patient,
+    double SecondsIntoRun,
+    double BloodLossMl,
+    IReadOnlyList<SimImagingBleed> Bleeds,
+    IReadOnlyList<ComplicationKind> Complications,
+    bool ContrastEarlier,
+    bool LyticGiven)
+{
+    public SimImagingRegion Region => Study.Region;
+    public bool WithContrast => Study.WithContrast;
+}
+
+/// <summary>What Sim Rad sends back: where the series is (a DICOM Viewer reference) and a short report.</summary>
+public sealed record SimImagingResult(string SeriesReference, string? Findings = null);
+
+public static class SimImagingContract
+{
+    /// <summary>Raise when a field is added or its meaning changes; providers refuse requests newer than they know.</summary>
+    public const int Version = 1;
+
+    /// <summary>How long Sim Med waits for a provider after the scan ends before it records "no images yet".</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
+}
+
+/// <summary>
+/// The Sim Rad tie-in: makes the images for an order from a phantom that matches the patient's state. The engine calls
+/// it when the scan ends and keeps the patient "on the table" until the task finishes, so a provider may take its time
+/// off the UI thread. Return null (or fail) when no images can be made; the order then ends at "no images yet".
+/// </summary>
+public interface ISimImagingProvider
+{
+    Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The imaging provider before Sim Rad phantoms exist: never has images.</summary>
+public sealed class PendingSimImaging : ISimImagingProvider
+{
+    public Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult<SimImagingResult?>(null);
+}

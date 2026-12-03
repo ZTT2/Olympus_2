@@ -1,24 +1,26 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>A study the team can send the simulated patient for (Run, Resus bay › Door to CT).</summary>
-public sealed record ImagingStudy(string Key, string Name, string Modality, string BodyPart);
+public sealed record ImagingStudy(string Key, string Name, string Modality, string BodyPart,
+    SimImagingRegion Region = SimImagingRegion.WholeBody, bool WithContrast = false);
 
 public static class ImagingStudies
 {
     public static readonly IReadOnlyList<ImagingStudy> All =
     [
-        new("ct-head", "CT head without contrast", "CT", "Head"),
-        new("cta-head-neck", "CT angiogram head and neck", "CT", "Head and neck"),
-        new("ct-trauma", "CT trauma series", "CT", "Whole body"),
-        new("ctpa", "CT pulmonary angiogram", "CT", "Chest"),
-        new("ct-abdomen", "CT abdomen and pelvis with contrast", "CT", "Abdomen and pelvis"),
-        new("cxr", "Chest X-ray, portable", "DX", "Chest"),
-        new("pelvis-xr", "Pelvis X-ray", "DX", "Pelvis"),
-        new("mri-stroke", "MRI brain, stroke protocol", "MR", "Head"),
-        new("fast", "FAST ultrasound", "US", "Abdomen"),
+        new("ct-head", "CT head without contrast", "CT", "Head", SimImagingRegion.Head),
+        new("cta-head-neck", "CT angiogram head and neck", "CT", "Head and neck", SimImagingRegion.HeadAndNeck, true),
+        new("ct-trauma", "CT trauma series", "CT", "Whole body", SimImagingRegion.WholeBody, true),
+        new("ctpa", "CT pulmonary angiogram", "CT", "Chest", SimImagingRegion.Chest, true),
+        new("ct-abdomen", "CT abdomen and pelvis with contrast", "CT", "Abdomen and pelvis", SimImagingRegion.AbdomenAndPelvis, true),
+        new("cxr", "Chest X-ray, portable", "DX", "Chest", SimImagingRegion.Chest),
+        new("pelvis-xr", "Pelvis X-ray", "DX", "Pelvis", SimImagingRegion.Pelvis),
+        new("mri-stroke", "MRI brain, stroke protocol", "MR", "Head", SimImagingRegion.Head),
+        new("fast", "FAST ultrasound", "US", "Abdomen", SimImagingRegion.AbdomenAndPelvis),
     ];
 
     public static ImagingStudy? Find(string key) => All.FirstOrDefault(s => s.Key == key);
@@ -38,22 +40,12 @@ public sealed class ImagingOrder(int id, ImagingStudy study, double orderedAt)
     public double OrderedAt { get; } = orderedAt;
     public ImagingOrderStatus Status { get; internal set; } = ImagingOrderStatus.Ordered;
 
-    /// <summary>The image set the imaging provider made, once ready (a series reference for the DICOM Viewer, later).</summary>
+    /// <summary>The image set the imaging provider made, once ready (a series reference for the DICOM Viewer).</summary>
     public string? ImagesReference { get; internal set; }
-}
 
-/// <summary>
-/// The Sim Rad tie-in: makes the images for an order from a phantom that matches the patient's state. Until Sim Rad has
-/// anthropomorphic phantoms the pending provider makes none, and orders end at "no images yet".
-/// </summary>
-public interface ISimImagingProvider
-{
-    /// <summary>Images for <paramref name="study"/> of a patient with these complications, or null when none can be made.</summary>
-    string? MakeImages(ImagingStudy study, SimPatient patient, IReadOnlyCollection<ComplicationKind> complications);
-}
+    /// <summary>The provider's short report of what the images show, once ready.</summary>
+    public string? Findings { get; internal set; }
 
-/// <summary>The imaging provider before Sim Rad phantoms exist: never has images.</summary>
-public sealed class PendingSimImaging : ISimImagingProvider
-{
-    public string? MakeImages(ImagingStudy study, SimPatient patient, IReadOnlyCollection<ComplicationKind> complications) => null;
+    /// <summary>The provider's work while the patient is on the table (null before the scan ends).</summary>
+    internal Task<SimImagingResult?>? Making { get; set; }
 }

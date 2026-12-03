@@ -200,15 +200,37 @@ public sealed partial class PatientPhysiology
                 o.Status = ImagingOrderStatus.OnTable;
                 Log("On the table: " + o.Study.Name, SimEventKind.Note, SimEventLane.E);
             }
-            else if (o.Status == ImagingOrderStatus.OnTable && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds + ImagingOrder.ScanSeconds)
+            else if (o.Status == ImagingOrderStatus.OnTable && o.Making is null
+                     && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds + ImagingOrder.ScanSeconds)
             {
-                var active = _complications.Where(c => c.IsActive).Select(c => c.Kind).ToList();
-                o.ImagesReference = _imaging.MakeImages(o.Study, Patient, active);
-                o.Status = o.ImagesReference is null ? ImagingOrderStatus.NoImagesYet : ImagingOrderStatus.ImagesReady;
-                Log(o.ImagesReference is null ? "Scanned (no simulated images yet): " + o.Study.Name : "Images ready: " + o.Study.Name,
-                    SimEventKind.Note, SimEventLane.E);
+                o.Making = _imaging.MakeImagesAsync(ImagingRequest(o)).WaitAsync(SimImagingContract.Timeout);
+                FinishImages(o);
+            }
+            else if (o.Status == ImagingOrderStatus.OnTable)
+            {
+                FinishImages(o);
             }
         }
+    }
+
+    /// <summary>The Sim Rad contract request for <paramref name="o"/>: the patient as they are when the scan ends.</summary>
+    private SimImagingRequest ImagingRequest(ImagingOrder o) => new(
+        SimImagingContract.Version, o.Id, o.Study, Patient, Seconds, BloodLossMl,
+        _bleeds.Select(b => new SimImagingBleed(b.Site, EffectiveRate(b), b.Control)).ToList(),
+        _complications.Where(c => c.IsActive).Select(c => c.Kind).ToList(),
+        _orders.Any(e => e != o && e.Study.WithContrast && e.Making is not null),
+        _boluses.Any(d => d.Drug.IsLytic) || _pumps.Any(p => p.OnBoard?.Drug.IsLytic == true));
+
+    /// <summary>Ends the order once the provider is done; a failed or timed-out provider counts as "no images yet".</summary>
+    private void FinishImages(ImagingOrder o)
+    {
+        if (o.Making is not { IsCompleted: true } making) return;
+        var result = making.IsCompletedSuccessfully ? making.Result : null;
+        o.ImagesReference = result?.SeriesReference;
+        o.Findings = result?.Findings;
+        o.Status = result is null ? ImagingOrderStatus.NoImagesYet : ImagingOrderStatus.ImagesReady;
+        Log(result is null ? "Scanned (no simulated images yet): " + o.Study.Name : "Images ready: " + o.Study.Name,
+            SimEventKind.Note, SimEventLane.E);
     }
 
     private void RunScheduled()
