@@ -46,6 +46,9 @@ public sealed class MrHeadModel
     /// <summary>The fraction map (0–255) of tissue <paramref name="tissue"/>, x fastest.</summary>
     public ReadOnlySpan<byte> Fractions(int tissue) => _fractions[tissue];
 
+    /// <summary>The map itself, for a derived model that shares the maps it does not change (<see cref="MrLesions"/>); never written.</summary>
+    internal byte[] SharedFractions(int tissue) => _fractions[tissue];
+
     /// <summary>Index of a voxel.</summary>
     public long Index(int x, int y, int z) => ((long)z * Ny + y) * Nx + x;
 

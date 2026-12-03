@@ -59,17 +59,49 @@ public sealed class SimRadMrTests : IDisposable
         Assert.False(Directory.Exists(job.OutputFolder));
     }
 
+    private static SimImagingRequest Order(int orderId, params ComplicationKind[] complications) =>
+        SimRadImagingTests.Request("mri-stroke", orderId: orderId) with { Complications = complications };
+
     [Fact]
     public void The_study_is_the_stroke_protocol_seeded_by_the_order()
     {
         MrHeadModel head = BallHead();
-        MrStudyRequest request = SimRadMr.Request(head, 12);
+        MrStudyRequest request = SimRadMr.Request(head, Order(12));
 
         Assert.Same(head, request.Model);
         Assert.Equal(MrProtocols.Stroke1p5T.Series, request.Series);
         Assert.Equal(12, request.Seed);
         Assert.True(request.Noise);
-        Assert.NotEqual(request.Seed, SimRadMr.Request(head, 13).Seed);
+        Assert.Empty(request.Overrides);
+        Assert.NotEqual(request.Seed, SimRadMr.Request(head, Order(13)).Seed);
+    }
+
+    [Fact]
+    public void A_patient_with_an_ischaemic_stroke_gets_the_hyperacute_left_mca_infarct()
+    {
+        MrHeadModel head = BallHead();
+        MrStudyRequest request = SimRadMr.Request(head, Order(12, ComplicationKind.Hypothermia, ComplicationKind.IschaemicStroke));
+
+        Assert.NotSame(head, request.Model);
+        Assert.Contains(MrLesions.GreyInfarct, request.Model.TissueKeys);
+        Assert.Contains(MrLesions.WhiteInfarct, request.Model.TissueKeys);
+        Assert.Equal(MrStudyPipeline.BrainCentroid(head), request.CentreMm); // slices where they would be without the infarct
+        Assert.Equal(MrLesions.HyperacuteInfarct(1.5).Keys.Order(), request.Overrides.Keys.Order());
+        Assert.DoesNotContain(MrLesions.GreyInfarct, head.TissueKeys); // the brain model itself is not changed
+    }
+
+    [Fact]
+    public void The_findings_say_what_of_the_patient_is_shown()
+    {
+        string normal = SimRadMr.Findings(Order(1));
+        string stroke = SimRadMr.Findings(Order(1, ComplicationKind.IschaemicStroke));
+        string bleed = SimRadMr.Findings(Order(1, ComplicationKind.IschaemicStroke, ComplicationKind.IntracranialHaemorrhage));
+
+        Assert.StartsWith(SimRadMr.BaseNote, normal, StringComparison.Ordinal);
+        Assert.DoesNotContain("stroke", normal, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(SimRadMr.StrokeNote, stroke, StringComparison.Ordinal);
+        Assert.Contains("brain bleed", bleed, StringComparison.Ordinal);
+        Assert.Contains("not shown yet", bleed, StringComparison.Ordinal);
     }
 
     [Fact]
