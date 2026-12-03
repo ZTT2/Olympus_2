@@ -203,7 +203,7 @@ public sealed partial class PatientPhysiology
             else if (o.Status == ImagingOrderStatus.OnTable && o.Making is null
                      && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds + ImagingOrder.ScanSeconds)
             {
-                o.Making = _imaging.MakeImagesAsync(ImagingRequest(o)).WaitAsync(SimImagingContract.Timeout);
+                o.Making = _imaging.MakeImagesAsync(ImagingRequest(o)).WaitAsync(SimImagingContract.TimeoutFor(o.Study.Modality));
                 FinishImages(o);
             }
             else if (o.Status == ImagingOrderStatus.OnTable)

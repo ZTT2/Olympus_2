@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -333,8 +334,18 @@ public sealed record ExpectationRow(string Action, string Phase, string By, stri
 /// <summary>One phase of a scenario in Prepare: name, what it does, how it moves on, what is expected.</summary>
 public sealed record PhaseRow(int Number, string Name, string Entry, string Triggers, string Expected);
 
-/// <summary>An imaging order on the console.</summary>
-public sealed record ImagingOrderRow(string Study, string Status);
+/// <summary>
+/// An imaging order on the console: the study, where it is, Sim Rad's findings once its images are ready, and
+/// <see cref="OpenImages"/> (null until there are images to open).
+/// </summary>
+public sealed record ImagingOrderRow(string Study, string Status, string? Findings = null, ICommand? OpenImages = null)
+{
+    /// <summary>True when the order has images the console can open.</summary>
+    public bool CanOpen => OpenImages is not null;
+
+    /// <summary>True when Sim Rad sent findings.</summary>
+    public bool HasFindings => !string.IsNullOrWhiteSpace(Findings);
+}
 
 /// <summary>Text helpers of the Sim Med console.</summary>
 public static class SimMedText

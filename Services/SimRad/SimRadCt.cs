@@ -17,7 +17,7 @@ namespace Olympus_2.Services.SimRad;
 /// <summary>
 /// CT for Sim Med (D162): the study's region of the anatomy as an axial series, 5 mm slices, 120 kV, on the generic 64-slice
 /// unit, with a fast recipe (Preview with every slice reconstructed, one sub-ray, more views) so a whole-body trauma scan stays
-/// well inside Sim Med's 2-minute wait. Written as simulated DICOM (the "SIMULATED" band) into the job's folder.
+/// well inside Sim Med's CT wait (5 minutes). Written as simulated DICOM (the "SIMULATED" band) into the job's folder.
 /// </summary>
 public sealed class SimRadCt : ISimRadModality
 {

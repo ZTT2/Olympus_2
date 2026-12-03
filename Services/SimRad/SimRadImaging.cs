@@ -14,7 +14,7 @@ namespace Olympus_2.Services.SimRad;
 /// <summary>
 /// Sim Rad's side of the Sim Med imaging contract (D155, D162): picks the modality for the ordered study, gives it a new folder and
 /// the anatomy, and runs it off the simulation thread. Refuses a newer contract and a modality it has no engine for (the order then
-/// ends at "no images yet"), stops a modality at Sim Med's time-out, and logs a failure instead of throwing.
+/// ends at "no images yet"), stops a modality at Sim Med's wait for that modality, and logs a failure instead of throwing.
 /// </summary>
 public sealed class SimRadImaging : ISimImagingProvider
 {
@@ -47,7 +47,7 @@ public sealed class SimRadImaging : ISimImagingProvider
         if (request.Version > SimImagingContract.Version) return null;
         if (!_modalities.TryGetValue(request.Study.Modality, out ISimRadModality? modality)) return null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(SimImagingContract.Timeout);
+        timeout.CancelAfter(SimImagingContract.TimeoutFor(request.Study.Modality));
         string folder = Path.Combine(_outputRoot, FolderFor(request, DateTime.UtcNow));
         try
         {
