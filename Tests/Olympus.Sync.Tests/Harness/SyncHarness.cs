@@ -53,7 +53,7 @@ public sealed class Installation
     public string Folder { get; }
 
     /// <summary>Runs code between the engine and the service (an edit while a push is out; a dropped connection).</summary>
-    public Interceptor Interceptor { get; }
+    public Interceptor Interceptor { get; internal set; }
     public string DatabasePath => Path.Combine(Folder, "Olympus2_Test.db");
     public SyncContext Context { get; internal set; }
     public RecordingNotifier Notifier => (RecordingNotifier)Context.Notifier;
@@ -77,7 +77,8 @@ public sealed class SyncHarness : IDisposable
     public const string ServicePassword = "correct horse battery";
     public const string SetupSecret = "Harness-Setup-Secret-0123456789-ABCDEFG";
 
-    private readonly WebApplicationFactory<global::Program> _service;
+    private WebApplicationFactory<global::Program> _service;
+    private readonly Dictionary<string, string?> _settings;
     private readonly List<Installation> _installations = [];
     private readonly IDisposable _elsewhere;
 
@@ -85,22 +86,43 @@ public sealed class SyncHarness : IDisposable
     {
         Root = Path.Combine(TestEnvironment.Root, "harness-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(Root);
-        var settings = new Dictionary<string, string?>
+        _settings = new Dictionary<string, string?>
         {
             ["Sync:DataFolder"] = Path.Combine(Root, "service"),
             ["Sync:PasswordIterations"] = "1000",
             ["Sync:BackupIntervalHours"] = "0",
             ["Sync:SetupSecret"] = SetupSecret
         };
-        _service = new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
-        {
-            foreach (var (key, value) in settings) builder.UseSetting(key, value);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
-        });
+        _service = BuildService();
 
         // Outside As(), GlobalConfig points at an empty folder of its own: an engine that read it would find nothing (§11.1).
         _elsewhere = GlobalConfig.UseDataFolder(Path.Combine(Root, "elsewhere"));
         GlobalConfig.currentUser = null;
+    }
+
+    private WebApplicationFactory<global::Program> BuildService() =>
+        new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in _settings) builder.UseSetting(key, value);
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
+        });
+
+    /// <summary>
+    /// Stops the service and starts it again on the same data folder (§16.4 fault injection: a restart between a push and a
+    /// pull). Each installation gets a new connection; its refresh token is still good, as on a real restart.
+    /// </summary>
+    public void RestartService()
+    {
+        var old = _service;
+        _service = BuildService();
+        old.Dispose();
+        SqliteConnection.ClearAllPools();
+        foreach (var installation in _installations)
+        {
+            installation.Context.Http.Dispose();
+            installation.Interceptor = new Interceptor();
+            installation.Context = installation.Context with { Http = CreateClient(installation.Interceptor) };
+        }
     }
 
     private bool _bootstrapped;
@@ -124,11 +146,22 @@ public sealed class SyncHarness : IDisposable
     /// <summary>A service resource (the row store, accounts) for assertions.</summary>
     public T Service<T>() where T : notnull => _service.Services.GetRequiredService<T>();
 
+    /// <summary>A count from the service's row store (<c>Rows</c>, <c>RowHistory</c>, <c>Conflicts</c>), for assertions.</summary>
+    public long ServiceCount(string sql, params (string, object?)[] parameters)
+    {
+        using var connection = Service<Olympus.SyncService.Data.SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>
     /// A new installation with a fresh database (the tests' template, encrypted with the test key), signed in to the
     /// service as the administrator. <paramref name="encrypted"/> false says the database is plain at sign-in.
     /// </summary>
-    public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername)
+    public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername,
+        int accessLevel = AccessLevels.Administrator, bool suites = false, bool join = false)
     {
         await BootstrapAsync();
         var folder = Path.Combine(Root, name);
@@ -138,8 +171,17 @@ public sealed class SyncHarness : IDisposable
         {
             GlobalConfig.EnsureFolders();
             var target = GlobalConfig.dbLocation_test;
-            using (var template = TestDatabase.Create())
+            if (join)
             {
+                // Joining (§14.2, D166): a new, empty database marked before the app builds its schema, so nothing is seeded.
+                using (var connection = Db.Open(Db.ConnectionStringFor(target, TestEnvironment.TestKey))) SyncStore.PrepareForJoining(connection);
+                SqliteConnection.ClearAllPools();
+                DatabaseSchema.EnsureCreated(includeSuites: true);
+                SqliteConnection.ClearAllPools();
+            }
+            else
+            {
+                using var template = TestDatabase.Create(includeSuites: suites);
                 SqliteConnection.ClearAllPools();
                 File.Copy(template.Path, target);
             }
@@ -151,7 +193,7 @@ public sealed class SyncHarness : IDisposable
             CreateClient(interceptor),
             new MemoryTokenStore(),
             encrypted,
-            AccessLevels.Administrator,
+            accessLevel,
             "99.0.0",
             new RecordingNotifier(),
             Time,
@@ -161,6 +203,24 @@ public sealed class SyncHarness : IDisposable
         _installations.Add(installation);
         if (signIn) await SignInAsync(installation, username);
         return installation;
+    }
+
+    /// <summary>
+    /// A client installation (§10.2): <paramref name="admin"/> makes the client's <c>Users</c> record with its assigned sites
+    /// through the app and syncs it (the service makes the account), the account gets the harness password (the temporary
+    /// password flow has its own service tests), and a new installation signs in as the client.
+    /// </summary>
+    public async Task<Installation> AddClientAsync(Installation admin, string name, string username, params int[] siteIdsOnAdmin)
+    {
+        var userId = As(admin, () => UserManager.SaveAccount(
+            new User { Username = username, FirstName = "Client", LastName = username, AccessLevel = AccessLevels.Client },
+            "local-password-1", siteIdsOnAdmin, null, false));
+        await SyncAsync(admin);
+        var userUid = Fixtures.Scalar(admin, "SELECT Uid FROM Users WHERE ID = $id", ("$id", userId))!;
+        var accounts = Service<Olympus.SyncService.Accounts.AccountStore>();
+        var account = accounts.FindByUserUid(userUid) ?? throw new InvalidOperationException("The service made no account for " + username);
+        accounts.SetPassword(account.AccountUid, Olympus.Sync.Contracts.PasswordHasher.Hash(ServicePassword, 1000));
+        return await AddAsync(name, username: username, accessLevel: AccessLevels.Client);
     }
 
     public Task SignInAsync(Installation installation, string username, string password = ServicePassword) =>
@@ -192,6 +252,12 @@ public sealed class SyncHarness : IDisposable
     /// <summary>One run of the real engine as <paramref name="installation"/>; fails the test if it stopped with an error, unless asked not to.</summary>
     public async Task<SyncRunResult> SyncAsync(Installation installation, bool expectSuccess = true)
     {
+        // The file registry's background pass runs inline here (§16.4: no scheduler, the hasher runs inline).
+        As(installation, () =>
+        {
+            using var connection = installation.Open();
+            Olympus_2.Services.SyncAttachmentHasher.RunPass(connection, GlobalConfig.assetsRoot);
+        });
         var result = await SyncEngine.RunAsync(installation.Context, TestContext.Current.CancellationToken);
         if (expectSuccess && !result.Succeeded)
             throw new Xunit.Sdk.XunitException($"{installation.Name}: sync stopped ({result.ErrorCode}): {result.Error}\n" +
@@ -238,8 +304,18 @@ public sealed class Interceptor : DelegatingHandler
     public Func<Task>? BeforePush { get; set; }
     public Func<HttpRequestMessage, HttpResponseMessage, Task>? AfterResponse { get; set; }
 
+    /// <summary>
+    /// Fault injection (§16.4): asked for each request with its running number; <see cref="Fault.BeforeSend"/> drops the
+    /// connection before the service sees the request, <see cref="Fault.AfterResponse"/> after it answered (a lost answer).
+    /// </summary>
+    public Func<HttpRequestMessage, int, Fault>? Faults { get; set; }
+
+    private int _requests;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        var fault = Faults?.Invoke(request, ++_requests) ?? Fault.None;
+        if (fault == Fault.BeforeSend) throw new HttpRequestException("connection dropped before the request");
         if (BeforePush is { } before && request.RequestUri?.AbsolutePath == "/sync/push")
         {
             BeforePush = null;
@@ -247,7 +323,20 @@ public sealed class Interceptor : DelegatingHandler
         }
 
         var response = await base.SendAsync(request, cancellationToken);
+        if (fault == Fault.AfterResponse)
+        {
+            response.Dispose();
+            throw new HttpRequestException("connection dropped before the answer");
+        }
+
         if (AfterResponse is { } after) await after(request, response);
         return response;
     }
+}
+
+public enum Fault
+{
+    None,
+    BeforeSend,
+    AfterResponse
 }

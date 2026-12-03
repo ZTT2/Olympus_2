@@ -57,7 +57,7 @@ internal sealed class SyncApplier(SyncContext context)
         var index = start;
         Run(transaction =>
         {
-            var translator = new SyncTranslator(transaction);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
             for (; index < changes.Count && index - start < MaxChangesPerTransaction; index++)
             {
                 if (index > start && clock.Elapsed >= MaxTransactionTime) break;
@@ -94,7 +94,8 @@ internal sealed class SyncApplier(SyncContext context)
             ApplyPulled(transaction, translator, change, touched);
             Db.Execute(transaction, "RELEASE pulled_change");
         }
-        catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+        catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
+                                       or SqliteException { SqliteErrorCode: 19 })
         {
             Db.Execute(transaction, "ROLLBACK TO pulled_change");
             Db.Execute(transaction, "RELEASE pulled_change");
@@ -114,7 +115,12 @@ internal sealed class SyncApplier(SyncContext context)
         if (SyncSchema.Find(change.Table) is not { IsRecord: true } table || !translator.Exists(table.Name)) return;   // a newer catalogue's table (§6.6)
 
         // A record with a pending local change keeps its local version: the server decides at the next push (§6.3 step 2).
-        if (HasPendingChange(transaction, table.Name, change.Uid)) return;
+        if (HasPendingChange(transaction, table.Name, change.Uid))
+        {
+            if (change.Op == SyncOp.Delete && translator.LocalId(table, change.Uid) is not null)
+                Keep(transaction, table, change.Uid, change.Seq, table.Name, change.Uid);
+            return;
+        }
 
         var marker = Marker(transaction, table.Name, change.Uid);
         if (change.Op == SyncOp.Upsert && marker is { } m)
@@ -126,7 +132,7 @@ internal sealed class SyncApplier(SyncContext context)
 
         if (change.Op == SyncOp.Delete)
         {
-            DeleteLocal(transaction, translator, table, change.Uid);
+            DeleteLocal(transaction, translator, table, change.Uid, change.Seq, touched);
             touched.Add(table.Name, change.Uid);
             Applied++;
             return;
@@ -151,6 +157,8 @@ internal sealed class SyncApplier(SyncContext context)
     public WriteOutcome Upsert(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, JsonObject row,
         JsonObject? children, long seq, DateTimeOffset changedAt, string? changedBy)
     {
+        // The local version before the write, for the shared input pages of a draft session (P5, D168).
+        var before = table.Name == "TestSessions" ? translator.Read(table, uid) : null;
         var outcome = translator.Write(table, uid, row, children, out var localId);
         if (outcome == WriteOutcome.MissingParent) return outcome;
 
@@ -165,7 +173,16 @@ internal sealed class SyncApplier(SyncContext context)
 
         ResolveLinksTo(transaction, table, uid, localId);
         RecomputeDerived(transaction, table, localId);
-        SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, Hash(translator, table, uid));
+        var hash = Hash(translator, table, uid);
+        SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, hash);
+        if (before is not null && translator.Read(table, uid) is { } written && SharedPages.Merge(table, written, before) is { } merged)
+        {
+            // A page this installation had at a higher revision (or a different page at the same one) is kept, and the merged
+            // session goes back to the service on this version's Seq, so every installation ends with it.
+            translator.Write(table, uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
+            Queue(transaction, table.Name, uid, seq);
+        }
+
         return outcome;
     }
 
@@ -184,6 +201,9 @@ internal sealed class SyncApplier(SyncContext context)
             column = link.Name;   // the catalogue's name, never the stored text, goes into the SQL
             if (link.Kind == ColumnKind.Link)
                 Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = $id WHERE {SyncSchema.UidColumn} = $u", ("$id", localId), ("$u", rowUid));
+            else if (SyncTranslator.EmbeddedPattern.Parse(link.Rule) is { InValue: false, Table: not null })
+                Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = $id WHERE {SyncSchema.UidColumn} = $u",
+                    ("$id", Convert.ToString(localId, CultureInfo.InvariantCulture)), ("$u", rowUid));   // a keyed value (DefaultReleaseID)
             else if (SyncTranslator.EmbeddedPrefix(link) is { } prefix)
                 Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = replace({column}, $from, $to) WHERE {SyncSchema.UidColumn} = $u",
                     ("$from", prefix + uid), ("$to", prefix + Convert.ToString(localId, CultureInfo.InvariantCulture)), ("$u", rowUid));
@@ -200,26 +220,170 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     /// <summary>
-    /// A pulled delete (§6.3 step 1). The record's children go with it; its descendant records with pending changes, and
-    /// the §8.4 group rules, come with delete handling after the 3a checkpoint.
+    /// A pulled delete (§6.3 step 1, §8.4). The record goes with its children and its local descendants (the records whose
+    /// parent link leads to it), deepest first. While any descendant has a change waiting to be pushed (pending or blocked),
+    /// nothing is deleted: the record and its chain stay, the push of that change restores the group on the server, and a
+    /// <c>kept</c> conflict names the descendant.
     /// </summary>
-    private static void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid)
+    private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, long deleteSeq, Touched touched)
     {
         if (translator.LocalId(table, uid) is { } localId)
         {
-            foreach (var child in SyncSchema.ChildrenOf(table.Name))
-                if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
-                    Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
-            Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+            var descendants = Descendants(transaction, translator, table, localId);
+            if (descendants.FirstOrDefault(d => HasPendingChange(transaction, d.Table.Name, d.Uid)) is { Table: not null } held)
+            {
+                Keep(transaction, table, uid, deleteSeq, held.Table.Name, held.Uid);
+                return;
+            }
+
+            for (var i = descendants.Count - 1; i >= 0; i--)
+            {
+                var d = descendants[i];
+                RemoveRow(transaction, translator, d.Table, d.Uid, d.LocalId);
+                touched.Add(d.Table.Name, d.Uid);
+            }
+
+            RemoveRow(transaction, translator, table, uid, localId);
         }
 
-        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+        Forget(transaction, table.Name, uid);
+    }
+
+    /// <summary>
+    /// A pulled delete of a record that is kept for an unsent change (§6.3 step 1, §8.4): the change must reach the service
+    /// to restore the group, so its no-op hash is cleared (an unchanged save is pushed, not dropped), and a <c>kept</c>
+    /// conflict records the server's delete <c>Seq</c>, so the delete can be applied later if the change never restores it
+    /// (<see cref="ReconsiderKept"/>; delete review of 3 Dec, findings 2 and 6).
+    /// </summary>
+    private void Keep(SqliteTransaction transaction, TableDef table, string uid, long deleteSeq, string heldTable, string heldUid)
+    {
+        Db.Execute(transaction, "UPDATE SyncRowState SET AcceptedHash = NULL WHERE TableName = $t AND RowUid = $u", ("$t", heldTable), ("$u", heldUid));
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND TableName = $t AND RowUid = $u AND Dismissed = 0",
+                ("$t", table.Name), ("$u", uid)) > 0)
+        {
+            Db.Execute(transaction, "UPDATE SyncConflicts SET ServerSeq = max(ServerSeq, $s) WHERE Kind = 'kept' AND TableName = $t AND RowUid = $u AND Dismissed = 0",
+                ("$s", deleteSeq), ("$t", table.Name), ("$u", uid));
+            return;
+        }
+
+        Db.Execute(transaction,
+            "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, ServerSeq, OtherUid, CreatedAt) VALUES ($id, $t, $u, 'kept', $r, $s, $o, $at)",
+            ("$id", SyncUid.New()), ("$t", table.Name), ("$u", uid), ("$r", "deleted elsewhere; kept for an unsent change of " + heldTable),
+            ("$s", deleteSeq), ("$o", heldUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// After a run: a record kept over a pulled delete either came back (a newer version was pulled: the push restored the
+    /// group) or, once nothing under it waits to be sent, takes the delete after all. Either way its <c>kept</c> entry is
+    /// settled, so no installation keeps a record the service deleted for good.
+    /// </summary>
+    public void ReconsiderKept()
+    {
+        var touched = new Touched();
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            var kept = Db.Query(transaction, "SELECT Uid, TableName, RowUid, ServerSeq FROM SyncConflicts WHERE Kind = 'kept' AND Dismissed = 0",
+                r => (Id: r.GetString(0), Table: r.GetString(1), Uid: r.GetString(2), Seq: r.IsDBNull(3) ? 0L : r.GetInt64(3)));
+            foreach (var k in kept)
+            {
+                var seq = Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u", r => (long?)r.GetInt64(0),
+                    ("$t", k.Table), ("$u", k.Uid)).FirstOrDefault();
+                if (SyncSchema.Find(k.Table) is not { } table || translator.LocalId(table, k.Uid) is not { } localId || seq > k.Seq)
+                {
+                    Db.Execute(transaction, "UPDATE SyncConflicts SET Kind = 'kept, restored' WHERE Uid = $id", ("$id", k.Id));
+                    continue;
+                }
+
+                if (HasPendingChange(transaction, table.Name, k.Uid)
+                    || Descendants(transaction, translator, table, localId).Any(d => HasPendingChange(transaction, d.Table.Name, d.Uid))) continue;
+                DeleteLocal(transaction, translator, table, k.Uid, k.Seq, touched);
+                Db.Execute(transaction, "UPDATE SyncConflicts SET Kind = 'kept, then deleted' WHERE Uid = $id", ("$id", k.Id));
+                touched.Add(table.Name, k.Uid);
+            }
+        });
+        Notify(touched);
+    }
+
+    /// <summary>The live records under a record (parents before children), through each table's parent link (§8.4).</summary>
+    private static List<(TableDef Table, string Uid, object LocalId)> Descendants(SqliteTransaction transaction, SyncTranslator translator, TableDef table,
+        object localId)
+    {
+        var result = new List<(TableDef Table, string Uid, object LocalId)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<(TableDef Table, object LocalId)>([(table, localId)]);
+        while (queue.TryDequeue(out var at))
+            foreach (var child in SyncSchema.Tables.Where(t => t.IsRecord && t.ParentLink is { } link
+                                                               && string.Equals(link.Target, at.Table.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (!translator.Exists(child.Name)) continue;
+                var key = SyncTranslator.KeyColumn(child);
+                var rows = Db.Query(transaction, $"SELECT {SyncSchema.UidColumn}, {key} FROM {child.Name} WHERE {child.ParentLink!.Name} = $id AND {SyncSchema.UidColumn} IS NOT NULL",
+                    r => (Uid: r.GetString(0), Id: r.GetValue(1)), ("$id", at.LocalId));
+                foreach (var (rowUid, rowId) in rows)
+                {
+                    if (!seen.Add(rowUid)) continue;
+                    result.Add((child, rowUid, rowId));
+                    queue.Enqueue((child, rowId));
+                }
+            }
+
+        return result;
+    }
+
+    private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
+    {
+        foreach (var child in SyncSchema.ChildrenOf(table.Name))
+            if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
+                Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
+        Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+        Forget(transaction, table.Name, uid);
+    }
+
+    /// <summary>Drops the installation's bookkeeping for a record that is gone (its files stay until Stage 4's clean-up).</summary>
+    private static void Forget(SqliteTransaction transaction, string table, string uid)
+    {
+        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+    }
+
+    /// <summary>
+    /// The end of a scope reset (§6.5): removes every local record that the full pull did not name, children first, except
+    /// records with an unsent change, local-only rows and <paramref name="ownUserUid"/>'s account. Returns how many went.
+    /// </summary>
+    public int RemoveOutsideScope(IReadOnlySet<string> seen, string? ownUserUid)
+    {
+        var removed = 0;
+        var touched = new Touched();
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            foreach (var table in SyncPacker.PushOrder.Reverse())
+            {
+                if (!translator.Exists(table.Name)) continue;
+                var localOnly = table.LocalOnlyRows is { } rows ? $" AND NOT ({rows})" : "";
+                var candidates = Db.Query(transaction,
+                    $"SELECT {SyncSchema.UidColumn}, {SyncTranslator.KeyColumn(table)} FROM {table.Name} WHERE {SyncSchema.UidColumn} IS NOT NULL{localOnly}",
+                    r => (Uid: r.GetString(0), Id: r.GetValue(1)));
+                foreach (var (uid, id) in candidates)
+                {
+                    if (seen.Contains(uid) || uid == ownUserUid || HasPendingChange(transaction, table.Name, uid)) continue;
+                    RemoveRow(transaction, translator, table, uid, id);
+                    touched.Add(table.Name, uid);
+                    removed++;
+                }
+            }
+        });
+        Notify(touched);
+        return removed;
     }
 
     // ------------------------------------------------------------------ inbox (§6.3 step 3)
 
-    private static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
+    internal static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
         Db.Execute(transaction, """
                                 INSERT INTO SyncInbox (TableName, RowUid, Seq, Payload, Reason, ReceivedAt) VALUES ($t, $u, $s, $p, $r, $at)
                                 ON CONFLICT (TableName, RowUid) DO UPDATE SET Seq = excluded.Seq, Payload = excluded.Payload, Reason = excluded.Reason
@@ -240,7 +404,7 @@ internal sealed class SyncApplier(SyncContext context)
         var touched = new Touched();
         Run(transaction =>
         {
-            var translator = new SyncTranslator(transaction);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
             for (var progress = true; progress;)
             {
                 progress = false;
@@ -267,6 +431,13 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     // ------------------------------------------------------------------ bookkeeping
+
+    /// <summary>Puts a record the applier changed for sync's own reasons (merged pages) into the outbox, based on <paramref name="baseSeq"/>.</summary>
+    public static void Queue(SqliteTransaction transaction, string table, string uid, long baseSeq) =>
+        Db.Execute(transaction,
+            "INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State) VALUES ($t, $u, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1, $s, 'Pending') " +
+            "ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1, BaseSeq = excluded.BaseSeq",
+            ("$t", table), ("$u", uid), ("$s", baseSeq));
 
     public static bool HasPendingChange(SqliteTransaction transaction, string table, string uid) =>
         Db.ScalarLong(transaction, """
