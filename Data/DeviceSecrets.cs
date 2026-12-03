@@ -36,6 +36,13 @@ public static class DeviceSecrets
     public static string RefreshTokenName(string installationId) => $"sync-refresh-token-{installationId}";
 
     /// <summary>
+    /// The secret name of one account's sync refresh token on the installation with this id (3b): the signed-in account syncs
+    /// (OLY-19 §10.3), so each account that signs in to the sync service on this computer has its own device and token.
+    /// </summary>
+    public static string RefreshTokenName(string installationId, int userId) =>
+        $"sync-refresh-token-{installationId}-u{userId.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>
     /// This computer's store: DPAPI files in <paramref name="folder"/> on Windows, the login Keychain on macOS, libsecret
     /// on Linux with a user-only file in <paramref name="folder"/> when no secret service runs.
     /// </summary>

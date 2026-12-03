@@ -25,6 +25,16 @@ public sealed record SyncHello(
     int PullOffsetSeconds,
     long Seq);
 
+/// <summary>One device registered on the sync service (<c>GET /devices</c>); <see cref="Current"/> is the one asking.</summary>
+public sealed record SyncDevice(
+    string DeviceUid,
+    string Username,
+    string Name,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? LastSeenAt,
+    bool Revoked,
+    bool Current);
+
 /// <summary>Why the service would not let this installation sync; the run stops and says so (§11.1: never a UI error).</summary>
 public sealed class SyncRefusedException(string code, string message) : Exception(message)
 {
@@ -56,6 +66,55 @@ public sealed class SyncClient(SyncContext context)
         await TakeTokensAsync(response, cancel).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Creates the service's first administrator on an empty service (Set up server, §10.4), with the setup secret the service
+    /// was started with. Needs no token; refused once any account exists (<c>already_bootstrapped</c>).
+    /// </summary>
+    public static async Task BootstrapAsync(HttpClient http, string setupSecret, string username, string password, CancellationToken cancel)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/admin/bootstrap") { Content = JsonContent.Create(new { username, password }, options: Json) };
+        request.Headers.Add("X-Setup-Secret", setupSecret);
+        using var response = await http.SendAsync(request, cancel).ConfigureAwait(false);
+        await EnsureOkAsync(response, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Changes the password of an account the service flags <c>password_change_required</c> (a temporary password from an
+    /// administrator, §10.3); it can't sign in until it has. Needs no token. Sign in afterwards with the new password.
+    /// </summary>
+    public static async Task ChangeRequiredPasswordAsync(HttpClient http, string username, string currentPassword, string newPassword,
+        CancellationToken cancel)
+    {
+        using var response = await http.PostAsJsonAsync("/auth/password", new { username, currentPassword, newPassword }, Json, cancel).ConfigureAwait(false);
+        await EnsureOkAsync(response, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>This account's devices, or every account's for an administrator (§10.3, §15).</summary>
+    public Task<IReadOnlyList<SyncDevice>> DevicesAsync(CancellationToken cancel) =>
+        SendAsync<IReadOnlyList<SyncDevice>>(() => new HttpRequestMessage(HttpMethod.Get, "/devices"), cancel);
+
+    /// <summary>Revokes a device (its refresh token stops working). An account may revoke its own; an administrator any.</summary>
+    public Task RevokeDeviceAsync(string deviceUid, CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, "/devices/" + Uri.EscapeDataString(deviceUid)), cancel);
+
+    /// <summary>
+    /// Signs this device out of the service (Disconnect): the service revokes it and the stored token is forgotten. The token is
+    /// forgotten even when the service can't be reached, so Disconnect always works offline; the device then lapses on the service.
+    /// </summary>
+    public async Task LogoutAsync(CancellationToken cancel)
+    {
+        try
+        {
+            if (context.Tokens.RefreshToken is not null)
+                await SendAsync(() => new HttpRequestMessage(HttpMethod.Post, "/auth/logout"), cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            _accessToken = null;
+            context.Tokens.Save(null);
+        }
+    }
+
     public Task<SyncHello> HelloAsync(CancellationToken cancel) =>
         SendAsync<SyncHello>(() => new HttpRequestMessage(HttpMethod.Get, "/sync/hello"), cancel);
 
@@ -65,7 +124,21 @@ public sealed class SyncClient(SyncContext context)
     public Task<PullResponse> PullAsync(long after, int limit, CancellationToken cancel) =>
         SendAsync<PullResponse>(() => new HttpRequestMessage(HttpMethod.Get, $"/sync/pull?after={after}&limit={limit}"), cancel);
 
+    // A call answered with no content (204).
+    private async Task SendAsync(Func<HttpRequestMessage> make, CancellationToken cancel)
+    {
+        using var response = await SendAuthorisedAsync(make, cancel).ConfigureAwait(false);
+    }
+
     private async Task<T> SendAsync<T>(Func<HttpRequestMessage> make, CancellationToken cancel)
+    {
+        using var response = await SendAuthorisedAsync(make, cancel).ConfigureAwait(false);
+        return await response.Content.ReadFromJsonAsync<T>(Json, cancel).ConfigureAwait(false)
+               ?? throw new SyncRefusedException("invalid_response", "The sync service sent an empty answer.");
+    }
+
+    // Sends with the access token (refreshed first when there is none, and once more on a 401); the caller disposes the answer.
+    private async Task<HttpResponseMessage> SendAuthorisedAsync(Func<HttpRequestMessage> make, CancellationToken cancel)
     {
         if (_accessToken is null) await RefreshAsync(cancel).ConfigureAwait(false);
         for (var attempt = 0; ; attempt++)
@@ -73,16 +146,24 @@ public sealed class SyncClient(SyncContext context)
             using var request = make();
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
             request.Headers.Add("X-App-Version", context.AppVersion);
-            using var response = await context.Http.SendAsync(request, cancel).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0)
+            var response = await context.Http.SendAsync(request, cancel).ConfigureAwait(false);
+            try
             {
-                await RefreshAsync(cancel).ConfigureAwait(false);
-                continue;
-            }
+                if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0)
+                {
+                    response.Dispose();
+                    await RefreshAsync(cancel).ConfigureAwait(false);
+                    continue;
+                }
 
-            await EnsureOkAsync(response, cancel).ConfigureAwait(false);
-            return await response.Content.ReadFromJsonAsync<T>(Json, cancel).ConfigureAwait(false)
-                   ?? throw new SyncRefusedException("invalid_response", "The sync service sent an empty answer.");
+                await EnsureOkAsync(response, cancel).ConfigureAwait(false);
+                return response;
+            }
+            catch
+            {
+                response.Dispose();
+                throw;
+            }
         }
     }
 
@@ -132,7 +213,8 @@ public sealed class SyncClient(SyncContext context)
     private static readonly HashSet<string> Known = new(StringComparer.Ordinal)
     {
         "installation_not_encrypted", "invalid_credentials", "password_change_required", "invalid_token", "too_many_attempts",
-        "invalid_request", "forbidden", "not_found", "upgrade_required"
+        "invalid_request", "forbidden", "not_found", "upgrade_required",
+        "setup_disabled", "invalid_setup_secret", "already_bootstrapped"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -143,6 +225,10 @@ public sealed class SyncClient(SyncContext context)
         "password_change_required" => "This account must choose a new password before it can sync.",
         "invalid_token" => "The sync sign-in has expired or was revoked; sign in again.",
         "too_many_attempts" => "Too many sign-in attempts; try again later.",
+        "setup_disabled" => "The sync service was started without a setup secret, so it can't be set up from here.",
+        "invalid_setup_secret" => "The setup secret is wrong.",
+        "already_bootstrapped" => "The sync service is already set up; connect with an account instead.",
+        "not_signed_in" => "This installation is not signed in to the sync service.",
         _ => $"The sync service refused the request ({code})."   // a known code or http_NNN, never the service's own text
     };
 

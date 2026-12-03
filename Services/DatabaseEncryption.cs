@@ -51,6 +51,18 @@ public static class DatabaseEncryption
     /// <summary>True while the database is encrypted and no key that opens it is known (the unlock screen shows).</summary>
     public static bool IsLocked { get; private set; }
 
+    /// <summary>
+    /// This installation's id and the secret store <see cref="Prepare"/> chose, or null before it ran: the sync refresh tokens
+    /// are kept there under the installation id (3b).
+    /// </summary>
+    public static (string InstallationId, IDeviceSecrets Secrets)? Device
+    {
+        get
+        {
+            lock (Gate) return state is { } s && secrets is { } store ? (s.InstallationId, store) : null;
+        }
+    }
+
     /// <summary>The folder of the plain copies the upgrade keeps.</summary>
     public static string BeforeEncryptionFolder => Path.Combine(BackupService.Folder, BeforeEncryptionFolderName);
 
