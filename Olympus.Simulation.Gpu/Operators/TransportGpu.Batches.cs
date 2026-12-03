@@ -1,13 +1,19 @@
 using System.Diagnostics;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 
 namespace Olympus.Simulation.Gpu.Operators;
 
 public sealed partial class TransportGpu
 {
-    /// <summary>Histories of one batch a workgroup of the transport shader runs (its HISTORIES_PER_WG: 4 for each of 64 threads).</summary>
-    private const long HistoriesPerWorkgroup = 256;
+    /// <summary>
+    /// Histories of one batch a workgroup of the transport shader runs (its HISTORIES_PER_WG: one for each of 64 threads). At 4 per thread
+    /// (before D181) a workgroup ran its threads' histories back to back, so one workgroup took ~40 ms on the anatomy chest and ~120 ms
+    /// on a radiograph, the submits fell to one batch and the GPU sat nearly idle; one per thread gives four times the workgroups a batch.
+    /// The tallies do not change: each history keeps its Philox stream, and the sums are exact.
+    /// </summary>
+    private const long HistoriesPerWorkgroup = 64;
 
     /// <summary>
     /// The submit length the adaptive sizing aims at, ms: 60 % of the plan's 50 ms ceiling (§2.4), leaving room for a slower history mix
@@ -59,7 +65,8 @@ public sealed partial class TransportGpu
         /// <summary>Per view, the last round it has taken (−1 before its first).</summary>
         private readonly int[] _consumed;
 
-        public Batches(TransportGpu op, TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid)
+        public Batches(TransportGpu op, TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid,
+            FocusedGridAcceptance? focusedGrid = null)
         {
             _op = op;
             _device = op.Gpu.Device;
@@ -72,7 +79,7 @@ public sealed partial class TransportGpu
             int g = 1;
             while (g * perRound < options.MinHistoriesPerView && (g + 1) * perRound <= options.MaxHistoriesPerView) g++;
             _guaranteedRounds = g;
-            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid);
+            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid, focusedGrid);
             TableBytes = Math.Max((ulong)u.Length * sizeof(uint), (ulong)f.Length * sizeof(float));
             // a grid or table set too big for one storage binding runs on the CPU twin before anything is allocated (the GPU stays on)
             ulong bindingLimit = _device.Limits.MaxStorageBufferBindingSize;

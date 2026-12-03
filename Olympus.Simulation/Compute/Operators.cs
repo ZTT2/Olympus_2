@@ -1,5 +1,6 @@
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Physics.Xray;
 using Olympus.Simulation.Raster;
@@ -100,9 +101,36 @@ public sealed record ScatterRequest(CompiledPhantom Phantom, PhantomMaterialLibr
     public AntiScatterGrid? AcceptanceGrid { get; init; }
 }
 
+/// <summary>
+/// A planar radiograph's Monte Carlo scatter (Sim Rad DX, D181): batches 0 … <paramref name="Batches"/> − 1 of <paramref name="Scatter"/>
+/// under <paramref name="Seed"/> (view 0), summed into one tally.
+/// </summary>
+public sealed record PlanarScatterRequest(MonteCarloScatter Scatter, ulong Seed, int Batches)
+{
+    /// <summary>
+    /// The focused grid that <paramref name="Scatter"/>'s acceptance evaluates (<see cref="FocusedGridAcceptance.At"/>; null when there is
+    /// none or the acceptance is another function): a GPU twin, which cannot call the acceptance, evaluates the same table from it, and
+    /// runs on the CPU when an acceptance comes without it.
+    /// </summary>
+    public FocusedGridAcceptance? AcceptanceGrid { get; init; }
+
+    /// <summary>The run on the CPU (<see cref="MonteCarloScatter.Run"/>).</summary>
+    public ScatterTally RunOnCpu(CancellationToken cancellationToken) => Scatter.Run(Seed, 0, Batches, cancellationToken);
+}
+
 /// <summary>Scatter (Phase 5): the coarse scatter estimate of one rotation, and the unit's scatter kernel tables (for the Kernel model and the correction).</summary>
 public interface IPhotonTransport : IComputeOperator
 {
+    /// <summary>
+    /// The Monte Carlo scatter of a planar radiograph (Sim Rad DX, D181): the summed tally of <paramref name="request"/>'s batches. Every
+    /// operator runs it on the CPU (<see cref="PlanarScatterRequest.RunOnCpu"/>) unless it overrides this (the GPU twin).
+    /// </summary>
+    ScatterTally Planar(PlanarScatterRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.RunOnCpu(cancellationToken);
+    }
+
     /// <summary>The scatter-to-blank ratio and primary transmission on the coarse detector at sparse views for <paramref name="request"/>.</summary>
     CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken cancellationToken);
 

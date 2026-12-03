@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Olympus.Simulation.Compute;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms;
@@ -141,8 +142,18 @@ public sealed class RadiographPipeline
     private const double ScatterMarginMm = 150.0;
 
     private readonly PhantomMaterialLibrary _materials;
+    private readonly IPhotonTransport? _transport;
 
-    public RadiographPipeline(PhantomMaterialLibrary? materials = null) => _materials = materials ?? PhantomMaterialLibrary.BuiltIn;
+    /// <summary>
+    /// A pipeline on <paramref name="materials"/> (the built-in library when null) whose Monte Carlo scatter runs on <paramref name="transport"/>
+    /// (the operator set's photon transport, the GPU twin when there is one: <see cref="IPhotonTransport.Planar"/>; directly on the CPU when null).
+    /// The dose run stays on the CPU.
+    /// </summary>
+    public RadiographPipeline(PhantomMaterialLibrary? materials = null, IPhotonTransport? transport = null)
+    {
+        _materials = materials ?? PhantomMaterialLibrary.BuiltIn;
+        _transport = transport;
+    }
 
     /// <summary>Default exposure mode of a view (D11, user 2026-12-02: portable chest manual, room views AEC).</summary>
     public static ExposureMode DefaultMode(RadiographView view) => view == RadiographView.ChestApPortable ? ExposureMode.Manual : ExposureMode.Aec;
@@ -230,7 +241,7 @@ public sealed class RadiographPipeline
         Lap("voxelise");
 
         ScatterImage scatter = RadiographMonteCarlo.Scatter(tg, g, beam, receptor, grid, request.ScatterBinMm, request.ScatterHistories, request.Seed,
-            maxDop, cancellationToken, field);
+            maxDop, cancellationToken, field, _transport);
         Lap("scatter");
 
         // Expected receptor kerma per mAs, then the mAs.
