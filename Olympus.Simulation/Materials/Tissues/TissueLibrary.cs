@@ -166,6 +166,7 @@ public sealed class TissueLibrary
             if (p.PerfusionMlPer100gPerMin is { } fl) yield return ("perfusion.perfusionMlPer100gPerMin", fl);
             if (p.ExtravascularExtracellularVolumeFraction is { } ve) yield return ("perfusion.extravascularExtracellularVolumeFraction", ve);
             if (p.KTransPerMin is { } kt) yield return ("perfusion.kTransPerMin", kt);
+            if (p.RegionalBloodVolumeMl is { } rb) yield return ("perfusion.regionalBloodVolumeMl", rb);
         }
     }
 

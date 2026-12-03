@@ -177,7 +177,8 @@ def build_tissues():
 
         p = pf["tissues"].get(key, {})
         perf = {}
-        for n in ("bloodVolumeFraction", "perfusionMlPer100gPerMin", "extravascularExtracellularVolumeFraction", "kTransPerMin"):
+        for n in ("bloodVolumeFraction", "perfusionMlPer100gPerMin", "extravascularExtracellularVolumeFraction", "kTransPerMin",
+                  "regionalBloodVolumeMl"):
             v = a.value(p.get(n), f"{key}.perfusion.{n}")
             if v:
                 perf[n] = v

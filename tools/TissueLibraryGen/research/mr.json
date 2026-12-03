@@ -167,6 +167,162 @@
    "citation": "Idilman IS, Yildiz AE, Karaosmanoglu AD, et al. Proton density fat fraction: magnetic resonance imaging applications beyond the liver. Diagn Interv Radiol 2022;28(1):83-91.",
    "url": "https://dirjournal.org/pdf/beb8919b-f013-4ea1-b1c8-40332e840fe1/articles/dir.2021.21845/Diagn Interv Radiol-28-83-En.pdf",
    "retrieved": "2026-12-02"
+  },
+  {
+   "key": "debazelaire2004_pdf",
+   "citation": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC. MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results. Radiology 2004;230(3):652-659 (full text, user-supplied PDF; Tables 1-2 give 1.5 T and 3.0 T, 6 volunteers at 3 T, 4 at 1.5 T).",
+   "url": "https://doi.org/10.1148/radiol.2303021331",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "gold2004",
+   "citation": "Gold GE, Han E, Stainsby J, Wright G, Brittain J, Beaulieu C. Musculoskeletal MRI at 3.0 T: relaxation times and image contrast. AJR Am J Roentgenol 2004;183(2):343-351 (user-supplied PDF; Tables 3-4, in vivo knee, 5 volunteers, 1.5 and 3.0 T).",
+   "url": "https://doi.org/10.2214/ajr.183.2.1830343",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "stanisz2005",
+   "citation": "Stanisz GJ, Odrobina EE, Pun J, et al. T1, T2 relaxation and magnetization transfer in tissue at 3T. Magn Reson Med 2005;54(3):507-512 (user-supplied PDF; Table 1; in vitro at 37 C: mouse liver/muscle/heart, rat spinal cord/kidney, bovine optic nerve/cartilage/brain, human blood).",
+   "url": "https://doi.org/10.1002/mrm.20605",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "granitz2019pdf",
+   "citation": "Granitz M, Motloch LJ, Granitz C, et al. Comparison of native myocardial T1 and T2 mapping at 1.5T and 3T in healthy volunteers. Wien Klin Wochenschr 2019;131:143-155 (user-supplied PDF; abstract/results).",
+   "url": "https://doi.org/10.1007/s00508-018-1411-3",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "jordanova2025",
+   "citation": "Jordanova KV, Ogier SE, Russek SE, et al. Adult brain T1 and T2 values measured at 3 T using magnetic resonance fingerprinting with phantom validation. J Appl Clin Med Phys 2025;26(12):e70289 (user-supplied PDF; Results, 20 participants, MRF).",
+   "url": "https://doi.org/10.1002/acm2.70289",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "micek2022",
+   "citation": "Micek M, Aebisher D, Surówka A, Bartusik-Aebisher D, Madera M. Applications of T1 and T2 relaxation time calculation in tissue differentiation and cancer diagnostics - a systematic literature review. Front Oncol 2022;12:1010643 (user-supplied PDF; Tables 3-5 compile Rakow-Penner 2006 breast 1.5/3 T and lung T2 at 1.5 T).",
+   "url": "https://doi.org/10.3389/fonc.2022.1010643",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "godlewski2025",
+   "citation": "Godlewski D, Dynarowicz K, Truszkiewicz A, et al. Assessment of T1 and T2 relaxation-time changes in NMIBC tissue after 5-ALA photodynamic therapy using quantitative MRI. Biomedicines 2025;13:2867 (user-supplied PDF; ex vivo human bladder at 1.5 T, healthy controls n=25).",
+   "url": "https://www.mdpi.com/journal/biomedicines",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "rana2025",
+   "citation": "Rana M, Koch V, Martin S, Vogl T, Ochs MM, Leistner DM, Haberkorn SM. Standardized myocardial T1 and T2 relaxation times: defining age- and comorbidity-adjusted reference values. J Clin Med 2025;14:6198 (user-supplied PDF; 1.5 T, 491 subjects).",
+   "url": "https://www.mdpi.com/journal/jcm",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "qu2023",
+   "citation": "Qu J, Pan B, Su T, et al. T1 and T2 mapping for identifying malignant lymph nodes in head and neck squamous cell carcinoma. Cancer Imaging 2023;23:125 (3 T Skyra; MP2RAGE T1, GRAPPATINI T2; Table 3).",
+   "url": "https://doi.org/10.1186/s40644-023-00648-6",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "liu2018thyroid",
+   "citation": "Liu J, Liu M, Chen Z, Jia Y, Wang G. Magnetic resonance T1-mapping evaluates the degree of thyroid destruction in patients with autoimmune thyroiditis. Endocr Connect 2018;7:1315-1321 (3 T; healthy controls n=17).",
+   "url": "https://core.ac.uk/download/201114384.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "lee2025parotid",
+   "citation": "Lee C, Lee A, Choi YJ, Han SS, Cho HW, Jeon KJ. Quantitative evaluation of parotid gland dysfunction in patients with hyposalivation using MRI mapping technique. BMC Oral Health 2025;25:525 (3 T GE Pioneer, MDME synthetic MRI; healthy controls n=25; Results text).",
+   "url": "https://doi.org/10.1186/s12903-025-05873-y",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "vidmar2026",
+   "citation": "Vidmar J, Vovk A. Advanced magnetic resonance imaging techniques for structural and functional assessment of salivary glands. Radiol Oncol 2026;60(2):166-175 (abstract quotes parotid T2 of healthy controls with SD).",
+   "url": "https://reference-global.com/article/10.2478/raon-2026-0025",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "eye2007jmri",
+   "citation": "T1 and T2 measurements of the fine structures of the in vivo and enucleated human eye. J Magn Reson Imaging 2007;26(3):510-518. doi:10.1002/jmri.21017 (1.5 T, 8 subjects; abstract values via MGH Martinos publication page; authors not shown on that page).",
+   "url": "https://nmr.mgh.harvard.edu/node/5529",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "li2019utemrf",
+   "citation": "Li Q, Cao X, Ye H, Liao C, He H, Zhong J. Ultrashort echo time magnetic resonance fingerprinting (UTE-MRF) for simultaneous quantification of long and ultrashort T2 tissues. arXiv:1812.08067 (3 T Prisma; single healthy volunteer, Fig. 7 ROI values).",
+   "url": "https://arxiv.org/pdf/1812.08067",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "juras2013",
+   "citation": "Juras V, Apprich S, Szomolanyi P, Bieri O, Deligianni X, Trattnig S. Bi-exponential T2* analysis of healthy and diseased Achilles tendons: an in vivo preliminary MR study and correlation with clinical score. Eur Radiol 2013;23(10):2814-2822 (3 T; 10 volunteers).",
+   "url": "https://doi.org/10.1007/s00330-013-2897-8",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "du2009ismrm",
+   "citation": "Du J, Bae W, Carl M, Bydder M, Takahashi AM, Biswas R, Chung CB, Bydder GM. Quantitative imaging of cortical bone using ultrashort TE (UTE) sequences. Proc ISMRM 17 (2009) abstract 3950 (3 T; tibia, 5 volunteers, Table 2).",
+   "url": "https://cds.ismrm.org/protected/09MProceedings/PDFfiles/03950.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "edwards2025",
+   "citation": "Edwards L, Parker GJM, Waterton JC, Tibiletti M, et al. Longitudinal relaxation rate (R1) in lung: a systematic review and meta-analysis. MAGMA 2025;38(5):747-760 (healthy-subject fit R1 = B*B0^A, A = -0.227 +/- 0.020, B = 0.923 +/- 0.014 s^-1).",
+   "url": "https://doi.org/10.1007/s10334-025-01259-x",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kreutner2010",
+   "citation": "Kreutner J, Yang R, Triphan S, Blaimer M, Breuer F, Jakob PM. Fast and robust T1 mapping of the human lung at different sites. Proc ISMRM 18 (2010) abstract 2514 (1.5 T, one volunteer, 3 sites).",
+   "url": "https://cds.ismrm.org/protected/10MProceedings/PDFfiles/2514_5132.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "yu2010ismrm",
+   "citation": "Yu J, Xue Y, Song H. Comparison of lung T2* measurements at 1.5T and 3.0T with ultrashort echo time (UTE) sequence. Proc ISMRM 18 (2010) abstract 2506 (2 healthy volunteers, free breathing).",
+   "url": "https://cds.ismrm.org/protected/10MProceedings/PDFfiles/2506_6863.PDF",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kim2023lung",
+   "citation": "Kim M, Naish JH, Needleman SH, Tibiletti M, Taylor Y, O'Connor JPB, Parker GJM. Feasibility of dynamic T2*-based oxygen-enhanced lung MRI at 3T. Magn Reson Med 2023 (16 healthy volunteers; baseline air-breathing T2*).",
+   "url": "https://discovery.ucl.ac.uk/10182538/1/Feasibility%20of%20dynamic%20T2%20based%20oxygen%20enhanced%20lung%20MRI.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "park2022kjr",
+   "citation": "Park S, Kwon JH, Kim SY, et al. Cutoff values for diagnosing hepatic steatosis using contemporary MRI-proton density fat fraction measuring methods. Korean J Radiol 2022;23(12):1260-1268 (Table 1, 921 adult living-liver-donor candidates).",
+   "url": "https://koreascience.kr/article/JAKO202218743277974.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "burian2020pdf",
+   "citation": "Burian E, Syvari J, Dieckmeyer M, et al. Age- and BMI-related variations of fat distribution in sacral and lumbar bone marrow and their association with local muscle fat content. Sci Rep 2020;10:9686 (Table 1; 3 T chemical-shift-encoded MRI; 103 healthy adults).",
+   "url": "https://www.nature.com/articles/s41598-020-66649-8.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "yang2022disc",
+   "citation": "Yang L, Sun C, Gong T, Li Q, Chen X, Zhang X, et al. T1rho, T2 and T2* mapping of lumbar intervertebral disc degeneration: a comparison study. BMC Musculoskelet Disord 2022;23:1135 (3 T Philips Achieva; 39 subjects/195 discs; Table 2 and Results).",
+   "url": "https://doi.org/10.1186/s12891-022-06040-y",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "barral2009ismrm",
+   "citation": "Barral JK, Stikov N, Gudmundson E, Stoica P, Nishimura DG. Skin T1 mapping at 1.5T, 3T, and 7T. Proc ISMRM 17 (2009) abstract 4451 (Table 1, in vivo).",
+   "url": "https://cds.ismrm.org/protected/09MProceedings/PDFfiles/04451.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "tang2025testis",
+   "citation": "Tang G, Ma S, Fu W, Yun W, Peng Y, Guan J. Amide proton transfer-weighted MRI for the evaluation of testicular spermatogenic function: a preliminary study. Diagn Interv Radiol 2025;31(4):392-398 (3 T; Table 1, control group n=93).",
+   "url": "https://dirjournal.org/articles/amide-proton-transfer-weighted-magnetic-resonance-imaging-for-the-evaluation-of-testicular-spermatogenic-function-a-preliminary-study/dir.2025.253248",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "gelman1999",
+   "citation": "Gelman N, Gorell JM, Barker PB, Savage RM, Spickler EM, Windham JP, Knight RA. MR imaging of human brain at 3.0 T: preliminary report on transverse relaxation rates and relation to estimated iron content. Radiology 1999;210:759-767. Values as tabulated in Stanisz et al. 2005, Table 1 (literature column, ref. 27).",
+   "url": "https://doi.org/10.1148/radiology.210.3.r99fe41759",
+   "retrieved": "2026-12-02"
   }
  ],
  "bold": {
@@ -369,25 +525,33 @@
   "adipose": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 343,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, subcutaneous fat",
+     "basis": "measured",
+     "range": [
+      306,
+      380
+     ],
+     "note": "human in vivo; range = mean +/- SD (37). Gold 2004 (knee, Look-Locker): 288 +/- 8.4; Rakow-Penner breast fat (Micek 2022 Table 4): 296 (IDEAL)/372 (non-IDEAL)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 58,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, subcutaneous fat",
+     "basis": "measured",
+     "range": [
+      54,
+      62
+     ],
+     "note": "human in vivo; range = mean +/- SD (4). Gold 2004 knee subcutaneous fat: 165 +/- 5.5 (hybrid SE); fat T2 is strongly sequence dependent (J-coupling)."
     },
     "t2StarMs": {
      "value": null,
@@ -399,33 +563,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
      "value": 382,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T, subcutaneous fat",
      "basis": "measured",
      "range": [
-      371,
-      382
+      369,
+      395
      ],
-     "note": "subcutaneous fat, SD 13; Gold 2004 (via Rank): 371"
+     "note": "human in vivo; range = mean +/- SD (13). Earlier note: subcutaneous fat, SD 13; Gold 2004 (via Rank): 371"
     },
     "t2Ms": {
      "value": 68,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, subcutaneous fat",
      "basis": "measured",
      "range": [
-      68,
-      133
+      64,
+      72
      ],
-     "note": "subcutaneous fat, SD 4; Gold 2004 (via Rank): 133 (method-dependent; fat J-coupling)"
+     "note": "human in vivo; range = mean +/- SD (4). Earlier note: subcutaneous fat, SD 4; Gold 2004 (via Rank): 133 (method-dependent; fat J-coupling)"
     },
     "t2StarMs": {
      "value": null,
@@ -469,11 +633,15 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 440,
+     "source": "barral2009ismrm",
+     "where": "Table 1, dermis, 1.5 T (Tx/Rc coil), peak +/- SD",
+     "basis": "measured",
+     "range": [
+      310,
+      570
+     ],
+     "note": "human in vivo dermis; range = peak +/- SD (SD = 0.64 x FWHM). Receive-only coil 454 +/- 217. At 3 T no peak was found (200-1000 ms), so 3 T is left empty."
     },
     "t2Ms": {
      "value": null,
@@ -503,7 +671,7 @@
      "source": null,
      "where": null,
      "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "note": "No value: Barral 2009 (ISMRM abstract 4451) found no dermis T1 peak at 3 T (spread 200-1000 ms)."
     },
     "t2Ms": {
      "value": null,
@@ -545,23 +713,33 @@
   "muscle-skeletal": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.6,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
-     "value": 1008,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 1130,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, knee muscle",
+     "basis": "measured",
+     "range": [
+      1038.0,
+      1222.0
+     ],
+     "note": "human in vivo; range = mean +/- SD. de Bazelaire 2004 paravertebral 856 +/- 61. Replaces earlier 1008 (baselice2014, measured)."
     },
     "t2Ms": {
-     "value": 44,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, knee muscle",
+     "basis": "measured",
+     "range": [
+      31.4,
+      39.1
+     ],
+     "note": "human in vivo; range = mean +/- SD. de Bazelaire paravertebral 27 +/- 8. Replaces earlier 44 (baselice2014, measured)."
     },
     "t2StarMs": {
      "value": null,
@@ -573,33 +751,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.6,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
-     "value": 1412,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
+     "value": 1420,
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, knee muscle",
      "basis": "measured",
      "range": [
-      898,
-      1420
+      1382.0,
+      1458.0
      ],
-     "note": "Gold 2004 (via Rank Table 1): 1420; de Bazelaire paravertebral: 898 +/- 33."
+     "note": "human in vivo; range = mean +/- SD. de Bazelaire paravertebral 898 +/- 33. Replaces earlier 1412 (baselice2014, measured; Gold 2004 (via Rank Table 1): 1420; de Bazelaire paravertebral: 898 +/- 33.)."
     },
     "t2Ms": {
-     "value": 32,
-     "source": "rank2013",
-     "where": "Table 1, muscle, ref d (Gold 2004), 3 T",
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, knee muscle",
      "basis": "measured",
      "range": [
-      29,
-      50
+      29.8,
+      33.6
      ],
-     "note": "Chosen in-vivo human MSK value; Stanisz 50, de Bazelaire paravertebral 29 +/- 4."
+     "note": "human in vivo; range = mean +/- SD. de Bazelaire paravertebral 29 +/- 4; Stanisz mouse in vitro 50. Replaces earlier 32 (rank2013, measured; Chosen in-vivo human MSK value; Stanisz 50, de Bazelaire paravertebral 29 +/- 4.)."
     },
     "t2StarMs": {
      "value": null,
@@ -620,11 +798,15 @@
     ]
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.124,
+    "source": "burian2020pdf",
+    "where": "Table 1, gluteal muscle PDFF men 11.1 +/- 10.7 % (n=29), women 12.9 +/- 9.8 % (n=67)",
+    "basis": "computed",
+    "range": [
+     0.111,
+     0.129
+    ],
+    "note": "n-weighted mean of men and women; ROI PDFF includes intermuscular fat. Paraspinal: men 14.2 +/- 7.8 %, women 25.9 +/- 9.3 %."
    },
    "magneticSusceptibilityPpm": {
     "value": null,
@@ -644,11 +826,15 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": 1030,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 995.8,
+     "source": "granitz2019pdf",
+     "where": "Abstract, 1.5 T, native T1 (MOLLI), healthy volunteers",
      "basis": "measured",
-     "note": "Stanisz 'heart'"
+     "range": [
+      964.9,
+      1026.7
+     ],
+     "note": "human in vivo; range = mean +/- SD. Rana 2025 (JCM, 491 patients, 1.5 T) global 1004.7 +/- 49.8. Replaces earlier 1030 (baselice2014, measured; Stanisz 'heart')."
     },
     "t2Ms": {
      "value": 55.8,
@@ -689,7 +875,7 @@
       1116,
       1471
      ],
-     "note": "range 1116-1341 (Bojorquez); Stanisz 'heart' 1471"
+     "note": "range 1116-1341 (Bojorquez); Stanisz 'heart' 1471 Granitz 2019 3 T (same volunteers as 1.5 T): 1183.8 +/- 37.5."
     },
     "t2Ms": {
      "value": 51.6,
@@ -746,18 +932,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "No in vivo measurement found for this hollow-organ wall; myometrium (smooth muscle) used, as at 3 T. Range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      103,
+      131
+     ],
+     "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -865,18 +1059,22 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 15,
+     "source": "li2019utemrf",
+     "where": "Fig. 7 ROI, Achilles tendon, 3 T UTE-MRF",
+     "basis": "measured",
+     "note": "single healthy volunteer, no SD; UTE-MRF T2."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 3.35,
+     "source": "juras2013",
+     "where": "Results text (Table 3), healthy Achilles tendon, 3 T, mono-exponential T2*",
+     "basis": "measured",
+     "range": [
+      2.9,
+      3.8
+     ],
+     "note": "human in vivo n=10; range = mean +/- SD. Bi-exponential: short 0.68 +/- 0.05, long 16.99 +/- 7.11 ms."
     }
    },
    "adcMm2PerS": {
@@ -904,23 +1102,33 @@
   "cartilage-hyaline": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
-     "value": 1038,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 1060,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, knee cartilage",
+     "basis": "measured",
+     "range": [
+      905,
+      1215
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 1038 (baselice2014, measured)."
     },
     "t2Ms": {
-     "value": 44,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "measured"
+     "value": 42.1,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, knee cartilage",
+     "basis": "measured",
+     "range": [
+      35.1,
+      49.1
+     ],
+     "note": "human in vivo; range = mean +/- SD. Stanisz bovine in vitro 30 (0 deg) / 44 (55 deg). Replaces earlier 44 (baselice2014, measured)."
     },
     "t2StarMs": {
      "value": null,
@@ -932,33 +1140,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
      "value": 1240,
-     "source": "bojorquez2017",
-     "where": "Table 1g cartilage (Gold 2004)",
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, knee cartilage",
      "basis": "measured",
      "range": [
-      1156,
-      1240
+      1133,
+      1347
      ],
-     "note": "Stanisz 1156"
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2Ms": {
-     "value": 37,
-     "source": "bojorquez2017",
-     "where": "Table 2e cartilage (Gold 2004)",
+     "value": 36.9,
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, knee cartilage",
      "basis": "measured",
      "range": [
-      27,
-      45
+      33.1,
+      40.7
      ],
-     "note": "Stanisz 43; Pai 28-45"
+     "note": "human in vivo; range = mean +/- SD. Stanisz bovine in vitro 27 (0 deg)/43 (55 deg). Replaces earlier 37 (bojorquez2017, measured; Stanisz 43; Pai 28-45)."
     },
     "t2StarMs": {
      "value": null,
@@ -1040,18 +1248,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 138.39,
+     "source": "yang2022disc",
+     "where": "Table 2, nucleus pulposus, Pfirrmann grade I (n=32 discs), median, 3 T",
+     "basis": "measured",
+     "range": [
+      99.48,
+      204.7
+     ],
+     "note": "human in vivo; median with min-max range. Annulus fibrosus median (all grades) 36.99 ms. Meniscus not covered."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 85.7,
+     "source": "yang2022disc",
+     "where": "Table 2, nucleus pulposus, Pfirrmann grade I, median, 3 T",
+     "basis": "measured",
+     "range": [
+      25.81,
+      198.85
+     ],
+     "note": "human in vivo; median with min-max range. Annulus fibrosus median (all grades) 21.18 ms."
     }
    },
    "adcMm2PerS": {
@@ -1383,7 +1599,7 @@
      "source": "west2013",
      "where": "Table 1, R2 0.79 s^-1, 3 T",
      "basis": "computed",
-     "note": "1000/R2; SD large"
+     "note": "1000/R2; SD large Jordanova 2025 MRF 3 T: T2 453 +/- 82 (MRF unreliable for CSF), T1 3383 +/- 286."
     },
     "t2StarMs": {
      "value": null,
@@ -1448,16 +1664,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 1820,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
-     "basis": "measured"
+     "value": 1516,
+     "source": "jordanova2025",
+     "where": "Results, 3 T, cerebral cortex GM, mean over 20 participants",
+     "basis": "measured",
+     "range": [
+      1477,
+      1555
+     ],
+     "note": "human in vivo MRF; range = mean +/- SD. Bojorquez 2017 Table 1a lists 3 T GM T1 968-1815 across methods. Replaces earlier 1820 (baselice2014, measured)."
     },
     "t2Ms": {
-     "value": 99,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
-     "basis": "measured"
+     "value": 71,
+     "source": "gelman1999",
+     "where": "Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD",
+     "basis": "measured",
+     "range": [
+      61,
+      81
+     ],
+     "note": "Human in vivo, multi-echo spin-echo (chosen for simulating conventional SE/FSE). MR fingerprinting (Jordanova 2025) gives 68 ms (range [61, 75]); Stanisz's own bovine ex vivo value is 99 ms."
     },
     "t2StarMs": {
      "value": 55,
@@ -1527,16 +1753,26 @@
      "basis": "measured"
     },
     "t1Ms": {
-     "value": 1084,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
-     "basis": "measured"
+     "value": 1046,
+     "source": "jordanova2025",
+     "where": "Results, 3 T, cerebral WM, mean over 20 participants",
+     "basis": "measured",
+     "range": [
+      1017,
+      1075
+     ],
+     "note": "human in vivo MRF; range = mean +/- SD. Bojorquez 2017 Table 1b: 728-1735 across methods. Replaces earlier 1084 (baselice2014, measured)."
     },
     "t2Ms": {
-     "value": 69,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
-     "basis": "measured"
+     "value": 56,
+     "source": "gelman1999",
+     "where": "Stanisz 2005 Table 1, T2 3 T literature column (ref. 27), mean ± SD",
+     "basis": "measured",
+     "range": [
+      52,
+      60
+     ],
+     "note": "Human in vivo, multi-echo spin-echo (chosen for simulating conventional SE/FSE). MR fingerprinting (Jordanova 2025) gives 46 ms (range [44, 48]); Stanisz's own bovine ex vivo value is 69 ms."
     },
     "t2StarMs": {
      "value": 50,
@@ -1607,18 +1843,26 @@
      "basis": "proxy:brain-grey"
     },
     "t1Ms": {
-     "value": 1820,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
+     "value": 1516,
+     "source": "jordanova2025",
+     "where": "Results, 3 T, cerebral cortex GM, mean over 20 participants",
      "basis": "proxy:brain-grey",
-     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+     "range": [
+      1477,
+      1555
+     ],
+     "note": "Cerebellar cortex approximated by cerebral GM (Jordanova reports cerebellum only in supplementary Table S2, not opened). Replaces earlier 1820 (baselice2014, proxy:brain-grey; cerebellar cortex is grey matter; no cerebellum-specific value opened)."
     },
     "t2Ms": {
-     "value": 99,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 3 T",
+     "value": 71,
+     "source": "gelman1999",
+     "where": "Stanisz 2005 Table 1, grey matter T2 3 T literature column (ref. 27)",
      "basis": "proxy:brain-grey",
-     "note": "cerebellar cortex is grey matter; no cerebellum-specific value opened"
+     "range": [
+      61,
+      81
+     ],
+     "note": "Cerebellar cortex approximated by cerebral grey matter, human in vivo spin-echo."
     },
     "t2StarMs": {
      "value": 55,
@@ -1698,7 +1942,8 @@
      "value": 993,
      "source": "baselice2014",
      "where": "Table 3 (Stanisz 2005), 3 T",
-     "basis": "measured"
+     "basis": "measured",
+     "note": "Rat in vitro (Stanisz). Human in vivo cervical cord 1848 +/- 143 (Samson, FLASH VFA, via Bojorquez 2017 Table 1g) but the same method gave WM 1735, i.e. biased high; not adopted."
     },
     "t2Ms": {
      "value": 78,
@@ -1753,14 +1998,15 @@
      "value": 815,
      "source": "baselice2014",
      "where": "Table 3 (Stanisz 2005) optic nerve, 1.5 T",
-     "basis": "proxy:optic-nerve",
-     "note": "optic nerve (CNS tract) used for peripheral nerve"
+     "basis": "measured",
+     "note": "optic nerve (CNS tract) used for peripheral nerve Human in vivo optic nerve at 1.5 T (eye2007jmri abstract): T1 1906 +/- 301, T2 68 +/- 16, probably CSF-sheath partial volume; not adopted. Basis was proxy:optic-nerve (not a tissue key): value is a nerve measurement, bovine optic nerve in vitro (Stanisz 2005 Table 1), CNS-type myelin, used for peripheral nerve."
     },
     "t2Ms": {
      "value": 77,
      "source": "baselice2014",
      "where": "Table 3 (Stanisz 2005) optic nerve, 1.5 T",
-     "basis": "proxy:optic-nerve"
+     "basis": "measured",
+     "note": "Basis was proxy:optic-nerve (not a tissue key): value is a nerve measurement, bovine optic nerve in vitro (Stanisz 2005 Table 1), CNS-type myelin, used for peripheral nerve."
     },
     "t2StarMs": {
      "value": null,
@@ -1782,13 +2028,15 @@
      "value": 1083,
      "source": "baselice2014",
      "where": "Table 3 (Stanisz 2005) optic nerve, 3 T",
-     "basis": "proxy:optic-nerve"
+     "basis": "measured",
+     "note": "Basis was proxy:optic-nerve (not a tissue key): value is a nerve measurement, bovine optic nerve in vitro (Stanisz 2005 Table 1), CNS-type myelin, used for peripheral nerve."
     },
     "t2Ms": {
      "value": 78,
      "source": "baselice2014",
      "where": "Table 3 (Stanisz 2005) optic nerve, 3 T",
-     "basis": "proxy:optic-nerve"
+     "basis": "measured",
+     "note": "Basis was proxy:optic-nerve (not a tissue key): value is a nerve measurement, bovine optic nerve in vitro (Stanisz 2005 Table 1), CNS-type myelin, used for peripheral nerve."
     },
     "t2StarMs": {
      "value": null,
@@ -1830,18 +2078,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1422.5,
+     "source": "eye2007jmri",
+     "where": "abstract, 1.5 T in vivo: lens cortex 1712 +/- 466, lens nucleus 1133 +/- 40 (arithmetic means)",
+     "basis": "computed",
+     "range": [
+      1133,
+      1712
+     ],
+     "note": "Mean of cortex and nucleus values; range spans the two compartments."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 59.5,
+     "source": "eye2007jmri",
+     "where": "abstract, 1.5 T in vivo: lens cortex 93 +/- 36, nucleus 26 +/- 3",
+     "basis": "computed",
+     "range": [
+      26,
+      93
+     ],
+     "note": "Mean of cortex and nucleus; range spans the two compartments."
     },
     "t2StarMs": {
      "value": null,
@@ -1913,18 +2169,26 @@
      "note": "water-like fluid; no tissue-specific value opened"
     },
     "t1Ms": {
-     "value": 4167,
-     "source": "west2013",
-     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 5768,
+     "source": "eye2007jmri",
+     "where": "abstract, 1.5 T in vivo, vitreous humor, arithmetic mean",
+     "basis": "measured",
+     "range": [
+      4578,
+      6958
+     ],
+     "note": "human in vivo, 8 subjects; range = mean +/- SD; normalized-pool estimate 4855 +/- 1846. Replaces earlier 4167 (proxy:csf, west2013)."
     },
     "t2Ms": {
-     "value": 1149,
-     "source": "west2013",
-     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 390,
+     "source": "eye2007jmri",
+     "where": "abstract, 1.5 T in vivo, vitreous humor, pooled normalized estimate",
+     "basis": "measured",
+     "range": [
+      382,
+      398
+     ],
+     "note": "human in vivo; arithmetic mean 756 +/- 804 (very noisy) not used; range = normalized mean +/- SD. Replaces earlier 1149 (west2013, proxy:csf; water-like fluid; no tissue-specific value opened)."
     },
     "t2StarMs": {
      "value": null,
@@ -1985,8 +2249,8 @@
     "value": -9.05,
     "source": "reichenbach2016",
     "where": "text, water chi = -9.05e-6 SI",
-    "basis": "proxy:water",
-    "note": "aqueous fluid approximated by water"
+    "basis": "proxy:csf",
+    "note": "aqueous fluid approximated by water Basis changed from proxy:water (not a tissue key) to proxy:csf; csf value -9.04967 ppm rounds to the same -9.05."
    }
   },
   "eye-sclera": {
@@ -2112,11 +2376,15 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 778,
+     "source": "liu2018thyroid",
+     "where": "Results, healthy controls whole thyroid, 3 T T1 map",
+     "basis": "measured",
+     "range": [
+      695.0,
+      861.0
+     ],
+     "note": "human in vivo, n=17; range = mean +/- SD."
     },
     "t2Ms": {
      "value": null,
@@ -2354,25 +2622,29 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.9112,
+     "source": "lee2025parotid",
+     "where": "Results text, healthy control parotid PD 91.12 pu (synthetic MRI)",
+     "basis": "measured",
+     "note": "Synthetic-MRI PD in percent units (100 pu = pure water); converted to fraction."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 628.08,
+     "source": "lee2025parotid",
+     "where": "Results text / Fig. 3, healthy control parotid, 3 T MDME",
+     "basis": "measured",
+     "note": "human in vivo synthetic-MRI (MDME) T1, n=25; no SD in source."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 80.69,
+     "source": "lee2025parotid",
+     "where": "Results text / Fig. 3, healthy control parotid, 3 T MDME",
+     "basis": "measured",
+     "range": [
+      74.3,
+      87.1
+     ],
+     "note": "human in vivo, n=25; SD 6.42 as quoted by Vidmar & Vovk 2026 abstract; range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -2527,18 +2799,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1536.83,
+     "source": "qu2023",
+     "where": "Table 3, benign nodes, 3 T MP2RAGE",
+     "basis": "measured",
+     "range": [
+      1391.3,
+      1682.3
+     ],
+     "note": "human in vivo, benign (non-metastatic) cervical nodes in HNSCC patients; range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 95.24,
+     "source": "qu2023",
+     "where": "Table 3, benign nodes, 3 T",
+     "basis": "measured",
+     "range": [
+      86.1,
+      104.3
+     ],
+     "note": "human in vivo, benign nodes; range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -2549,11 +2829,15 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00087,
+    "source": "qu2023",
+    "where": "Table 3, benign nodes, b=800",
+    "basis": "measured",
+    "range": [
+     0.00064,
+     0.0011
+    ],
+    "note": "human in vivo benign cervical nodes, 3 T; range = mean +/- SD (0.23e-3)."
    },
    "fatFraction": {
     "value": null,
@@ -2580,18 +2864,22 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1266.18,
+     "source": "micek2022",
+     "where": "Table 4, Rakow-Penner 2006, 1.5 T, glandular, IDEAL FSE-IR",
+     "basis": "measured",
+     "range": [
+      1184.4,
+      1348.0
+     ],
+     "note": "human in vivo; range = mean +/- SD. Non-IDEAL 1135.98 +/- 151.37."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 57.51,
+     "source": "micek2022",
+     "where": "Table 4, Rakow-Penner 2006, 1.5 T, glandular, two Hahn echo",
+     "basis": "measured",
+     "note": "human in vivo; no SD printed."
     },
     "t2StarMs": {
      "value": null,
@@ -2629,7 +2917,7 @@
       54,
       71
      ],
-     "note": "midpoint of reported range"
+     "note": "midpoint of reported range Rakow-Penner 2006 3 T glandular T2 54.36 (Micek 2022 Table 4)."
     },
     "t2StarMs": {
      "value": null,
@@ -2675,21 +2963,25 @@
     },
     "t1Ms": {
      "value": 586,
-     "source": "wang2023",
-     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T",
      "basis": "measured",
      "range": [
-      576,
-      586
+      547,
+      625
      ],
-     "note": "SD 39; Stanisz 576"
+     "note": "human in vivo; range = mean +/- SD (39). Stanisz 2005 mouse in vitro 1.5 T: 576."
     },
     "t2Ms": {
      "value": 46,
-     "source": "wang2023",
-     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T",
      "basis": "measured",
-     "note": "SD 6"
+     "range": [
+      40,
+      52
+     ],
+     "note": "human in vivo; range = mean +/- SD (6). Stanisz 2005 mouse in vitro: 46."
     },
     "t2StarMs": {
      "value": 25.8,
@@ -2712,25 +3004,25 @@
     },
     "t1Ms": {
      "value": 809,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T",
      "basis": "measured",
      "range": [
-      809,
-      818
+      738,
+      880
      ],
-     "note": "SD 71. Stanisz 3 T: 818 (Baselice Table 3) / 812 (Rank Table 1)."
+     "note": "human in vivo; range = mean +/- SD (71). Earlier note: SD 71. Stanisz 3 T: 818 (Baselice Table 3) / 812 (Rank Table 1)."
     },
     "t2Ms": {
      "value": 34,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T",
      "basis": "measured",
      "range": [
-      34,
-      42
+      30,
+      38
      ],
-     "note": "SD 4. Stanisz 3 T: 42."
+     "note": "human in vivo; range = mean +/- SD (4). Earlier note: SD 4. Stanisz 3 T: 42."
     },
     "t2StarMs": {
      "value": 17.3,
@@ -2756,11 +3048,15 @@
     "note": "Jafar 2016 compiles 0.87-1.70 depending on b-values"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.026,
+    "source": "park2022kjr",
+    "where": "Table 1, median CS-MRI-PDFF of 921 living-donor candidates",
+    "basis": "measured",
+    "range": [
+     0.018,
+     0.047
+    ],
+    "note": "Median with IQR as range; cohort includes some steatosis (MRS-PDFF median 2.9%, IQR 1.6-5.3). Common steatosis threshold 5.56% (Szczepaniak)."
    },
    "magneticSusceptibilityPpm": {
     "value": null,
@@ -2851,8 +3147,8 @@
     "value": -9.05,
     "source": "reichenbach2016",
     "where": "text, water chi = -9.05e-6 SI",
-    "basis": "proxy:water",
-    "note": "aqueous fluid approximated by water"
+    "basis": "proxy:csf",
+    "note": "aqueous fluid approximated by water Basis changed from proxy:water (not a tissue key) to proxy:csf; csf value -9.04967 ppm rounds to the same -9.05."
    }
   },
   "pancreas": {
@@ -2865,18 +3161,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 584,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T",
+     "basis": "measured",
+     "range": [
+      570,
+      598
+     ],
+     "note": "human in vivo; range = mean +/- SD (14)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 46,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T",
+     "basis": "measured",
+     "range": [
+      40,
+      52
+     ],
+     "note": "human in vivo; range = mean +/- SD (6)."
     },
     "t2StarMs": {
      "value": null,
@@ -2896,17 +3200,25 @@
     },
     "t1Ms": {
      "value": 725,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T",
      "basis": "measured",
-     "note": "SD 71"
+     "range": [
+      654,
+      796
+     ],
+     "note": "human in vivo; range = mean +/- SD (71). Earlier note: SD 71"
     },
     "t2Ms": {
      "value": 43,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T",
      "basis": "measured",
-     "note": "SD 7"
+     "range": [
+      36,
+      50
+     ],
+     "note": "human in vivo; range = mean +/- SD (7). Earlier note: SD 7"
     },
     "t2StarMs": {
      "value": null,
@@ -2956,17 +3268,25 @@
     },
     "t1Ms": {
      "value": 1057,
-     "source": "wang2023",
-     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T",
      "basis": "measured",
-     "note": "SD 42"
+     "range": [
+      1015,
+      1099
+     ],
+     "note": "human in vivo; range = mean +/- SD (42)."
     },
     "t2Ms": {
      "value": 79,
-     "source": "wang2023",
-     "where": "Table 1 (de Bazelaire 2004), 1.5 T",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T",
      "basis": "measured",
-     "note": "SD 15"
+     "range": [
+      64,
+      94
+     ],
+     "note": "human in vivo; range = mean +/- SD (15)."
     },
     "t2StarMs": {
      "value": null,
@@ -2986,17 +3306,25 @@
     },
     "t1Ms": {
      "value": 1328,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T",
      "basis": "measured",
-     "note": "SD 31"
+     "range": [
+      1297,
+      1359
+     ],
+     "note": "human in vivo; range = mean +/- SD (31). Earlier note: SD 31"
     },
     "t2Ms": {
      "value": 61,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T",
      "basis": "measured",
-     "note": "SD 9"
+     "range": [
+      52,
+      70
+     ],
+     "note": "human in vivo; range = mean +/- SD (9). Earlier note: SD 9"
     },
     "t2StarMs": {
      "value": null,
@@ -3041,18 +3369,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": 690,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 966,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, cortex",
      "basis": "measured",
-     "note": "Stanisz 'kidney' (region not separated in the compiling table)."
+     "range": [
+      908,
+      1024
+     ],
+     "note": "human in vivo; mean, range = mean +/- SD (58). Replaces earlier 690 (baselice2014, measured; Stanisz 'kidney' (region not separated in the compiling table).)."
     },
     "t2Ms": {
-     "value": 55,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 87,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, cortex",
      "basis": "measured",
-     "note": "Stanisz 'kidney' (region not separated in the compiling table)."
+     "range": [
+      83,
+      91
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 55 (baselice2014, measured; Stanisz 'kidney' (region not separated in the compiling table).)."
     },
     "t2StarMs": {
      "value": 70.7,
@@ -3072,25 +3408,25 @@
     },
     "t1Ms": {
      "value": 1142,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T, cortex",
      "basis": "measured",
      "range": [
-      1142,
-      1194
+      988,
+      1296
      ],
-     "note": "SD 154"
+     "note": "human in vivo; range = mean +/- SD (154). Earlier note: SD 154"
     },
     "t2Ms": {
      "value": 76,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, cortex",
      "basis": "measured",
      "range": [
-      56,
-      76
+      69,
+      83
      ],
-     "note": "SD 7"
+     "note": "human in vivo; range = mean +/- SD (7). Earlier note: SD 7"
     },
     "t2StarMs": {
      "value": 49.6,
@@ -3136,18 +3472,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": 690,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "proxy:kidney-cortex",
-     "note": "Stanisz whole 'kidney'; at 3 T medulla T1 is ~35% above cortex (de Bazelaire), so this probably underestimates."
+     "value": 1412,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, medulla",
+     "basis": "measured",
+     "range": [
+      1354,
+      1470
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 690 (baselice2014, proxy:kidney-cortex; Stanisz whole 'kidney'; at 3 T medulla T1 is ~35% above cortex (de Bazelaire), so this probably underestimates.)."
     },
     "t2Ms": {
-     "value": 55,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "proxy:kidney-cortex",
-     "note": "Stanisz whole 'kidney'."
+     "value": 85,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, medulla",
+     "basis": "measured",
+     "range": [
+      74,
+      96
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 55 (baselice2014, proxy:kidney-cortex; Stanisz whole 'kidney'.)."
     },
     "t2StarMs": {
      "value": 40.7,
@@ -3167,17 +3511,25 @@
     },
     "t1Ms": {
      "value": 1545,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T, medulla",
      "basis": "measured",
-     "note": "SD 142"
+     "range": [
+      1403,
+      1687
+     ],
+     "note": "human in vivo; range = mean +/- SD (142). Earlier note: SD 142"
     },
     "t2Ms": {
      "value": 81,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, medulla",
      "basis": "measured",
-     "note": "SD 8"
+     "range": [
+      73,
+      89
+     ],
+     "note": "human in vivo; range = mean +/- SD (8). Earlier note: SD 8"
     },
     "t2StarMs": {
      "value": 29.7,
@@ -3223,18 +3575,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "No in vivo measurement found for this hollow-organ wall; myometrium (smooth muscle) used, as at 3 T. Range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      103,
+      131
+     ],
+     "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -3388,18 +3748,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "No in vivo measurement found for this hollow-organ wall; myometrium (smooth muscle) used, as at 3 T. Range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      103,
+      131
+     ],
+     "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -3553,18 +3921,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "No in vivo measurement found for this hollow-organ wall; myometrium (smooth muscle) used, as at 3 T. Range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      103,
+      131
+     ],
+     "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -3718,18 +4094,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "No in vivo measurement found for this hollow-organ wall; myometrium (smooth muscle) used, as at 3 T. Range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "proxy:uterus",
+     "range": [
+      103,
+      131
+     ],
+     "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -3800,18 +4184,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1351.7,
+     "source": "godlewski2025",
+     "where": "Abstract/Results, 1.5 T, healthy bladder tissue (control)",
+     "basis": "measured",
+     "range": [
+      1080.6,
+      1622.8
+     ],
+     "note": "human EX VIVO resection margin samples (n=25), room temperature likely; range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 93.5,
+     "source": "godlewski2025",
+     "where": "Abstract/Results, 1.5 T, healthy bladder tissue (control)",
+     "basis": "measured",
+     "range": [
+      73.2,
+      113.8
+     ],
+     "note": "human EX VIVO (n=25); range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -3954,8 +4346,8 @@
     "value": -9.05,
     "source": "reichenbach2016",
     "where": "text, water chi = -9.05e-6 SI",
-    "basis": "proxy:water",
-    "note": "aqueous fluid approximated by water"
+    "basis": "proxy:csf",
+    "note": "aqueous fluid approximated by water Basis changed from proxy:water (not a tissue key) to proxy:csf; csf value -9.04967 ppm rounds to the same -9.05."
    }
   },
   "prostate": {
@@ -3968,18 +4360,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1317,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T",
+     "basis": "measured",
+     "range": [
+      1232,
+      1402
+     ],
+     "note": "human in vivo; range = mean +/- SD (85)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 88,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T",
+     "basis": "measured",
+     "range": [
+      88,
+      88
+     ],
+     "note": "human in vivo; range = mean +/- SD (0). SD printed as 0. Micek 2022 Table 6 (1.5 T, patients before RT): 86 +/- 10."
     },
     "t2StarMs": {
      "value": null,
@@ -3999,17 +4399,25 @@
     },
     "t1Ms": {
      "value": 1597,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T",
      "basis": "measured",
-     "note": "SD 42"
+     "range": [
+      1555,
+      1639
+     ],
+     "note": "human in vivo; range = mean +/- SD (42). Earlier note: SD 42"
     },
     "t2Ms": {
      "value": 74,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T",
      "basis": "measured",
-     "note": "SD 9"
+     "range": [
+      65,
+      83
+     ],
+     "note": "human in vivo; range = mean +/- SD (9). Earlier note: SD 9"
     },
     "t2StarMs": {
      "value": null,
@@ -4107,11 +4515,15 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.000482,
+    "source": "tang2025testis",
+    "where": "Table 1, control group B (n=93, age 20-80), 3 T",
+    "basis": "measured",
+    "range": [
+     0.00043,
+     0.000534
+    ],
+    "note": "human in vivo; range = mean +/- SD; age 20-34 subgroup 0.449e-3. Value is low compared with typical soft tissue ADC; b-values not checked."
    },
    "fatFraction": {
     "value": null,
@@ -4138,18 +4550,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1309,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, myometrium",
+     "basis": "measured",
+     "range": [
+      1274,
+      1344
+     ],
+     "note": "human in vivo; range = mean +/- SD (35). Endometrium 1274, cervix 1135."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 117,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, myometrium",
+     "basis": "measured",
+     "range": [
+      103,
+      131
+     ],
+     "note": "human in vivo; range = mean +/- SD (14). Endometrium 101, cervix 58."
     },
     "t2StarMs": {
      "value": null,
@@ -4169,17 +4589,25 @@
     },
     "t1Ms": {
      "value": 1514,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T, myometrium",
      "basis": "measured",
-     "note": "myometrium, SD 156; endometrium 1453/59, cervix 1616/83"
+     "range": [
+      1358,
+      1670
+     ],
+     "note": "human in vivo; range = mean +/- SD (156). Earlier note: myometrium, SD 156; endometrium 1453/59, cervix 1616/83"
     },
     "t2Ms": {
      "value": 79,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, mean of volunteers",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, myometrium",
      "basis": "measured",
-     "note": "myometrium, SD 10"
+     "range": [
+      69,
+      89
+     ],
+     "note": "human in vivo; range = mean +/- SD (10). Earlier note: myometrium, SD 10"
     },
     "t2StarMs": {
      "value": null,
@@ -4307,25 +4735,37 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1188,
+     "source": "edwards2025",
+     "where": "Results: healthy-subject meta-regression R1 = 0.923*B0^-0.227 s^-1, evaluated at 1.5 T",
+     "basis": "computed",
+     "range": [
+      1187,
+      1253
+     ],
+     "note": "T1 = 1/R1 computed here from the published fit (table of predicted values not opened). Range shows single-volunteer site means from Kreutner 2010 (1.5 T, end-inspiration: 1187-1253 ms)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 41,
+     "source": "micek2022",
+     "where": "Table 4/5, ref 32 (ILD study), 1.5 T, normal-appearing lung, median",
+     "basis": "measured",
+     "range": [
+      38,
+      49
+     ],
+     "note": "human in vivo, patients with interstitial lung disease, normal-appearing parenchyma; range as printed in Table 4 (Table 5 prints 28-49)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 2.24,
+     "source": "yu2010ismrm",
+     "where": "abstract, 1.5 T, mean of six lung regions, free breathing",
+     "basis": "measured",
+     "range": [
+      1.81,
+      2.67
+     ],
+     "note": "human in vivo, only 2 volunteers; range = mean +/- SD. Kreutner 2010 cites ~1 ms (Hatabu)."
     }
    },
    "3.0": {
@@ -4337,11 +4777,11 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1390,
+     "source": "edwards2025",
+     "where": "Results: healthy-subject meta-regression R1 = 0.923*B0^-0.227 s^-1, evaluated at 3 T",
+     "basis": "computed",
+     "note": "T1 = 1/R1 computed from the published fit."
     },
     "t2Ms": {
      "value": null,
@@ -4351,11 +4791,15 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.68,
+     "source": "kim2023lung",
+     "where": "Results, 3 T, baseline air-breathing, 16 healthy volunteers, posterior slices",
+     "basis": "measured",
+     "range": [
+      0.63,
+      0.73
+     ],
+     "note": "human in vivo; range = mean +/- SD. Yu 2010/2011 3 T: 0.72 +/- 0.17 / 0.74 +/- 0.1."
     }
    },
    "adcMm2PerS": {
@@ -4511,25 +4955,25 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 224,
+     "source": "du2009ismrm",
+     "where": "Table 2, tibia, mean of 5 volunteers, 3 T UTE",
+     "basis": "measured",
+     "note": "human in vivo; no SD for group mean; single subject 233 +/- 18."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "li2019utemrf",
+     "where": "Fig. 7 ROI, fibula cortical bone, 3 T UTE-MRF",
+     "basis": "measured",
+     "note": "single healthy volunteer, no SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.389,
+     "source": "du2009ismrm",
+     "where": "Table 2, tibia, mean of 5 volunteers, 3 T UTE",
+     "basis": "measured",
+     "note": "human in vivo; 389 microseconds; single subject 0.412 +/- 0.009 ms."
     }
    },
    "adcMm2PerS": {
@@ -4563,18 +5007,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 549,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, L4 vertebral marrow",
+     "basis": "measured",
+     "range": [
+      497,
+      601
+     ],
+     "note": "human in vivo; range = mean +/- SD (52)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 49,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, L4 vertebral marrow",
+     "basis": "measured",
+     "range": [
+      41,
+      57
+     ],
+     "note": "human in vivo; range = mean +/- SD (8)."
     },
     "t2StarMs": {
      "value": null,
@@ -4594,17 +5046,25 @@
     },
     "t1Ms": {
      "value": 586,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 3.0 T, L4 vertebral marrow",
      "basis": "measured",
-     "note": "SD 73; vertebral body = spongiosa + red/mixed marrow"
+     "range": [
+      513,
+      659
+     ],
+     "note": "human in vivo; range = mean +/- SD (73). Earlier note: SD 73; vertebral body = spongiosa + red/mixed marrow"
     },
     "t2Ms": {
      "value": 49,
-     "source": "debazelaire2004",
-     "where": "abstract, 3.0 T, L4 vertebral bone marrow",
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, L4 vertebral marrow",
      "basis": "measured",
-     "note": "SD 4"
+     "range": [
+      45,
+      53
+     ],
+     "note": "human in vivo; range = mean +/- SD (4). Earlier note: SD 4"
     },
     "t2StarMs": {
      "value": null,
@@ -4642,25 +5102,33 @@
   "bone-trabecular-peripheral": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text: marrow fat proton density 1.0",
+     "basis": "proxy:marrow-yellow",
+     "note": "Value given for marrow fat; trabecular bone volume fraction would lower it somewhat."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 288,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, marrow fat (knee)",
+     "basis": "proxy:marrow-yellow",
+     "range": [
+      283.0,
+      293.0
+     ],
+     "note": "Adult long-bone spongiosa is dominated by fatty marrow signal; value of marrow-yellow."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 165,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, marrow fat (knee)",
+     "basis": "proxy:marrow-yellow",
+     "range": [
+      160.0,
+      170.0
+     ],
+     "note": "Adult long-bone spongiosa is dominated by fatty marrow signal; value of marrow-yellow."
     },
     "t2StarMs": {
      "value": null,
@@ -4672,24 +5140,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text: marrow fat proton density 1.0",
+     "basis": "proxy:marrow-yellow",
+     "note": "Value given for marrow fat; trabecular bone volume fraction would lower it somewhat."
     },
     "t1Ms": {
      "value": 365,
-     "source": "rank2013",
-     "where": "Table 1, yellow marrow (Gold 2004), 3 T",
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, marrow fat (knee)",
      "basis": "proxy:marrow-yellow",
-     "note": "fatty spongiosa dominated by yellow marrow signal"
+     "range": [
+      356.0,
+      374.0
+     ],
+     "note": "Adult long-bone spongiosa is dominated by fatty marrow signal; value of marrow-yellow."
     },
     "t2Ms": {
      "value": 133,
-     "source": "rank2013",
-     "where": "Table 1, yellow marrow (Gold 2004), 3 T",
-     "basis": "proxy:marrow-yellow"
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, marrow fat (knee)",
+     "basis": "proxy:marrow-yellow",
+     "range": [
+      127.0,
+      139.0
+     ],
+     "note": "Adult long-bone spongiosa is dominated by fatty marrow signal; value of marrow-yellow."
     },
     "t2StarMs": {
      "value": null,
@@ -4730,18 +5207,26 @@
      "note": "no value from an opened source; left null (no sensible proxy)"
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 549,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 1, 1.5 T, L4 vertebral marrow",
+     "basis": "proxy:bone-trabecular-axial",
+     "range": [
+      497,
+      601
+     ],
+     "note": "Vertebral marrow is the closest in vivo red-marrow measurement (contains some fat and trabeculae)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 49,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, L4 vertebral marrow",
+     "basis": "proxy:bone-trabecular-axial",
+     "range": [
+      41,
+      57
+     ],
+     "note": "Vertebral marrow is the closest in vivo red-marrow measurement."
     },
     "t2StarMs": {
      "value": null,
@@ -4808,25 +5293,33 @@
   "marrow-yellow": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 288,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, marrow fat (knee)",
+     "basis": "measured",
+     "range": [
+      283.0,
+      293.0
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 165,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, marrow fat (knee)",
+     "basis": "measured",
+     "range": [
+      160.0,
+      170.0
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -4838,23 +5331,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
     },
     "t1Ms": {
      "value": 365,
-     "source": "rank2013",
-     "where": "Table 1, skeleton yellow marrow, ref d (Gold 2004), 3 T",
-     "basis": "measured"
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, marrow fat (knee)",
+     "basis": "measured",
+     "range": [
+      356.0,
+      374.0
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2Ms": {
      "value": 133,
-     "source": "rank2013",
-     "where": "Table 1, skeleton yellow marrow, ref d (Gold 2004), 3 T",
-     "basis": "measured"
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, marrow fat (knee)",
+     "basis": "measured",
+     "range": [
+      127.0,
+      139.0
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -5057,25 +5560,33 @@
   "synovial-fluid": {
    "1.5": {
     "protonDensity": {
-     "value": 1.0376,
-     "source": "west2013",
-     "where": "Table 1, PD % / 100, 1.5 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values. Replaces earlier 1.0376 (west2013, proxy:csf; water-like fluid; no tissue-specific value opened)."
     },
     "t1Ms": {
-     "value": 4167,
-     "source": "west2013",
-     "where": "Table 1, R1 0.24 s^-1, 1.5 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 2850,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, knee joint fluid",
+     "basis": "measured",
+     "range": [
+      2571,
+      3129
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 4167 (west2013, proxy:csf; water-like fluid; no tissue-specific value opened)."
     },
     "t2Ms": {
-     "value": 1149,
-     "source": "west2013",
-     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 1210,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, knee joint fluid",
+     "basis": "measured",
+     "range": [
+      1070,
+      1350
+     ],
+     "note": "human in vivo; range = mean +/- SD. Replaces earlier 1149 (west2013, proxy:csf; water-like fluid; no tissue-specific value opened)."
     },
     "t2StarMs": {
      "value": null,
@@ -5087,23 +5598,33 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": 0.944,
-     "source": "west2013",
-     "where": "Table 1, PD % / 100, 3.0 T",
-     "basis": "proxy:csf",
-     "note": "water-like fluid; no tissue-specific value opened"
+     "value": 1.0,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "reference",
+     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values. Replaces earlier 0.944 (west2013, proxy:csf; water-like fluid; no tissue-specific value opened)."
     },
     "t1Ms": {
      "value": 3620,
-     "source": "bojorquez2017",
-     "where": "Table 1g synovial fluid (Gold 2004)",
-     "basis": "measured"
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, knee joint fluid",
+     "basis": "measured",
+     "range": [
+      3300,
+      3940
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2Ms": {
      "value": 767,
-     "source": "bojorquez2017",
-     "where": "Table 2f synovial fluid (Gold 2004)",
-     "basis": "measured"
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, knee joint fluid",
+     "basis": "measured",
+     "range": [
+      718.0,
+      816.0
+     ],
+     "note": "human in vivo; range = mean +/- SD."
     },
     "t2StarMs": {
      "value": null,
@@ -5130,8 +5651,8 @@
     "value": -9.05,
     "source": "reichenbach2016",
     "where": "text, water chi = -9.05e-6 SI",
-    "basis": "proxy:water",
-    "note": "aqueous fluid approximated by water"
+    "basis": "proxy:csf",
+    "note": "aqueous fluid approximated by water Basis changed from proxy:water (not a tissue key) to proxy:csf; csf value -9.04967 ppm rounds to the same -9.05."
    }
   },
   "mucosa": {

@@ -101,14 +101,111 @@
    "citation": "Hammon M, Janka R, Siegl C, et al. Reproducibility of kidney perfusion measurements with arterial spin labeling at 1.5 Tesla MRI combined with semiautomatic segmentation for differential cortical and medullary assessment. Medicine (Baltimore) 2016;95(11):e3083.",
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4839924/",
    "retrieved": "2026-12-02"
+  },
+  {
+   "key": "ito2004",
+   "citation": "Ito H, Kanno I, Kato C, et al. Database of normal human cerebral blood flow, cerebral blood volume, cerebral oxygen extraction fraction and cerebral metabolic rate of oxygen measured by PET with 15O-labelled carbon dioxide or water, carbon monoxide and oxygen: a multicentre study in Japan. Eur J Nucl Med Mol Imaging 2004;31:635-643. doi:10.1007/s00259-003-1430-8",
+   "url": "https://link.springer.com/doi/10.1007/s00259-003-1430-8",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "dean1992",
+   "citation": "Dean BL, Lee C, Kirsch JE, Runge VM, Dempsey RM, Pettigrew LC. Cerebral hemodynamics and cerebral blood volume: MR assessment using gadolinium contrast agents and T1-weighted Turbo-FLASH imaging. AJNR Am J Neuroradiol 1992;13(1):39-48.",
+   "url": "https://www.ajnr.org/content/ajnr/13/1/39.full-text.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "hashimoto2006",
+   "citation": "Hashimoto K, Murakami T, Dono K, et al. Assessment of the severity of liver disease and fibrotic change: the usefulness of hepatic CT perfusion imaging. Oncol Rep 2006;16:677-683.",
+   "url": "https://www.spandidos-publications.com/10.3892/or.16.4.677/download",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "sauter2012",
+   "citation": "Sauter AW, Feldmann S, Spira D, Schulze M, Klotz E, Vogel W, Claussen CD, Horger MS. Assessment of splenic perfusion in patients with malignant hematologic diseases and spleen involvement, liver cirrhosis and controls using volume perfusion CT (VPCT): a pilot study. Acad Radiol 2012;19(5):579-587. doi:10.1016/j.acra.2012.01.007 (abstract values read from an abstract summary page; full text closed access)",
+   "url": "https://clinicaltree.github.io/posts/assessment-of-splenic-perfusion-in-patients-with-malignant-hematologic-diseases-and-spleen-involveme",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "radiopaedia-spleen-arterial",
+   "citation": "Dixon A. Normal arterial phase CT appearance of the spleen. Radiopaedia.org, case 31784.",
+   "url": "https://radiopaedia.org/cases/31784",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "garcia2019",
+   "citation": "Garcia TS, Engelholm JL, Vouche M, Hirakata VN, Leitao CB. Intra- and interobserver reproducibility of pancreatic perfusion by computed tomography. Sci Rep 2019;9:6043. doi:10.1038/s41598-019-42519-w",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6465241",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "cai2015",
+   "citation": "Cai XR, Zhou QC, Yu J, Feng YZ, Xian ZH, Yang WC, Mo XK. Assessment of renal function in patients with unilateral ureteral obstruction using whole-organ perfusion imaging with 320-detector row computed tomography. PLoS One 2015;10(4):e0122454.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4398441",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "sudarski2018",
+   "citation": "Sudarski S, Henzler T, Floss T, Gaa T, Meyer M, Haubenreisser H, Schoenberg SO, Attenberger UI. Variability and reproducibility of 3rd-generation dual-source dynamic volume perfusion CT parameters in comparison to MR-perfusion parameters in rectal cancer. Sci Rep 2018;8:6868. doi:10.1038/s41598-018-25307-w",
+   "url": "https://www.nature.com/articles/s41598-018-25307-w.pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "bisdas2008",
+   "citation": "Bisdas S, Spicer K, Rumboldt Z. Whole-tumor perfusion CT parameters and glucose metabolism measurements in head and neck squamous cell carcinomas: a pilot study using combined positron-emission tomography/CT imaging. AJNR Am J Neuroradiol 2008;29(7):1376-1381.",
+   "url": "https://www.ajnr.org/content/29/7/1376/tab-figures-data",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "nickander2019",
+   "citation": "Nickander J, Themudo R, Thalen S, Sigfridsson A, Xue H, Kellman P, Ugander M. The relative contributions of myocardial perfusion, blood volume and extracellular volume to native T1 and native T2 at rest and during adenosine stress in normal physiology. J Cardiovasc Magn Reson 2019;21:73. doi:10.1186/s12968-019-0585-9",
+   "url": "https://link.springer.com/article/10.1186/s12968-019-0585-9",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kim2007lung",
+   "citation": "Kim SS, Seo JB, Kim N, Do KH, Lee YK, Kim JH, Song JW, Lee JS. Quantitative pulmonary perfusion imaging with 3-dimensional, contrast-enhanced MR: regional difference in the perfusion parameters of healthy volunteers. J Korean Radiol Soc 2007;56(2):141-148.",
+   "url": "https://synapse.koreamed.org/articles/1004351",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "kataoka2020",
+   "citation": "Kataoka Y, Nishio H, Matsukiyo R, et al. Measurement of effective renal plasma flow using model analysis of dynamic CT in the preoperative evaluation of the renal transplant donors. Fujita Med J 2020;6(3):73-80. doi:10.20407/fmj.2018-017 (uses small-vessel haematocrit 0.25, large-vessel 0.45)",
+   "url": "https://www.jstage.jst.go.jp/article/fmj/6/3/6_2018-017/_html/-char/en",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "christensen2024",
+   "citation": "Christensen NL, Sorensen J, Bouchelouche K, Madsen MA, Buhl CS, Tolbod LP. Repeatability of [15O]H2O PET imaging for lower extremity skeletal muscle perfusion: a test-retest study. EJNMMI Res 2024;14:11.",
+   "url": "https://link.springer.com/10.1186/s13550-024-01073-x",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "franiel2008rsna",
+   "citation": "Franiel T, Luedemann L, Rudolph B, Taupitz M, Hamm B, Beyersdorff D. Prostate MRI: tissue characterization using pharmacokinetic volume and perfusion parameters. RSNA 2008 Scientific Assembly, abstract SSK08-06.",
+   "url": "https://archive.rsna.org/2008/6014413.html",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "zhang2024prostate",
+   "citation": "Zhang H, Yang J, Wu K, Hou Z, Du J, Yan J, Zhao Y. Comparison of tracer kinetic models in differentiating malignant from normal prostate tissue using dynamic contrast-enhanced MRI. Front Oncol 2024;14:1450388.",
+   "url": "https://frontiersin.org/journals/oncology/articles/10.3389/fonc.2024.1450388/pdf",
+   "retrieved": "2026-12-02"
+  },
+  {
+   "key": "liu2021vertebra",
+   "citation": "Liu YJ, Yang HT, Yao MMS, Lin SC, Cho DY, Shen WC, Juan CJ, et al., Chan WP. Quantifying lumbar vertebral perfusion by a Tofts model on DCE-MRI using segmental versus aortic arterial input function. Sci Rep 2021;11:2920. doi:10.1038/s41598-021-82300-6",
+   "url": "https://www.nature.com/articles/s41598-021-82300-6.pdf",
+   "retrieved": "2026-12-02"
   }
  ],
  "conventions": {
-  "bloodVolumeFraction": "ICRP 89 regional blood (Table 2.14, % of 5600 ml male total blood volume) divided by ICRP 89 organ mass (Table 2.8). ICRP organ masses are taken to include their contained blood. Result is ml per g; multiply by tissue mass density for ml/ml (soft tissue density is about 1.0-1.1, so the difference is under ~10%).",
+  "bloodVolumeFraction": "Microvascular (capillary + small-vessel) blood volume fraction, ml blood per ml tissue (0-1), as measured by imaging in normal human tissue (CT perfusion BV, DSC/DCE-MRI CBV/MBV/PBV, PET C15O). Large vessels are separate phantom meshes and are NOT included. Values reported per 100 g are converted with the tissue density from composition.json. DCE-MRI plasma volume vp is converted with vb = vp / (1 - Hct_small), Hct_small = 0.25 (kataoka2020). value = mean, range = mean +/- 1 SD or reported range. ICRP 89 regional blood (incl. large vessels) is kept separately in regionalBloodVolumeMl.",
   "perfusion": "Organ-specific values derived as McNally 2015 male flow fraction of cardiac output x 6700 ml/min (IT'IS v4.1 doc male CO from Williams & Leggett 1989) / ICRP 89 organ mass; Levitt 2003 Table 6B values give the range. Resting adult.",
   "ve": "Levitt 2003 Table 6A extracellular (interstitial) water per kg organ, a proxy for the EES that small-molecule Gd/iodine reach (plasma counted separately). 'Portal' = Levitt's lumped GI tract + spleen + pancreas.",
   "kTrans": "No normal-tissue Ktrans source opened; null except brain (0, intact BBB). Where Levitt says exchange is flow-limited (liver, heart, lung, kidney), Ktrans is about plasma flow.",
-  "basisValues": "reference = compiled reference value used as given; measured = primary measurement; computed = arithmetic combination of opened values (formula in 'where'/'note'); proxy:<key> = taken from another tissue; physiology = 0/1 by definition."
+  "basisValues": "reference = compiled reference value used as given; measured = primary measurement; computed = arithmetic combination of opened values (formula in 'where'/'note'); proxy:<key> = taken from another tissue; physiology = 0/1 by definition.",
+  "regionalBloodVolumeMl": "ICRP 89 Table 2.14 regional blood volume (% of 5600 ml male total blood volume) in ml, including large vessels of the region. For bookkeeping only (e.g. checking that microvascular + vessel-mesh blood does not exceed the ICRP regional total); do not use as a voxel fraction."
  },
  "contrastAgents": {
   "agents": [
@@ -413,11 +510,11 @@
   },
   "adipose": {
    "bloodVolumeFraction": {
-    "value": 0.015,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Fat: 5.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (adipose tissue total: 18200 g)",
-    "basis": "reference"
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "No imaging measurement of microvascular blood volume found/opened; ICRP regional value moved to regionalBloodVolumeMl."
    },
    "perfusionMlPer100gPerMin": {
     "value": 2.0,
@@ -442,19 +539,22 @@
     "where": null,
     "basis": null
    },
-   "note": "ve from Levitt: adipose ECF water is all of its 20% water; per kg adipose = 0.20. Flow range: McNally-derived 1.9 vs Levitt Table 6B 4.4 ml/100g/min. ICRP female: 8.5% x 4100 ml / 22500 g = 0.015, same as male."
+   "note": "ve from Levitt: adipose ECF water is all of its 20% water; per kg adipose = 0.20. Flow range: McNally-derived 1.9 vs Levitt Table 6B 4.4 ml/100g/min. ICRP female: 8.5% x 4100 ml / 22500 g = 0.015, same as male.",
+   "regionalBloodVolumeMl": {
+    "value": 280.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Fat: 5.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (5%) x 5600 ml male total blood volume = 280.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.015 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "skin": {
    "bloodVolumeFraction": {
-    "value": 0.051,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Skin: 3.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (skin: 3300 g)",
-    "basis": "reference",
-    "range": [
-     0.01,
-     0.051
-    ]
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "No imaging measurement of microvascular blood volume found/opened; ICRP regional value moved to regionalBloodVolumeMl."
    },
    "perfusionMlPer100gPerMin": {
     "value": 10.8,
@@ -479,19 +579,27 @@
     "where": null,
     "basis": null
    },
-   "note": "Levitt Table 6B gives 10 ml/100g/min. Levitt Table 4 footnote: skin plasma volume 0.6 ml/100 g (blood roughly 0.010 ml/g), much lower than the ICRP-derived 0.051, which includes the subcutaneous venous plexus. Levitt: EDTA (small-molecule) PS about 5 ml/min/100 g in skin and muscle. Ktrans not set."
+   "note": "Levitt Table 6B gives 10 ml/100g/min. Levitt Table 4 footnote: skin plasma volume 0.6 ml/100 g (blood roughly 0.010 ml/g), much lower than the ICRP-derived 0.051, which includes the subcutaneous venous plexus. Levitt: EDTA (small-molecule) PS about 5 ml/min/100 g in skin and muscle. Ktrans not set.",
+   "regionalBloodVolumeMl": {
+    "value": 168.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Skin: 3.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (3%) x 5600 ml male total blood volume = 168.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.051 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "muscle-skeletal": {
    "bloodVolumeFraction": {
-    "value": 0.027,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Skeletal muscle: 14% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (skeletal muscle: 29000 g)",
-    "basis": "reference",
+    "source": "bisdas2008",
+    "where": "Table 1: healthy-appearing (neck) muscle BV 1.24 +/- 0.77 ml/100 g, 95% CI 0.75-1.73 (CT perfusion, head-and-neck SCC patients)",
+    "basis": "measured",
+    "note": "Range = reported 95% CI. christensen2024 (15O-water PET) found arterial blood volume < 1% in all resting leg muscles, consistent. Converted from 1.24 ml/100 g x density 1.05 g/ml (icrp145draft, Annex B Table B.1, medium 'Muscle', via composition.json) / 100.",
+    "value": 0.013,
     "range": [
-     0.007,
-     0.027
-    ]
+     0.0079,
+     0.0182
+    ],
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 4.2,
@@ -516,15 +624,27 @@
     "where": null,
     "basis": null
    },
-   "note": "Resting values. Levitt Table 6B: 2.25 ml/100g/min. Levitt Table 4 footnote: plasma volume 0.4 ml/100 g (blood about 0.007 ml/g) vs ICRP-derived 0.027, which includes larger intramuscular vessels. Levitt: EDTA PS about 5 ml/min/100 g, so small-molecule exchange is partly flow-limited at rest (Ktrans of order the plasma flow, about 0.01-0.02 /min); not set as a value."
+   "note": "Resting values. Levitt Table 6B: 2.25 ml/100g/min. Levitt Table 4 footnote: plasma volume 0.4 ml/100 g (blood about 0.007 ml/g) vs ICRP-derived 0.027, which includes larger intramuscular vessels. Levitt: EDTA PS about 5 ml/min/100 g, so small-molecule exchange is partly flow-limited at rest (Ktrans of order the plasma flow, about 0.01-0.02 /min); not set as a value.",
+   "regionalBloodVolumeMl": {
+    "value": 784.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Skeletal muscle: 14% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (14%) x 5600 ml male total blood volume = 784.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.027 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "myocardium": {
    "bloodVolumeFraction": {
-    "value": 0.17,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Coronary tissue: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (heart, tissue only: 330 g)",
-    "basis": "reference"
+    "value": 0.09,
+    "range": [
+     0.083,
+     0.097
+    ],
+    "source": "nickander2019",
+    "where": "Results: rest MBV 9.0 +/- 0.7 % (first-pass gadobutrol perfusion CMR, distributed tissue exchange model, 41 healthy volunteers); stress 12.1 +/- 1.1 %",
+    "basis": "measured",
+    "note": "Range = mean +/- 1 SD. Stress raises MBV to ~0.12.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 87.3,
@@ -553,15 +673,27 @@
     "where": null,
     "basis": null
    },
-   "note": "Chamber blood excluded (ICRP right/left heart 4.5% each are lumen blood: use blood keys). Levitt Table 6B flow 80 ml/100g/min. Levitt: heart PS = 50 x muscle, so exchange is flow-limited; Ktrans is about the plasma flow (not set). Levitt Table 4 footnote: heart plasma volume 2.0 ml/100 g. Late gadolinium enhancement depends on ve; roy2017 3T CMR normal ECV 26.6+-3.2% (male 25.1, female 28.4); ECV includes the plasma space, so ve is about ECV minus plasma fraction."
+   "note": "Chamber blood excluded (ICRP right/left heart 4.5% each are lumen blood: use blood keys). Levitt Table 6B flow 80 ml/100g/min. Levitt: heart PS = 50 x muscle, so exchange is flow-limited; Ktrans is about the plasma flow (not set). Levitt Table 4 footnote: heart plasma volume 2.0 ml/100 g. Late gadolinium enhancement depends on ve; roy2017 3T CMR normal ECV 26.6+-3.2% (male 25.1, female 28.4); ECV includes the plasma space, so ve is about ECV minus plasma fraction.",
+   "regionalBloodVolumeMl": {
+    "value": 56.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Coronary tissue: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1%) x 5600 ml male total blood volume = 56.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.17 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "smooth-muscle": {
    "bloodVolumeFraction": {
-    "value": 0.295,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
-    "basis": "proxy:stomach-wall"
+    "value": 0.022,
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "as colon-wall (normal rectal wall BV 2.2 +/- 0.7 ml/100 ml, Table 2)",
+    "basis": "proxy:colon-wall",
+    "note": "Proxy: generic GI/bladder wall fallback.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 49.1,
@@ -582,7 +714,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Generic hollow-organ wall fallback: uses stomach-wall values. Bladder wall is much less vascular (see bladder-wall)."
+   "note": "Generic hollow-organ wall fallback: uses stomach-wall values. Bladder wall is much less vascular (see bladder-wall).",
+   "regionalBloodVolumeMl": {
+    "value": 56.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1%) x 5600 ml male total blood volume = 56.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.295 ml/g, basis proxy:stomach-wall), which double counts large vessels modelled as separate meshes."
+   }
   },
   "tendon": {
    "bloodVolumeFraction": {
@@ -776,11 +915,16 @@
   },
   "brain-grey": {
    "bloodVolumeFraction": {
-    "value": 0.046,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
-    "basis": "reference"
+    "value": 0.038,
+    "range": [
+     0.031,
+     0.049
+    ],
+    "source": "ito2004",
+    "where": "Abstract: cerebral cortex CBV 3.8 +/- 0.7 ml/100 ml (PET C15O, 70 healthy volunteers, multicentre)",
+    "basis": "measured",
+    "note": "PET C15O cortical value (partial-volume affected). Range upper bound from dean1992 cortical grey matter 4.9 +/- 1.2 % (T1 first-pass MRI, n=19).",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 48.7,
@@ -805,15 +949,27 @@
     "where": "Methods: PS = 0 for BBB-limited solutes in brain",
     "basis": "reference"
    },
-   "note": "Blood volume is the whole-brain mean; grey matter flow and blood volume are higher than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+   "note": "Blood volume is the whole-brain mean; grey matter flow and blood volume are higher than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct).",
+   "regionalBloodVolumeMl": {
+    "value": 67.2,
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.2%) x 5600 ml male total blood volume = 67.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.046 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "brain-white": {
    "bloodVolumeFraction": {
-    "value": 0.046,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
-    "basis": "reference"
+    "value": 0.026,
+    "range": [
+     0.015,
+     0.037
+    ],
+    "source": "dean1992",
+    "where": "Results: white matter rCBV 2.6 +/- 1.1 % (19 normal subjects, first-pass T1 Turbo-FLASH Gd MRI)",
+    "basis": "measured",
+    "note": "% blood volume taken as ml/100 ml. Range = mean +/- 1 SD.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 17.4,
@@ -837,15 +993,27 @@
     "where": "Methods: PS = 0 for BBB-limited solutes in brain",
     "basis": "reference"
    },
-   "note": "Blood volume is the whole-brain mean; white matter flow and blood volume are lower than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+   "note": "Blood volume is the whole-brain mean; white matter flow and blood volume are lower than the mean. Perfusion from gruner2011 PET. Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct).",
+   "regionalBloodVolumeMl": {
+    "value": 67.2,
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.2%) x 5600 ml male total blood volume = 67.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.046 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "cerebellum": {
    "bloodVolumeFraction": {
-    "value": 0.046,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
-    "basis": "reference"
+    "value": 0.038,
+    "range": [
+     0.031,
+     0.049
+    ],
+    "source": "ito2004",
+    "where": "as brain-grey",
+    "basis": "proxy:brain-grey",
+    "note": "No open cerebellar CBV value found; cerebellar cortex treated like cerebral grey matter.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 59.1,
@@ -869,15 +1037,27 @@
     "where": "Methods: PS = 0 for BBB-limited solutes in brain",
     "basis": "reference"
    },
-   "note": "Values are the whole-brain mean. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+   "note": "Values are the whole-brain mean. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct).",
+   "regionalBloodVolumeMl": {
+    "value": 67.2,
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.2%) x 5600 ml male total blood volume = 67.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.046 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "spinal-cord": {
    "bloodVolumeFraction": {
-    "value": 0.046,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (brain: 1450 g)",
-    "basis": "proxy:brain"
+    "value": 0.026,
+    "range": [
+     0.015,
+     0.037
+    ],
+    "source": "dean1992",
+    "where": "as brain-white",
+    "basis": "proxy:brain-white",
+    "note": "Spinal cord is mostly white matter by volume; no open human cord blood-volume measurement opened.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 59.1,
@@ -901,7 +1081,14 @@
     "where": "Methods: PS = 0 for BBB-limited solutes in brain",
     "basis": "reference"
    },
-   "note": "Values are the whole-brain mean used as proxy. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct)."
+   "note": "Values are the whole-brain mean used as proxy. Grey/white split sources (PET/DSC/ASL) not opened (fetch limit). Intact blood-brain barrier: Gd/iodine stay intravascular, so ve and Ktrans are 0 for normal tissue; set >0 only for BBB breakdown (tumour, infarct).",
+   "regionalBloodVolumeMl": {
+    "value": 67.2,
+    "source": "icrp89",
+    "where": "Table 2.14 (Brain: 1.2% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.2%) x 5600 ml male total blood volume = 67.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.046 ml/g, basis proxy:brain), which double counts large vessels modelled as separate meshes."
+   }
   },
   "nerve": {
    "bloodVolumeFraction": {
@@ -1013,11 +1200,11 @@
   },
   "thyroid": {
    "bloodVolumeFraction": {
-    "value": 0.168,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Thyroid: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (thyroid: 20 g)",
-    "basis": "reference"
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "No imaging measurement of microvascular blood volume found/opened; ICRP regional value moved to regionalBloodVolumeMl."
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1037,15 +1224,22 @@
     "where": null,
     "basis": null
    },
-   "note": "Flow not sourced (fetch limit)."
+   "note": "Flow not sourced (fetch limit).",
+   "regionalBloodVolumeMl": {
+    "value": 3.4,
+    "source": "icrp89",
+    "where": "Table 2.14 (Thyroid: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (0.06%) x 5600 ml male total blood volume = 3.4 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.168 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "adrenal": {
    "bloodVolumeFraction": {
-    "value": 0.24,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Adrenals: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (adrenals (2): 14 g)",
-    "basis": "reference"
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "No imaging measurement of microvascular blood volume found/opened; ICRP regional value moved to regionalBloodVolumeMl."
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1065,7 +1259,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Flow not sourced."
+   "note": "Flow not sourced.",
+   "regionalBloodVolumeMl": {
+    "value": 3.4,
+    "source": "icrp89",
+    "where": "Table 2.14 (Adrenals: 0.06% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (0.06%) x 5600 ml male total blood volume = 3.4 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.24 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "thymus": {
    "bloodVolumeFraction": {
@@ -1204,11 +1405,16 @@
   },
   "liver": {
    "bloodVolumeFraction": {
-    "value": 0.311,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Liver: 10% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (liver: 1800 g)",
-    "basis": "reference"
+    "source": "hashimoto2006",
+    "where": "Results: tissue blood volume 12.5 +/- 2.0 ml/100 g in 10 patients without liver disease (dynamic CT perfusion)",
+    "basis": "measured",
+    "note": "Range = mean +/- 1 SD. Converted from 12.5 ml/100 g x density 1.06 g/ml (icrp145draft, Annex B Table B.1, medium 'Liver', via composition.json) / 100.",
+    "value": 0.1325,
+    "range": [
+     0.1113,
+     0.1537
+    ],
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 102.7,
@@ -1262,6 +1468,13 @@
      "where": "Section 2.3",
      "basis": "reference"
     }
+   },
+   "regionalBloodVolumeMl": {
+    "value": 560.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Liver: 10% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (10%) x 5600 ml male total blood volume = 560.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.311 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
    }
   },
   "gallbladder-bile": {
@@ -1293,11 +1506,16 @@
   },
   "pancreas": {
    "bloodVolumeFraction": {
-    "value": 0.24,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Pancreas: 0.6% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (pancreas: 140 g)",
-    "basis": "reference"
+    "value": 0.157,
+    "range": [
+     0.128,
+     0.188
+    ],
+    "source": "garcia2019",
+    "where": "Table 3, whole pancreas BV, reader 1 session 1: 15.32 +/- 3.0 ml/100 ml (CT perfusion, 37 patients, lesion-free pancreas); readers 1-3 means 15.3-16.1",
+    "basis": "measured",
+    "note": "value = mean of the three readers' whole-pancreas means (15.32-16.12, ~15.7 ml/100 ml); range = 15.7 +/- ~3.0 SD.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 52.6,
@@ -1318,15 +1536,27 @@
     "where": null,
     "basis": null
    },
-   "note": "ve uses Levitt's lumped 'portal' organs (GI tract, spleen, pancreas)."
+   "note": "ve uses Levitt's lumped 'portal' organs (GI tract, spleen, pancreas).",
+   "regionalBloodVolumeMl": {
+    "value": 33.6,
+    "source": "icrp89",
+    "where": "Table 2.14 (Pancreas: 0.6% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (0.6%) x 5600 ml male total blood volume = 33.6 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.24 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "spleen": {
    "bloodVolumeFraction": {
-    "value": 0.523,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Spleen: 1.4% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (spleen: 150 g)",
-    "basis": "reference"
+    "value": 0.164,
+    "range": [
+     0.117,
+     0.21
+    ],
+    "source": "sauter2012",
+    "where": "Abstract/results: control group splenic BV 16.39 +/- 4.64 ml/100 ml (volume perfusion CT, n=17 without splenic or liver disease)",
+    "basis": "measured",
+    "note": "Range = mean +/- 1 SD. Red-pulp sinusoidal/cord blood is a slowly exchanging pool (open circulation): arterial-phase enhancement is heterogeneous (arciform/moire) and only becomes homogeneous in the portal phase; the sinusoids of the red pulp are the cause (radiopaedia-spleen-arterial). Measured BV therefore depends on the kinetic model and acquisition window; a sim may want a fast (~arterial) and slow (red-pulp) compartment.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 142.9,
@@ -1347,15 +1577,27 @@
     "where": null,
     "basis": null
    },
-   "note": "ve uses Levitt's lumped 'portal' organs. Spleen shows heterogeneous (arciform) arterial-phase enhancement from red-pulp flow; not modelled here."
+   "note": "ve uses Levitt's lumped 'portal' organs. Spleen shows heterogeneous (arciform) arterial-phase enhancement from red-pulp flow; not modelled here.",
+   "regionalBloodVolumeMl": {
+    "value": 78.4,
+    "source": "icrp89",
+    "where": "Table 2.14 (Spleen: 1.4% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.4%) x 5600 ml male total blood volume = 78.4 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.523 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "kidney-cortex": {
    "bloodVolumeFraction": {
-    "value": 0.361,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (kidneys (2): 310 g)",
-    "basis": "proxy:kidney-whole"
+    "value": 0.421,
+    "range": [
+     0.141,
+     0.702
+    ],
+    "source": "cai2015",
+    "where": "Table 1, control subjects: cortex BV 42.13 +/- 28.07 ml/100 ml (320-row whole-kidney CT perfusion, n=20 without renal disease)",
+    "basis": "measured",
+    "note": "Very large SD; cortex BV includes glomerular capillaries and interlobular/arcuate vessels too small to mesh. Range = mean +/- 1 SD.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 337.1,
@@ -1385,15 +1627,27 @@
     "value": true,
     "basis": "physiology",
     "note": "Small-molecule iodinated and Gd agents are filtered at the glomerulus and not reabsorbed or secreted: corticomedullary (arterial) phase, then nephrographic phase, then excretory phase with agent concentrated in collecting system and urine. Filtration fraction and transit times not sourced (fetch limit)."
+   },
+   "regionalBloodVolumeMl": {
+    "value": 112.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (2%) x 5600 ml male total blood volume = 112.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.361 ml/g, basis proxy:kidney-whole), which double counts large vessels modelled as separate meshes."
    }
   },
   "kidney-medulla": {
    "bloodVolumeFraction": {
-    "value": 0.361,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (kidneys (2): 310 g)",
-    "basis": "proxy:kidney-whole"
+    "value": 0.135,
+    "range": [
+     0.0,
+     0.282
+    ],
+    "source": "cai2015",
+    "where": "Table 1, control subjects: medulla BV 13.45 +/- 14.75 ml/100 ml (320-row CT perfusion, n=20)",
+    "basis": "measured",
+    "note": "Range = mean +/- 1 SD, lower bound clipped at 0.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 279.6,
@@ -1419,15 +1673,27 @@
     "value": true,
     "basis": "physiology",
     "note": "Small-molecule iodinated and Gd agents are filtered at the glomerulus and not reabsorbed or secreted: corticomedullary (arterial) phase, then nephrographic phase, then excretory phase with agent concentrated in collecting system and urine. Filtration fraction and transit times not sourced (fetch limit)."
+   },
+   "regionalBloodVolumeMl": {
+    "value": 112.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Kidneys: 2.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (2%) x 5600 ml male total blood volume = 112.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.361 ml/g, basis proxy:kidney-whole), which double counts large vessels modelled as separate meshes."
    }
   },
   "stomach-wall": {
    "bloodVolumeFraction": {
-    "value": 0.295,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
-    "basis": "reference"
+    "value": 0.022,
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "as colon-wall (normal rectal wall BV 2.2 +/- 0.7 ml/100 ml, Table 2)",
+    "basis": "proxy:colon-wall",
+    "note": "Proxy: no open normal gastric-wall BV found (gastric-cancer CTP papers report tumour only).",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 49.1,
@@ -1448,7 +1714,14 @@
     "where": null,
     "basis": null
    },
-   "note": "ve from Levitt lumped portal organs."
+   "note": "ve from Levitt lumped portal organs.",
+   "regionalBloodVolumeMl": {
+    "value": 56.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1%) x 5600 ml male total blood volume = 56.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.295 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "stomach-contents": {
    "bloodVolumeFraction": {
@@ -1479,11 +1752,16 @@
   },
   "small-intestine-wall": {
    "bloodVolumeFraction": {
-    "value": 0.327,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Small intestine: 3.8% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (small intestine wall: 650 g)",
-    "basis": "reference"
+    "value": 0.022,
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "as colon-wall (normal rectal wall BV 2.2 +/- 0.7 ml/100 ml, Table 2)",
+    "basis": "proxy:colon-wall",
+    "note": "Proxy: no open normal small-bowel BV found; villous mucosa is more vascular, so this is probably an underestimate.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 113.4,
@@ -1504,7 +1782,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Levitt lumped portal organs: 75 ml/100g/min. The ICRP blood volume likely includes mesenteric vessels."
+   "note": "Levitt lumped portal organs: 75 ml/100g/min. The ICRP blood volume likely includes mesenteric vessels.",
+   "regionalBloodVolumeMl": {
+    "value": 212.8,
+    "source": "icrp89",
+    "where": "Table 2.14 (Small intestine: 3.8% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (3.8%) x 5600 ml male total blood volume = 212.8 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.327 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "small-intestine-contents": {
    "bloodVolumeFraction": {
@@ -1535,11 +1820,16 @@
   },
   "colon-wall": {
    "bloodVolumeFraction": {
-    "value": 0.56,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Large intestine: 2.2% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (large intestine wall (colon 150 + rectosigmoid 70): 220 g)",
-    "basis": "reference"
+    "value": 0.022,
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "Table 2: normal rectal wall BV 2.2 +/- 0.7 ml/100 ml (3rd-gen dual-source dynamic volume perfusion CT, 20 rectal cancer patients, both measurements)",
+    "basis": "measured",
+    "note": "Normal rectal wall in rectal-cancer patients; used for colon wall. Thin wall so partial volume with lumen/fat lowers it. Tumour 6.0 ml/100 ml in same study. Range = mean +/- 1 SD.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 131.0,
@@ -1560,7 +1850,14 @@
     "where": null,
     "basis": null
    },
-   "note": "ICRP-derived blood volume (0.56 ml/g) is high because it probably includes mesenteric vessels; use with care."
+   "note": "ICRP-derived blood volume (0.56 ml/g) is high because it probably includes mesenteric vessels; use with care.",
+   "regionalBloodVolumeMl": {
+    "value": 123.2,
+    "source": "icrp89",
+    "where": "Table 2.14 (Large intestine: 2.2% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (2.2%) x 5600 ml male total blood volume = 123.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.56 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "colon-contents": {
    "bloodVolumeFraction": {
@@ -1591,11 +1888,16 @@
   },
   "oesophagus": {
    "bloodVolumeFraction": {
-    "value": 0.295,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (stomach wall 150 + oesophagus wall 40: 190 g)",
-    "basis": "reference"
+    "value": 0.022,
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "as colon-wall (normal rectal wall BV 2.2 +/- 0.7 ml/100 ml, Table 2)",
+    "basis": "proxy:colon-wall",
+    "note": "Proxy: no open normal oesophageal-wall BV found.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 49.1,
@@ -1616,15 +1918,27 @@
     "where": null,
     "basis": null
    },
-   "note": "ICRP combines stomach and oesophagus blood. Perfusion uses stomach wall as proxy."
+   "note": "ICRP combines stomach and oesophagus blood. Perfusion uses stomach wall as proxy.",
+   "regionalBloodVolumeMl": {
+    "value": 56.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Stomach and oesophagus: 1.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1%) x 5600 ml male total blood volume = 56.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.295 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "bladder-wall": {
    "bloodVolumeFraction": {
     "value": 0.022,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Urinary bladder: 0.02% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (urinary bladder: 50 g)",
-    "basis": "reference"
+    "range": [
+     0.015,
+     0.029
+    ],
+    "source": "sudarski2018",
+    "where": "as colon-wall (normal rectal wall BV 2.2 +/- 0.7 ml/100 ml, Table 2)",
+    "basis": "proxy:colon-wall",
+    "note": "Proxy: no open normal bladder-wall BV found; hollow smooth-muscle organ wall.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1644,7 +1958,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Flow and ve not sourced."
+   "note": "Flow and ve not sourced.",
+   "regionalBloodVolumeMl": {
+    "value": 1.1,
+    "source": "icrp89",
+    "where": "Table 2.14 (Urinary bladder: 0.02% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (0.02%) x 5600 ml male total blood volume = 1.1 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.022 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "urine": {
    "bloodVolumeFraction": {
@@ -1675,10 +1996,16 @@
   },
   "prostate": {
    "bloodVolumeFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null
+    "value": 0.0084,
+    "range": [
+     0.0005,
+     0.0084
+    ],
+    "source": "franiel2008rsna",
+    "where": "Abstract: normal prostate blood volume 0.84 % (32 areas, DCE-MRI pharmacokinetic analysis, 1.5 T); cancer 1.49 %",
+    "basis": "measured",
+    "note": "No SD reported; zone not specified. Lower range from zhang2024prostate Table 3 normal-tissue median vp 0.04 % (extended Tofts) to 0.51 % (Brix), converted vb = vp/(1-0.25) (Hct_small 0.25, kataoka2020) = 0.05-0.68 %. vp is strongly model dependent.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1783,11 +2110,16 @@
   },
   "lung": {
    "bloodVolumeFraction": {
-    "value": 0.49,
-    "unit": "ml blood per g of lung (tissue + blood, air excluded); multiply by the voxel mass density of inflated lung for ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 Pulmonary 10.5% x 5600 ml / Table 2.8 lungs with blood 1200 g",
-    "basis": "reference"
+    "value": 0.134,
+    "range": [
+     0.069,
+     0.199
+    ],
+    "source": "kim2007lung",
+    "where": "Abstract: whole-lung PBV 13.4 +/- 6.48 ml/100 ml (3D DCE-MRI, indicator dilution, 6 healthy volunteers, 54 ROIs each)",
+    "basis": "measured",
+    "note": "Per ml of inflated lung voxel (air included), peripheral ROIs avoiding hilar vessels. Increases posteriorly (gravity). Range = mean +/- 1 SD.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": 558.3,
@@ -1814,7 +2146,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Pulmonary (functional) circulation = whole cardiac output; the bronchial circulation (ICRP 2% TBV) is separate. Contrast reaches lung in the pulmonary-arterial phase first. ve is per kg of lung tissue (air excluded); Levitt: lung PS = 50 x muscle."
+   "note": "Pulmonary (functional) circulation = whole cardiac output; the bronchial circulation (ICRP 2% TBV) is separate. Contrast reaches lung in the pulmonary-arterial phase first. ve is per kg of lung tissue (air excluded); Levitt: lung PS = 50 x muscle.",
+   "regionalBloodVolumeMl": {
+    "value": 588.0,
+    "source": "icrp89",
+    "where": "Table 2.14 Pulmonary 10.5% x 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (10.5%) x 5600 ml male total blood volume = 588.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.49 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "airway-wall": {
    "bloodVolumeFraction": {
@@ -1845,11 +2184,11 @@
   },
   "bone-cortical": {
    "bloodVolumeFraction": {
-    "value": 0.01,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Cortical bone: 0.8% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (cortical bone: 4400 g)",
-    "basis": "reference"
+    "value": null,
+    "source": null,
+    "where": null,
+    "basis": null,
+    "note": "No imaging measurement of microvascular blood volume found/opened; ICRP regional value moved to regionalBloodVolumeMl."
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1869,15 +2208,27 @@
     "where": null,
     "basis": null
    },
-   "note": "Skeleton mean flow (McNally bone 0.053 CO x 6700 / ICRP skeleton 10500 g) = 3.4 ml/100g/min, not split by bone type, so left null here."
+   "note": "Skeleton mean flow (McNally bone 0.053 CO x 6700 / ICRP skeleton 10500 g) = 3.4 ml/100g/min, not split by bone type, so left null here.",
+   "regionalBloodVolumeMl": {
+    "value": 44.8,
+    "source": "icrp89",
+    "where": "Table 2.14 (Cortical bone: 0.8% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (0.8%) x 5600 ml male total blood volume = 44.8 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.01 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "bone-trabecular-axial": {
    "bloodVolumeFraction": {
-    "value": 0.128,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 trabecular bone 1.2% + red marrow 4.0% (x 5600 ml) / Table 2.8 trabecular bone 1100 g + red marrow 1170 g",
-    "basis": "reference"
+    "value": 0.029,
+    "range": [
+     0.027,
+     0.036
+    ],
+    "source": "liu2021vertebra",
+    "where": "Table 1: L1-L2 vertebral marrow vp 0.0219 +/- 0.0314 (ROI-based, patient aortic AIF), 0.0203 (pixel-wise, aortic AIF), 0.0267 (ROI, segmental-artery AIF); 8 healthy volunteers, extended Tofts DCE-MRI 1.5 T",
+    "basis": "computed",
+    "note": "vb = vp / (1 - Hct_small) = 0.0219/0.75 = 0.029, Hct_small 0.25 (kataoka2020). Range = same conversion of 0.0203-0.0267. Per ml of vertebral spongiosa (bone + marrow), adult mixed red/yellow marrow. Population (Parker) AIF gave vp ~0.2-0.24, i.e. AIF choice changes vp tenfold.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1897,7 +2248,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Treats axial spongiosa as trabecular bone + red marrow only (ignores its yellow-marrow share). Flow not sourced."
+   "note": "Treats axial spongiosa as trabecular bone + red marrow only (ignores its yellow-marrow share). Flow not sourced.",
+   "regionalBloodVolumeMl": {
+    "value": 291.2,
+    "source": "icrp89",
+    "where": "Table 2.14 trabecular bone 1.2% + red marrow 4.0% (x 5600 ml)",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (1.2% + 4%) x 5600 ml male total blood volume = 291.2 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.128 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "bone-trabecular-peripheral": {
    "bloodVolumeFraction": {
@@ -1928,11 +2286,16 @@
   },
   "marrow-red": {
    "bloodVolumeFraction": {
-    "value": 0.191,
-    "unit": "ml blood per g tissue (ICRP organ mass); multiply by tissue mass density (g/ml) for strict ml/ml",
-    "source": "icrp89",
-    "where": "Table 2.14 (Red marrow: 4.0% of TBV, male) x Table 2.8 TBV 5600 ml / Table 2.8 mass (red (active) marrow: 1170 g)",
-    "basis": "reference"
+    "value": 0.029,
+    "range": [
+     0.027,
+     0.036
+    ],
+    "source": "liu2021vertebra",
+    "where": "as bone-trabecular-axial",
+    "basis": "proxy:bone-trabecular-axial",
+    "note": "Adult vertebral marrow is the best opened imaging proxy for red marrow; per ml of marrow space it would be somewhat higher because trabecular bone occupies part of the spongiosa volume.",
+    "unit": "ml blood per ml tissue (microvascular: capillary + small vessel)"
    },
    "perfusionMlPer100gPerMin": {
     "value": null,
@@ -1952,7 +2315,14 @@
     "where": null,
     "basis": null
    },
-   "note": "Flow not sourced. Marrow sinusoids are fenestrated (high ve expected), but no value was opened."
+   "note": "Flow not sourced. Marrow sinusoids are fenestrated (high ve expected), but no value was opened.",
+   "regionalBloodVolumeMl": {
+    "value": 224.0,
+    "source": "icrp89",
+    "where": "Table 2.14 (Red marrow: 4.0% of TBV, male) x Table 2.8 TBV 5600 ml",
+    "basis": "computed",
+    "note": "ICRP 89 regional blood incl. large vessels; computed as (4%) x 5600 ml male total blood volume = 224.0 ml. Whole ICRP region, shared by all tissue keys mapped to the same region. Previously divided by organ mass as bloodVolumeFraction (0.191 ml/g, basis reference), which double counts large vessels modelled as separate meshes."
+   }
   },
   "marrow-yellow": {
    "bloodVolumeFraction": {

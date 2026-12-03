@@ -45,12 +45,19 @@ public sealed record TissueAcoustic(
         AttenuationDbPerCmPerMHz is { } a ? a.Value * Math.Pow(frequencyMHz, FrequencyExponent?.Value ?? 1.0) : null;
 }
 
-/// <summary>Blood volume, flow and the contrast-agent distribution space of a tissue class.</summary>
+/// <summary>
+/// Blood volume, flow and the contrast-agent distribution space of a tissue class. <see cref="BloodVolumeFraction"/> is the
+/// microvascular blood (capillaries and small vessels, ml blood per ml tissue) that CT perfusion, DCE-MRI or PET measure: the large
+/// vessels are structures of their own in an anatomical phantom, so they must not be counted again here.
+/// <see cref="RegionalBloodVolumeMl"/> is the ICRP 89 regional blood of the organ's body region, large vessels included (blood loss,
+/// dosimetry); never use it for image contrast.
+/// </summary>
 public sealed record TissuePerfusion(
     TissueValue? BloodVolumeFraction,
     TissueValue? PerfusionMlPer100gPerMin,
     TissueValue? ExtravascularExtracellularVolumeFraction,
-    TissueValue? KTransPerMin);
+    TissueValue? KTransPerMin,
+    TissueValue? RegionalBloodVolumeMl = null);
 
 /// <summary>
 /// One tissue class of the tissue library (liver, cortical bone, CSF …): composition and density for x-ray work, MR, acoustic and

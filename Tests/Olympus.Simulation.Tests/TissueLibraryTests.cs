@@ -76,6 +76,17 @@ public class TissueLibraryTests
     }
 
     [Fact]
+    public void Microvascular_blood_volume_stays_below_a_physiological_ceiling()
+    {
+        // BloodVolumeFraction is capillary and small-vessel blood only (large vessels are their own structures). The most vascular
+        // normal tissue, renal cortex, measures about 0.42 ml/ml on CT perfusion (Cai 2015, wide spread); everything else is lower.
+        // The ICRP 89 regional values (up to 0.56, large vessels included) belong in RegionalBloodVolumeMl; this keeps them out.
+        foreach (TissueClass t in Tissues.Tissues.Where(t => !t.Key.StartsWith("blood-", StringComparison.Ordinal)))
+            if (t.Perfusion?.BloodVolumeFraction is { } bv)
+                Assert.True(bv.Value is >= 0.0 and <= 0.45, $"{t.Key}: microvascular blood volume {bv.Value} ml/ml.");
+    }
+
+    [Fact]
     public void Tissue_classes_become_phantom_materials_with_unique_keys()
     {
         IReadOnlyList<PhantomMaterial> materials = Tissues.AsPhantomMaterials();
