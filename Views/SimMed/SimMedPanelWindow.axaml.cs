@@ -42,6 +42,7 @@ public partial class SimMedPanelWindow : ShadUI.Window
     {
         SimMedPanel.Run => new SimMedRunView(),
         SimMedPanel.Treat => new SimMedTreatView(),
+        SimMedPanel.Imaging => new SimMedImagingView(),
         SimMedPanel.Assess => new SimMedAssessView(),
         SimMedPanel.Plan => new SimMedPlanView(),
         SimMedPanel.Rail => new SimMedRail(),

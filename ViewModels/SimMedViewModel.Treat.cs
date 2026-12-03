@@ -240,23 +240,21 @@ public sealed partial class SimMedViewModel
         BloodLossText = $"{p.BloodLossMl.ToString("0", CultureInfo.CurrentCulture)} mL";
         BloodLossClassText = BloodLoss.ClassName(BloodLoss.Class(p.BloodLossFraction)) + " haemorrhage";
         if (ImagingOrderRows.Count != p.ImagingOrders.Count || ImagingOrderRows.Zip(p.ImagingOrders).Any(x => x.First.Status != Status(x.Second.Status)))
+        {
             ImagingOrderRows.ReplaceAll(p.ImagingOrders.Select(OrderRow));
+            OnPropertyChanged(nameof(HasImagingOrders));
+        }
         RhythmText = p.RhythmInfo.Name;
         var ecg = p.Morphology.Findings();
         EcgFindingsText = ecg.Count == 0 ? "No ST or T changes" : string.Join("; ", ecg);
     }
 
-    /// <summary>
-    /// Opens an order's images (simulated DICOM folders) read-only in a DICOM Viewer window; tests pass their own.
-    /// </summary>
-    public Func<IReadOnlyList<string>, Task> OpenImagesInViewer { get; set; } = DicomViewerWindow.OpenSimulatedAsync;
-
-    /// <summary>The console row of <paramref name="o"/>: Open images only while its series folder is there (D162).</summary>
+    /// <summary>The console row of <paramref name="o"/>: Open images (to the Imaging workspace, D183) only while its series folder is there (D162).</summary>
     private ImagingOrderRow OrderRow(ImagingOrder o)
     {
         string? folder = o.Status == ImagingOrderStatus.ImagesReady && o.ImagesReference is { } f && Directory.Exists(f) ? f : null;
         return new ImagingOrderRow(o.Study.Name, Status(o.Status), o.Findings,
-            folder is null ? null : new AsyncRelayCommand(() => OpenImagesInViewer([folder])));
+            folder is null ? null : new AsyncRelayCommand(() => ShowOrderImagesAsync(o.Study.Name, folder)));
     }
 
     private static string Status(ImagingOrderStatus s) => s switch
