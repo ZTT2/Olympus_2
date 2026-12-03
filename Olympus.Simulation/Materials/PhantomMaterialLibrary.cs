@@ -12,6 +12,8 @@ public sealed class PhantomMaterialLibrary
     public PhantomMaterialLibrary(IEnumerable<PhantomMaterial>? overrides = null)
     {
         foreach (PhantomMaterial m in BuiltInMaterials.All.Concat(CtPhantomMaterials.All)) _byKey.Add(m.Key, m);
+        // Tissue classes of the tissue library, keys tissue-<key> (D159), for anatomical phantoms.
+        foreach (PhantomMaterial m in Tissues.TissueLibrary.BuiltIn.AsPhantomMaterials()) _byKey.Add(m.Key, m);
         foreach (PhantomMaterial m in overrides ?? []) _byKey[m.Key] = m;
     }
 

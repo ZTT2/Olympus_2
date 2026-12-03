@@ -39,6 +39,7 @@ public sealed record TransformSpec(Vec3 TranslationMm, Vec3 RotationAxis, double
 [JsonDerivedType(typeof(UnionSpec), "union")]
 [JsonDerivedType(typeof(IntersectionSpec), "intersection")]
 [JsonDerivedType(typeof(DifferenceSpec), "difference")]
+[JsonDerivedType(typeof(MeshSpec), "mesh")]
 public abstract record SolidSpec
 {
     /// <summary>Placement in the parent frame; null means identity.</summary>
@@ -105,4 +106,25 @@ public sealed record DifferenceSpec(SolidSpec Left, SolidSpec Right) : SolidSpec
 {
     /// <inheritdoc />
     protected override ISolid BuildIn(Transform3 toWorld) => new Difference(Left.Build(toWorld), Right.Build(toWorld));
+}
+
+/// <summary>
+/// A structure of an anatomical phantom as a solid: mesh <see cref="Structure"/> (index) of <see cref="Anatomy"/> (<c>key@version</c>,
+/// <see cref="Olympus.Simulation.Phantoms.Anatomy.AnatomicalPhantoms"/>). The mesh itself is not stored in the definition; it comes from the versioned anatomy.
+/// </summary>
+public sealed record MeshSpec(string Anatomy, int Structure) : SolidSpec
+{
+    /// <inheritdoc />
+    protected override ISolid BuildIn(Transform3 toWorld)
+    {
+        var anatomy = Phantoms.Anatomy.AnatomicalPhantoms.Get(Anatomy);
+        if ((uint)Structure >= (uint)anatomy.Structures.Count)
+            throw new ArgumentOutOfRangeException(nameof(Structure), Structure, $"{Anatomy} has {anatomy.Structures.Count} structures.");
+        return new MeshSolid(anatomy.Structures[Structure].Bvh, toWorld * LpsToPhantom);
+    }
+
+    /// <summary>Anatomy is stored in DICOM patient LPS (+y posterior); the phantom frame has +y anterior, and placement flips y back
+    /// to LPS. So the mesh is mirrored in y here (orthogonal, so <see cref="Transform3.Inverse"/> holds; ray entry and exit are
+    /// unchanged because the mesh is traced in its own frame).</summary>
+    public static readonly Transform3 LpsToPhantom = new(1, 0, 0, 0, -1, 0, 0, 0, 1, Vec3.Zero);
 }

@@ -16,8 +16,13 @@ public sealed record AnatomyStructure(
     float[] Vertices,
     int[] Triangles)
 {
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AnatomyStructure, TriangleBvh> Hierarchies = new();
+
     /// <summary>Number of triangles.</summary>
     public int TriangleCount => Triangles.Length / 3;
+
+    /// <summary>The ray-tracing hierarchy of this structure's mesh, built on first use and kept with the structure.</summary>
+    public TriangleBvh Bvh => Hierarchies.GetValue(this, static s => TriangleBvh.Build(s.Vertices, s.Triangles));
 
     /// <summary>Enclosed volume in ml (divergence theorem; positive for an outward-facing closed mesh).</summary>
     public double VolumeMl

@@ -173,13 +173,14 @@ public sealed partial class CtAcquisitionPipeline
         return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected.Mean, StageProjections = stageProjections };
     }
 
-    /// <summary>True when every region of <paramref name="phantom"/> is an analytic solid the projector can trace (all v1 solid types).</summary>
+    /// <summary>True when every region of <paramref name="phantom"/> is an analytic solid the projector can trace (all v1 solid types plus anatomy meshes).</summary>
     public static bool IsAllAnalytic(PhantomDefinition phantom)
     {
         ArgumentNullException.ThrowIfNull(phantom);
         static bool Analytic(SolidSpec s) => s switch
         {
             BoxSpec or CylinderSpec or EllipsoidSpec or SphereSpec => true,
+            MeshSpec => true, // D161: mesh solids give exact ray intervals, so the projector traces them like primitives
             UnionSpec u => Analytic(u.Left) && Analytic(u.Right),
             IntersectionSpec i => Analytic(i.Left) && Analytic(i.Right),
             DifferenceSpec d => Analytic(d.Left) && Analytic(d.Right),
