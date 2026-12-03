@@ -117,7 +117,4 @@ public sealed partial class SimMedViewModel
             OnPropertyChanged();
         }
     }
-
-    /// <summary>Voice orders are planned; the button is a placeholder.</summary>
-    public const string VoiceTip = "Voice orders: planned for a later version";
 }

@@ -249,6 +249,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         IsDisposed = true;
         CloseRigs();
         CloseRemote();
+        CloseVoice();
         MonitorWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         MonitorWindowRequested = null;
         MonitorWindowCloseRequested = null;

@@ -35,6 +35,8 @@ public sealed partial class SimMedViewModel
         PrepareMessage = string.Empty;
         PrepareMode = PrepareMode.Devices;
         RefreshRigs();
+        VoiceChanged();
+        RefreshVoiceStatus();
     }
 
     [RelayCommand]

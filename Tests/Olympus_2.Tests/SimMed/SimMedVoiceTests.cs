@@ -1,0 +1,165 @@
+using System.Net;
+using System.Security.Cryptography;
+using Olympus_2.Models.SimMed;
+using Olympus_2.Services;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.SimMed;
+
+/// <summary>Voice orders (D157): what was heard becomes order-bar text, push-to-talk on the console, and the model download.</summary>
+public class SimMedVoiceTests
+{
+    private sealed class FakeRecorder(int samples) : IVoiceRecorder
+    {
+        public bool Started { get; private set; }
+        public void Start() => Started = true;
+        public float[] Stop() => new float[samples];
+        public void Dispose() { }
+    }
+
+    private sealed class FakeSpeech(string text) : ISpeechToText
+    {
+        public int Calls { get; private set; }
+        public Task<string> TranscribeAsync(float[] samples, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(text);
+        }
+        public void Dispose() { }
+    }
+
+    private sealed class Bytes(byte[] body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
+    }
+
+    [Theory]
+    [InlineData(" Ketamine 1.5 milligrams per kilo.", "ketamine 1.5 mg/kg")]
+    [InlineData("Norepinephrine 0.1 micrograms per kilogram per minute", "norepinephrine 0.1 mcg/kg/min")]
+    [InlineData("Blood pressure 90 over 50 over 2 minutes.", "bp 90/50 over 2 min")]
+    [InlineData("Heart rate 140 over 30 seconds", "hr 140 over 30 s")]
+    [InlineData("Epinephrine, 1 milligram!", "epinephrine 1 mg")]
+    [InlineData("Tranexamic acid 1 gram", "tranexamic acid 1 g")]
+    [InlineData("Intubate.", "intubate")]
+    [InlineData("[BLANK_AUDIO]", "")]
+    [InlineData("(coughs) VT", "vt")]
+    [InlineData(null, "")]
+    public void Heard_words_become_order_text(string? heard, string order) => Assert.Equal(order, VoiceOrderText.Clean(heard));
+
+    private static (SimMedViewModel Vm, string Model) Console(IVoiceRecorder recorder, ISpeechToText speech)
+    {
+        var model = Path.Combine(Path.GetTempPath(), "olympus-voice-" + Guid.NewGuid().ToString("N") + ".bin");
+        File.WriteAllText(model, "model");
+        var time = new DateTime(2026, 12, 2, 12, 0, 0);
+        var vm = new SimMedViewModel(() => time += TimeSpan.FromSeconds(0.25))
+        {
+            VoiceSupported = true,
+            VoiceModelPath = model,
+            RecorderFactory = () => recorder,
+            RecognizerFactory = _ => speech,
+        };
+        return (vm, model);
+    }
+
+    [Fact]
+    public async Task Talking_puts_the_order_in_the_bar_without_running_it()
+    {
+        var recorder = new FakeRecorder(SimMedVoice.SampleRate * 2);
+        var speech = new FakeSpeech("Ketamine 1.5 milligrams per kilo.");
+        var (vm, model) = Console(recorder, speech);
+        try
+        {
+            Assert.True(vm.CanTalk);
+            await vm.TalkCommand.ExecuteAsync(null);
+            Assert.True(recorder.Started);
+            Assert.True(vm.IsListening);
+            Assert.Contains("Listening", vm.VoiceTipText);
+
+            await vm.TalkCommand.ExecuteAsync(null);
+            Assert.False(vm.IsListening);
+            Assert.False(vm.IsVoiceBusy);
+            Assert.Equal("ketamine 1.5 mg/kg", vm.OrderText);
+            Assert.Empty(vm.Physiology.Boluses);
+            Assert.StartsWith("Heard", vm.VoiceStatus);
+            Assert.Equal(1, speech.Calls);
+        }
+        finally
+        {
+            vm.Dispose();
+            File.Delete(model);
+        }
+    }
+
+    [Fact]
+    public async Task A_press_too_short_to_hear_is_ignored()
+    {
+        var speech = new FakeSpeech("anything");
+        var (vm, model) = Console(new FakeRecorder(100), speech);
+        try
+        {
+            await vm.TalkCommand.ExecuteAsync(null);
+            await vm.TalkCommand.ExecuteAsync(null);
+            Assert.Equal("", vm.OrderText);
+            Assert.Equal(0, speech.Calls);
+            Assert.StartsWith("Didn't hear", vm.VoiceStatus);
+        }
+        finally
+        {
+            vm.Dispose();
+            File.Delete(model);
+        }
+    }
+
+    [Fact]
+    public void Without_the_model_or_off_Windows_the_mic_is_off()
+    {
+        var (vm, model) = Console(new FakeRecorder(1), new FakeSpeech(""));
+        try
+        {
+            File.Delete(model);
+            Assert.False(vm.CanTalk);
+            Assert.True(vm.CanDownloadVoiceModel);
+            Assert.Contains("download the voice model", vm.VoiceTipText);
+            vm.VoiceSupported = false;
+            Assert.False(vm.CanTalk);
+            Assert.False(vm.CanDownloadVoiceModel);
+        }
+        finally
+        {
+            vm.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task The_download_keeps_only_a_model_with_the_right_checksum()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var body = new byte[300_000];
+        Random.Shared.NextBytes(body);
+        var sha1 = Convert.ToHexString(SHA1.HashData(body));
+        var target = Path.Combine(Path.GetTempPath(), "olympus-voice-" + Guid.NewGuid().ToString("N"), "model.bin");
+        var url = new Uri("https://example.invalid/model.bin");
+        try
+        {
+            var reports = new List<double>();
+            var wrong = await SimMedVoice.DownloadModelAsync(null, ct, new Bytes(body), url, new string('0', 40), target);
+            Assert.StartsWith("The download didn't match", wrong);
+            Assert.False(File.Exists(target));
+            Assert.False(File.Exists(target + ".part"));
+
+            Assert.Null(await SimMedVoice.DownloadModelAsync(new SyncProgress(reports), ct, new Bytes(body), url, sha1, target));
+            Assert.Equal(body, await File.ReadAllBytesAsync(target, ct));
+            Assert.Equal(1, reports[^1]);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(target)!, true);
+        }
+    }
+
+    private sealed class SyncProgress(List<double> reports) : IProgress<double>
+    {
+        public void Report(double value) => reports.Add(value);
+    }
+}

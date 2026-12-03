@@ -48,7 +48,7 @@ public sealed record InfusionCommand(char Channel, double MlPerHour, string Drug
 
 /// <summary>
 /// The IV rig: the pumps (or flow valves) that run fluid into the manikin. The Sim Med engine sends a command whenever a
-/// channel's rate changes; a hardware controller (an ESP32 driving flow valves, later) turns them into flow.
+/// channel's rate changes; a Meadow rig board (D155) turns them into pump rates.
 /// </summary>
 public interface IInfusionDevice
 {

@@ -64,6 +64,19 @@
                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding RemoteStatus}" />
             </StackPanel>
         </Border>
+        <Border Classes="Panel" VerticalAlignment="Top">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Voice orders" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Say an order into this computer's microphone. It is recognised on this computer and put in the order bar; nothing runs until you press Enter." />
+                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Content="Download voice model" Command="{Binding DownloadVoiceModelCommand}" IsVisible="{Binding CanDownloadVoiceModel}" />
+                    <Button Classes="Outline" Content="Stop download" Command="{Binding CancelVoiceDownloadCommand}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                </WrapPanel>
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceDownloadProgress}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding VoiceStatus}" />
+            </StackPanel>
+        </Border>
         <TextBlock Classes="Hint" TextWrapping="Wrap"
                    Text="The boards stop their pumps and close their valves by themselves if Olympus goes quiet for 3 seconds. Firmware and wiring: Firmware/SimMedRig.Meadow." />
         <Button Classes="Outline" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />

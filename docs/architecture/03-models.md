@@ -2044,6 +2044,7 @@ The Sim Med engine and its catalogues (D150, D151). Overview per file; the patie
 | SimMedRigs.cs | `SimMedRigs`: the IV rig and blood rig the engine drives, as `SwitchableInfusionDevice` and `SwitchableBloodValves` (simulated or hardware; `Use` stops the old device and replays the settings on the new). D155. |
 | SimMedDeviceSettings.cs | The rig boards' addresses, per installation in `display-settings.json`. D155. |
 | SimMedRemote.cs | The bedside remote's pure parts (D156): `RemoteAction`, `RemoteSnapshot`, `RemoteRequest`, `RemotePairing` (code, tokens, wrong-code limit, `IsLocalNetwork`), `RemoteHttp` (request reading with limits, responses with safety headers). |
+| VoiceOrderText.cs | `Clean`: what Whisper heard → order-bar text (units, "blood pressure 90 over 50" → "bp 90/50", brackets and punctuation dropped). D157. |
 | SimImagingContract.cs | The Sim Rad contract (D154): `SimImagingRequest` (what Sim Med sends when a scan ends), `SimImagingResult`, `SimImagingRegion`, `SimImagingContract` (version, timeout), `ISimImagingProvider.MakeImagesAsync` and `PendingSimImaging` (makes none). |
 | Intervention.cs | `AbcdeLetter`, `InterventionKind` and `Interventions.All` (letter, name, action key, ongoing or once). |
 | PatientWaveforms.Ecg.cs | `PatientWaveforms.EcgComplex` (one beat in II or V1 with ST shift, T inversion, Brugada; ventricular and dropped beats), `NormalPr`, `Compression` (CPR artefact). |

@@ -42,8 +42,9 @@
                             <KeyBinding Gesture="Enter" Command="{Binding RunOrderCommand}" />
                         </TextBox.KeyBindings>
                     </TextBox>
-                    <Button Grid.Column="1" Classes="Ghost IconButton" IsEnabled="False" ToolTip.Tip="{x:Static vm:SimMedViewModel.VoiceTip}"
-                            AutomationProperties.Name="Voice orders (later)">
+                    <Button Grid.Column="1" Classes="Ghost IconButton" Classes.Active="{Binding IsListening}" IsEnabled="{Binding CanTalk}"
+                            Command="{Binding TalkCommand}" ToolTip.Tip="{Binding VoiceTipText}" ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.Name="Voice order">
                         <LucideIcon Kind="Mic" />
                     </Button>
                 </Grid>

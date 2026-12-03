@@ -70,6 +70,9 @@
         <PackageReference Include="QuestPDF" />
         <PackageReference Include="ShadUI" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" />
+        <PackageReference Include="NAudio.WinMM" />
+        <PackageReference Include="Whisper.net" />
+        <PackageReference Include="Whisper.net.Runtime" />
     </ItemGroup>
 
     <ItemGroup>
