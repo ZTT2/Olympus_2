@@ -145,6 +145,71 @@ public class TransportGpuTests
         Assert.True(Math.Abs(chi2 / dof - 1) <= ChiSquareTolerance && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
     }
 
+    /// <summary>
+    /// CHG-015: on the 40-material anatomy chest the GPU transports at least as many histories per second as the CPU twin on every thread
+    /// (it ran ~8–10× slower at 2.21.5). Same views, batches and transport settings on both; the shader is compiled before timing.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_transport_is_at_least_as_fast_as_the_CPU_on_the_anatomy_chest()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(AnatomyChest, ct, 2.0);
+        int[] views = Enumerable.Range(0, ParityViews).Select(i => i * scene.Views.Count / ParityViews).ToArray();
+        const int batches = 64;
+        long histories = (long)views.Length * batches * scene.Options.Transport.HistoriesPerBatch;
+
+        var sw = Stopwatch.StartNew();
+        ScatterTally[][] cpu = views.Select(v => scene.Views[v].RunBatches(CpuSeed, v, 0, batches, ct)).ToArray();
+        double cpuS = sw.Elapsed.TotalSeconds;
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ScatterTally[][] onGpu;
+        double gpuS;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            // compile and submit sizing: not timed (the sizing lives on the operator, so in the app it ramps once a session)
+            runner.RunBatches(views[0], 4096, 256, ct);
+            sw.Restart();
+            onGpu = views.Select(v => runner.RunBatches(v, 0, batches, ct)).ToArray();
+            gpuS = sw.Elapsed.TotalSeconds;
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        double cpuCollisions = cpu.Sum(v => v.Sum(t => (double)t.RealCollisions)) / histories;
+        double gpuCollisions = onGpu.Sum(v => v.Sum(t => (double)t.RealCollisions)) / histories;
+        string line = F($"transport speed anatomy-chest at 2 mm ({scene.Grid.Materials.Count} materials, {scene.Grid.Nx}x{scene.Grid.Ny}x{scene.Grid.Nz}): {histories:N0} histories, CPU {histories / cpuS / 1e6:F3} M/s ({Environment.ProcessorCount} threads), GPU {histories / gpuS / 1e6:F3} M/s, GPU/CPU {cpuS / gpuS:F2}x; real collisions per history CPU {cpuCollisions:F3} GPU {gpuCollisions:F3}; longest submit {op.LastLongestSubmitMs:F1} ms, guard events {op.LastGuardEvents}");
+        GpuTestDevice.Report(gpu, line);
+        Assert.Equal(0, op.LastGuardEvents);
+        Assert.True(gpuS <= cpuS, line);
+    }
+
+    /// <summary>
+    /// CHG-015: the whole 2 mm chest crop (about 200 MiB of grid tables, above the WebGPU default 128 MiB storage binding) runs on the GPU:
+    /// the device asks the adapter for its larger limits, so the runner builds and transports a batch with no guard event.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_whole_chest_grid_above_128_MiB_runs_on_the_GPU()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(AnatomyChest, ct, 2.0, wholeChest: true);
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ulong binding = gpu.Device.Limits.MaxStorageBufferBindingSize;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            runner.RunBatches(0, 0, 2, ct);
+            GpuTestDevice.Report(gpu, F($"transport whole chest at 2 mm ({scene.Grid.Nx}x{scene.Grid.Ny}x{scene.Grid.Nz}, tables {runner.TableBytes / 1048576.0:F0} MiB, storage binding limit {binding / 1048576.0:F0} MiB): guard events {op.LastGuardEvents}"));
+            Assert.True(runner.TableBytes > 128UL << 20, $"the whole chest's tables are only {runner.TableBytes} bytes: not a test of the cap");
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        Assert.Equal(0, op.LastGuardEvents);
+        // only the two buffer sizes are raised; every other limit is the WebGPU default (D177)
+        GpuLimits l = gpu.Device.Limits, d = GpuLimits.WebGpuDefaults;
+        Assert.Equal((d.MaxStorageBuffersPerShaderStage, d.MaxComputeInvocationsPerWorkgroup, d.MaxComputeWorkgroupsPerDimension, d.MinStorageBufferOffsetAlignment),
+            (l.MaxStorageBuffersPerShaderStage, l.MaxComputeInvocationsPerWorkgroup, l.MaxComputeWorkgroupsPerDimension, l.MinStorageBufferOffsetAlignment));
+    }
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_scatter_stage_speed_on_the_reference_job()
     {
@@ -248,7 +313,7 @@ public class TransportGpuTests
 
     private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
     {
-        public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm)
+        public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm, bool wholeChest = false)
         {
             SimulatedUnitDefinition unit = CtTestHelpers.Unit;
             CtUnitParameters p = unit.Ct!;
@@ -264,10 +329,11 @@ public class TransportGpuTests
                 CompiledPhantom chest = CompiledPhantom.Compile(AnatomicalPhantoms.ToPhantomDefinition(AnatomicalPhantom.AdultMale, 1090, 1210), PhantomPlacement.Default);
                 var body = Olympus.Simulation.Geometry.Box3.Empty;
                 foreach (CompiledRegion r in chest.ByPriority) if (!r.Bounds.IsEmpty) body = body.Union(r.Bounds);
-                // The crop keeps whole structures (whole lungs and arms); clip the grid to ±100 mm around the slab, which also keeps it
-                // under the device's 128 MiB storage-binding limit.
-                body = new Olympus.Simulation.Geometry.Box3(new Olympus.Simulation.Geometry.Vec3(body.Min.X, body.Min.Y, -100),
-                    new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
+                // The crop keeps whole structures (whole lungs and arms); clip the grid to ±100 mm around the slab unless the whole crop
+                // is wanted (at 2 mm its tables exceed the WebGPU default 128 MiB storage binding).
+                if (!wholeChest)
+                    body = new Olympus.Simulation.Geometry.Box3(new Olympus.Simulation.Geometry.Vec3(body.Min.X, body.Min.Y, -100),
+                        new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
                 grid = TransportGrid.FromVoxels(new AnatomyVoxeliser(chest, VoxelGridGeometry.Covering(body, voxelMm)).Build(0, ct), PhantomMaterialLibrary.BuiltIn);
                 Assert.True(grid.Materials.Count > 16, $"{grid.Materials.Count} materials");
             }

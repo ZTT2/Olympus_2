@@ -39,7 +39,7 @@ public sealed record GpuAdapterInfo(string Name, string Backend, string Vendor, 
 }
 
 /// <summary>
-/// The GPU surface the simulation needs (plan §2.4: about ten methods, core WebGPU only, default limits). <see cref="Dispatch"/> records
+/// The GPU surface the simulation needs (plan §2.4: about ten methods, core WebGPU only, default limits but the buffer sizes: D177). <see cref="Dispatch"/> records
 /// into a pending command encoder, <see cref="Submit"/> sends it, <see cref="WaitIdle"/> blocks until the queue is done, and
 /// <see cref="Upload{T}"/> is ordered before the next submit. <see cref="Download{T}"/> submits pending work and blocks until the copy
 /// is mapped. Not thread-safe: one caller at a time. After a device loss (or a hang past the device's timeout) every call throws
@@ -50,7 +50,7 @@ public interface IGpuDevice : IDisposable
     /// <summary>The adapter the device runs on.</summary>
     GpuAdapterInfo Adapter { get; }
 
-    /// <summary>The device's limits (the WebGPU defaults: none are requested).</summary>
+    /// <summary>The device's limits: the WebGPU defaults, except the storage-binding and buffer sizes, which are the adapter's (D177).</summary>
     GpuLimits Limits { get; }
 
     /// <summary>True once the device is lost; it never recovers.</summary>

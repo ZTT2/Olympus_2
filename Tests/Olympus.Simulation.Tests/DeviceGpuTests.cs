@@ -3,7 +3,7 @@ using Olympus.Simulation.Gpu.Shaders;
 
 namespace Olympus.Simulation.Tests;
 
-/// <summary>Step 7.1 (GPU tier, explicit): the Dawn device opens with the default limits, names its adapter, round-trips a buffer and never waits on the thread pool.</summary>
+/// <summary>Step 7.1 (GPU tier, explicit): the Dawn device opens with the default limits (the buffer sizes raised to the adapter's, D177), names its adapter, round-trips a buffer and never waits on the thread pool.</summary>
 public class DeviceGpuTests
 {
     [Fact(Explicit = true)]
