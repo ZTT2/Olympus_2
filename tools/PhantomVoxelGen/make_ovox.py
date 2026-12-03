@@ -127,7 +127,7 @@ def denoise_nlm(vol, h_factor=0.8, patch=5, distance=6, keep_below_px=0.0):
     noise sigma (`noise_sigma`). h 0.8: what it removes looks like noise; from 1.0 sulci and the falx start to show in what it
     removes (CQ500-CT-98, D180). NLM alone also averages away low-contrast sulci (1-3 lp/cm kept only 0.70 of the real total at
     5 mm), so with `keep_below_px` > 0 the band below a Gaussian of that sigma (px) is kept from the source and only the band
-    above it is taken from the NLM (1.3 px: 0.91, as without any denoise; D181). Air stays air. Returns the volume and the
+    above it is taken from the NLM (1.3 px: 0.91, as without any denoise; D182). Air stays air. Returns the volume and the
     per-slice sigmas. Needs scipy, scikit-image."""
     from scipy import ndimage
     from skimage.restoration import denoise_nl_means
@@ -168,7 +168,7 @@ def main():
                    help="remove the source's noise (2.5-D non-local means, h = this x the noise sigma; 0.8 for CQ500-CT-98), after the strip, "
                         "before the deblur")
     p.add_argument("--denoise-keep-below-px", type=float, default=0.0,
-                   help="keep the source below a Gaussian of this sigma (px) and denoise only above it, so sulci keep their contrast (1.3, D181)")
+                   help="keep the source below a Gaussian of this sigma (px) and denoise only above it, so sulci keep their contrast (1.3, D182)")
     a = p.parse_args()
 
     ds, vol, (dy, dx), dz = load_series(a.series)

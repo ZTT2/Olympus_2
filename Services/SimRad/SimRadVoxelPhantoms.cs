@@ -25,7 +25,7 @@ public sealed record SimRadPhantomFile(string Key, int Version, string FileName,
 public sealed class SimRadVoxelPhantoms
 {
     /// <summary>
-    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D179), its own noise removed above the sulcal band (@6, D180, D181).
+    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D179), its own noise removed above the sulcal band (@6, D180, D182).
     /// The file name carries the version, so a newer one never overwrites an older file a test or validation still uses.
     /// </summary>
     public static readonly SimRadPhantomFile Head = new("cq500-ct-98-head", 6, "cq500-ct-98-head-6.ovox",
