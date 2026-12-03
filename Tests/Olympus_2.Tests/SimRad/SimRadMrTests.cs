@@ -90,6 +90,34 @@ public sealed class SimRadMrTests : IDisposable
         Assert.DoesNotContain(MrLesions.GreyInfarct, head.TissueKeys); // the brain model itself is not changed
     }
 
+    [Theory]
+    [InlineData(null, true)]                // no side known: Sim Med's stroke is the left MCA
+    [InlineData(SimBodySide.Right, true)]   // right weakness: left hemisphere
+    [InlineData(SimBodySide.Left, false)]   // left weakness: right hemisphere
+    public void The_infarct_is_opposite_the_weak_side(SimBodySide? weak, bool left)
+    {
+        SimImagingRequest order = Order(4, ComplicationKind.IschaemicStroke) with { Neuro = new SimImagingNeuro(13, null, weak, null) };
+        MrHeadModel head = BallHead();
+
+        MrStudyRequest request = SimRadMr.Request(head, order);
+
+        Assert.Equal(left, SimRadMr.InfarctOnLeft(order));
+        int greyInfarct = request.Model.TissueKeys.ToList().IndexOf(MrLesions.GreyInfarct);
+        double sumX = 0, total = 0;
+        ReadOnlySpan<byte> f = request.Model.Fractions(greyInfarct);
+        for (int z = 0; z < head.Nz; z++)
+            for (int y = 0; y < head.Ny; y++)
+                for (int x = 0; x < head.Nx; x++)
+                {
+                    byte v = f[(int)head.Index(x, y, z)];
+                    sumX += v * (head.OriginMm.X + x * head.SpacingMm);
+                    total += v;
+                }
+        Assert.True(total > 0);
+        Assert.Equal(left, sumX / total > 0); // LPS: +x is the patient's left
+        Assert.Contains(left ? "left MCA" : "right MCA", SimRadMr.Findings(order), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_findings_say_what_of_the_patient_is_shown()
     {
@@ -99,7 +127,7 @@ public sealed class SimRadMrTests : IDisposable
 
         Assert.StartsWith(SimRadMr.BaseNote, normal, StringComparison.Ordinal);
         Assert.DoesNotContain("stroke", normal, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(SimRadMr.StrokeNote, stroke, StringComparison.Ordinal);
+        Assert.Contains(SimRadMr.StrokeNote(patientLeft: true), stroke, StringComparison.Ordinal);
         Assert.Contains("brain bleed", bleed, StringComparison.Ordinal);
         Assert.Contains("not shown yet", bleed, StringComparison.Ordinal);
     }

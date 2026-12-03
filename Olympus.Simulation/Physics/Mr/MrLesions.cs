@@ -29,10 +29,19 @@ public static class MrLesions
     /// <see cref="LeftMcaRadiiMm"/> from <paramref name="brainCentreMm"/>) moved into <see cref="GreyInfarct"/> and
     /// <see cref="WhiteInfarct"/> (added when the model lacks them). Returns the new model and the infarct's centre.
     /// </summary>
-    public static (MrHeadModel Model, (double X, double Y, double Z) CentreMm) WithLeftMcaInfarct(MrHeadModel model, (double X, double Y, double Z) brainCentreMm)
+    public static (MrHeadModel Model, (double X, double Y, double Z) CentreMm) WithLeftMcaInfarct(MrHeadModel model, (double X, double Y, double Z) brainCentreMm) =>
+        WithMcaInfarct(model, brainCentreMm, patientLeft: true);
+
+    /// <summary>
+    /// <paramref name="model"/> with an MCA infarct on the patient's left (<paramref name="patientLeft"/>) or right: the left MCA ellipsoid
+    /// (<see cref="WithLeftMcaInfarct"/>), mirrored across the brain's centroid for the right.
+    /// </summary>
+    public static (MrHeadModel Model, (double X, double Y, double Z) CentreMm) WithMcaInfarct(MrHeadModel model, (double X, double Y, double Z) brainCentreMm,
+        bool patientLeft)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var centre = (X: brainCentreMm.X + LeftMcaOffsetMm.X, Y: brainCentreMm.Y + LeftMcaOffsetMm.Y, Z: brainCentreMm.Z + LeftMcaOffsetMm.Z);
+        double dx = patientLeft ? LeftMcaOffsetMm.X : -LeftMcaOffsetMm.X; // LPS: +x is the patient's left
+        var centre = (X: brainCentreMm.X + dx, Y: brainCentreMm.Y + LeftMcaOffsetMm.Y, Z: brainCentreMm.Z + LeftMcaOffsetMm.Z);
         var keys = model.TissueKeys.ToList();
         foreach (string key in new[] { GreyInfarct, WhiteInfarct })
             if (!keys.Contains(key)) keys.Add(key);

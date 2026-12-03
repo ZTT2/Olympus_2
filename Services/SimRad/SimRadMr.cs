@@ -14,7 +14,7 @@ namespace Olympus_2.Services.SimRad;
 /// MR for Sim Med (D183): a head study is the 1.5 T stroke protocol (<see cref="MrProtocols.Stroke1p5T"/>: DWI with its ADC map, FLAIR,
 /// T2 TSE, T2* GRE and T1 SE; plan D7, Sim Med at 1.5 T) on BrainWeb's normal subject 04 (<see cref="SimRadBrainWeb"/>), slices centred
 /// on the brain, written as simulated MR DICOM (the "SIMULATED" band), one sub-folder per series. A patient with an ischaemic stroke
-/// (Sim Med's is the left MCA) gets a hyperacute left MCA infarct (<see cref="MrLesions"/>). MR images heads only (the only brain
+/// gets a hyperacute MCA infarct on the side opposite the weakness (left when no side is known) (<see cref="MrLesions"/>). MR images heads only (the only brain
 /// anatomy); until the brain's files are here an MR order has no images.
 /// </summary>
 public sealed class SimRadMr : ISimRadModality
@@ -25,10 +25,10 @@ public sealed class SimRadMr : ISimRadModality
     /// <summary>The findings' first sentence: the brain is a normal volunteer's, not this patient's.</summary>
     public const string BaseNote = "Simulated MR of a normal adult brain (" + SimRadBrainWeb.Source + ").";
 
-    /// <summary>What the findings add for an ischaemic stroke.</summary>
-    public const string StrokeNote =
-        "Shows this patient's left MCA ischaemic stroke as in the first hours: restricted diffusion (bright on DWI b 1000, dark on the ADC map), " +
-        "FLAIR and T2 still normal. The infarct's shape is approximate.";
+    /// <summary>What the findings add for an ischaemic stroke on the patient's left (<paramref name="patientLeft"/>) or right.</summary>
+    public static string StrokeNote(bool patientLeft) =>
+        "Shows this patient's " + (patientLeft ? "left" : "right") + " MCA ischaemic stroke as in the first hours: restricted diffusion " +
+        "(bright on DWI b 1000, dark on the ADC map), FLAIR and T2 still normal. The infarct's shape is approximate.";
 
     private readonly Func<CancellationToken, MrHeadModel?> _head;
 
@@ -65,8 +65,18 @@ public sealed class SimRadMr : ISimRadModality
     }
 
     /// <summary>
+    /// True when the infarct is in the patient's left hemisphere: a weakness on the right, or no side known (Sim Med's stroke is the left
+    /// MCA); a weakness on the left puts it on the right (the motor pathways cross).
+    /// </summary>
+    public static bool InfarctOnLeft(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.Neuro?.WeakSide != SimBodySide.Left;
+    }
+
+    /// <summary>
     /// The study for <paramref name="order"/>: the stroke protocol on <paramref name="head"/>, noise seeded by the order; with an ischaemic
-    /// stroke, the hyperacute left MCA infarct painted in (slices centred on the brain as without it).
+    /// stroke, the hyperacute MCA infarct painted in on the side <see cref="InfarctOnLeft"/> gives (slices centred on the brain as without it).
     /// </summary>
     public static MrStudyRequest Request(MrHeadModel head, SimImagingRequest order)
     {
@@ -75,7 +85,7 @@ public sealed class SimRadMr : ISimRadModality
         var request = new MrStudyRequest(head, MrProtocols.Stroke1p5T.Series) { Seed = Math.Max(1, order.OrderId) };
         if (!HasStroke(order)) return request;
         var centre = MrStudyPipeline.BrainCentroid(head);
-        (MrHeadModel lesioned, _) = MrLesions.WithLeftMcaInfarct(head, centre);
+        (MrHeadModel lesioned, _) = MrLesions.WithMcaInfarct(head, centre, InfarctOnLeft(order));
         return request with { Model = lesioned, CentreMm = centre, Overrides = MrLesions.HyperacuteInfarct(MrProtocols.Stroke1p5T.FieldTesla) };
     }
 
@@ -83,7 +93,7 @@ public sealed class SimRadMr : ISimRadModality
     public static string Findings(SimImagingRequest order)
     {
         var text = new StringBuilder(BaseNote);
-        if (HasStroke(order)) text.Append(' ').Append(StrokeNote);
+        if (HasStroke(order)) text.Append(' ').Append(StrokeNote(InfarctOnLeft(order)));
         text.Append(order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage)
             ? " This patient's brain bleed, injuries and head size are not shown yet."
             : " This patient's injuries and head size are not shown yet.");
