@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -6,6 +7,7 @@ using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Ct.ReconKernels;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
+using Olympus.Simulation.Raster;
 
 namespace Olympus.Simulation.Io;
 
@@ -14,13 +16,15 @@ namespace Olympus.Simulation.Io;
 /// <see cref="DetectedSinogram"/> (mean line integrals and the <see cref="DetectorQuanta"/> tables), the scatter stage's
 /// <see cref="ScatterStageResult"/> (signal and each rotation's coarse estimate), the scatter kernel calibration
 /// (<see cref="ScatterKernelCalibration"/>), a Siemens-style reconstruction kernel's calibration (<see cref="KernelCalibrationState"/>) and
-/// the iterative strength's one-point water check (<see cref="IrWaterCheckResult"/>, 5B review finding 9: a restart does not repeat it).
+/// the iterative strength's one-point water check (<see cref="IrWaterCheckResult"/>, 5B review finding 9: a restart does not repeat it)
+/// and a voxelised anatomy crop (<see cref="VoxelGrid"/>, its <see cref="VoxelGrid.WriteTo"/> bytes Brotli-compressed at the fastest level).
 /// Every value is stored bit-exactly (floats and doubles as written), so a result read back gives the same downstream numbers as the one
 /// computed. Layout, little-endian:
 /// <code>
 ///   0  8 bytes  magic  89 'O' 'S' 'T' 'G' 0D 0A 1A
 ///   8  i32      format version (1)
-///  12  i32      kind (1 detected, 2 scatter, 3 scatter kernel calibration, 4 reconstruction kernel calibration, 5 IR water check)
+///  12  i32      kind (1 detected, 2 scatter, 3 scatter kernel calibration, 4 reconstruction kernel calibration, 5 IR water check,
+///                6 voxel grid)
 ///  16  i64      payload length, bytes
 ///  24  32 bytes SHA-256 of the payload
 ///  56  payload
@@ -39,11 +43,11 @@ public static class StageResultFormat
     private const long MaxArrayLength = int.MaxValue - 1024;
 
     private const int HeaderBytes = 56, Sha256Bytes = 32;
-    private const int DetectedKind = 1, ScatterKind = 2, CalibrationKind = 3, ReconKernelKind = 4, WaterCheckKind = 5;
+    private const int DetectedKind = 1, ScatterKind = 2, CalibrationKind = 3, ReconKernelKind = 4, WaterCheckKind = 5, VoxelGridKind = 6;
     private static readonly byte[] Magic = [0x89, (byte)'O', (byte)'S', (byte)'T', (byte)'G', 0x0D, 0x0A, 0x1A];
 
     /// <summary>True when <paramref name="value"/> is a type this format stores.</summary>
-    public static bool Supports(object value) => value is DetectedSinogram or ScatterStageResult or ScatterKernelCalibration or KernelCalibrationState or IrWaterCheckResult;
+    public static bool Supports(object value) => value is DetectedSinogram or ScatterStageResult or ScatterKernelCalibration or KernelCalibrationState or IrWaterCheckResult or VoxelGrid;
 
     /// <summary>Writes <paramref name="value"/> (a type <see cref="Supports"/> accepts) to <paramref name="output"/>.</summary>
     public static void Write(Stream output, object value)
@@ -109,6 +113,12 @@ public static class StageResultFormat
                 w.Write(k.WireRho10LpPerCm);
                 w.Write(k.WireMeasurements);
                 break;
+            case VoxelGrid g:
+                kind = VoxelGridKind;
+                w.Flush();
+                using (var brotli = new BrotliStream(w.BaseStream, CompressionLevel.Fastest, leaveOpen: true))
+                using (var buffered = new BufferedStream(brotli, 1 << 20)) g.WriteTo(buffered); // the grid writes value by value: Brotli needs big writes
+                break;
             default:
                 throw new ArgumentException($"{value.GetType().Name} has no stage file form.", nameof(value));
         }
@@ -148,11 +158,21 @@ public static class StageResultFormat
             ReconKernelKind => new KernelCalibrationState(r.ReadString(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadBoolean(), r.ReadDouble(),
                 r.ReadDouble(), r.ReadDouble(), r.ReadInt32()),
             WaterCheckKind => new IrWaterCheckResult(r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadInt32()),
+            VoxelGridKind => ReadVoxelGrid(r),
             _ => throw new InvalidDataException($"Unknown stage file kind {kind}."),
         };
         if (input.ReadByte() >= 0) throw new InvalidDataException("The stage file is longer than its header declares.");
         if (!hash.GetHashAndReset().AsSpan().SequenceEqual(header.AsSpan(24, Sha256Bytes))) throw new InvalidDataException("The stage file's checksum does not match: it is damaged.");
         return value;
+    }
+
+    private static VoxelGrid ReadVoxelGrid(BinaryReader r)
+    {
+        using var brotli = new BrotliStream(r.BaseStream, CompressionMode.Decompress, leaveOpen: true);
+        using var buffered = new BufferedStream(brotli, 1 << 20);
+        VoxelGrid g = VoxelGrid.ReadFrom(buffered);
+        if (buffered.ReadByte() >= 0) throw new InvalidDataException("The stage file's voxel grid has trailing data.");
+        return g;
     }
 
     private static ScatterStageResult ReadScatter(BinaryReader r)
