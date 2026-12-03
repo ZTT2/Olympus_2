@@ -400,6 +400,11 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!-- ================= Multi-user Sync: connect, status, devices (its own view and child view model, 3b) ================= -->
+            <TabItem Header="Multi-user Sync">
+                <views:MultiUserSyncView DataContext="{Binding MultiUserSync}" />
+            </TabItem>
+
             <!-- ================= Data: database facts, Audit Trail, Add Demonstration Data; then the extras ================= -->
             <TabItem Header="Data">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">

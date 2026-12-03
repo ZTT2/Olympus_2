@@ -31,6 +31,21 @@ public static class SyncSettings
         return SyncStore.GetState(connection, DeviceNameKey) is { Length: > 0 } name ? name : DefaultDeviceName();
     }
 
+    /// <summary>A value of the engine's <c>SyncState</c> (last run, last error), or null when there is none or it can't be read now.</summary>
+    public static string? State(string connectionString, string key)
+    {
+        try
+        {
+            using var connection = Db.Open(connectionString);
+            return SyncStore.GetState(connection, key);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Warn("Sync: could not read the sync state", e);
+            return null;
+        }
+    }
+
     /// <summary>Saves the address and device name (Connect). <paramref name="address"/> must already pass <see cref="Normalise"/>.</summary>
     public static void Save(string connectionString, Uri address, string deviceName)
     {

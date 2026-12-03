@@ -33,7 +33,7 @@ public class AdminTabsTests
         root.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text);
 
     [AvaloniaFact]
-    public void Administration_has_exactly_the_four_tabs_Accounts_Backups_Practice_and_Data()
+    public void Administration_has_exactly_the_five_tabs_Accounts_Backups_Practice_Multi_user_Sync_and_Data()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -43,11 +43,41 @@ public class AdminTabsTests
             var (window, tabs) = Show(new AdminViewModel());
             try
             {
-                Assert.Equal(new[] { "Accounts", "Backups", "Practice", "Data" },
+                Assert.Equal(new[] { "Accounts", "Backups", "Practice", "Multi-user Sync", "Data" },
                     TabItems(tabs).Select(t => t.Header as string));
                 Assert.True(tabs.IsEffectivelyVisible);
             }
             finally { window.Close(); }
+        }
+        finally { GlobalConfig.currentUser = null; }
+    }
+
+    [AvaloniaFact]
+    public void Multi_user_sync_opens_on_the_connect_form_while_this_installation_is_not_connected()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
+        try
+        {
+            var admin = new AdminViewModel();
+            var (window, tabs) = Show(admin);
+            try
+            {
+                tabs.SelectedIndex = 3;
+                Dispatcher.UIThread.RunJobs();
+                var labels = Labels(window).ToList();
+                Assert.Contains("Connect to a Sync Service", labels);
+                Assert.Contains("Connect", labels);
+                Assert.Contains("Set Up Server", labels);
+                Assert.True(admin.MultiUserSync.IsNotConnected);
+                Assert.False(admin.MultiUserSync.ConnectCommand.CanExecute(null));
+            }
+            finally
+            {
+                window.Close();
+                admin.Dispose();
+            }
         }
         finally { GlobalConfig.currentUser = null; }
     }

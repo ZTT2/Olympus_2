@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:DataType="vm:MultiUserSyncViewModel"
+             x:Class="Olympus_2.Views.MultiUserSyncView">
+
+    <!-- Admin › Multi-user Sync (OLY-19 §15). One column of cards, like Backups: connect (or set up a new service) while not
+         connected; the next step while connected but not yet founded or joined; status, Sync Now and devices once syncing. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+
+            <!-- ============ Not connected: Connect, or Set Up Server ============ -->
+            <Border Classes="Panel FormCard" IsVisible="{Binding IsNotConnected}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="Connect to a Sync Service" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="{Binding AccountName, StringFormat='Several computers share one set of records through a sync service. This computer connects as the account that is signed in ({0}); each account that signs in here later connects with its own password.'}" />
+                        <TextBox shadUi:ControlAssist.Label="Server address" PlaceholderText="https://sync.example.org"
+                                 MaxLength="200" Text="{Binding ServerAddress}" />
+                        <TextBox shadUi:ControlAssist.Label="This computer's name" PlaceholderText="Shown in the devices list"
+                                 MaxLength="80" Text="{Binding DeviceName}" />
+                        <TextBox shadUi:ControlAssist.Label="Your password on the sync service" PasswordChar="•"
+                                 Text="{Binding Password}" />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormProblem}"
+                                   IsVisible="{Binding FormProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding ConnectCommand}"
+                                ToolTip.Tip="Sign in to the sync service as the signed-in account and register this computer">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Link" />
+                                <TextBlock Text="Connect" />
+                            </StackPanel>
+                        </Button>
+
+                        <Rectangle Classes="HDivider" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="FieldValue" Text="A new sync service" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="The first computer sets up an empty service with the setup secret it was started with. Your account becomes its first administrator, using the password above; this computer's records are uploaded next." />
+                            </StackPanel>
+                        </Grid>
+                        <TextBox shadUi:ControlAssist.Label="Setup secret" PasswordChar="•" Text="{Binding SetupSecret}" />
+                        <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding SetUpServerCommand}"
+                                ToolTip.Tip="Make your account the first administrator of an empty sync service, then connect">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ServerCog" />
+                                <TextBlock Text="Set Up Server" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ============ Connected: who, where, status, Sync Now, Disconnect ============ -->
+            <Border Classes="Panel FormCard" IsVisible="{Binding IsConnected}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="Sync Service" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConnectionSummary}" />
+
+                        <Border Classes="Callout Warning" IsVisible="{Binding NeedsFirstSync}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}"
+                                            Foreground="{DynamicResource WarningForegroundColor}" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                           Text="Nothing syncs yet. This computer must first upload its records to an empty service, or join a service that already has records." />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSyncing}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="FieldValue" Text="Status" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" IsVisible="{Binding !HasStatusProblem}" />
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding StatusText}" IsVisible="{Binding HasStatusProblem}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Center" Command="{Binding SyncNowCommand}"
+                                    ToolTip.Tip="Send this computer's changes and fetch everyone else's now">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="RefreshCw" />
+                                    <TextBlock Text="Sync Now" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Rectangle Classes="HDivider" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="FieldValue" Text="Disconnect" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Signs this computer out of the sync service. Its records stay here; nothing syncs until you connect again." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding DisconnectCommand}"
+                                    ToolTip.Tip="Sign this computer out of the sync service">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Unlink" />
+                                    <TextBlock Text="Disconnect" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ============ Devices: this account's, or everyone's for an administrator ============ -->
+            <Border Classes="Panel FormCard" IsVisible="{Binding IsSyncing}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Devices" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshDevicesCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Every computer that has signed in to the sync service. Revoke one that is lost or no longer used: it must sign in again to sync." />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding DevicesProblem}"
+                                   IsVisible="{Binding DevicesProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <ItemsControl ItemsSource="{Binding Devices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SyncDeviceRow">
+                                    <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Text="{Binding Username}" />
+                                        <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding LastSeenText}" />
+                                        <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center" IsVisible="{Binding CanRevoke}"
+                                                Command="{Binding $parent[ItemsControl].((vm:MultiUserSyncViewModel)DataContext).RevokeDeviceCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="Stop this device syncing until it signs in again">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Ban" />
+                                                <TextBlock Text="Revoke" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

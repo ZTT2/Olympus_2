@@ -38,9 +38,13 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>Admin › Practice Brand (child view model).</summary>
     public PracticeBrandViewModel PracticeBrand { get; }
 
+    /// <summary>Admin › Multi-user Sync (child view model, 3b).</summary>
+    public MultiUserSyncViewModel MultiUserSync { get; }
+
     public void Dispose()
     {
         PracticeBrand.Dispose();
+        MultiUserSync.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -55,6 +59,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         Toast = new ToastManager();
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
+        MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
 
         UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -71,6 +76,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         {
             Refresh();
             PracticeBrand.Load();
+            MultiUserSync.Load();
         }
     }
 

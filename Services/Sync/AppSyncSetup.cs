@@ -22,18 +22,50 @@ public static class AppSyncSetup
 
     /// <summary>Sets <see cref="AppSync.ContextFactory"/> from the signed-in account; called once at start-up.</summary>
     public static void Install() =>
-        AppSync.ContextFactory = () => ContextFor(GlobalConfig.currentUser, GlobalConfig.ConnectionString, GlobalConfig.assetsRoot);
+        AppSync.ContextFactory = () => ScheduledContextFor(GlobalConfig.currentUser, GlobalConfig.ConnectionString, GlobalConfig.assetsRoot);
+
+    /// <summary>
+    /// The context of a scheduled run: as <see cref="ContextFor"/>, and only once the database has joined the service (the
+    /// founding upload or joining from empty has finished, §14). A connected installation that has done neither holds data the
+    /// service has never seen; syncing it would merge two databases (§14.3), so it waits for Admin › Multi-user sync.
+    /// </summary>
+    public static SyncContext? ScheduledContextFor(User? user, string connectionString, string assetsRoot) =>
+        ContextFor(user, connectionString, assetsRoot) is { } context && IsJoined(connectionString) ? context : null;
+
+    /// <summary>True when this database has founded or joined a sync service (<see cref="SyncStore.IsJoined"/>).</summary>
+    public static bool IsJoined(string connectionString)
+    {
+        try
+        {
+            using var connection = Db.Open(connectionString);
+            return SyncStore.IsJoined(connection);
+        }
+        catch (SqliteException e)
+        {
+            LogService.Warn("Sync: could not read the joined state", e);
+            return false;
+        }
+    }
 
     /// <summary>This build's version as the service checks it (§6.6).</summary>
     public static string AppVersion => typeof(AppSyncSetup).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
     /// <summary>One shared client per service address (a client per run would leak sockets).</summary>
     public static HttpClient HttpFor(Uri address) =>
-        Clients.GetOrAdd(address, a => new HttpClient { BaseAddress = a, Timeout = TimeSpan.FromSeconds(60) });
+        HttpForTests.Value is { } test ? test(address)
+        : Clients.GetOrAdd(address, a => new HttpClient { BaseAddress = a, Timeout = TimeSpan.FromSeconds(60) });
 
     /// <summary>The account's refresh token store on this installation, or null before the device key is prepared.</summary>
     public static DeviceTokenStore? TokensFor(User? user) =>
-        user?.UserId is { } id && DatabaseEncryption.Device is { } device ? new DeviceTokenStore(device.Secrets, device.InstallationId, id) : null;
+        user?.UserId is { } id && (DeviceForTests.Value?.Invoke() ?? DatabaseEncryption.Device) is { } device
+            ? new DeviceTokenStore(device.Secrets, device.InstallationId, id)
+            : null;
+
+    /// <summary>Tests: the client for an address (the harness's in-process service), in place of a real one.</summary>
+    internal static readonly System.Threading.AsyncLocal<Func<Uri, HttpClient>?> HttpForTests = new();
+
+    /// <summary>Tests: the installation id and secret store, in place of the ones the device key was prepared with.</summary>
+    internal static readonly System.Threading.AsyncLocal<Func<(string InstallationId, IDeviceSecrets Secrets)?>?> DeviceForTests = new();
 
     /// <summary>
     /// A context for <paramref name="user"/> against the saved service, with <paramref name="tokens"/> (else the account's stored
