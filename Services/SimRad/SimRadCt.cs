@@ -77,16 +77,43 @@ public sealed class SimRadCt : ISimRadModality
     /// <summary>The findings of a real head with <see cref="HeadBleed"/> painted in.</summary>
     public static readonly string VoxelHeadBleedNoteStart = BleedNote(HeadBleed);
 
-    /// <summary>The findings of a real head with <paramref name="bleed"/> painted in: its type, side and greatest thickness.</summary>
+    /// <summary>
+    /// Fully grown size of the other kinds at GCS 15 and GCS 3 (D198): intraparenchymal and contusion blood in mL (an intraparenchymal
+    /// bleed of 30 mL or more scores on the ICH score; CQ500's unanimous cases 30–42 mL), the subarachnoid clot layer in mm (Fisher:
+    /// thin under 1 mm), and the depth of the intraventricular layer in mm (25 mm ≈ 4 mL in this head).
+    /// </summary>
+    public const double IphMinMl = 8.0, IphMaxMl = 80.0, ContusionMinMl = 4.0, ContusionMaxMl = 40.0,
+        SubarachnoidMinMm = 1.0, SubarachnoidMaxMm = 4.0, IntraventricularMinMm = 10.0, IntraventricularMaxMm = 35.0;
+
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>The findings of a real head with <paramref name="bleed"/> painted in: its type, side and size.</summary>
     public static string BleedNote(IntracranialBleed bleed)
     {
         ArgumentNullException.ThrowIfNull(bleed);
         string side = bleed.Side == BleedSide.Left ? "left" : "right";
-        string kind = bleed.Kind == BleedKind.Epidural ? "epidural (extradural)" : "subdural";
-        return "Simulated CT of a real adult head with this patient's brain bleed shown as an acute " + side + " " + kind + " haematoma, up to "
-            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick, with mass effect (midline shift to the other side). "
+        string shown = bleed.Kind switch
+        {
+            BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma, up to " + F(bleed.ThicknessMm)
+                + " mm thick, under a " + side + " skull fracture, with mass effect (midline shift to the other side)",
+            BleedKind.Intraparenchymal => "an acute " + side + " intraparenchymal haematoma of about " + F(Math.Round(bleed.VolumeMl))
+                + " mL with oedema around it and mass effect",
+            BleedKind.Contusion => side + " frontal contusions, about " + F(Math.Round(bleed.VolumeMl)) + " mL of blood with oedema around them",
+            BleedKind.Subarachnoid => "traumatic subarachnoid haemorrhage in the " + side + " convexity sulci (no mass effect)",
+            BleedKind.SubarachnoidBasal => "subarachnoid haemorrhage in the basal cisterns and Sylvian fissures, fuller on the " + side
+                + " (the pattern of a burst aneurysm; no mass effect)",
+            BleedKind.Intraventricular => "intraventricular haemorrhage layering in the occipital horns, " + F(bleed.ThicknessMm)
+                + " mm deep (no mass effect)",
+            _ => "an acute " + side + " subdural haematoma, up to " + F(bleed.ThicknessMm)
+                + " mm thick, with mass effect (midline shift to the other side)",
+        };
+        return "Simulated CT of a real adult head with this patient's brain bleed shown as " + shown + ". "
             + "Other injuries, contrast and head size are not shown yet.";
     }
+
+    /// <summary>The skull fractures to cut for <paramref name="order"/>: one over an epidural (D198), else none.</summary>
+    public static IReadOnlyList<SkullFracture> FracturesFor(SimImagingRequest order) =>
+        HeadBleedFor(order) is { Kind: BleedKind.Epidural } bleed ? [SkullFracture.Over(bleed)] : [];
 
     /// <summary>The bleeds to paint into the real head for <paramref name="order"/>: <see cref="HeadBleedFor"/>, when there is one.</summary>
     public static IReadOnlyList<IntracranialBleed> BleedsFor(SimImagingRequest order) => HeadBleedFor(order) is { } bleed ? [bleed] : [];
@@ -106,25 +133,40 @@ public sealed class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(order);
         if (!order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage)) return null;
         if (order.Neuro is not { HaemorrhageSeconds: { } seconds } neuro) return HeadBleed;
+        bool headInjury = order.Bleeds.Any(b => b.Site == BleedSite.Scalp);
         BleedKind kind = neuro.BleedType switch
         {
             SimBrainBleedType.AcuteSubdural => BleedKind.AcuteSubdural,
             SimBrainBleedType.Epidural => BleedKind.Epidural,
-            // Not painted yet (other kinds, or none chosen): the rule picks.
+            SimBrainBleedType.Intraparenchymal => BleedKind.Intraparenchymal,
+            SimBrainBleedType.Contusion => BleedKind.Contusion,
+            // Without a head injury a subarachnoid bleed is a burst aneurysm's, in the basal cisterns (D198).
+            SimBrainBleedType.Subarachnoid => headInjury ? BleedKind.Subarachnoid : BleedKind.SubarachnoidBasal,
+            SimBrainBleedType.Intraventricular => BleedKind.Intraventricular,
             _ => RuleKind(order),
         };
         BleedSide side = neuro.BleedSide is { } chosen ? Side(chosen)
             : neuro.BlownPupil is { } pupil ? Side(pupil)
             : neuro.WeakSide is { } weak ? (Side(weak) == BleedSide.Left ? BleedSide.Right : BleedSide.Left)
             : BleedSide.Left;
-        (double min, double max) = kind == BleedKind.Epidural ? (EpiduralMinMm, EpiduralMaxMm) : (SubduralMinMm, SubduralMaxMm);
         double severity = (15 - Math.Clamp(neuro.BleedGcs ?? neuro.Gcs ?? DefaultGcs, 3, 15)) / 12.0;
         double onset = Complications.Info(ComplicationKind.IntracranialHaemorrhage).OnsetSeconds;
         double grown = NewBleedFraction + (1 - NewBleedFraction) * Math.Clamp(seconds / onset, 0, 1);
-        double thickness = Math.Round((min + (max - min) * severity * grown) * 2, MidpointRounding.AwayFromZero) / 2;
-        return kind == BleedKind.Epidural
-            ? new IntracranialBleed(kind, side, thickness, EpiduralAzimuthDeg, EpiduralElevationDeg)
-            : HeadBleed with { Side = side, ThicknessMm = thickness };
+        double Size(double min, double max, double step) =>
+            Math.Round((min + (max - min) * severity * grown) / step, MidpointRounding.AwayFromZero) * step;
+        return kind switch
+        {
+            BleedKind.Epidural => new IntracranialBleed(kind, side, Size(EpiduralMinMm, EpiduralMaxMm, 0.5), EpiduralAzimuthDeg, EpiduralElevationDeg),
+            // After a lytic the bleed is lobar (amyloid-like); otherwise a spontaneous bleed is deep (hypertensive).
+            BleedKind.Intraparenchymal => IntracranialBleed.Intraparenchymal(side, Size(IphMinMl, IphMaxMl, 1),
+                order.LyticGiven ? ParenchymalSite.Lobar : ParenchymalSite.Deep),
+            BleedKind.Contusion => IntracranialBleed.Contusion(side, Size(ContusionMinMl, ContusionMaxMl, 1)),
+            BleedKind.Subarachnoid or BleedKind.SubarachnoidBasal =>
+                HeadBleed with { Kind = kind, Side = side, ThicknessMm = Size(SubarachnoidMinMm, SubarachnoidMaxMm, 0.5) },
+            BleedKind.Intraventricular =>
+                HeadBleed with { Kind = kind, Side = side, ThicknessMm = Size(IntraventricularMinMm, IntraventricularMaxMm, 0.5) },
+            _ => HeadBleed with { Side = side, ThicknessMm = Size(SubduralMinMm, SubduralMaxMm, 0.5) },
+        };
     }
 
     /// <summary>
@@ -138,10 +180,8 @@ public sealed class SimRadCt : ISimRadModality
         return headInjury && order.Patient.AgeYears < EpiduralBelowAgeYears ? BleedKind.Epidural : BleedKind.AcuteSubdural;
     }
 
-    /// <summary>
-    /// The bleed a lytic causes. Acute subdural today; the seam for an intraparenchymal haematoma once <see cref="BleedKind"/> paints one.
-    /// </summary>
-    private const BleedKind LyticBleedKind = BleedKind.AcuteSubdural;
+    /// <summary>The bleed a lytic causes: an intraparenchymal haematoma, lobar (D198; an acute subdural before).</summary>
+    private const BleedKind LyticBleedKind = BleedKind.Intraparenchymal;
 
     private static BleedSide Side(SimBodySide side) => side == SimBodySide.Left ? BleedSide.Left : BleedSide.Right;
 
@@ -214,7 +254,7 @@ public sealed class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         SimImagingRequest r = job.Request;
         bool head = r.Region == SimImagingRegion.Head;
-        if (head && voxelHead is not null) return VoxelHeadAcquisition(CtLesions.Paint(voxelHead, BleedsFor(r)).Volume, r.OrderId); // D186
+        if (head && voxelHead is not null) return VoxelHeadAcquisition(CtLesions.Paint(voxelHead, BleedsFor(r), FracturesFor(r)).Volume, r.OrderId); // D186, D198
         (double z0, double z1) = SimRadRegions.ZRange(job.Anatomy, r.Region);
         PhantomDefinition phantom = AnatomicalPhantoms.ToPhantomDefinition(job.Anatomy, z0, z1);
         return new CtAcquisitionRequest
