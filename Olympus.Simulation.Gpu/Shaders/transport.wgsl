@@ -406,8 +406,8 @@ fn rotate(u : vec3<f32>, c : f32, phi : f32) -> vec3<f32> {
 // Each workgroup takes HISTORIES_PER_WG histories of one batch; a thread runs its histories (lid, lid + 64, ...) one after another.
 // A round: every thread with a live history finishes its pending interaction, tracks to the next real collision and posts it (position,
 // direction, energy, weight / total, the voxel's (material, rho*sigma) pairs and the k forced-detection bins it drew) to workgroup
-// memory; then the 64 threads score the posted collisions' 64 x k (collision, bin) marches together, the k bins of one collision on
-// neighbouring lanes (similar march lengths, little divergence). Each history draws its numbers in the CPU's order: track, the bins'
+// memory; then the 64 threads keep the open (collision, bin) pairs of the posted 64 x k (those in front of the detector face and passed
+// by the grid) and march them together, one pair per lane. Each history draws its numbers in the CPU's order: track, the bins'
 // shuffle, then the interaction (process, material, angle, azimuth, roulette).
 
 const WG : u32 = 64u;
@@ -420,6 +420,8 @@ var<workgroup> recC : array<vec4<f32>, 64>;   // pair rho * sigma_coherent (1/cm
 var<workgroup> recI : array<vec4<f32>, 64>;   // pair rho * sigma_incoherent (1/cm)
 var<workgroup> recN : array<u32, 64>;         // pairs of the posted collision (0: none this round)
 var<workgroup> recBins : array<u32, 1024>;    // the k bins of each posted collision (MAXK per collision)
+var<workgroup> openBins : array<u32, 1024>;   // the round's open (collision, bin) pairs as bin * WG + collision, compacted
+var<workgroup> openCount : atomic<u32>;
 var<workgroup> posted : atomic<u32>;
 var<workgroup> going : u32;
 
@@ -456,28 +458,48 @@ fn draw_bins(lid : u32, k : u32, rng : ptr<function, Rng>) {
   }
 }
 
-// The forced-detection score of posted collision c towards bin (ScoreBins' loop body).
+// The geometry of a score from p towards the bin whose floats start at o: direction, squared distance, the cosine at the detector face
+// and the anti-scatter grid's acceptance (0 when the bin faces away or the grid blocks it: the bin is closed and scores nothing).
+struct BinGeometry { om : vec3<f32>, r2 : f32, cosDet : f32, acc : f32 };
+
+fn bin_geometry(p : vec3<f32>, o : u32) -> BinGeometry {
+  var b : BinGeometry;
+  let d = vec3<f32>(F[o], F[o + 1u], F[o + 2u]);
+  let v = d - p;
+  b.r2 = dot(v, v);
+  b.om = v / sqrt(b.r2);
+  b.cosDet = -dot(b.om, vec3<f32>(F[o + 3u], F[o + 4u], F[o + 5u]));
+  b.acc = 0.0;
+  if (!(b.cosDet > 0.0)) { return b; }
+  b.acc = 1.0;
+  if (P.gridOn != 0u) {
+    let gx = F[o + 6u];
+    let gy = F[o + 7u];
+    let along = b.om.x * gx + b.om.y * gy;
+    b.acc = 0.0;
+    if (along > 0.0) { b.acc = max(0.0, P.gridD - P.gridH * abs((-b.om.x * gy + b.om.y * gx) / along)) / P.gridPeriod; }
+  }
+  return b;
+}
+
+fn bin_open(vb : u32, c : u32, bin : u32) -> bool {
+  return bin_geometry(recA[c].xyz, vb + VIEW_HEADER + bin * 8u).acc > 0.0;
+}
+
+// The forced-detection score of posted collision c towards an open bin (ScoreBins' loop body).
 fn score_one(tallyBase : u32, vb : u32, c : u32, bin : u32, k : u32) {
   let pe = recA[c];
   let uw = recB[c];
   let p = pe.xyz;
   let e = pe.w;
   let o = vb + VIEW_HEADER + bin * 8u;
+  let geo = bin_geometry(p, o);
+  if (!(geo.acc > 0.0)) { return; }
+  let om = geo.om;
+  let r2 = geo.r2;
+  let cosDet = geo.cosDet;
+  let acc = geo.acc;
   let d = vec3<f32>(F[o], F[o + 1u], F[o + 2u]);
-  let v = d - p;
-  let r2 = dot(v, v);
-  let om = v / sqrt(r2);
-  let cosDet = -dot(om, vec3<f32>(F[o + 3u], F[o + 4u], F[o + 5u]));
-  if (!(cosDet > 0.0)) { return; }
-  var acc = 1.0;
-  if (P.gridOn != 0u) {
-    let gx = F[o + 6u];
-    let gy = F[o + 7u];
-    let along = om.x * gx + om.y * gy;
-    acc = 0.0;
-    if (along > 0.0) { acc = max(0.0, P.gridD - P.gridH * abs((-om.x * gy + om.y * gx) / along)) / P.gridPeriod; }
-  }
-  if (!(acc > 0.0)) { return; }
   let cs = dot(uw.xyz, om);
   let kk = e / MEC2;
   let q = 1.0 / (1.0 + kk * (1.0 - cs));
@@ -666,13 +688,26 @@ fn main(@builtin(workgroup_id) wg : vec3<u32>, @builtin(num_workgroups) nwg : ve
       break;
     }
     workgroupBarrier();
-    // phase B: the posted collisions' forced detection, k bins of a collision on neighbouring lanes
+    // phase B: the posted collisions' forced detection. Most drawn bins are closed (behind the detector face or blocked by the grid:
+    // on the anatomy chest ~1.8 of 16 are open), so the open (collision, bin) pairs are first compacted into openBins, then scored on
+    // every lane: a long march no longer holds a warp of idle lanes (CHG-015). Each pair is scored once, as before, so the exact
+    // fixed-point tallies are unchanged.
     for (var t = lid; t < WG * k; t = t + WG) {
       let c = t / k;
-      if (recN[c] != 0u) { score_one(tallyBase, vb, c, recBins[c * MAXK + t % k], k); }
+      if (recN[c] != 0u) {
+        let bin = recBins[c * MAXK + t % k];
+        if (bin_open(vb, c, bin)) { openBins[atomicAdd(&openCount, 1u)] = bin * WG + c; }
+      }
+    }
+    workgroupBarrier();
+    let nOpen = atomicLoad(&openCount);
+    for (var i = lid; i < nOpen; i = i + WG) {
+      let pair = openBins[i];
+      score_one(tallyBase, vb, pair % WG, pair / WG, k);
     }
     workgroupBarrier();
     if (lid == 0u) {
+      atomicStore(&openCount, 0u);
       going = atomicLoad(&posted);
       atomicStore(&posted, 0u);
     }

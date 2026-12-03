@@ -156,7 +156,9 @@ public sealed class ParallelJosephProjectorGpu : IDisposable
     /// <summary>Runs <paramref name="slab"/> over slabs of slices that fit one storage binding (<paramref name="floatsPerSlice"/> each) with an image buffer, a projection buffer and the list.</summary>
     private void ForSlabs(int slices, int floatsPerSlice, Action<int, int, IGpuBuffer, IGpuBuffer, IGpuBuffer> slab, IReadOnlyList<int> views)
     {
-        int per = (int)Math.Max(1, Math.Min(slices, (long)_device.Limits.MaxStorageBufferBindingSize / ((long)floatsPerSlice * sizeof(float))));
+        // slabs stay within the WebGPU default binding even on a device with a larger one (D177), so a slab's submit keeps its length
+        ulong binding = Math.Min(_device.Limits.MaxStorageBufferBindingSize, GpuLimits.WebGpuDefaults.MaxStorageBufferBindingSize);
+        int per = (int)Math.Max(1, Math.Min(slices, (long)binding / ((long)floatsPerSlice * sizeof(float))));
         per = Math.Min(per, (int)_device.Limits.MaxComputeWorkgroupsPerDimension);
         int pixels = Matrix * Matrix;
         using IGpuBuffer x = _device.CreateBuffer((ulong)per * (ulong)pixels * sizeof(float), "joseph-images");
