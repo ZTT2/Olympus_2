@@ -31,10 +31,11 @@ public sealed class SimRadCt : ISimRadModality
     public const double HeadFovMm = 250.0, BodyFovMm = 500.0;
 
     /// <summary>
-    /// The voxel head's mAs (D180): the generic unit at 425 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.3 HU in the
-    /// brain, GE at 126 effective mAs; the generic unit is noisier per mAs), now that the phantom no longer carries the source's noise.
+    /// The voxel head's mAs (D180, D181): the generic unit at 480 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.2 HU in the
+    /// brain, GE at 126 effective mAs; the generic unit is noisier per mAs) on top of what the phantom keeps of the source's noise (below the
+    /// sulcal band, @6).
     /// </summary>
-    public const double VoxelHeadMas = 425.0;
+    public const double VoxelHeadMas = 480.0;
 
     /// <summary>
     /// What the findings say until patient state is imaged. Honest about the gap so nobody reads a normal scan as this patient's.

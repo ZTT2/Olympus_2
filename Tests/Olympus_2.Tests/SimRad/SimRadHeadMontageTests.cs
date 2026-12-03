@@ -20,7 +20,7 @@ namespace Olympus_2.Tests.SimRad;
 /// </summary>
 public sealed class SimRadHeadMontageTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-5.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-6.ovox";
     private const string DefaultZip = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\head\CQ500-CT-98.zip";
     private const string RealSeries = "CT PRE CONTRAST 5MM STD";
 
@@ -123,7 +123,8 @@ public sealed class SimRadHeadMontageTests
 
     /// <summary>
     /// Raw slices for the noise checks (D180): the Sim Med head recipe at the real 5 mm series' positions and field (247 mm), one run per
-    /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0", separated by ';'), each written as float32 HU (row-major,
+    /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0[|views|bone correction 1/0|z lo:hi]", separated by ';'), each
+    /// written as float32 HU (row-major,
     /// 512 x 512) to OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32.
     /// </summary>
     [Fact(Explicit = true)]
@@ -140,10 +141,19 @@ public sealed class SimRadHeadMontageTests
             if (!heads.TryGetValue(p[1], out CtVoxelVolume? head))
                 using (FileStream f = File.OpenRead(p[1])) heads[p[1]] = head = OvoxFormat.Read(f).Volume;
             CtAcquisitionRequest request = SimRadCt.VoxelHeadAcquisition(head, int.Parse(p[3], CultureInfo.InvariantCulture));
+            // optional: views, bone correction 1/0, z range "lo:hi" (mm)
+            int views = p.Length > 5 && p[5].Length > 0 ? int.Parse(p[5], CultureInfo.InvariantCulture) : request.Recipe.Views;
+            bool bone = p.Length <= 6 || p[6].Length == 0 || p[6] == "1";
+            double[] z = zs;
+            if (p.Length > 7 && p[7].Contains(':', StringComparison.Ordinal))
+            {
+                double lo = double.Parse(p[7].Split(':')[0], CultureInfo.InvariantCulture), hi = double.Parse(p[7].Split(':')[1], CultureInfo.InvariantCulture);
+                z = zs.Where(v => v >= lo && v <= hi).ToArray();
+            }
             request = request with
             {
-                SliceZMm = zs, FieldOfViewMm = 247.0, MAs = double.Parse(p[2], CultureInfo.InvariantCulture),
-                Recipe = request.Recipe with { QuantumNoise = p[4] == "1" },
+                SliceZMm = z, FieldOfViewMm = 247.0, MAs = double.Parse(p[2], CultureInfo.InvariantCulture),
+                Recipe = request.Recipe with { QuantumNoise = p[4] == "1", Views = views, BoneBeamHardeningCorrection = bone },
             };
             CtImageVolume v = new CtAcquisitionPipeline(ComputeResolver.Resolve(ComputeOptions.Default), new InMemoryStageCache()).Run(request, null, ct).Volume;
             string outDir = Path.Combine(dir, p[0]);
