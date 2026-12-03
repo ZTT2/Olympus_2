@@ -62,6 +62,10 @@ Physicists and administrators see a **Simulation** panel. Under its **Compute** 
 acquisitions and reconstructions on the GPU when this computer has one that works, and **CPU only** always uses the CPU. The line under it shows the GPU's state, and **Try the GPU Again** checks it
 again. This belongs to the computer. See [Simulation › GPU or CPU](simulation.md#gpu-or-cpu) for what runs where.
 
+## Multi-user sync (physicists)
+
+Physicist accounts also see the Multi-user Sync cards at the foot of Settings. Use them to connect your own account to the sync service, sync now, see your devices and sync conflicts, and disconnect. An administrator sets up the service and does the first sync. See [Multi-user sync](multi-user-sync.md).
+
 ## Find the data folder and version
 
 Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Click **Open Data Folder** to open the data folder in your file manager.
@@ -84,4 +88,5 @@ If the current password is wrong, a message from the password check appears unde
 ## Related pages
 
 - [Admin](admin.md) — administrators create accounts and reset passwords.
+- [Multi-user sync](multi-user-sync.md) — connecting a physicist's account to the sync service.
 - [README](README.md) — signing in and the forced password change.

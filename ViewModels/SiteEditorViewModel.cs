@@ -22,28 +22,48 @@ public partial class SiteEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly Sites? _existing;
-    private readonly string? _testStatus;
+    private string? _testStatus;
     private bool _photoChanged;
 
     public SiteEditorViewModel(DialogManager dialog, Sites? site)
     {
         _dialog = dialog;
         _existing = site;
-        if (site is null) return;
+        ChangedBanner = new RecordChangedBannerViewModel("Sites", site?.SiteID, ReloadFromDatabase);
+        if (site is not null) Fill(site);
+    }
 
-        _name = site.Name;
-        _al1 = site.AddressLine1;
-        _al2 = site.AddressLine2;
-        _city = site.City;
-        _state = UsStates.Normalize(site.State);
-        _zip = site.ZIP;
+    /// <summary>"Changed on another computer by …. Reload" while this site is open (3b W6).</summary>
+    public RecordChangedBannerViewModel ChangedBanner { get; }
+
+    private void Fill(Sites site)
+    {
+        Name = site.Name;
+        Al1 = site.AddressLine1;
+        Al2 = site.AddressLine2;
+        City = site.City;
+        State = UsStates.Normalize(site.State);
+        Zip = site.ZIP;
         _testStatus = site.CurrentTestStatus;
-        _shortcode = site.Shortcode;
-        _facilityName = site.FacilityName;
-        _owner = site.Owner;
+        Shortcode = site.Shortcode;
+        FacilityName = site.FacilityName;
+        Owner = site.Owner;
 
         // Show the current photo.
-        _photo = ImageService.TryLoad(site.PhotoPath);
+        var previous = Photo;
+        Photo = ImageService.TryLoad(site.PhotoPath);
+        _photoChanged = false;
+        if (!ReferenceEquals(previous, Photo)) previous?.Dispose();
+    }
+
+    /// <summary>Reload (the banner): the site as it is now in the database; unsaved edits here are dropped.</summary>
+    private void ReloadFromDatabase()
+    {
+        if (_existing?.SiteID is not { } id || EquipmentManager.GetSite(id) is not { } fresh) return;
+        _existing.CopyFrom(fresh);
+        Fill(fresh);
+        ValidationMessage = null;
+        FacilityNameError = NameError = Al1Error = CityError = StateError = ZipError = ShortcodeError = null;
     }
 
     public bool IsNew => _existing is null;
@@ -165,12 +185,14 @@ public partial class SiteEditorViewModel : ViewModelBase
             && !EquipmentManager.GetSites().Any(s => s.SiteID != site.SiteID && s.PhotoPath == previousPhoto))
             ImageService.DeleteStored(previousPhoto, GlobalConfig.assetPath_Sites);
 
+        ChangedBanner.Dispose();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
     public void Cancel()
     {
+        ChangedBanner.Dispose();
         _dialog.Close(this);
     }
 

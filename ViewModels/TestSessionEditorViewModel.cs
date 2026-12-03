@@ -67,6 +67,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         Unit = unit;
         Protocol = protocol;
         IsReadOnly = readOnly || existing?.HasNewerRules == true || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        ChangedBanner = new RecordChangedBannerViewModel("TestSessions", IsReadOnly ? null : existing?.Id, ReloadAsReplacement);
         _retestOfSessionId = existing?.RetestOfSessionId ?? retestOf?.Id;
 
         _testDateText = (existing?.TestDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -143,6 +144,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         Unit = unit;
         Protocol = ProtocolOf(resolved, session);
         IsReadOnly = readOnly || session.HasNewerRules || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        ChangedBanner = new RecordChangedBannerViewModel("TestSessions", IsReadOnly || IsTrial ? null : session.Id, ReloadAsReplacement);
         _retestOfSessionId = session.RetestOfSessionId;
 
         _testDateText = session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

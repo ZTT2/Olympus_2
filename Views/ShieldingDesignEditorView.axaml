@@ -60,7 +60,8 @@
       <Grid RowDefinitions="Auto,Auto,*">
 
         <!-- Page header: the way back, the design, then its actions (one Primary) -->
-        <Border Grid.Row="0" Name="EditorHeader" Classes="PanelHeader">
+        <StackPanel Grid.Row="0">
+        <Border Name="EditorHeader" Classes="PanelHeader">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
                 <Button Grid.Column="0" Name="BackButton" Classes="Outline" VerticalAlignment="Center"
                         ToolTip.Tip="Back to the designs of this unit (Esc); asks first when there are unsaved changes"
@@ -132,6 +133,9 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <!-- This design changed on another computer while open (3b W6) -->
+        <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+        </StackPanel>
 
         <!-- The validation message and the export confirmation, under the header -->
         <StackPanel Grid.Row="1" Name="EditorMessages" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource PanelPadding}">

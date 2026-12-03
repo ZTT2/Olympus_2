@@ -4,7 +4,7 @@ Admin (Administration in the account menu) is where an administrator manages acc
 
 ## Who can see it
 
-Only Administrator accounts see **Administration** in the account menu at the bottom of the sidebar. The page has four tabs: **Accounts**, **Backups**, **Practice** and **Data**. Anyone else who reaches the page sees "Administration is only available to administrator accounts."
+Only Administrator accounts see **Administration** in the account menu at the bottom of the sidebar. The page has five tabs: **Accounts**, **Backups**, **Practice**, **Data** and **Multi-user Sync**. Anyone else who reaches the page sees "Administration is only available to administrator accounts."
 
 ## Add an account
 
@@ -82,6 +82,10 @@ These buttons are on the **Data** tab, under **Folders and Demonstration Data**.
 
 On the **Data** tab, **Open Data Folder** opens the folder holding the database, backups and settings. **Open Log Folder** opens the daily log files (the last 14 days are kept), which hold the details of any error.
 
+## Multi-user sync
+
+The **Multi-user Sync** tab connects this computer to a sync service so several computers share one set of records. An administrator sets up the service and does the first sync (uploading this computer's records, or joining); everyone else connects afterwards. See [Multi-user sync](multi-user-sync.md). Joining replaces the database and keeps a "before joining" backup in the Backups folder.
+
 ## Messages and problems
 
 | Message | What it means | What to do |
@@ -110,4 +114,5 @@ On the **Data** tab, **Open Data Folder** opens the folder holding the database,
 - [Settings](settings.md) — your own profile and password.
 - [Equipment Manager](equipment-manager.md) — add sites before assigning them to a client.
 - [Client Report Viewer](client-report-viewer.md) — what a client account sees.
+- [Multi-user sync](multi-user-sync.md) — connect computers, the first sync, conflicts and devices.
 - [README](README.md) — signing in and the forced password change.

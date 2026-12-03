@@ -98,7 +98,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>"Connected to https://sync.example.org/ as Admin, this computer is called Physics laptop."</summary>
     [ObservableProperty] private string _connectionSummary = string.Empty;
 
-    /// <summary>"Synced at 10:42" / "Sync problem: …" / "Not synced yet".</summary>
+    /// <summary>"Last synced 03/12/2026 10:42." / "Sync problem: … Last synced …" / "Not synced yet."</summary>
     [ObservableProperty] private string _statusText = string.Empty;
 
     [ObservableProperty] private bool _hasStatusProblem;

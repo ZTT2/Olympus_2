@@ -83,6 +83,7 @@ public partial class TestSessionEditorViewModel
     private void FinishClosing()
     {
         Closing?.Invoke();
+        ChangedBanner.Dispose();
         StopPageTimer();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;

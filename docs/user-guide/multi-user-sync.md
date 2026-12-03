@@ -1,0 +1,137 @@
+# Multi-user sync
+
+Several computers can share one set of records through a sync service. Each person signs in to Olympus as their own account, and that account syncs as itself. This page covers connecting a computer, the first sync, the sync status in the sidebar, sync conflicts, devices and disconnecting.
+
+## Who can see it
+
+- **Administrators** open **Administration** and choose the **Multi-user Sync** tab. They can do everything on this page, including **Set Up Server** and the first sync.
+- **Physicists** find the same cards at the foot of [Settings](settings.md). They can connect their own account, sync, see their devices and disconnect. **Set Up Server** and the first sync are hidden for them: an administrator does those first. Until then, the page says "An administrator uploads this computer's records to the sync service or joins it first, in Administration › Multi-user Sync."
+- **Client** and trainee accounts do not see multi-user sync.
+
+The sync status in the sidebar shows only while the signed-in account syncs on this computer.
+
+## Set up a new sync service
+
+Do this once, on the computer that holds the real records, as an administrator. You need the address of the sync service and the setup secret it was started with.
+
+1. Open **Administration** and choose the **Multi-user Sync** tab. The **Connect to a Sync Service** card is shown while this computer is not connected.
+2. Enter the **Server address** (for example https://sync.example.org). The address must be https; plain http works only for a service on this same computer.
+3. Check **This computer's name**. It is shown in the devices list and starts as this computer's name.
+4. Enter **Your password on the sync service**. For a new service, this becomes your password there.
+5. Under **A new sync service**, enter the **Setup secret** and click **Set Up Server**. Your account becomes the first administrator of the empty service, and this computer connects as it.
+6. The page now says "Nothing syncs yet." and asks the service whether it is empty. When it is, click **Upload This Computer's Records** and confirm "Upload this computer's records?" with **Upload**. Every record on this computer is sent to the service and becomes the shared copy that other computers join. It can take several minutes and Olympus stays usable. If it stops, run it again: nothing is sent twice.
+7. When it ends you see "Uploaded N records. Other computers can join now." The page then shows the status, **Sync Now** and the devices.
+
+## Connect another computer
+
+An administrator joins the new computer first.
+
+1. On the new computer, sign in as an administrator and open **Administration**, then **Multi-user Sync**.
+2. Enter the **Server address**, check **This computer's name**, enter **Your password on the sync service** and click **Connect**.
+3. The page now says the sync service already has records. Enter your password again if asked, then click **Join** and confirm "Join the sync service?" with **Join**.
+4. Joining replaces this computer's database with the service's records. The current database is kept in the Backups folder as a "before joining" backup, so it can be restored (see [Admin](admin.md)). If the join fails, the database is put back. When it works, everyone is signed out.
+5. Each person then signs in with their **sync password**, the password their account has on the sync service. This first sign-in is checked with the service, so the computer needs to be online. After that, the password works here offline too.
+
+## Connect your own account
+
+Physicists do this once the computer has joined the service.
+
+1. Open **Settings** and scroll to the Multi-user Sync cards at the foot.
+2. Enter the **Server address**, check **This computer's name**, enter **Your password on the sync service** and click **Connect**. The page says you are signing in as the account that is signed in.
+3. When it works you see "Connected to <address>." and the **Sync Service** card appears.
+
+If the computer has not joined yet, an administrator must do that first.
+
+## The sync status
+
+While your account syncs, the sidebar shows a badge near the account menu. It says one of:
+
+| Badge | What it means |
+|---|---|
+| **Synced 10:42** | The last run worked. It shows the time, or the date if the run was not today. |
+| **Syncing…** | A run is going now. |
+| **Offline** | The sync service could not be reached. Changes stay on this computer until the next sync. |
+| **Sync problem** | The last run stopped with an error. Click the badge to read why. |
+| **Not synced yet** | This computer has not completed a run yet. |
+
+When there are sync conflicts, the badge adds their number, for example "Synced 10:42 · 2 conflicts". An administrator's count includes every conflict on this computer; a physicist's counts their own.
+
+Click the badge to open the **Multi-user sync** flyout. It shows the status, the details (when it last synced and, after a failed run, why), **Sync Now** and the list of conflicts.
+
+Olympus syncs by itself every 5 minutes while you are signed in, and once more when Olympus closes. After a run that is offline or fails, it waits longer before trying again. Click **Sync Now** (in the flyout or on the **Sync Service** card) to send your changes and fetch everyone else's straight away.
+
+## Sync conflicts
+
+Sometimes a change you made here does not end up as the shared version. The **Sync Conflicts** card lists them. Each row shows the kind, the record, what differs and when; an administrator also sees whose change it was. A physicist sees their own conflicts, and an administrator sees all of them.
+
+| Kind | What it means |
+|---|---|
+| **Lost** | Another computer saved a later change, so its version is the one kept everywhere. The row lists what is different here. |
+| **Duplicate** | Another record on the sync service already has this name. |
+| **Rejected, still linked** | Not deleted: another record still points to it. |
+| **Rejected** | The service refused the change. The row says why, for example that it was signed or amended on another computer first, that it holds a signed record, or that this account may not change it. |
+| **Could not be read** | A change from the sync service could not be read here and was skipped. |
+| **Kept** | Deleted on another computer, but kept here because a record under it has a change still to send. |
+| **Kept, restored** | Kept here, and sending its change put it back for everyone. |
+| **Kept, then deleted** | Kept here until its change was sent, then deleted as the other computer asked. |
+| **Too large** | The change is too large to sync. |
+
+What you can do with a row:
+
+- **Keep** takes the conflict off the list and leaves the record as it is here. It works for every kind.
+- **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced.
+- **Rename** (for a site or unit held back as a duplicate) gives the record another name. Type it in **New site name** or **New serial number** and click **Rename**. The record is sent again at the next sync. If the duplicate is not one you can rename here, rename it where it is edited, then sync.
+
+## When a record changes on another computer
+
+If you have a site, unit, test or shielding design open in its editor and another computer changes it, a banner appears: "Changed on another computer by <name>. Reload to see it; your unsaved changes here are dropped." The name is left out when it is not known.
+
+Click **Reload** to show the record as it is now. Anything you had not saved in the editor is dropped. A record you have not saved yet never shows the banner.
+
+## Devices and Revoke
+
+The **Devices** card lists every computer that has signed in to the sync service: its name, the account, and when it was last seen ("Last seen ...", "Never seen" or "Revoked"). This computer is marked "(this computer)". A physicist sees their own devices; an administrator sees everyone's. The reload button refreshes the list.
+
+Click **Revoke** to stop a lost or unused device syncing. It must sign in again to sync. You cannot revoke this computer; use **Disconnect** for that.
+
+## Disconnect
+
+On the **Sync Service** card, click **Disconnect**. It signs this computer out of the sync service and forgets the address and sign-in. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
+
+## Messages and problems
+
+| Message | What to do |
+|---|---|
+| Connected to <host>. | Nothing. |
+| The sync service at <host> is set up with <name> as its first administrator. | Next, upload this computer's records. |
+| Uploaded N records. Other computers can join now. | Nothing. |
+| The upload stopped: ... Run it again to carry on. | Click **Upload This Computer's Records** again. Nothing is sent twice. |
+| Disconnected. Nothing syncs on this computer until you connect again. | Connect again when you want to sync. |
+| <device> (<account>) is revoked. It must sign in again to sync. | Nothing. |
+| Sync isn't set up for the account that is signed in. | Connect this account first. |
+| Sign in to Olympus first. | Sign in, then try again. |
+| The sync service could not be reached. Check the address and that this computer is online. | Check the **Server address** and the network. |
+| The sync service did not answer in time. | Try again in a moment. |
+| The sync service could not be reached; changes stay on this computer until the next sync. | Nothing: it tries again by itself, or click **Sync Now**. |
+| Only an administrator account can set up a sync service. | Ask an administrator. |
+| The setup secret is wrong. | Check the **Setup secret** with whoever started the service. |
+| The sync service was started without a setup secret, so it can't be set up from here. | Ask whoever runs the service. |
+| The sync service is already set up; connect with an account instead. | Use **Connect**, not **Set Up Server**. |
+| The user name or password is wrong. | Retype your sync password. |
+| This account must choose a new password before it can sync. | Choose a new password (see [README](README.md)), then connect. |
+| Too many sign-in attempts; try again later. | Wait, then try again. |
+| The sync sign-in has expired or was revoked; sign in again. | Click **Connect**, or disconnect and connect again. |
+| The sync service refuses an installation whose database is not encrypted. | Ask an administrator. |
+| This installation is not signed in to the sync service. | Click **Connect**. |
+| It needs a newer Olympus on this computer to sync. | Update Olympus on this computer. |
+| The sync service refused the request (<code>). | Try again; if it repeats, ask an administrator and check the log. |
+| The sync settings could not be read. / The sync settings could not be saved. | Check that the data folder is writable. |
+| The conflict could not be removed from the list. | Try **Keep** again. |
+| Sync can't be set up while the database is locked. | Unlock the database first (see [Admin](admin.md)). |
+
+## Related pages
+
+- [Admin](admin.md) — backups, including the "before joining" backup, and restoring.
+- [Settings](settings.md) — where a physicist finds the same cards.
+- [Equipment Manager](equipment-manager.md) — sites and units, which show the changed-on-another-computer banner.
+- [README](README.md) — signing in, including online sign-in on a joined computer.

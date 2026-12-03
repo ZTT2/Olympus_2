@@ -193,6 +193,7 @@ public partial class ShieldingDesignEditorViewModel
     {
         if (IsClosed) return;
         IsClosed = true;
+        ChangedBanner.Dispose();
         if (Closed is { } closed) closed(saved);
         else if (saved) _dialog.Close(this, new CloseDialogOptions { Success = true });
         else _dialog.Close(this);

@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:RecordChangedBannerViewModel"
+             x:Class="Olympus_2.Controls.RecordChangedBanner">
+
+    <!-- An open record changed on another computer (OLY-19 §8.6; 3b W6): who changed it and Reload. Placed as
+         <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />; IsVisible is bound here, inside the control, as
+         LoadErrorBanner does, so the editor gives up no space while nothing changed. -->
+    <Border Classes="Callout Warning" Margin="{DynamicResource SectionGap}" IsVisible="{Binding IsVisible}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="RefreshCw" Size="{DynamicResource IconSizeSm}"
+                        Foreground="{DynamicResource WarningForegroundColor}" />
+            <TextBlock x:Name="ChangedMessage" Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource WarningForegroundColor}"
+                       Text="{Binding Message, StringFormat='{}{0} Reload to see it; your unsaved changes here are dropped.'}" />
+            <Button x:Name="ReloadButton" Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Command="{Binding ReloadCommand}"
+                    ToolTip.Tip="Show this record as it is now">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="RefreshCw" />
+                    <TextBlock Text="Reload" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

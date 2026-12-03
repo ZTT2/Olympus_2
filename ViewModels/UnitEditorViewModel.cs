@@ -49,8 +49,15 @@ public partial class UnitEditorViewModel : ViewModelBase
         // The dialog has no banner: a read that failed is told to the user here. Save refuses only without the reference models.
         if (Loading.HasError) ValidationMessage = ReadFailedMessage();
 
-        if (existing is null) return;
+        ChangedBanner = new RecordChangedBannerViewModel("Units", existing?.id, ReloadFromDatabase);
+        if (existing is not null) Fill(existing);
+    }
 
+    /// <summary>"Changed on another computer by …. Reload" while this unit is open (3b W6).</summary>
+    public RecordChangedBannerViewModel ChangedBanner { get; }
+
+    private void Fill(Units existing)
+    {
         Modality = Modalities.Normalize(existing.Modality);   // lists the makes
         Make = existing.Make?.Trim();                         // lists the models
         Model = existing.Model?.Trim();
@@ -62,8 +69,23 @@ public partial class UnitEditorViewModel : ViewModelBase
         Notes = existing.Notes;
         Owner = existing.Owner;
         ManufactureDate = existing.ManufactureDate;
+        var previous = Photo;
         Photo = ImageService.TryLoad(existing.PhotoPath);
+        _photoChanged = false;
+        if (!ReferenceEquals(previous, Photo)) previous?.Dispose();
         RefreshIntervalChoices(existing.TestIntervalMonths);
+    }
+
+    /// <summary>Reload (the banner): the unit as it is now in the database; unsaved edits here are dropped.</summary>
+    private void ReloadFromDatabase()
+    {
+        if (_existing?.id is not { } id || EquipmentManager.GetUnit(id) is not { } fresh) return;
+        _existing.CopyFrom(fresh);
+        UseReferenceModels(_referenceModels);   // the make and model choices for the fresh unit
+        Fill(fresh);
+        CustomIntervalMonths = null;
+        ValidationMessage = Loading.HasError ? ReadFailedMessage() : null;
+        ModalityError = MakeError = ModelError = SerialNumberError = CustomIntervalError = null;
     }
 
     // True once the reference models are in hand (passed in, or read). Without them Save would unlink the unit from its model.
@@ -356,6 +378,7 @@ public partial class UnitEditorViewModel : ViewModelBase
             ImageService.DeleteStored(previousPhoto, GlobalConfig.assetPath_Units);
 
         Result = _existing ?? unit;
+        ChangedBanner.Dispose();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
@@ -363,7 +386,11 @@ public partial class UnitEditorViewModel : ViewModelBase
     public Units? Result { get; private set; }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        ChangedBanner.Dispose();
+        _dialog.Close(this);
+    }
 
     [RelayCommand]
     private async Task LoadImage(Control? anchor)

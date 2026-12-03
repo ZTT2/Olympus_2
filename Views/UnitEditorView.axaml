@@ -13,8 +13,12 @@
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Description}"
-                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+            <StackPanel>
+                <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Description}"
+                                       CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+                <!-- This unit changed on another computer while open (3b W6) -->
+                <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+            </StackPanel>
         </shadUi:Card.Header>
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">

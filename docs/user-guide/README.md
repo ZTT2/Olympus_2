@@ -7,7 +7,9 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
 ## Sign in and out
 
 1. Start Olympus. Enter your **Username** and **Password** and click **Sign In** (or press Enter;
-   Esc exits).
+   Esc exits). On a computer that has joined a sync service, a password this computer does not accept is
+   checked with the sync service; if it is right, it is stored here and works offline from then on (see
+   [Multi-user sync](multi-user-sync.md)).
 2. If your account must change its password, the screen asks you to **Choose a new password**:
    enter **New password** and **Confirm new password** and click **Save and Sign In**. The password
    needs at least 5 characters, no spaces at the start or end, and must differ from the current one.
@@ -68,6 +70,7 @@ width, and click a header to sort by it.
 | Report Templates | [report-templates.md](report-templates.md) — the report designer: building, previewing and publishing test report templates, page markers, exporting and importing template files | Administrator |
 | Settings | [settings.md](settings.md) — mode, colours, style, density, text size, own profile and password | Everyone |
 | Admin | [admin.md](admin.md) — accounts, backups, test intervals, audit trail, demonstration data | Administrator |
+| Multi-user Sync | [multi-user-sync.md](multi-user-sync.md) — share records between computers: connect, first sync, status, conflicts, devices | Administrator, Physicist |
 
 The sidebar has the Dashboard, then four groups: PHYSICS TESTING (Equipment Manager, QC, Follow-ups,
 Test Equipment), RADIATION SAFETY (Shielding, Dosimetry), PHYSICS TOOLS (DICOM Viewer, Resources, and for

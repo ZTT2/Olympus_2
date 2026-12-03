@@ -94,6 +94,7 @@ public partial class ShieldingDesignEditorViewModel
                       (string.IsNullOrWhiteSpace(unit.Room) ? "" : $" · Room {unit.Room}");
 
         _design = design ?? new ShieldingDesign { UnitID = unit.id };
+        ChangedBanner = new RecordChangedBannerViewModel("ShieldingDesigns", design?.DesignID, ReloadFromDatabase);
 
         // The floorplan must exist before any barrier row is added: rows linked to a drawn wall
         // write their values back to it when they change.
@@ -131,39 +132,7 @@ public partial class ShieldingDesignEditorViewModel
             Workload.WorkloadDistribution = DefaultDistributionFor(unit.Modality);
             CalculationMethod = ShieldingOptions.DefaultCalculationMethodFor(unit.Modality);
         }
-        else
-        {
-            Name = design.Name;
-            RevisionText = design.Revision?.ToString(CultureInfo.CurrentCulture);
-            DesignType = design.DesignType;
-            CalculationMethod = design.EffectiveCalculationMethod;
-            Status = design.Status;
-            Designer = design.Designer;
-            // Shown rounded; the stored numbers stay as they are until their text changes (A17-07).
-            Workload.ShowStored(design);
-            Notes = design.Notes;
-            MethodInputs.ShowStored(design);
-            MethodInputs.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
-            MethodInputs.NmHourlyCheck = design.NmHourlyCheck ?? true;
-            MethodInputs.OutsideDesigner = design.OutsideDesigner;
-            MethodInputs.OutsideCompany = design.OutsideCompany;
-            MethodInputs.OutsideReportReference = design.OutsideReportReference;
-            // Loading saved rows is not an edit: nothing is written back to the walls here.
-            _suppressSync = true;
-            try
-            {
-                foreach (var b in design.Barriers)
-                {
-                    var row = BarrierRowViewModel.From(b);
-                    row.CorrectionNote = LeadEquivalentReview.ForDisplay(design, b).Note;
-                    Barriers.Add(row);
-                }
-            }
-            finally
-            {
-                _suppressSync = false;
-            }
-        }
+        else ShowDesign(design);
 
         // Traced underlay and the stored image
         UnderlayImage = ImageService.TryLoad(Floorplan.UnderlayPath);
@@ -178,6 +147,102 @@ public partial class ShieldingDesignEditorViewModel
         RefreshPreview();
         MarkSaved();
         if (IsLocked) InfoMessage = ShieldingManager.LockMessage(design?.Status);
+    }
+
+    /// <summary>"Changed on another computer by …. Reload" while a saved design is open (3b W6).</summary>
+    public RecordChangedBannerViewModel ChangedBanner { get; }
+
+    /// <summary>Shows a stored design's fields and barrier rows (as the constructor opens it, and Reload).</summary>
+    private void ShowDesign(ShieldingDesign design)
+    {
+        Name = design.Name;
+        RevisionText = design.Revision?.ToString(CultureInfo.CurrentCulture);
+        DesignType = design.DesignType;
+        CalculationMethod = design.EffectiveCalculationMethod;
+        Status = design.Status;
+        Designer = design.Designer;
+        // Shown rounded; the stored numbers stay as they are until their text changes (A17-07).
+        Workload.ShowStored(design);
+        Notes = design.Notes;
+        MethodInputs.ShowStored(design);
+        MethodInputs.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
+        MethodInputs.NmHourlyCheck = design.NmHourlyCheck ?? true;
+        MethodInputs.OutsideDesigner = design.OutsideDesigner;
+        MethodInputs.OutsideCompany = design.OutsideCompany;
+        MethodInputs.OutsideReportReference = design.OutsideReportReference;
+        // Loading saved rows is not an edit: nothing is written back to the walls here.
+        _suppressSync = true;
+        try
+        {
+            Barriers.Clear();
+            foreach (var b in design.Barriers)
+            {
+                var row = BarrierRowViewModel.From(b);
+                row.CorrectionNote = LeadEquivalentReview.ForDisplay(design, b).Note;
+                Barriers.Add(row);
+            }
+        }
+        finally
+        {
+            _suppressSync = false;
+        }
+    }
+
+    /// <summary>
+    /// Reload (the banner): the design as it is now in the database; unsaved edits here are dropped. The drawing is the same
+    /// object the canvas and the change tracker watch, so its contents are replaced, not the object.
+    /// </summary>
+    private void ReloadFromDatabase()
+    {
+        if (IsClosed || _design.DesignID is not { } id) return;
+        ShieldingDesign? fresh = null;
+        if (Attempt(() => fresh = ShieldingManager.GetDesign(id), "Could not reload the design.") is { } problem)
+        {
+            ValidationMessage = problem;
+            return;
+        }
+
+        if (fresh is null) return;
+        _design = fresh;
+        ShowDesign(fresh);
+
+        var plan = FloorplanModel.FromJson(fresh.FloorplanData);
+        Floorplan.Walls.Clear();
+        Floorplan.Zones.Clear();
+        Floorplan.Items.Clear();
+        Floorplan.Sources.Clear();
+        foreach (var wall in plan.Walls) Floorplan.Walls.Add(wall);
+        foreach (var zone in plan.Zones) Floorplan.Zones.Add(zone);
+        foreach (var item in plan.Items) Floorplan.Items.Add(item);
+        foreach (var source in plan.Sources) Floorplan.Sources.Add(source);
+        Floorplan.GridSize = plan.GridSize;
+        Floorplan.GridOpacity = plan.GridOpacity;
+        Floorplan.OccupiedPointOffset = plan.OccupiedPointOffset;
+        Floorplan.UnderlayPath = plan.UnderlayPath;
+        Floorplan.UnderlayWidth = plan.UnderlayWidth;
+        Floorplan.UnderlayOpacity = plan.UnderlayOpacity;
+        var (oldUnderlay, oldStored) = (UnderlayImage, _storedImage);
+        UnderlayImage = ImageService.TryLoad(Floorplan.UnderlayPath);
+        _storedImage = ImageService.TryLoad(fresh.FloorplanImagePath);
+        _underlayChanged = false;
+        // The view shows the new pictures by now; the old ones go (unless the same bitmap was handed back).
+        if (!ReferenceEquals(oldUnderlay, UnderlayImage)) oldUnderlay?.Dispose();
+        if (!ReferenceEquals(oldStored, _storedImage)) oldStored?.Dispose();
+
+        // Approved or archived since it was opened: shown read-only (a save is refused for it anyway).
+        if (!IsLocked && IsStoredApproved(fresh))
+        {
+            Mode = ShieldingEditorMode.View;
+            InfoMessage = ShieldingManager.LockMessage(fresh.Status);
+        }
+
+        RebuildZoneChoices();
+        SyncBarriersFromFloorplan();
+        UpdateRowLocks();
+        Recalculate();
+        RefreshPreview();
+        ValidationMessage = null;
+        MarkSaved();
     }
 
     public string UnitDisplay { get; }

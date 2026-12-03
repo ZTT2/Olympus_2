@@ -53,6 +53,8 @@
              the protocol line and any protocol problem under it. -->
         <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+            <!-- This test changed on another computer while open (3b W6) -->
+            <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
             <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
                        ToolTip.Tip="{Binding ProtocolFile}" />
             <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
