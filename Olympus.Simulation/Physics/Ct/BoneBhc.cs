@@ -10,7 +10,7 @@ namespace Olympus.Simulation.Physics.Ct;
 /// bone's effective μ under the reference spectrum (<see cref="CtNumberReference"/>, like μ_ref for water). Their difference Δ(p_w, L_b)
 /// is fitted per channel by least squares to a polynomial Σ c_ij·b^i·x^j with i ≥ 1 and (i − 1) + j ≤ 4 (15 terms; b = L_b/10 mm, x = p_w/5) on
 /// L_w = 0…<see cref="MaxWaterMm"/> by <see cref="WaterStepMm"/> and L_b = <see cref="BoneStepMm"/>…<see cref="MaxBoneMm"/>.</para>
-/// <para><b>Passes.</b> In the first (water-corrected) image every pixel at or above <see cref="ThresholdHu"/> (above every soft-tissue
+/// <para><b>Passes.</b> In the first (water-corrected) image every pixel at or above <see cref="ThresholdHu"/> (and, weighted up linearly, those from <see cref="SoftThresholdStartHu"/>: D172) (above every soft-tissue
 /// and plastic insert, below the ACR bone mimic; aluminium wires and steel or carbide beads above it are treated as bone too) gets
 /// the bone-equivalent fraction f = (v − v_water)/(v_bone,1 − v_water), where v_bone,1 is the value the reference bone reads in a
 /// water-corrected image: the slope of p_w per mm of bone that displaces water in a <see cref="TypicalWaterPathMm"/> path on the
@@ -20,8 +20,15 @@ namespace Olympus.Simulation.Physics.Ct;
 /// </summary>
 public sealed class BoneBeamHardeningCorrection
 {
-    /// <summary>Segmentation threshold of the first-pass image, HU.</summary>
+    /// <summary>Segmentation threshold of the first-pass image, HU: at and above it a pixel counts in full.</summary>
     public const double ThresholdHu = 300.0;
+
+    /// <summary>
+    /// Start of the soft threshold, HU (D172): from here to <see cref="ThresholdHu"/> a pixel's bone fraction is weighted up linearly,
+    /// so bone that partial volume smears below the threshold in a thick slice (skull cut obliquely at the vertex and skull base) is
+    /// still corrected; brain, blood and muscle stay below it.
+    /// </summary>
+    public const double SoftThresholdStartHu = 100.0;
 
     /// <summary>Water path at which the first-pass bone value is evaluated, mm (rays through the ACR bone cross 150–200 mm).</summary>
     public const double TypicalWaterPathMm = 200.0;
@@ -181,11 +188,16 @@ public sealed class BoneBeamHardeningCorrection
     {
         ArgumentNullException.ThrowIfNull(firstPassMu);
         ArgumentNullException.ThrowIfNull(calibration);
-        double vw = calibration.WaterPerMm, threshold = vw + ThresholdHu / HuScale * (vw - calibration.AirPerMm), scale = FirstPassBoneMuPerMm - vw;
+        double vw = calibration.WaterPerMm, perHu = (vw - calibration.AirPerMm) / HuScale, scale = FirstPassBoneMuPerMm - vw;
+        double threshold = vw + ThresholdHu * perHu, start = vw + SoftThresholdStartHu * perHu;
         if (!(scale > 0.0)) throw new InvalidOperationException("The first-pass bone value does not exceed water.");
         var f = new float[firstPassMu.Length];
         for (int i = 0; i < f.Length; i++)
-            if (firstPassMu[i] >= threshold) f[i] = (float)((firstPassMu[i] - vw) / scale);
+        {
+            double v = firstPassMu[i];
+            if (v >= threshold) f[i] = (float)((v - vw) / scale);
+            else if (v > start) f[i] = (float)((v - vw) / scale * (v - start) / (threshold - start));
+        }
         return f;
     }
 
