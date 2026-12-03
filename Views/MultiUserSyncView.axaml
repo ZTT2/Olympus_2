@@ -23,7 +23,7 @@
                         <TextBlock Classes="Hint" TextWrapping="Wrap"
                                    Text="{Binding AccountName, StringFormat='Several computers share one set of records through a sync service. This computer connects as the account that is signed in ({0}); each account that signs in here later connects with its own password.'}" />
                         <TextBox shadUi:ControlAssist.Label="Server address" PlaceholderText="https://sync.example.org"
-                                 MaxLength="200" Text="{Binding ServerAddress}" />
+                                 MaxLength="200" Text="{Binding ServerAddress}" IsReadOnly="{Binding !CanEditServerAddress}" />
                         <TextBox shadUi:ControlAssist.Label="This computer's name" PlaceholderText="Shown in the devices list"
                                  MaxLength="80" Text="{Binding DeviceName}" />
                         <TextBox shadUi:ControlAssist.Label="Your password on the sync service" PasswordChar="•"

@@ -63,6 +63,24 @@ public sealed class MultiUserSyncPageTests
     }
 
     [Fact]
+    public async Task A_physicist_can_never_save_a_server_address_for_the_installation()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A", signIn: false);
+        using var page = new Page(a, new User { UserId = 2, Username = "dana", AccessLevel = AccessLevels.Physicist });
+        Assert.False(page.Model.CanEditServerAddress);
+
+        // Every account's token and online sign-in go to the saved address (security review of 3 Dec, finding 1).
+        page.Model.ServerAddress = "https://somewhere-else.example.org";
+        page.Model.Password = "a password";
+        await page.Model.ConnectCommand.ExecuteAsync(null);
+
+        Assert.Equal("An administrator connects this computer to a sync service first.", page.Model.FormProblem);
+        Assert.Null(SyncSettings.ServerAddress(a.Context.ConnectionString));
+        Assert.True(page.Model.IsNotConnected);
+    }
+
+    [Fact]
     public async Task A_new_installation_shows_the_connect_form_and_a_wrong_password_says_so()
     {
         using var h = new SyncHarness();

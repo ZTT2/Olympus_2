@@ -37,7 +37,7 @@ An administrator joins the new computer first.
 Physicists do this once the computer has joined the service.
 
 1. Open **Settings** and scroll to the Multi-user Sync cards at the foot.
-2. Enter the **Server address**, check **This computer's name**, enter **Your password on the sync service** and click **Connect**. The page says you are signing in as the account that is signed in.
+2. The **Server address** is the one an administrator saved for this computer; you can't change it. Check **This computer's name**, enter **Your password on the sync service** and click **Connect**. The page says you are signing in as the account that is signed in.
 3. When it works you see "Connected to <address>." and the **Sync Service** card appears.
 
 If the computer has not joined yet, an administrator must do that first.
@@ -96,13 +96,14 @@ Click **Revoke** to stop a lost or unused device syncing. It must sign in again 
 
 ## Disconnect
 
-On the **Sync Service** card, click **Disconnect**. It signs this computer out of the sync service and forgets the address and sign-in. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
+On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and sign-in; a physicist's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
 
 ## Messages and problems
 
 | Message | What to do |
 |---|---|
 | Connected to <host>. | Nothing. |
+| An administrator connects this computer to a sync service first. | Ask an administrator to connect and join this computer, then connect from Settings. |
 | The sync service at <host> is set up with <name> as its first administrator. | Next, upload this computer's records. |
 | Uploaded N records. Other computers can join now. | Nothing. |
 | The upload stopped: ... Run it again to carry on. | Click **Upload This Computer's Records** again. Nothing is sent twice. |

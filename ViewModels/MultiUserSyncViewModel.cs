@@ -130,6 +130,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
             : string.Empty;
         OnPropertyChanged(nameof(AccountName));
         OnPropertyChanged(nameof(IsAdministrator));
+        OnPropertyChanged(nameof(CanEditServerAddress));
         SetUpServerCommand.NotifyCanExecuteChanged();
         UpdateStatus(AppSync.Scheduler.LastResult);
         if (IsConnected) Conflicts.Load();
@@ -237,9 +238,17 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     private (User User, Uri Address) CheckForm()
     {
         if (_user() is not { Username.Length: > 0 } user) throw new SyncRefusedException("not_signed_in", "Sign in to Olympus first.");
+        // The address is the whole installation's: every account's token and online sign-in go there. Only an administrator
+        // sets or changes it; anyone else connects to the one already saved (security review of 3 Dec, finding 1).
+        if (!user.IsAdministrator)
+            return (user, SafeRead(() => SyncSettings.ServerAddress(_connectionString()))
+                          ?? throw new SyncRefusedException("forbidden", "An administrator connects this computer to a sync service first."));
         if (SyncSettings.Normalise(ServerAddress, out var address) is { } problem) throw new SyncRefusedException("invalid_request", problem);
         return (user, address!);
     }
+
+    /// <summary>Only an administrator types the server address; anyone else sees the saved one.</summary>
+    public bool CanEditServerAddress => IsAdministrator;
 
     private async Task SignInAsync(User user, Uri address, CancellationToken cancel)
     {
@@ -312,7 +321,10 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
             if (AppSyncSetup.ContextFor(_user(), cs, _assetsRoot()) is { } context)
                 await CallServiceAsync(() => new SyncClient(context).LogoutAsync(CancellationToken.None), "sign-out");
             AppSyncSetup.TokensFor(_user())?.Save(null);
-            if (Attempt(() => SyncSettings.ClearServerAddress(cs), "The sync settings could not be saved.") is { } problem)
+            if (!IsAdministrator)
+                // Only this account leaves; the address is the installation's and the other accounts keep syncing.
+                NotifyUser(Title, "Disconnected. Your account doesn't sync on this computer until you connect again.");
+            else if (Attempt(() => SyncSettings.ClearServerAddress(cs), "The sync settings could not be saved.") is { } problem)
                 NotifyUser(Title, problem, success: false);
             else
                 NotifyUser(Title, "Disconnected. Nothing syncs on this computer until you connect again.");
