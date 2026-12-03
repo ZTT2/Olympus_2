@@ -303,8 +303,45 @@ public sealed partial class PatientPhysiology
         var c = new ActiveComplication(kind, Seconds);
         _complications.Add(c);
         foreach (var (key, value) in c.Info.Findings) Findings.Set(key, value);
+        if (kind == ComplicationKind.IntracranialHaemorrhage) BrainBleedStarted(c.Info);
         Log("Complication: " + c.Info.Name, SimEventKind.Danger, LaneOf(kind));
     }
+
+    // ---- the brain bleed's own GCS (D193) ----
+
+    /// <summary>
+    /// The GCS the intracranial haemorrhage alone causes (Sim Rad contract v3), which sizes the bleed on CT; null without one. Set when
+    /// the bleed starts (the scenario's GCS, else the complication's own finding), then by the instructor's GCS finding only while
+    /// nothing else could explain it (<see cref="SomethingElseLowersGcs"/>): a sedated, overdosed or fitting patient's GCS leaves it.
+    /// </summary>
+    public int? BrainBleedGcs { get; private set; }
+
+    /// <summary>The running scenario's brain bleed choices, or null (no scenario, or all "Auto").</summary>
+    private ScenarioBrainBleed? BrainBleedChoice => Scenario?.Scenario.BrainBleed;
+
+    /// <summary>Drug classes that lower the GCS (the team can't read the bleed's own GCS through them); custom drugs by their class.</summary>
+    private static readonly HashSet<string> GcsLoweringClasses =
+        new(StringComparer.OrdinalIgnoreCase) { "Induction", "Sedation", "Sedative", "Analgesia", "Opioid", "Paralytic" };
+
+    private void BrainBleedStarted(ComplicationInfo info)
+    {
+        var choice = BrainBleedChoice;
+        if (choice?.Gcs is { } gcs) Findings.Set("gcs", Math.Clamp(gcs, 3, 15).ToString(CultureInfo.InvariantCulture));
+        if (choice?.Side is { } side) Findings.Set("pupils", side == SimBodySide.Left ? "Left blown" : "Right blown");
+        BrainBleedGcs = choice?.Gcs is { } g ? Math.Clamp(g, 3, 15) : SimImagingNeuro.ParseGcs(info.Findings.GetValueOrDefault("gcs"));
+    }
+
+    /// <summary>
+    /// True when a cause other than the brain bleed could explain a low GCS: another active complication that sets a GCS (opioid
+    /// overdose, status epilepticus, hypoglycaemia…), a sedative, induction agent, opioid or paralytic still acting, or a secured airway.
+    /// </summary>
+    private bool SomethingElseLowersGcs() =>
+        _complications.Any(c => c.IsActive && c.Kind != ComplicationKind.IntracranialHaemorrhage && c.Info.Findings.ContainsKey("gcs"))
+        || _boluses.Concat(_pumps.Select(p => p.OnBoard).OfType<DrugOnBoard>())
+            .Any(d => d.EffectSite > 0.05 && GcsLoweringClasses.Contains(d.Drug.DrugClass))
+        || _done.ContainsKey(InterventionKind.Intubation) || _done.ContainsKey(InterventionKind.SurgicalAirway);
+
+    private bool BrainBleedActive => _complications.Any(c => c.IsActive && c.Kind == ComplicationKind.IntracranialHaemorrhage);
 
     public void ResolveComplication(ComplicationKind kind)
     {
@@ -344,6 +381,8 @@ public sealed partial class PatientPhysiology
     public void SetFinding(string key, string value)
     {
         Findings.Set(key, value);
+        // The instructor describing the bleed: only while nothing else could have lowered the GCS (D193).
+        if (key == "gcs" && BrainBleedActive && !SomethingElseLowersGcs() && SimImagingNeuro.ParseGcs(value) is { } gcs) BrainBleedGcs = gcs;
         var f = AbcdeFindings.Find(key)!;
         Log($"Finding set: {f.Label} {value}", SimEventKind.Note, SimEventLanes.Of(f.Letter));
     }

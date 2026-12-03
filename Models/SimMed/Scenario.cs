@@ -60,6 +60,17 @@ public sealed record ScenarioPhase(
     IReadOnlyList<ExpectedAction> Expected);
 
 /// <summary>
+/// A scenario's brain bleed (Prepare › scenario editor, D193): its type and side, sent to Sim Rad in place of its own choice
+/// (age and head injury, the blown pupil), and the GCS the bleed alone causes, which sizes it and is the patient's GCS finding
+/// when the bleed starts. Each null means "Auto": the complication's own finding (GCS 9) and Sim Rad's rule.
+/// </summary>
+public sealed record ScenarioBrainBleed(SimBrainBleedType? Type = null, SimBodySide? Side = null, int? Gcs = null)
+{
+    /// <summary>True when every part is "Auto" (the scenario then stores none).</summary>
+    public bool IsAuto => Type is null && Side is null && Gcs is null;
+}
+
+/// <summary>
 /// A planned simulation: the patient, the resting vitals, and its phases. Phases move on by time or by what the team
 /// does; the instructor can still change anything live.
 /// </summary>
@@ -70,6 +81,12 @@ public sealed record Scenario(
     PatientVitals Baseline,
     IReadOnlyList<ScenarioPhase> Phases)
 {
+    /// <summary>
+    /// How the patient's brain bleed looks when this scenario's patient has an intracranial haemorrhage (a phase, lytics or the
+    /// instructor starts it); null (older scenarios, and the default) leaves all of it to the engine and Sim Rad.
+    /// </summary>
+    public ScenarioBrainBleed? BrainBleed { get; init; }
+
     /// <summary>What is wrong with the scenario; empty when it can be run.</summary>
     public IReadOnlyList<string> Problems()
     {

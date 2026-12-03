@@ -50,6 +50,29 @@ public sealed record SimImagingRequest(
 public enum SimBodySide { Left, Right }
 
 /// <summary>
+/// The kind of brain bleed a scenario asks for (Sim Rad contract v3). Written by name in scenarios, so new kinds go at the end.
+/// The scenario editor offers only <see cref="SimBrainBleedTypes.Offered"/>, the kinds Sim Rad paints today; a provider shows a
+/// kind it can't paint as its own choice would.
+/// </summary>
+public enum SimBrainBleedType { AcuteSubdural, Epidural, Intraparenchymal, Contusion, Subarachnoid, Intraventricular }
+
+public static class SimBrainBleedTypes
+{
+    /// <summary>The kinds the scenario editor offers: the ones Sim Rad paints today.</summary>
+    public static readonly IReadOnlyList<SimBrainBleedType> Offered = [SimBrainBleedType.AcuteSubdural, SimBrainBleedType.Epidural];
+
+    public static string Name(SimBrainBleedType type) => type switch
+    {
+        SimBrainBleedType.AcuteSubdural => "Acute subdural",
+        SimBrainBleedType.Epidural => "Epidural",
+        SimBrainBleedType.Intraparenchymal => "Intraparenchymal",
+        SimBrainBleedType.Contusion => "Contusion",
+        SimBrainBleedType.Subarachnoid => "Subarachnoid",
+        _ => "Intraventricular",
+    };
+}
+
+/// <summary>
 /// The neuro picture Sim Rad needs to place and size a brain bleed (contract v2): the GCS and pupils and motor findings as the team
 /// would find them now (null when a finding is normal or not a number), and how long the intracranial haemorrhage has been under way.
 /// </summary>
@@ -59,6 +82,19 @@ public enum SimBodySide { Left, Right }
 /// <param name="HaemorrhageSeconds">Seconds since the active intracranial haemorrhage started; null when there is none.</param>
 public sealed record SimImagingNeuro(int? Gcs, SimBodySide? BlownPupil, SimBodySide? WeakSide, double? HaemorrhageSeconds)
 {
+    /// <summary>
+    /// The GCS the intracranial haemorrhage alone causes (contract v3): its own finding, or the scenario's, before sedatives,
+    /// opioids or other complications lower the patient's <see cref="Gcs"/>; null without a brain bleed, and on v2, where Sim Rad
+    /// sizes the bleed from <see cref="Gcs"/>.
+    /// </summary>
+    public int? BleedGcs { get; init; }
+
+    /// <summary>The brain bleed type the scenario chose (contract v3); null lets Sim Rad pick it (age, head injury, lytics).</summary>
+    public SimBrainBleedType? BleedType { get; init; }
+
+    /// <summary>The brain bleed's side the scenario chose (contract v3); null lets Sim Rad pick it (blown pupil, weak side).</summary>
+    public SimBodySide? BleedSide { get; init; }
+
     /// <summary>The GCS in a finding's value ("9", "GCS 9", "9 (E2 V2 M5)"), or null; clamped to 3-15.</summary>
     public static int? ParseGcs(string? value)
     {
@@ -89,9 +125,11 @@ public static class SimImagingContract
 {
     /// <summary>
     /// Raise when a field is added or its meaning changes; providers refuse requests newer than they know. 2: the neuro picture
-    /// (<see cref="SimImagingRequest.Neuro"/>), so the brain bleed's type, side and size follow the patient.
+    /// (<see cref="SimImagingRequest.Neuro"/>), so the brain bleed's type, side and size follow the patient. 3: the bleed's own GCS
+    /// and the scenario's bleed type and side (<see cref="SimImagingNeuro.BleedGcs"/>, <see cref="SimImagingNeuro.BleedType"/>,
+    /// <see cref="SimImagingNeuro.BleedSide"/>); a v2 request still reads as before.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>How long Sim Med waits for a provider when a modality is not listed in <see cref="TimeoutFor"/>.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);

@@ -85,6 +85,37 @@ public class CtHeadBleedContractTests
     }
 
     [Fact]
+    public void A_v3_order_sizes_the_bleed_from_its_own_GCS_not_the_patient_s()
+    {
+        Assert.Equal(SimRadCt.HeadBleedFor(Order(Grown(9))), SimRadCt.HeadBleedFor(Order(Grown(3) with { BleedGcs = 9 })));
+        Assert.Equal(22.0, SimRadCt.HeadBleedFor(Order(Grown(15) with { BleedGcs = 3 }))!.ThicknessMm);
+    }
+
+    [Fact]
+    public void A_chosen_type_and_side_beat_the_age_rule_and_the_pupil()
+    {
+        // Rule: a 72-year-old's head injury bleeds subdurally, a 34-year-old's epidurally.
+        IntracranialBleed epidural = SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = SimBrainBleedType.Epidural }, 72, false, BleedSite.Scalp))!;
+        Assert.Equal(BleedKind.Epidural, epidural.Kind);
+        Assert.Equal(SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.Scalp)), epidural);
+        Assert.Equal(BleedKind.AcuteSubdural,
+            SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = SimBrainBleedType.AcuteSubdural }, 34, false, BleedSite.Scalp))!.Kind);
+        Assert.Equal(BleedKind.Epidural, SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = SimBrainBleedType.Epidural }, 50, true))!.Kind);
+        Assert.Equal(BleedSide.Right, SimRadCt.HeadBleedFor(Order(Grown(9, SimBodySide.Left) with { BleedSide = SimBodySide.Right }))!.Side);
+    }
+
+    [Fact]
+    public void A_kind_Sim_Rad_does_not_paint_yet_falls_back_to_the_rule()
+    {
+        foreach (var later in new[] { SimBrainBleedType.Intraparenchymal, SimBrainBleedType.Contusion, SimBrainBleedType.Subarachnoid, SimBrainBleedType.Intraventricular })
+        {
+            Assert.Equal(SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.Scalp)),
+                SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = later }, 34, false, BleedSite.Scalp)));
+            Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = later }, 34, true))!.Kind);
+        }
+    }
+
+    [Fact]
     public void The_same_order_always_gives_the_same_bleed()
     {
         SimImagingRequest order = Order(new SimImagingNeuro(10, SimBodySide.Right, SimBodySide.Left, 47.3), 50, false, BleedSite.Scalp);
