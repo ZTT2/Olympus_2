@@ -2049,6 +2049,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
+| [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 191 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
 | [MrProtocol.cs](#mrprotocolcs) | 167 |
@@ -2095,6 +2096,17 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 | `AccumulateFractions(x, y, z, weight, sums)` | LPS point, weight, one sum per tissue | void | Adds every tissue's trilinear fraction × weight (weights computed once per point). |
 | `Downsampled(factor)` | block size | `MrHeadModel` | Block-averaged copy (for the field map). |
 | `SharedFractions(t)` (internal) | tissue index | `byte[]` | The map itself, so a derived model (`MrLesions`) shares the maps it does not change; never written. |
+
+### MrLesions.Bleed.cs
+
+`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 191 lines
+
+The brain bleed on an MR head (D196, stand-in values): CT's `IntracranialBleed` painted under the inner table with CT's shapes, the brain replaced (no mass effect), a deoxygenated rim against the brain.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WithBleed(model, headCentre, bleed)` | model (needs bone-cortical), centre (LPS mm), bleed | new model, volume (mL) | Finds the inner table by rays on a 1° grid; blood within the profile below it on the bleed's side of the falx goes to `blood-arterial#clot` (core) or, within 1.5 mm of its inner surface, `blood-venous#clot-rim`. Kinds other than subdural and epidural: the model back, 0 mL. Copies only the maps it takes from. |
+| `HyperacuteClot(field)` | field | overrides | Core ADC 695 × 10⁻⁶ mm²/s (Silvera 2005); rim same ADC, T2 = T2* 62.4 ms (stand-in). |
 
 ### MrLesions.cs
 

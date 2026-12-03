@@ -1,4 +1,5 @@
 using System.Text;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Mr;
 using Olympus.Simulation.Pipeline;
 
@@ -70,6 +71,62 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
         Assert.InRange(t2, 0.97, 1.03);
     }
 
+    /// <summary>
+    /// The brain bleed on BrainWeb (stand-in values, explicit, about a minute): CT's default 12 mm left subdural under the inner table.
+    /// Against the other hemisphere's grey matter, the clot's core (away from its rim) must look like a haematoma of a few hours: ADC near
+    /// Silvera 2005's 695 × 10⁻⁶ mm²/s, bright on T2 TSE, FLAIR and DWI b 1000 (Silvera 2005), near isointense on T1 SE; its deoxygenated
+    /// rim darker than the core on T2* GRE (Atlas and Thulborn 1998).
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_subdural_on_brainweb_looks_like_a_hyperacute_haematoma()
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel normal = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var centre = MrStudyPipeline.BrainCentroid(normal);
+        var (model, ml) = MrLesions.WithBleed(normal, centre, new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0));
+        output.WriteLine($"bleed volume {ml:F1} mL");
+        MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series)
+        {
+            Overrides = MrLesions.HyperacuteClot(1.5), CentreMm = centre,
+        }, TestContext.Current.CancellationToken);
+        var keys = model.TissueKeys.ToList();
+        int core = keys.IndexOf(MrLesions.ClotCore), rim = keys.IndexOf(MrLesions.ClotRim), grey = keys.IndexOf("brain-grey");
+        bool Mostly(int t, double x, double y, double z) => Enumerable.Range(-2, 5).All(dz => model.FractionAt(t, x, y, z + dz) > 0.9);
+        bool Core(double x, double y, double z) => Mostly(core, x, y, z);
+        bool Rim(double x, double y, double z) => Enumerable.Range(-2, 5).All(dz => model.FractionAt(rim, x, y, z + dz) > 0.5);
+        bool RightGrey(double x, double y, double z) => x < centre.X - 10 && Mostly(grey, x, y, z);
+        double Mean(MrSeriesResult s, Func<double, double, double, bool> keep)
+        {
+            double sum = 0;
+            long n = 0;
+            foreach (MrImage image in s.Images)
+                for (int r = 0; r < image.Rows; r++)
+                    for (int c = 0; c < image.Columns; c++)
+                    {
+                        double x = image.CentreMm.X + (c - image.Columns / 2) * image.ColumnSpacingMm;
+                        double y = image.CentreMm.Y + (r - image.Rows / 2) * image.RowSpacingMm;
+                        if (!keep(x, y, image.CentreMm.Z)) continue;
+                        sum += image.Pixels[r * image.Columns + c];
+                        n++;
+                    }
+            Assert.True(n > 20, $"{s.Description}: only {n} pixels");
+            return sum / n;
+        }
+        MrSeriesResult Pick(Func<MrSeriesResult, bool> pick) => study.Series.First(pick);
+        double ToGrey(Func<MrSeriesResult, bool> pick) => Mean(Pick(pick), Core) / Mean(Pick(pick), RightGrey);
+        double adc = Mean(Pick(s => s.IsDerived && s.Series.Kind == MrSequenceKind.DiffusionEpi), Core); // 10⁻⁶ mm²/s
+        double t2 = ToGrey(s => s.Series.Name == "T2 TSE"), flair = ToGrey(s => s.Series.Name == "FLAIR");
+        double dwi = ToGrey(s => s.BValue == 1000 && !s.IsDerived), t1 = ToGrey(s => s.Series.Name == "T1 SE");
+        MrSeriesResult gre = Pick(s => s.Series.Name == "T2* GRE");
+        double rimToCore = Mean(gre, Rim) / Mean(gre, Core);
+        output.WriteLine($"core: ADC {adc:F0}; to grey matter T2 {t2:F2}, FLAIR {flair:F2}, DWI b1000 {dwi:F2}, T1 {t1:F2}; GRE rim/core {rimToCore:F2}");
+        Assert.InRange(adc, 556, 834); // 695 ± 20 % (partial volume, noise)
+        Assert.True(t2 > 1.2, $"T2 {t2:F2}");
+        Assert.True(flair > 1.1, $"FLAIR {flair:F2}");
+        Assert.True(dwi > 1.1, $"DWI {dwi:F2}");
+        Assert.InRange(t1, 0.75, 1.25);
+        Assert.True(rimToCore < 0.8, $"GRE rim/core {rimToCore:F2}");
+    }
     /// <summary>Mean over the slice nearest <paramref name="p"/> (LPS mm) of the pixels within 8 mm of it, in-plane, that <paramref name="keep"/> accepts.</summary>
     private static double Roi(MrSeriesResult s, (double X, double Y, double Z) p, Func<double, double, double, bool> keep)
     {

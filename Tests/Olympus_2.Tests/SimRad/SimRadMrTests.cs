@@ -1,4 +1,5 @@
 using Olympus.Simulation.Phantoms.Anatomy;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Mr;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
@@ -146,5 +147,37 @@ public sealed class SimRadMrTests : IDisposable
         string[] series = Directory.GetDirectories(job.OutputFolder);
         Assert.True(series.Length >= MrProtocols.Stroke1p5T.Series.Count, $"{series.Length} series folders"); // DWI adds its ADC map
         Assert.All(series, s => Assert.NotEmpty(Directory.GetFiles(s, "*.dcm")));
+    }
+
+    [Fact]
+    public void A_brain_bleed_is_the_ct_heads_bleed_with_the_clot_overrides()
+    {
+        SimImagingRequest order = Order(6, ComplicationKind.IntracranialHaemorrhage); // no neuro picture: CT's default left 12 mm subdural
+        MrHeadModel head = BallHead();
+
+        IntracranialBleed? bleed = SimRadMr.BleedFor(order);
+        MrStudyRequest request = SimRadMr.Request(head, order);
+
+        Assert.Equal(SimRadCt.HeadBleedFor(order), bleed);
+        Assert.Contains(MrLesions.ClotCore, request.Model.TissueKeys);
+        Assert.Contains(MrLesions.ClotRim, request.Model.TissueKeys);
+        Assert.Equal(MrLesions.HyperacuteClot(1.5).Keys.Order(), request.Overrides.Keys.Order());
+        Assert.Equal(MrStudyPipeline.BrainCentroid(head), request.CentreMm);
+        string findings = SimRadMr.Findings(order);
+        Assert.Contains("acute left subdural haematoma, up to 12 mm", findings, StringComparison.Ordinal);
+        Assert.Contains("stand-in", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_stroke_and_a_bleed_together_keep_both_lesions()
+    {
+        SimImagingRequest order = Order(7, ComplicationKind.IschaemicStroke, ComplicationKind.IntracranialHaemorrhage);
+
+        MrStudyRequest request = SimRadMr.Request(BallHead(), order);
+
+        foreach (string key in new[] { MrLesions.GreyInfarct, MrLesions.ClotCore })
+            Assert.Contains(key, request.Model.TissueKeys);
+        Assert.Equal(4, request.Overrides.Count);
     }
 }

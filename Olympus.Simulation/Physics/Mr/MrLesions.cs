@@ -7,7 +7,7 @@ namespace Olympus.Simulation.Physics.Mr;
 /// (<c>brain-grey#infarct</c>) so a <see cref="TissueOverride"/> can change it alone. The model passed in is not changed; the maps the
 /// lesion does not touch are shared with it.
 /// </summary>
-public static class MrLesions
+public static partial class MrLesions
 {
     /// <summary>The infarct's fraction maps.</summary>
     public const string GreyInfarct = "brain-grey#infarct", WhiteInfarct = "brain-white#infarct";
