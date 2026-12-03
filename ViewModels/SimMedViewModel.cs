@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.SimMed;
 using Olympus_2.ViewModels.SimMed;
+using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.ViewModels;
 
@@ -28,7 +29,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     {
         PageName = ApplicationPageNames.SimMed;
         Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
-            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves));
+            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves, imaging: SimRadImaging.ForApp()));
         _selectedTransition = VitalsTransition.HalfMinute;
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);

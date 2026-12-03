@@ -161,8 +161,22 @@ public sealed partial class AnalyticProjector
     /// <summary>
     /// The regions whose bounds contain the plane z = <paramref name="zMm"/> (in winning order). Every ray of a detector row lies in its
     /// plane (no cone angle), so the others can never be hit: dropping them changes no value, only the time.
+    /// A solid that can (<see cref="IAxialSectionable"/>, a mesh) is replaced by its outline in that plane, which gives the same
+    /// intervals for those rays at a fraction of the cost (D161); one the plane misses is dropped.
     /// </summary>
-    private ProjectedRegion[] RegionsAtZ(double zMm) => _regions.Where(r => !r.Bounds.IsEmpty && r.Bounds.Min.Z <= zMm && zMm <= r.Bounds.Max.Z).ToArray();
+    private ProjectedRegion[] RegionsAtZ(double zMm)
+    {
+        var inPlane = _regions.Where(r => !r.Bounds.IsEmpty && r.Bounds.Min.Z <= zMm && zMm <= r.Bounds.Max.Z).ToArray();
+        var result = new ProjectedRegion?[inPlane.Length];
+        Parallel.For(0, inPlane.Length, Compute.ParallelLimits.Options(_options.MaxDegreeOfParallelism), i =>
+        {
+            ProjectedRegion r = inPlane[i];
+            if (r.Solid is not IAxialSectionable sectionable) { result[i] = r; return; }
+            ISolid? section = sectionable.SectionAtZ(zMm);
+            result[i] = section is null ? null : r with { Solid = section, Bounds = section.Bounds };
+        });
+        return result.OfType<ProjectedRegion>().ToArray();
+    }
 
     private double ProjectRay(int view, int channel, double zMm, ProjectedRegion[] regions, Scratch s)
     {

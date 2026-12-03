@@ -128,6 +128,48 @@ public class MeshSolidTests
     }
 
     [Fact]
+    public void An_axial_section_gives_the_meshs_intervals_for_rays_in_its_plane()
+    {
+        // The CT projector traces each detector row against mesh outlines (D161): they must agree with the 3-D mesh exactly.
+        AnatomicalPhantom male = AnatomicalPhantom.AdultMale;
+        PhantomDefinition chest = AnatomicalPhantoms.ToPhantomDefinition(male, 1090, 1210);
+        var rng = new Random(7);
+        int checkedRays = 0, crossings = 0;
+        var inCrop = chest.AllRegions.Select(r => ((MeshSpec)r.Solid).Structure).ToHashSet();
+        foreach (string tissue in new[] { "skin", "adipose", "liver", "lung", "bone-cortical", "muscle-skeletal" })
+        {
+            int index = inCrop.Where(i => male.Structures[i].TissueKey == tissue).MaxBy(i => male.Structures[i].VolumeMl);
+            var solid = (MeshSolid)chest.AllRegions.Single(r => r.Solid is MeshSpec m && m.Structure == index).Solid.Build();
+            Box3 b = solid.Bounds;
+            for (int plane = 0; plane < 3; plane++)
+            {
+                double z = b.Min.Z + (b.Max.Z - b.Min.Z) * (0.2 + 0.3 * plane) + 0.0137;
+                if (solid.SectionAtZ(z) is not { } section) continue;
+                for (int k = 0; k < 200; k++)
+                {
+                    double a = rng.NextDouble() * 2 * Math.PI;
+                    var target = new Vec3(Lerp(b.Min.X, b.Max.X, rng.NextDouble()), Lerp(b.Min.Y, b.Max.Y, rng.NextDouble()), z);
+                    var dir = new Vec3(Math.Cos(a), Math.Sin(a), 0);
+                    var ray = new Ray(target - dir * 600, dir);
+                    var expected = new List<Interval>();
+                    var actual = new List<Interval>();
+                    solid.Intersect(ray, expected);
+                    section.Intersect(ray, actual);
+                    Assert.Equal(expected.Count, actual.Count);
+                    for (int i = 0; i < expected.Count; i++)
+                    {
+                        Assert.Equal(expected[i].TEnter, actual[i].TEnter, 1e-6);
+                        Assert.Equal(expected[i].TExit, actual[i].TExit, 1e-6);
+                    }
+                    checkedRays++;
+                    crossings += expected.Count;
+                }
+            }
+        }
+        Assert.True(checkedRays >= 3000 && crossings > 1000, $"{checkedRays} rays, {crossings} intervals");
+    }
+
+    [Fact]
     public void A_mesh_region_round_trips_through_json()
     {
         var spec = new MeshSpec(AnatomicalPhantoms.AdultMale, 12) { Transform = TransformSpec.At(1, 2, 3) };

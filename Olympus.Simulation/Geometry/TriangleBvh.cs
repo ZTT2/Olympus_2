@@ -3,6 +3,9 @@ namespace Olympus.Simulation.Geometry;
 /// <summary>One crossing of a ray with a closed mesh: distance along the ray, and whether the ray enters (true) or leaves there.</summary>
 public readonly record struct MeshHit(double T, bool Entering);
 
+/// <summary>One piece of a mesh cross-section: the cut through one triangle, with that triangle's outward normal (not unit).</summary>
+public readonly record struct SectionSegment(Vec3 A, Vec3 B, Vec3 Outward);
+
 /// <summary>
 /// A bounding-volume hierarchy over the triangles of one closed, outward-wound mesh (binned surface-area heuristic, at most
 /// <see cref="LeafSize"/> triangles per leaf). Immutable after building, so one instance serves every placement and every thread.
@@ -205,6 +208,76 @@ public sealed class TriangleBvh
             for (int k = _first[node], end = k + count; k < end; k++)
                 HitTriangle(k, ox, oy, oz, dx, dy, dz, hits);
         }
+    }
+
+    /// <summary>
+    /// The cross-section of the mesh by the plane n·p = <paramref name="offset"/> (local frame, <paramref name="normal"/> unit), as
+    /// segments with their outward triangle normals. A vertex on the plane counts as above it (n·p ≥ offset), so a closed mesh gives
+    /// closed outlines with no doubled or missing pieces; each crossing point is interpolated from the edge's lower-index vertex, so
+    /// the two triangles sharing an edge put it at exactly the same place.
+    /// </summary>
+    public void Section(Vec3 normal, double offset, List<SectionSegment> into)
+    {
+        if (_count.Length == 0) return;
+        Span<int> stack = stackalloc int[64];
+        int sp = 0;
+        stack[sp++] = 0;
+        while (sp > 0)
+        {
+            int node = stack[--sp];
+            if (!PlaneMeetsBox(node, normal, offset)) continue;
+            int count = _count[node];
+            if (count == 0)
+            {
+                if (sp + 2 > stack.Length) throw new InvalidOperationException("Mesh hierarchy too deep.");
+                stack[sp++] = _first[node];
+                stack[sp++] = node + 1;
+                continue;
+            }
+            for (int k = _first[node], end = k + count; k < end; k++)
+                SectionTriangle(k, normal, offset, into);
+        }
+    }
+
+    private bool PlaneMeetsBox(int node, Vec3 n, double offset)
+    {
+        int b = 6 * node;
+        double centre = n.X * (_box[b] + _box[b + 3]) * 0.5 + n.Y * (_box[b + 1] + _box[b + 4]) * 0.5 + n.Z * (_box[b + 2] + _box[b + 5]) * 0.5;
+        double reach = Math.Abs(n.X) * (_box[b + 3] - _box[b]) * 0.5 + Math.Abs(n.Y) * (_box[b + 4] - _box[b + 1]) * 0.5
+                     + Math.Abs(n.Z) * (_box[b + 5] - _box[b + 2]) * 0.5;
+        return Math.Abs(centre - offset) <= reach;
+    }
+
+    private void SectionTriangle(int k, Vec3 n, double offset, List<SectionSegment> into)
+    {
+        Span<int> idx = stackalloc int[3];
+        idx[0] = _t[3 * k]; idx[1] = _t[3 * k + 1]; idx[2] = _t[3 * k + 2];
+        Span<double> d = stackalloc double[3];
+        int above = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            int v = 3 * idx[i];
+            d[i] = n.X * _v[v] + n.Y * _v[v + 1] + n.Z * _v[v + 2] - offset;
+            if (d[i] >= 0) above++;
+        }
+        if (above is 0 or 3) return;
+        Span<Vec3> cut = stackalloc Vec3[2];
+        int m = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            int j = (i + 1) % 3;
+            if ((d[i] >= 0) == (d[j] >= 0)) continue;
+            // From the lower-index vertex, so the neighbour sharing this edge computes the identical point.
+            (int a, int b, double da, double db) = idx[i] < idx[j] ? (idx[i], idx[j], d[i], d[j]) : (idx[j], idx[i], d[j], d[i]);
+            double f = da / (da - db);
+            int va = 3 * a, vb = 3 * b;
+            cut[m++] = new Vec3(_v[va] + f * (_v[vb] - _v[va]), _v[va + 1] + f * (_v[vb + 1] - _v[va + 1]), _v[va + 2] + f * (_v[vb + 2] - _v[va + 2]));
+        }
+        int p0 = 3 * idx[0], p1 = 3 * idx[1], p2 = 3 * idx[2];
+        var e1 = new Vec3(_v[p1] - _v[p0], _v[p1 + 1] - _v[p0 + 1], _v[p1 + 2] - _v[p0 + 2]);
+        var e2 = new Vec3(_v[p2] - _v[p0], _v[p2 + 1] - _v[p0 + 1], _v[p2 + 2] - _v[p0 + 2]);
+        Vec3 outward = e1.Cross(e2);
+        into.Add(new SectionSegment(cut[0], cut[1], outward));
     }
 
     private bool LineHitsBox(int node, double ox, double oy, double oz, double ix, double iy, double iz)
