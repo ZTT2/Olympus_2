@@ -8,7 +8,7 @@
              x:Class="Olympus_2.Views.SimMed.SimMedPlanView">
 
     <!-- Plan: Timeline (trends with every action marked, and the next steps), Conductor's score (the run as lanes past a
-         now line) and Review (expected actions, and the team's checks and decisions with the vitals at the time). -->
+         now line) and Review (expected actions, and the team's checks and decisions with the vitals at the time) and Runs (save the run with its team; the saved runs). -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource CardGridMargin}">
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
             <Border Classes="Segmented">
@@ -16,12 +16,13 @@
                     <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Timeline" IsChecked="{Binding IsTimelineView}" />
                     <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Conductor's score" IsChecked="{Binding IsScoreView}" />
                     <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Review" IsChecked="{Binding IsReviewView}" />
+                    <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Runs" IsChecked="{Binding IsRunsView}" />
                 </StackPanel>
             </Border>
             <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Plan ahead, watch it unfold, then review it with the team." />
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,380" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsReviewView}">
+        <Grid Grid.Row="1" ColumnDefinitions="*,380" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsChartView}">
             <Border Classes="Panel">
                 <Grid RowDefinitions="Auto,*" Margin="{DynamicResource SectionPadding}">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsTimelineView}"
@@ -101,6 +102,76 @@
                                         <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="Hint" Text="{Binding Vitals}" />
                                     </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        <!-- Runs: the run being recorded, and the saved runs (all for staff; a client account's own and those it was on). -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsRunsView}">
+            <Border Classes="Panel">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="This run" />
+                    <TextBlock Classes="Hint" Text="{Binding RunStatusText}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Primary" Content="Save run" Command="{Binding SaveRunCommand}"
+                                ToolTip.Tip="Keep this run (events, 1 s trend, rhythm, team) and start a new one" />
+                        <Button Classes="Outline" Content="New run" Command="{Binding NewRunCommand}"
+                                ToolTip.Tip="Start a new run without saving this one" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RunMessage}" />
+                    <TextBlock Classes="FieldLabel" Text="Team" />
+                    <TextBox AutomationProperties.Name="Team" Text="{Binding RunTeamLabel}" PlaceholderText="For example: Night shift, Team B" />
+                    <TextBlock Classes="FieldLabel" Text="Trainees" />
+                    <ItemsControl ItemsSource="{Binding RunTrainees}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="simMed:TraineeRow">
+                                <Grid ColumnDefinitions="*,*,140,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="0,0,0,6">
+                                    <ComboBox AutomationProperties.Name="Account" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="simMed:AccountChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBox Grid.Column="1" AutomationProperties.Name="Trainee name" Text="{Binding Name}" PlaceholderText="Name"
+                                             IsVisible="{Binding IsTypedName}" />
+                                    <ComboBox Grid.Column="2" AutomationProperties.Name="Role" ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}"
+                                              PlaceholderText="Role" HorizontalAlignment="Stretch" />
+                                    <Button Grid.Column="3" Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Outline" HorizontalAlignment="Left" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
+                    <TextBlock Classes="FieldLabel" Text="Notes" />
+                    <TextBox AutomationProperties.Name="Run notes" Text="{Binding RunNotes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                             PlaceholderText="Debrief points, what to repeat next time" />
+                </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="{Binding SavedRunsTitle}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No saved runs yet. Save run keeps the one you're running." IsVisible="{Binding !HasSavedRuns}" />
+                        <ItemsControl ItemsSource="{Binding SavedRuns}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:SavedRunRow">
+                                    <Border Classes="SimPhaseCard" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding When}" />
+                                            <TextBlock Grid.Row="2" Classes="Hint" TextWrapping="Wrap" Text="{Binding Team}" />
+                                            <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                                                <TextBlock HorizontalAlignment="Right" Text="{Binding Duration}" />
+                                                <Button Classes="Outline" Content="Delete" IsVisible="{Binding CanDelete}"
+                                                        Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).DeleteRunCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

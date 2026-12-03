@@ -26,6 +26,10 @@ public sealed partial class SimMedViewModel
     public bool IsTimelineView { get => PlanView == SimMedPlanView.Timeline; set { if (value) PlanView = SimMedPlanView.Timeline; } }
     public bool IsScoreView { get => PlanView == SimMedPlanView.Score; set { if (value) PlanView = SimMedPlanView.Score; } }
     public bool IsReviewView { get => PlanView == SimMedPlanView.Review; set { if (value) PlanView = SimMedPlanView.Review; } }
+    public bool IsRunsView { get => PlanView == SimMedPlanView.Runs; set { if (value) PlanView = SimMedPlanView.Runs; } }
+
+    /// <summary>The timeline and score share one layout; Review and Runs have their own.</summary>
+    public bool IsChartView => PlanView is SimMedPlanView.Timeline or SimMedPlanView.Score;
 
     public bool IsBayBed => BayItem == ResusBayItem.Bed;
     public bool IsBayMonitor => BayItem == ResusBayItem.Monitor;
@@ -63,6 +67,9 @@ public sealed partial class SimMedViewModel
         OnPropertyChanged(nameof(IsTimelineView));
         OnPropertyChanged(nameof(IsScoreView));
         OnPropertyChanged(nameof(IsReviewView));
+        OnPropertyChanged(nameof(IsRunsView));
+        OnPropertyChanged(nameof(IsChartView));
+        if (value == SimMedPlanView.Runs) RefreshSavedRuns();
     }
 
     partial void OnBayItemChanged(ResusBayItem value)

@@ -142,9 +142,12 @@ public class HomeSidebarTests
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
         home.GoToSimulationCommand.Execute(null);
-        home.GoToSimMedCommand.Execute(null);
         home.GoToCbtCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
+
+        // Sim Med is for every signed-in account, clients too (D151).
+        home.GoToSimMedCommand.Execute(null);
+        Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
     }
 
     [AvaloniaFact]

@@ -61,6 +61,7 @@ public sealed partial class SimMedViewModel
     {
         if (IsDisposed) return;
         Physiology.StartScenario(SelectedScenario);
+        StartRunForScenario(null);
         LoadPatientFields(Physiology.Patient);
         Load(Monitor.Target);
         ActivePreset = null;
@@ -89,6 +90,7 @@ public sealed partial class SimMedViewModel
     {
         var p = Physiology;
         RunClock = SimMedText.Clock(p.Seconds);
+        RecordRun();
         RefreshTreat();
         RefreshAssess();
 

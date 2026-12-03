@@ -12,7 +12,50 @@ namespace Olympus_2.ViewModels.SimMed;
 public enum SimMedWorkspace { Prepare, Run, Treat, Assess, Plan }
 
 /// <summary>The views of the Plan workspace.</summary>
-public enum SimMedPlanView { Timeline, Score, Review }
+public enum SimMedPlanView { Timeline, Score, Review, Runs }
+
+/// <summary>An account a trainee can be linked to; <see cref="None"/> means a typed name.</summary>
+public sealed record AccountChoice(int? Id, string Name)
+{
+    public static readonly AccountChoice None = new(null, "Typed name");
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// One person on the run being recorded (Plan › Runs): an account, or a typed name when <see cref="Account"/> is
+/// <see cref="AccountChoice.None"/>; with a role. Removed through the delegate (no reference to the page, D52).
+/// </summary>
+public sealed partial class TraineeRow(IReadOnlyList<AccountChoice> accounts, Action<TraineeRow> remove) : ObservableObject
+{
+    public IReadOnlyList<AccountChoice> Accounts { get; } = accounts;
+    public IReadOnlyList<string> Roles => ViewModels.SimMedViewModel.TraineeRoles;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsTypedName))] private AccountChoice _account = AccountChoice.None;
+    [ObservableProperty] private string _name = string.Empty;
+    [ObservableProperty] private string? _role;
+
+    public bool IsTypedName => Account.Id is null;
+
+    [RelayCommand]
+    private void Remove() => remove(this);
+
+    /// <summary>The trainee to store, or null for an empty row.</summary>
+    public SimRunTrainee? ToTrainee() =>
+        Account.Id is { } id ? new SimRunTrainee(id, null, Role) { DisplayName = Account.Name }
+        : string.IsNullOrWhiteSpace(Name) ? null : new SimRunTrainee(null, Name.Trim(), Role);
+}
+
+/// <summary>A saved run in Plan › Runs.</summary>
+public sealed record SavedRunRow(SimRunRecord Run, bool CanDelete)
+{
+    public int Id => Run.Id;
+    public string Title => Run.Title;
+    public string When => Run.StartedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    public string Duration => SimMedText.Clock(Run.DurationSeconds);
+    public string Team => string.Join(", ", new[] { Run.TeamLabel }.Concat(Run.Trainees.Select(t =>
+        string.IsNullOrWhiteSpace(t.Role) ? t.DisplayName : $"{t.Role}: {t.DisplayName}")).Where(s => !string.IsNullOrWhiteSpace(s)));
+    public string By => string.IsNullOrEmpty(Run.OwnerName) ? "" : "Saved by " + Run.OwnerName;
+}
 
 /// <summary>The items of the Resus bay sheet.</summary>
 public enum ResusBayItem { Bed, Monitor, IvPole, BloodValves, CrashCart, AirwayTrolley, Warmer, CtDoor }

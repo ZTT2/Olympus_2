@@ -10,10 +10,11 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Sim Med page (sidebar Education and training › Sim Med; physicists and administrators): the instructor console
+/// The Sim Med page (sidebar Education and training › Sim Med; Client applications › Sim Med for clients): the instructor console
 /// of a medical simulation. Workspaces Prepare, Run, Treat, Assess and Plan around one simulated patient, with the phase
 /// bar, ABCDE rail and score strip (each collapsible) and the Resus bay sheet. The patient monitor window (opened by the
-/// page's view, ideally on a second screen) shows the patient to the students. Nothing is stored yet. Disposing the page
+/// page's view, ideally on a second screen) shows the patient to the students. Runs, scenarios and saved drugs and comorbidities
+/// are stored by <see cref="SimMedStore"/> (D151). Every signed-in account opens it, client accounts too. Disposing the page
 /// asks the view to close the patient monitor window.
 /// </summary>
 public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOrderTarget
@@ -31,9 +32,11 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);
         IsDirty = false;
+        LoadLibraries();
         BuildTreat();
         BuildAssess();
         BuildPlan();
+        BuildRuns();
         LoadPatientFields(Physiology.Patient);
         Tick();
     }

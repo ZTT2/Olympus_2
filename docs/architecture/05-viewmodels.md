@@ -13,7 +13,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
-- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (7 files)
+- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (8 files)
 - [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
 
 ## ViewModels
@@ -6217,5 +6217,6 @@ The Sim Med console (D150): `SimMedViewModel` in five partial files, plus `ViewM
 | SimMedViewModel.Treat.cs | The order bar (`OrderText`, `OrderPreview`, `OrderWarning`, `RunOrder`), the drug cart (`DoseCalcText`, `IsDoseHigh`, `GiveDose`), pumps, intervention groups, bleeds and transfusion, imaging, rhythm. |
 | SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library, team decisions, the patient form (`ApplyPatient`). |
 | SimMedViewModel.Plan.cs | Scenarios (`StartScenario`), the phase bar, scheduled steps (`AddScheduledStep`), the event log and review lists, the trend, `DrawVersion`, `Tick` (called by the view's clock). |
-| SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging) with `SimMedText`. |
+| SimMedViewModel.Runs.cs | Plan › Runs (D151): the run being recorded (`SimRunRecorder`; `RunStatusText`, `RunTeamLabel`, `RunTrainees` with `Accounts`, `RunNotes`; `SaveRun` keeps it and starts a new one, `NewRun` starts one without saving) and the saved runs the account may see (`SavedRuns`, "My sim runs" for a client account; `DeleteRun` asks with a first click). A scenario starting begins a new run. |
+| SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging, trainees with `AccountChoice`, saved runs) with `SimMedText`. Plan views: Timeline, Score, Review, Runs. |
 | SimMed/PatientMonitorViewModel.cs | The monitor: steps the engine with the instructor's ramped vitals, draws the ECG with `RhythmGenerator`, `EcgV1Trace` shown when `ShowV1`. |
