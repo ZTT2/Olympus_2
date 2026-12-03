@@ -60,7 +60,7 @@ internal static class SyncPacker
                 break;
             }
             // A file the hasher has not read yet, or one not yet on the sync service, holds its record back: it would go without
-            // its hash, or name a file nobody can download (§9 step 2, D165, D197).
+            // its hash, or name a file nobody can download (§9 step 2, D165, D199).
             if (HasUnsentFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
             {
@@ -69,7 +69,7 @@ internal static class SyncPacker
                 continue;
             }
 
-            // An attachment saved before the 10 MB limit (or by another tool) would be refused; it waits, listed once (D200).
+            // An attachment saved before the 10 MB limit (or by another tool) would be refused; it waits, listed once (D202).
             if (SyncPayload.LargestBlobBytes(SyncPayload.Row(payload), SyncPayload.Children(payload)) > SyncPayload.MaxBlobColumnBytes)
             {
                 TooLarge(transaction, p.Table, p.Uid, "An attachment in this record is over 10 MB, the most the sync service takes.", account);

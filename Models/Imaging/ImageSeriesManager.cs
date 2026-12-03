@@ -177,14 +177,14 @@ public static partial class ImageSeriesManager
             .ToList();
     }
 
-    // A stored folder that isn't the series' own is never probed. A series whose files wait on the sync service (D198) is
+    // A stored folder that isn't the series' own is never probed. A series whose files wait on the sync service (D200) is
     // "not downloaded yet", not missing.
     private static ImageSeries WithFileState(ImageSeries s, IReadOnlySet<string> waiting) =>
         waiting.Contains(s.Uid)
             ? s with { NotDownloaded = true }
             : s with { FilesMissing = SeriesFolder(s) is not { } own || !Directory.Exists(own) };
 
-    /// <summary>The series whose files the sync service holds and this computer has not fetched yet (Stage 4, D198).</summary>
+    /// <summary>The series whose files the sync service holds and this computer has not fetched yet (Stage 4, D200).</summary>
     private static IReadOnlySet<string> NotDownloadedUids(SqliteConnection c) =>
         Db.TableExists(c, "SyncAttachments")
             ? Db.Query(c, "SELECT DISTINCT OwnerUid FROM SyncAttachments WHERE State = 'NotDownloaded'", r => r.GetString(0)).ToHashSet(StringComparer.Ordinal)

@@ -280,8 +280,8 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         if (local is null || file.Text is not null || file.Tail is not { Length: > 0 }) return;
         var present = File.Exists(Path.Combine(assetsRoot, local.Replace('/', Path.DirectorySeparatorChar)));
         // A file already on disk under that name is there; an image series' files wait until the series is opened (D-5,
-        // D198); every other file is fetched after the pull (SyncFiles). The service has each pulled file: its sender
-        // uploaded it before pushing the record (D197).
+        // D200); every other file is fetched after the pull (SyncFiles). The service has each pulled file: its sender
+        // uploaded it before pushing the record (D199).
         var state = present ? SyncFiles.Present : SyncFiles.IsSeriesFile(owner.Name, column.Name) ? SyncFiles.NotDownloaded : SyncFiles.Missing;
         Db.Execute(transaction, """
                                 INSERT INTO SyncAttachments (Uid, OwnerTable, OwnerUid, ColumnName, LocalPath, Sha256, SizeBytes, State, UploadedSha256)

@@ -121,7 +121,7 @@
                                             <TextBlock Text="Some files are missing" />
                                         </StackPanel>
                                     </Border>
-                                    <!-- Stage 4 (D198): a series from the sync service downloads when it is first opened. -->
+                                    <!-- Stage 4 (D200): a series from the sync service downloads when it is first opened. -->
                                     <Border Classes="StatusBadge Info" IsVisible="{Binding NotDownloaded}"
                                             ToolTip.Tip="Opens on first use: the images download from the sync service when you open the series. Not available offline.">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">

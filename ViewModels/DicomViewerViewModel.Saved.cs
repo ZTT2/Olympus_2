@@ -151,7 +151,7 @@ public sealed partial class DicomViewerViewModel
             StatusText = NotASeriesFolderMessage;
             return;
         }
-        // A series from the sync service downloads on first open (D198), with its progress on the status line.
+        // A series from the sync service downloads on first open (D200), with its progress on the status line.
         string? downloadProblem = null;
         if (SeriesDownload.Needed(s))
         {

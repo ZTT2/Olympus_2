@@ -76,7 +76,7 @@ public static class SyncStore
         // 3b (D192): who made each unsent change; rows from before it have none and go with whichever account syncs.
         if (!Db.HasColumn(connection, "SyncOutbox", "Account")) Db.Execute(connection, "ALTER TABLE SyncOutbox ADD COLUMN Account TEXT");
         if (!Db.HasColumn(connection, "SyncDeleteMarkers", "Account")) Db.Execute(connection, "ALTER TABLE SyncDeleteMarkers ADD COLUMN Account TEXT");
-        // Stage 4 (D197): the hash this file has on the sync service; a record waits in the outbox until its files are there.
+        // Stage 4 (D199): the hash this file has on the sync service; a record waits in the outbox until its files are there.
         if (!Db.HasColumn(connection, "SyncAttachments", "UploadedSha256"))
             Db.Execute(connection, "ALTER TABLE SyncAttachments ADD COLUMN UploadedSha256 TEXT");
         Db.Execute(connection, "DELETE FROM SyncApplying");
@@ -114,7 +114,7 @@ public static class SyncStore
             LocalPath TEXT NOT NULL, Sha256 TEXT, SizeBytes INTEGER, ModifiedTicks INTEGER, State TEXT NOT NULL DEFAULT 'Present',
             UploadedSha256 TEXT, UNIQUE (OwnerTable, OwnerUid, ColumnName, LocalPath))
         """,
-        // Stage 4 (D197): files a pulled delete left without a record; removed after the run unless something names them again.
+        // Stage 4 (D199): files a pulled delete left without a record; removed after the run unless something names them again.
         "CREATE TABLE IF NOT EXISTS SyncFileRemovals (LocalPath TEXT NOT NULL PRIMARY KEY)",
         "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)",
         // 3a (D154): a pulled change whose required parent has not arrived (§6.3 step 3), retried after each batch.

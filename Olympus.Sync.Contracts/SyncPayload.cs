@@ -30,7 +30,7 @@ public static class SyncPayload
 
     /// <summary>
     /// The largest file a record may carry inside its row (a BLOB column such as a calendar task attachment's <c>Data</c>):
-    /// 10 MB (design §9 item 5, D200). The app refuses larger attachments when they are added; the service refuses a change that
+    /// 10 MB (design §9 item 5, D202). The app refuses larger attachments when they are added; the service refuses a change that
     /// carries one, and the packer holds such a record back as <i>too large</i>.
     /// </summary>
     public const long MaxBlobColumnBytes = 10L * 1024 * 1024;

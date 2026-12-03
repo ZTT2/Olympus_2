@@ -4,7 +4,7 @@ namespace Olympus.SyncService.Files;
 
 /// <summary>
 /// Once a day, removes stored files no live record has named for <see cref="SyncOptions.UnreferencedFileDays"/> days
-/// (design §9 item 5, D200). A pass that fails is logged and tried again the next day.
+/// (design §9 item 5, D202). A pass that fails is logged and tried again the next day.
 /// </summary>
 public sealed class BlobCleanupJob(BlobStore blobs, IOptions<SyncOptions> options, TimeProvider time, ILogger<BlobCleanupJob> log)
     : BackgroundService

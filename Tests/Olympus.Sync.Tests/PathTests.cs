@@ -51,7 +51,7 @@ public sealed class PathTests
         var stored = h.Service<Olympus.SyncService.Data.IRowStore>().Find(uid)!.Payload;
         Assert.Contains("\"path\":\"Annual survey.pdf\"", stored);
         Assert.Contains(Sha(bytes), stored);
-        // B fetched the file by its hash after the pull (Stage 4, D197).
+        // B fetched the file by its hash after the pull (Stage 4, D199).
         Assert.Equal("Present", Scalar(b, "SELECT State FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid)));
         Assert.Equal(Sha(bytes), Scalar(b, "SELECT Sha256 FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid)));
         Projection.AssertConverged(a, b, "UnitReports");

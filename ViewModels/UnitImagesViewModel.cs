@@ -54,7 +54,7 @@ public sealed class ImageSeriesRow
 
     public bool FilesMissing => Series.FilesMissing;
 
-    /// <summary>The series' files are on the sync service and come down when it is first opened (D198).</summary>
+    /// <summary>The series' files are on the sync service and come down when it is first opened (D200).</summary>
     public bool NotDownloaded => Series.NotDownloaded;
 }
 

@@ -11,7 +11,7 @@ using Olympus_2.Models.Imaging;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// Opening an image series whose files are on the sync service but not on this computer yet (D-5, D198): the viewer calls
+/// Opening an image series whose files are on the sync service but not on this computer yet (D-5, D200): the viewer calls
 /// <see cref="RunAsync"/> first, which downloads them as the signed-in account (a client account only gets a series it may
 /// see: the service checks). Offline, or with this account not connected, the series is <i>Not available offline</i>.
 /// </summary>

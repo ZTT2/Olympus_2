@@ -144,7 +144,7 @@ public static class SyncAttachmentHasher
                 : GlobalConfig.ResolveAssetFileIn(entry.Path, assetsRoot);
             if (file is null)
             {
-                // A series file not downloaded yet (D198) keeps saying so; it is not lost.
+                // A series file not downloaded yet (D200) keeps saying so; it is not lost.
                 if (entry.State is not ("Missing" or "NotDownloaded"))
                     Db.Execute(connection, "UPDATE SyncAttachments SET State = 'Missing' WHERE Uid = $u", ("$u", entry.Id));
                 continue;

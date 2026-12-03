@@ -12,7 +12,7 @@ using Olympus_2.Models;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// File sync (OLY-19 §9, Stage 4; D197–D199): the bytes of the files that synced records name, by SHA-256, through the service's
+/// File sync (OLY-19 §9, Stage 4; D199–D201): the bytes of the files that synced records name, by SHA-256, through the service's
 /// content-addressed store. <see cref="UploadAsync"/> runs before a push: every hashed file the service lacks is uploaded, and a
 /// record waits in the outbox until its files are there (the packer checks <c>UploadedSha256</c>). <see cref="DownloadAsync"/>
 /// runs after a pull: each file a pulled record names is fetched into <c>Assets/.sync-staging</c>, checked against its hash and
@@ -32,7 +32,7 @@ public static class SyncFiles
     /// <summary>Hashes asked about in one <c>POST /files/check</c> (the service takes up to 10,000).</summary>
     private const int CheckChunk = 1000;
 
-    /// <summary>An image series' frames: downloaded when the series is opened, not after every pull (D-5, D198).</summary>
+    /// <summary>An image series' frames: downloaded when the series is opened, not after every pull (D-5, D200).</summary>
     public static bool IsSeriesFile(string ownerTable, string column) =>
         ownerTable is "ImageSeries" or "ImageSeriesFiles" && column == "RelativePath";
 
@@ -105,7 +105,7 @@ public static class SyncFiles
         FetchAsync(context, client, "State = 'Missing'", [], null, cancel);
 
     /// <summary>
-    /// Downloads one image series' files (opening a series that is <i>Not downloaded yet</i>, D198). <paramref name="progress"/>
+    /// Downloads one image series' files (opening a series that is <i>Not downloaded yet</i>, D200). <paramref name="progress"/>
     /// gets the fraction done, 0 to 1. Returns how many files arrived; the caller reads <see cref="SeriesState"/> afterwards.
     /// </summary>
     public static Task<int> DownloadSeriesAsync(SyncContext context, string seriesUid, IProgress<double>? progress, CancellationToken cancel) =>
@@ -130,7 +130,7 @@ public static class SyncFiles
     private static async Task<int> FetchAsync(SyncContext context, SyncClient client, string where, (string, object?)[] parameters,
         IProgress<double>? progress, CancellationToken cancel)
     {
-        // Only a file the service has: its sender uploaded it before pushing (D197). One made here and lost stays Missing.
+        // Only a file the service has: its sender uploaded it before pushing (D199). One made here and lost stays Missing.
         var wanted = Query(context, $"""
             SELECT Uid, Sha256, LocalPath, COALESCE(SizeBytes, 0) FROM SyncAttachments
             WHERE {where} AND Sha256 IS NOT NULL AND UploadedSha256 = Sha256
@@ -173,7 +173,7 @@ public static class SyncFiles
     /// <summary>
     /// One file into <paramref name="partial"/>, carrying on from what an earlier attempt left there, then checked against its
     /// hash. False when the service has no file to give this account or the bytes are wrong; a dropped connection throws and
-    /// leaves the partial file for the next run (D199).
+    /// leaves the partial file for the next run (D201).
     /// </summary>
     private static async Task<bool> DownloadOneAsync(SyncClient client, string sha256, string partial, IProgress<long>? progress,
         CancellationToken cancel)

@@ -9,7 +9,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// File sync (OLY-19 §9, Stage 4; D197–D199) on two installations and the in-process service: a file travels with its record
+/// File sync (OLY-19 §9, Stage 4; D199–D201) on two installations and the in-process service: a file travels with its record
 /// by hash, a record waits until its file is uploaded, a download is checked, carries on after a dropped connection, lands in
 /// the receiver's own folder, and a pulled delete removes a file only when nothing else names it.
 /// </summary>

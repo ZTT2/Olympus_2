@@ -56,7 +56,7 @@ public sealed partial class BlobStore
     }
 
     /// <summary>
-    /// Design §9 item 5 (D200): removes files no live record has named for <paramref name="unreferencedFor"/>. Each pass
+    /// Design §9 item 5 (D202): removes files no live record has named for <paramref name="unreferencedFor"/>. Each pass
     /// marks files that have just become unreferenced, clears the mark on files named again, and deletes the ones marked
     /// long enough ago. Returns how many were deleted. A file that cannot be deleted now (in use) is tried at the next pass.
     /// </summary>
