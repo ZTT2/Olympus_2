@@ -203,6 +203,25 @@ public sealed class SqliteRowStore : IRowStore
         public IReadOnlyList<StoredRow> InDeleteGroup(string deleteGroup) =>
             Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE DeleteGroup = $a ORDER BY Seq", deleteGroup);
 
+        public IReadOnlyList<StoredRow> LiveReferrers(string uid, IReadOnlyList<RequiredLink> links)
+        {
+            var found = new Dictionary<string, StoredRow>(StringComparer.Ordinal);
+            foreach (var link in links)
+            {
+                // Catalogue names only (letters and digits), never pushed text, so they are safe inside the JSON path.
+                var column = JsonKey(link.Column);
+                var sql = link.ChildTable is null
+                    ? $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND Deleted = 0 AND json_extract(Payload, '$.row.{column}.uid') = $b"
+                    : $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND Deleted = 0 AND EXISTS (SELECT 1 FROM json_each(Payload, " +
+                      $"'$.children.{JsonKey(link.ChildTable)}') AS k WHERE json_extract(k.value, '$.{column}.uid') = $b)";
+                foreach (var row in Query(_connection, _transaction, sql, link.RecordTable, uid)) found.TryAdd(row.Uid, row);
+            }
+            return found.Values.OrderBy(r => r.Seq).ToList();
+        }
+
+        private static string JsonKey(string name) =>
+            name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));
+
         public StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid) =>
             Query(_connection, _transaction,
                 $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND NaturalKey = $b AND Uid <> $c AND Deleted = 0", table, naturalKey, exceptUid)

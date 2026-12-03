@@ -37,16 +37,25 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         var results = new ChangeResult?[changes.Count];
         var groups = DeleteGroups(changes);
         var judged = new HashSet<string>(StringComparer.Ordinal);
+
+        // A group is judged once. A record that still points at a member is judged first when the same batch deletes it too
+        // (a shielding design with its verifications, each its own group), so the order of the markers doesn't matter.
+        void Judge(string top)
+        {
+            if (!judged.Add(top)) return;
+            var members = groups.Where(g => g.Value == top).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+            var indexes = Enumerable.Range(0, changes.Count).Where(j => changes[j].Op == SyncOp.Delete && members.Contains(changes[j].Uid!)).ToList();
+            foreach (var (index, result) in run.DeleteGroup(indexes.Select(j => (j, changes[j])).ToList(), top,
+                         referrer => { if (groups.TryGetValue(referrer, out var other)) Judge(other); }))
+                results[index] = result;
+        }
+
         for (var i = 0; i < changes.Count; i++)
         {
             var change = changes[i];
             if (change.Op == SyncOp.Delete && change.Uid is { } uid && groups.TryGetValue(uid, out var top))
             {
-                if (!judged.Add(top)) continue;
-                var members = groups.Where(g => g.Value == top).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-                var indexes = Enumerable.Range(0, changes.Count).Where(j => changes[j].Op == SyncOp.Delete && members.Contains(changes[j].Uid!)).ToList();
-                foreach (var (index, result) in run.DeleteGroup(indexes.Select(j => (j, changes[j])).ToList(), top))
-                    results[index] = result;
+                Judge(top);
                 continue;
             }
             results[i] = change.Op == SyncOp.Upsert ? run.Upsert(change) : Invalid(change);
@@ -203,7 +212,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         // ------------------------------------------------------------------ delete groups
 
-        public IEnumerable<(int Index, ChangeResult Result)> DeleteGroup(IReadOnlyList<(int Index, PushChange Change)> markers, string topUid)
+        /// <param name="judgeFirst">Judges the delete group a record belongs to in this batch, if it has one and isn't judged yet.</param>
+        public IEnumerable<(int Index, ChangeResult Result)> DeleteGroup(IReadOnlyList<(int Index, PushChange Change)> markers, string topUid,
+            Action<string> judgeFirst)
         {
             var members = new List<DeleteMember>();
             foreach (var (_, change) in markers.OrderBy(m => m.Change.Uid == topUid ? 0 : 1))
@@ -229,7 +240,20 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     queue.Enqueue(child.Uid);
                 }
 
+            // A live record outside the group that points at a member through a required link (a verification made elsewhere
+            // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D178).
+            var stillLinked = false;
+            foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
+                foreach (var referrer in w.LiveReferrers(member.Uid, SyncSchema.RequiredLinksTo(member.Table.Name)))
+                {
+                    if (inGroup.Contains(referrer.Uid) || visited.Contains(referrer.Uid)) continue;
+                    judgeFirst(referrer.Uid);
+                    if (w.Find(referrer.Uid) is { Deleted: false }) stillLinked = true;
+                }
+
             var resolution = ConflictResolver.ResolveDeleteGroup(members, outside);
+            if (resolution is { Status: ChangeStatus.Accepted, Unchanged: false } && stillLinked)
+                resolution = Resolution.Reject(ChangeReason.StillLinked);
             var byUid = markers.ToDictionary(m => m.Change.Uid!, StringComparer.Ordinal);
             var results = new List<(int, ChangeResult)>();
             if (resolution.Status == ChangeStatus.Accepted)

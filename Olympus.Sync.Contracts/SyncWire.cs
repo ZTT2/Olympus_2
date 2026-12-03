@@ -56,6 +56,8 @@ public static class ChangeReason
     public const string AppendOnly = "append only";
     public const string SignedDelete = "signed delete";
     public const string StaleDelete = "stale delete";
+    /// <summary>A delete refused because a live record outside the group still points at a member through a required link (§8.4).</summary>
+    public const string StillLinked = "still linked";
     public const string Duplicate = "duplicate";
     public const string UpgradeRequired = "upgrade required";
     public const string Forbidden = "forbidden";

@@ -1,3 +1,5 @@
+using Olympus.Sync.Contracts;
+
 namespace Olympus.SyncService.Data;
 
 /// <summary>
@@ -103,6 +105,9 @@ public interface IRowWriter : IDisposable
     IReadOnlyList<StoredRow> Children(string parentUid);
 
     IReadOnlyList<StoredRow> InDeleteGroup(string deleteGroup);
+
+    /// <summary>The live records that point at <paramref name="uid"/> through one of <paramref name="links"/> (§8.4).</summary>
+    IReadOnlyList<StoredRow> LiveReferrers(string uid, IReadOnlyList<RequiredLink> links);
 
     /// <summary>A live record of <paramref name="table"/> with the natural key, other than <paramref name="exceptUid"/>.</summary>
     StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid);

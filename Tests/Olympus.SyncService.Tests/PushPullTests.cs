@@ -254,6 +254,74 @@ public sealed class PushPullTests : IDisposable
         Assert.True(_s.Get<IRowStore>().Find(d)!.Deleted);
     }
 
+    // A verification's parent is its unit, so it is its own delete group; it points at its design through a required link.
+    private static PushChange Verification(string uid, string unitUid, string designUid) =>
+        Up("ShieldingVerifications", uid, Row(("UnitID", Link(unitUid)), ("DesignID", Link(designUid)), ("Status", "Draft"), ("Version", 1)));
+
+    [Fact]
+    public async Task A_design_with_a_live_verification_made_elsewhere_is_not_deleted_and_comes_back()
+    {
+        var admin = await AdminAsync();
+        var (pat, _) = await AccountAsync(admin, "pat", AccessLevel.Physicist);
+        var (site, unit, d, v) = (NewUid(), NewUid(), NewUid(), NewUid());
+        var r = await admin.PushAsync(Site(site, "North"), Unit(unit, site, "SN-1"), Design(d, unit, "Draft"));
+        Assert.Equal(ChangeStatus.Accepted, (await pat.PushOneAsync(Verification(v, unit, d))).Status);
+
+        var answer = await admin.PushOneAsync(Del("ShieldingDesigns", d, r.Results[2].Seq, unit));
+        Assert.Equal("rejected still linked", Status(answer));
+        Assert.Contains(answer.Restored!, c => c.Uid == d);
+        Assert.False(_s.Get<IRowStore>().Find(d)!.Deleted);
+        Assert.False(_s.Get<IRowStore>().Find(v)!.Deleted);
+    }
+
+    [Fact]
+    public async Task A_design_deleted_with_its_verifications_in_one_batch_goes_whatever_the_order()
+    {
+        var admin = await AdminAsync();
+        var (site, unit, d, v) = (NewUid(), NewUid(), NewUid(), NewUid());
+        var r = await admin.PushAsync(Site(site, "North"), Unit(unit, site, "SN-1"), Design(d, unit, "Draft"), Verification(v, unit, d));
+
+        // The design's marker comes first: its verification's group must be judged before it.
+        var answer = await admin.PushAsync(Del("ShieldingDesigns", d, r.Results[2].Seq, unit), Del("ShieldingVerifications", v, r.Results[3].Seq, unit));
+        Assert.All(answer.Results, x => Assert.Equal(ChangeStatus.Accepted, x.Status));
+        Assert.True(_s.Get<IRowStore>().Find(d)!.Deleted);
+        Assert.True(_s.Get<IRowStore>().Find(v)!.Deleted);
+    }
+
+    [Fact]
+    public async Task A_design_whose_verification_delete_is_refused_in_the_same_batch_stays_too()
+    {
+        var admin = await AdminAsync();
+        var (site, unit, d, v) = (NewUid(), NewUid(), NewUid(), NewUid());
+        var r = await admin.PushAsync(Site(site, "North"), Unit(unit, site, "SN-1"), Design(d, unit, "Draft"), Verification(v, unit, d));
+
+        // A stale base for the verification refuses its group, so the design still has a live verification.
+        var answer = await admin.PushAsync(Del("ShieldingDesigns", d, r.Results[2].Seq, unit), Del("ShieldingVerifications", v, r.Results[3].Seq - 1, unit));
+        Assert.Equal("rejected stale delete", Status(answer.Results.Single(x => x.Uid == v)));
+        Assert.Equal("rejected still linked", Status(answer.Results.Single(x => x.Uid == d)));
+        Assert.False(_s.Get<IRowStore>().Find(d)!.Deleted);
+    }
+
+    [Fact]
+    public async Task A_design_whose_verification_was_deleted_before_is_deleted()
+    {
+        var admin = await AdminAsync();
+        var (site, unit, d, v) = (NewUid(), NewUid(), NewUid(), NewUid());
+        var r = await admin.PushAsync(Site(site, "North"), Unit(unit, site, "SN-1"), Design(d, unit, "Draft"), Verification(v, unit, d));
+        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(Del("ShieldingVerifications", v, r.Results[3].Seq, unit))).Status);
+
+        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(Del("ShieldingDesigns", d, r.Results[2].Seq, unit))).Status);
+        Assert.True(_s.Get<IRowStore>().Find(d)!.Deleted);
+    }
+
+    [Fact]
+    public void Every_required_link_to_a_design_is_known_and_a_childs_link_to_its_root_is_not()
+    {
+        var links = SyncSchema.RequiredLinksTo("ShieldingDesigns");
+        Assert.Contains(new RequiredLink("ShieldingVerifications", null, "DesignID"), links);
+        Assert.DoesNotContain(links, l => l.ChildTable == "ShieldingBarriers");
+    }
+
     [Fact]
     public async Task An_edit_of_a_deleted_record_restores_its_whole_group_with_new_numbers()
     {

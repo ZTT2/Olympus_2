@@ -75,6 +75,12 @@ public sealed record ColumnDef(
     IReadOnlyList<string>? JsonPaths = null);
 
 /// <summary>
+/// A required link column held by a record of <see cref="RecordTable"/>: on the root row, or on its aggregate child rows of
+/// <see cref="ChildTable"/> (<c>payload.children[ChildTable][].Column</c>).
+/// </summary>
+public sealed record RequiredLink(string RecordTable, string? ChildTable, string Column);
+
+/// <summary>
 /// One table of the catalogue. A child (<see cref="Parent"/> set) has no Uid of its own: on the wire it is an
 /// ordered array inside its root's payload (§6.2), ordered by <see cref="SortKey"/>.
 /// </summary>
@@ -211,6 +217,23 @@ public static class SyncSchema
     /// <summary>The aggregate children of a root, in catalogue order.</summary>
     public static IReadOnlyList<TableDef> ChildrenOf(string table) =>
         All.Where(t => string.Equals(t.Parent, table, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    /// <summary>
+    /// Every required link to <paramref name="table"/> held by a record: a root column, or a column of one of its aggregate
+    /// children (<see cref="RequiredLink.ChildTable"/> set), never a child's link to its own root. A delete is refused while a
+    /// live record outside the delete group holds one of these (§8.4).
+    /// </summary>
+    public static IReadOnlyList<RequiredLink> RequiredLinksTo(string table) =>
+        RequiredLinksByTarget.TryGetValue(table, out var links) ? links : [];
+
+    private static readonly FrozenDictionary<string, RequiredLink[]> RequiredLinksByTarget = All
+        .SelectMany(t => t.Columns
+            .Where(c => c is { Kind: ColumnKind.Link, Optional: false, Target: not null }
+                        && !(t.IsChild && string.Equals(c.Name, t.ParentColumn, StringComparison.OrdinalIgnoreCase)))
+            .Select(c => (Target: c.Target!, Link: t.IsChild ? new RequiredLink(t.Parent!, t.Name, c.Name) : new RequiredLink(t.Name, null, c.Name))))
+        .Where(x => ByName.GetValueOrDefault(x.Link.RecordTable) is { IsRecord: true })
+        .GroupBy(x => x.Target, StringComparer.OrdinalIgnoreCase)
+        .ToFrozenDictionary(g => g.Key, g => g.Select(x => x.Link).ToArray(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The tables that get a <c>Uid</c> column in Stage 1b: the record roots and stand-alone rows that don't have one yet.</summary>
     public static IEnumerable<TableDef> UidTables => All.Where(t => t.IsRecord && !t.UidBeforeSync);

@@ -563,6 +563,9 @@ live descendants from `Rows.ParentUid` and judges the group as a whole:
   group as for a stale delete, and the conflicts list shows *Not deleted: signed records* (§8.6).
 * **Rejected (stale delete)** otherwise — for example a test session that another physicist added to
   the unit. No half-deleted unit.
+* **Rejected (still linked)** while a live record outside the group points at a member through a required
+  link (a verification made elsewhere against a design), unless the same batch deletes that record too
+  (architecture D178, added in Stage 3b). The group comes back as for a stale delete.
 
 **An edit beats a delete, on both sides.**
 
