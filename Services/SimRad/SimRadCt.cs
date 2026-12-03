@@ -31,6 +31,12 @@ public sealed class SimRadCt : ISimRadModality
     public const double HeadFovMm = 250.0, BodyFovMm = 500.0;
 
     /// <summary>
+    /// The voxel head's mAs (D175): the generic unit at 425 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.3 HU in the
+    /// brain, GE at 126 effective mAs; the generic unit is noisier per mAs), now that the phantom no longer carries the source's noise.
+    /// </summary>
+    public const double VoxelHeadMas = 425.0;
+
+    /// <summary>
     /// What the findings say until patient state is imaged. Honest about the gap so nobody reads a normal scan as this patient's.
     /// </summary>
     public const string BaselineNote =
@@ -141,7 +147,7 @@ public sealed class SimRadCt : ISimRadModality
             VoxelBase = head,
             Unit = BuiltInDefinitions.Units.Get(UnitKey),
             Kv = Kv,
-            MAs = HeadMas,
+            MAs = VoxelHeadMas,
             Recipe = VoxelHeadRecipe,
             SliceZMm = SliceCentres(z1 - z0).Select(z => z + middle).ToArray(),
             SliceThicknessMm = SliceMm,

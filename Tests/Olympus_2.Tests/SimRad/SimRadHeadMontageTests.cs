@@ -20,7 +20,7 @@ namespace Olympus_2.Tests.SimRad;
 /// </summary>
 public sealed class SimRadHeadMontageTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-4.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-5.ovox";
     private const string DefaultZip = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\head\CQ500-CT-98.zip";
     private const string RealSeries = "CT PRE CONTRAST 5MM STD";
 
@@ -119,6 +119,43 @@ public sealed class SimRadHeadMontageTests
         using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
         File.WriteAllBytes(Path.Combine(dir, "matrix-temporal-bone.png"), data.ToArray());
         TestContext.Current.SendDiagnosticMessage(string.Join(" | ", lines));
+    }
+
+    /// <summary>
+    /// Raw slices for the noise checks (D175): the Sim Med head recipe at the real 5 mm series' positions and field (247 mm), one run per
+    /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0", separated by ';'), each written as float32 HU (row-major,
+    /// 512 x 512) to OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Sim_med_head_slices_for_the_noise_checks()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string runs = Environment.GetEnvironmentVariable("OLYMPUS_NPS_RUNS") ?? throw new InvalidOperationException("OLYMPUS_NPS_RUNS is not set");
+        string dir = Environment.GetEnvironmentVariable("OLYMPUS_MONTAGE_DIR") ?? throw new InvalidOperationException("OLYMPUS_MONTAGE_DIR is not set");
+        double[] zs = ReadRealSeries(DefaultZip).Select(r => r.Z).ToArray();
+        var heads = new Dictionary<string, CtVoxelVolume>();
+        foreach (string run in runs.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] p = run.Split('|');
+            if (!heads.TryGetValue(p[1], out CtVoxelVolume? head))
+                using (FileStream f = File.OpenRead(p[1])) heads[p[1]] = head = OvoxFormat.Read(f).Volume;
+            CtAcquisitionRequest request = SimRadCt.VoxelHeadAcquisition(head, int.Parse(p[3], CultureInfo.InvariantCulture));
+            request = request with
+            {
+                SliceZMm = zs, FieldOfViewMm = 247.0, MAs = double.Parse(p[2], CultureInfo.InvariantCulture),
+                Recipe = request.Recipe with { QuantumNoise = p[4] == "1" },
+            };
+            CtImageVolume v = new CtAcquisitionPipeline(ComputeResolver.Resolve(ComputeOptions.Default), new InMemoryStageCache()).Run(request, null, ct).Volume;
+            string outDir = Path.Combine(dir, p[0]);
+            Directory.CreateDirectory(outDir);
+            int n = v.Columns * v.Rows;
+            for (int s = 0; s < v.SliceCount; s++)
+            {
+                var bytes = new byte[n * sizeof(float)];
+                Buffer.BlockCopy(v.Hu, s * n * sizeof(float), bytes, 0, bytes.Length);
+                File.WriteAllBytes(Path.Combine(outDir, string.Create(CultureInfo.InvariantCulture, $"slice_{v.SliceCentresZMm[s]:+0.0;-0.0}.f32")), bytes);
+            }
+        }
     }
 
     private static bool Inner(int i, int size) { int x = i % size, y = i / size; return Math.Abs(x - size / 2) < size / 3 && Math.Abs(y - size / 2) < size / 3; }

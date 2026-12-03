@@ -118,6 +118,8 @@ public sealed class SimRadVoxelPhantomsTests : IDisposable
         Assert.Null(onVoxels.Recipe.SliceProfileSamples);
         Assert.Equal(Olympus.Simulation.Compute.ScatterModel.Off, onVoxels.Recipe.Scatter);
         Assert.Equal(SimRadCt.HeadFovMm, onVoxels.FieldOfViewMm);
+        Assert.Equal(SimRadCt.VoxelHeadMas, onVoxels.MAs); // D175: the real series' noise on the generic unit
+        Assert.Equal(SimRadCt.HeadMas, onMesh.MAs);
         Assert.All(onVoxels.SliceZMm, z => Assert.InRange(z, head.Bounds.Min.Z, head.Bounds.Max.Z));
         Assert.Null(onMesh.VoxelBase);
         Assert.Null(chest.VoxelBase); // only heads have a real base so far
