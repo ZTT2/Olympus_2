@@ -129,4 +129,14 @@ public sealed class SimRadVoxelPhantomsTests : IDisposable
         Assert.Null(onMesh.VoxelBase);
         Assert.Null(chest.VoxelBase); // only heads have a real base so far
     }
+
+    [Fact]
+    public void The_head_downloads_from_the_public_data_repository()
+    {
+        // The app's own repository is private, so its release assets answer 404 to the app; data lives in ZTT2/olympus-data.
+        Uri url = SimRadVoxelPhantoms.Head.Url;
+        Assert.Equal("github.com", url.Host);
+        Assert.StartsWith("/ZTT2/olympus-data/releases/download/", url.AbsolutePath, StringComparison.Ordinal);
+        Assert.EndsWith("/" + SimRadVoxelPhantoms.Head.FileName, url.AbsolutePath, StringComparison.Ordinal);
+    }
 }

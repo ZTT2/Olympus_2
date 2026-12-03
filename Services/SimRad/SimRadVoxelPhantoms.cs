@@ -30,7 +30,7 @@ public sealed class SimRadVoxelPhantoms
     /// </summary>
     public static readonly SimRadPhantomFile Head = new("cq500-ct-98-head", 6, "cq500-ct-98-head-6.ovox",
         "0a7c2ba435a340dd8d156246849e3f8bc95ba000a6154e35baddbb3def5770c0", 24_373_645,
-        new Uri("https://github.com/ZTT2/Olympus_2/releases/download/phantoms/cq500-ct-98-head-6.ovox"),
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/cq500-ct-98-head-6.ovox"),
         "CQ500 (qure.ai) scan CT-98, CC BY-NC-SA 4.0");
 
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);

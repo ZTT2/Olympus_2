@@ -2105,6 +2105,7 @@ Lesions painted into an `MrHeadModel` (D23): the lesion's tissue moves into its 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `WithLeftMcaInfarct(model, brainCentre)` | model, brain centroid (LPS mm) | new model, infarct centre | Moves grey and white matter inside an ellipsoid (offset (42, -5, 12) mm, semi-axes 18, 28, 22 mm; +x is the patient's left; an approximation of the territory, not an atlas) into `brain-grey#infarct` and `brain-white#infarct`, adding them when missing. |
+| `WithMcaInfarct(model, brainCentre, patientLeft)` | model, brain centroid, side | new model, infarct centre | The same ellipsoid on the patient's left, or mirrored across the centroid for the right. |
 | `HyperacuteInfarct(field)` | field (T) | overrides by key | ADC at 0.59 of grey and white matter's library values (Srivastava 2008, Table 1, < 12 h); T1, T2 and FLAIR unchanged (Petkova 2010). |
 
 ### MrNoise.cs
