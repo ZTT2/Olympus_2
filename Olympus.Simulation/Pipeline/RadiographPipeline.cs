@@ -26,9 +26,22 @@ public enum RadiographView
     PelvisAp,
 }
 
-/// <summary>What to image.</summary>
-public sealed record RadiographRequest(AnatomicalPhantom Anatomy, RadiographView View)
+/// <summary>
+/// A labelled voxel grid as the anatomy (decision D27: a segmented real CT): which labels are the lungs and the hip bones (the
+/// views' landmarks) and, optionally, the arms (removed for the lateral chest).
+/// </summary>
+public sealed record VoxelAnatomy(VoxelGrid Grid, IReadOnlySet<ushort> LungLabels, IReadOnlySet<ushort> HipBoneLabels)
 {
+    /// <summary>Labels of the arms, cleared for the lateral chest (empty: the arms stay in the beam).</summary>
+    public IReadOnlySet<ushort> ArmLabels { get; init; } = new HashSet<ushort>();
+}
+
+/// <summary>What to image: the mesh <see cref="Anatomy"/>, or a <see cref="Voxels"/> anatomy (exactly one).</summary>
+public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographView View)
+{
+    /// <summary>A labelled voxel-grid anatomy, used instead of <see cref="Anatomy"/>.</summary>
+    public VoxelAnatomy? Voxels { get; init; }
+
     /// <summary>Exposure mode; null takes the view's default (portable chest manual, the rest AEC).</summary>
     public ExposureMode? Mode { get; init; }
 
@@ -144,25 +157,12 @@ public sealed class RadiographPipeline
 
         RadiographView view = request.View;
         ViewSetup setup = Setup(view);
-        AnatomicalPhantom anatomy = request.Anatomy;
-        (double zLo, double zHi) = setup.AnatomyZRange(anatomy);
-        PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(anatomy, zLo, zHi);
-        if (view == RadiographView.ChestLateral) crop = WithoutArms(crop, anatomy);
-        CompiledPhantom compiled = CompiledPhantom.Compile(crop, PhantomPlacement.Default);
+        if ((request.Anatomy is null) == (request.Voxels is null)) throw new ArgumentException("Give either a mesh anatomy or a voxel anatomy.", nameof(request));
+        Prepared prepared = request.Voxels is { } va
+            ? PrepareVoxels(va, view)
+            : PrepareMesh(request.Anatomy!, setup, view, request.Cache, request.MaxDegreeOfParallelism, cancellationToken);
         Lap("compile");
-
-        // Landmarks in the scanner frame.
-        Box3 body = Box3.Empty, landmark = Box3.Empty, rightSide = Box3.Empty, leftSide = Box3.Empty;
-        foreach (CompiledRegion r in compiled.ByPriority)
-        {
-            if (r.Bounds.IsEmpty) continue;
-            body = body.Union(r.Bounds);
-            AnatomyStructure s = anatomy.Structures[int.Parse(compiled.Labels[r.Label].RegionId[1..], System.Globalization.CultureInfo.InvariantCulture)];
-            if (!setup.IsLandmark(s)) continue;
-            landmark = landmark.Union(r.Bounds);
-            if (r.Bounds.Min.X + r.Bounds.Max.X < 0) rightSide = rightSide.Union(r.Bounds); // LPS: −x is the patient's right
-            else leftSide = leftSide.Union(r.Bounds);
-        }
+        (Box3 body, Box3 landmark, Box3 rightSide, Box3 leftSide) = (prepared.Body, prepared.Landmark, prepared.Right, prepared.Left);
         if (landmark.IsEmpty) throw new InvalidOperationException($"The anatomy has no landmark structures for {view}.");
         Vec3 centre = (landmark.Min + landmark.Max) * 0.5;
         Vec3 n = setup.BeamDirection;
@@ -216,7 +216,7 @@ public sealed class RadiographPipeline
             });
             gridAt = (pixel, keV) => inField[pixel] ? table[(pixel % cols) * groupKeV.Length + groupOf[keV]] : 0.0;
         }
-        PrimarySignal primary = PrimaryImage.Compute(new RadiographTracer(compiled), _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
+        PrimarySignal primary = PrimaryImage.Compute(prepared.Tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
             maxDegreeOfParallelism: maxDop, cancellationToken: cancellationToken);
         Lap("primary");
 
@@ -225,7 +225,7 @@ public sealed class RadiographPipeline
         Box3 mcBox = Clip(body, Grow(beamBox, ScatterMarginMm));
         mcBox = new Box3(mcBox.Min - new Vec3(2, 2, 2), mcBox.Max + new Vec3(2, 2, 2));
         VoxelGridGeometry vg = VoxelGridGeometry.Covering(mcBox, 1.0);
-        VoxelGrid voxels = Voxelise(compiled, crop, vg, request.Cache, maxDop, cancellationToken);
+        VoxelGrid voxels = prepared.TransportVoxels(vg);
         TransportGrid tg = TransportGrid.FromVoxels(voxels, _materials);
         Lap("voxelise");
 
@@ -301,6 +301,73 @@ public sealed class RadiographPipeline
             IncidentAirKermaMGy = incident, EntranceSurfaceAirKermaMGy = esak, DapGyCm2 = dap, SourceToSkinMm = sourceToSkin, OrganDoses = organs,
             ScatterToPrimary = sumP > 0 ? sumS / sumP : 0, Histories = scatter.Histories + dose.Histories, Seconds = seconds,
         };
+    }
+
+    /// <summary>The anatomy's extents, landmarks, primary tracer and Monte Carlo voxels, whichever form it came in.</summary>
+    private sealed record Prepared(Box3 Body, Box3 Landmark, Box3 Right, Box3 Left, IRadiographTracer Tracer, Func<VoxelGridGeometry, VoxelGrid> TransportVoxels);
+
+    private static Prepared PrepareMesh(AnatomicalPhantom anatomy, ViewSetup setup, RadiographView view, IStageCache? cache, int maxDop, CancellationToken ct)
+    {
+        (double zLo, double zHi) = setup.AnatomyZRange(anatomy);
+        PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(anatomy, zLo, zHi);
+        if (view == RadiographView.ChestLateral) crop = WithoutArms(crop, anatomy);
+        CompiledPhantom compiled = CompiledPhantom.Compile(crop, PhantomPlacement.Default);
+        Box3 body = Box3.Empty, landmark = Box3.Empty, rightSide = Box3.Empty, leftSide = Box3.Empty;
+        foreach (CompiledRegion r in compiled.ByPriority)
+        {
+            if (r.Bounds.IsEmpty) continue;
+            body = body.Union(r.Bounds);
+            AnatomyStructure s = anatomy.Structures[int.Parse(compiled.Labels[r.Label].RegionId[1..], System.Globalization.CultureInfo.InvariantCulture)];
+            if (!setup.IsLandmark(s)) continue;
+            landmark = landmark.Union(r.Bounds);
+            if (r.Bounds.Min.X + r.Bounds.Max.X < 0) rightSide = rightSide.Union(r.Bounds); // LPS: −x is the patient's right
+            else leftSide = leftSide.Union(r.Bounds);
+        }
+        return new Prepared(body, landmark, rightSide, leftSide, new RadiographTracer(compiled), vg => Voxelise(compiled, crop, vg, cache, maxDop, ct));
+    }
+
+    /// <summary>
+    /// A voxel anatomy: extents and landmarks from the label bounding boxes (each landmark label goes to the patient's right or left
+    /// by its box centre), the primary traced through the grid itself, and the Monte Carlo grid resampled from it (nearest
+    /// neighbour; transport takes each label's density, so a per-voxel density volume only reaches the primary).
+    /// </summary>
+    private static Prepared PrepareVoxels(VoxelAnatomy anatomy, RadiographView view)
+    {
+        VoxelGrid grid = view == RadiographView.ChestLateral && anatomy.ArmLabels.Count > 0 ? anatomy.Grid.WithLabelsCleared(anatomy.ArmLabels) : anatomy.Grid;
+        IReadOnlySet<ushort> landmarkLabels = view == RadiographView.PelvisAp ? anatomy.HipBoneLabels : anatomy.LungLabels;
+        VoxelGridGeometry g = grid.Geometry;
+        int labelCount = grid.LabelTable.Count;
+        var min = new (int I, int J, int K)[labelCount];
+        var max = new (int I, int J, int K)[labelCount];
+        var seen = new bool[labelCount];
+        ReadOnlySpan<ushort> labels = grid.Labels;
+        for (int k = 0; k < g.Nz; k++)
+            for (int j = 0; j < g.Ny; j++)
+                for (int i = 0; i < g.Nx; i++)
+                {
+                    ushort l = labels[g.Index(i, j, k)];
+                    if (l == 0) continue;
+                    if (!seen[l]) { seen[l] = true; min[l] = max[l] = (i, j, k); continue; }
+                    min[l] = (Math.Min(min[l].I, i), Math.Min(min[l].J, j), Math.Min(min[l].K, k));
+                    max[l] = (Math.Max(max[l].I, i), Math.Max(max[l].J, j), Math.Max(max[l].K, k));
+                }
+        Box3 BoxOf(int l)
+        {
+            Vec3 half = g.SpacingMm * 0.5;
+            return new Box3(g.VoxelCentre(min[l].I, min[l].J, min[l].K) - half, g.VoxelCentre(max[l].I, max[l].J, max[l].K) + half);
+        }
+        Box3 body = Box3.Empty, landmark = Box3.Empty, rightSide = Box3.Empty, leftSide = Box3.Empty;
+        for (int l = 1; l < labelCount; l++)
+        {
+            if (!seen[l]) continue;
+            Box3 b = BoxOf(l);
+            body = body.Union(b);
+            if (!landmarkLabels.Contains((ushort)l)) continue;
+            landmark = landmark.Union(b);
+            if (b.Min.X + b.Max.X < 0) rightSide = rightSide.Union(b);
+            else leftSide = leftSide.Union(b);
+        }
+        return new Prepared(body, landmark, rightSide, leftSide, new VoxelRadiographTracer(grid), vg => grid.Resampled(vg));
     }
 
     /// <summary>Free-in-air kerma (µGy per mAs) at <paramref name="distanceMm"/> from the focal spot, through the air on the way.</summary>
