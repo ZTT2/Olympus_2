@@ -7,13 +7,14 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// Settings › Multi-user sync (3b W4b): a physicist connects their own account there, because only administrators can open
-/// Administration; an administrator keeps it in Administration › Multi-user Sync, and nobody else sees it.
+/// Settings › Multi-user sync (3b W4b, D181): every account but an administrator connects its own account there, because only
+/// administrators can open Administration and each account's changes wait for its own run; an administrator keeps it in
+/// Administration › Multi-user Sync.
 /// </summary>
 public sealed class SettingsSyncTests
 {
     [AvaloniaFact]
-    public void Only_a_physicist_gets_multi_user_sync_in_Settings()
+    public void Every_account_but_an_administrator_gets_multi_user_sync_in_Settings()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -25,7 +26,8 @@ public sealed class SettingsSyncTests
         }
 
         GlobalConfig.currentUser = new User { UserId = 99, Username = "client", AccessLevel = AccessLevels.Client };
-        using (var client = new SettingsViewModel()) Assert.False(client.CanUseMultiUserSync);
+        // A client's changes wait for its own run too (D181), so it connects here as well.
+        using (var client = new SettingsViewModel()) Assert.True(client.CanUseMultiUserSync);
 
         GlobalConfig.currentUser = new User { UserId = 98, Username = "dana", AccessLevel = AccessLevels.Physicist };
         using var physicist = new SettingsViewModel();

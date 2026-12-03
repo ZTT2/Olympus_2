@@ -5,10 +5,11 @@ Several computers can share one set of records through a sync service. Each pers
 ## Who can see it
 
 - **Administrators** open **Administration** and choose the **Multi-user Sync** tab. They can do everything on this page, including **Set Up Server** and the first sync.
-- **Physicists** find the same cards at the foot of [Settings](settings.md). They can connect their own account, sync, see their devices and disconnect. **Set Up Server** and the first sync are hidden for them: an administrator does those first. Until then, the page says "An administrator uploads this computer's records to the sync service or joins it first, in Administration › Multi-user Sync."
-- **Client** and trainee accounts do not see multi-user sync.
+- **Every other account** (physicist, trainee or client) finds the same cards at the foot of [Settings](settings.md). They can connect their own account, sync, see their devices and disconnect. **Set Up Server**, the server address and the first sync are hidden for them: an administrator does those first. Until then, the page says "An administrator uploads this computer's records to the sync service or joins it first, in Administration › Multi-user Sync."
 
 The sync status in the sidebar shows only while the signed-in account syncs on this computer.
+
+Each account's changes wait for that account's own sync. If several people share a computer, a change you make is sent the next time Olympus syncs while you are signed in, not when someone else is. So connect your own account on every computer you work on.
 
 ## Set up a new sync service
 
@@ -34,7 +35,7 @@ An administrator joins the new computer first.
 
 ## Connect your own account
 
-Physicists do this once the computer has joined the service.
+Physicists, trainees and clients do this once the computer has joined the service.
 
 1. Open **Settings** and scroll to the Multi-user Sync cards at the foot.
 2. The **Server address** is the one an administrator saved for this computer; you can't change it. Check **This computer's name**, enter **Your password on the sync service** and click **Connect**. The page says you are signing in as the account that is signed in.
@@ -54,7 +55,7 @@ While your account syncs, the sidebar shows a badge near the account menu. It sa
 | **Sync problem** | The last run stopped with an error. Click the badge to read why. |
 | **Not synced yet** | This computer has not completed a run yet. |
 
-When there are sync conflicts, the badge adds their number, for example "Synced 10:42 · 2 conflicts". An administrator's count includes every conflict on this computer; a physicist's counts their own.
+When there are sync conflicts, the badge adds their number, for example "Synced 10:42 · 2 conflicts". An administrator's count includes every conflict on this computer; every other account counts its own.
 
 Click the badge to open the **Multi-user sync** flyout. It shows the status, the details (when it last synced and, after a failed run, why), **Sync Now** and the list of conflicts.
 
@@ -62,7 +63,7 @@ Olympus syncs by itself every 5 minutes while you are signed in, and once more w
 
 ## Sync conflicts
 
-Sometimes a change you made here does not end up as the shared version. The **Sync Conflicts** card lists them. Each row shows the kind, the record, what differs and when; an administrator also sees whose change it was. A physicist sees their own conflicts, and an administrator sees all of them.
+Sometimes a change you made here does not end up as the shared version. The **Sync Conflicts** card lists them. Each row shows the kind, the record, what differs and when; an administrator also sees whose change it was. Every other account sees its own conflicts, and an administrator sees all of them.
 
 | Kind | What it means |
 |---|---|
@@ -90,13 +91,13 @@ Click **Reload** to show the record as it is now. Anything you had not saved in 
 
 ## Devices and Revoke
 
-The **Devices** card lists every computer that has signed in to the sync service: its name, the account, and when it was last seen ("Last seen ...", "Never seen" or "Revoked"). This computer is marked "(this computer)". A physicist sees their own devices; an administrator sees everyone's. The reload button refreshes the list.
+The **Devices** card lists every computer that has signed in to the sync service: its name, the account, and when it was last seen ("Last seen ...", "Never seen" or "Revoked"). This computer is marked "(this computer)". Every other account sees its own devices; an administrator sees everyone's. The reload button refreshes the list.
 
 Click **Revoke** to stop a lost or unused device syncing. It must sign in again to sync. You cannot revoke this computer; use **Disconnect** for that.
 
 ## Disconnect
 
-On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and sign-in; a physicist's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
+On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and sign-in; anyone else's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
 
 ## Messages and problems
 
@@ -133,6 +134,6 @@ On the **Sync Service** card, click **Disconnect**. An administrator's Disconnec
 ## Related pages
 
 - [Admin](admin.md) — backups, including the "before joining" backup, and restoring.
-- [Settings](settings.md) — where a physicist finds the same cards.
+- [Settings](settings.md) — where physicists, trainees and clients find the same cards.
 - [Equipment Manager](equipment-manager.md) — sites and units, which show the changed-on-another-computer banner.
 - [README](README.md) — signing in, including online sign-in on a joined computer.

@@ -77,6 +77,7 @@ public static class UserAuthentication
         try
         {
             GlobalConfig.currentUser = UserManager.RecordSignIn(account.UserId) ?? account;
+            SyncStore.SetSessionAccount(GlobalConfig.currentUser.Username);   // changes made now are this account's to sync (D181)
             return true;
         }
         catch (SqliteException e)
@@ -97,11 +98,16 @@ public static class UserAuthentication
         var user = UserManager.RecordSignIn(account.UserId)
                    ?? throw new InvalidOperationException("The account no longer exists.");
         GlobalConfig.currentUser = user;
+        SyncStore.SetSessionAccount(user.Username);
         return user;
     }
 
     /// <summary>Signs out: there is no current user until someone signs in again.</summary>
-    public static void Logout() => GlobalConfig.currentUser = null;
+    public static void Logout()
+    {
+        GlobalConfig.currentUser = null;
+        SyncStore.SetSessionAccount(null);
+    }
 
     /// <summary>Raised when the signed-in account's details were changed (Settings or Admin page).</summary>
     public static event EventHandler? CurrentUserUpdated;

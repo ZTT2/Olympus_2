@@ -62,9 +62,9 @@ Physicists and administrators see a **Simulation** panel. Under its **Compute** 
 acquisitions and reconstructions on the GPU when this computer has one that works, and **CPU only** always uses the CPU. The line under it shows the GPU's state, and **Try the GPU Again** checks it
 again. This belongs to the computer. See [Simulation › GPU or CPU](simulation.md#gpu-or-cpu) for what runs where.
 
-## Multi-user sync (physicists)
+## Multi-user sync
 
-Physicist accounts also see the Multi-user Sync cards at the foot of Settings. Use them to connect your own account to the sync service, sync now, see your devices and sync conflicts, and disconnect. An administrator sets up the service and does the first sync. See [Multi-user sync](multi-user-sync.md).
+Every account but an administrator (physicists, trainees and clients) also sees the Multi-user Sync cards at the foot of Settings; administrators have them in Administration. Use them to connect your own account to the sync service, sync now, see your devices and sync conflicts, and disconnect. Your changes are sent only by your own account's sync. An administrator sets up the service, saves its address and does the first sync. See [Multi-user sync](multi-user-sync.md).
 
 ## Find the data folder and version
 
@@ -88,5 +88,5 @@ If the current password is wrong, a message from the password check appears unde
 ## Related pages
 
 - [Admin](admin.md) — administrators create accounts and reset passwords.
-- [Multi-user sync](multi-user-sync.md) — connecting a physicist's account to the sync service.
+- [Multi-user sync](multi-user-sync.md) — connecting your account to the sync service.
 - [README](README.md) — signing in and the forced password change.

@@ -133,11 +133,12 @@ public static class SyncTriggers
         [
             $"DELETE FROM SyncOutbox WHERE TableName = '{t.Name}' AND RowUid = OLD.{SyncSchema.UidColumn};",
             $"""
-             INSERT INTO SyncDeleteMarkers (TableName, RowUid, LocalRowId, ParentTable, ParentUid, DeletedAt, BaseSeq)
-             SELECT '{t.Name}', OLD.{SyncSchema.UidColumn}, OLD.rowid, {(parentTable is null ? "NULL" : $"'{parentTable}'")}, {parentUid}, {Now}, s.Seq
+             INSERT INTO SyncDeleteMarkers (TableName, RowUid, LocalRowId, ParentTable, ParentUid, DeletedAt, BaseSeq, Account)
+             SELECT '{t.Name}', OLD.{SyncSchema.UidColumn}, OLD.rowid, {(parentTable is null ? "NULL" : $"'{parentTable}'")}, {parentUid}, {Now}, s.Seq, {SessionAccount}
              FROM SyncRowState s WHERE s.TableName = '{t.Name}' AND s.RowUid = OLD.{SyncSchema.UidColumn}
              ON CONFLICT (TableName, RowUid) DO UPDATE SET LocalRowId = excluded.LocalRowId, ParentTable = excluded.ParentTable,
-                 ParentUid = excluded.ParentUid, DeletedAt = excluded.DeletedAt, BaseSeq = excluded.BaseSeq, PushedSeq = NULL;
+                 ParentUid = excluded.ParentUid, DeletedAt = excluded.DeletedAt, BaseSeq = excluded.BaseSeq, PushedSeq = NULL,
+                 Account = COALESCE(excluded.Account, SyncDeleteMarkers.Account);
              """
         ])));
     }
@@ -232,15 +233,19 @@ public static class SyncTriggers
         return (SyncSchema.Find(link.Target!)?.Name, link.Name);
     }
 
+    /// <summary>The account signed in here (D181), stamped on every outbox row and delete marker: a run pushes only its own.</summary>
+    private const string SessionAccount = "(SELECT Account FROM SyncSession WHERE Id = 1)";
+
     /// <summary>
     /// Upserts the outbox row of <paramref name="table"/>'s record whose Uid is <paramref name="uid"/> in <paramref name="from"/>.
     /// An edit of a record held back as a duplicate sends it again (the user renamed it, OLY-19 §8.5, 3b); other holds stay.
     /// </summary>
     private static string Queue(string table, string from, string uid, string condition) => $"""
-        INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State)
-        SELECT '{table}', {uid}, {Now}, 1, (SELECT s.Seq FROM SyncRowState s WHERE s.TableName = '{table}' AND s.RowUid = {uid}), 'Pending'
+        INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State, Account)
+        SELECT '{table}', {uid}, {Now}, 1, (SELECT s.Seq FROM SyncRowState s WHERE s.TableName = '{table}' AND s.RowUid = {uid}), 'Pending', {SessionAccount}
         FROM {from} WHERE {uid} IS NOT NULL AND {condition}
         ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1,
+            Account = COALESCE(excluded.Account, SyncOutbox.Account),
             State = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN 'Pending' ELSE SyncOutbox.State END,
             BlockReason = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN NULL ELSE SyncOutbox.BlockReason END;
         """;

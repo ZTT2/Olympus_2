@@ -39,9 +39,12 @@ internal static class SyncPacker
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
         int catalogueVersion = SyncSchema.Version, string? account = null)
     {
-        var pending = Db.Query(transaction, "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'",
+        // Only this run's account's changes, and those nobody is named on (from before D181, or made with nobody signed in):
+        // another account's wait for that account's own run, so the service judges and records each change as its maker's.
+        var pending = Db.Query(transaction,
+                "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
-                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4)))
+                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4)), ("$a", account))
             .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
@@ -85,14 +88,20 @@ internal static class SyncPacker
     }
 
     /// <summary>
+    /// The outbox filter for <paramref name="account"/> (D181): its rows and the unnamed ones; every row when no account is given
+    /// (the founding upload, which sends the whole database as its founder, and tests that don't care).
+    /// </summary>
+    internal static string OwnRows(string? account) => account is null ? string.Empty : " AND (Account IS NULL OR Account = $a)";
+
+    /// <summary>
     /// Adds whole delete groups to <paramref name="changes"/> while they fit under <see cref="PushRequest.MaxDeleteMarkers"/>
     /// (the first group always goes, however large: a group is never split).
     /// </summary>
     private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset, string? account)
     {
-        var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
+        var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt, Account FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), Parent: r.IsDBNull(2) ? null : r.GetString(2),
-                    BaseSeq: r.IsDBNull(3) ? (long?)null : r.GetInt64(3), DeletedAt: r.GetString(4)))
+                    BaseSeq: r.IsDBNull(3) ? (long?)null : r.GetInt64(3), DeletedAt: r.GetString(4), Account: r.IsDBNull(5) ? null : r.GetString(5)))
             .Where(m => SyncSchema.Find(m.Table) is { IsRecord: true })
             .ToDictionary(m => m.Uid, StringComparer.Ordinal);
         var result = new List<PackedDelete>();
@@ -112,6 +121,8 @@ internal static class SyncPacker
         foreach (var group in groups)
         {
             var members = group.ToList();
+            // A group with another account's delete in it waits for that account's run whole (a group is never split; D181).
+            if (account is not null && members.Any(m => m.Account is not null && m.Account != account)) continue;
             if (members.Count > PushRequest.MaxDeleteMarkers)
             {
                 // The service refuses a batch this large and a group is never split: it stays here, listed once (§6.2).

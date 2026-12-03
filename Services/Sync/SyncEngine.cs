@@ -471,16 +471,18 @@ public static class SyncEngine
             }
 
             var offset = hello.ServerTime - context.Time.GetUtcNow();
+            // The founding upload sends the whole database as its founder, whoever made each change (D181).
+            var everything = context with { Account = null };
             while (true)
             {
                 cancel.ThrowIfCancellationRequested();
-                var (p, c) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
+                var (p, c) = await PushAllAsync(everything, client, applier, offset, cancel).ConfigureAwait(false);
                 pushed += p;
                 conflicts += c;
-                if (PendingCount(context) == 0 || p + c == 0) break;   // done, or only blocked or retrying changes are left
+                if (PendingCount(everything) == 0 || p + c == 0) break;   // done, or only blocked or retrying changes are left
             }
 
-            if (PendingCount(context) > 0)
+            if (PendingCount(everything) > 0)
                 return Stop(context, "founding_incomplete", "Some records could not be uploaded yet; run the founding upload again.", pushed, 0, conflicts);
 
             var done = await client.HelloAsync(cancel).ConfigureAwait(false);
@@ -547,7 +549,8 @@ public static class SyncEngine
     private static long PendingCount(SyncContext context)
     {
         using var connection = Db.Open(context.ConnectionString);
-        return Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncOutbox WHERE State = 'Pending'");
+        return Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncOutbox WHERE State = 'Pending'" + SyncPacker.OwnRows(context.Account),
+            ("$a", context.Account));
     }
 
     /// <summary>Delete markers the server has confirmed and this installation has pulled past are no longer needed (§6.3 step 4).</summary>
