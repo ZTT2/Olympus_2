@@ -151,7 +151,7 @@ public static partial class SimOrderParser
         var m = DrugPattern().Match(core);
         if (!m.Success) return null;
         var name = m.Groups[1].Value.Trim();
-        var drug = SimDrugs.All.FirstOrDefault(d => d.Key == name || d.Name.ToLowerInvariant().StartsWith(name, StringComparison.Ordinal));
+        var drug = SimDrugs.Everything.FirstOrDefault(d => d.Key == name || d.Name.ToLowerInvariant().StartsWith(name, StringComparison.Ordinal));
         if (drug is null || !double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) || amount <= 0)
             return null;
         var unit = m.Groups[3].Value;

@@ -106,6 +106,13 @@ public sealed partial class PatientPhysiology
         Log((present ? "Added " : "Removed ") + Comorbidities.Info(comorbidity).Name);
     }
 
+    public void SetComorbidity(CustomComorbidity comorbidity, bool present)
+    {
+        if (Patient.Has(comorbidity) == present) return;
+        Patient = Patient.With(comorbidity, present);
+        Log((present ? "Added " : "Removed ") + comorbidity.Name);
+    }
+
     // ---- drugs ----
 
     /// <summary>Gives a bolus of <paramref name="amount"/> in the drug's bolus unit. False for a drug that is only infused.</summary>

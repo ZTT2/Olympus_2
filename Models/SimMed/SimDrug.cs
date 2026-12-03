@@ -170,7 +170,22 @@ public static class SimDrugs
             with { InfusionUnit = DoseUnit.MlPerHour, ReferenceInfusionRate = 500, VolumeFraction = 0.25 },
     ];
 
-    public static SimDrug? Find(string key) => All.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.Ordinal));
+    /// <summary>Key prefix of a saved (custom) drug, so its key never collides with a built-in one.</summary>
+    public const string CustomPrefix = "custom-";
+
+    private static IReadOnlyList<SimDrug> _custom = [];
+
+    /// <summary>The saved drugs (<c>SimMedDrugs</c>) the console offers beside the built-ins; set by <see cref="UseCustom"/>.</summary>
+    public static IReadOnlyList<SimDrug> Custom => _custom;
+
+    /// <summary>The built-in drugs, then the saved ones.</summary>
+    public static IReadOnlyList<SimDrug> Everything => _custom.Count == 0 ? All : [.. All, .. _custom];
+
+    /// <summary>Replaces the saved drugs the library offers (keys must start with <see cref="CustomPrefix"/>; others are skipped).</summary>
+    public static void UseCustom(IEnumerable<SimDrug> drugs) =>
+        _custom = drugs.Where(d => d.Key.StartsWith(CustomPrefix, StringComparison.Ordinal)).DistinctBy(d => d.Key).ToList();
+
+    public static SimDrug? Find(string key) => Everything.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.Ordinal));
 }
 
 /// <summary>Dose and pump arithmetic for the Sim Med console (pure).</summary>

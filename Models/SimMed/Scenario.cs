@@ -167,7 +167,7 @@ public static class SimActions
     /// <summary>Every action key a scenario can refer to, with its name, for the Prepare pickers. The pelvic binder is both an
     /// intervention and a bleed control, under one key.</summary>
     public static IReadOnlyList<(string Key, string Name)> All() =>
-        SimDrugs.All.Select(d => (d.Key, d.Name))
+        SimDrugs.Everything.Select(d => (d.Key, d.Name))
             .Concat(Interventions.All.Select(i => (i.Key, i.Name)))
             .Concat(Enum.GetValues<BleedControl>().Where(c => c != BleedControl.None).Select(c => (BleedSites.Key(c), BleedSites.Name(c))))
             .Concat(ImagingStudies.All.Select(s => (s.Key, s.Name)))

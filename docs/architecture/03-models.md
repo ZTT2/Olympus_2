@@ -16,7 +16,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Models/Qc](#modelsqc) (3 files)
 - [Models/Reporting](#modelsreporting) (14 files)
 - [Models/Shielding](#modelsshielding) (3 files)
-- [Models/SimMed](#modelssimmed) (19 files)
+- [Models/SimMed](#modelssimmed) (24 files)
 - [Models/Simulation](#modelssimulation) (15 files)
 - [Models/Testing](#modelstesting) (14 files)
 - [Models/Testing/Suites](#modelstestingsuites) (36 files)
@@ -2049,6 +2049,11 @@ The Sim Med engine and its catalogues (D149, D150). Overview per file; the patie
 | ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
 | SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |
 | SimEvent.cs | `SimEvent` (seconds, text, kind, lane, vitals snapshot, action key), `SimEventKind`, `SimEventLane`, `VitalsSnapshot`. |
+| SimMedAccess.cs | Who may do what (D151): `CanOpen` (any signed-in account), `CanEdit` (staff any row, others their own), `CanDelete` (owner or administrator), `CanSee` (a run: staff, its owner, its trainees), `OwnerForNewRow`. |
+| SimMedJson.cs | The JSON of Sim Med storage (`Options`, `Write`, `Read`; enums by name, computed properties left out) and scenario files (`WriteFile` with the saved drugs and comorbidities used, `ReadFile` refusing a newer format). |
+| SimMedRecords.cs | Stored rows: `SimMedOwned` (id, Uid, owner, dates), `SavedScenario`, `SavedDrug`, `SavedComorbidity`, `SimRunRecord`, `SimRunTrainee` and `SimTrend` (the 1 s vitals with the rhythm, one list per value). |
+| SimMedSchema.cs | `CreateTables`: `SimMedScenarios`, `SimMedDrugs`, `SimMedComorbidities`, `SimMedRuns`, `SimMedRunTrainees` (D151). |
+| SimMedStore.cs | Owner of the `SimMed*` tables: list, save and delete scenarios, saved drugs and comorbidities (`LoadLibraries` puts them in the libraries) and runs (`Runs` without events and trend, `Run` in full; a saved run changes only its team label, notes and trainees). Every write checks `SimMedAccess` and audits; a row this version can't read is left out. |
 | SimOrderParser.cs | The order bar's language: `SimOrderParser.Parse` turns a typed order (a drug and dose, a pump rate, a rhythm, vitals with "over …", assess, decide, tourniquet, bleed, imaging, interventions, complications, cycle nibp; "in N s/min" schedules it) into a `SimOrder` (label, run, warning) against an `ISimOrderTarget`. |
 | SimPatient.cs | `SimPatient` (demographics, comorbidities, `Modifiers`, `SuggestedBaseline`) and `PatientSex`. |
 | VitalsRamp.cs | `VitalsRamp` and `VitalsTransition` (Instant to 10 min, `Custom`, `Label`). |

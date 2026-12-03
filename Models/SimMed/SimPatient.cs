@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Olympus_2.Models.SimMed;
 
@@ -34,8 +35,22 @@ public sealed record SimPatient(
     /// <summary>Body mass index, kg/m².</summary>
     public double BodyMassIndex => WeightKg / Math.Pow(HeightCm / 100, 2);
 
-    /// <summary>How this patient's comorbidities scale drug effects.</summary>
-    public ResponseModifiers Modifiers => ResponseModifiers.For(Comorbidities);
+    /// <summary>Saved (custom) comorbidities the patient has, carried whole so a scenario or run keeps them.</summary>
+    public IReadOnlyList<CustomComorbidity> CustomComorbidities { get; init; } = [];
+
+    /// <summary>How this patient's comorbidities, built-in and saved, scale drug effects.</summary>
+    public ResponseModifiers Modifiers =>
+        CustomComorbidities.Aggregate(ResponseModifiers.For(Comorbidities), (m, c) => m.Times(c.Modifiers));
+
+    public bool Has(CustomComorbidity comorbidity) => CustomComorbidities.Any(c => c.Key == comorbidity.Key);
+
+    /// <summary>The same patient with a saved comorbidity added or removed.</summary>
+    public SimPatient With(CustomComorbidity comorbidity, bool present) => this with
+    {
+        CustomComorbidities = present
+            ? [.. CustomComorbidities.Where(c => c.Key != comorbidity.Key), comorbidity]
+            : CustomComorbidities.Where(c => c.Key != comorbidity.Key).ToList()
+    };
 
     public bool Has(Comorbidity comorbidity) => Comorbidities.Contains(comorbidity);
 

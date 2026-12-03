@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -51,6 +52,15 @@ public sealed record ResponseModifiers(
         comorbidities.Aggregate(None, (m, c) => m.Times(Comorbidities.Info(c).Modifiers));
 }
 
+/// <summary>
+/// A comorbidity someone saved (<c>SimMedComorbidities</c>): like a built-in one but with its own key (starting
+/// <see cref="Comorbidities.CustomPrefix"/>) and only response modifiers, no special-case behaviour in the engine.
+/// </summary>
+public sealed record CustomComorbidity(string Key, string Group, string Name, string ShortName, string Effect, ResponseModifiers Modifiers)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>A comorbidity's label, short label, group (body system), what it does, and its response modifiers.</summary>
 public sealed record ComorbidityInfo(
     Comorbidity Kind, string Group, string Name, string ShortName, string Effect, ResponseModifiers Modifiers);
@@ -60,6 +70,20 @@ public static class Comorbidities
 {
     private static ComorbidityInfo C(Comorbidity k, string g, string name, string shortName, string effect,
         ResponseModifiers? m = null) => new(k, g, name, shortName, effect, m ?? ResponseModifiers.None);
+
+    /// <summary>Key prefix of a saved (custom) comorbidity.</summary>
+    public const string CustomPrefix = "custom-";
+
+    private static IReadOnlyList<CustomComorbidity> _custom = [];
+
+    /// <summary>The saved comorbidities the console offers beside the built-ins; set by <see cref="UseCustom"/>.</summary>
+    public static IReadOnlyList<CustomComorbidity> Custom => _custom;
+
+    /// <summary>Replaces the saved comorbidities the library offers (keys must start with <see cref="CustomPrefix"/>).</summary>
+    public static void UseCustom(IEnumerable<CustomComorbidity> items) =>
+        _custom = items.Where(c => c.Key.StartsWith(CustomPrefix, StringComparison.Ordinal)).DistinctBy(c => c.Key).ToList();
+
+    public static CustomComorbidity? FindCustom(string key) => _custom.FirstOrDefault(c => c.Key == key);
 
     private const string Cardiac = "Cardiac", Resp = "Respiratory", Endo = "Endocrine", RenHep = "Renal and hepatic",
         Haem = "Haematology", Neuro = "Neuro", Meds = "Medicines and other";
