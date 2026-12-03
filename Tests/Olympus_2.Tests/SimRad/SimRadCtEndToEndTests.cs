@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Olympus.Simulation.Compute;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
 
@@ -40,5 +41,38 @@ public sealed class SimRadCtEndToEndTests
         }
         File.WriteAllLines(Path.Combine(userTemp, "olympus-simrad-ct.txt"), lines);
         Assert.True(slow.Count == 0, "Over the 90 s budget per study: " + string.Join("; ", slow));
+    }
+
+    /// <summary>
+    /// A CT head order on the real head (D178; explicit: needs the downloaded phantom, OLYMPUS_OVOX or the data drive): within the same
+    /// 90 s budget. The series goes to olympus-simrad-ct-head and the timing to olympus-simrad-ct-head.txt in the user's temp folder.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public async Task A_ct_head_on_the_real_head_is_ready_inside_sim_meds_wait()
+    {
+        string path = Environment.GetEnvironmentVariable("OLYMPUS_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-6.ovox";
+        Assert.True(File.Exists(path), $"no phantom at {path}");
+        var load = Stopwatch.StartNew();
+        CtVoxelVolume head;
+        using (FileStream f = File.OpenRead(path)) head = OvoxFormat.Read(f).Volume;
+        load.Stop();
+        string userTemp = OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")
+            : Path.GetTempPath();
+        string root = Path.Combine(userTemp, "olympus-simrad-ct-head");
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var provider = new SimRadImaging(root, [new SimRadCt(() => ComputeOptions.Default, () => head)]);
+
+        var sw = Stopwatch.StartNew();
+        SimImagingResult? result = await provider.MakeImagesAsync(SimRadImagingTests.Request("ct-head"), TestContext.Current.CancellationToken);
+        sw.Stop();
+
+        Assert.NotNull(result);
+        int files = Directory.GetFiles(result.SeriesReference, "*.dcm").Length;
+        string line = $"ct-head on {head.KeyAtVersion}: {files} slices in {sw.Elapsed.TotalSeconds:F1} s (load {load.Elapsed.TotalSeconds:F1} s) -> {result.SeriesReference}";
+        File.WriteAllText(Path.Combine(userTemp, "olympus-simrad-ct-head.txt"), line);
+        Assert.StartsWith(SimRadCt.VoxelHeadNoteStart, result.Findings, StringComparison.Ordinal);
+        Assert.True(files > 20, line);
+        Assert.True(sw.Elapsed < TargetPerStudy, line);
     }
 }

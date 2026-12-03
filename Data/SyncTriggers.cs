@@ -233,7 +233,7 @@ public static class SyncTriggers
         return (SyncSchema.Find(link.Target!)?.Name, link.Name);
     }
 
-    /// <summary>The account signed in here (D181), stamped on every outbox row and delete marker: a run pushes only its own.</summary>
+    /// <summary>The account signed in here (D192), stamped on every outbox row and delete marker: a run pushes only its own.</summary>
     private const string SessionAccount = "(SELECT Account FROM SyncSession WHERE Id = 1)";
 
     /// <summary>

@@ -36,7 +36,8 @@ public sealed class SimRadImaging : ISimImagingProvider
     }
 
     /// <summary>The app's provider: the simulation cache of the current data folder, every modality Sim Rad has so far.</summary>
-    public static SimRadImaging ForApp() => new(Path.Combine(SimulationStore.Default.CacheRoot, FolderName), [new SimRadCt()]);
+    public static SimRadImaging ForApp() =>
+        new(Path.Combine(SimulationStore.Default.CacheRoot, FolderName), [new SimRadCt(), new SimRadDx(), new SimRadMr()]);
 
     /// <summary>The modality codes this provider can image.</summary>
     public IReadOnlyCollection<string> Modalities => _modalities.Keys;

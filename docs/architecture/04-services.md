@@ -1408,7 +1408,7 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 | [DicomHeader.cs](#dicomheadercs) | 101 |
 | [DicomHeaderSummary.cs](#dicomheadersummarycs) | 173 |
 | [DicomImportWarmUp.cs](#dicomimportwarmupcs) | 64 |
-| [DicomMrWriter.cs](#dicommrwritercs) | 335 |
+| [DicomMrWriter.cs](#dicommrwritercs) | 340 |
 | [DicomPixelLoader.cs](#dicompixelloadercs) | 162 |
 | [DicomSeriesLoader.cs](#dicomseriesloadercs) | 216 |
 | [DicomSetup.cs](#dicomsetupcs) | 49 |
@@ -1568,9 +1568,9 @@ Runs the import pipeline once on a small synthetic CT series in the background t
 
 ### DicomMrWriter.cs
 
-`Services/Dicom/DicomMrWriter.cs` · 335 lines
+`Services/Dicom/DicomMrWriter.cs` · 340 lines
 
-Writes a Sim Rad MR study (`MrStudyResult`) as MR Image Storage, one file per slice per series in `<folder>/<series 3 digits>/<instance 4 digits>.dcm`, one study and frame of reference. Magnitudes are scaled so each series' 99.9th percentile is 4000 (12 bits, clipped at 4095, no rescale); the ADC map is stored in 10⁻⁶ mm²/s. Geometry follows the pipeline's slice plane (tilted by the pitch). Technique tags per kind (scanning sequence and variant, TR/TE/TI, flip, echo train, field and frequency, acquisition matrix, phase-encode direction COL for AP and ROW for LR, parallel factor); DWI carries b-value and directionality (NONE at b = 0, ISOTROPIC for trace), ADC and processed SWI are DERIVED. Image Comments hold the scale note, the series' source and its unsourced parameters. Simulation markers and band as for DX.
+Writes a Sim Rad MR study (`MrStudyResult`) as MR Image Storage, one file per slice per series in `<folder>/<series 3 digits>/<instance 4 digits>.dcm`, one study and frame of reference. Magnitudes are scaled so each series' 99.9th percentile is 4000 (12 bits, clipped at 4095, no rescale); the ADC map is stored in 10⁻⁶ mm²/s. Geometry follows the pipeline's slice plane (tilted by the pitch). Technique tags per kind (scanning sequence and variant, TR/TE/TI, flip, echo train, field and frequency, acquisition matrix, phase-encode direction COL for AP and ROW for LR, parallel factor); DWI carries b-value and directionality (NONE at b = 0, ISOTROPIC for trace), ADC and processed SWI are DERIVED. Image Comments hold the scale note, the series' source and its unsourced parameters. Simulation markers and band as for DX. MR Acquisition Type is 3D for a 3D series (the SWI slab; sequence name `*swi3d1`), 2D otherwise. In-plane Phase Encoding Direction is COL for anterior–posterior and ROW for left–right phase, with Acquisition Matrix `freq\0\0\phase` and `0\freq\phase\0`: checked against dcm2niix's reading and real Siemens headers (2026-12-03).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2964,3 +2964,11 @@ The colour vocabulary of a recipe.
 | SimMedRemotePage.cs | The one HTML page the bedside remote serves (pair, then vitals, buttons and an order box; polls `/api/state` every second). |
 | SimMedVoice.cs | Voice orders (D158): `SimMedVoice` (model path, `DownloadModelAsync` with SHA-1 check, the drug-name prompt, factories), `IVoiceRecorder` / `WinMmVoiceRecorder` (NAudio WinMM, 16 kHz mono), `ISpeechToText` / `WhisperSpeechToText` (Whisper.net). |
 | SimMedDebriefService.cs | `GeneratePdf(run, letterhead)`: the debrief of a saved sim run (D152) with QuestPDF, laid out like the dose report: team and trainees, the patient, expected actions (met, late, missed), the range of the vitals, the phases, assessments and decisions with the vitals at each, the notes, and every event. |
+
+## Services/SimRad (DX and MR)
+
+| File | What it holds |
+|---|---|
+| SimRadDx.cs | `SimRadDx` (D183): `ViewsFor(study)` (cxr: portable AP; cxr-pa-lat: PA and lateral; pelvis-xr: AP; else the region's view or none), `UnitFor(view)` (mobile or room), `Request(job, view, index, cache)` (the job's anatomy, a seed per view from the order), `FolderFor(view, index)`; `ScatterHistoriesFor(transport)` (the pipeline's 600k on the GPU, `CpuScatterHistories` 300k on the CPU so a PA and lateral fits the 3 min wait; scatter mottle in the lungs at 1 cm 0.35 % against 0.25 %, explicit `DxScatterHistoriesPhysicsTests`); `MakeAsync` runs each view through `RadiographPipeline` with the compute choice's photon transport and writes it with `DicomDxWriter` into its own sub-folder, one study. |
+| SimRadMr.cs | `SimRadMr` (D183): heads only; `MakeAsync` loads the brain (`SimRadBrainWeb` by default; null means no images yet), runs `Request(head, order)` (`MrProtocols.Stroke1p5T`, noise seeded by the order; with `IschaemicStroke` among the complications, `MrLesions.WithLeftMcaInfarct` and its hyperacute overrides, slices centred on the brain as without it) through `MrStudyPipeline` and writes it with `DicomMrWriter`; `Findings(order)` says whose brain it is, that the stroke is shown, and what is not (the bleed, injuries, head size). |
+| SimRadBrainWeb.cs | `SimRadBrainWeb` (D183): BrainWeb subject 04's eleven class files in `<data folder>/RealAnatomy/brain` (`SubjectFiles`: name, size, SHA-256, BrainWeb URL from `UrlOf`); `Missing()`, `LoadOrStartDownload(ct)` (`BrainWebModel.Load` when all are intact, else starts the download), `StartDownload()` (one at a time per folder), `DownloadAsync(ct)` (each missing file through `SimRadVoxelPhantoms.DownloadAsync`'s checked download). |

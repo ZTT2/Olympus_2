@@ -7,14 +7,14 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// Settings › Multi-user sync (3b W4b): an account that isn't an administrator connects itself to the sync service, syncs now,
 /// sees its devices and disconnects, with the same view and view model as Admin › Multi-user Sync. Each account syncs as itself
-/// (D179, D181) and only administrators can open Administration, so without this a physicist's computer could never sync. Set Up
+/// (D190, D192) and only administrators can open Administration, so without this a physicist's computer could never sync. Set Up
 /// Server, the address and the first sync stay an administrator's (the view hides or locks them).
 /// </summary>
 public partial class SettingsViewModel
 {
     /// <summary>
     /// The section shows: the signed-in account is not an administrator (physicist, trainee or client). Each account's changes
-    /// wait for its own run (D181), so every account that works here must be able to connect; the service decides what it may do.
+    /// wait for its own run (D192), so every account that works here must be able to connect; the service decides what it may do.
     /// </summary>
     public bool CanUseMultiUserSync => MultiUserSync is not null;
 

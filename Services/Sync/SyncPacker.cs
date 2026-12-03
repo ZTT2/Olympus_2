@@ -39,7 +39,7 @@ internal static class SyncPacker
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
         int catalogueVersion = SyncSchema.Version, string? account = null)
     {
-        // Only this run's account's changes, and those nobody is named on (from before D181, or made with nobody signed in):
+        // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
                 "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
@@ -88,7 +88,7 @@ internal static class SyncPacker
     }
 
     /// <summary>
-    /// The outbox filter for <paramref name="account"/> (D181): its rows and the unnamed ones; every row when no account is given
+    /// The outbox filter for <paramref name="account"/> (D192): its rows and the unnamed ones; every row when no account is given
     /// (the founding upload, which sends the whole database as its founder, and tests that don't care).
     /// </summary>
     internal static string OwnRows(string? account) => account is null ? string.Empty : " AND (Account IS NULL OR Account = $a)";
@@ -121,7 +121,7 @@ internal static class SyncPacker
         foreach (var group in groups)
         {
             var members = group.ToList();
-            // A group with another account's delete in it waits for that account's run whole (a group is never split; D181).
+            // A group with another account's delete in it waits for that account's run whole (a group is never split; D192).
             if (account is not null && members.Any(m => m.Account is not null && m.Account != account)) continue;
             if (members.Count > PushRequest.MaxDeleteMarkers)
             {

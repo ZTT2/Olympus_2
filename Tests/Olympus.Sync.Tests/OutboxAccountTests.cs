@@ -6,7 +6,7 @@ using Olympus_2.Services.Sync;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// Each account's unsent changes wait for its own run (D181; security review of 3 Dec, finding 2): the triggers stamp the
+/// Each account's unsent changes wait for its own run (D192; security review of 3 Dec, finding 2): the triggers stamp the
 /// signed-in account (<c>SyncSession</c>) on each outbox row, a later editor takes the row over, a write with nobody signed in
 /// keeps the earlier name, and a run pushes only its account's rows and the unnamed ones.
 /// </summary>

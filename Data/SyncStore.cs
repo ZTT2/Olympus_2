@@ -73,7 +73,7 @@ public static class SyncStore
         foreach (var sql in TrackingTablesSql) Db.Execute(connection, sql);
         // 3b: the account a conflict belongs to (the run's signed-in account); rows from before it have none (administrators see them).
         if (!Db.HasColumn(connection, "SyncConflicts", "Account")) Db.Execute(connection, "ALTER TABLE SyncConflicts ADD COLUMN Account TEXT");
-        // 3b (D181): who made each unsent change; rows from before it have none and go with whichever account syncs.
+        // 3b (D192): who made each unsent change; rows from before it have none and go with whichever account syncs.
         if (!Db.HasColumn(connection, "SyncOutbox", "Account")) Db.Execute(connection, "ALTER TABLE SyncOutbox ADD COLUMN Account TEXT");
         if (!Db.HasColumn(connection, "SyncDeleteMarkers", "Account")) Db.Execute(connection, "ALTER TABLE SyncDeleteMarkers ADD COLUMN Account TEXT");
         Db.Execute(connection, "DELETE FROM SyncApplying");
@@ -102,7 +102,7 @@ public static class SyncStore
             PRIMARY KEY (TableName, RowUid))
         """,
         "CREATE TABLE IF NOT EXISTS SyncApplying (Id INTEGER PRIMARY KEY CHECK (Id = 1))",
-        // The account signed in here (D181): the triggers stamp it on each outbox row and delete marker, so a run pushes only
+        // The account signed in here (D192): the triggers stamp it on each outbox row and delete marker, so a run pushes only
         // its own account's changes. Local; never synced, never committed by the applier.
         "CREATE TABLE IF NOT EXISTS SyncSession (Id INTEGER PRIMARY KEY CHECK (Id = 1), Account TEXT)",
         """
@@ -136,7 +136,7 @@ public static class SyncStore
     ];
 
     /// <summary>
-    /// The account signed in on this installation (D181), or null when nobody is: the triggers stamp it on every outbox row and
+    /// The account signed in on this installation (D192), or null when nobody is: the triggers stamp it on every outbox row and
     /// delete marker they write, and a sync run pushes only its own account's. Called at sign-in and sign-out.
     /// </summary>
     public static void SetSessionAccount(SqliteConnection connection, string? username)

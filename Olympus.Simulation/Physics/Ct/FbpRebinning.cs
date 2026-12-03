@@ -95,7 +95,13 @@ public static class FanToParallelRebinning
     /// The rebinner's linear weights for <paramref name="geometry"/> (its channels, pitch, offset and views): the one place they are
     /// built, so <see cref="Rebin"/> and any model of its noise or blur read the same taps.
     /// </summary>
-    public static FanToParallelTaps Taps(FanBeamGeometry geometry)
+    public static FanToParallelTaps Taps(FanBeamGeometry geometry) => Taps(geometry, RebinInterpolation.Linear);
+
+    /// <summary>
+    /// The rebinner's weights in γ for <paramref name="geometry"/> with <paramref name="interpolation"/>: linear (two merged samples per bin, the
+    /// default, read by the noise and blur models) or Keys cubic (four, D185; linear at the fan's two outermost samples).
+    /// </summary>
+    public static FanToParallelTaps Taps(FanBeamGeometry geometry, RebinInterpolation interpolation)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         double r = geometry.SourceToIsocentreMm, dGamma = geometry.ChannelPitchRad, dBeta = 2.0 * Math.PI / geometry.ViewsPerRotation;
@@ -119,6 +125,13 @@ public static class FanToParallelRebinning
             int k0 = Math.Clamp(k >= 0 ? k : ~k - 1, 0, gammas.Length - 2);
             double f = Math.Clamp((gamma - gammas[k0]) / (gammas[k0 + 1] - gammas[k0]), 0.0, 1.0);
             if (i == half) centreFraction = f;
+            if (interpolation == RebinInterpolation.Cubic && k0 >= 1 && k0 + 2 < merged.Count)
+            {
+                double[] w = Keys(f);
+                for (int n = 0; n < 4; n++)
+                    foreach (Tap t in merged[k0 - 1 + n].Taps) taps.Add(t with { Weight = t.Weight * w[n] });
+                continue;
+            }
             foreach (Tap t in merged[k0].Taps) taps.Add(t with { Weight = t.Weight * (1.0 - f) });
             foreach (Tap t in merged[k0 + 1].Taps) taps.Add(t with { Weight = t.Weight * f });
         }
@@ -130,20 +143,25 @@ public static class FanToParallelRebinning
         };
     }
 
-    /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>.</summary>
-    public static ParallelSinogram Rebin(Sinogram fan, FanBeamGeometry geometry, int maxThreads = 0, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>, linear in γ
+    /// and β by default; <see cref="RebinInterpolation.Cubic"/> is Keys cubic (a = −½) in both (D185).
+    /// </summary>
+    public static ParallelSinogram Rebin(Sinogram fan, FanBeamGeometry geometry, int maxThreads = 0, CancellationToken cancellationToken = default,
+        RebinInterpolation interpolation = RebinInterpolation.Linear)
     {
         ArgumentNullException.ThrowIfNull(fan);
         ArgumentNullException.ThrowIfNull(geometry);
         if (fan.Channels != geometry.Channels || fan.Views != geometry.ViewsPerRotation)
             throw new ArgumentException("The sinogram does not match the geometry's views and channels.", nameof(fan));
-        FanToParallelTaps w = Taps(geometry);
+        FanToParallelTaps w = Taps(geometry, interpolation);
         int bins = w.Bins;
         double ds = w.BinSpacingMm;
         int[] tapStart = w.Start, tapChannel = w.Channel;
         double[] tapAddend = w.ViewAddend, tapWeight = w.Weight;
 
         int views = fan.Views, parViews = w.ParallelViews;
+        bool cubicBeta = interpolation == RebinInterpolation.Cubic;
         double viewStep = w.ViewStep; // fan views per parallel view (1 for an even view count)
         var par = new ParallelSinogram(fan.RowZMm, parViews, bins, ds, FanToParallelTaps.FirstAngleRad);
         var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
@@ -162,7 +180,15 @@ public static class FanToParallelRebinning
                     double fl = Math.Floor(p);
                     int va = Mod((int)fl, views), vb = va + 1 == views ? 0 : va + 1;
                     double a = src[rowStart + (long)va * channels + tapChannel[t]], b = src[rowStart + (long)vb * channels + tapChannel[t]];
-                    sum += tapWeight[t] * (a + (p - fl) * (b - a));
+                    if (!cubicBeta)
+                    {
+                        sum += tapWeight[t] * (a + (p - fl) * (b - a));
+                        continue;
+                    }
+                    int vp = va == 0 ? views - 1 : va - 1, vn = vb + 1 == views ? 0 : vb + 1;
+                    double before = src[rowStart + (long)vp * channels + tapChannel[t]], after = src[rowStart + (long)vn * channels + tapChannel[t]];
+                    double k0 = KeysOuter(p - fl + 1.0), k1 = KeysInner(p - fl), k2 = KeysInner(1.0 - (p - fl)), k3 = KeysOuter(2.0 - (p - fl));
+                    sum += tapWeight[t] * (k0 * before + k1 * a + k2 * b + k3 * after);
                 }
                 par.Values[dst + i] = (float)sum;
             }
@@ -198,6 +224,28 @@ public static class FanToParallelRebinning
     }
 
     private static int Mod(int a, int n) => ((a % n) + n) % n;
+
+    /// <summary>Keys' cubic convolution weights (a = −½) of the samples at −1, 0, 1, 2 for a point at fraction <paramref name="f"/> past 0.</summary>
+    internal static double[] Keys(double f) => [KeysOuter(f + 1.0), KeysInner(f), KeysInner(1.0 - f), KeysOuter(2.0 - f)];
+
+    /// <summary>Keys' kernel for |x| ≤ 1 (a = −½).</summary>
+    private static double KeysInner(double x) => (1.5 * x - 2.5) * x * x + 1.0;
+
+    /// <summary>Keys' kernel for 1 ≤ |x| ≤ 2 (a = −½).</summary>
+    private static double KeysOuter(double x) => ((-0.5 * x + 2.5) * x - 4.0) * x + 2.0;
+}
+
+/// <summary>How the fan-to-parallel rebinner interpolates between fan samples, in fan angle γ and view angle β.</summary>
+public enum RebinInterpolation
+{
+    /// <summary>Linear in both (the default; the noise, blur and kernel models are built on it).</summary>
+    Linear,
+
+    /// <summary>
+    /// Keys cubic (a = −½) in both (D185): linear smooths a sample by an amount that changes with its fraction, and on the interleaved direct
+    /// and complementary samples that pattern draws fine fringes in the image of a detailed object (a voxel head's posterior fossa).
+    /// </summary>
+    Cubic,
 }
 
 /// <summary>

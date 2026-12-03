@@ -69,16 +69,32 @@ public sealed class FocusedLinearGrid
     /// </summary>
     public Func<double, double> Tabulated(double keV, double maxTan = 1.0, int points = 4001)
     {
+        double[] t = TransmissionTable(keV, maxTan, points);
+        return tanDelta => Interpolate(t, maxTan, tanDelta);
+    }
+
+    /// <summary><see cref="Transmission"/> at <paramref name="keV"/> on <paramref name="points"/> equal steps of tan Δ from −<paramref name="maxTan"/> to <paramref name="maxTan"/>.</summary>
+    public double[] TransmissionTable(double keV, double maxTan = 1.0, int points = 4001)
+    {
+        if (points < 2 || !(maxTan > 0)) throw new ArgumentOutOfRangeException(nameof(points), "A table needs two or more points over a positive range.");
         var t = new double[points];
         double step = 2 * maxTan / (points - 1);
         Parallel.For(0, points, i => t[i] = Transmission(-maxTan + i * step, keV));
-        return tanDelta =>
-        {
-            if (!double.IsFinite(tanDelta)) return 0.0;
-            double x = (Math.Clamp(tanDelta, -maxTan, maxTan) + maxTan) / step;
-            int i = Math.Min((int)x, points - 2);
-            return t[i] + (x - i) * (t[i + 1] - t[i]);
-        };
+        return t;
+    }
+
+    /// <summary>
+    /// <paramref name="table"/> (<see cref="TransmissionTable"/> over ±<paramref name="maxTan"/>) at <paramref name="tanDelta"/>: linear
+    /// interpolation, the end value beyond the range, 0 for a ray that does not cross the grid (tan Δ not finite).
+    /// </summary>
+    public static double Interpolate(IReadOnlyList<double> table, double maxTan, double tanDelta)
+    {
+        if (!double.IsFinite(tanDelta)) return 0.0;
+        int points = table.Count;
+        double step = 2 * maxTan / (points - 1);
+        double x = (Math.Clamp(tanDelta, -maxTan, maxTan) + maxTan) / step;
+        int i = Math.Min((int)x, points - 2);
+        return table[i] + (x - i) * (table[i + 1] - table[i]);
     }
 
     /// <summary>Lateral length of [a, b] inside the strips (each strip occupies [D, P) of its period, D the interspace).</summary>

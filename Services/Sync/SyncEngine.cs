@@ -471,7 +471,7 @@ public static class SyncEngine
             }
 
             var offset = hello.ServerTime - context.Time.GetUtcNow();
-            // The founding upload sends the whole database as its founder, whoever made each change (D181).
+            // The founding upload sends the whole database as its founder, whoever made each change (D192).
             var everything = context with { Account = null };
             while (true)
             {

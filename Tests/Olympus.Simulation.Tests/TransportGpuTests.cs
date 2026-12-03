@@ -7,6 +7,7 @@ using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Physics.Xray;
 using Olympus.Simulation.Pipeline;
@@ -145,6 +146,164 @@ public class TransportGpuTests
         Assert.True(Math.Abs(chi2 / dof - 1) <= ChiSquareTolerance && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
     }
 
+    /// <summary>
+    /// CHG-015: on the 40-material anatomy chest the GPU transports at least as many histories per second as the CPU twin on every thread
+    /// (it ran ~8–10× slower at 2.21.5). Same views, batches and transport settings on both; the shader is compiled before timing.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_transport_is_at_least_as_fast_as_the_CPU_on_the_anatomy_chest()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(AnatomyChest, ct, 2.0);
+        int[] views = Enumerable.Range(0, ParityViews).Select(i => i * scene.Views.Count / ParityViews).ToArray();
+        const int batches = 64;
+        long histories = (long)views.Length * batches * scene.Options.Transport.HistoriesPerBatch;
+
+        var sw = Stopwatch.StartNew();
+        ScatterTally[][] cpu = views.Select(v => scene.Views[v].RunBatches(CpuSeed, v, 0, batches, ct)).ToArray();
+        double cpuS = sw.Elapsed.TotalSeconds;
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ScatterTally[][] onGpu;
+        double gpuS;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            // compile and submit sizing: not timed (the sizing lives on the operator, so in the app it ramps once a session)
+            runner.RunBatches(views[0], 4096, 256, ct);
+            sw.Restart();
+            onGpu = views.Select(v => runner.RunBatches(v, 0, batches, ct)).ToArray();
+            gpuS = sw.Elapsed.TotalSeconds;
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        double cpuCollisions = cpu.Sum(v => v.Sum(t => (double)t.RealCollisions)) / histories;
+        double gpuCollisions = onGpu.Sum(v => v.Sum(t => (double)t.RealCollisions)) / histories;
+        string line = F($"transport speed anatomy-chest at 2 mm ({scene.Grid.Materials.Count} materials, {scene.Grid.Nx}x{scene.Grid.Ny}x{scene.Grid.Nz}): {histories:N0} histories, CPU {histories / cpuS / 1e6:F3} M/s ({Environment.ProcessorCount} threads), GPU {histories / gpuS / 1e6:F3} M/s, GPU/CPU {cpuS / gpuS:F2}x; real collisions per history CPU {cpuCollisions:F3} GPU {gpuCollisions:F3}; longest submit {op.LastLongestSubmitMs:F1} ms, guard events {op.LastGuardEvents}");
+        GpuTestDevice.Report(gpu, line);
+        Assert.Equal(0, op.LastGuardEvents);
+        Assert.True(gpuS <= cpuS, line);
+    }
+
+    /// <summary>
+    /// CHG-015: the whole 2 mm chest crop (about 200 MiB of grid tables, above the WebGPU default 128 MiB storage binding) runs on the GPU:
+    /// the device asks the adapter for its larger limits, so the runner builds and transports a batch with no guard event.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_whole_chest_grid_above_128_MiB_runs_on_the_GPU()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(AnatomyChest, ct, 2.0, wholeChest: true);
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ulong binding = gpu.Device.Limits.MaxStorageBufferBindingSize;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            runner.RunBatches(0, 0, 2, ct);
+            GpuTestDevice.Report(gpu, F($"transport whole chest at 2 mm ({scene.Grid.Nx}x{scene.Grid.Ny}x{scene.Grid.Nz}, tables {runner.TableBytes / 1048576.0:F0} MiB, storage binding limit {binding / 1048576.0:F0} MiB): guard events {op.LastGuardEvents}"));
+            Assert.True(runner.TableBytes > 128UL << 20, $"the whole chest's tables are only {runner.TableBytes} bytes: not a test of the cap");
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        Assert.Equal(0, op.LastGuardEvents);
+        // only the two buffer sizes are raised; every other limit is the WebGPU default (D177)
+        GpuLimits l = gpu.Device.Limits, d = GpuLimits.WebGpuDefaults;
+        Assert.Equal((d.MaxStorageBuffersPerShaderStage, d.MaxComputeInvocationsPerWorkgroup, d.MaxComputeWorkgroupsPerDimension, d.MinStorageBufferOffsetAlignment),
+            (l.MaxStorageBuffersPerShaderStage, l.MaxComputeInvocationsPerWorkgroup, l.MaxComputeWorkgroupsPerDimension, l.MinStorageBufferOffsetAlignment));
+    }
+
+    /// <summary>
+    /// D181: a planar radiograph's scatter (Sim Rad DX: the anatomy chest at 2 mm, PA at 180 cm, 10 mm bins, 8 forced-detection bins, the
+    /// table's focused grid or none) on the GPU against the CPU: the total within 2σ and per-bin |z| &lt; 4 in ≥ 99.9 % of bins, as the CT
+    /// parity above. Without a grid, χ²/dof within 3σ of its own spread, 3·√(2/dof) (about 0.1 for the ~1 850 bins: the CT limit of 0.05
+    /// is under 1σ there). With the grid, the strips' steep acceptance makes each batch's scores heavy-tailed, so the per-batch variance
+    /// is a poor estimate and χ²/dof scatters well beyond that spread for CPU against CPU too (1.04 and 0.97 for two CPU seed pairs,
+    /// 1.00–1.11 for three GPU seeds, measured 2026-12-03); there the test checks what the grid acts on instead: the profile across the
+    /// strips (9 bands of columns, along U), each band within 3σ. χ²/dof is reported. Then the operator's
+    /// <see cref="IPhotonTransport.Planar"/> runs it on the GPU.
+    /// </summary>
+    [Theory(Explicit = true)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Gpu_dx_scatter_matches_the_CPU_statistically(bool focusedGrid)
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        (MonteCarloScatter mc, FocusedGridAcceptance? acceptance) = DxScene(focusedGrid, ct);
+        const int batches = 512;
+        long histories = (long)batches * mc.Options.HistoriesPerBatch;
+
+        var sw = Stopwatch.StartNew();
+        ScatterTally[] cpu = mc.RunBatches(CpuSeed, 0, 0, batches, ct);
+        double cpuS = sw.Elapsed.TotalSeconds;
+        ScatterTally[] second = mc.RunBatches(ControlSeed, 0, 0, batches, ct);
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ScatterTally[] onGpu;
+        double gpuS;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.PlanarRunner(mc, GpuSeed, acceptance);
+            runner.RunBatches(0, 4096, 128, ct); // compile and submit sizing: not timed
+            sw.Restart();
+            onGpu = runner.RunBatches(0, 0, batches, ct);
+            gpuS = sw.Elapsed.TotalSeconds;
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        (double chi2, int dof, double zTotal, double zFraction, double worstZ, double ratio) = Compare([cpu.Concat(second).ToArray()], [onGpu]);
+        (double cChi2, int cDof, _, _, _, double cRatio) = Compare([cpu], [second]);
+        double chiLimit = 3 * Math.Sqrt(2.0 / dof);
+        double[] bandZ = ColumnBandZ(cpu.Concat(second).ToArray(), onGpu, ((PlanarScatterDetector)mc.Detector).Count1, Bands);
+        string line = F($"transport parity DX chest PA {(focusedGrid ? "with the table grid" : "without a grid")} (GPU vs pooled CPU seeds {CpuSeed}+{ControlSeed}): chi2/dof {chi2 / dof:F4} over {dof} bins ({(focusedGrid ? "reported" : "limit")} 1 ± {chiLimit:F3}), total scatter GPU/CPU {ratio:F4} z {zTotal:F2} (limit {TotalSigmas}), |z| < {BinZLimit} in {100 * zFraction:F3} % of bins (worst {worstZ:F2}), column bands z [{string.Join(' ', bandZ.Select(z => z.ToString("F1", CultureInfo.InvariantCulture)))}] (limit {BandSigmas}); CPU-vs-CPU control chi2/dof {cChi2 / cDof:F4}, ratio {cRatio:F4}; {histories:N0} histories: CPU {histories / cpuS / 1e6:F2} M/s, GPU {histories / gpuS / 1e6:F2} M/s, longest submit {op.LastLongestSubmitMs:F1} ms, guard events {op.LastGuardEvents}");
+        GpuTestDevice.Report(gpu, line);
+        Assert.Equal(0, op.LastGuardEvents);
+        Assert.True(Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction && bandZ.All(z => Math.Abs(z) <= BandSigmas), line);
+        if (!focusedGrid) Assert.True(Math.Abs(chi2 / dof - 1) <= chiLimit, line);
+
+        // the operator: the planar run goes to the GPU and returns every batch's histories
+        ScatterTally summed = ((IPhotonTransport)op).Planar(new PlanarScatterRequest(mc, GpuSeed, 16) { AcceptanceGrid = acceptance }, ct);
+        Assert.Equal(ComputeBackend.Gpu, op.LastCallBackend);
+        Assert.Equal(16L * mc.Options.HistoriesPerBatch, summed.Histories);
+    }
+
+    private const int Bands = 9;
+    private const double BandSigmas = 3.0;
+
+    /// <summary>Per band of columns (along U: <paramref name="bands"/> equal bands of the <paramref name="columns"/>), the z of the GPU's mean band scatter against the CPU's.</summary>
+    private static double[] ColumnBandZ(ScatterTally[] cpu, ScatterTally[] gpu, int columns, int bands)
+    {
+        int bins = cpu[0].Scatter.Length;
+        var z = new double[bands];
+        for (int band = 0; band < bands; band++)
+        {
+            int c0 = band * columns / bands, c1 = (band + 1) * columns / bands;
+            double[] Sum(ScatterTally[] ts) => ts.Select(t => Enumerable.Range(0, bins).Where(b => b % columns >= c0 && b % columns < c1).Sum(b => t.Scatter[b])).ToArray();
+            (double mc, double vc) = MeanVariance(Sum(cpu));
+            (double mg, double vg) = MeanVariance(Sum(gpu));
+            z[band] = (mg - mc) / Math.Sqrt(vc / cpu.Length + vg / gpu.Length);
+        }
+        return z;
+    }
+
+    /// <summary>The DX test scene: a PA chest radiograph's scatter Monte Carlo as <see cref="RadiographMonteCarlo.Scatter"/> builds it, on the anatomy chest grid.</summary>
+    private static (MonteCarloScatter Mc, FocusedGridAcceptance? Acceptance) DxScene(bool focusedGrid, CancellationToken ct)
+    {
+        TransportGrid grid = Scene.Build(AnatomyChest, ct, 2.0).Grid;
+        Olympus.Simulation.Geometry.Vec3 lo = grid.MinCornerMm;
+        var extent = new Olympus.Simulation.Geometry.Vec3(grid.Nx, grid.Ny, grid.Nz) * grid.VoxelMm;
+        Olympus.Simulation.Geometry.Vec3 centre = lo + extent * 0.5;
+        // posterior panel 20 mm behind the grid, source anterior at 180 cm (PA's geometry mirrored; the scatter test does not need the side)
+        var g = ProjectionGeometry.AnteriorPosterior(centre, panelY: lo.Y + extent.Y + 20, sourceToImageMm: 1800, pitchMm: 4, columns: 108, rows: 108);
+        XraySpectrum beam = TubeBeam.PerMasAt1m(new TubeTechnique(120, 12, 2.7));
+        (double w, double h) = g.PanelSizeMm;
+        const double BinMm = 10;
+        int n1 = (int)Math.Round(w / BinMm), n2 = (int)Math.Round(h / BinMm);
+        var detector = new PlanarScatterDetector(g.PanelCentre, -g.Normal, g.U, g.V, w / n1, h / n2, n1, n2);
+        FocusedGridAcceptance? acceptance = focusedGrid ? new FocusedGridAcceptance(FocusedLinearGrid.TableGrid, detector, g, beam.MeanEnergyKeV) : null;
+        var options = new MonteCarloScatterOptions { ForcedDetectionBins = 8 };
+        var mc = new MonteCarloScatter(grid, RadiographMonteCarlo.SourceFor(g, beam), detector, CsiReceptor.Reference().AbsorbedKeV, options,
+            acceptance is null ? null : acceptance.At);
+        return (mc, acceptance);
+    }
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_scatter_stage_speed_on_the_reference_job()
     {
@@ -248,7 +407,7 @@ public class TransportGpuTests
 
     private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
     {
-        public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm)
+        public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm, bool wholeChest = false)
         {
             SimulatedUnitDefinition unit = CtTestHelpers.Unit;
             CtUnitParameters p = unit.Ct!;
@@ -264,10 +423,11 @@ public class TransportGpuTests
                 CompiledPhantom chest = CompiledPhantom.Compile(AnatomicalPhantoms.ToPhantomDefinition(AnatomicalPhantom.AdultMale, 1090, 1210), PhantomPlacement.Default);
                 var body = Olympus.Simulation.Geometry.Box3.Empty;
                 foreach (CompiledRegion r in chest.ByPriority) if (!r.Bounds.IsEmpty) body = body.Union(r.Bounds);
-                // The crop keeps whole structures (whole lungs and arms); clip the grid to ±100 mm around the slab, which also keeps it
-                // under the device's 128 MiB storage-binding limit.
-                body = new Olympus.Simulation.Geometry.Box3(new Olympus.Simulation.Geometry.Vec3(body.Min.X, body.Min.Y, -100),
-                    new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
+                // The crop keeps whole structures (whole lungs and arms); clip the grid to ±100 mm around the slab unless the whole crop
+                // is wanted (at 2 mm its tables exceed the WebGPU default 128 MiB storage binding).
+                if (!wholeChest)
+                    body = new Olympus.Simulation.Geometry.Box3(new Olympus.Simulation.Geometry.Vec3(body.Min.X, body.Min.Y, -100),
+                        new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
                 grid = TransportGrid.FromVoxels(new AnatomyVoxeliser(chest, VoxelGridGeometry.Covering(body, voxelMm)).Build(0, ct), PhantomMaterialLibrary.BuiltIn);
                 Assert.True(grid.Materials.Count > 16, $"{grid.Materials.Count} materials");
             }

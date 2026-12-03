@@ -51,7 +51,7 @@ public sealed record SyncContext(
     public int CatalogueVersion { get; init; } = Olympus.Sync.Contracts.SyncSchema.Version;
 
     /// <summary>
-    /// The username of the account this run syncs as (the signed-in one, D179), stamped on the conflicts the run records
+    /// The username of the account this run syncs as (the signed-in one, D190), stamped on the conflicts the run records
     /// (<c>SyncConflicts.Account</c>) so a physicist's conflicts list shows their own; null in tests that don't care.
     /// </summary>
     public string? Account { get; init; }

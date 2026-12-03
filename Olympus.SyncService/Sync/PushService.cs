@@ -241,7 +241,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 }
 
             // A live record outside the group that points at a member through a required link (a verification made elsewhere
-            // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D178).
+            // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).
             var stillLinked = false;
             foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
                 foreach (var referrer in w.LiveReferrers(member.Uid, SyncSchema.RequiredLinksTo(member.Table.Name)))

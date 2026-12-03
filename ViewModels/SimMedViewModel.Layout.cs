@@ -20,6 +20,7 @@ public sealed partial class SimMedViewModel
     public bool IsPrepare { get => Workspace == SimMedWorkspace.Prepare; set { if (value) Workspace = SimMedWorkspace.Prepare; } }
     public bool IsRun { get => Workspace == SimMedWorkspace.Run; set { if (value) Workspace = SimMedWorkspace.Run; } }
     public bool IsTreat { get => Workspace == SimMedWorkspace.Treat; set { if (value) Workspace = SimMedWorkspace.Treat; } }
+    public bool IsImaging { get => Workspace == SimMedWorkspace.Imaging; set { if (value) Workspace = SimMedWorkspace.Imaging; } }
     public bool IsAssess { get => Workspace == SimMedWorkspace.Assess; set { if (value) Workspace = SimMedWorkspace.Assess; } }
     public bool IsPlan { get => Workspace == SimMedWorkspace.Plan; set { if (value) Workspace = SimMedWorkspace.Plan; } }
 
@@ -58,6 +59,7 @@ public sealed partial class SimMedViewModel
         OnPropertyChanged(nameof(IsPrepare));
         OnPropertyChanged(nameof(IsRun));
         OnPropertyChanged(nameof(IsTreat));
+        OnPropertyChanged(nameof(IsImaging));
         OnPropertyChanged(nameof(IsAssess));
         OnPropertyChanged(nameof(IsPlan));
         WorkspaceShownChanged();

@@ -8,7 +8,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Pop-out panels (D153): Run, Treat, Assess, Plan, the ABCDE rail, the Resus bay and the score can each go to a window
+/// Pop-out panels (D153, D184): Run, Treat, Imaging, Assess, Plan, the ABCDE rail, the Resus bay and the score can each go to a window
 /// of their own (one per touchscreen station); the console shows "Bring back" in its place. The page's view opens and
 /// closes the windows, places them, and tells the page when one closes (<see cref="PanelWindowClosed"/>).
 /// </summary>
@@ -28,6 +28,7 @@ public sealed partial class SimMedViewModel
 
     public bool IsRunOut => IsPoppedOut(SimMedPanel.Run);
     public bool IsTreatOut => IsPoppedOut(SimMedPanel.Treat);
+    public bool IsImagingOut => IsPoppedOut(SimMedPanel.Imaging);
     public bool IsAssessOut => IsPoppedOut(SimMedPanel.Assess);
     public bool IsPlanOut => IsPoppedOut(SimMedPanel.Plan);
     public bool IsRailOut => IsPoppedOut(SimMedPanel.Rail);
@@ -37,6 +38,7 @@ public sealed partial class SimMedViewModel
     // What the console shows: a workspace that is out leaves a placeholder in its place.
     public bool ShowRunHere => IsRun && !IsRunOut;
     public bool ShowTreatHere => IsTreat && !IsTreatOut;
+    public bool ShowImagingHere => IsImaging && !IsImagingOut;
     public bool ShowAssessHere => IsAssess && !IsAssessOut;
     public bool ShowPlanHere => IsPlan && !IsPlanOut;
     public bool ShowRailHere => !IsRailOut;
@@ -48,6 +50,7 @@ public sealed partial class SimMedViewModel
     {
         SimMedWorkspace.Run when IsRunOut => SimMedPanel.Run,
         SimMedWorkspace.Treat when IsTreatOut => SimMedPanel.Treat,
+        SimMedWorkspace.Imaging when IsImagingOut => SimMedPanel.Imaging,
         SimMedWorkspace.Assess when IsAssessOut => SimMedPanel.Assess,
         SimMedWorkspace.Plan when IsPlanOut => SimMedPanel.Plan,
         _ => null,
@@ -109,7 +112,7 @@ public sealed partial class SimMedViewModel
     {
         foreach (var name in new[]
                  {
-                     nameof(IsRunOut), nameof(IsTreatOut), nameof(IsAssessOut), nameof(IsPlanOut), nameof(IsRailOut), nameof(IsBayOut),
+                     nameof(IsRunOut), nameof(IsTreatOut), nameof(IsImagingOut), nameof(IsAssessOut), nameof(IsPlanOut), nameof(IsRailOut), nameof(IsBayOut),
                      nameof(IsScoreOut), nameof(PoppedOutText), nameof(HasPoppedOut)
                  })
             OnPropertyChanged(name);
@@ -121,7 +124,7 @@ public sealed partial class SimMedViewModel
     {
         foreach (var name in new[]
                  {
-                     nameof(ShowRunHere), nameof(ShowTreatHere), nameof(ShowAssessHere), nameof(ShowPlanHere), nameof(ShowRailHere),
+                     nameof(ShowRunHere), nameof(ShowTreatHere), nameof(ShowImagingHere), nameof(ShowAssessHere), nameof(ShowPlanHere), nameof(ShowRailHere),
                      nameof(ShowScoreHere), nameof(ShowBayHere), nameof(WorkspaceOut), nameof(IsWorkspaceOut), nameof(WorkspaceOutText)
                  })
             OnPropertyChanged(name);

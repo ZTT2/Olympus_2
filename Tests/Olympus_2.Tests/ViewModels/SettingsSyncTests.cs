@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// Settings › Multi-user sync (3b W4b, D181): every account but an administrator connects its own account there, because only
+/// Settings › Multi-user sync (3b W4b, D192): every account but an administrator connects its own account there, because only
 /// administrators can open Administration and each account's changes wait for its own run; an administrator keeps it in
 /// Administration › Multi-user Sync.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class SettingsSyncTests
         }
 
         GlobalConfig.currentUser = new User { UserId = 99, Username = "client", AccessLevel = AccessLevels.Client };
-        // A client's changes wait for its own run too (D181), so it connects here as well.
+        // A client's changes wait for its own run too (D192), so it connects here as well.
         using (var client = new SettingsViewModel()) Assert.True(client.CanUseMultiUserSync);
 
         GlobalConfig.currentUser = new User { UserId = 98, Username = "dana", AccessLevel = AccessLevels.Physicist };

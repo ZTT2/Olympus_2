@@ -74,4 +74,22 @@ public class PipelineReconstructKeyTests
         Assert.True(Reconstruct(reseeded).CacheHit);
         Assert.Same(first.Volume, reseeded.Volume);
     }
+
+    /// <summary>D185: cubic rebinning keys its reconstruction and the HU calibration apart from linear, and changes the image only slightly.</summary>
+    [Fact]
+    public void Cubic_rebinning_has_its_own_reconstruct_key_and_a_close_image()
+    {
+        CtAcquisitionPipeline pipeline = Pipeline();
+        CtAcquisitionRequest linear = Request(ReconstructionMethod.Fbp, noise: false);
+        CtAcquisitionResult a = pipeline.Run(linear, null, Ct);
+        CtAcquisitionResult b = pipeline.Run(linear with { Recipe = linear.Recipe with { Rebinning = RebinInterpolation.Cubic } }, null, Ct);
+        Assert.Equal("9cedb80019c5b8800bc94a311d4e732b16d26dd81caf79436c758d99804a8221", Reconstruct(a).CacheKey); // the pin above
+        Assert.NotEqual(Reconstruct(a).CacheKey, Reconstruct(b).CacheKey);
+        Assert.False(Reconstruct(b).CacheHit);
+        Assert.Equal(a.Fingerprint.Stages[5].CacheKey, b.Fingerprint.Stages[5].CacheKey); // nothing upstream changes
+        Assert.NotEqual(a.Volume.Hu, b.Volume.Hu);
+        int n = a.Volume.Columns * a.Volume.Rows, c = a.Volume.Columns / 2 * a.Volume.Columns + a.Volume.Columns / 2;
+        Assert.InRange(Math.Abs(a.Volume.Hu[c] - b.Volume.Hu[c]), 0.0, 1.0); // water stays water (the calibration is rebinned the same way)
+        Assert.Equal(n, b.Volume.Hu.Length / b.Volume.SliceCount);
+    }
 }

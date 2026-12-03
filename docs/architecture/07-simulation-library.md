@@ -122,6 +122,8 @@ Operator contracts and request/result records shared by the CPU and GPU implemen
 | `ScatterModel` | n/a | enum | `Off`, `Kernel`, `MonteCarlo`. |
 | `ScatterRequest` | phantom, materials, geometry, rows, row width, spectrum function, response, acceptance, model, options, voxel size, seed, table; init `SliceThicknessMm`, `AcceptanceGrid` | record | Input of the scatter estimate. |
 | `IPhotonTransport.Estimate`, `.KernelTable` | request/spec, progress, token | `CtScatterResult`, `ScatterKernelTable` | Scatter estimate and kernel generation. |
+| `PlanarScatterRequest(scatter, seed, batches)` | init `AcceptanceGrid` (`FocusedGridAcceptance?`) | record | A radiograph's Monte Carlo scatter: batches 0 … n − 1 of one `MonteCarloScatter` (view 0); `RunOnCpu(ct)` is `MonteCarloScatter.Run` (D181). |
+| `IPhotonTransport.Planar` | request, token | `ScatterTally` | The summed tally of a radiograph's scatter batches; default method runs `RunOnCpu`, the GPU twin overrides it (D181). |
 | `DetectorRequest`, `DetectedSinogram` | beam, geometry, detector, grid; mean, quanta | records | Detector input and output. |
 | `IDetectorResponse.Apply` | sinogram, request, token | `DetectedSinogram` | Applies the detector response. |
 | `INoiseOperator.Apply` | detected sinogram, settings, token | `Sinogram` | Adds quantum and electronic noise. |
@@ -2044,14 +2046,28 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 
 | File | Lines |
 |---|---|
+| [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
-| [MrHeadModel.cs](#mrheadmodelcs) | 152 |
+| [MrHeadModel.cs](#mrheadmodelcs) | 155 |
+| [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
 | [MrProtocol.cs](#mrprotocolcs) | 167 |
 | [MrSignal.cs](#mrsignalcs) | 113 |
 | [MrTissue.cs](#mrtissuecs) | 114 |
 | [SusceptibilityField.cs](#susceptibilityfieldcs) | 144 |
 | [SusceptibilityWeighting.cs](#susceptibilityweightingcs) | 96 |
+
+### BrainWebModel.cs
+
+`Olympus.Simulation/Physics/Mr/BrainWebModel.cs` · 97 lines
+
+Reads a BrainWeb normal-brain anatomical model (Aubert-Broche et al., IEEE TMI 2006) as an `MrHeadModel`: one gzip'd fuzzy membership file per class (`subjectNN_<class>.rawb.gz`, 362 x 434 x 362 at 0.5 mm, x fastest, RAS, 16-bit little-endian 0-4095), streamed a z-slice at a time; classes sharing a tissue key are summed, RAS becomes LPS, memberships become bytes (rounded, capped at 255); the grid is centred on the origin.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Classes` | - | class, tissue key pairs | csf, grey, white, fat + connective (adipose), muscle + muscle/skin, skull, vessels, dura (tendon proxy), marrow. |
+| `FileName(subject, class)` | two-digit subject, class | file name | `subject04_gry.rawb.gz`. |
+| `Load(folder, subject, extraKeys, ct)` / `Load(folder, subject, size, extraKeys, ct)` | folder, subject, grid size (tests), empty lesion maps to add | `MrHeadModel` | Throws `FileNotFoundException` for a missing class file. |
 
 ### MrAcquisition.cs
 
@@ -2068,7 +2084,7 @@ One 2D slice acquired on a Cartesian k-space grid from a finer object and recons
 
 ### MrHeadModel.cs
 
-`Olympus.Simulation/Physics/Mr/MrHeadModel.cs` · 152 lines
+`Olympus.Simulation/Physics/Mr/MrHeadModel.cs` · 155 lines
 
 The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255) on a regular LPS grid with B0 along +z. Fits fuzzy BrainWeb maps and crisp labelled grids. A key with a `#` suffix (`brain-grey#infarct`) is a lesion map of the library tissue before the `#`.
 
@@ -2078,6 +2094,18 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 | `Fractions(t)`, `Index(x, y, z)`, `FractionAt(t, x, y, z)` | tissue index, voxel or LPS point | span, index, fraction | Raw map, linear index, trilinear fraction (0 outside). |
 | `AccumulateFractions(x, y, z, weight, sums)` | LPS point, weight, one sum per tissue | void | Adds every tissue's trilinear fraction × weight (weights computed once per point). |
 | `Downsampled(factor)` | block size | `MrHeadModel` | Block-averaged copy (for the field map). |
+| `SharedFractions(t)` (internal) | tissue index | `byte[]` | The map itself, so a derived model (`MrLesions`) shares the maps it does not change; never written. |
+
+### MrLesions.cs
+
+`Olympus.Simulation/Physics/Mr/MrLesions.cs` · 93 lines
+
+Lesions painted into an `MrHeadModel` (D23): the lesion's tissue moves into its own map (`brain-grey#infarct`) so a `TissueOverride` changes it alone; the model passed in is not changed and untouched maps are shared. Used by Sim Rad MR for a Sim Med patient with an ischaemic stroke.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WithLeftMcaInfarct(model, brainCentre)` | model, brain centroid (LPS mm) | new model, infarct centre | Moves grey and white matter inside an ellipsoid (offset (42, -5, 12) mm, semi-axes 18, 28, 22 mm; +x is the patient's left; an approximation of the territory, not an atlas) into `brain-grey#infarct` and `brain-white#infarct`, adding them when missing. |
+| `HyperacuteInfarct(field)` | field (T) | overrides by key | ADC at 0.59 of grey and white matter's library values (Srivastava 2008, Table 1, < 12 h); T1, T2 and FLAIR unchanged (Petkova 2010). |
 
 ### MrNoise.cs
 
@@ -2101,7 +2129,7 @@ Series records and the stroke protocols. Every parameter names its source; the o
 | `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
 | `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
 | `MrProtocol(name, field, series)` | — | record | A named set of series. |
-| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008; MGH EPI printout) and the 3 T SWI (Nandigam 2009). |
+| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Unsourced: the T1 SE's and the SWI's phase-encode direction. |
 | `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
 
 ### MrSignal.cs
@@ -2217,6 +2245,18 @@ Indirect flat panel: Gaussian quantum noise with variance from the second energy
 | `Read(cols, rows, mean, secondMoment, noise, seed, maxDop, ct)` | energy per pixel and its second moment | `float[]` µGy | Noise, blur, calibration (`SignalPerMicroGray`, RQA5). |
 | `Mtf(f)` | cycles/mm | `double` | The model's MTF (pixel sinc × LSF). |
 
+### FocusedGridAcceptance.cs
+
+`Olympus.Simulation/Physics/Radiography/FocusedGridAcceptance.cs` · 54 lines
+
+A focused linear grid's acceptance on a radiograph's scatter detector, tabulated at one energy (D181): per bin the centre's offset along U, the panel's U and normal, the focus and the transmission table over tan Δ. The CPU transport calls `At`; the GPU twin evaluates the same function from the data.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FocusedGridAcceptance(grid, detector, g, keV, maxTan, points)` | | instance | Offsets from the detector's bin centres; table from `FocusedLinearGrid.TransmissionTable`. |
+| `At(bin, direction)` | | `double` | A `ScatterAcceptance`: `Interpolate(Table, MaxTan, TanDelta(direction, offset, U, Normal))`. |
+| `U`, `Normal`, `FocusMm`, `MaxTan`, `OffsetsMm`, `Table` | | properties | What the GPU twin reads. |
+
 ### FocusedLinearGrid.cs
 
 `Olympus.Simulation/Physics/Radiography/FocusedLinearGrid.cs` · 107 lines
@@ -2226,6 +2266,7 @@ A focused linear anti-scatter grid: transmission through lead strips and alumini
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `FocusedLinearGrid(ratio, linesPerCm, stripMm, focusMm)` | | instance | Geometry from the cited ratio, frequency, strip and focus. |
+| `TransmissionTable(keV, maxTan, points)`, static `Interpolate(table, maxTan, tanDelta)` | | `double[]`, `double` | The table and its lookup (linear, end value beyond the range, 0 when tan Δ is not finite), shared by `Tabulated` and `FocusedGridAcceptance`. |
 | `Transmission(tanDelta, keV)`, `Tabulated(keV, maxTan, points)` | | `double`, `Func` | Transmission; a lookup table over tan Δ. |
 | `TanDelta(direction, uMm, u, normal)`, `TableGrid` | | `double`, instance | Drift of a ray against the local strip; the table bucky's grid. |
 
@@ -2276,7 +2317,7 @@ Monte Carlo scatter and dose for a radiograph on the transport grid, using the s
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Scatter(grid, g, beam, receptor, antiScatter, binMm, histories, seed, maxDop, ct, field)` | | `ScatterImage` | Planar forced detection (8 bins), grid acceptance tabulated at the beam's mean energy, 12 mm Gaussian smoothing, resampled to the panel. |
+| `Scatter(grid, g, beam, receptor, antiScatter, binMm, histories, seed, maxDop, ct, field, transport)` | | `ScatterImage` | Planar forced detection (8 bins), grid acceptance (`FocusedGridAcceptance`) tabulated at the beam's mean energy, the batches on `transport.Planar` when given (the GPU twin, D181) or directly on the CPU, 12 mm Gaussian smoothing, resampled to the panel. |
 | `Dose(grid, g, beam, voxelClass, classes, cavity, histories, seed, maxDop, ct, field)` | | `ClassDoseResult` | Energy per tissue class and kerma in an entrance cavity. |
 | `SourceFor(g, beam, field)` | | `ScatterSource` | The collimated cone. |
 
@@ -2688,7 +2729,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Reconstruction.cs](#ctacquisitionpipelinereconstructioncs) | 37 |
 | [CtAcquisitionPipeline.Run.cs](#ctacquisitionpipelineruncs) | 220 |
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
-| [MrStudyPipeline.cs](#mrstudypipelinecs) | 413 |
+| [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
 | [RadiographPipeline.cs](#radiographpipelinecs) | 542 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
@@ -2885,7 +2926,7 @@ Partial of the pipeline for the primary projection and scatter stages: primary p
 
 ### MrStudyPipeline.cs
 
-`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 413 lines
+`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 417 lines
 
 Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions averaged through a rectangular slice profile; per series, water and fat signals per tissue from `MrSignal` (b-weighted for DWI), weighted by fraction; `MrAcquisition` with the series' line timing, signal-weighted relaxation rate and the field map's off-resonance (EPI and gradient echoes); fat suppressed to the residue and shifted −3.4 ppm in EPI and gradient echoes; noise scaled from the reference white-matter SNR by voxel volume, √(samples × averages, × partitions for 3D) and B0. DWI gives trace images per b and an ADC map; SWI gives the processed and the magnitude series.
 
@@ -2893,6 +2934,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 |---|---|---|---|
 | `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `MaxDop`, `StepDone` | record | The study to simulate. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
+| `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study. |
 
 ### PhysicsDataVersion.cs
@@ -2921,7 +2963,7 @@ Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place 
 | `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
 | `RadiographRequest(anatomy, view)` | mesh anatomy or init `Voxels`; init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
 | `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
-| `RadiographPipeline(materials).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. |
+| `RadiographPipeline(materials, transport).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. `transport` (the operator set's `IPhotonTransport`; null: the CPU directly) runs the scatter Monte Carlo (D181); the dose run stays on the CPU. |
 | `DefaultMode(view)` | | `ExposureMode` | Manual for the portable chest, AEC otherwise (D11). |
 
 ### SimulationFingerprint.cs

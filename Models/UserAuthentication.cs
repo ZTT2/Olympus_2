@@ -77,7 +77,7 @@ public static class UserAuthentication
         try
         {
             GlobalConfig.currentUser = UserManager.RecordSignIn(account.UserId) ?? account;
-            SyncStore.SetSessionAccount(GlobalConfig.currentUser.Username);   // changes made now are this account's to sync (D181)
+            SyncStore.SetSessionAccount(GlobalConfig.currentUser.Username);   // changes made now are this account's to sync (D192)
             return true;
         }
         catch (SqliteException e)

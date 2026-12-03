@@ -219,7 +219,18 @@ public sealed partial class PatientPhysiology
         _bleeds.Select(b => new SimImagingBleed(b.Site, EffectiveRate(b), b.Control)).ToList(),
         _complications.Where(c => c.IsActive).Select(c => c.Kind).ToList(),
         _orders.Any(e => e != o && e.Study.WithContrast && e.Making is not null),
-        _boluses.Any(d => d.Drug.IsLytic) || _pumps.Any(p => p.OnBoard?.Drug.IsLytic == true));
+        _boluses.Any(d => d.Drug.IsLytic) || _pumps.Any(p => p.OnBoard?.Drug.IsLytic == true))
+    {
+        Neuro = NeuroNow(),
+    };
+
+    /// <summary>The neuro picture for the Sim Rad contract (v2): GCS, blown pupil, weak side, and how long the brain bleed has run.</summary>
+    private SimImagingNeuro NeuroNow() => new(
+        SimImagingNeuro.ParseGcs(Findings["gcs"]),
+        SimImagingNeuro.ParseSide(Findings["pupils"], "blown"),
+        SimImagingNeuro.ParseSide(Findings["motor"], "weak"),
+        _complications.FirstOrDefault(c => c.IsActive && c.Kind == ComplicationKind.IntracranialHaemorrhage) is { } ich
+            ? Seconds - ich.StartedAt : null);
 
     /// <summary>Ends the order once the provider is done; a failed or timed-out provider counts as "no images yet".</summary>
     private void FinishImages(ImagingOrder o)

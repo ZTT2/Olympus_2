@@ -69,4 +69,59 @@ public class VoxelHeadLikeForLikeTests
         TestContext.Current.SendDiagnosticMessage($"load {load.TotalSeconds:F1} s, run {run.TotalSeconds:F1} s, written to {dir}");
         Assert.Equal(SliceZMm.Length, v.SliceCount);
     }
+
+    /// <summary>
+    /// D178: the slice profile weighted on the basis images (one projection per slice) against every row projected and combined after
+    /// the log, on the same four 5 mm slices (Realistic, noise and scatter off). Reports brain mean, head RMS, max and bone mass
+    /// differences per slice to olympus-voxel-profile-basis.txt in the user's temp folder.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Profile_on_the_basis_images_matches_every_row()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string path = Environment.GetEnvironmentVariable("OLYMPUS_OVOX") ?? DefaultOvox;
+        Assert.True(File.Exists(path), $"no phantom at {path}");
+        CtVoxelVolume head;
+        using (FileStream f = File.OpenRead(path)) head = OvoxFormat.Read(f).Volume;
+        CtAcquisitionRequest Request(bool basis) => new()
+        {
+            Phantom = new PhantomDefinition(1, head.Key, head.Version, "CQ500-CT-98 head", "", [new PhantomModule("patient", [])]),
+            VoxelBase = head, Unit = Unit, Kv = 120, MAs = 127, SliceZMm = SliceZMm, SliceThicknessMm = 5.0, FieldOfViewMm = 247.0,
+            Kernel = FbpKernel.HeadStandard,
+            Recipe = SimulationRecipe.Realistic with { Scatter = ScatterModel.Off, QuantumNoise = false, CentralSliceOnly = false,
+                SliceProfile = SliceProfileShape.Gaussian, SliceProfileInBasis = basis },
+        };
+        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(ComputeOptions.Default), new InMemoryStageCache());
+        var clock = Stopwatch.StartNew();
+        CtImageVolume exact = pipeline.Run(Request(false), null, ct).Volume;
+        TimeSpan exactTime = clock.Elapsed;
+        clock.Restart();
+        CtImageVolume basis = pipeline.Run(Request(true), null, ct).Volume;
+        TimeSpan basisTime = clock.Elapsed;
+
+        var lines = new List<string> { $"every row {exactTime.TotalSeconds:F1} s, basis {basisTime.TotalSeconds:F1} s" };
+        int n = exact.Columns * exact.Rows;
+        double worstBrain = 0, worstBone = 0;
+        for (int s = 0; s < exact.SliceCount; s++)
+        {
+            double brainSum = 0, headSq = 0, max = 0, boneE = 0, boneB = 0;
+            int brainN = 0, headN = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double e = exact.Hu[s * n + i], b = basis.Hu[s * n + i], d = b - e;
+                if (e > -500) { headSq += d * d; headN++; max = Math.Max(max, Math.Abs(d)); }
+                if (e is > 15 and < 60) { brainSum += d; brainN++; }
+                if (e > 300) { boneE += e; boneB += b; }
+            }
+            double brain = brainN > 0 ? brainSum / brainN : 0, bone = boneE > 0 ? 100.0 * (boneB - boneE) / boneE : 0;
+            worstBrain = Math.Max(worstBrain, Math.Abs(brain));
+            worstBone = Math.Max(worstBone, Math.Abs(bone));
+            lines.Add(string.Create(CultureInfo.InvariantCulture,
+                $"z {exact.SliceCentresZMm[s]:+0;-0}: brain mean {brain:+0.00;-0.00} HU, head RMS {Math.Sqrt(headSq / Math.Max(1, headN)):F2} HU, max {max:F1} HU, bone mass {bone:+0.00;-0.00} %"));
+        }
+        string userTemp = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? Path.GetTempPath(), "Temp");
+        File.WriteAllLines(Path.Combine(userTemp, "olympus-voxel-profile-basis.txt"), lines);
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", lines));
+        Assert.True(worstBrain < 1.0 && worstBone < 1.0, string.Join(" | ", lines));
+    }
 }

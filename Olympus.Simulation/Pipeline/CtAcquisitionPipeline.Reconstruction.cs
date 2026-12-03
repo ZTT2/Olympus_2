@@ -20,7 +20,8 @@ public sealed partial class CtAcquisitionPipeline
     {
         CtAcquisitionRequest request = run.Request;
         if (request.Recipe.Method != ReconstructionMethod.OsSart)
-            return Fbp.ReconstructMu(sinogram, run.Geometry, KernelWindow(run), grid, _operators.Backprojector, _maxThreads, progress, run.CancellationToken);
+            return Fbp.ReconstructMu(sinogram, run.Geometry, KernelWindow(run), grid, _operators.Backprojector, _maxThreads, progress, run.CancellationToken,
+                request.Recipe.Rebinning, request.Recipe.FilteredUpsampling);
         // OsSart.ReconstructMu's fan overload: rebin, then reconstruct the parallel sinogram (here through the operator)
         ParallelSinogram parallel = FanToParallelRebinning.Rebin(sinogram, run.Geometry, _maxThreads, run.CancellationToken);
         progress?.Report(OsSartRebinShare);
@@ -34,4 +35,14 @@ public sealed partial class CtAcquisitionPipeline
     /// CPU by the run's Stage).
     /// </summary>
     private IComputeOperator ReconstructionOperator(SimulationRecipe r) => r.Method == ReconstructionMethod.OsSart ? _operators.OsSart : _operators.Backprojector;
+
+    /// <summary>True when the FBP passes rebin with Keys cubic (D185); every other recipe's keys stay as they were.</summary>
+    private static bool UsesCubicRebinning(SimulationRecipe r) => r.Method != ReconstructionMethod.OsSart && r.Rebinning == RebinInterpolation.Cubic;
+
+    /// <summary>True when the FBP passes upsample the filtered views before backprojection (D185); other recipes' keys stay as they were.</summary>
+    private static bool UsesFilteredUpsampling(SimulationRecipe r) => r.Method != ReconstructionMethod.OsSart && r.FilteredUpsampling > 1;
+
+    /// <summary>The key text of the D185 reconstruction options ("" when neither is on, so every older key is unchanged).</summary>
+    private static string Fbp183Text(SimulationRecipe r) =>
+        (UsesCubicRebinning(r) ? "/keys-cubic" : "") + (UsesFilteredUpsampling(r) ? FormattableString.Invariant($"/filtered-x{r.FilteredUpsampling}") : "");
 }

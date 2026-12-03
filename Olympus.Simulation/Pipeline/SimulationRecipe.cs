@@ -57,6 +57,27 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public double GaussianSliceFwhmRatio { get; init; } = 1.05;
 
     /// <summary>
+    /// Voxel phantoms with the Gaussian profile only (D178): weight the profile's rows on the water and bone basis images and project
+    /// once per slice (the projection is linear), instead of projecting every row and combining their line integrals. One projection
+    /// per slice instead of ~23, for Sim Med's CT wait; the polyenergetic step then sees the profile-weighted path, so beam hardening
+    /// across the rows is averaged before it, not after (measured on CQ500-CT-98: architecture D178). False (the default): every row.
+    /// </summary>
+    public bool SliceProfileInBasis { get; init; }
+
+    /// <summary>
+    /// The FBP rebinner's interpolation (<see cref="RebinInterpolation"/>): linear (the default, every validated result) or Keys cubic in fan
+    /// and view angle, which removes fine fringes the linear rebinning draws across a detailed voxel head (D185). OS-SART keeps linear.
+    /// </summary>
+    public RebinInterpolation Rebinning { get; init; } = RebinInterpolation.Linear;
+
+    /// <summary>
+    /// FBP only: the filtered views come out on bins this many times finer (a power of two; band-limited interpolation in the ramp filter)
+    /// before the linear backprojector reads them. 1 (the default, every validated result) is off; 4 removes the fine 9–14 lp/cm hatch the
+    /// backprojector's linear interpolation draws on a detailed voxel head (D185).
+    /// </summary>
+    public int FilteredUpsampling { get; init; } = 1;
+
+    /// <summary>
     /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
     /// one; it needs <see cref="WaterBeamHardeningCorrection"/>. False is the teaching case (bone reads low, streaks between dense objects).
     /// </summary>

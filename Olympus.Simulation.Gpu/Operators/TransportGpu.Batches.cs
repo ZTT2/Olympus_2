@@ -1,13 +1,19 @@
 using System.Diagnostics;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 
 namespace Olympus.Simulation.Gpu.Operators;
 
 public sealed partial class TransportGpu
 {
-    /// <summary>Histories of one batch a workgroup of the transport shader runs (its HISTORIES_PER_WG: 4 for each of 64 threads).</summary>
-    private const long HistoriesPerWorkgroup = 256;
+    /// <summary>
+    /// Histories of one batch a workgroup of the transport shader runs (its HISTORIES_PER_WG: one for each of 64 threads). At 4 per thread
+    /// (before D181) a workgroup ran its threads' histories back to back, so one workgroup took ~40 ms on the anatomy chest and ~120 ms
+    /// on a radiograph, the submits fell to one batch and the GPU sat nearly idle; one per thread gives four times the workgroups a batch.
+    /// The tallies do not change: each history keeps its Philox stream, and the sums are exact.
+    /// </summary>
+    private const long HistoriesPerWorkgroup = 64;
 
     /// <summary>
     /// The submit length the adaptive sizing aims at, ms: 60 % of the plan's 50 ms ceiling (§2.4), leaving room for a slower history mix
@@ -15,6 +21,9 @@ public sealed partial class TransportGpu
     /// submit, 8–11 M/s at 256–512 on the RTX 5080).
     /// </summary>
     private const double TargetSubmitMs = 30.0;
+
+    /// <summary>The plan's ceiling on a submit, ms (§2.4): a submit whose time is set by one slow workgroup may be filled up to it (<see cref="SubmitSizer"/>).</summary>
+    private const double CeilingSubmitMs = 50.0;
 
     /// <summary>Batches in the first submit of a session (2 × 2048 histories: a few ms on any GPU); later submits are sized from measured times.</summary>
     private const int InitialJobsPerSubmit = 2;
@@ -31,7 +40,7 @@ public sealed partial class TransportGpu
     /// <summary>Safety-guard counters after the tallies (the shader's diag slots).</summary>
     private const int GuardSlots = 4;
 
-    private double _jobsPerSubmit = InitialJobsPerSubmit;
+    private readonly SubmitSizer _submits = new(TargetSubmitMs, CeilingSubmitMs, InitialJobsPerSubmit, MaxSubmitGrowth, MaxJobsPerSubmit);
 
     /// <summary>
     /// The batches of one CT scatter run on the GPU. Batches are computed in groups and reduced on the CPU into exact 64-bit sums per
@@ -56,7 +65,8 @@ public sealed partial class TransportGpu
         /// <summary>Per view, the last round it has taken (−1 before its first).</summary>
         private readonly int[] _consumed;
 
-        public Batches(TransportGpu op, TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid)
+        public Batches(TransportGpu op, TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid,
+            FocusedGridAcceptance? focusedGrid = null)
         {
             _op = op;
             _device = op.Gpu.Device;
@@ -69,7 +79,8 @@ public sealed partial class TransportGpu
             int g = 1;
             while (g * perRound < options.MinHistoriesPerView && (g + 1) * perRound <= options.MaxHistoriesPerView) g++;
             _guaranteedRounds = g;
-            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid);
+            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid, focusedGrid);
+            TableBytes = Math.Max((ulong)u.Length * sizeof(uint), (ulong)f.Length * sizeof(float));
             // a grid or table set too big for one storage binding runs on the CPU twin before anything is allocated (the GPU stays on)
             ulong bindingLimit = _device.Limits.MaxStorageBufferBindingSize;
             GpuCapacityException.ThrowIfOver((ulong)u.Length * sizeof(uint), bindingLimit, "The transport grid");
@@ -120,6 +131,9 @@ public sealed partial class TransportGpu
 
         /// <inheritdoc />
         public int ConcurrentViews => Environment.ProcessorCount;
+
+        /// <summary>The larger of the grid (u32) and table (f32) buffers, bytes: each is one storage binding.</summary>
+        public ulong TableBytes { get; }
 
         /// <summary>
         /// Per-batch tallies of batches <paramref name="firstBatch"/> … + <paramref name="count"/> − 1 of <paramref name="view"/> (the
@@ -201,7 +215,7 @@ public sealed partial class TransportGpu
                 for (int s0 = 0; s0 < n;)
                 {
                     if (s0 > 0) ct.ThrowIfCancellationRequested(); // after a WaitIdle: the encoder is empty (the first submit carries the clear)
-                    int count = (int)Math.Clamp(Math.Round(_op._jobsPerSubmit), 1, n - s0);
+                    int count = _op._submits.Next(n - s0);
                     _params[ParamJobStart] = (uint)s0;
                     _params[ParamJobCount] = (uint)count;
                     _device.Upload<uint>(_pBuf, _params);
@@ -214,9 +228,7 @@ public sealed partial class TransportGpu
                     double ms = Math.Max(sw.Elapsed.TotalMilliseconds, 0.1);
                     _op.LastLongestSubmitMs = Math.Max(_op.LastLongestSubmitMs, ms);
                     _op.LastHistories += threads;
-                    // the next submit's size from this one's time per batch (a submit that used fewer batches than planned says nothing new)
-                    if (count >= Math.Round(_op._jobsPerSubmit) || ms > TargetSubmitMs)
-                        _op._jobsPerSubmit = Math.Clamp(count * TargetSubmitMs / ms, 1.0, Math.Min(_op._jobsPerSubmit * MaxSubmitGrowth, MaxJobsPerSubmit));
+                    _op._submits.Record(count, ms);
                     s0 += count;
                 }
                 var tally = new uint[words];

@@ -1,5 +1,6 @@
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 
 namespace Olympus.Simulation.Gpu.Operators;
@@ -14,15 +15,11 @@ namespace Olympus.Simulation.Gpu.Operators;
 /// </summary>
 public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport cpu) : GpuOperator<IPhotonTransport>(gpu, cpu), IPhotonTransport
 {
-    /// <summary>Most materials in a transport grid the shader can run (anatomy grids carry about 40).</summary>
-    public const int MaxMaterials = 64;
-
     /// <summary>
-    /// Most materials for which the GPU is used. Up to this many the shader caches every material's attenuation per energy (the
-    /// CT phantoms); above it the shader is correct (statistical parity on a 40-material anatomy grid) but measured several times
-    /// slower than the CPU on an RTX 5080 (2026-12-03), so such grids run on the CPU twin until that is understood (backlog).
+    /// Most materials in a transport grid the shader can run (the anatomical chest carries 23). Up to 16 the shader caches every material's
+    /// attenuation per energy (the CT phantoms); above, it looks each voxel's up, at no measurable cost (D177).
     /// </summary>
-    public const int GpuPreferredMaterials = 16;
+    public const int MaxMaterials = 64;
 
     /// <summary>Most forced-detection bins per collision drawn by partial shuffle (the shader's sparse permutation holds 2k entries); all bins always work.</summary>
     public const int MaxForcedBins = 16;
@@ -48,7 +45,7 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
         Func<CtScatterResult> onCpu = () => Cpu.Estimate(request, progress, cancellationToken);
         if (!Supports(request)) return OnCpu(onCpu);
         TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, 0, cancellationToken);
-        if (grid.Materials.Count > GpuPreferredMaterials) return OnCpu(onCpu);
+        if (grid.Materials.Count > MaxMaterials) return OnCpu(onCpu);
         return Run(progress, p =>
         {
             ResetStats();
@@ -56,6 +53,29 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
                 request.Options, request.Acceptance, p, cancellationToken, request.Table, request.SliceThicknessMm,
                 (views, seed, options) => new Batches(this, grid, views, seed, options, request.Acceptance is null ? null : request.AcceptanceGrid));
         }, p => Cpu.Estimate(request, p, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The batches run on the GPU (one view; a focused grid's acceptance from <see cref="PlanarScatterRequest.AcceptanceGrid"/>, D181); a request
+    /// the shader does not cover runs on the CPU twin.
+    /// </remarks>
+    public ScatterTally Planar(PlanarScatterRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Func<ScatterTally> onCpu = () => Cpu.Planar(request, cancellationToken);
+        MonteCarloScatter mc = request.Scatter;
+        bool covered = Supports(mc.Options) && mc.Grid.Materials.Count <= MaxMaterials && request.Batches >= 1
+            && (mc.Acceptance is null || request.AcceptanceGrid is { } a && a.OffsetsMm.Count == mc.Detector.BinCount);
+        if (!covered) return OnCpu(onCpu);
+        return Run(() =>
+        {
+            ResetStats();
+            using Batches runner = PlanarRunner(mc, request.Seed, request.AcceptanceGrid);
+            var sum = new ScatterTally(mc.Detector.BinCount);
+            foreach (ScatterTally t in runner.RunBatches(0, 0, request.Batches, cancellationToken)) sum.Add(t);
+            return sum;
+        }, onCpu);
     }
 
     /// <inheritdoc />
@@ -72,6 +92,14 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
     /// </summary>
     internal Batches Runner(TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid) =>
         new Batches(this, grid, views, seed, options, acceptanceGrid);
+
+    /// <summary>
+    /// A runner of the GPU transport for a planar radiograph's Monte Carlo <paramref name="mc"/> (one view, D181) with the focused grid
+    /// <paramref name="acceptance"/> (none when null): it holds the device until disposed and must be used under
+    /// <see cref="GpuDeviceFactory"/>'s gate.
+    /// </summary>
+    internal Batches PlanarRunner(MonteCarloScatter mc, ulong seed, FocusedGridAcceptance? acceptance) =>
+        new Batches(this, mc.Grid, [mc], seed, new CtScatterOptions(), null, acceptance);
 
     /// <summary>The Philox4x32-10 blocks of the shader for (c0, c1, c2, c3, k0, k1) sextets, four words per sextet (the known-answer check of the streams).</summary>
     internal uint[] PhiloxBlocks(uint[] sextets)
@@ -103,10 +131,12 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
     /// <summary>True when the shader covers <paramref name="request"/> (before the grid is built).</summary>
     private static bool Supports(ScatterRequest request)
     {
-        MonteCarloScatterOptions t = request.Options.Transport;
-        return request.Model == ScatterModel.MonteCarlo && !t.TallyUncollided && t.HistoriesPerBatch >= 1 && t.ForcedDetectionBins is >= 1 and <= MaxForcedBins
-            && (request.Acceptance is null || request.AcceptanceGrid is not null) && TransportGrid.SlotsPerVoxel == SlotsPerVoxel;
+        return request.Model == ScatterModel.MonteCarlo && Supports(request.Options.Transport) && (request.Acceptance is null || request.AcceptanceGrid is not null);
     }
+
+    /// <summary>True when the shader covers transport options <paramref name="t"/>.</summary>
+    private static bool Supports(MonteCarloScatterOptions t) =>
+        !t.TallyUncollided && t.HistoriesPerBatch >= 1 && t.ForcedDetectionBins is >= 1 and <= MaxForcedBins && TransportGrid.SlotsPerVoxel == SlotsPerVoxel;
 
     /// <summary>(material, density) slots per voxel the shader reads (its SLOTS).</summary>
     private const int SlotsPerVoxel = 4;
