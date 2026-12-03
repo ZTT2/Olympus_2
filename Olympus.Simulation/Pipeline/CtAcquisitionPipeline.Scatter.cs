@@ -57,7 +57,9 @@ public sealed partial class CtAcquisitionPipeline
         if (samples < 1) throw new ArgumentOutOfRangeException(nameof(run), samples, "SliceProfileSamples must be at least 1.");
         if (samples == 1) return ProjectSharingZInvariantRows(run, run.SlicesZMm, progress);
         double t = run.SliceThicknessMm;
-        double[] rows = run.SlicesZMm.SelectMany(z => Enumerable.Range(0, samples).Select(k => z + t * ((k + 0.5) / samples - 0.5))).ToArray();
+        (double[] offsets, double[]? weights) = SliceProfileTaps(run.Request.Recipe, samples, t, run.RowWidthMm);
+        int taps = offsets.Length;
+        double[] rows = run.SlicesZMm.SelectMany(z => offsets.Select(o => z + o)).ToArray();
         Sinogram fine = ProjectSharingZInvariantRows(run, rows, progress);
         var result = new Sinogram(run.SlicesZMm, fine.Views, fine.Channels);
         Parallel.For(0, run.SlicesZMm.Length * fine.Views, i =>
@@ -66,11 +68,31 @@ public sealed partial class CtAcquisitionPipeline
             for (int c = 0; c < fine.Channels; c++)
             {
                 double sum = 0.0;
-                for (int k = 0; k < samples; k++) sum += Math.Exp(-fine[slice * samples + k, view, c]);
-                result.Values[result.Index(slice, view, c)] = (float)-Math.Log(sum / samples);
+                for (int k = 0; k < taps; k++) sum += weights is null ? Math.Exp(-fine[slice * taps + k, view, c]) : weights[k] * fine[slice * taps + k, view, c];
+                // Box: one wide row sees the slice, averaged in intensity; Gaussian: thin rows combined after the log (a multi-row scanner)
+                result.Values[result.Index(slice, view, c)] = (float)(weights is null ? -Math.Log(sum / taps) : sum);
             }
         });
         return result;
+    }
+
+    /// <summary>
+    /// The z offsets (from the slice centre, mm) and normalised weights of the rows averaged per slice: <paramref name="samples"/> equal
+    /// rows across the thickness (Box; null weights = equal), or a Gaussian of FWHM ratio × thickness sampled at the row width over ±1.25 FWHM (odd count, centred).
+    /// </summary>
+    internal static (double[] Offsets, double[]? Weights) SliceProfileTaps(SimulationRecipe recipe, int samples, double thicknessMm, double rowWidthMm)
+    {
+        if (recipe.SliceProfile == SliceProfileShape.Gaussian)
+        {
+            double fwhm = recipe.GaussianSliceFwhmRatio * thicknessMm, sigma = fwhm / (2.0 * Math.Sqrt(2.0 * Math.Log(2.0)));
+            double step = Math.Min(rowWidthMm, thicknessMm / samples);
+            int half = (int)Math.Ceiling(1.25 * fwhm / step);
+            double[] o = Enumerable.Range(-half, 2 * half + 1).Select(k => k * step).ToArray();
+            double[] w = o.Select(x => Math.Exp(-0.5 * x * x / (sigma * sigma))).ToArray();
+            double sw = w.Sum();
+            return (o, w.Select(x => x / sw).ToArray());
+        }
+        return (Enumerable.Range(0, samples).Select(k => thicknessMm * ((k + 0.5) / samples - 0.5)).ToArray(), null); // equal weights: summed, then divided (bit-identical to before D170)
     }
 
     /// <summary>
@@ -79,6 +101,8 @@ public sealed partial class CtAcquisitionPipeline
     /// </summary>
     private Sinogram ProjectSharingZInvariantRows(RunContext run, IReadOnlyList<double> rowsZMm, IProgress<double> progress)
     {
+        if (run.Request.VoxelBase is not null) // a patient changes from row to row: every row is cast
+            return _operators.ForwardProjector.Project(run.PrimaryRequest(rowsZMm), progress, run.CancellationToken);
         int[] representative = ZInvariantRows.Representatives(run.Request.Phantom, run.Request.Placement, rowsZMm);
         int[] cast = representative.Distinct().Order().ToArray();
         if (cast.Length == rowsZMm.Count) return _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, rowsZMm), progress, run.CancellationToken);
@@ -114,7 +138,9 @@ public sealed partial class CtAcquisitionPipeline
     }
 
     private static string SliceProfileText(RunContext run) => SliceProfileSamples(run) <= 1 ? "centre-row"
-        : FormattableString.Invariant($"{SliceProfileSamples(run)}x{run.SliceThicknessMm:R}");
+        : run.Request.Recipe.SliceProfile == SliceProfileShape.Gaussian
+            ? FormattableString.Invariant($"gauss{run.Request.Recipe.GaussianSliceFwhmRatio:R}x{run.SliceThicknessMm:R}@{run.RowWidthMm:R}/{SliceProfileSamples(run)}")
+            : FormattableString.Invariant($"{SliceProfileSamples(run)}x{run.SliceThicknessMm:R}");
 
     /// <summary>
     /// Groups slices into rotations: each takes the next slices (by z) whose span is at most <paramref name="fieldMm"/> −
