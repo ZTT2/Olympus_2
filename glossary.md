@@ -607,6 +607,15 @@ use the **canonical term**.
 | Row state (sync) | The server version (sequence number, accepted hash) this installation has for a record. | | `SyncRowState` |
 | Applying guard | The `SyncApplying` row a write transaction holds (never committed) so the triggers queue nothing: the applier and start-up data fixes. | | `SyncApplying`, `SyncStore.Untracked` |
 | File registry (sync) | The list of files that synced records name, with hash, size and state (Present, Missing, …), kept by the triggers and the background hasher. *Avoid:* attachments (that is a task's files). | | `SyncAttachments`, `SyncAttachmentHasher` |
+| Sync engine | What syncs an installation with the sync service: one run is hello, push, pull. Runs on the thread pool from a sync context, never from `GlobalConfig`. *Avoid:* sync client (that is its HTTP part), synchroniser. | | `SyncEngine.RunAsync`, `SyncRunResult` |
+| Sync context | Everything one sync run needs, fixed at its start: the database's connection string, the asset folder, the service, the token store, whether the database is encrypted. | | `SyncContext` |
+| Packer (sync) | Turns the outbox into push batches: parents first, at most 200 upserts, unchanged records dropped. | | `SyncPacker`, `PackedBatch` |
+| Applier (sync) | Writes pulled changes and the winners of lost pushes into the local database, in short transactions under the applying guard, without managers. | | `SyncApplier` |
+| Translator (sync) | Converts a record between its local rows (row IDs) and its wire payload (Uids). | | `SyncTranslator` |
+| Inbox (sync) | Pulled changes waiting for a parent record that has not arrived; retried after each pull page. | | `SyncInbox` |
+| Unresolved link | An optional link to a record this installation does not have yet; stored empty and filled when the record arrives. | | `SyncUnresolvedLinks` |
+| Sync conflict (local) | This installation's change that lost or was refused, with its payload, for the conflicts list (3b). *Avoid:* clash. | | `SyncConflicts` |
+| Two-installation harness | The test set-up with the sync service in-process and two or three installations, each with its own data folder. | | `SyncHarness`, `GlobalConfig.UseDataFolder` |
 | Write transaction | A transaction that takes the write lock at once (`BEGIN IMMEDIATE`); every write in app code uses one. | | `Db.BeginWrite` |
 | Pre-upgrade backup (sync) | The manual-kind backup taken once, before the first Uid column is added to a database that holds data. | Admin › Backups ("Olympus backup before sync upgrade …") | `SyncStore.PreUpgradePrefix` |
 | Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |

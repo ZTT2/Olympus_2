@@ -1,0 +1,253 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services.Sync;
+using Olympus_2.Tests.Infrastructure;
+
+namespace Olympus.Sync.Tests.Harness;
+
+/// <summary>
+/// The service's and every installation's clock (design OLY-19 §16.4 "time control"): the real clock moved by an offset the
+/// test sets. It follows real time because the outbox's change times come from SQLite's own clock, as in the app; a frozen
+/// clock would make every change "later than the server" and the service clamps those to its own time (§8.1).
+/// </summary>
+public sealed class HarnessTime : TimeProvider
+{
+    private TimeSpan _offset;
+    public override DateTimeOffset GetUtcNow() => System.GetUtcNow() + _offset;
+    public void Advance(TimeSpan span) => _offset += span;
+}
+
+/// <summary>Records what each pull told the UI (§11.3: plain tests have no dispatcher).</summary>
+public sealed class RecordingNotifier : ISyncNotifier
+{
+    public List<(IReadOnlyCollection<string> Tables, IReadOnlyCollection<string> Uids)> Calls { get; } = [];
+    public void RecordsChanged(IReadOnlyCollection<string> tables, IReadOnlyCollection<string> uids) => Calls.Add((tables.ToList(), uids.ToList()));
+}
+
+/// <summary>Collects the engine's log lines.</summary>
+public sealed class ListLog : ISyncLog
+{
+    public List<string> Lines { get; } = [];
+    public void Info(string message) => Lines.Add(message);
+    public void Warn(string message, Exception? error = null) => Lines.Add(message + (error is null ? "" : ": " + error.Message));
+}
+
+/// <summary>One installation of Olympus: its own data folder, encrypted database and sync state.</summary>
+public sealed class Installation
+{
+    internal Installation(string name, string folder, SyncContext context, Interceptor interceptor)
+    {
+        Interceptor = interceptor;
+        Name = name;
+        Folder = folder;
+        Context = context;
+    }
+
+    public string Name { get; }
+    public string Folder { get; }
+
+    /// <summary>Runs code between the engine and the service (an edit while a push is out; a dropped connection).</summary>
+    public Interceptor Interceptor { get; }
+    public string DatabasePath => Path.Combine(Folder, "Olympus2_Test.db");
+    public SyncContext Context { get; internal set; }
+    public RecordingNotifier Notifier => (RecordingNotifier)Context.Notifier;
+    public ListLog Log => (ListLog)Context.Log;
+
+    public SqliteConnection Open() => Db.Open(Context.ConnectionString);
+
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// The two-installation simulation (design OLY-19 §16.4): one sync service in-process and two or three installations, each
+/// with its own data folder. Cooperative and on one thread: <see cref="As{T}"/> points <c>GlobalConfig</c> at an
+/// installation for a manager call (<c>GlobalConfig.UseDataFolder</c>), <see cref="SyncAsync"/> runs the real engine with
+/// that installation's <see cref="SyncContext"/>. The engine never reads <c>GlobalConfig</c>, so a run cannot pass by
+/// using the wrong installation's statics; <c>GlobalConfig</c> points at a folder of its own outside <see cref="As{T}"/>.
+/// </summary>
+public sealed class SyncHarness : IDisposable
+{
+    public const string AdminUsername = "Admin";
+    public const string ServicePassword = "correct horse battery";
+    public const string SetupSecret = "Harness-Setup-Secret-0123456789-ABCDEFG";
+
+    private readonly WebApplicationFactory<global::Program> _service;
+    private readonly List<Installation> _installations = [];
+    private readonly IDisposable _elsewhere;
+
+    public SyncHarness()
+    {
+        Root = Path.Combine(TestEnvironment.Root, "harness-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Root);
+        var settings = new Dictionary<string, string?>
+        {
+            ["Sync:DataFolder"] = Path.Combine(Root, "service"),
+            ["Sync:PasswordIterations"] = "1000",
+            ["Sync:BackupIntervalHours"] = "0",
+            ["Sync:SetupSecret"] = SetupSecret
+        };
+        _service = new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings) builder.UseSetting(key, value);
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
+        });
+
+        // Outside As(), GlobalConfig points at an empty folder of its own: an engine that read it would find nothing (§11.1).
+        _elsewhere = GlobalConfig.UseDataFolder(Path.Combine(Root, "elsewhere"));
+        GlobalConfig.currentUser = null;
+    }
+
+    private bool _bootstrapped;
+
+    /// <summary>The service's first administrator, made once (TestServer allows no synchronous call, so not in the constructor).</summary>
+    private async Task BootstrapAsync()
+    {
+        if (_bootstrapped) return;
+        _bootstrapped = true;
+        using var client = _service.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/admin/bootstrap")
+            { Content = JsonContent.Create(new { username = AdminUsername, password = ServicePassword }) };
+        request.Headers.Add("X-Setup-Secret", SetupSecret);
+        (await client.SendAsync(request, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+    }
+
+    public string Root { get; }
+    public HarnessTime Time { get; } = new();
+    public IReadOnlyList<Installation> Installations => _installations;
+
+    /// <summary>A service resource (the row store, accounts) for assertions.</summary>
+    public T Service<T>() where T : notnull => _service.Services.GetRequiredService<T>();
+
+    /// <summary>
+    /// A new installation with a fresh database (the tests' template, encrypted with the test key), signed in to the
+    /// service as the administrator. <paramref name="encrypted"/> false says the database is plain at sign-in.
+    /// </summary>
+    public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername)
+    {
+        await BootstrapAsync();
+        var folder = Path.Combine(Root, name);
+        Directory.CreateDirectory(folder);
+        var interceptor = new Interceptor();
+        using (GlobalConfig.UseDataFolder(folder))
+        {
+            GlobalConfig.EnsureFolders();
+            var target = GlobalConfig.dbLocation_test;
+            using (var template = TestDatabase.Create())
+            {
+                SqliteConnection.ClearAllPools();
+                File.Copy(template.Path, target);
+            }
+        }
+
+        var context = new SyncContext(
+            Db.ConnectionStringFor(Path.Combine(folder, "Olympus2_Test.db"), TestEnvironment.TestKey),
+            Path.Combine(folder, "Assets"),
+            CreateClient(interceptor),
+            new MemoryTokenStore(),
+            encrypted,
+            AccessLevels.Administrator,
+            "99.0.0",
+            new RecordingNotifier(),
+            Time,
+            new ListLog(),
+            TimeSpan.Zero);
+        var installation = new Installation(name, folder, context, interceptor);
+        _installations.Add(installation);
+        if (signIn) await SignInAsync(installation, username);
+        return installation;
+    }
+
+    public Task SignInAsync(Installation installation, string username, string password = ServicePassword) =>
+        SyncEngine.SignInAsync(installation.Context, username, password, installation.Name, TestContext.Current.CancellationToken);
+
+    /// <summary>Runs <paramref name="work"/> (manager calls) as <paramref name="installation"/>, signed in as <paramref name="user"/> (null: nobody, which managers treat as the app itself).</summary>
+    public T As<T>(Installation installation, Func<T> work, User? user = null)
+    {
+        var previousUser = GlobalConfig.currentUser;
+        using var scope = GlobalConfig.UseDataFolder(installation.Folder);
+        GlobalConfig.currentUser = user;
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = previousUser;
+            SqliteConnection.ClearAllPools();
+        }
+    }
+
+    public void As(Installation installation, Action work, User? user = null) => As(installation, () =>
+    {
+        work();
+        return 0;
+    }, user);
+
+    /// <summary>One run of the real engine as <paramref name="installation"/>; fails the test if it stopped with an error, unless asked not to.</summary>
+    public async Task<SyncRunResult> SyncAsync(Installation installation, bool expectSuccess = true)
+    {
+        var result = await SyncEngine.RunAsync(installation.Context, TestContext.Current.CancellationToken);
+        if (expectSuccess && !result.Succeeded)
+            throw new Xunit.Sdk.XunitException($"{installation.Name}: sync stopped ({result.ErrorCode}): {result.Error}\n" +
+                                               string.Join("\n", installation.Log.Lines));
+        return result;
+    }
+
+    /// <summary>Syncs every installation in turn, <paramref name="rounds"/> times (A, B, A, B … converges in two rounds for plain edits).</summary>
+    public async Task SyncAllAsync(int rounds = 2)
+    {
+        for (var i = 0; i < rounds; i++)
+            foreach (var installation in _installations) await SyncAsync(installation);
+    }
+
+    private HttpClient CreateClient(Interceptor interceptor)
+    {
+        var client = _service.CreateDefaultClient(interceptor);
+        return client;
+    }
+
+    public void Dispose()
+    {
+        foreach (var installation in _installations) installation.Context.Http.Dispose();
+        _service.Dispose();
+        _elsewhere.Dispose();
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Removed with the test root at exit.
+        }
+    }
+}
+
+/// <summary>
+/// Sits between an installation's engine and the service: <see cref="BeforePush"/> runs once a push request has been
+/// packed and before the service sees it; <see cref="AfterResponse"/> runs once an answer has come back.
+/// </summary>
+public sealed class Interceptor : DelegatingHandler
+{
+    public Func<Task>? BeforePush { get; set; }
+    public Func<HttpRequestMessage, HttpResponseMessage, Task>? AfterResponse { get; set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (BeforePush is { } before && request.RequestUri?.AbsolutePath == "/sync/push")
+        {
+            BeforePush = null;
+            await before();
+        }
+
+        var response = await base.SendAsync(request, cancellationToken);
+        if (AfterResponse is { } after) await after(request, response);
+        return response;
+    }
+}

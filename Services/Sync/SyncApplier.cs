@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
+using Olympus_2.Data;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.Services.Sync;
+
+/// <summary>
+/// Writes pulled changes and the payloads that came back with a lost or rejected push into the local database (design
+/// OLY-19 §6.2, §6.3). It never calls managers (§11.1): it writes with SQL from the catalogue, under <c>SyncApplying</c>, so
+/// the triggers queue nothing and no access guard runs. Work is split into transactions of at most
+/// <see cref="MaxChangesPerTransaction"/> changes or <see cref="MaxTransactionTime"/>, with
+/// <see cref="SyncContext.ApplyPause"/> between them, so a physicist's save is never kept waiting (architecture §12, D154).
+/// </summary>
+internal sealed class SyncApplier(SyncContext context)
+{
+    public const int MaxChangesPerTransaction = 100;
+    public static readonly TimeSpan MaxTransactionTime = TimeSpan.FromSeconds(1);
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Changes applied so far by this applier (a record kept local because of a pending change does not count).</summary>
+    public int Applied { get; private set; }
+
+    /// <summary>Applies one pull page, in as many transactions as it takes; returns when all are committed.</summary>
+    public async Task ApplyAsync(IReadOnlyList<PulledChange> changes, CancellationToken cancel)
+    {
+        var next = 0;
+        while (next < changes.Count)
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (next > 0) await PauseAsync(cancel).ConfigureAwait(false);
+            next = ApplyOneTransaction(changes, next);
+        }
+
+        // The inbox is retried after each page: a parent can arrive on a later page than its child (§6.3 step 3).
+        if (HasInbox()) RetryInbox();
+    }
+
+    private Task PauseAsync(CancellationToken cancel) =>
+        context.ApplyPause > TimeSpan.Zero ? Task.Delay(context.ApplyPause, cancel) : Task.CompletedTask;
+
+    /// <summary>Applies changes from <paramref name="start"/> until the cap; returns the index of the first change not applied.</summary>
+    private int ApplyOneTransaction(IReadOnlyList<PulledChange> changes, int start)
+    {
+        var clock = Stopwatch.StartNew();
+        var touched = new Touched();
+        var index = start;
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction);
+            for (; index < changes.Count && index - start < MaxChangesPerTransaction; index++)
+            {
+                if (index > start && clock.Elapsed >= MaxTransactionTime) break;
+                ApplyGuarded(transaction, translator, changes[index], touched);
+            }
+        });
+        Notify(touched);
+        return index;
+    }
+
+    /// <summary>Runs <paramref name="work"/> in one immediate transaction with <c>SyncApplying</c> set (§5.1, §6.3 step 1).</summary>
+    public void Run(Action<SqliteTransaction> work)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        SyncStore.Untracked(connection, transaction =>
+        {
+            work(transaction);
+            return 0;
+        });
+    }
+
+    // ------------------------------------------------------------------ one pulled change
+
+    /// <summary>
+    /// Applies one change inside a savepoint; a change whose values have the wrong shape (a link that is not a Uid, a bad
+    /// BLOB) is undone, kept as an <c>invalid</c> conflict and skipped, so one bad row never stops sync for good (security
+    /// review of 3 Dec).
+    /// </summary>
+    private void ApplyGuarded(SqliteTransaction transaction, SyncTranslator translator, PulledChange change, Touched touched)
+    {
+        Db.Execute(transaction, "SAVEPOINT pulled_change");
+        try
+        {
+            ApplyPulled(transaction, translator, change, touched);
+            Db.Execute(transaction, "RELEASE pulled_change");
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+        {
+            Db.Execute(transaction, "ROLLBACK TO pulled_change");
+            Db.Execute(transaction, "RELEASE pulled_change");
+            translator.Unresolved.Clear();
+            context.Log.Warn($"Skipped a pulled change that could not be read: {change.Table} {change.Uid}", e);
+            Db.Execute(transaction, """
+                                    INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, ServerPayload, ServerSeq, CreatedAt)
+                                    VALUES ($id, $t, $u, 'invalid', $r, $p, $s, $at)
+                                    """,
+                ("$id", SyncUid.New()), ("$t", change.Table), ("$u", change.Uid), ("$r", e.GetType().Name),
+                ("$p", JsonSerializer.Serialize(change, Json)), ("$s", change.Seq), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+        }
+    }
+
+    private void ApplyPulled(SqliteTransaction transaction, SyncTranslator translator, PulledChange change, Touched touched)
+    {
+        if (SyncSchema.Find(change.Table) is not { IsRecord: true } table || !translator.Exists(table.Name)) return;   // a newer catalogue's table (§6.6)
+
+        // A record with a pending local change keeps its local version: the server decides at the next push (§6.3 step 2).
+        if (HasPendingChange(transaction, table.Name, change.Uid)) return;
+
+        var marker = Marker(transaction, table.Name, change.Uid);
+        if (change.Op == SyncOp.Upsert && marker is { } m)
+        {
+            if (m.PushedSeq is null) return;                 // an unpushed delete is a pending change
+            if (change.Seq <= m.PushedSeq) return;           // older than our delete: ignored (§8.4)
+            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", change.Uid));
+        }
+
+        if (change.Op == SyncOp.Delete)
+        {
+            DeleteLocal(transaction, translator, table, change.Uid);
+            touched.Add(table.Name, change.Uid);
+            Applied++;
+            return;
+        }
+
+        var outcome = Upsert(transaction, translator, table, change.Uid, change.Row ?? new JsonObject(), change.Children, change.Seq,
+            change.ChangedAt, change.ChangedBy);
+        if (outcome == WriteOutcome.MissingParent)
+        {
+            ToInbox(transaction, change, translator.MissingUid);
+            return;
+        }
+
+        touched.Add(table.Name, change.Uid);
+        Applied++;
+    }
+
+    /// <summary>
+    /// Writes a payload (pulled, or the winner that came back with a push) and records the server version: <c>Seq</c> and
+    /// the hash of the record as it now reads, so an unchanged record is never pushed back (§6.2).
+    /// </summary>
+    public WriteOutcome Upsert(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, JsonObject row,
+        JsonObject? children, long seq, DateTimeOffset changedAt, string? changedBy)
+    {
+        var outcome = translator.Write(table, uid, row, children, out var localId);
+        if (outcome == WriteOutcome.MissingParent) return outcome;
+
+        Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+        foreach (var (column, targetTable, targetUid) in translator.Unresolved)
+            Db.Execute(transaction, """
+                                    INSERT INTO SyncUnresolvedLinks (TableName, RowUid, ColumnName, TargetTable, TargetUid)
+                                    VALUES ($t, $u, $c, $tt, $tu) ON CONFLICT (TableName, RowUid, ColumnName) DO UPDATE SET TargetTable = excluded.TargetTable, TargetUid = excluded.TargetUid
+                                    """, ("$t", table.Name), ("$u", uid), ("$c", column), ("$tt", targetTable), ("$tu", targetUid));
+        translator.Unresolved.Clear();
+        Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+
+        ResolveLinksTo(transaction, table, uid, localId);
+        RecomputeDerived(transaction, table, localId);
+        SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, Hash(translator, table, uid));
+        return outcome;
+    }
+
+    /// <summary>Optional root links that pointed at this record before it arrived now get its local ID (§7).</summary>
+    private static void ResolveLinksTo(SqliteTransaction transaction, TableDef target, string uid, object? localId)
+    {
+        if (localId is null) return;
+        var waiting = Db.Query(transaction, "SELECT TableName, RowUid, ColumnName FROM SyncUnresolvedLinks WHERE TargetTable = $t AND TargetUid = $u",
+            r => (Table: r.GetString(0), Uid: r.GetString(1), Column: r.GetString(2)), ("$t", target.Name), ("$u", uid));
+        foreach (var (tableName, rowUid, storedColumn) in waiting)
+        {
+            var column = storedColumn;
+            // Children's links ("Child[i].Column") are put right when their root is next pulled or saved whole.
+            if (column.Contains('[', StringComparison.Ordinal) || SyncSchema.Find(tableName) is not { } owner
+                || owner.Column(column) is not { Kind: ColumnKind.Link or ColumnKind.EmbeddedLink } link) continue;
+            column = link.Name;   // the catalogue's name, never the stored text, goes into the SQL
+            if (link.Kind == ColumnKind.Link)
+                Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = $id WHERE {SyncSchema.UidColumn} = $u", ("$id", localId), ("$u", rowUid));
+            else if (SyncTranslator.EmbeddedPrefix(link) is { } prefix)
+                Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = replace({column}, $from, $to) WHERE {SyncSchema.UidColumn} = $u",
+                    ("$from", prefix + uid), ("$to", prefix + Convert.ToString(localId, CultureInfo.InvariantCulture)), ("$u", rowUid));
+            Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u AND ColumnName = $c",
+                ("$t", tableName), ("$u", rowUid), ("$c", storedColumn));
+        }
+    }
+
+    /// <summary>Derived columns are recomputed on every installation after a pull (§5.3): a unit's last test and status.</summary>
+    private static void RecomputeDerived(SqliteTransaction transaction, TableDef table, object? localId)
+    {
+        if (table.Name == "Units" && localId is not null)
+            TestManager.UpdateUnitStatus(transaction, Convert.ToInt32(localId, CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// A pulled delete (§6.3 step 1). The record's children go with it; its descendant records with pending changes, and
+    /// the §8.4 group rules, come with delete handling after the 3a checkpoint.
+    /// </summary>
+    private static void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid)
+    {
+        if (translator.LocalId(table, uid) is { } localId)
+        {
+            foreach (var child in SyncSchema.ChildrenOf(table.Name))
+                if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
+                    Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
+            Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+        }
+
+        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+    }
+
+    // ------------------------------------------------------------------ inbox (§6.3 step 3)
+
+    private static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
+        Db.Execute(transaction, """
+                                INSERT INTO SyncInbox (TableName, RowUid, Seq, Payload, Reason, ReceivedAt) VALUES ($t, $u, $s, $p, $r, $at)
+                                ON CONFLICT (TableName, RowUid) DO UPDATE SET Seq = excluded.Seq, Payload = excluded.Payload, Reason = excluded.Reason
+                                    WHERE excluded.Seq >= SyncInbox.Seq
+                                """,
+            ("$t", change.Table), ("$u", change.Uid), ("$s", change.Seq), ("$p", JsonSerializer.Serialize(change, Json)),
+            ("$r", missingUid is null ? "missing parent" : "missing parent " + missingUid), ("$at", change.ChangedAt.ToString("O", CultureInfo.InvariantCulture)));
+
+    private bool HasInbox()
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        return Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncInbox") > 0;
+    }
+
+    /// <summary>Applies waiting changes whose parent has arrived, in <c>Seq</c> order, until a pass applies none.</summary>
+    public void RetryInbox()
+    {
+        var touched = new Touched();
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction);
+            for (var progress = true; progress;)
+            {
+                progress = false;
+                var waiting = Db.Query(transaction, "SELECT Payload FROM SyncInbox ORDER BY Seq", r => r.GetString(0));
+                foreach (var payload in waiting)
+                {
+                    var change = JsonSerializer.Deserialize<PulledChange>(payload, Json)!;
+                    if (SyncSchema.Find(change.Table) is not { } table) continue;
+                    if (HasPendingChange(transaction, table.Name, change.Uid))
+                    {
+                        Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", change.Uid));
+                        continue;
+                    }
+
+                    if (Upsert(transaction, translator, table, change.Uid, change.Row ?? new JsonObject(), change.Children, change.Seq,
+                            change.ChangedAt, change.ChangedBy) != WriteOutcome.Written) continue;
+                    touched.Add(table.Name, change.Uid);
+                    Applied++;
+                    progress = true;
+                }
+            }
+        });
+        Notify(touched);
+    }
+
+    // ------------------------------------------------------------------ bookkeeping
+
+    public static bool HasPendingChange(SqliteTransaction transaction, string table, string uid) =>
+        Db.ScalarLong(transaction, """
+                                   SELECT EXISTS (SELECT 1 FROM SyncOutbox WHERE TableName = $t AND RowUid = $u)
+                                       OR EXISTS (SELECT 1 FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL)
+                                   """, ("$t", table), ("$u", uid)) != 0;
+
+    private static (long? PushedSeq, long? BaseSeq)? Marker(SqliteTransaction transaction, string table, string uid) =>
+        Db.Query(transaction, "SELECT PushedSeq, BaseSeq FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u",
+                r => ((long?, long?)?)(r.IsDBNull(0) ? null : r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt64(1)), ("$t", table), ("$u", uid))
+            .FirstOrDefault();
+
+    public static void SetRowState(SqliteTransaction transaction, string table, string uid, long seq, DateTimeOffset? changedAt, string? changedBy, string? hash) =>
+        Db.Execute(transaction, """
+                                INSERT INTO SyncRowState (TableName, RowUid, Seq, UpdatedAt, UpdatedBy, AcceptedHash) VALUES ($t, $u, $s, $at, $by, $h)
+                                ON CONFLICT (TableName, RowUid) DO UPDATE SET Seq = excluded.Seq, UpdatedAt = excluded.UpdatedAt,
+                                    UpdatedBy = excluded.UpdatedBy, AcceptedHash = excluded.AcceptedHash
+                                """,
+            ("$t", table), ("$u", uid), ("$s", seq), ("$at", changedAt?.ToString("O", CultureInfo.InvariantCulture)), ("$by", changedBy), ("$h", hash));
+
+    public static string? Hash(SyncTranslator translator, TableDef table, string uid) =>
+        translator.Read(table, uid) is { } payload ? SyncPayload.Hash(payload) : null;
+
+    private void Notify(Touched touched)
+    {
+        if (touched.Uids.Count > 0) context.Notifier.RecordsChanged(touched.Tables, touched.Uids);
+    }
+
+    private sealed class Touched
+    {
+        public HashSet<string> Tables { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> Uids { get; } = new(StringComparer.Ordinal);
+
+        public void Add(string table, string uid)
+        {
+            Tables.Add(table);
+            Uids.Add(uid);
+        }
+    }
+}

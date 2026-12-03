@@ -21,7 +21,7 @@ namespace Olympus_2.Data;
 public static class SyncStore
 {
     /// <summary>The value of <c>PRAGMA user_version</c> once this schema is in place.</summary>
-    public const int SchemaVersion = 2;   // 1: Uid columns (1b); 2: change tracking (1c, D146)
+    public const int SchemaVersion = 3;   // 1: Uid columns (1b); 2: change tracking (1c, D146); 3: the engine's inbox, unresolved links and conflicts (3a, D154)
 
     /// <summary>The key of the deterministic Uid of the single <c>PracticeBrand</c> row.</summary>
     public const string PracticeBrandKey = "singleton";
@@ -76,7 +76,7 @@ public static class SyncStore
         if (upgrading) Db.Execute(connection, $"PRAGMA user_version = {SchemaVersion.ToString(CultureInfo.InvariantCulture)}");
     }
 
-    /// <summary>The change-tracking tables of design §4.3 that Stage 1c needs (the rest come with the engine, 3a).</summary>
+    /// <summary>The bookkeeping tables of design §4.3: change tracking (1c) and the engine's inbox, unresolved links and conflicts (3a).</summary>
     private static readonly string[] TrackingTablesSql =
     [
         """
@@ -102,7 +102,27 @@ public static class SyncStore
             LocalPath TEXT NOT NULL, Sha256 TEXT, SizeBytes INTEGER, ModifiedTicks INTEGER, State TEXT NOT NULL DEFAULT 'Present',
             UNIQUE (OwnerTable, OwnerUid, ColumnName, LocalPath))
         """,
-        "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)"
+        "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)",
+        // 3a (D154): a pulled change whose required parent has not arrived (§6.3 step 3), retried after each batch.
+        """
+        CREATE TABLE IF NOT EXISTS SyncInbox (
+            TableName TEXT NOT NULL, RowUid TEXT NOT NULL, Seq INTEGER NOT NULL, Payload TEXT NOT NULL, Reason TEXT,
+            ReceivedAt TEXT NOT NULL, PRIMARY KEY (TableName, RowUid))
+        """,
+        // An optional link (or a child's link) to a record this installation does not have yet (§7): stored as NULL, fixed when it arrives.
+        """
+        CREATE TABLE IF NOT EXISTS SyncUnresolvedLinks (
+            TableName TEXT NOT NULL, RowUid TEXT NOT NULL, ColumnName TEXT NOT NULL, TargetTable TEXT NOT NULL, TargetUid TEXT NOT NULL,
+            PRIMARY KEY (TableName, RowUid, ColumnName))
+        """,
+        "CREATE INDEX IF NOT EXISTS IX_SyncUnresolvedLinks_Target ON SyncUnresolvedLinks (TargetTable, TargetUid)",
+        // This installation's lost or rejected changes with the losing payload (§6.2, §8.6), for the conflicts list (3b).
+        """
+        CREATE TABLE IF NOT EXISTS SyncConflicts (
+            Uid TEXT NOT NULL PRIMARY KEY, TableName TEXT NOT NULL, RowUid TEXT NOT NULL, Kind TEXT NOT NULL, Reason TEXT,
+            LocalPayload TEXT, ServerPayload TEXT, ServerSeq INTEGER, OtherUid TEXT, CreatedAt TEXT NOT NULL, Dismissed INTEGER NOT NULL DEFAULT 0)
+        """,
+        "CREATE INDEX IF NOT EXISTS IX_SyncConflicts_Row ON SyncConflicts (TableName, RowUid)"
     ];
 
     /// <summary>A value of <c>SyncState</c>, or null.</summary>
