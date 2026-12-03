@@ -71,6 +71,73 @@ public class CtLesionTests
         Assert.NotEqual(CtLesions.Paint(Head, [bleed]).Volume.ContentHash, CtLesions.Paint(Head, [bleed with { Seed = 8 }]).Volume.ContentHash);
     }
 
+    /// <summary>The skull with a 1 mm CSF sheet (0 HU) in the midline plane (a septum/falx marker) and a 3 mm CSF layer under the table (sulci).</summary>
+    private static CtVoxelVolume MarkedSkull()
+    {
+        var hu = (short[])Head.Hu.Clone();
+        int n = Head.Nx;
+        double o = Head.OriginMm.X;
+        for (int k = 0; k < n; k++)
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = o + i * Voxel, y = o + j * Voxel, z = o + k * Voxel, r = Math.Sqrt(x * x + y * y + z * z);
+                    if (r >= Radius) continue;
+                    if (Math.Abs(x) < 0.6 || r > Radius - 3.0) hu[((long)k * n + j) * n + i] = 0;
+                }
+        return new CtVoxelVolume("test-skull-marked", 1, n, n, n, Voxel, Voxel, Voxel, Head.OriginMm, 120, hu);
+    }
+
+    private static readonly CtVoxelVolume Marked = MarkedSkull();
+
+    /// <summary>Where the midline marker sits (mm, +x = left) on the row through the head's centre: the lowest CT number within 30 mm of the midline.</summary>
+    private static double Midline(CtVoxelVolume v)
+    {
+        Vec3 c = CtLesions.HeadCentre(Head);
+        int k = (int)Math.Round((c.Z - v.OriginMm.Z) / v.DzMm), j = (int)Math.Round((c.Y - v.OriginMm.Y) / v.DyMm);
+        double best = double.MaxValue, at = double.NaN;
+        for (int i = 0; i < v.Nx; i++)
+        {
+            double x = v.OriginMm.X + i * v.DxMm;
+            if (Math.Abs(x) > 30) continue;
+            if (v.At(i, j, k) < best) { best = v.At(i, j, k); at = x; }
+        }
+        return at;
+    }
+
+    [Fact]
+    public void A_bleed_pushes_the_midline_to_the_other_side_more_for_a_thicker_one()
+    {
+        double Shift(BleedKind kind, BleedSide side, double mm, bool mass = true) =>
+            Midline(CtLesions.Paint(Marked, [new IntracranialBleed(kind, side, mm, AzimuthDeg: 90, ElevationDeg: 10)], mass).Volume);
+        Assert.Equal(0.0, Midline(Marked), 0.6);
+        Assert.Equal(0.0, Shift(BleedKind.AcuteSubdural, BleedSide.Left, 12, mass: false), 0.6);
+        double s7 = Shift(BleedKind.AcuteSubdural, BleedSide.Left, 7), s12 = Shift(BleedKind.AcuteSubdural, BleedSide.Left, 12), s22 = Shift(BleedKind.AcuteSubdural, BleedSide.Left, 22);
+        Assert.InRange(-s12, 5.0, 12.0); // CQ500: about 0.7 x the thickness
+        Assert.True(-s7 < -s12 && -s12 < -s22, $"shifts {s7:F1}, {s12:F1}, {s22:F1} mm");
+        Assert.InRange(Shift(BleedKind.AcuteSubdural, BleedSide.Right, 12), 5.0, 12.0);
+        Assert.InRange(-Shift(BleedKind.Epidural, BleedSide.Left, 20), 2.0, 15.0);
+    }
+
+    [Fact]
+    public void Mass_effect_moves_only_the_brain_and_effaces_the_sulci_under_the_bleed()
+    {
+        CtVoxelVolume v = CtLesions.Paint(Marked, [new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, AzimuthDeg: 90, ElevationDeg: 10)]).Volume;
+        int n = v.Nx, c = n / 2;
+        long csfLeftBefore = 0, csfLeftAfter = 0, csfRightBefore = 0, csfRightAfter = 0;
+        for (long idx = 0; idx < v.Hu.Length; idx++)
+        {
+            if (Marked.Hu[idx] >= CtLesions.BoneHu || Marked.Hu[idx] <= -500) Assert.Equal(Marked.Hu[idx], v.Hu[idx]); // bone and air never move
+            int i = (int)(idx % n);
+            if (Math.Abs(i - c) < 3) continue;
+            bool left = i > c;
+            if (Marked.Hu[idx] is > -50 and < 15) { if (left) csfLeftBefore++; else csfRightBefore++; }
+            if (v.Hu[idx] is > -50 and < 15) { if (left) csfLeftAfter++; else csfRightAfter++; }
+        }
+        Assert.True(csfLeftAfter < csfLeftBefore * 0.85, $"left sulci {csfLeftBefore} -> {csfLeftAfter} voxels");
+        Assert.True(csfRightAfter > csfRightBefore * 0.9, $"right sulci {csfRightBefore} -> {csfRightAfter} voxels");
+    }
+
     [Fact]
     public void The_inner_table_is_found_at_the_shell()
     {
