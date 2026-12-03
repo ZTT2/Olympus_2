@@ -123,7 +123,7 @@ public sealed class SimRadHeadMontageTests
 
     /// <summary>
     /// Raw slices for the noise checks (D180): the Sim Med head recipe at the real 5 mm series' positions and field (247 mm), one run per
-    /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0[|views|bone correction 1/0|z lo:hi]", separated by ';'), each
+    /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0[|views|bone correction 1/0|z lo:hi|profile on the basis images 1/0]", separated by ';'), each
     /// written as float32 HU (row-major,
     /// 512 x 512) to OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32.
     /// </summary>
@@ -153,7 +153,7 @@ public sealed class SimRadHeadMontageTests
             request = request with
             {
                 SliceZMm = z, FieldOfViewMm = 247.0, MAs = double.Parse(p[2], CultureInfo.InvariantCulture),
-                Recipe = request.Recipe with { QuantumNoise = p[4] == "1", Views = views, BoneBeamHardeningCorrection = bone },
+                Recipe = request.Recipe with { QuantumNoise = p[4] == "1", Views = views, BoneBeamHardeningCorrection = bone, SliceProfileInBasis = p.Length <= 8 || p[8] != "0" },
             };
             CtImageVolume v = new CtAcquisitionPipeline(ComputeResolver.Resolve(ComputeOptions.Default), new InMemoryStageCache()).Run(request, null, ct).Volume;
             string outDir = Path.Combine(dir, p[0]);
