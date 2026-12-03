@@ -42,6 +42,28 @@
                 </StackPanel>
             </Border>
         </Grid>
+        <Border Classes="Panel" VerticalAlignment="Top">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Bedside remote" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="A page for a phone or tablet at the bedside, on this network only: the patient's numbers, drugs, interventions, assessments, decisions and orders. It carries only the simulation." />
+                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Content="Start" Command="{Binding StartRemoteCommand}" IsVisible="{Binding !IsRemoteOn}" />
+                    <Button Classes="Outline" Content="Stop" Command="{Binding StopRemoteCommand}" IsVisible="{Binding IsRemoteOn}"
+                            ToolTip.Tip="Stops the page and forgets the paired devices" />
+                    <Button Classes="Outline" Content="New code" Command="{Binding NewRemoteCodeCommand}" IsVisible="{Binding IsRemoteOn}"
+                            ToolTip.Tip="Forgets the paired devices; they pair again with the new code" />
+                </WrapPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsRemoteOn}">
+                    <TextBlock Classes="FieldLabel" Text="On the device, open" />
+                    <SelectableTextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding RemoteAddress}" />
+                    <TextBlock Classes="FieldLabel" Text="and type the code" />
+                    <TextBlock FontSize="32" FontWeight="SemiBold" LetterSpacing="6" Text="{Binding RemoteCode}"
+                               AutomationProperties.Name="Pairing code" />
+                </StackPanel>
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding RemoteStatus}" />
+            </StackPanel>
+        </Border>
         <TextBlock Classes="Hint" TextWrapping="Wrap"
                    Text="The boards stop their pumps and close their valves by themselves if Olympus goes quiet for 3 seconds. Firmware and wiring: Firmware/SimMedRig.Meadow." />
         <Button Classes="Outline" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />

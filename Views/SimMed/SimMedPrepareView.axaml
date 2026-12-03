@@ -37,7 +37,7 @@
                 <Button Classes="Outline" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
                         ToolTip.Tip="Add drugs and comorbidities to the built-in libraries" />
                 <Button Classes="Outline" HorizontalAlignment="Stretch" Content="Devices" Command="{Binding OpenDevicesCommand}"
-                        ToolTip.Tip="Connect the IV rig and the blood rig" />
+                        ToolTip.Tip="The IV rig, the blood rig and the bedside remote" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
             </StackPanel>
         </Border>

@@ -94,6 +94,7 @@ public sealed partial class SimMedViewModel
         RefreshTreat();
         RefreshAssess();
         if (IsDevicesMode) RefreshRigs();
+        RefreshRemote();
 
         if (p.Seconds - _lastTrend >= 1 || Trend.Count == 0)
         {
