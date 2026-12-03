@@ -24,6 +24,8 @@
                                    Text="{Binding AccountName, StringFormat='Several computers share one set of records through a sync service. This computer connects as the account that is signed in ({0}); each account that signs in here later connects with its own password.'}" />
                         <TextBox shadUi:ControlAssist.Label="Server address" PlaceholderText="https://sync.example.org"
                                  MaxLength="200" Text="{Binding ServerAddress}" IsReadOnly="{Binding !CanEditServerAddress}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !CanEditServerAddress}"
+                                   Text="An administrator sets the server address for this computer." />
                         <TextBox shadUi:ControlAssist.Label="This computer's name" PlaceholderText="Shown in the devices list"
                                  MaxLength="80" Text="{Binding DeviceName}" />
                         <TextBox shadUi:ControlAssist.Label="Your password on the sync service" PasswordChar="•"
@@ -223,10 +225,17 @@
                                    Text="Every computer that has signed in to the sync service. Revoke one that is lost or no longer used: it must sign in again to sync." />
                         <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding DevicesProblem}"
                                    IsVisible="{Binding DevicesProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <ItemsControl ItemsSource="{Binding Devices}">
+                        <!-- One shared width for the Revoke column, so rows without the button (this computer) line up. -->
+                        <ItemsControl ItemsSource="{Binding Devices}" Grid.IsSharedSizeScope="True">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SyncDeviceRow">
-                                    <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="DeviceAction" />
+                                        </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
                                         <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Text="{Binding Username}" />
                                         <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding LastSeenText}" />

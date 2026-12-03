@@ -46,6 +46,6 @@
             </ItemsControl>
         </ScrollViewer>
         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasConflictRows}"
-                   Text="Keep a conflict, use your version or rename a duplicate in Multi-user Sync: Administration for administrators, Settings for physicists." />
+                   Text="Keep a conflict, use your version or rename a duplicate in Multi-user Sync: Administration for administrators, Settings for everyone else." />
     </StackPanel>
 </UserControl>
