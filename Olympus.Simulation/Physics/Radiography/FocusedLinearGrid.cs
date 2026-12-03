@@ -63,6 +63,24 @@ public sealed class FocusedLinearGrid
         return sum / EntrySamples;
     }
 
+    /// <summary>
+    /// <see cref="Transmission"/> at <paramref name="keV"/> tabulated over tan Δ ∈ [−<paramref name="maxTan"/>, <paramref name="maxTan"/>]
+    /// (<paramref name="points"/> points, linear interpolation; beyond the range the end value): for the many calls of an exposure.
+    /// </summary>
+    public Func<double, double> Tabulated(double keV, double maxTan = 1.0, int points = 4001)
+    {
+        var t = new double[points];
+        double step = 2 * maxTan / (points - 1);
+        Parallel.For(0, points, i => t[i] = Transmission(-maxTan + i * step, keV));
+        return tanDelta =>
+        {
+            if (!double.IsFinite(tanDelta)) return 0.0;
+            double x = (Math.Clamp(tanDelta, -maxTan, maxTan) + maxTan) / step;
+            int i = Math.Min((int)x, points - 2);
+            return t[i] + (x - i) * (t[i + 1] - t[i]);
+        };
+    }
+
     /// <summary>Lateral length of [a, b] inside the strips (each strip occupies [D, P) of its period, D the interspace).</summary>
     private double LeadOverlap(double a, double b)
     {

@@ -64,4 +64,27 @@ public class AnatomicalDxProbeTests
         }
         File.WriteAllLines(Path.Combine(Path.GetTempPath(), "olympus-dx-probe.txt"), lines);
     }
+    [Fact(Explicit = true)]
+    public void Chords_through_the_lungs_on_a_pa_ray()
+    {
+        PhantomDefinition chest = AnatomicalPhantoms.ToPhantomDefinition(AnatomicalPhantom.AdultMale, 1040, 1580);
+        CompiledPhantom compiled = CompiledPhantom.Compile(chest, PhantomPlacement.Default);
+        Box3 right = Box3.Empty;
+        foreach (var r in compiled.ByPriority)
+            if (compiled.Labels[r.Label].MaterialKey == "tissue-lung" && r.Bounds.Min.X + r.Bounds.Max.X < 0) right = right.Union(r.Bounds);
+        var lines = new List<string> { FormattableString.Invariant($"right lung box {right.Min} - {right.Max}") };
+        var tracer = new RadiographTracer(compiled);
+        foreach (double fz in new[] { 0.3, 0.5, 0.7 })
+        {
+            double x = (right.Min.X + right.Max.X) / 2, z = right.Min.Z + fz * (right.Max.Z - right.Min.Z);
+            var g = new ProjectionGeometry(new Vec3(x, 1000, z), new Vec3(x, -1000, z), new Vec3(-1, 0, 0), new Vec3(0, 0, -1), 1, 1, 1);
+            tracer.TraceAll(g, (_, path, covered, len, w) =>
+            {
+                var parts = new List<string>();
+                for (int m = 0; m < len.Length; m++) if (len[m] > 0.5) parts.Add(FormattableString.Invariant($"{tracer.MaterialKeys[m]} {len[m]:F0}"));
+                lines.Add(FormattableString.Invariant($"z frac {fz}: covered {covered:F0} mm: ") + string.Join(", ", parts));
+            }, cancellationToken: TestContext.Current.CancellationToken);
+        }
+        File.WriteAllLines(Path.Combine(Path.GetTempPath(), "olympus-dx-lung-chords.txt"), lines);
+    }
 }

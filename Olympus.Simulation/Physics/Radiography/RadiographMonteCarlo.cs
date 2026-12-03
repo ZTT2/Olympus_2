@@ -5,6 +5,9 @@ using Olympus.Simulation.Physics.Xray;
 
 namespace Olympus.Simulation.Physics.Radiography;
 
+/// <summary>The collimated x-ray field at the panel, centred on it: width along U and height along V (mm).</summary>
+public sealed record CollimatedField(double WidthMm, double HeightMm);
+
 /// <summary>The scatter part of a radiograph per mAs: energy left in the receptor per pixel (keV), and how it was made.</summary>
 /// <param name="EnergyKeVPerMas">Per pixel (row-major, the projection geometry's size), keV per mAs, smoothed and resampled from the bins.</param>
 /// <param name="BinMm">Edge of the Monte Carlo detector bins, mm.</param>
@@ -12,11 +15,44 @@ namespace Olympus.Simulation.Physics.Radiography;
 /// <param name="Seconds">Wall time of the transport.</param>
 public sealed record ScatterImage(float[] EnergyKeVPerMas, double BinMm, long Histories, double Seconds);
 
-/// <summary>The energy a radiograph leaves in each voxel of the transport grid per mAs (keV), from a dose run.</summary>
-/// <param name="VoxelKeVPerMas">Per transport-grid voxel (x fastest), keV per mAs.</param>
-/// <param name="Histories">Histories run.</param>
-/// <param name="Seconds">Wall time.</param>
-public sealed record VoxelEnergyImage(double[] VoxelKeVPerMas, long Histories, double Seconds);
+/// <summary>A dose run's result: energy per voxel class per mAs (keV), air kerma in the cavity per mAs (µGy), histories and wall time.</summary>
+public sealed record ClassDoseResult(double[] ClassKeVPerMas, double CavityMicroGrayPerMas, long Histories, double Seconds);
+
+/// <summary>
+/// A dose tally that sums the energy left per voxel class (a few dozen numbers, not a voxel array) and the track-length air kerma in one
+/// optional cavity, in the run's weight units (<see cref="IDoseTally"/>).
+/// </summary>
+internal sealed class ClassEnergyTally(int[] voxelClass, int classes, AirCavity? cavity) : IDoseTally
+{
+    private const double Mm2PerCm2 = 100.0;
+    private readonly double[] _cavityBins = new double[cavity?.Bins ?? 0];
+
+    public double[] Energy { get; } = new double[classes];
+    public double CavityKerma => _cavityBins.Length == 0 ? 0.0 : _cavityBins.Average();
+    public long Histories { get; set; }
+
+    public void Flight(Vec3 from, Vec3 u, double lengthMm, double keV, double weight)
+    {
+        if (cavity is null) return;
+        cavity.AddTrackLength(from, u, lengthMm, weight * AirKermaFactors.At(keV) * Mm2PerCm2 / cavity.BinVolumeMm3, _cavityBins);
+    }
+
+    public void Deposit(int voxel, double keVTimesWeight)
+    {
+        if (voxel < 0) return;
+        int c = voxelClass[voxel];
+        if (c >= 0) Energy[c] += keVTimesWeight;
+    }
+
+    public void Escape(Vec3 p, Vec3 u, double keV, double weight, bool scattered) { }
+
+    public void Add(ClassEnergyTally other)
+    {
+        for (int i = 0; i < Energy.Length; i++) Energy[i] += other.Energy[i];
+        for (int i = 0; i < _cavityBins.Length; i++) _cavityBins[i] += other._cavityBins[i];
+        Histories += other.Histories;
+    }
+}
 
 /// <summary>
 /// Monte Carlo for planar radiographs (Sim Rad DX, D12-D13), on the shared photon transport (<see cref="MonteCarloScatter"/>,
@@ -30,11 +66,11 @@ public static class RadiographMonteCarlo
     /// <summary>mm² per steradian at 1 m.</summary>
     private const double Mm2PerSrAt1m = 1.0e6;
 
-    /// <summary>The scatter source collimated to the panel of <paramref name="g"/> (rectangular field filling the panel).</summary>
-    public static ScatterSource SourceFor(ProjectionGeometry g, XraySpectrum perMasAt1m)
+    /// <summary>The scatter source collimated to <paramref name="field"/> on the panel of <paramref name="g"/> (null: the whole panel).</summary>
+    public static ScatterSource SourceFor(ProjectionGeometry g, XraySpectrum perMasAt1m, CollimatedField? field = null)
     {
         ArgumentNullException.ThrowIfNull(g);
-        (double w, double h) = g.PanelSizeMm;
+        (double w, double h) = field is null ? g.PanelSizeMm : (field.WidthMm, field.HeightMm);
         return new ScatterSource(g.Source, g.Normal, g.U, g.V, g.SourceToImageMm, w / 2, h / 2, ScatterSpectrum.Uniform(perMasAt1m));
     }
 
@@ -47,7 +83,7 @@ public static class RadiographMonteCarlo
     /// <paramref name="antiScatter"/> applies its acceptance at the mean energy of the incident beam (the acceptance does not see energy).
     /// </summary>
     public static ScatterImage Scatter(TransportGrid grid, ProjectionGeometry g, XraySpectrum perMasAt1m, CsiReceptor receptor, FocusedLinearGrid? antiScatter,
-        double binMm, long histories, ulong seed, int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default)
+        double binMm, long histories, ulong seed, int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default, CollimatedField? field = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(receptor);
@@ -60,10 +96,12 @@ public static class RadiographMonteCarlo
         {
             double eEff = perMasAt1m.MeanEnergyKeV;
             var offsets = Enumerable.Range(0, detector.BinCount).Select(b => (detector.Centre(b) - g.PanelCentre).Dot(g.U)).ToArray();
-            acceptance = (bin, dir) => antiScatter.Transmission(antiScatter.TanDelta(dir, offsets[bin], g.U, g.Normal), eEff);
+            Func<double, double> table = antiScatter.Tabulated(eEff);
+            acceptance = (bin, dir) => table(antiScatter.TanDelta(dir, offsets[bin], g.U, g.Normal));
         }
-        var options = new MonteCarloScatterOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism };
-        var mc = new MonteCarloScatter(grid, SourceFor(g, perMasAt1m), detector, receptor.AbsorbedKeV, options, acceptance);
+        // 8 forced-detection bins per collision (the transport's default is 16): half the cost per history for a smooth, low-frequency image.
+        var options = new MonteCarloScatterOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism, ForcedDetectionBins = 8 };
+        var mc = new MonteCarloScatter(grid, SourceFor(g, perMasAt1m, field), detector, receptor.AbsorbedKeV, options, acceptance);
         int batches = (int)Math.Max(1, (histories + options.HistoriesPerBatch - 1) / options.HistoriesPerBatch);
         var sw = Stopwatch.StartNew();
         ScatterTally tally = mc.Run(seed, 0, batches, cancellationToken);
@@ -83,21 +121,29 @@ public static class RadiographMonteCarlo
         return new ScatterImage(pixels, Math.Sqrt(p1 * p2), tally.Histories, sw.Elapsed.TotalSeconds);
     }
 
-    /// <summary>The energy left in each voxel of <paramref name="grid"/> per mAs (keV) by <paramref name="histories"/> histories of the beam of <paramref name="g"/>.</summary>
-    public static VoxelEnergyImage Dose(TransportGrid grid, ProjectionGeometry g, XraySpectrum perMasAt1m, long histories, ulong seed,
-        int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// A dose run of <paramref name="histories"/> histories (rounded up to whole batches): the energy left per mAs (keV) in each class of
+    /// voxel (<paramref name="voxelClass"/>: per transport-grid voxel, its class index or −1), and, when <paramref name="cavity"/> is given,
+    /// the air kerma there per mAs (µGy) by track length. Per-batch tallies hold only the class sums, so a 1 mm grid costs no memory per batch.
+    /// </summary>
+    public static ClassDoseResult Dose(TransportGrid grid, ProjectionGeometry g, XraySpectrum perMasAt1m, int[] voxelClass, int classes, AirCavity? cavity,
+        long histories, ulong seed, int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default, CollimatedField? field = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(voxelClass);
+        if (voxelClass.Length != grid.Nx * grid.Ny * grid.Nz) throw new ArgumentException("One class per transport voxel.", nameof(voxelClass));
         var options = new DoseSimulationOptions { FullRotation = false, MaxDegreeOfParallelism = maxDegreeOfParallelism };
-        var sim = new DoseSimulation(grid, SourceFor(g, perMasAt1m), options);
+        var sim = new DoseSimulation(grid, SourceFor(g, perMasAt1m, field), options);
         int batches = (int)Math.Max(1, (histories + options.HistoriesPerBatch - 1) / options.HistoriesPerBatch);
-        int voxels = grid.Nx * grid.Ny * grid.Nz;
+        var sum = new ClassEnergyTally(voxelClass, classes, cavity);
         var sw = Stopwatch.StartNew();
-        DoseTally tally = sim.Run(seed, 0, batches, () => new DoseTally([], voxels), cancellationToken: cancellationToken);
+        sim.Run(seed, 0, batches, () => new ClassEnergyTally(voxelClass, classes, cavity), sum.Add, cancellationToken: cancellationToken);
         sw.Stop();
-        double scale = PhotonsPerSteradianPerMas(perMasAt1m) / tally.Histories;
-        double[] energy = tally.VoxelEnergy!.Select(v => v * scale).ToArray();
-        return new VoxelEnergyImage(energy, tally.Histories, sw.Elapsed.TotalSeconds);
+        double perHistory = PhotonsPerSteradianPerMas(perMasAt1m) / sum.Histories;
+        double[] energy = sum.Energy.Select(e => e * perHistory).ToArray();
+        const double MicroGrayPerKeVPerG = 1.602176634e-16 * 1000.0 * 1e6;
+        double cavityKerma = cavity is null ? 0.0 : sum.CavityKerma * perHistory * MicroGrayPerKeVPerG;
+        return new ClassDoseResult(energy, cavityKerma, sum.Histories, sw.Elapsed.TotalSeconds);
     }
 
     /// <summary>Binomial 3 × 3 smoothing with edge replication.</summary>
