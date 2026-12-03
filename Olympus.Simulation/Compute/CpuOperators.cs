@@ -39,6 +39,13 @@ public sealed class CpuForwardProjector(int maxThreads) : CpuOperator, IForwardP
     {
         ArgumentNullException.ThrowIfNull(request);
         var options = request.Options with { MaxDegreeOfParallelism = maxThreads };
+        if (request.Voxel is { } voxel)
+        {
+            Sinogram s = new VoxelProjector(voxel.Volume, voxel.PhantomToScanner, request.Geometry, request.Spectrum, request.Materials, maxThreads)
+                .Project(request.RowZMm, cancellationToken);
+            progress?.Report(1.0);
+            return s;
+        }
         return new AnalyticProjector(request.Phantom, request.Materials, request.Geometry, request.Spectrum, options)
             .Project(request.RowZMm, progress, cancellationToken);
     }

@@ -309,7 +309,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (table.Name == "Users")
             {
                 var row = SyncPayload.Row(payload);
-                if (Text(row, "Username") is not { Length: > 0 } username || Text(row, "AccessLevel") is not { } level) return false;
+                if (Text(row, "Username") is not { Length: > 0 } username || AccessLevel.FromPayload(row["AccessLevel"]) is not { } level) return false;
                 if (!w.SyncAccount(written.Uid, username, level, deleted: false, now)) return false;
                 var sitesBefore = before is null ? null : SyncPayload.Children(Parse(before.Payload))?["ClientSites"];
                 if (before is null || before.Deleted || SyncPayload.Canonical(sitesBefore) != SyncPayload.Canonical(SyncPayload.Children(payload)?["ClientSites"]))
@@ -328,7 +328,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         private void AfterRestoreOrDelete(StoredRow row)
         {
-            if (row.Table == "Users" && SyncPayload.Row(Parse(row.Payload)) is var r && Text(r, "Username") is { } username && Text(r, "AccessLevel") is { } level)
+            if (row.Table == "Users" && SyncPayload.Row(Parse(row.Payload)) is var r && Text(r, "Username") is { } username && AccessLevel.FromPayload(r["AccessLevel"]) is { } level)
                 w.SyncAccount(row.Uid, username, level, row.Deleted, now);
             if (row.Table is "Sites" or "Units") w.RequireScopeReset(null);   // a client's scope changed shape: it pulls its whole scope again (§6.5)
             Propagate(row.Uid);
@@ -357,12 +357,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         /// <summary>
         /// Patient fields and local keys must never reach the server (D-1 = A, U3): a change naming a local key, local-only or
-        /// derived column, of the root or a child, is refused. Unknown columns (a newer app) are kept (§6.6).
+        /// derived column, of the root or a child, or a transformed column with more than its reduced value (a full exam date), is refused. Unknown columns (a newer app) are kept (§6.6).
         /// </summary>
         private static bool ColumnsAllowed(TableDef table, JsonObject row, JsonObject? children)
         {
             static bool Allowed(TableDef t, JsonObject r) =>
-                r.All(p => t.Column(p.Key) is not { Kind: ColumnKind.LocalKey or ColumnKind.LocalOnly or ColumnKind.Derived or ColumnKind.Uid });
+                r.All(p => t.Column(p.Key) is not { Kind: ColumnKind.LocalKey or ColumnKind.LocalOnly or ColumnKind.Derived or ColumnKind.Uid }
+                           && (t.Column(p.Key) is not { Transform: { } transform } || SyncTransform.IsValidWire(transform, p.Value)));
 
             if (!Allowed(table, row)) return false;
             if (children is null) return true;

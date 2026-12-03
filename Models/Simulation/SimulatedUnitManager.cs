@@ -36,7 +36,7 @@ public static class SimulatedUnitManager
     public static int Save(SimulatedUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeSimulatedUnit(unit.Id);
         var name = SimulationText.Name(unit.Name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         var modality = unit.Modality.NullIfBlank() ?? throw new ArgumentException(EmptyModalityMessage);
         var basedOn = unit.BasedOnKey.NullIfBlank();
@@ -96,7 +96,7 @@ public static class SimulatedUnitManager
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     public static void Delete(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeSimulatedUnit(id);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var name = Db.Query(tx, "SELECT Name FROM SimulatedUnits WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();

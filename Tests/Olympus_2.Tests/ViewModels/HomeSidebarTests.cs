@@ -152,6 +152,58 @@ public class HomeSidebarTests
         Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
     }
 
+    [Fact]
+    public void Trainees_start_on_Sim_Med_and_open_only_the_education_pages()
+    {
+        using var db = TestDatabase.Create();
+        var home = NewHome(AccessLevels.Trainee);
+        Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
+
+        // Physicist-only and client pages stay shut (D163).
+        home.GoToDashboardCommand.Execute(null);
+        home.GoToBoardsCommand.Execute(null);
+        home.GoToEquipmentManagerCommand.Execute(null);
+        home.GoToQualityControlCommand.Execute(null);
+        home.GoToShieldingCommand.Execute(null);
+        home.GoToDosimetryCommand.Execute(null);
+        home.GoToTestSuitesCommand.Execute(null);
+        home.GoToClientReportViewerCommand.Execute(null);
+        Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
+
+        (IRelayCommand Command, ApplicationPageNames Page)[] education =
+        [
+            (home.GoToSimulationCommand, ApplicationPageNames.Simulation), (home.GoToSimPhysicsCommand, ApplicationPageNames.SimPhysics),
+            (home.GoToCbtCommand, ApplicationPageNames.Cbt), (home.GoToResourcesCommand, ApplicationPageNames.Resource),
+            (home.GoToDicomViewerCommand, ApplicationPageNames.DicomViewer),
+        ];
+        foreach (var (command, page) in education)
+        {
+            command.Execute(null);
+            Assert.Equal(page, home.CurrentPageName);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_trainee_sees_the_physics_tools_and_education_pages_and_no_site_search()
+    {
+        using var db = TestDatabase.Create();
+        UserManager.AddUser(new User { Username = "trainee", FirstName = "Tess", AccessLevel = AccessLevels.Trainee }, "trainee-pass");
+        var (main, _, view, window) = ShowSignedIn("trainee", "trainee-pass");
+        try
+        {
+            Assert.True(main.IsTrainee);
+            var shown = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).Select(i => i.Content as string);
+            Assert.Equal(new[] { "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT" }, shown);
+            Assert.Equal(new[] { "PHYSICS TOOLS", "EDUCATION AND TRAINING" }, view.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBox>(), t => t.Name == "SearchBox" && t.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void An_administrator_sees_every_page_once_under_its_section_and_one_account_menu()
     {

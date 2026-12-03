@@ -61,24 +61,28 @@
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                        Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
-                                            <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}">
+                                            <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}"
+                                                    IsVisible="{Binding CanChange}">
                                                 <StackPanel Classes="ButtonContent">
                                                     <LucideIcon Kind="Plus" />
                                                     <TextBlock Text="{Binding CreateText}" />
                                                 </StackPanel>
                                             </Button>
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
-                                                        IsEnabled="{Binding CanEdit}"
-                                                        Command="{Binding EditCommand}">
-                                                    <LucideIcon Kind="Pencil" />
-                                                </Button>
-                                                <Rectangle Classes="VDivider Toolbar" />
-                                                <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}"
-                                                        IsEnabled="{Binding CanEdit}"
-                                                        Command="{Binding DeleteCommand}">
-                                                    <LucideIcon Kind="Trash" />
-                                                </Button>
+                                                <!-- Read-only to trainees (D163) -->
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanChange}">
+                                                    <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
+                                                            IsEnabled="{Binding CanEdit}"
+                                                            Command="{Binding EditCommand}">
+                                                        <LucideIcon Kind="Pencil" />
+                                                    </Button>
+                                                    <Rectangle Classes="VDivider Toolbar" />
+                                                    <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}"
+                                                            IsEnabled="{Binding CanEdit}"
+                                                            Command="{Binding DeleteCommand}">
+                                                        <LucideIcon Kind="Trash" />
+                                                    </Button>
+                                                </StackPanel>
                                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
                                                         Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}">
                                                     <LucideIcon Kind="RefreshCw" />
@@ -149,7 +153,7 @@
                                     <LucideIcon Kind="BookOpen" />
                                     <TextBlock Text="{Binding EmptyListText}" />
                                     <Button Classes="Primary" HorizontalAlignment="Center"
-                                            Command="{Binding CreateCommand}">
+                                            Command="{Binding CreateCommand}" IsVisible="{Binding CanChange}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Plus" />
                                             <TextBlock Text="{Binding CreateText}" />

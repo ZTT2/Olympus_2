@@ -37,7 +37,17 @@ public interface IComputeOperator
 
 /// <summary>Inputs of a forward projection: the placed phantom, its materials, the gantry, the detected spectrum and the detector rows.</summary>
 public sealed record ForwardProjectionRequest(CompiledPhantom Phantom, PhantomMaterialLibrary Materials, FanBeamGeometry Geometry,
-    ProjectorSpectrum Spectrum, ProjectorOptions Options, IReadOnlyList<double> RowZMm);
+    ProjectorSpectrum Spectrum, ProjectorOptions Options, IReadOnlyList<double> RowZMm)
+{
+    /// <summary>
+    /// A patient-derived voxel phantom to project instead of <see cref="Phantom"/>'s regions (<see cref="Physics.Ct.VoxelProjector"/>), with
+    /// its phantom-to-scanner transform; null for an analytic phantom.
+    /// </summary>
+    public VoxelBase? Voxel { get; init; }
+}
+
+/// <summary>A voxel phantom (<see cref="Phantoms.Voxel.CtVoxelVolume"/>) and where it sits in the scanner.</summary>
+public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Transform3 PhantomToScanner);
 
 /// <summary>Noise-free primary projections (line integrals).</summary>
 public interface IForwardProjector : IComputeOperator

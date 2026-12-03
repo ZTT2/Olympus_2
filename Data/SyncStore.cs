@@ -296,6 +296,35 @@ public static class SyncStore
         return value is "1" or "true" or "True";
     }
 
+    /// <summary>
+    /// True while a joining database waits for its first full pull (<c>SyncState.JoinPending</c>, design §14.2, D166): no
+    /// seeder runs, so nothing the server is about to send is made here first. The engine clears it when a pull completes.
+    /// </summary>
+    public static bool IsJoinPending(SqliteConnection connection) =>
+        Db.TableExists(connection, "SyncState")
+        && Db.Query(connection, "SELECT Value FROM SyncState WHERE Key = 'JoinPending'", r => r.Str(0)).FirstOrDefault() == "1";
+
+    /// <summary>The same inside a transaction (a seeder that runs in one).</summary>
+    public static bool IsJoinPending(SqliteTransaction transaction) =>
+        Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'SyncState'") > 0
+        && Db.Query(transaction, "SELECT Value FROM SyncState WHERE Key = 'JoinPending'", r => r.Str(0)).FirstOrDefault() == "1";
+
+    /// <summary>
+    /// Marks a new, empty database as joining a sync server (§14.2), before the app builds its schema in it: the sync
+    /// tables are made and <c>Joined</c> and <c>JoinPending</c> set, so <see cref="DatabaseSchema.EnsureCreated(bool)"/> seeds
+    /// no administrator, suite, template or reference model. Refuses a database that already holds records.
+    /// </summary>
+    public static void PrepareForJoining(SqliteConnection connection)
+    {
+        if (Db.TableExists(connection, "Users") && Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users") > 0)
+            throw new InvalidOperationException("Only a new, empty database can join a sync server; this one already has records.");
+        foreach (var sql in TrackingTablesSql) Db.Execute(connection, sql);
+        using var transaction = Db.BeginWrite(connection);
+        SetState(transaction, "Joined", "1");
+        SetState(transaction, "JoinPending", "1");
+        transaction.Commit();
+    }
+
     private static long UserVersion(SqliteConnection connection) => Db.ScalarLong(connection, "PRAGMA user_version");
 
     private static bool HasUserData(SqliteConnection connection) =>

@@ -111,6 +111,12 @@ public sealed partial class CtAcquisitionPipeline
         public string BhcKey() => new StageKey("water-bhc").Add("spectrum", SpectrumKey())
             .Add("world", MaterialsHash(Request.Materials, [Request.Phantom.WorldMaterialKey])).Hash();
 
+        /// <summary>The primary projection of the request's own phantom: its voxel base, when it has one, rides along.</summary>
+        public ForwardProjectionRequest PrimaryRequest(IReadOnlyList<double> rowsZMm) => ProjectionRequest(Phantom, rowsZMm) with
+        {
+            Voxel = Request.VoxelBase is { } v ? new VoxelBase(v, Request.Placement.ToTransform()) : null,
+        };
+
         public ForwardProjectionRequest ProjectionRequest(CompiledPhantom phantom, IReadOnlyList<double> rowsZMm) =>
             new(phantom, Request.Materials, Geometry, Spectrum,
                 new ProjectorOptions

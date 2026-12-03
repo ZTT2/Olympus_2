@@ -152,14 +152,18 @@
                         <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:ImagingOrderRow">
-                                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding Study}" />
-                                        <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" />
-                                    </Grid>
+                                    <StackPanel Margin="0,2" Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Study}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="Outline" Content="Open images" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}" />
+                                        </Grid>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Simulated images arrive once Sim Rad has phantoms for the patient's state." />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
                     </StackPanel>
                 </Border>
             </StackPanel>

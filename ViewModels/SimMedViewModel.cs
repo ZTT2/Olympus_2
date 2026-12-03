@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.SimMed;
 using Olympus_2.ViewModels.SimMed;
+using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.ViewModels;
 
@@ -23,12 +24,14 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
 
     public SimMedViewModel() : this(null) { }
 
-    /// <summary>A console over a patient with the given clock (tests pass their own).</summary>
-    public SimMedViewModel(Func<DateTime>? now)
+    /// <summary>
+    /// A console over a patient with the given clock and imaging provider (tests pass their own; the app's is Sim Rad).
+    /// </summary>
+    public SimMedViewModel(Func<DateTime>? now, ISimImagingProvider? imaging = null)
     {
         PageName = ApplicationPageNames.SimMed;
         Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
-            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves));
+            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves, imaging: imaging ?? SimRadImaging.ForApp()));
         _selectedTransition = VitalsTransition.HalfMinute;
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);

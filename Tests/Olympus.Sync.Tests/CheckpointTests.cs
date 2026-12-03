@@ -368,7 +368,7 @@ public sealed class CheckpointTests
         using var transaction = Db.BeginWrite(connection);
         var rowId = SyncRows.Insert(transaction, table, new Dictionary<string, object?> { ["TestID"] = "verification:999999:wall-3" });
         var uid = Db.Query(transaction, "SELECT Uid FROM TestIssues WHERE rowid = $r", r => r.GetString(0), ("$r", rowId)).Single();
-        var translator = new SyncTranslator(transaction);
+        var translator = new SyncTranslator(transaction, a.Context.AssetsRoot);
 
         var payload = translator.Read(table, uid)!;
         // No verification 999999 here: the value goes without an ID, never with a row ID another installation would misread.

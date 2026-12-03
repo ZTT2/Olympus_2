@@ -19,7 +19,7 @@ logs, user data → §6.
 
 ### 0a. Setup
 
-- **Paths:** main checkout `C:\Users\ztth2\Documents\Projects\Developer\Olympus_2`
+- **Paths:** main checkout `D:\Olympus\Olympus_2`
   (`device_bash`: `~/mnt/Olympus_2`); data folder
   `C:\Users\ztth2\AppData\Roaming\Olympus\Olympus2` (`~/mnt/Olympus2`). Don't rediscover
   them. In a worktree, work in the worktree, never in the main checkout (one exception:

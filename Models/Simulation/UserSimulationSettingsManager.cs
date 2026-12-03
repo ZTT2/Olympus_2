@@ -42,7 +42,7 @@ public static class UserSimulationSettingsManager
     public static bool Save(UserSimulationSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         if (GlobalConfig.currentUser?.UserId is not { } userId) return false;
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);

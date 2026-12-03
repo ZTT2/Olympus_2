@@ -12,14 +12,18 @@ namespace Olympus_2.Services.Sync;
 /// <summary>One packed upsert: what was sent, and the outbox <c>LocalVersion</c> it was packed at (§6.2).</summary>
 public sealed record PackedChange(string Table, string Uid, long LocalVersion, string Hash, JsonObject Payload);
 
+/// <summary>One packed delete marker (§8.4): the record and the top of its delete group.</summary>
+public sealed record PackedDelete(string Table, string Uid, string Top);
+
 /// <summary>A push batch and what each change was packed from; kept in <c>SyncState</c> until its answer is handled.</summary>
-public sealed record PackedBatch(PushRequest Request, IReadOnlyList<PackedChange> Changes);
+public sealed record PackedBatch(PushRequest Request, IReadOnlyList<PackedChange> Changes, IReadOnlyList<PackedDelete>? Deletes = null);
 
 /// <summary>
 /// Turns the outbox into push batches (design OLY-19 §6.2): pending records only (not <c>Blocked</c>), parents before
 /// children, at most <see cref="PushRequest.MaxUpserts"/> upserts, each with its <c>BaseSeq</c> and its change time on the
 /// server's clock. A record whose payload hashes to its <c>AcceptedHash</c> is dropped from the outbox unsent (the no-op
-/// filter: a save that changed nothing, or a pulled value saved again).
+/// filter: a save that changed nothing, or a pulled value saved again). Delete markers go after the upserts, a whole delete
+/// group at a time (§8.4): the markers whose <c>ParentUid</c> chain leads to the same top record, never split across batches.
 /// </summary>
 internal static class SyncPacker
 {
@@ -32,7 +36,8 @@ internal static class SyncPacker
     public static int RankOf(string table) => Rank.GetValueOrDefault(table, int.MaxValue);
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
-    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset)
+    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
+        int catalogueVersion = SyncSchema.Version)
     {
         var pending = Db.Query(transaction, "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
@@ -40,12 +45,19 @@ internal static class SyncPacker
             .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
-        var translator = new SyncTranslator(transaction);
+        var translator = new SyncTranslator(transaction, assetsRoot);
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
+        var cut = false;
         foreach (var p in pending)
         {
-            if (changes.Count >= PushRequest.MaxUpserts) break;
+            if (changes.Count >= PushRequest.MaxUpserts)
+            {
+                cut = true;
+                break;
+            }
+            // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D165).
+            if (HasUnhashedFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
             {
                 // The record is gone (its delete left a marker, or it was never synced) or its table is not ours: nothing to send.
@@ -67,8 +79,68 @@ internal static class SyncPacker
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
         }
 
-        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed);
+        // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
+        var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset);
+        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
     }
+
+    /// <summary>
+    /// Adds whole delete groups to <paramref name="changes"/> while they fit under <see cref="PushRequest.MaxDeleteMarkers"/>
+    /// (the first group always goes, however large: a group is never split).
+    /// </summary>
+    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset)
+    {
+        var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
+                r => (Table: r.GetString(0), Uid: r.GetString(1), Parent: r.IsDBNull(2) ? null : r.GetString(2),
+                    BaseSeq: r.IsDBNull(3) ? (long?)null : r.GetInt64(3), DeletedAt: r.GetString(4)))
+            .Where(m => SyncSchema.Find(m.Table) is { IsRecord: true })
+            .ToDictionary(m => m.Uid, StringComparer.Ordinal);
+        var result = new List<PackedDelete>();
+        if (markers.Count == 0) return result;
+
+        string Top(string uid)
+        {
+            var at = uid;
+            var seen = new HashSet<string>(StringComparer.Ordinal) { at };
+            while (markers[at].Parent is { } parent && markers.ContainsKey(parent) && seen.Add(parent)) at = parent;
+            return at;
+        }
+
+        var groups = markers.Values.GroupBy(m => Top(m.Uid), StringComparer.Ordinal)
+            .OrderBy(g => g.Min(m => m.DeletedAt), StringComparer.Ordinal).ThenBy(g => g.Key, StringComparer.Ordinal);
+        var sent = 0;
+        foreach (var group in groups)
+        {
+            var members = group.ToList();
+            if (members.Count > PushRequest.MaxDeleteMarkers)
+            {
+                // The service refuses a batch this large and a group is never split: it stays here, listed once (§6.2).
+                if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u AND Dismissed = 0", ("$u", group.Key)) == 0)
+                    Db.Execute(transaction,
+                        "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                        ("$id", SyncUid.New()), ("$t", markers[group.Key].Table), ("$u", group.Key),
+                        ("$r", $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once."));
+                continue;
+            }
+
+            if (sent > 0 && sent + members.Count > PushRequest.MaxDeleteMarkers) break;
+            // Top first, then by depth, so the service reads the group the way it was deleted.
+            foreach (var m in members.OrderBy(m => m.Uid == group.Key ? 0 : 1).ThenBy(m => m.DeletedAt, StringComparer.Ordinal))
+            {
+                var deletedAt = DateTimeOffset.Parse(m.DeletedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
+                changes.Add(new PushChange(m.Table, m.Uid, SyncOp.Delete, m.BaseSeq, deletedAt, ParentUid: m.Parent));
+                result.Add(new PackedDelete(m.Table, m.Uid, group.Key));
+            }
+
+            sent += members.Count;
+        }
+
+        return result;
+    }
+
+    private static bool HasUnhashedFiles(SqliteTransaction transaction, string uid) =>
+        Db.ScalarLong(transaction, "SELECT EXISTS (SELECT 1 FROM SyncAttachments WHERE OwnerUid = $u AND State = 'Present' AND Sha256 IS NULL)",
+            ("$u", uid)) != 0;
 
     private static string? AcceptedHash(SqliteTransaction transaction, string table, string uid) =>
         Db.Query(transaction, "SELECT AcceptedHash FROM SyncRowState WHERE TableName = $t AND RowUid = $u",

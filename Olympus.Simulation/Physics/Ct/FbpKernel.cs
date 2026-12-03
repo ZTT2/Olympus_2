@@ -58,6 +58,19 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
     /// <summary>Shape a of <see cref="Bone"/>.</summary>
     public const double BoneShape = 4.0;
 
+    /// <summary>
+    /// f½ of <see cref="HeadStandard"/>, lp/cm (D171): calibrated so the voxel path's whole chain (generic-ct-64, Realistic views,
+    /// nominal rays, basis resampling and Joseph projection, FBP) reproduces a GE STANDARD head kernel's in-plane MTF, measured on
+    /// CQ500-CT-98 (skin-air edges of the thin series, 720 directions: 50 % at 3.9 lp/cm, generalised Gaussian f½ 3.906, a 2.475).
+    /// The rest of our chain (MTF over the Standard window, from the like-for-like run) fits f½ 4.79, a 1.76, so the window is the GE
+    /// MTF over it, fitted over 0.2–7 lp/cm within 0.035. The phantom's source blur is removed by the generator (the same GE MTF), so
+    /// simulated head images carry GE's sharpness once, as the real ones do.
+    /// </summary>
+    public const double HeadStandardHalfAmplitudeLpPerCm = 5.466;
+
+    /// <summary>Shape a of <see cref="HeadStandard"/> (see <see cref="HeadStandardHalfAmplitudeLpPerCm"/>).</summary>
+    public const double HeadStandardShape = 3.640;
+
     /// <summary>The plain band-limited ramp.</summary>
     public static FbpKernel RamLak { get; } = new("RamLak", ApodisationWindow.RamLak);
 
@@ -70,6 +83,12 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
     /// <summary>The soft standard (body) kernel, calibrated to the Br38f constancy MTF, see <see cref="StandardHalfAmplitudeLpPerCm"/>.</summary>
     public static FbpKernel Standard { get; } = new("Standard", ApodisationWindow.GeneralisedGaussian, StandardHalfAmplitudeLpPerCm, StandardShape);
 
+    /// <summary>
+    /// The standard head (brain) kernel: sharper than the body <see cref="Standard"/>, as scanners' head kernels are (D171). Not in
+    /// <see cref="All"/> (the units' listed kernels and the app's pickers): Sim Rad uses it for head studies; <see cref="ByName"/> finds it.
+    /// </summary>
+    public static FbpKernel HeadStandard { get; } = new("HeadStandard", ApodisationWindow.GeneralisedGaussian, HeadStandardHalfAmplitudeLpPerCm, HeadStandardShape);
+
     /// <summary>The sharp bone kernel.</summary>
     public static FbpKernel Bone { get; } = new("Bone", ApodisationWindow.GeneralisedGaussian, BoneHalfAmplitudeLpPerCm, BoneShape);
 
@@ -79,7 +98,7 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
 
     /// <summary>The built-in kernel called <paramref name="name"/> (case-insensitive), or null.</summary>
     public static FbpKernel? TryByName(string? name) =>
-        All.FirstOrDefault(k => string.Equals(k.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+        All.Append(HeadStandard).FirstOrDefault(k => string.Equals(k.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Window gain at frequency <paramref name="cyclesPerMm"/> for sampling with Nyquist frequency <paramref name="nyquistCyclesPerMm"/>.</summary>
     public double WindowGain(double cyclesPerMm, double nyquistCyclesPerMm)

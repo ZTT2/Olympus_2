@@ -6,7 +6,7 @@ namespace Olympus.Simulation.Geometry;
 /// edge shared by two triangles (reported twice) still gives the right intervals. The hierarchy is shared; only the placement
 /// differs per instance.
 /// </summary>
-public sealed class MeshSolid : ISolid
+public sealed class MeshSolid : ISolid, IAxialSectionable
 {
     // A direction no mesh edge is likely to lie along, for the point-inside test.
     private static readonly Vec3 ProbeDirection = new Vec3(1.0, 0.0012345, 0.0007071).Normalized();
@@ -62,6 +62,13 @@ public sealed class MeshSolid : ISolid
                 into.Add(new Interval(start, h.T));
             }
         }
+    }
+
+    /// <inheritdoc />
+    public ISolid? SectionAtZ(double zMm)
+    {
+        Box3 b = Bounds;
+        return b.IsEmpty || zMm < b.Min.Z || zMm > b.Max.Z ? null : MeshSection.Build(_bvh, _place, zMm);
     }
 
     private static List<MeshHit> Scratch()

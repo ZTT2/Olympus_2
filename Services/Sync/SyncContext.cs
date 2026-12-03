@@ -47,6 +47,9 @@ public sealed record SyncContext(
     /// <summary>Changes per pull page (§6.3: 500); a test lowers it to put a parent and its child on different pages.</summary>
     public int PullPageSize { get; init; } = SyncEngine.PullLimit;
 
+    /// <summary>The catalogue version this build pushes with (§6.6): <c>SyncSchema.Version</c>; a test lowers it to act as an older app.</summary>
+    public int CatalogueVersion { get; init; } = Olympus.Sync.Contracts.SyncSchema.Version;
+
     // The record's own ToString would print the connection string, which holds the key.
     public override string ToString() => $"{nameof(SyncContext)}({Http.BaseAddress})";
 }

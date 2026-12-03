@@ -40,7 +40,7 @@ public static partial class SimulationManager
     public static int AddReconstruction(SimulationReconstruction reconstruction, User? by)
     {
         ArgumentNullException.ThrowIfNull(reconstruction);
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(reconstruction.StudyId, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var apply = InsertReconstruction(tx, reconstruction);
@@ -85,7 +85,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     public static void SetDefaultReconstruction(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeReconstruction(id);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var studyId = StudyOf(tx, id);
@@ -98,7 +98,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     public static void RenameReconstruction(int id, string? name)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeReconstruction(id);
         var trimmed = SimulationText.Name(name, MaxReconstructionNameLength, EmptyReconstructionNameMessage, LongReconstructionNameMessage);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
@@ -114,7 +114,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException">A client account, or a physicist deleting from another's study.</exception>
     public static void DeleteReconstruction(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         string uid;
         using (var c = Db.Open())
         {

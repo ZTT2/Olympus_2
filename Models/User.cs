@@ -36,6 +36,12 @@ public class User
     /// <summary>Administrators and physicists; clients only see the client applications.</summary>
     public bool CanUsePhysicistApplications => AccessLevels.CanUsePhysicistApplications(AccessLevel);
 
+    /// <summary>A trainee account: education and training pages only (D163).</summary>
+    public bool IsTrainee => AccessLevel == AccessLevels.Trainee;
+
+    /// <summary>Administrators, physicists and trainees: Sim Rad, CBT, Resources and the DICOM Viewer (D163).</summary>
+    public bool CanUseEducationApplications => AccessLevels.CanUseEducationApplications(AccessLevel);
+
     /// <summary>"First Last", falling back to the username.</summary>
     public string DisplayName
     {
@@ -90,6 +96,9 @@ public static class AccessLevels
     public const int Physicist = 1;
     public const int Client = 2;
 
+    /// <summary>Education and training only: Sim Rad, Sim Med, CBT, Resources (read-only) and the DICOM Viewer (D163).</summary>
+    public const int Trainee = 3;
+
     /// <summary>New accounts start here unless the administrator chooses otherwise.</summary>
     public const int Default = Physicist;
 
@@ -97,7 +106,8 @@ public static class AccessLevels
     {
         new KeyValuePair<int, string>(Administrator, "Administrator"),
         new KeyValuePair<int, string>(Physicist, "Physicist"),
-        new KeyValuePair<int, string>(Client, "Client")
+        new KeyValuePair<int, string>(Client, "Client"),
+        new KeyValuePair<int, string>(Trainee, "Trainee")
     };
 
     public static string Name(int? level) =>
@@ -112,4 +122,10 @@ public static class AccessLevels
 
     /// <summary>Equipment Manager, Shielding, Resources and the Dashboard. Unknown levels get the least access.</summary>
     public static bool CanUsePhysicistApplications(int? level) => level is Administrator or Physicist;
+
+    /// <summary>
+    /// The education and training pages (Sim Rad, CBT, Resources, DICOM Viewer): administrators, physicists and trainees. Sim Med
+    /// is open to every account (D152). Unknown levels get the least access.
+    /// </summary>
+    public static bool CanUseEducationApplications(int? level) => level is Administrator or Physicist or Trainee;
 }

@@ -20,7 +20,7 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>The signed-in account; null on the login screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(IsSignedIn))]
+    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(CanUseEducationApplications), nameof(IsTrainee), nameof(IsSignedIn))]
     private User? _currentUser;
 
 
@@ -88,6 +88,12 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>Administrators and physicists: shows the Physicist Applications group in the sidebar.</summary>
     public bool CanUsePhysicistApplications => CurrentUser?.CanUsePhysicistApplications == true;
+
+    /// <summary>Administrators, physicists and trainees: shows the Education and training section (D163).</summary>
+    public bool CanUseEducationApplications => CurrentUser?.CanUseEducationApplications == true;
+
+    /// <summary>A trainee account: hides the client applications and the site search (D163).</summary>
+    public bool IsTrainee => CurrentUser?.IsTrainee == true;
 
     /// <summary>Re-reads the signed-in account (after editing your own profile in Settings).</summary>
     public void RefreshCurrentUser()
@@ -174,6 +180,8 @@ public partial class MainViewModel : PageViewModel
     {
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
+        // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).
+        Services.Sync.AppSync.CancelRun();
         // Viewer windows belong to the account that opened them: close them (saving their measurements) while it is
         // still signed in, so none stays open, or writable, for the next account.
         DicomViewerWindow.CloseAll();

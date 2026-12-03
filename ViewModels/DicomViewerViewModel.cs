@@ -439,7 +439,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     /// Opens the Save to unit dialog (ribbon: *Save series…*) for the active pane's series (or the one selected in the list); every imported series is
     /// listed so several can be saved together, with only that one ticked.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanEdit))]
+    [RelayCommand(CanExecute = nameof(CanSaveToUnit))]
     private void SaveToUnit()
     {
         var chosen = ActivePane.Series ?? SelectedSeries?.Series;

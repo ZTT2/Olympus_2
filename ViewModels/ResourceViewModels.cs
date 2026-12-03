@@ -421,9 +421,16 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     // ------------------------------------------------------------- commands
 
+    /// <summary>
+    /// Add, edit and delete are offered: the signed-in account may change the library (administrators and physicists). Resources
+    /// is read-only to a trainee (D163); nobody signed in (the test suite) may change it.
+    /// </summary>
+    public bool CanChange => Data.GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
+
     [RelayCommand]
     private void Create()
     {
+        if (!CanChange) return;
         if (IsModelsView)
             OpenModelEditor(null);
         else if (IsComponentsView)
@@ -435,6 +442,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [RelayCommand]
     private void Edit()
     {
+        if (!CanChange) return;
         if (IsModelsView && SelectedModel is { } m)
             OpenModelEditor(m);
         else if (IsComponentsView && SelectedComponent is { } c)
@@ -446,6 +454,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [RelayCommand]
     private void Delete()
     {
+        if (!CanChange) return;
         if (IsModelsView && SelectedModel is { } model)
             Confirm($"Delete {model.DisplayName}?",
                 "The reference model and all of its recorded information will be permanently removed.",

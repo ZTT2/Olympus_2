@@ -49,8 +49,20 @@ public static class SimImagingContract
     /// <summary>Raise when a field is added or its meaning changes; providers refuse requests newer than they know.</summary>
     public const int Version = 1;
 
-    /// <summary>How long Sim Med waits for a provider after the scan ends before it records "no images yet".</summary>
-    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
+    /// <summary>How long Sim Med waits for a provider when a modality is not listed in <see cref="TimeoutFor"/>.</summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// How long Sim Med waits for a provider after the scan ends before it records "no images yet", by DICOM modality code
+    /// (D162): radiographs 3 minutes, CT 5, MR 10 (a stroke protocol is several series), anything else 5.
+    /// </summary>
+    public static TimeSpan TimeoutFor(string modality) => modality?.ToUpperInvariant() switch
+    {
+        "DX" or "CR" => TimeSpan.FromMinutes(3),
+        "CT" => TimeSpan.FromMinutes(5),
+        "MR" => TimeSpan.FromMinutes(10),
+        _ => DefaultTimeout,
+    };
 }
 
 /// <summary>

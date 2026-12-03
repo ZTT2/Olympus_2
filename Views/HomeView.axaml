@@ -121,6 +121,11 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
+                </StackPanel>
+
+                <!-- Administrators, physicists and trainees (D163) -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}"
+                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUseEducationApplications}">
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
@@ -199,21 +204,25 @@
                     </shadUi:SidebarItem>
                 </StackPanel>
 
-                <TextBlock Classes="SectionLabel"
-                           IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                           Margin="{DynamicResource SidebarGroupLabelMargin}"
-                           Text="CLIENT APPLICATIONS" />
-                <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
-                                    ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                    <shadUi:SidebarItem.Icon>
-                        <Viewbox>
-                            <LucideIcon Kind="ClipboardList" />
-                        </Viewbox>
-                    </shadUi:SidebarItem.Icon>
-                </shadUi:SidebarItem>
-                <!-- Clients run Sim Med too (D152); physicists and administrators have it under Education and training -->
+                <!-- Not for trainees (D163) -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}"
+                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="CLIENT APPLICATIONS" />
+                    <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
+                                        ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ClipboardList" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                </StackPanel>
+                <!-- Clients run Sim Med too (D152); everyone else has it under Education and training -->
                 <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"
-                                    IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
+                                    IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUseEducationApplications}"
                                     ToolTip.Tip="Sim Med" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                     <shadUi:SidebarItem.Icon>
                         <Viewbox>
@@ -321,8 +330,9 @@
                             </Button.Flyout>
                         </Button>
                     </Panel>
-                    <!-- Search everything (Ctrl+K): sites, units and tests -->
-                    <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center">
+                    <!-- Search everything (Ctrl+K): sites, units and tests. Trainees see no sites, so it is hidden from them (D163). -->
+                    <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
+                           IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, serial numbers, tests…  (Ctrl+K)"
                                  Text="{Binding SearchText}"

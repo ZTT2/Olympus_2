@@ -45,6 +45,18 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public int? SliceProfileSamples { get; init; }
 
     /// <summary>
+    /// The shape of the slice sensitivity profile (D170). <see cref="SliceProfileShape.Box"/> (the default): the rows the slice covers,
+    /// equally weighted. <see cref="SliceProfileShape.Gaussian"/>: a Gaussian of FWHM <see cref="GaussianSliceFwhmRatio"/> × the slice
+    /// thickness, sampled at the row width over ±1.25 FWHM and combined after the log (line integrals, not intensities), as a real multi-row scanner's thick slice is: thin rows measured, logged and combined (each row's own spread and the
+    /// reconstruction's z interpolation round the box; fitted on CQ500-CT-98, a GE 5 mm head: FWHM 5.25 mm, 1.05 × nominal). Ignored
+    /// when <see cref="SliceProfileSamples"/> is 1 (centre row only).
+    /// </summary>
+    public SliceProfileShape SliceProfile { get; init; } = SliceProfileShape.Box;
+
+    /// <summary>The Gaussian profile's FWHM over the nominal slice thickness (<see cref="SliceProfile"/>).</summary>
+    public double GaussianSliceFwhmRatio { get; init; } = 1.05;
+
+    /// <summary>
     /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
     /// one; it needs <see cref="WaterBeamHardeningCorrection"/>. False is the teaching case (bone reads low, streaks between dense objects).
     /// </summary>
@@ -127,11 +139,27 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public const double RealisticRowSmoothingAspect = 1.5;
 }
 
+/// <summary>The slice sensitivity profile's shape (<see cref="SimulationRecipe.SliceProfile"/>).</summary>
+public enum SliceProfileShape
+{
+    /// <summary>The rows the slice covers, equally weighted.</summary>
+    Box,
+
+    /// <summary>A multi-row scanner's thick slice: thin rows combined after the log, Gaussian weights of FWHM <see cref="SimulationRecipe.GaussianSliceFwhmRatio"/> × the thickness (measured on a real scanner).</summary>
+    Gaussian,
+}
+
 /// <summary>One simulated CT acquisition and its reconstruction.</summary>
 public sealed record CtAcquisitionRequest
 {
     /// <summary>The synthetic phantom.</summary>
     public required PhantomDefinition Phantom { get; init; }
+
+    /// <summary>
+    /// A patient-derived voxel phantom (D170) projected instead of <see cref="Phantom"/>'s regions, placed by <see cref="Placement"/>; the
+    /// definition then only names the run and its world material. Null for an analytic phantom. Scatter is not modelled for it yet.
+    /// </summary>
+    public Phantoms.Voxel.CtVoxelVolume? VoxelBase { get; init; }
 
     /// <summary>The phantom's placement in the scanner.</summary>
     public PhantomPlacement Placement { get; init; } = PhantomPlacement.Default;

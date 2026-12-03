@@ -339,13 +339,14 @@ A record `ModalityGroup(Name, Modalities)` groups unit modalities into the nine 
 
 `User` holds the account fields (`UserId`, `Username`, names, contact details, `AccessLevel`, `LastLogin`, `PasswordResetRequired`) with helpers `IsAdministrator`, `CanUsePhysicistApplications`, `DisplayName`, `AccessLevelName`, `Clone()`.
 
-`AccessLevels`: `Administrator = 0`, `Physicist = 1`, `Client = 2` (`Default = Physicist`), with `Name`, `Names`, `FromName` and `CanUsePhysicistApplications(level)`.
+`AccessLevels`: `Administrator = 0`, `Physicist = 1`, `Client = 2`, `Trainee = 3` (`Default = Physicist`), with `Name`, `Names`, `FromName`, `CanUsePhysicistApplications(level)` and `CanUseEducationApplications(level)`; `User.IsTrainee`, `User.CanUseEducationApplications` (architecture.md D163).
 
 | Level | Can use |
 |---|---|
 | 0 Administrator | Everything, including the Admin page. |
 | 1 Physicist | Physicist applications (Dashboard, Equipment Manager, Shielding, Resources) and client applications. |
 | 2 Client | Client Report Viewer and their own Settings only. |
+| 3 Trainee | Education pages only: Sim Rad and Sim Physics, Sim Med, CBT, Resources (read-only) and the DICOM Viewer (no Save series). No sites, no site search; starts on Sim Med. Changes only its own Sim Rad work (`Models/Simulation/SimRadAccess.cs`) and, in Sim Med, has a client's rights. |
 
 ### 5.2 `Olympus.Sync.Contracts/PasswordHasher.cs`
 
@@ -371,9 +372,9 @@ Access: `AddUser`, `SetPassword` and `DeleteUser` are administrator-only (`Clien
 | Member | Purpose |
 |---|---|
 | `GetSiteIds(userId)`, `SetSites(userId, siteIds)`, `CountSitesByUser()` | Read and replace a client's site assignments (`ClientSites`). |
-| `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients. |
+| `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients; empty for trainees. |
 | `CanEdit(user)` | True for administrators and physicists. |
-| `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client is signed in. Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
+| `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client or trainee is signed in (`ClientMessage`, `TraineeMessage`). Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
 | `EnsureAdministrator(message)` | Throws `UnauthorizedAccessException` when a non-administrator is signed in. Used for account management and `SetSites`. |
 | `ForgetSite`, `ForgetUser` | Clean-up when a site or account is deleted. |
 
@@ -1200,7 +1201,7 @@ flowchart LR
 
 ### 12.4 Access control
 
-`GlobalConfig.currentUser` is set at sign-in. Pages read it for visibility (`HomeViewModel.CanOpenPhysicistApplications`, `ClientAccess.VisibleSiteIds`), view models for read-only state (`IsReadOnly`, `CanEdit`), and every manager write method calls `ClientAccess.EnsureCanEdit()` as the final guard.
+`GlobalConfig.currentUser` is set at sign-in. Pages read it for visibility (`HomeViewModel.CanOpenPhysicistApplications`, `CanOpenEducationApplications`, `ClientAccess.VisibleSiteIds`), view models for read-only state (`IsReadOnly`, `CanEdit`), and every manager write method calls `ClientAccess.EnsureCanEdit()` as the final guard (Sim Rad writes call `SimRadAccess`, which also lets a trainee change its own work).
 
 ---
 
@@ -1545,6 +1546,7 @@ Test kinds:
 Each of these caused a real build failure or crash.
 
 * **Sync triggers (D146): after a table rebuild or a column rename, call `SyncTriggers.Install`.** A rebuilt table loses its `sync_*` triggers silently (start-up reinstalls them, but only at the next start). SQLite refuses `DROP COLUMN` on a column a trigger names: call `SyncTriggers.DropAll` first (tests that make an older schema use `TestSchema.Alter`). A new table or column must be in `SyncSchema` (the coverage test says so) and is tracked automatically. Write transactions use `Db.BeginWrite`, never `BeginTransaction()` (`WriteTransactionGuardTests`), and a check that decides a write is read inside it. A data fix that every installation computes for itself runs in `SyncStore.Untracked`.
+* **A new seeder (or a table seeded when it is created) must do nothing while `SyncStore.IsJoinPending` (D166)**, and a new seed marker goes in the `AppSettings` synced keys. A joining database that seeds before its first full pull pushes its copies over the service's records (a renamed default board comes back as "Tasks", suites fail on their Uids).
 
 * **Database encryption (D148): never build a connection string by hand.** Use `Db.ConnectionStringFor(path, key)` (the installation's own: `GlobalConfig.ConnectionString`); a `new SqliteConnectionStringBuilder { DataSource = path }` opens the encrypted file as "file is not a database" (SQLite error 26), and a plain one written with it is a plain copy of the data. A file a test opens by path uses `TestEnvironment.ConnectionStringFor(path)` (no key for a plain file, else `TestEnvironment.TestKey`). The backup API copies between encrypted databases (even with different keys) but refuses plain to encrypted: encrypt a plain file with `DatabaseEncryption.EncryptCopy`. A read-only open of a WAL-mode file leaves `-wal`/`-shm` beside it; `DatabaseEncryption.CanOpen` opens with `immutable=1` so a key check leaves nothing. Never log `GlobalConfig.ConnectionString`.
 

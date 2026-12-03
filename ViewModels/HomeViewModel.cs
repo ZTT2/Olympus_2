@@ -38,7 +38,7 @@ public partial class HomeViewModel : PageViewModel
     /// </summary>
     internal void OpenSimulationStudy(string studyUid)
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         if (Models.Simulation.SimulationManager.GetByUid(studyUid) is not { } study)
         {
             Services.UserNotices.Warn("Open", Models.Simulation.SimulationManager.NotFoundMessage);
@@ -109,12 +109,19 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>
     /// Physicist applications (Dashboard and the pages in the Physics testing, Radiation safety, Physics tools and
     /// Education and training sidebar sections) are for administrators and physicists. The sidebar hides them from clients, and each command checks
-    /// again so they can't be opened any other way.
+    /// again so they can't be opened any other way. Trainee accounts open only the education pages (<see cref="CanOpenEducationApplications"/>).
     /// </summary>
     public static bool CanOpenPhysicistApplications =>
         GlobalConfig.currentUser?.CanUsePhysicistApplications == true;
 
-    /// <summary>Where each sign-in starts: the Dashboard, or for clients the Client Report Viewer.</summary>
+    /// <summary>
+    /// The education pages (D163): Sim Rad, Sim Physics, CBT, Resources and the DICOM Viewer, for administrators, physicists and
+    /// trainees. Sim Med is open to every account (D152).
+    /// </summary>
+    public static bool CanOpenEducationApplications =>
+        GlobalConfig.currentUser?.CanUseEducationApplications == true;
+
+    /// <summary>Where each sign-in starts: the Dashboard, Sim Med for trainees, or for clients the Client Report Viewer.</summary>
     public void ShowStartPage()
     {
         // A new sign-in never meets the last user's page: the start page opens without asking that page anything. (Sign out
@@ -123,6 +130,7 @@ public partial class HomeViewModel : PageViewModel
         try
         {
             if (CanOpenPhysicistApplications) GoToDashboard();
+            else if (GlobalConfig.currentUser is { IsTrainee: true }) GoToSimMed();
             else if (GlobalConfig.currentUser is not null) GoToClientReportViewer();
             else GoToSettings();
         }
@@ -139,7 +147,7 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToClientReportViewer()
     {
-        if (GlobalConfig.currentUser is null) return;
+        if (GlobalConfig.currentUser is null or { IsTrainee: true }) return;
         Open(ApplicationPageNames.ClientReportViewer, "Client Report Viewer");
     }
 
@@ -229,18 +237,18 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToDicomViewer()
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         Open(ApplicationPageNames.DicomViewer, "DICOM Viewer");
     }
 
-    /// <summary>Sim Rad (the Simulation page): synthetic phantoms and simulated imaging (physicists and administrators; hidden from clients).</summary>
+    /// <summary>Sim Rad (the Simulation page): synthetic phantoms and simulated imaging (administrators, physicists and trainees; hidden from clients).</summary>
     [RelayCommand]
     private void GoToSimulation() => OpenSimulation(static _ => { });
 
     /// <summary>Opens the Simulation page, then runs <paramref name="opened"/> on it (show a study).</summary>
     private void OpenSimulation(Action<Simulation.SimulationViewModel> opened)
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         Open(ApplicationPageNames.Simulation, "Sim Rad", opened);
     }
 
@@ -252,19 +260,19 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.SimMed, "Sim Med");
     }
 
-    /// <summary>Sim Physics: simulated machine faults and their image artifacts (physicists and administrators; a placeholder page for now).</summary>
+    /// <summary>Sim Physics: simulated machine faults and their image artifacts (administrators, physicists and trainees; a placeholder page for now).</summary>
     [RelayCommand]
     private void GoToSimPhysics()
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         Open(ApplicationPageNames.SimPhysics, "Sim Physics");
     }
 
-    /// <summary>CBT: training courses (physicists and administrators; a placeholder page for now).</summary>
+    /// <summary>CBT: training courses (administrators, physicists and trainees; a placeholder page for now).</summary>
     [RelayCommand]
     private void GoToCbt()
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         Open(ApplicationPageNames.Cbt, "CBT");
     }
 
@@ -374,7 +382,7 @@ public partial class HomeViewModel : PageViewModel
     public void OpenSearchHit(SearchHit? hit)
     {
         hit ??= SelectedHit;
-        if (hit is null) return;
+        if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
         if (!MayLeaveCurrentPage(() => OpenSearchHit(hit))) return;
         if (CanOpenPhysicistApplications) GoToEquipmentManager();
         else GoToClientReportViewer();
@@ -392,7 +400,7 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToResources()
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEducationApplications) return;
         Open(ApplicationPageNames.Resource, "Resources");
     }
 
