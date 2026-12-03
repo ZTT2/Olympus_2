@@ -228,6 +228,20 @@ public class SimMedWorkspaceTests
                     Shot("plan-" + view.ToString().ToLowerInvariant());
                 }
             }
+            else if (ws == SimMedWorkspace.Imaging)
+            {
+                Shot("imaging-empty");
+                // OLYMPUS_UI_SHOTS_SERIES: a folder of simulated DICOM to show in the Imaging viewer (optional).
+                vm.Physiology.OrderImaging(ImagingStudies.Find("ct-head")!);
+                if (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SERIES") is { Length: > 0 } series && Directory.Exists(series))
+                {
+                    vm.ShownImagesTitle = "CT head";
+                    var open = vm.ImagingViewer.OpenSimulatedAsync([series]);
+                    while (!open.IsCompleted) Dispatcher.UIThread.RunJobs();
+                    open.GetAwaiter().GetResult();
+                }
+                Shot("imaging");
+            }
             else Shot(ws.ToString().ToLowerInvariant());
         }
         vm.Workspace = SimMedWorkspace.Prepare;

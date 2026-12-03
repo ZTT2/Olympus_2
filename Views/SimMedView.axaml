@@ -23,6 +23,7 @@
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Prepare" IsChecked="{Binding IsPrepare}" />
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Run" IsChecked="{Binding IsRun}" />
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Treat" IsChecked="{Binding IsTreat}" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Imaging" IsChecked="{Binding IsImaging}" />
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Assess" IsChecked="{Binding IsAssess}" />
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Plan" IsChecked="{Binding IsPlan}" />
                         </StackPanel>
@@ -60,6 +61,7 @@
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <MenuItem Header="Run" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Run}" />
                                 <MenuItem Header="Treat" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Treat}" />
+                                <MenuItem Header="Imaging" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Imaging}" />
                                 <MenuItem Header="Assess" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Assess}" />
                                 <MenuItem Header="Plan" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Plan}" />
                                 <MenuItem Header="ABCDE rail" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Rail}" />
@@ -90,6 +92,7 @@
                 <simMed:SimMedPrepareView IsVisible="{Binding IsPrepare}" />
                 <simMed:SimMedRunView IsVisible="{Binding ShowRunHere}" />
                 <simMed:SimMedTreatView IsVisible="{Binding ShowTreatHere}" />
+                <simMed:SimMedImagingView IsVisible="{Binding ShowImagingHere}" />
                 <simMed:SimMedAssessView IsVisible="{Binding ShowAssessHere}" />
                 <simMed:SimMedPlanView IsVisible="{Binding ShowPlanHere}" />
                 <!-- The workspace on screen is in its own window (D153) -->

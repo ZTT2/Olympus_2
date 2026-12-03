@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedImagingView">
+
+    <!-- Imaging (D184): the orders on the left (send a study, see where each one is, Show its images), the embedded read-only
+         DICOM viewer on the right under its own toolbar (tabs, Measurements), as in the Simulation workspaces. The code-behind moves the page's one viewer view into ViewerSlot. -->
+    <Grid ColumnDefinitions="460,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Imaging orders" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="Outline" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
+                        </Grid>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No studies ordered yet."
+                                   IsVisible="{Binding !HasImagingOrders}" />
+                        <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:ImagingOrderRow">
+                                    <StackPanel Margin="0,4" Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Study}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="Outline" Content="Show" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}"
+                                                    AutomationProperties.Name="{Binding Study, StringFormat='Show {0}'}" />
+                                        </Grid>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Column="1" Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,*" Margin="{DynamicResource SectionPadding}" RowSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ShownImagesTitle}" IsVisible="{Binding HasShownImages}" />
+                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Images" IsVisible="{Binding !HasShownImages}" />
+                    <Border Classes="StatusBadge" VerticalAlignment="Center"><TextBlock Text="Simulated, read-only" /></Border>
+                </StackPanel>
+                <panels:HostedViewerToolbar x:Name="ViewerToolsBar" Grid.Row="1" DataContext="{Binding ImagingViewer}" />
+                <Decorator x:Name="ViewerSlot" Grid.Row="2" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

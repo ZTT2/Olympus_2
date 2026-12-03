@@ -10,7 +10,7 @@ using Olympus_2.Models.SimMed;
 namespace Olympus_2.ViewModels.SimMed;
 
 /// <summary>The workspaces of the Sim Med console (the tabs under the page header).</summary>
-public enum SimMedWorkspace { Prepare, Run, Treat, Assess, Plan }
+public enum SimMedWorkspace { Prepare, Run, Treat, Imaging, Assess, Plan }
 
 /// <summary>The views of the Plan workspace.</summary>
 public enum SimMedPlanView { Timeline, Score, Review, Runs }
