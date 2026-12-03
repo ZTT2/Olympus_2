@@ -139,7 +139,7 @@ public sealed class SyncHarness : IDisposable
     /// service as the administrator. <paramref name="encrypted"/> false says the database is plain at sign-in.
     /// </summary>
     public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername,
-        int accessLevel = AccessLevels.Administrator)
+        int accessLevel = AccessLevels.Administrator, bool suites = false, bool join = false)
     {
         await BootstrapAsync();
         var folder = Path.Combine(Root, name);
@@ -149,8 +149,17 @@ public sealed class SyncHarness : IDisposable
         {
             GlobalConfig.EnsureFolders();
             var target = GlobalConfig.dbLocation_test;
-            using (var template = TestDatabase.Create())
+            if (join)
             {
+                // Joining (§14.2, D163): a new, empty database marked before the app builds its schema, so nothing is seeded.
+                using (var connection = Db.Open(Db.ConnectionStringFor(target, TestEnvironment.TestKey))) SyncStore.PrepareForJoining(connection);
+                SqliteConnection.ClearAllPools();
+                DatabaseSchema.EnsureCreated(includeSuites: true);
+                SqliteConnection.ClearAllPools();
+            }
+            else
+            {
+                using var template = TestDatabase.Create(includeSuites: suites);
                 SqliteConnection.ClearAllPools();
                 File.Copy(template.Path, target);
             }

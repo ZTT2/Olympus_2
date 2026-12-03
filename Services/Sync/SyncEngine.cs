@@ -40,6 +40,9 @@ public static class SyncEngine
     public const string LastRunKey = "LastRun";
     public const string LastErrorKey = "LastError";
     public const string PendingBatchKey = "PendingBatch";
+    public const string FoundingKey = "FoundingUpload";
+    public const string JoinedKey = "Joined";
+    public const string JoinPendingKey = "JoinPending";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -79,6 +82,7 @@ public static class SyncEngine
                 await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
+            applier.ReconsiderKept();
 
             SetState(context, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
             SetState(context, LastErrorKey, null);
@@ -133,8 +137,20 @@ public static class SyncEngine
             var batch = PendingBatch(context) ?? PackNext(context, client.DeviceUid ?? GetState(context, DeviceUidKey) ?? "device", offset);
             if (batch is null) break;
 
-            var response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
+            PushResponse response;
+            try
+            {
+                response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
+            }
+            catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request")
+            {
+                // The service will never take this batch: replaying it would stop every run here (review, finding 1).
+                SetState(context, PendingBatchKey, null);
+                throw;
+            }
+
             var (accepted, lost, progress) = HandlePushResponse(context, applier, batch, response);
+            applier.RetryInbox();   // a restored group's rows can arrive child first
             pushed += accepted;
             conflicts += lost;
             if (!progress) break;   // only retries left: their parents are blocked or out of reach this run
@@ -187,7 +203,8 @@ public static class SyncEngine
                         HandleDelete(result, marker);
                         Db.Execute(transaction, "RELEASE push_result");
                     }
-                    catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+                    catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
+                                               or SqliteException { SqliteErrorCode: 19 })
                     {
                         Db.Execute(transaction, "ROLLBACK TO push_result");
                         Db.Execute(transaction, "RELEASE push_result");
@@ -212,7 +229,8 @@ public static class SyncEngine
                     Handle(result, tableName, table, sent, moved);
                     Db.Execute(transaction, "RELEASE push_result");
                 }
-                catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+                catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
+                                               or SqliteException { SqliteErrorCode: 19 })
                 {
                     Db.Execute(transaction, "ROLLBACK TO push_result");
                     Db.Execute(transaction, "RELEASE push_result");
@@ -241,19 +259,32 @@ public static class SyncEngine
 
                     case ChangeStatus.Rejected:
                         Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
-                        if (result.Uid != marker.Top) break;
-                        lost++;
-                        AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
-                        foreach (var back in result.Restored ?? [])
+                        if (result.Uid == marker.Top)
                         {
-                            if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
-                            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", back.Uid));
-                            if (applier.Upsert(transaction, translator, table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back.ChangedAt,
-                                    back.ChangedBy) == WriteOutcome.MissingParent)
-                                SyncApplier.ToInbox(transaction, back, translator.MissingUid);
+                            lost++;
+                            AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
+                            foreach (var back in result.Restored ?? [])
+                            {
+                                if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
+                                Restore(table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back);
+                            }
                         }
 
+                        // Any member the service still holds and the restored group did not bring back (the top deleted there, a
+                        // member moved under another record, a refusal without a group): its current version, so nothing that is
+                        // live on the service stays deleted here (review, findings 4 and 7).
+                        if (result.Payload is { } current && result.Seq is { } currentSeq && SyncSchema.Find(marker.Table) is { IsRecord: true } own
+                            && translator.Exists(own.Name) && translator.LocalId(own, marker.Uid) is null)
+                            Restore(own, marker.Uid, SyncPayload.Row(current), SyncPayload.Children(current), currentSeq,
+                                new PulledChange(own.Name, marker.Uid, currentSeq, SyncOp.Upsert, context.Time.GetUtcNow(), null, SyncPayload.Row(current), SyncPayload.Children(current)));
                         break;
+                }
+
+                void Restore(TableDef table, string uid, JsonObject row, JsonObject? children, long seq, PulledChange asPulled)
+                {
+                    Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+                    if (applier.Upsert(transaction, translator, table, uid, row, children, seq, asPulled.ChangedAt, asPulled.ChangedBy) == WriteOutcome.MissingParent)
+                        SyncApplier.ToInbox(transaction, asPulled, translator.MissingUid);
                 }
             }
 
@@ -266,6 +297,21 @@ public static class SyncEngine
 
                     case ChangeStatus.Accepted:
                         accepted++;
+                        if (translator.LocalId(table, result.Uid) is null)
+                        {
+                            // Deleted here while its push was out (or before a replay): the service now holds the record at this
+                            // Seq, so the delete goes out on it; a delete of a never-accepted record wrote no marker (review, finding 3).
+                            Drop(transaction, tableName, result.Uid);
+                            var parent = table.ParentLink is { } link ? SyncPayload.LinkUid(SyncPayload.Row(sent.Payload), link.Name) : null;
+                            Db.Execute(transaction,
+                                "INSERT INTO SyncDeleteMarkers (TableName, RowUid, ParentTable, ParentUid, DeletedAt, BaseSeq) VALUES ($t, $u, $pt, $pu, $at, $s) " +
+                                "ON CONFLICT (TableName, RowUid) DO UPDATE SET BaseSeq = excluded.BaseSeq WHERE PushedSeq IS NULL",
+                                ("$t", tableName), ("$u", result.Uid), ("$pt", parent is null ? null : table.ParentLink!.Target), ("$pu", parent),
+                                ("$at", context.Time.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)),
+                                ("$s", result.Seq!.Value));
+                            break;
+                        }
+
                         if (moved) Rebase(transaction, tableName, result.Uid, result.Seq!.Value);
                         else Drop(transaction, tableName, result.Uid);
                         SyncApplier.SetRowState(transaction, tableName, result.Uid, result.Seq!.Value, null, null, sent.Hash);
@@ -283,6 +329,8 @@ public static class SyncEngine
                         else
                         {
                             Drop(transaction, tableName, result.Uid);
+                            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL",
+                                ("$t", tableName), ("$u", result.Uid));
                             applier.Upsert(transaction, translator, table, result.Uid, SyncPayload.Row(winner), SyncPayload.Children(winner), seq,
                                 context.Time.GetUtcNow(), null);
                             AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, winner, seq, null);
@@ -361,6 +409,123 @@ public static class SyncEngine
 
             if (!page.More || page.Changes.Count == 0) break;
         }
+
+        // A joining database's first full pull is done (§14.2, D163): from now on its seeders may run, and what they make
+        // already has the Uids the server sent.
+        if (GetState(context, JoinPendingKey) == "1")
+        {
+            SetState(context, JoinPendingKey, null);
+            context.Log.Info("Joined: the first full pull is done; seeding may run");
+        }
+    }
+
+    // ------------------------------------------------------------------ founding upload (§14.1)
+
+    /// <summary>
+    /// The founding upload (design OLY-19 §14.1, D163): the installation with the real data puts every syncable record into
+    /// its outbox (a snapshot in catalogue order, not just its unsent changes) and pushes until the outbox is empty. Batch ids
+    /// make it safe to repeat: an interrupted upload is simply run again, and it carries on. Then the pull cursor moves to the
+    /// server's <c>Seq</c>, so nothing comes back, and the database counts as joined (it never seeds <c>Admin</c> again).
+    /// Refused when the server already holds records and this installation did not start the upload.
+    /// </summary>
+    public static async Task<SyncRunResult> FoundingUploadAsync(SyncContext context, CancellationToken cancel = default)
+    {
+        var client = new SyncClient(context);
+        var applier = new SyncApplier(context);
+        var pushed = 0;
+        var conflicts = 0;
+        try
+        {
+            if (DemonstrationDataPresent(context))
+                return Stop(context, "demo_data", "Remove the demonstration data first: it must never reach the sync service.");
+            var hello = await client.HelloAsync(cancel).ConfigureAwait(false);
+            if (IsBelow(context.AppVersion, hello.MinimumAppVersion))
+                return Stop(context, "upgrade_required", $"Update Olympus to {hello.MinimumAppVersion} or later to sync; work on this computer goes on.");
+            if (GetState(context, FoundingKey) != "1")
+            {
+                if (hello.Seq > 0)
+                    return Stop(context, "already_founded", "The sync server already holds records: join it from an empty database instead of uploading.");
+                QueueEverything(context);
+            }
+
+            var offset = hello.ServerTime - context.Time.GetUtcNow();
+            while (true)
+            {
+                cancel.ThrowIfCancellationRequested();
+                var (p, c) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
+                pushed += p;
+                conflicts += c;
+                if (PendingCount(context) == 0 || p + c == 0) break;   // done, or only blocked or retrying changes are left
+            }
+
+            if (PendingCount(context) > 0)
+                return Stop(context, "founding_incomplete", "Some records could not be uploaded yet; run the founding upload again.", pushed, 0, conflicts);
+
+            var done = await client.HelloAsync(cancel).ConfigureAwait(false);
+            using (var connection = Db.Open(context.ConnectionString))
+            using (var transaction = Db.BeginWrite(connection))
+            {
+                SyncStore.SetState(transaction, LastPulledSeqKey, done.Seq.ToString(CultureInfo.InvariantCulture));
+                SyncStore.SetState(transaction, FoundingKey, null);
+                SyncStore.SetState(transaction, JoinedKey, "1");
+                SyncStore.SetState(transaction, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
+                SyncStore.SetState(transaction, LastErrorKey, null);
+                transaction.Commit();
+            }
+
+            context.Log.Info($"Founding upload done: {pushed} records");
+            return new SyncRunResult(pushed, 0, conflicts);
+        }
+        catch (SyncRefusedException e)
+        {
+            return Stop(context, e.Code, e.Message, pushed, 0, conflicts);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            context.Log.Warn("Founding upload stopped", e);
+            var offline = e is System.Net.Http.HttpRequestException or TimeoutException;
+            return Stop(context, offline ? "offline" : "error",
+                offline ? "The sync service could not be reached; run the founding upload again." : "The founding upload stopped with an error; the details are in the log.",
+                pushed, 0, conflicts);
+        }
+    }
+
+    /// <summary>Every syncable record into the outbox, as never accepted (BaseSeq NULL), and the founding flag, in one transaction.</summary>
+    private static void QueueEverything(SyncContext context)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        foreach (var table in SyncPacker.PushOrder)
+        {
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $t", ("$t", table.Name)) == 0) continue;
+            if (table.Group == SyncGroup.LocalWithSyncedKeys && table.SyncedKeys is not { Count: > 0 }) continue;
+            var filters = new List<string> { $"{SyncSchema.UidColumn} IS NOT NULL" };
+            if (table.LocalOnlyRows is { } localOnly) filters.Add($"NOT ({localOnly})");
+            var parameters = new List<(string, object?)> { ("$t", table.Name) };
+            if (table.SyncedKeys is { Count: > 0 } keys && table.LocalKeyColumn is { } keyColumn)
+            {
+                filters.Add($"{keyColumn} IN ({string.Join(", ", keys.Select((_, i) => "$k" + i.ToString(CultureInfo.InvariantCulture)))})");
+                parameters.AddRange(keys.Select((k, i) => ("$k" + i.ToString(CultureInfo.InvariantCulture), (object?)k)));
+            }
+
+            Db.Execute(transaction,
+                "INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State) " +
+                $"SELECT $t, {SyncSchema.UidColumn}, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1, NULL, 'Pending' FROM {table.Name} " +
+                $"WHERE {string.Join(" AND ", filters)} ON CONFLICT (TableName, RowUid) DO NOTHING", parameters.ToArray());
+        }
+
+        SyncStore.SetState(transaction, FoundingKey, "1");
+        transaction.Commit();
+    }
+
+    private static long PendingCount(SyncContext context)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        return Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncOutbox WHERE State = 'Pending'");
     }
 
     /// <summary>Delete markers the server has confirmed and this installation has pulled past are no longer needed (§6.3 step 4).</summary>

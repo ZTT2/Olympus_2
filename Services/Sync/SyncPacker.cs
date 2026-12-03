@@ -47,9 +47,14 @@ internal static class SyncPacker
         var translator = new SyncTranslator(transaction, assetsRoot);
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
+        var cut = false;
         foreach (var p in pending)
         {
-            if (changes.Count >= PushRequest.MaxUpserts) break;
+            if (changes.Count >= PushRequest.MaxUpserts)
+            {
+                cut = true;
+                break;
+            }
             // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D162).
             if (HasUnhashedFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
@@ -73,7 +78,8 @@ internal static class SyncPacker
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
         }
 
-        var deletes = PackDeletes(transaction, changes, clockOffset);
+        // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
+        var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset);
         return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed, deletes);
     }
 
@@ -105,6 +111,17 @@ internal static class SyncPacker
         foreach (var group in groups)
         {
             var members = group.ToList();
+            if (members.Count > PushRequest.MaxDeleteMarkers)
+            {
+                // The service refuses a batch this large and a group is never split: it stays here, listed once (§6.2).
+                if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u AND Dismissed = 0", ("$u", group.Key)) == 0)
+                    Db.Execute(transaction,
+                        "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                        ("$id", SyncUid.New()), ("$t", markers[group.Key].Table), ("$u", group.Key),
+                        ("$r", $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once."));
+                continue;
+            }
+
             if (sent > 0 && sent + members.Count > PushRequest.MaxDeleteMarkers) break;
             // Top first, then by depth, so the service reads the group the way it was deleted.
             foreach (var m in members.OrderBy(m => m.Uid == group.Key ? 0 : 1).ThenBy(m => m.DeletedAt, StringComparer.Ordinal))

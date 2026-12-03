@@ -94,7 +94,8 @@ internal sealed class SyncApplier(SyncContext context)
             ApplyPulled(transaction, translator, change, touched);
             Db.Execute(transaction, "RELEASE pulled_change");
         }
-        catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+        catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
+                                       or SqliteException { SqliteErrorCode: 19 })
         {
             Db.Execute(transaction, "ROLLBACK TO pulled_change");
             Db.Execute(transaction, "RELEASE pulled_change");
@@ -114,7 +115,12 @@ internal sealed class SyncApplier(SyncContext context)
         if (SyncSchema.Find(change.Table) is not { IsRecord: true } table || !translator.Exists(table.Name)) return;   // a newer catalogue's table (§6.6)
 
         // A record with a pending local change keeps its local version: the server decides at the next push (§6.3 step 2).
-        if (HasPendingChange(transaction, table.Name, change.Uid)) return;
+        if (HasPendingChange(transaction, table.Name, change.Uid))
+        {
+            if (change.Op == SyncOp.Delete && translator.LocalId(table, change.Uid) is not null)
+                Keep(transaction, table, change.Uid, change.Seq, table.Name, change.Uid);
+            return;
+        }
 
         var marker = Marker(transaction, table.Name, change.Uid);
         if (change.Op == SyncOp.Upsert && marker is { } m)
@@ -126,7 +132,7 @@ internal sealed class SyncApplier(SyncContext context)
 
         if (change.Op == SyncOp.Delete)
         {
-            DeleteLocal(transaction, translator, table, change.Uid, touched);
+            DeleteLocal(transaction, translator, table, change.Uid, change.Seq, touched);
             touched.Add(table.Name, change.Uid);
             Applied++;
             return;
@@ -208,19 +214,14 @@ internal sealed class SyncApplier(SyncContext context)
     /// nothing is deleted: the record and its chain stay, the push of that change restores the group on the server, and a
     /// <c>kept</c> conflict names the descendant.
     /// </summary>
-    private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, Touched touched)
+    private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, long deleteSeq, Touched touched)
     {
         if (translator.LocalId(table, uid) is { } localId)
         {
             var descendants = Descendants(transaction, translator, table, localId);
             if (descendants.FirstOrDefault(d => HasPendingChange(transaction, d.Table.Name, d.Uid)) is { Table: not null } held)
             {
-                Db.Execute(transaction, """
-                                        INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, OtherUid, CreatedAt)
-                                        VALUES ($id, $t, $u, 'kept', $r, $o, $at)
-                                        """,
-                    ("$id", SyncUid.New()), ("$t", table.Name), ("$u", uid), ("$r", "deleted elsewhere; kept for an unsent change of " + held.Table.Name),
-                    ("$o", held.Uid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+                Keep(transaction, table, uid, deleteSeq, held.Table.Name, held.Uid);
                 return;
             }
 
@@ -235,6 +236,62 @@ internal sealed class SyncApplier(SyncContext context)
         }
 
         Forget(transaction, table.Name, uid);
+    }
+
+    /// <summary>
+    /// A pulled delete of a record that is kept for an unsent change (§6.3 step 1, §8.4): the change must reach the service
+    /// to restore the group, so its no-op hash is cleared (an unchanged save is pushed, not dropped), and a <c>kept</c>
+    /// conflict records the server's delete <c>Seq</c>, so the delete can be applied later if the change never restores it
+    /// (<see cref="ReconsiderKept"/>; delete review of 3 Dec, findings 2 and 6).
+    /// </summary>
+    private void Keep(SqliteTransaction transaction, TableDef table, string uid, long deleteSeq, string heldTable, string heldUid)
+    {
+        Db.Execute(transaction, "UPDATE SyncRowState SET AcceptedHash = NULL WHERE TableName = $t AND RowUid = $u", ("$t", heldTable), ("$u", heldUid));
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND TableName = $t AND RowUid = $u AND Dismissed = 0",
+                ("$t", table.Name), ("$u", uid)) > 0)
+        {
+            Db.Execute(transaction, "UPDATE SyncConflicts SET ServerSeq = max(ServerSeq, $s) WHERE Kind = 'kept' AND TableName = $t AND RowUid = $u AND Dismissed = 0",
+                ("$s", deleteSeq), ("$t", table.Name), ("$u", uid));
+            return;
+        }
+
+        Db.Execute(transaction,
+            "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, ServerSeq, OtherUid, CreatedAt) VALUES ($id, $t, $u, 'kept', $r, $s, $o, $at)",
+            ("$id", SyncUid.New()), ("$t", table.Name), ("$u", uid), ("$r", "deleted elsewhere; kept for an unsent change of " + heldTable),
+            ("$s", deleteSeq), ("$o", heldUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// After a run: a record kept over a pulled delete either came back (a newer version was pulled: the push restored the
+    /// group) or, once nothing under it waits to be sent, takes the delete after all. Either way its <c>kept</c> entry is
+    /// settled, so no installation keeps a record the service deleted for good.
+    /// </summary>
+    public void ReconsiderKept()
+    {
+        var touched = new Touched();
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            var kept = Db.Query(transaction, "SELECT Uid, TableName, RowUid, ServerSeq FROM SyncConflicts WHERE Kind = 'kept' AND Dismissed = 0",
+                r => (Id: r.GetString(0), Table: r.GetString(1), Uid: r.GetString(2), Seq: r.IsDBNull(3) ? 0L : r.GetInt64(3)));
+            foreach (var k in kept)
+            {
+                var seq = Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u", r => (long?)r.GetInt64(0),
+                    ("$t", k.Table), ("$u", k.Uid)).FirstOrDefault();
+                if (SyncSchema.Find(k.Table) is not { } table || translator.LocalId(table, k.Uid) is not { } localId || seq > k.Seq)
+                {
+                    Db.Execute(transaction, "UPDATE SyncConflicts SET Kind = 'kept, restored' WHERE Uid = $id", ("$id", k.Id));
+                    continue;
+                }
+
+                if (HasPendingChange(transaction, table.Name, k.Uid)
+                    || Descendants(transaction, translator, table, localId).Any(d => HasPendingChange(transaction, d.Table.Name, d.Uid))) continue;
+                DeleteLocal(transaction, translator, table, k.Uid, k.Seq, touched);
+                Db.Execute(transaction, "UPDATE SyncConflicts SET Kind = 'kept, then deleted' WHERE Uid = $id", ("$id", k.Id));
+                touched.Add(table.Name, k.Uid);
+            }
+        });
+        Notify(touched);
     }
 
     /// <summary>The live records under a record (parents before children), through each table's parent link (§8.4).</summary>
@@ -279,6 +336,7 @@ internal sealed class SyncApplier(SyncContext context)
         Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
     }
 
     /// <summary>

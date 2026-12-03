@@ -155,4 +155,101 @@ public sealed class DeleteTests
         Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM QcChecks") + Units(b, "SN-1"));
         Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE PushedSeq IS NULL"));
     }
+
+    // ------------------------------------------------------------------ the delete review of 3 Dec
+
+    [Fact]
+    public async Task A_kept_delete_whose_unsent_change_is_unchanged_still_restores_the_group()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+
+        // An outbox row with nothing new in it (an unchanged save), held back when the delete arrives.
+        using (var c = b.Open())
+            Db.Execute(c, "INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State) " +
+                          "SELECT 'TestSessions', $u, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1, Seq, 'Blocked' FROM SyncRowState WHERE RowUid = $u", ("$u", session));
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        Assert.Equal(1, Units(b, "SN-1"));
+
+        using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET State = 'Pending' WHERE RowUid = $u", ("$u", session));
+        await h.SyncAllAsync();
+
+        // Not dropped as a no-op: it went out, the service restored the group, and A has the unit again.
+        Assert.Equal(1, Units(a, "SN-1"));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_kept_root_whose_held_change_is_discarded_takes_the_delete_after_all()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+
+        h.EditSession(b, session, s => s.Notes = "held");
+        using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET State = 'Blocked' WHERE RowUid = $u", ("$u", session));
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        Assert.Equal(1, Units(b, "SN-1"));
+
+        using (var c = b.Open()) Db.Execute(c, "DELETE FROM SyncOutbox WHERE RowUid = $u", ("$u", session));   // the physicist discards it
+        await h.SyncAsync(b);
+
+        Assert.Equal(0, Units(b, "SN-1"));
+        Assert.Equal(1, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept, then deleted'"));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_record_deleted_while_its_first_push_is_out_is_deleted_on_the_service_too()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        await h.SyncAllAsync();
+        var sessionId = h.AddSession(a, unit, "short-lived", TestSession.Draft, "kvp");
+        var session = Uid(a, "TestSessions", sessionId);
+        a.Interceptor.BeforePush = () =>
+        {
+            h.As(a, () => TestManager.DeleteSession(sessionId));   // no row state yet, so the trigger wrote no marker
+            return Task.CompletedTask;
+        };
+
+        await h.SyncAllAsync(rounds: 3);
+
+        Assert.True(h.Service<Olympus.SyncService.Data.IRowStore>().Find(session)!.Deleted);
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE PushedSeq IS NULL"));
+    }
+
+    [Fact]
+    public async Task A_delete_group_larger_than_the_service_takes_stays_local_and_is_listed_once()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A", signIn: false);
+        using var connection = a.Open();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
+        var top = SyncUid.New();
+        Db.Execute(transaction, "INSERT INTO SyncDeleteMarkers (TableName, RowUid, DeletedAt, BaseSeq) VALUES ('Units', $u, '2026-12-03T00:00:00.000Z', 1)", ("$u", top));
+        for (var i = 0; i < PushRequest.MaxDeleteMarkers; i++)
+            Db.Execute(transaction, "INSERT INTO SyncDeleteMarkers (TableName, RowUid, ParentTable, ParentUid, DeletedAt, BaseSeq) VALUES ('QcChecks', $u, 'Units', $p, '2026-12-03T00:00:00.000Z', 1)",
+                ("$u", SyncUid.New()), ("$p", top));
+
+        for (var run = 0; run < 2; run++)
+            Assert.Null(Olympus_2.Services.Sync.SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, a.Context.AssetsRoot));
+
+        Assert.Equal(1, Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u", ("$u", top)));
+        Assert.Equal(PushRequest.MaxDeleteMarkers + 1, Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE PushedSeq IS NULL"));
+    }
 }
