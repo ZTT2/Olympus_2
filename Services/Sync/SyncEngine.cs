@@ -321,8 +321,11 @@ public static class SyncEngine
                         lost++;
                         if (moved)
                         {
-                            // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2).
+                            // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2), with any
+                            // shared input page the winner had at a higher revision merged in (P5, D165).
                             Rebase(transaction, tableName, result.Uid, seq);
+                            if (translator.Read(table, result.Uid) is { } local && SharedPages.Merge(table, local, winner) is { } merged)
+                                translator.Write(table, result.Uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
                             SyncApplier.SetRowState(transaction, tableName, result.Uid, seq, null, null, SyncPayload.Hash(winner));
                             AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, winner, seq, null);
                         }

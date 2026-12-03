@@ -157,6 +157,8 @@ internal sealed class SyncApplier(SyncContext context)
     public WriteOutcome Upsert(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, JsonObject row,
         JsonObject? children, long seq, DateTimeOffset changedAt, string? changedBy)
     {
+        // The local version before the write, for the shared input pages of a draft session (P5, D165).
+        var before = table.Name == "TestSessions" ? translator.Read(table, uid) : null;
         var outcome = translator.Write(table, uid, row, children, out var localId);
         if (outcome == WriteOutcome.MissingParent) return outcome;
 
@@ -171,7 +173,16 @@ internal sealed class SyncApplier(SyncContext context)
 
         ResolveLinksTo(transaction, table, uid, localId);
         RecomputeDerived(transaction, table, localId);
-        SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, Hash(translator, table, uid));
+        var hash = Hash(translator, table, uid);
+        SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, hash);
+        if (before is not null && translator.Read(table, uid) is { } written && SharedPages.Merge(table, written, before) is { } merged)
+        {
+            // A page this installation had at a higher revision (or a different page at the same one) is kept, and the merged
+            // session goes back to the service on this version's Seq, so every installation ends with it.
+            translator.Write(table, uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
+            Queue(transaction, table.Name, uid, seq);
+        }
+
         return outcome;
     }
 
@@ -420,6 +431,13 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     // ------------------------------------------------------------------ bookkeeping
+
+    /// <summary>Puts a record the applier changed for sync's own reasons (merged pages) into the outbox, based on <paramref name="baseSeq"/>.</summary>
+    public static void Queue(SqliteTransaction transaction, string table, string uid, long baseSeq) =>
+        Db.Execute(transaction,
+            "INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State) VALUES ($t, $u, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1, $s, 'Pending') " +
+            "ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1, BaseSeq = excluded.BaseSeq",
+            ("$t", table), ("$u", uid), ("$s", baseSeq));
 
     public static bool HasPendingChange(SqliteTransaction transaction, string table, string uid) =>
         Db.ScalarLong(transaction, """
