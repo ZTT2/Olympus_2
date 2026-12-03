@@ -140,6 +140,7 @@ public static class DatabaseSchema
         Models.Imaging.ImageSeriesManager.CreateTables();
         Models.Imaging.WindowPresetManager.CreateTables();
         Models.Simulation.SimulationSchema.CreateTables();
+        Models.SimMed.SimMedSchema.CreateTables();
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
         CalendarTaskRepository.EnsureTables();

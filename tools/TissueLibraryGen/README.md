@@ -1,6 +1,6 @@
 # TissueLibraryGen
 
-Builds `Olympus.Simulation/Resources/tissues/tissue-library.json` and `tracer-library.json` (architecture D150).
+Builds `Olympus.Simulation/Resources/tissues/tissue-library.json` and `tracer-library.json` (architecture D159).
 
     python tools/TissueLibraryGen/assemble.py
 

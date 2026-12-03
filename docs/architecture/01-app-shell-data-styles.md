@@ -99,7 +99,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [DbErrors.cs](#dberrorscs) | 15 |
 | [DeviceSecrets.cs](#devicesecretscs) | 192 |
 | [DeviceSecrets.Unix.cs](#devicesecretsunixcs) | 240 |
-| [GlobalConfig.cs](#globalconfigcs) | 351 |
+| [GlobalConfig.cs](#globalconfigcs) | 408 |
 | [IsoDate.cs](#isodatecs) | 16 |
 | [Modalities.cs](#modalitiescs) | 56 |
 | [NcrpCtData.cs](#ncrpctdatacs) | 64 |
@@ -109,7 +109,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [RadionuclideTable.cs](#radionuclidetablecs) | 138 |
 | [ShieldingMaterials.cs](#shieldingmaterialscs) | 47 |
 | [ShieldingOptions.cs](#shieldingoptionscs) | 106 |
-| [SyncStore.cs](#syncstorecs) | 303 |
+| [SyncStore.cs](#syncstorecs) | 323 |
 | [SyncTriggers.cs](#synctriggerscs) | 262 |
 | [UsStates.cs](#usstatescs) | 19 |
 | [VersionedStore.cs](#versionedstorecs) | 49 |
@@ -278,6 +278,7 @@ Application-wide paths and state. Resolves the data folder per OS (Windows `%APP
 | `GlobalConfig.ResolveBaseDataFolder` | - | `string` (private) | Windows ApplicationData; else LocalApplicationData (created), falling back to Library/Application Support or ~/.local/share |
 | `GlobalConfig.ResolveAppFolder` | - | `string` (private) | `OLYMPUS_DATA_DIR` full path, or `<base>/Olympus/Olympus2` |
 | `GlobalConfig.EnsureFolders` | - | void | Creates the data folder and each asset folder (not `Reports`' children) if missing |
+| `GlobalConfig.UseDataFolder` (internal) | `folder` | `IDisposable` | Points `appFolder`, `assetsRoot`, every `assetPath_*`, `dbLocation_test` and `TestProtocolService.Folder` at `folder` until disposed, then restores them (D154; the two-installation harness, a separate design copy) |
 | `GlobalConfig.ToStoredAssetPath` | `fullPath` (string) | `string` | Path relative to `assetsRoot` with `/` separators; returns the input unchanged when outside Assets |
 | `GlobalConfig.ResolveAssetPath` | `stored` (string?) - path as stored in the DB; overload with `allowNetworkPath` (bool) | `string?` - existing file or null | A network or device path (`IsNetworkOrDevicePath`) is never probed where it is unless `allowNetworkPath` (only `ResourceItem.ResolvedFile`, a file the user linked where it is), but still maps into local Assets by its `/Assets/` part or bare name, which never touches the network (a roaming-profile `\\server\share\…\Assets\Sites\x.png` finds Assets/Sites/x.png) (WP-67). Tries a fully qualified existing path (not for a network or device path unless allowed; never a drive-relative "Z:x.png"; through `RootedFileExistsForTests`, an AsyncLocal test seam, when set); portable relative path under Assets; legacy absolute path after `/Assets/`; finally the bare file name in each asset sub-folder. A segment or bare name holding ':' ("Sites/Z:/x.png", "Z:x.png") is never combined (WP-67 review). Exceptions are logged and give null |
 | `GlobalConfig.ResolveAssetFileIn` | `stored` (string?), `folder` (string) - a folder under Assets | `string?` | `ResolveAssetPath`, but only a file inside `folder`: the rooted probe is skipped for a path outside it and each fallback candidate must be inside it, so a legacy absolute path outside still finds its local Assets copy. For stored paths that are read and shown or put in reports: `ImageService.TryLoad`, `PhotoLoader` (Assets), `PracticeBrandManager.LoadLogo` (`LogoFolder`), `UnitReport.ResolvedFile` (`assetPath_Reports`) (WP-67 review); `VerificationPhotoStore.Resolve` (`Root`), and every copy-in or delete of a stored path in its owner's folder: `ImageService.DeleteStored`, the practice logo delete, a deleted unit's reports, a deleted design's files (`assetPath_Shielding`, still only directly in it), a new revision's and a floorplan snapshot's copies (Assets), snapshot clean-up, discarded and staged verification photos (WP-67 second review) |
@@ -450,18 +451,18 @@ The change-tracking triggers generated from `SyncSchema` (OLY-19 §5.1, D146): p
 
 ### SyncStore.cs
 
-`Data/SyncStore.cs` · 303 lines
+`Data/SyncStore.cs` · 323 lines
 
-Local side of multi-user sync. Stage 1b: a `Uid` TEXT column on every table in `SyncSchema.UidTables` with a unique index `UX_<table>_Uid`, deterministic Uids for seeded rows, `AuditLog.EntityUid`, the pre-upgrade backup. Stage 1c (D146): the change-tracking tables `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments`, `SyncState`, a stale `SyncApplying` row removed at start-up, and the triggers (`SyncTriggers.Install`, which also fills the Uid on insert).
+Local side of multi-user sync. Stage 1b: a `Uid` TEXT column on every table in `SyncSchema.UidTables` with a unique index `UX_<table>_Uid`, deterministic Uids for seeded rows, `AuditLog.EntityUid`, the pre-upgrade backup. Stage 1c (D146): the change-tracking tables `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments`, `SyncState`, a stale `SyncApplying` row removed at start-up, and the triggers (`SyncTriggers.Install`, which also fills the Uid on insert). Stage 3a (D154): `SyncInbox`, `SyncUnresolvedLinks`, `SyncConflicts`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SyncStore` (static class) | - | - | Sync schema |
-| `SchemaVersion`, `PracticeBrandKey`, `TriggersKey` | - | `const` | 2 (1: Uids; 2: change tracking), "singleton", "Triggers" (the `SyncState` key of the installed triggers' signature) |
+| `SchemaVersion`, `PracticeBrandKey`, `TriggersKey` | - | `const` | 3 (1: Uids; 2: change tracking; 3: the engine's inbox, unresolved links and conflicts), "singleton", "Triggers" (the `SyncState` key of the installed triggers' signature) |
 | `UserDataTables` | - | private `string[]` | Tables whose rows trigger the pre-upgrade backup |
 | `SyncStore.EnsureSchema()` | - | void | Opens a connection and calls the overload |
 | `SyncStore.EnsureSchema(SqliteConnection)` | `connection` | void | Computes `upgrading` (user_version < 1) and tables lacking Uid; backup if upgrading, pending and data present; per existing table in one transaction: ALTER ADD COLUMN, deterministic backfill, random fill of NULLs, unique index, trigger; then audit backfill and user_version |
-| `TrackingTablesSql` | - | private `string[]` | `CREATE TABLE IF NOT EXISTS` for the 1c tables (OLY-19 §4.3; `SyncAttachments` has `LocalPath`, `ColumnName`, `ModifiedTicks`) |
+| `TrackingTablesSql` | - | private `string[]` | `CREATE TABLE IF NOT EXISTS` for the 1c tables (OLY-19 §4.3; `SyncAttachments` has `LocalPath`, `ColumnName`, `ModifiedTicks`) and the 3a tables |
 | `SyncStore.GetState` / `SetState` | `connection` or `transaction`, `key`, (`value`) | `string?` / void | Read or upsert a `SyncState` value |
 | `SyncStore.Untracked<T>` | `connection`, `work` (Func<SqliteTransaction,T>) | T | One `BeginWrite` transaction with a `SyncApplying` row that is never committed, so the triggers queue nothing (start-up data fixes; the applier from 3a) |
 | `SyncStore.Seeded` | `table`, `key` (string) | `string` | `SyncUid.Deterministic` |

@@ -137,6 +137,59 @@ public static class GlobalConfig
     }
 
     /// <summary>
+    /// Points the data folder, the database file and every asset folder at <paramref name="folder"/> until the returned scope
+    /// is disposed, which puts every value back (design OLY-19 §16.4; D144: a design or demonstration copy is a separate data
+    /// folder). It moves <see cref="Models.Testing.TestProtocolService.Folder"/> too, the one path a class keeps a copy of.
+    /// The sync engine never reads these (it takes a <c>SyncContext</c>); the two-installation harness swaps them around the
+    /// manager calls it makes as each installation. Not thread-safe: one caller at a time, like the rest of this class.
+    /// </summary>
+    internal static IDisposable UseDataFolder(string folder)
+    {
+        var scope = new DataFolderScope();
+        appFolder = Path.GetFullPath(folder);
+        assetsRoot = Path.Combine(appFolder, "Assets");
+        assetPath_Sites = Path.Combine(assetsRoot, "Sites");
+        assetPath_Units = Path.Combine(assetsRoot, "Units");
+        assetPath_Personnel = Path.Combine(assetsRoot, "Personnel");
+        assetPath_Shielding = Path.Combine(assetsRoot, "Shielding");
+        assetPath_Resources = Path.Combine(assetsRoot, "Resources");
+        assetPath_Reports = Path.Combine(assetsRoot, "Reports");
+        assetPath_Images = Path.Combine(assetsRoot, "Images");
+        dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
+        Models.Testing.TestProtocolService.Folder = Path.Combine(appFolder, "TestProtocols");
+        return scope;
+    }
+
+    /// <summary>What <see cref="UseDataFolder"/> replaced, restored on dispose.</summary>
+    private sealed class DataFolderScope : IDisposable
+    {
+        private readonly string[] _saved =
+        [
+            appFolder, assetsRoot, assetPath_Sites, assetPath_Units, assetPath_Personnel, assetPath_Shielding,
+            assetPath_Resources, assetPath_Reports, assetPath_Images, dbLocation_test, Models.Testing.TestProtocolService.Folder
+        ];
+
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            appFolder = _saved[0];
+            assetsRoot = _saved[1];
+            assetPath_Sites = _saved[2];
+            assetPath_Units = _saved[3];
+            assetPath_Personnel = _saved[4];
+            assetPath_Shielding = _saved[5];
+            assetPath_Resources = _saved[6];
+            assetPath_Reports = _saved[7];
+            assetPath_Images = _saved[8];
+            dbLocation_test = _saved[9];
+            Models.Testing.TestProtocolService.Folder = _saved[10];
+        }
+    }
+
+    /// <summary>
     /// Converts a full path inside the Assets folder into the portable form stored in the
     /// database ("Sites/My Site_Alaska.png"). Portable paths survive moving the data folder
     /// between machines and operating systems (and the future company-wide sync).

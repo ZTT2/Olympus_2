@@ -1,0 +1,8 @@
+# The rig this board drives. Kind: Blood (valves 1-4) or Iv (pumps A-D).
+# Output: Servo (servo pinch valves, 50 Hz) or Motor (pump motor drivers, 1 kHz PWM).
+Rig:
+  Kind: Blood
+  Name: Blood rig
+  Output: Servo
+  FullFlowMlPerMin: 250
+  PumpMaxMlPerHour: 1200

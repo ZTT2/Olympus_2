@@ -1,0 +1,420 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.SimMed;
+
+namespace Olympus_2.ViewModels.SimMed;
+
+/// <summary>A labelled value for an editor's pickers ("No change" is a null value).</summary>
+public sealed record Choice<T>(string Name, T Value)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// Prepare › scenario editor (D152): the scenario's name and brief, the patient (with built-in and saved comorbidities),
+/// the resting vitals, and its phases (what each does on entry, how it moves on, what is expected of the team).
+/// <see cref="Build"/> makes the <see cref="Scenario"/>; <see cref="Problems"/> says what stops it from being saved.
+/// No reference to the page (D52): the page saves what <see cref="Build"/> returns.
+/// </summary>
+public sealed partial class ScenarioEditor : ObservableObject
+{
+    public ScenarioEditor(Scenario scenario, int savedId, bool canEdit)
+    {
+        SavedId = savedId;
+        CanEdit = canEdit;
+        _name = scenario.Name;
+        _brief = scenario.Brief;
+        var p = scenario.Patient;
+        _patientName = p.Name;
+        _age = p.AgeYears;
+        _sex = p.Sex;
+        _weight = (decimal)p.WeightKg;
+        _height = (decimal)p.HeightCm;
+        _allergies = p.Allergies;
+        _complaint = p.PresentingComplaint;
+        Comorbidities = Models.SimMed.Comorbidities.All.Select(c => new EditorChip(c.Name, c.ShortName, Changed) { IsOn = p.Has(c.Kind), Kind = c.Kind })
+            .Concat(Models.SimMed.Comorbidities.Custom.Select(c => new EditorChip(c.Name, c.ShortName, Changed) { IsOn = p.Has(c), Custom = c }))
+            .ToList();
+        // A saved comorbidity the patient has that this installation's library lacks is kept, shown as on.
+        foreach (var missing in p.CustomComorbidities.Where(c => Models.SimMed.Comorbidities.FindCustom(c.Key) is null))
+            Comorbidities.Add(new EditorChip(missing.Name, missing.ShortName, Changed) { IsOn = true, Custom = missing });
+        Baseline = new VitalsEditor(scenario.Baseline, Changed);
+        foreach (var phase in scenario.Phases) Phases.Add(new PhaseEditor(this, phase));
+        foreach (var (phase, source) in Phases.Zip(scenario.Phases)) phase.LoadTriggers(source);
+        Phases.CollectionChanged += (_, _) => PhasesChanged();
+        _ready = true;
+        PhasesChanged();
+    }
+
+    /// <summary>The saved scenario's id; 0 for a new one (or a copy).</summary>
+    public int SavedId { get; }
+
+    /// <summary>False for a built-in scenario or one a client account may not change: it can only be copied.</summary>
+    public bool CanEdit { get; }
+
+    [ObservableProperty] private string _name;
+    [ObservableProperty] private string _brief;
+    [ObservableProperty] private string _patientName;
+    [ObservableProperty] private decimal? _age;
+    [ObservableProperty] private PatientSex _sex;
+    [ObservableProperty] private decimal? _weight;
+    [ObservableProperty] private decimal? _height;
+    [ObservableProperty] private string _allergies;
+    [ObservableProperty] private string _complaint;
+    [ObservableProperty] private string _problemText = string.Empty;
+
+    public IReadOnlyList<PatientSex> Sexes { get; } = Enum.GetValues<PatientSex>();
+    public List<EditorChip> Comorbidities { get; }
+    public VitalsEditor Baseline { get; }
+    public ObservableCollection<PhaseEditor> Phases { get; } = [];
+
+    /// <summary>The phases by name, for "moves on to".</summary>
+    public IReadOnlyList<Choice<int>> PhaseTargets { get; private set; } = [];
+
+    public IReadOnlyList<Choice<string>> Actions { get; } = SimActions.All().Select(a => new Choice<string>(a.Name, a.Key)).ToList();
+
+    public bool HasProblems => ProblemText.Length > 0;
+
+    partial void OnNameChanged(string value) => Changed();
+    partial void OnProblemTextChanged(string value) => OnPropertyChanged(nameof(HasProblems));
+
+    [RelayCommand]
+    private void AddPhase() => Phases.Add(new PhaseEditor(this, new ScenarioPhase($"Phase {Phases.Count + 1}", PhaseEntry.Nothing, [], [])));
+
+    internal void Remove(PhaseEditor phase)
+    {
+        var index = Phases.IndexOf(phase);
+        if (index < 0) return;
+        Phases.RemoveAt(index);
+        // Triggers that pointed past the removed phase move down one; those that pointed at it are dropped.
+        foreach (var p in Phases) p.PhaseRemoved(index);
+    }
+
+    internal void Move(PhaseEditor phase, int by)
+    {
+        var from = Phases.IndexOf(phase);
+        var to = from + by;
+        if (from < 0 || to < 0 || to >= Phases.Count) return;
+        Phases.Move(from, to);
+        foreach (var p in Phases) p.PhaseMoved(from, to);
+    }
+
+    /// <summary>Resting vitals that suit the patient's comorbidities (normal adult values moved by them).</summary>
+    [RelayCommand]
+    private void SuggestBaseline() => Baseline.Load(Patient().SuggestedBaseline(PatientPresets.NormalAdult.Vitals));
+
+    private void PhasesChanged()
+    {
+        PhaseTargets = Phases.Select((p, i) => new Choice<int>($"{i + 1}. {p.Name}", i)).ToList();
+        OnPropertyChanged(nameof(PhaseTargets));
+        foreach (var p in Phases) p.TargetsChanged();
+        Changed();
+    }
+
+    internal void PhaseRenamed() => PhasesChanged();
+
+    // Checks wait until the editor is built: the parts report changes while they are made.
+    private readonly bool _ready;
+
+    internal void Changed()
+    {
+        if (_ready) ProblemText = string.Join(" ", Build().Problems());
+    }
+
+    public SimPatient Patient() => new SimPatient(
+            string.IsNullOrWhiteSpace(PatientName) ? "Sim Patient" : PatientName.Trim(), (int)(Age ?? 45), Sex, (double)(Weight ?? 80),
+            (double)(Height ?? 175), (Allergies ?? string.Empty).Trim(), (Complaint ?? string.Empty).Trim(),
+            Comorbidities.Where(c => c.IsOn && c.Kind is not null).Select(c => c.Kind!.Value).ToHashSet())
+        { CustomComorbidities = Comorbidities.Where(c => c.IsOn && c.Custom is not null).Select(c => c.Custom!).ToList() }.Clamped();
+
+    /// <summary>The scenario as edited.</summary>
+    public Scenario Build() =>
+        new((Name ?? string.Empty).Trim(), (Brief ?? string.Empty).Trim(), Patient(), Baseline.Build(), Phases.Select(p => p.Build()).ToList());
+}
+
+/// <summary>A comorbidity on/off in the scenario editor: a built-in one (<see cref="Kind"/>) or a saved one (<see cref="Custom"/>).</summary>
+public sealed partial class EditorChip(string name, string shortName, Action changed) : ObservableObject
+{
+    public string Name { get; } = name;
+    public string ShortName { get; } = shortName;
+    public Comorbidity? Kind { get; init; }
+    public CustomComorbidity? Custom { get; init; }
+    public ComplicationKind? ComplicationKind { get; init; }
+    [ObservableProperty] private bool _isOn;
+    partial void OnIsOnChanged(bool value) => changed();
+}
+
+/// <summary>A full set of vitals in an editor (the scenario's resting vitals).</summary>
+public sealed partial class VitalsEditor : ObservableObject
+{
+    private readonly Action _changed;
+
+    public VitalsEditor(PatientVitals v, Action changed)
+    {
+        _changed = changed;
+        Load(v);
+    }
+
+    [ObservableProperty] private decimal? _heartRate;
+    [ObservableProperty] private decimal? _respiratoryRate;
+    [ObservableProperty] private decimal? _spO2;
+    [ObservableProperty] private decimal? _etCo2;
+    [ObservableProperty] private decimal? _temperature;
+    [ObservableProperty] private decimal? _systolic;
+    [ObservableProperty] private decimal? _diastolic;
+    [ObservableProperty] private decimal? _cvp;
+
+    public void Load(PatientVitals v)
+    {
+        HeartRate = v.HeartRate;
+        RespiratoryRate = v.RespiratoryRate;
+        SpO2 = v.SpO2;
+        EtCo2 = v.EtCo2;
+        Temperature = (decimal)v.Temperature;
+        Systolic = v.ArtSystolic;
+        Diastolic = v.ArtDiastolic;
+        Cvp = v.Cvp;
+        _changed();
+    }
+
+    public PatientVitals Build()
+    {
+        int I(decimal? d, int fallback) => d is { } x ? (int)Math.Round(x) : fallback;
+        var n = PatientPresets.NormalAdult.Vitals;
+        var sys = I(Systolic, n.ArtSystolic);
+        var dia = I(Diastolic, n.ArtDiastolic);
+        return new PatientVitals(I(HeartRate, n.HeartRate), I(RespiratoryRate, n.RespiratoryRate), I(SpO2, n.SpO2), I(EtCo2, n.EtCo2),
+            (double)(Temperature ?? (decimal)n.Temperature), sys, dia, I(Cvp, n.Cvp), sys, dia).Clamped();
+    }
+}
+
+/// <summary>One phase in the scenario editor.</summary>
+public sealed partial class PhaseEditor : ObservableObject
+{
+    private readonly ScenarioEditor _owner;
+
+    public PhaseEditor(ScenarioEditor owner, ScenarioPhase phase)
+    {
+        _owner = owner;
+        _name = phase.Name;
+        var v = phase.OnEntry.Vitals;
+        _heartRate = v?.HeartRate;
+        _respiratoryRate = v?.RespiratoryRate;
+        _spO2 = v?.SpO2;
+        _systolic = v?.Systolic;
+        _diastolic = v?.Diastolic;
+        _temperature = v?.Temperature is { } t ? (decimal)t : null;
+        _rhythm = Rhythms.First(r => r.Value == phase.OnEntry.Rhythm);
+        Complications = Models.SimMed.Complications.All
+            .Select(c => new EditorChip(c.Name, c.Name, owner.Changed) { IsOn = phase.OnEntry.Complications?.Contains(c.Kind) == true, ComplicationKind = c.Kind })
+            .ToList();
+        foreach (var b in phase.OnEntry.Bleeds ?? []) Bleeds.Add(new BleedEditor(b.Site, b.RateMlPerMin, Bleeds.Remove, owner.Changed));
+        foreach (var e in phase.Expected) Expected.Add(new ExpectedEditor(this, e.ActionKey, e.BySeconds));
+    }
+
+    [ObservableProperty] private string _name;
+    [ObservableProperty] private decimal? _heartRate;
+    [ObservableProperty] private decimal? _respiratoryRate;
+    [ObservableProperty] private decimal? _spO2;
+    [ObservableProperty] private decimal? _systolic;
+    [ObservableProperty] private decimal? _diastolic;
+    [ObservableProperty] private decimal? _temperature;
+    [ObservableProperty] private Choice<CardiacRhythm?> _rhythm;
+
+    public static IReadOnlyList<Choice<CardiacRhythm?>> Rhythms { get; } =
+        [new("No change", null), .. CardiacRhythms.All.Select(r => new Choice<CardiacRhythm?>(r.Name, r.Rhythm))];
+
+    public IReadOnlyList<BleedSite> Sites { get; } = Enum.GetValues<BleedSite>();
+    public List<EditorChip> Complications { get; }
+    public ObservableCollection<BleedEditor> Bleeds { get; } = [];
+    public ObservableCollection<TriggerEditor> Triggers { get; } = [];
+    public ObservableCollection<ExpectedEditor> Expected { get; } = [];
+    public ScenarioEditor Owner => _owner;
+
+    partial void OnNameChanged(string value) => _owner.PhaseRenamed();
+
+    internal void LoadTriggers(ScenarioPhase phase)
+    {
+        foreach (var t in phase.Triggers) Triggers.Add(new TriggerEditor(this, t));
+    }
+
+    [RelayCommand] private void Remove() => _owner.Remove(this);
+    [RelayCommand] private void MoveUp() => _owner.Move(this, -1);
+    [RelayCommand] private void MoveDown() => _owner.Move(this, +1);
+
+    [RelayCommand]
+    private void AddBleed() => Bleeds.Add(new BleedEditor(BleedSite.LeftThigh, 120, Bleeds.Remove, _owner.Changed));
+
+    [RelayCommand]
+    private void AddTrigger()
+    {
+        var next = Math.Min(_owner.Phases.IndexOf(this) + 1, _owner.Phases.Count - 1);
+        Triggers.Add(new TriggerEditor(this, PhaseTrigger.After(120, Math.Max(0, next))));
+        _owner.Changed();
+    }
+
+    [RelayCommand]
+    private void AddExpected()
+    {
+        Expected.Add(new ExpectedEditor(this, _owner.Actions[0].Value, 120));
+        _owner.Changed();
+    }
+
+    internal void Changed() => _owner.Changed();
+
+    internal void TargetsChanged()
+    {
+        foreach (var t in Triggers) t.TargetsChanged();
+    }
+
+    internal void PhaseRemoved(int index)
+    {
+        foreach (var t in Triggers.ToList())
+        {
+            if (t.GoTo == index) Triggers.Remove(t);
+            else if (t.GoTo > index) t.GoTo--;
+        }
+    }
+
+    internal void PhaseMoved(int from, int to)
+    {
+        foreach (var t in Triggers)
+            if (t.GoTo == from) t.GoTo = to;
+            else if (from < to && t.GoTo > from && t.GoTo <= to) t.GoTo--;
+            else if (from > to && t.GoTo >= to && t.GoTo < from) t.GoTo++;
+    }
+
+    public ScenarioPhase Build()
+    {
+        int? I(decimal? d) => d is { } x ? (int)Math.Round(x) : null;
+        var vitals = new VitalsPatch(I(HeartRate), I(RespiratoryRate), I(SpO2), null, Temperature is { } t ? (double)t : null, I(Systolic), I(Diastolic));
+        var hasVitals = vitals != new VitalsPatch();
+        var complications = Complications.Where(c => c.IsOn).Select(c => c.ComplicationKind!.Value).ToList();
+        var bleeds = Bleeds.Select(b => new BleedStart(b.Site, (double)(b.Rate ?? 0))).Where(b => b.RateMlPerMin > 0).ToList();
+        var entry = new PhaseEntry(hasVitals ? vitals : null, Rhythm.Value, complications.Count == 0 ? null : complications, bleeds.Count == 0 ? null : bleeds);
+        return new ScenarioPhase((Name ?? string.Empty).Trim(), entry, Triggers.Select(t => t.Build()).ToList(),
+            Expected.Select(e => new ExpectedAction(e.Action?.Value ?? string.Empty, (double)(e.BySeconds ?? 0))).ToList());
+    }
+}
+
+/// <summary>A bleed a phase starts, in the editor.</summary>
+public sealed partial class BleedEditor(BleedSite site, double rate, Func<BleedEditor, bool> remove, Action changed) : ObservableObject
+{
+    [ObservableProperty] private BleedSite _site = site;
+    [ObservableProperty] private decimal? _rate = (decimal)rate;
+    partial void OnSiteChanged(BleedSite value) => changed();
+    partial void OnRateChanged(decimal? value) => changed();
+
+    [RelayCommand]
+    private void Remove()
+    {
+        remove(this);
+        changed();
+    }
+}
+
+/// <summary>How a phase moves on, in the editor: after a time or when an action is done, to a phase.</summary>
+public sealed partial class TriggerEditor : ObservableObject
+{
+    private readonly PhaseEditor _phase;
+
+    public TriggerEditor(PhaseEditor phase, PhaseTrigger trigger)
+    {
+        _phase = phase;
+        _isWhenAction = trigger.Kind == PhaseTriggerKind.WhenAction;
+        _seconds = (decimal)trigger.Seconds;
+        _action = phase.Owner.Actions.FirstOrDefault(a => a.Value == trigger.ActionKey) ?? phase.Owner.Actions[0];
+        _goTo = trigger.GoTo;
+        _target = phase.Owner.PhaseTargets.ElementAtOrDefault(trigger.GoTo);
+    }
+
+    public static IReadOnlyList<string> Kinds { get; } = ["After a time", "When the team does"];
+
+    [ObservableProperty] private bool _isWhenAction;
+    [ObservableProperty] private decimal? _seconds;
+    [ObservableProperty] private Choice<string>? _action;
+    [ObservableProperty] private Choice<int>? _target;
+
+    private int _goTo;
+
+    public int GoTo
+    {
+        get => _goTo;
+        set
+        {
+            _goTo = value;
+            TargetsChanged();
+        }
+    }
+
+    public string Kind
+    {
+        get => IsWhenAction ? Kinds[1] : Kinds[0];
+        set => IsWhenAction = value == Kinds[1];
+    }
+
+    public IReadOnlyList<Choice<string>> Actions => _phase.Owner.Actions;
+    public IReadOnlyList<Choice<int>> Targets => _phase.Owner.PhaseTargets;
+
+    partial void OnIsWhenActionChanged(bool value)
+    {
+        OnPropertyChanged(nameof(Kind));
+        _phase.Changed();
+    }
+
+    partial void OnSecondsChanged(decimal? value) => _phase.Changed();
+    partial void OnActionChanged(Choice<string>? value) => _phase.Changed();
+
+    partial void OnTargetChanged(Choice<int>? value)
+    {
+        if (value is not null) _goTo = value.Value;
+        _phase.Changed();
+    }
+
+    internal void TargetsChanged()
+    {
+        OnPropertyChanged(nameof(Targets));
+        Target = Targets.ElementAtOrDefault(_goTo);
+    }
+
+    [RelayCommand]
+    private void Remove()
+    {
+        _phase.Triggers.Remove(this);
+        _phase.Changed();
+    }
+
+    public PhaseTrigger Build() => IsWhenAction
+        ? new PhaseTrigger(PhaseTriggerKind.WhenAction, 0, Action?.Value, _goTo)
+        : new PhaseTrigger(PhaseTriggerKind.AfterSeconds, (double)(Seconds ?? 0), null, _goTo);
+}
+
+/// <summary>Something the team should do in a phase, by a time, in the editor.</summary>
+public sealed partial class ExpectedEditor : ObservableObject
+{
+    private readonly PhaseEditor _phase;
+
+    public ExpectedEditor(PhaseEditor phase, string actionKey, double bySeconds)
+    {
+        _phase = phase;
+        _action = phase.Owner.Actions.FirstOrDefault(a => a.Value == actionKey) ?? new Choice<string>(SimActions.Name(actionKey), actionKey);
+        _bySeconds = (decimal)bySeconds;
+    }
+
+    public IReadOnlyList<Choice<string>> Actions => _phase.Owner.Actions;
+    [ObservableProperty] private Choice<string>? _action;
+    [ObservableProperty] private decimal? _bySeconds;
+    partial void OnActionChanged(Choice<string>? value) => _phase.Changed();
+    partial void OnBySecondsChanged(decimal? value) => _phase.Changed();
+
+    [RelayCommand]
+    private void Remove()
+    {
+        _phase.Expected.Remove(this);
+        _phase.Changed();
+    }
+}

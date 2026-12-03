@@ -1,0 +1,20 @@
+<Project Sdk="Meadow.Sdk/1.1.0">
+    <!-- The Sim Med rig firmware for a Meadow F7v2 Feather (D155). Not part of Olympus_2.sln: build and deploy it with the
+         Meadow CLI (see README.md). It keeps its own package versions, outside the repository's central versions. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.1</TargetFramework>
+        <OutputType>Library</OutputType>
+        <AssemblyName>App</AssemblyName>
+        <LangVersion>10.0</LangVersion>
+        <Nullable>enable</Nullable>
+        <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Meadow.F7" Version="2.5.0" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Update="meadow.config.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="app.config.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="wifi.config.yaml" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+</Project>

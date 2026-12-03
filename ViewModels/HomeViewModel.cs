@@ -244,11 +244,11 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.Simulation, "Sim Rad", opened);
     }
 
-    /// <summary>Sim Med: medical simulation for education and training (physicists and administrators; a placeholder page for now).</summary>
+    /// <summary>Sim Med: medical simulation for education and training. Every signed-in account, client accounts too (D152).</summary>
     [RelayCommand]
     private void GoToSimMed()
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!Models.SimMed.SimMedAccess.CanOpen(GlobalConfig.currentUser)) return;
         Open(ApplicationPageNames.SimMed, "Sim Med");
     }
 

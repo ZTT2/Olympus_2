@@ -17,6 +17,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Views/Simulation/Panels](#viewssimulationpanels) (43 files)
 - [Views/Simulation/Workspaces](#viewssimulationworkspaces) (12 files)
 - [Views/Simulation/Workspaces/Notebook](#viewssimulationworkspacesnotebook) (2 files)
+- [Views (Sim Med console)](#views-sim-med-console) (16 files)
 
 ## Views
 
@@ -697,7 +698,7 @@ Code-behind for FollowUpsView; only `InitializeComponent`.
 
 `Views/HomeView.axaml` · 337 lines
 
-The application shell shown after sign-in (x:DataType `HomeViewModel`). Column 0 is a ShadUI `Sidebar` (expanded state bound to the header `Toggler` ToggleButton) with the Olympus logo header, a flat list of `SidebarItem` routes grouped under section labels, an account button in the footer with a flyout menu, and gated by bindings to the window's `MainViewModel`. Physicist/administrator items (Dashboard, Boards; PHYSICS TESTING: Equipment Manager, QC, Follow-ups, Test Equipment; RADIATION SAFETY: Shielding, Dosimetry; PHYSICS TOOLS: DICOM Viewer, Simulation, Resources, and administrator-only Test Suites and Report Templates) sit in a stack visible when `CanUsePhysicistApplications`; CLIENT APPLICATIONS holds Client Report Viewer for everyone. Column 1 has a header row (sidebar toggler, divider, page title, simulation jobs indicator with a jobs flyout, and a search box with a results popup), a banner row (LoadErrorBanner and SuiteSeedBanner) and a ContentControl showing `CurrentView`.
+The application shell shown after sign-in (x:DataType `HomeViewModel`). Column 0 is a ShadUI `Sidebar` (expanded state bound to the header `Toggler` ToggleButton) with the Olympus logo header, a flat list of `SidebarItem` routes grouped under section labels, an account button in the footer with a flyout menu, and gated by bindings to the window's `MainViewModel`. Physicist/administrator items (Dashboard, Boards; PHYSICS TESTING: Equipment Manager, QC, Follow-ups, Test Equipment; RADIATION SAFETY: Shielding, Dosimetry; PHYSICS TOOLS: DICOM Viewer, Simulation, Resources, and administrator-only Test Suites and Report Templates) sit in a stack visible when `CanUsePhysicistApplications`; CLIENT APPLICATIONS holds Client Report Viewer for everyone, and Sim Med for client accounts (physicists and administrators have it under Education and training; D152). Column 1 has a header row (sidebar toggler, divider, page title, simulation jobs indicator with a jobs flyout, and a search box with a results popup), a banner row (LoadErrorBanner and SuiteSeedBanner) and a ContentControl showing `CurrentView`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -4966,3 +4967,24 @@ The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we sc
 | `NotebookSetupCells` (class) | - | - | UserControl, arrangement only |
 | `NotebookSetupCells()` | - | - | Loads the XAML |
 
+## Views (Sim Med console)
+
+The Sim Med console (D151, layout: `docs/design/sim-med/console-final-shortlist.html` option 5). Each `.axaml.cs` only calls `InitializeComponent`, except `SimMedView.axaml.cs`. Overview per file.
+
+| File | What it shows |
+|---|---|
+| SimMedView.axaml | The page: header (workspace segments Prepare, Run, Treat, Assess, Plan; Resus bay button; the order bar, Enter runs it; the voice-order microphone (D158); rhythm badge; Cycle NIBP; Show Monitor), the phase bar, the ABCDE rail beside the workspace, the Resus bay sheet over it, and the score strip. Phase bar, rail and score strip collapse. A Pop out menu puts Run, Treat, Assess, Plan, the rail, the bay or the score in a window of its own (the count of windows beside it); a workspace that is out shows "Show its window" and "Bring back" in its place. |
+| SimMedView.axaml.cs | Opens and closes `PatientMonitorWindow`, runs the console's clock (`Tick`), and opens, places, remembers and closes the pop-out panel windows (D153): the panels that were out when the page closed come back with it. |
+| SimMed/SimMedDevicesView.axaml | Prepare › Devices: the IV rig and blood rig cards (address, Connect, Disconnect, status; D156), the bedside remote card (Start, Stop, New code, address and pairing code; D157), the voice orders card (download the model, progress, status; D158) and the safety note. |
+| SimMed/SimMedPanelWindow.axaml | A pop-out panel in its own window (D153): the panel's view (`ContentFor`) on the page's view model, scaled like the main window, full screen with F11; `ChooseScreen` picks its screen and `Show` places it. |
+| SimMed/SimMedScoreStrip.axaml | The score strip (the conductor's score drawn thin, the next scheduled step, collapse), at the foot of the console or in a window. |
+| SimMed/SimMedPhaseBar.axaml | Scenario name, phase, what comes next and the expected actions as chips. |
+| SimMed/SimMedRail.axaml | ABCDE findings with an Assessed button each, and a quick team decision. |
+| SimMed/SimMedRunView.axaml | Monitor values now, the vitals with presets and transition, rhythm (and lead V1), a quick dose and the common interventions. |
+| SimMed/SimMedTreatView.axaml | Drug cart with the dose sum, pumps, interventions by letter, bleeding and valves (bleed controls, new bleed, blood loss), imaging. |
+| SimMed/SimMedAssessView.axaml | ABCDE findings in full, team decisions, complications, the patient form and the comorbidity library. |
+| SimMed/SimMedPlanView.axaml | Timeline (trend), conductor's score with next steps, review (expected actions, team events; for a saved run a header with its title, Debrief PDF, Events and trend CSV, Back to the live run, and its team label and notes), and Runs (this run: Save run, New run, team, trainees, notes; the saved runs, with Review, and Delete for their owner or an administrator). |
+| SimMed/SimMedPrepareView.axaml | The scenario list (built-in and saved, with who made each; New, Edit, Copy, Delete, Export, Import; My drugs and comorbidities) and, on the right, the chosen scenario's phases with Start scenario, the scenario editor with Cancel and Save scenario, or the library (full width). |
+| SimMed/SimMedScenarioEditorView.axaml | The scenario editor (x:DataType `ScenarioEditor`): name and brief; the patient (an invented person) and comorbidity chips; resting vitals with Suggest from comorbidities; phases as cards (name, Up, Down, Remove; on-entry vitals, rhythm, complications, bleeds; Moves on triggers; Expected of the team; add buttons). |
+| SimMed/SimMedLibraryView.axaml | Prepare › My drugs and comorbidities: the saved entries (Open, Delete for the owner or an administrator; others' open as copies), the drug editor and the comorbidity editor. |
+| SimMed/SimMedBaySheet.axaml | The Resus bay: a floor plan of the bay; each item (bed, monitor, IV pole, crash cart, airway trolley, warmer, blood valves, To CT) opens its controls beside it. |

@@ -59,14 +59,15 @@ public class SyncSchemaTests
     {
         // plus WindowLevelPresets (DICOM Viewer custom presets) in each count but the children,
         // and TaskBoards and TaskBoardColumns (task boards) in each count but the children,
-        // and the five simulation tables (D90) in each count but the children; SimulatedStudies and SimulationReconstructions
+        // and the five simulation tables (D90) in each count but the children;
+        // and the five Sim Med tables (D152): four records with a Uid from the sync step and one child (SimMedRunTrainees); SimulatedStudies and SimulationReconstructions
         // declare their own Uid, so only Phantoms, SimulatedUnits and UserSimulationSettings are in UidTables
-        Assert.Equal(57, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010), ReferenceComponents and UnitComponents (D117), ReleaseItemTemplates (D141)
-        Assert.Equal(17, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices and ReleaseItemTemplates are two
-        Assert.Equal(40, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents
-        Assert.Equal(36, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents; ImageSeries and ImageAnnotations have one
+        Assert.Equal(62, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010), ReferenceComponents and UnitComponents (D117), ReleaseItemTemplates (D141)
+        Assert.Equal(18, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices and ReleaseItemTemplates are two
+        Assert.Equal(44, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents
+        Assert.Equal(40, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions");
-        Assert.Equal(11, SyncSchema.Version);                                        // 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147)
+        Assert.Equal(12, SyncSchema.Version);                                        // 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147); 12: Sim Med storage (D152)
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 

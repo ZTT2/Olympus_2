@@ -1,0 +1,19 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+               x:Class="Olympus_2.Views.SimMed.SimMedPanelWindow"
+               x:DataType="vm:SimMedViewModel"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource WindowBackdropBrush}"
+               WindowStartupLocation="Manual">
+    <!-- A Sim Med panel in a window of its own (D153): Run, Treat, Assess, Plan, the ABCDE rail, the Resus bay or the score,
+         for a touchscreen per station. Shares the page's view model and never disposes it; the page's view opens, places
+         and closes it. Full screen with F11 (Esc leaves). Scaled like the main window. -->
+    <LayoutTransformControl x:Name="ScaleHost">
+        <ContentControl x:Name="PanelHost" />
+    </LayoutTransformControl>
+</shadUi:Window>

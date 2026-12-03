@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedPrepareView">
+
+    <!-- Prepare: the scenario list (built-in and saved) on the left; on the right the chosen scenario (read it, start it),
+         the scenario editor, or the library of saved drugs and comorbidities. Live control stays available while a scenario runs. -->
+    <Grid ColumnDefinitions="320,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
+        <Border Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding ShowScenarioList}">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Scenarios" />
+                <ListBox ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="300" ItemsSource="{Binding ScenarioItems}"
+                         SelectedItem="{Binding SelectedScenarioItem}" AutomationProperties.Name="Scenarios">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScenarioItem">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Classes="Hint" Text="{Binding Source}" />
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" Text="{Binding Brief}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Content="New" Command="{Binding NewScenarioCommand}" ToolTip.Tip="Write a new scenario" />
+                    <Button Classes="Outline" Content="Edit" Command="{Binding EditScenarioCommand}" IsVisible="{Binding CanEditSelected}" />
+                    <Button Classes="Outline" Content="Copy" Command="{Binding CopyScenarioCommand}" ToolTip.Tip="Make your own version of this scenario" />
+                    <Button Classes="Outline" Content="Delete" Command="{Binding DeleteScenarioCommand}" IsVisible="{Binding CanDeleteSelected}" />
+                    <Button Classes="Outline" Content="Export" Command="{Binding ExportScenarioCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save the scenario as a file to share outside sync" />
+                    <Button Classes="Outline" Content="Import" Command="{Binding ImportScenarioCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Add a scenario from a file" />
+                </WrapPanel>
+                <Button Classes="Outline" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
+                        ToolTip.Tip="Add drugs and comorbidities to the built-in libraries" />
+                <Button Classes="Outline" HorizontalAlignment="Stretch" Content="Devices" Command="{Binding OpenDevicesCommand}"
+                        ToolTip.Tip="The IV rig, the blood rig and the bedside remote" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
+            </StackPanel>
+        </Border>
+
+        <!-- The chosen scenario -->
+        <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding IsViewerMode}">
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="PanelTitle" Text="{Binding SelectedScenario.Name}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedScenario.Brief}" />
+                    </StackPanel>
+                    <Button AutomationProperties.Name="Start scenario" Grid.Column="1" Classes="Primary" VerticalAlignment="Top" Command="{Binding StartScenarioCommand}"
+                            ToolTip.Tip="Load the scenario's patient and start its first phase; you can still change anything live">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Play" /><TextBlock Text="Start scenario" /></StackPanel>
+                    </Button>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding SelectedScenarioPhases}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="simMed:PhaseRow">
+                            <Border Classes="SimPhaseCard">
+                                <Grid ColumnDefinitions="32,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                                    <TextBlock Classes="SimLetter" Text="{Binding Number}" />
+                                    <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Name}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Entry}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Triggers, StringFormat='Moves on: {0}'}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Expected, StringFormat='Expected: {0}'}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- The scenario editor -->
+        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding IsEditorMode}">
+            <Grid RowDefinitions="*,Auto">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <views:SimMedScenarioEditorView DataContext="{Binding Editor}" Margin="{DynamicResource SectionPadding}" />
+                </ScrollViewer>
+                <Border Grid.Row="1" Classes="SimPhaseBar">
+                    <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource SectionPadding}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Editor.ProblemText, FallbackValue=''}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelEditCommand}" />
+                            <Button Classes="Primary" Content="Save scenario" Command="{Binding SaveScenarioCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- The library of saved drugs and comorbidities -->
+        <views:SimMedLibraryView Grid.ColumnSpan="2" IsVisible="{Binding IsLibraryMode}" />
+        <views:SimMedDevicesView Grid.ColumnSpan="2" IsVisible="{Binding IsDevicesMode}" />
+    </Grid>
+</UserControl>

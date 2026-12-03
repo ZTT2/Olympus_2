@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedTreatView">
+
+    <!-- Treat: the drug cart and the pumps (left), interventions A to E (middle), bleeding with the blood rig's valves and
+         imaging (right). -->
+    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Drug cart" />
+                        <ComboBox AutomationProperties.Name="Drug" ItemsSource="{Binding Drugs}" SelectedItem="{Binding SelectedDrug}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="model:SimDrug">
+                                    <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding DrugClass}" /></TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <NumericUpDown Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
+                        </Grid>
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DoseCalcText}" Classes.SimWarning="{Binding IsDoseHigh}" />
+                        <Button Classes="Primary" HorizontalAlignment="Left" Content="Push bolus" Command="{Binding GiveDoseCommand}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Pumps" /><TextBlock Grid.Column="1" Classes="Hint" Text="mL/h goes to the IV rig" /></Grid>
+                        <ItemsControl ItemsSource="{Binding Pumps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:PumpRow">
+                                    <Border Classes="SimPumpRow" Classes.Running="{Binding IsRunning}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Grid.RowSpan="2" Classes="SimLetter" VerticalAlignment="Center" Text="{Binding ChannelText}" />
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Drugs}" SelectedItem="{Binding Drug}" HorizontalAlignment="Stretch"
+                                                      AutomationProperties.Name="Pump drug">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="model:SimDrug"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Status}" />
+                                            <WrapPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                                                <NumericUpDown Value="{Binding Rate}" Minimum="0" Increment="0.01" FormatString="0.###" Width="150"
+                                                               AutomationProperties.Name="Pump rate" />
+                                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding UnitText}" />
+                                                <Button Classes="Outline IconButton" Command="{Binding SlowerCommand}" AutomationProperties.Name="Slower"><LucideIcon Kind="Minus" /></Button>
+                                                <Button Classes="Outline IconButton" Command="{Binding FasterCommand}" AutomationProperties.Name="Faster"><LucideIcon Kind="Plus" /></Button>
+                                                <Button Classes="Primary" Content="Start" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
+                                                <Button Classes="Outline" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+                                            </WrapPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <Border Classes="Panel" Margin="{DynamicResource ScrollGutterMargin}" VerticalAlignment="Top">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Interventions" /><TextBlock Grid.Column="1" Classes="Hint" Text="Highlighted while running" /></Grid>
+                    <ItemsControl ItemsSource="{Binding InterventionGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="simMed:InterventionGroup">
+                                <Grid ColumnDefinitions="28,*" Margin="0,0,0,10">
+                                    <TextBlock Classes="SimLetter" Text="{Binding Letter}" />
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="simMed:InterventionRow">
+                                                <Button Classes="Outline Segment" Classes.Active="{Binding IsRunning}" Content="{Binding Name}" Command="{Binding Command}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Bleeding and valves" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="StatValue" Text="{Binding BloodLossText}" />
+                            <TextBlock Classes="Hint" Text="{Binding BloodLossClassText}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Bleeds}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:BleedRow">
+                                    <Border Classes="SimBleed" Classes.Uncontrolled="{Binding IsUncontrolled}">
+                                        <StackPanel Classes="StackSm">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                                <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding ControlText}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Slider Minimum="0" Maximum="400" SmallChange="10" LargeChange="50" Value="{Binding Rate}"
+                                                        AutomationProperties.Name="Bleed rate, mL per minute" />
+                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding FlowText}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Classes="Hint" Text="{Binding ValveText}" />
+                                                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ValveOpening}" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding Controls}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="simMed:BleedControlChoice">
+                                                        <Button Classes="Outline" Content="{Binding Name}" Command="{Binding Command}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="FieldLabel" Text="New bleed" />
+                        <ComboBox ItemsSource="{Binding BleedSiteChoices}" SelectedItem="{Binding NewBleedSite}" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="Bleed site" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <NumericUpDown Value="{Binding NewBleedRate}" Minimum="1" Maximum="600" Increment="10" FormatString="0" Width="140"
+                                           AutomationProperties.Name="Bleed rate" />
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="mL/min" />
+                            <Button Classes="Outline" Content="Start bleed" Command="{Binding StartBleedCommand}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" Content="Transfuse O-negative" Command="{Binding TransfuseCommand}" />
+                            <Button Classes="Outline" Content="Tranexamic acid 1 g" Command="{Binding GiveDrugByKeyCommand}" CommandParameter="txa" />
+                        </StackPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ValveControllerText}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Imaging" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="Outline" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:ImagingOrderRow">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                        <TextBlock Text="{Binding Study}" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Simulated images arrive once Sim Rad has phantoms for the patient's state." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

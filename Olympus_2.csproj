@@ -9,11 +9,11 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.19.4</Version>
+        <Version>2.20.1</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**</DefaultItemExcludes>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**;Firmware/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>
@@ -70,6 +70,9 @@
         <PackageReference Include="QuestPDF" />
         <PackageReference Include="ShadUI" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" />
+        <PackageReference Include="NAudio.WinMM" />
+        <PackageReference Include="Whisper.net" />
+        <PackageReference Include="Whisper.net.Runtime" />
     </ItemGroup>
 
     <ItemGroup>

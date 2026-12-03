@@ -175,7 +175,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 11;  // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147
+    public const int Version = 12;  // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -228,7 +228,8 @@ public static class SyncSchema
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
         ["CalendarTask"] = "CalendarTasks", ["UnitReport"] = "UnitReports", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
-        ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies"
+        ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies",
+        ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -397,6 +398,27 @@ public static class SyncSchema
                 "ID# Uid StudyID>SimulatedStudies Name ParametersJson Path@Simulation/Studies/{Uid} IsDefault SizeBytes FileCount CreatedAt",
                 localOnlyRows: "1 = 1",
                 note: "Local only in v1 with its study (D90). A record of its own, not a child: a reconstruction has its own Uid and folder."),
+
+            // ---- Sim Med (D152): scenarios, saved drugs and comorbidities, and sim runs. Client accounts push their own rows
+            // (OwnerUserID); they pull every scenario and saved library entry (staff ones are read-only to them in the app) and
+            // only their own runs.
+            Root("SimMedScenarios", B, "ID# Name Brief DefinitionJson OwnerUserID>Users CreatedAt ModifiedAt",
+                clientPush: true, owner: "OwnerUserID", clientRows: "1 = 1",
+                note: "A saved Sim Med scenario: DefinitionJson is the whole scenario (patient, baseline, phases). Runs keep their own snapshot."),
+            Root("SimMedDrugs", B, "ID# Key Name DefinitionJson OwnerUserID>Users CreatedAt ModifiedAt",
+                natural: new[] { "Key" }, clientPush: true, owner: "OwnerUserID", clientRows: "1 = 1",
+                note: "A saved drug beside the built-in library; Key (custom-...) is how scenarios and runs refer to it."),
+            Root("SimMedComorbidities", B, "ID# Key Name DefinitionJson OwnerUserID>Users CreatedAt ModifiedAt",
+                natural: new[] { "Key" }, clientPush: true, owner: "OwnerUserID", clientRows: "1 = 1",
+                note: "A saved comorbidity (response modifiers only) beside the built-in library."),
+            Root("SimMedRuns", B,
+                "ID# ScenarioID>?SimMedScenarios ScenarioName ScenarioJson PatientJson EventsJson TrendJson TeamLabel Notes OwnerUserID>Users " +
+                "StartedAt EndedAt DurationSeconds",
+                clientPush: true, owner: "OwnerUserID",
+                note: "A finished sim run: the scenario snapshot, the patient, the event log and the 1 s trend with the rhythm (tens of KB). " +
+                      "No client row filter: a client account pulls only the runs it owns. ScenarioID is cleared when the scenario is deleted."),
+            Child("SimMedRunTrainees", "SimMedRuns", "RunID", "ID# RunID>SimMedRuns UserID>?Users Name Role SortOrder", sortKey: "SortOrder",
+                note: "The people on a run: an account when they have one, else a typed name; each with a role."),
 
             // ---- group C
             Root("AuditLog", C,

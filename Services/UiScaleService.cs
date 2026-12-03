@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Globalization;
 using System.IO;
@@ -54,6 +55,12 @@ public sealed class DisplaySettings
 
     /// <summary>Settings › Appearance › Density: "Comfortable" (as designed) or "Compact" (lower rows, smaller paddings).</summary>
     public string Density { get; set; } = UiDensityService.Comfortable;
+
+    /// <summary>The Sim Med panels that were in their own windows, and where, to reopen them with the page (D153).</summary>
+    public List<Models.SimMed.SimMedPanelPlacement> SimMedPanels { get; set; } = [];
+
+    /// <summary>The Sim Med rig boards of this installation (D156).</summary>
+    public Models.SimMed.SimMedDeviceSettings SimMedDevices { get; set; } = new();
 }
 
 /// <summary>

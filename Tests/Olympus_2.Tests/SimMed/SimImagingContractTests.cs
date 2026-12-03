@@ -1,0 +1,100 @@
+using Olympus_2.Models.SimMed;
+
+namespace Olympus_2.Tests.SimMed;
+
+/// <summary>The Sim Rad contract (D155): what Sim Med sends when a scan ends, and how it waits for the provider.</summary>
+public class SimImagingContractTests
+{
+    private sealed class FakeSimRad(Func<SimImagingRequest, Task<SimImagingResult?>> make) : ISimImagingProvider
+    {
+        public List<SimImagingRequest> Requests { get; } = [];
+
+        public Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            return make(request);
+        }
+    }
+
+    private static PatientPhysiology Engine(ISimImagingProvider imaging) =>
+        new(SimPatient.Default with { WeightKg = 80 }, imaging: imaging);
+
+    private static void Run(PatientPhysiology p, double seconds)
+    {
+        var v = p.Current;
+        for (var t = 0.0; t < seconds; t += 0.1) v = p.Step(v, 0.1);
+    }
+
+    [Fact]
+    public void The_request_carries_the_patient_as_they_are_when_the_scan_ends()
+    {
+        var simRad = new FakeSimRad(_ => Task.FromResult<SimImagingResult?>(new("series-7", "Large left haemothorax")));
+        var p = Engine(simRad);
+        p.StartBleed(BleedSite.Pelvis, 120);
+        p.StartComplication(ComplicationKind.TensionPneumothorax);
+        p.GiveBolus(SimDrugs.Find("alteplase")!, 50);
+        var order = p.OrderImaging(ImagingStudies.Find("ct-trauma")!);
+
+        Run(p, 181);
+
+        var r = Assert.Single(simRad.Requests);
+        Assert.Equal(SimImagingContract.Version, r.Version);
+        Assert.Equal(order.Id, r.OrderId);
+        Assert.Equal(SimImagingRegion.WholeBody, r.Region);
+        Assert.True(r.WithContrast);
+        Assert.False(r.ContrastEarlier);
+        Assert.True(r.LyticGiven);
+        Assert.Contains(ComplicationKind.TensionPneumothorax, r.Complications);
+        Assert.Contains(r.Bleeds, b => b.Site == BleedSite.Pelvis && b.RateMlPerMin > 0);
+        Assert.Contains(r.Bleeds, b => b.Site == BleedSite.IvSite); // the lytic's ooze
+        Assert.True(r.BloodLossMl > 0);
+        Assert.Equal(80, r.Patient.WeightKg);
+        Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
+        Assert.Equal("series-7", order.ImagesReference);
+        Assert.Equal("Large left haemothorax", order.Findings);
+    }
+
+    [Fact]
+    public void The_patient_stays_on_the_table_until_Sim_Rad_finishes()
+    {
+        var done = new TaskCompletionSource<SimImagingResult?>();
+        var p = Engine(new FakeSimRad(_ => done.Task));
+        var order = p.OrderImaging(ImagingStudies.Find("ct-head")!);
+
+        Run(p, 200);
+        Assert.Equal(ImagingOrderStatus.OnTable, order.Status);
+
+        done.SetResult(new SimImagingResult("series-1"));
+        Run(p, 0.2);
+        Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
+        Assert.Null(order.Findings);
+    }
+
+    [Fact]
+    public void A_failing_provider_ends_at_no_images_yet()
+    {
+        var p = Engine(new FakeSimRad(_ => Task.FromException<SimImagingResult?>(new InvalidOperationException("no phantom"))));
+        var order = p.OrderImaging(ImagingStudies.Find("cxr")!);
+        Run(p, 181);
+        Assert.Equal(ImagingOrderStatus.NoImagesYet, order.Status);
+        Assert.Null(order.ImagesReference);
+    }
+
+    [Fact]
+    public void A_second_contrast_study_knows_contrast_was_given()
+    {
+        var simRad = new FakeSimRad(_ => Task.FromResult<SimImagingResult?>(null));
+        var p = Engine(simRad);
+        p.OrderImaging(ImagingStudies.Find("ctpa")!);
+        Run(p, 181);
+        p.OrderImaging(ImagingStudies.Find("ct-abdomen")!);
+        p.OrderImaging(ImagingStudies.Find("ct-head")!);
+        Run(p, 181);
+
+        Assert.Equal(3, simRad.Requests.Count);
+        Assert.False(simRad.Requests[0].ContrastEarlier);
+        Assert.All(simRad.Requests.Skip(1), r => Assert.True(r.ContrastEarlier));
+        Assert.Equal(SimImagingRegion.Head, simRad.Requests[2].Region);
+        Assert.False(simRad.Requests[2].WithContrast);
+    }
+}

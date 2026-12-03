@@ -14,7 +14,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Services/Reporting](#servicesreporting) (8 files)
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
 - [Services/Simulation](#servicessimulation) (20 files)
+- [Services/Sync](#servicessync) (6 files; added in 2.19.5, D154)
 - [Services/UiStyles](#servicesuistyles) (11 files; added in 2.10.0)
+- [Services (Sim Med)](#services-sim-med) (1 file)
 
 ## Services
 
@@ -2769,6 +2771,95 @@ Reads a simulated reconstruction's DICOM folder back into a `CtImageVolume` (HU,
 | `SimulationVolumeReader` (static class) | - | - | Holder; spacing tolerance 1e-6 mm. |
 | `SimulationVolumeReader.Read` | `folder` (string), `cancellationToken` | CtImageVolume | Opens every file (non-DICOM skipped), takes files with pixel data, reads rows, columns, position, spacing, rescale slope/intercept, thickness and decodes frame 0 as unsigned 16-bit to HU; sorts by Z; throws `InvalidDataException` when there are no images or they differ in size or spacing; builds the volume (Method and Kernel empty). |
 
+## Services/Sync
+
+The sync engine (D154; OLY-19 §6, §7, §11). It reads only its `SyncContext`, never `GlobalConfig`, and writes without managers. Up to the Stage 3a checkpoint: records without file paths; files, deletes by group and the keyed settings rows come next.
+
+| File | Lines |
+|---|---|
+| [SyncApplier.cs](#syncappliercs) | 309 |
+| [SyncClient.cs](#syncclientcs) | 152 |
+| [SyncContext.cs](#synccontextcs) | 86 |
+| [SyncEngine.cs](#syncenginecs) | 320 |
+| [SyncPacker.cs](#syncpackercs) | 109 |
+| [SyncTranslator.cs](#synctranslatorcs) | 374 |
+
+### SyncApplier.cs
+
+`Services/Sync/SyncApplier.cs` · 309 lines
+
+Writes pulled changes and the winners of lost pushes (internal). Transactions of at most 100 changes or 1 s, each under `SyncApplying` (`SyncStore.Untracked`), with `SyncContext.ApplyPause` between them so a manager's save is not starved.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MaxChangesPerTransaction`, `MaxTransactionTime` | - | 100, 1 s | Caps of one apply transaction (§6.3) |
+| `Applied` | - | int | Changes applied by this applier |
+| `ApplyAsync` | `changes`, `cancel` | Task | One pull page in as many transactions as it takes, then the inbox; a change of the wrong shape is undone (savepoint), kept as an `invalid` conflict and skipped |
+| `Run` | `work` (transaction) | void | One immediate transaction with `SyncApplying` set |
+| `Upsert` | `transaction`, `translator`, `table`, `uid`, `row`, `children`, `seq`, `changedAt`, `changedBy` | `WriteOutcome` | Writes a payload, records unresolved links, resolves links waiting for it, recomputes derived columns, sets `SyncRowState` with the hash of the record as it now reads |
+| `RetryInbox` | - | void | Applies waiting changes whose parent has arrived, until a pass applies none |
+| `HasPendingChange` | `transaction`, `table`, `uid` | bool | An outbox row or an unpushed delete marker |
+| `SetRowState`, `Hash` | … | void / string? | `SyncRowState` upsert; hash of a record's payload |
+
+### SyncClient.cs
+
+`Services/Sync/SyncClient.cs` · 152 lines
+
+The engine's HTTP calls. Declares `SyncHello` (the `/sync/hello` answer) and `SyncRefusedException` (the service's error code).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SignInAsync` | `username`, `password`, `deviceName`, `cancel` | Task | `/auth/login` with `databaseEncrypted` from the context; keeps the refresh token |
+| `HelloAsync` / `PushAsync` / `PullAsync` | … | `SyncHello` / `PushResponse` / `PullResponse` | Signed-in calls; a 401 refreshes once and repeats |
+| `DeviceUid` | - | string? | From the last sign-in or refresh |
+| `Describe` | `code` | string | The sentence for a service error code |
+
+### SyncContext.cs
+
+`Services/Sync/SyncContext.cs` · 86 lines
+
+`SyncContext` (record: `ConnectionString`, `AssetsRoot`, `Http`, `Tokens`, `DatabaseEncrypted`, `LocalAccessLevel`, `AppVersion`, `Notifier`, `Time`, `Log`, `ApplyPause`; `PullPageSize` init, default 500; `DefaultApplyPause` 30 ms; `ToString` hides the connection string), `ISyncTokenStore`, `ISyncNotifier`, `ISyncLog`, `MemoryTokenStore`, `NoSyncNotifier`.
+
+### SyncEngine.cs
+
+`Services/Sync/SyncEngine.cs` · 320 lines
+
+`SyncRunResult` (`Pushed`, `Pulled`, `Conflicts`, `Error`, `ErrorCode`, `Succeeded`) and the static `SyncEngine`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SignInAsync` | `context`, `username`, `password`, `deviceName`, `cancel` | Task | Signs in and stores the device Uid in `SyncState` |
+| `RunAsync` | `context`, `cancel` | `SyncRunResult` | Refuses with demonstration data present or below the minimum app version; stores the clock offset; push rounds (a kept batch first; batch ids `<device>:<random Uid>`), then pull pages; records `LastRun` or `LastError`; any failure ends the run with a result |
+| `GetState` | `context`, `key` | string? | A `SyncState` value of the context's database |
+| `DeviceUidKey`, `LastPulledSeqKey`, `ClockOffsetKey`, `LastRunKey`, `LastErrorKey`, `PendingBatchKey`, `PullLimit` | - | const | `SyncState` keys; 500 changes per pull page |
+
+### SyncPacker.cs
+
+`Services/Sync/SyncPacker.cs` · 109 lines
+
+`PackedChange`, `PackedBatch` (a push request with the outbox version and hash each change was packed at) and the internal static `SyncPacker`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PushOrder` / `RankOf` | - / `table` | list / int | Record tables ordered so required links (also children's) come first |
+| `Pack` | `transaction`, `batchId`, `clockOffset` | `PackedBatch?` | Next batch of pending upserts; drops outbox rows whose record is gone or unchanged since accepted |
+
+### SyncTranslator.cs
+
+`Services/Sync/SyncTranslator.cs` · 374 lines
+
+Internal: a record between its local rows and its wire payload, in one transaction. Declares `WriteOutcome` (`Written`, `MissingParent`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `IsSent` | `column` | bool | Columns the wire carries in this build: synced (no transform), links, embedded links inside a value |
+| `EmbeddedPattern` | rule | record | Parsed embedded-link rule (`lead:{Table}…`, or a column it is computed from) |
+| `Read` | `table`, `uid` | `JsonObject?` | `SyncPayload.Compose` of the row and its children, links as `{"uid": …}` |
+| `LocalId` | `table`, `uid` | object? | The local row ID or key |
+| `Write` | `table`, `uid`, `row`, `children`, out `localId` | `WriteOutcome` | Insert or update by Uid, children replaced whole, placeholders for local-only NOT NULL columns, `AuditLog.EntityID` computed |
+| `Unresolved`, `MissingUid` | - | list / string? | What the last write could not resolve |
+| `ToJson` / `FromJson` | value / node | JSON / value | Database value to JSON (a BLOB as `{"blob": base64}`) and back |
+
 ## Services/UiStyles
 
 Added in version 2.10.0 (architecture D121): the Style recipes and what they are made of.
@@ -2840,3 +2931,12 @@ The colour vocabulary of a recipe.
 | `StyleRecipe` (abstract) | - | - | `Name`, `Description`, `Sheet` (optional avares URI), `Define` (abstract), `Materials(light)` = Modern's values, then `Define` |
 | `Modern` | - | - | Sets nothing in `Define`; `Fill` maps each brush material to the colour token `Controls.axaml` used before styles and every listed shadow to none |
 
+## Services (Sim Med)
+
+| File | What it holds |
+|---|---|
+| SimMedRigLink.cs | `SimMedRigLink`: the TCP link to one Meadow rig board (D156): connect, HELLO check, replay of every setting, changes as they come, PING every second, reconnect, STOP on close; `State`, `Hello`, `Problem`. `MeadowInfusionDevice` and `MeadowBloodValves` turn engine commands into its lines. |
+| SimMedRemoteServer.cs | The bedside remote's server (D157): `TcpListener` on 5160 (dual-stack), local-network check, read with size and time limits, routes `/`, `/api/pair`, `/api/state`, `/api/action`; `Snapshot` (set by the console), `TryTake` (queued requests), `LanAddresses`. |
+| SimMedRemotePage.cs | The one HTML page the bedside remote serves (pair, then vitals, buttons and an order box; polls `/api/state` every second). |
+| SimMedVoice.cs | Voice orders (D158): `SimMedVoice` (model path, `DownloadModelAsync` with SHA-1 check, the drug-name prompt, factories), `IVoiceRecorder` / `WinMmVoiceRecorder` (NAudio WinMM, 16 kHz mono), `ISpeechToText` / `WhisperSpeechToText` (Whisper.net). |
+| SimMedDebriefService.cs | `GeneratePdf(run, letterhead)`: the debrief of a saved sim run (D152) with QuestPDF, laid out like the dose report: team and trainees, the patient, expected actions (met, late, missed), the range of the vitals, the phases, assessments and decisions with the vitals at each, the notes, and every event. |

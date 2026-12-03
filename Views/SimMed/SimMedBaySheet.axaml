@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedBaySheet">
+
+    <!-- The Resus bay sheet: a drop-down over any workspace with a plan of the bay (left) and the controls of the item
+         picked (right). Closes with its button, Resus bay in the header, or a change of workspace. -->
+    <Border Classes="SimBaySheet">
+        <Grid ColumnDefinitions="420,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Canvas Width="420" Height="360">
+                <Border Canvas.Left="0" Canvas.Top="0" Width="420" Height="360" Classes="SimBayFloor" />
+                <Button Canvas.Left="150" Canvas.Top="80" Width="120" Height="180" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayBed}"
+                        Content="Bed" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.Bed}" />
+                <Button Canvas.Left="150" Canvas.Top="272" Width="120" Height="36" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayBloodValves}"
+                        Content="Blood valves" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.BloodValves}" />
+                <Button Canvas.Left="300" Canvas.Top="20" Width="100" Height="56" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayMonitor}"
+                        Content="Monitor" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.Monitor}" />
+                <Button Canvas.Left="40" Canvas.Top="40" Width="90" Height="56" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayIvPole}"
+                        Content="IV pole" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.IvPole}" />
+                <Button Canvas.Left="300" Canvas.Top="150" Width="100" Height="80" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayCrashCart}"
+                        Content="Crash cart" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.CrashCart}" />
+                <Button Canvas.Left="10" Canvas.Top="140" Width="125" Height="70" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayAirwayTrolley}"
+                        Content="Airway trolley" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.AirwayTrolley}" />
+                <Button Canvas.Left="20" Canvas.Top="250" Width="110" Height="50" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayWarmer}"
+                        Content="Warmer" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.Warmer}" />
+                <Button Canvas.Left="300" Canvas.Top="290" Width="100" Height="50" Classes="Outline SimBayItem" Classes.Active="{Binding IsBayCtDoor}"
+                        Content="To CT" Command="{Binding ShowBayItemCommand}" CommandParameter="{x:Static simMed:ResusBayItem.CtDoor}" />
+            </Canvas>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding BayItemTitle}" />
+                    <Button Grid.Column="1" Classes="Ghost" Content="Close" Command="{Binding ToggleBayCommand}" IsVisible="{Binding !IsBayOut}" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" MaxHeight="320">
+                    <Panel Margin="{DynamicResource ScrollGutterMargin}">
+                        <StackPanel IsVisible="{Binding IsBayBed}" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding PatientSummary}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Edit the patient and comorbidities in Assess." />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsBayMonitor}" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <ComboBox AutomationProperties.Name="Rhythm" ItemsSource="{Binding Rhythms}" SelectedItem="{Binding SelectedRhythm}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="model:RhythmInfo"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Classes="Outline" Content="Set rhythm" Command="{Binding SetRhythmCommand}" />
+                            </Grid>
+                            <CheckBox Content="Show lead V1 on the monitor" IsChecked="{Binding ShowV1}" />
+                            <Button Classes="Outline" HorizontalAlignment="Left" Content="Show Monitor" Command="{Binding ShowMonitorCommand}" />
+                        </StackPanel>
+                        <ItemsControl IsVisible="{Binding IsBayIvPole}" ItemsSource="{Binding Pumps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:PumpRow">
+                                    <Grid ColumnDefinitions="28,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,6">
+                                        <TextBlock Classes="SimLetter" Text="{Binding ChannelText}" />
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Drug.Name, FallbackValue=''}" />
+                                        <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Status}" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Outline IconButton" Command="{Binding SlowerCommand}" AutomationProperties.Name="Slower"><LucideIcon Kind="Minus" /></Button>
+                                            <Button Classes="Outline IconButton" Command="{Binding FasterCommand}" AutomationProperties.Name="Faster"><LucideIcon Kind="Plus" /></Button>
+                                            <Button Classes="Primary" Content="Start" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
+                                            <Button Classes="Outline" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel IsVisible="{Binding IsBayBloodValves}" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock><Run Text="Blood loss " /><Run FontWeight="SemiBold" Text="{Binding BloodLossText}" /><Run Text="  " /><Run Text="{Binding BloodLossClassText}" /></TextBlock>
+                            <ItemsControl ItemsSource="{Binding Bleeds}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:BleedRow">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,6">
+                                            <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                            <ProgressBar Grid.Column="1" Width="140" MinWidth="0" Minimum="0" Maximum="100" Value="{Binding ValveOpening}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding ValveText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ValveControllerText}" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsBayCrashCart}" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,120,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <ComboBox AutomationProperties.Name="Drug" ItemsSource="{Binding Drugs}" SelectedItem="{Binding SelectedDrug}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="model:SimDrug"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <NumericUpDown Grid.Column="1" Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
+                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
+                                <Button Grid.Column="3" Classes="Primary" Content="Push" Command="{Binding GiveDoseCommand}" />
+                            </Grid>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseCalcText}" />
+                        </StackPanel>
+                        <ItemsControl IsVisible="{Binding IsBayAirwayTrolley}" ItemsSource="{Binding AirwayInterventions}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:InterventionRow">
+                                    <Button Classes="Outline Segment" Classes.Active="{Binding IsRunning}" Content="{Binding Name}" Command="{Binding Command}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel IsVisible="{Binding IsBayWarmer}" Spacing="{DynamicResource SpaceSm}">
+                            <ItemsControl ItemsSource="{Binding TemperatureInterventions}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:InterventionRow">
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsRunning}" Content="{Binding Name}" Command="{Binding Command}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock><Run Text="Temperature " /><Run FontWeight="SemiBold" Text="{Binding Monitor.TemperatureText}" /><Run Text=" °C" /></TextBlock>
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsBayCtDoor}" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Classes="Outline" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:ImagingOrderRow">
+                                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Study}" /><TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" /></Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Panel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

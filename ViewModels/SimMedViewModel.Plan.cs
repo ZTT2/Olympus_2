@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.SimMed;
+using Olympus_2.ViewModels.SimMed;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One point of the console's trends (Plan › Timeline): seconds into the run and three vitals.</summary>
+public readonly record struct TrendPoint(double Seconds, int HeartRate, int Systolic, int SpO2);
+
+/// <summary>Something the instructor can schedule from Plan (a rhythm or a complication).</summary>
+public sealed record ScheduleChoice(string Name, Action<PatientPhysiology> Run);
+
+/// <summary>Prepare and Plan: scenarios, the phase bar, the event log, trends, the score, scheduling and the review.</summary>
+public sealed partial class SimMedViewModel
+{
+    public IReadOnlyList<Scenario> Scenarios => BuiltInScenarios.All;
+    [ObservableProperty] private Scenario _selectedScenario = BuiltInScenarios.All[0];
+    public IReadOnlyList<PhaseRow> SelectedScenarioPhases =>
+        Enumerable.Range(0, SelectedScenario.Phases.Count).Select(i => SimMedText.Phase(SelectedScenario, i)).ToList();
+
+    partial void OnSelectedScenarioChanged(Scenario value) => OnPropertyChanged(nameof(SelectedScenarioPhases));
+
+    // Phase bar
+    [ObservableProperty] private bool _hasScenario;
+    [ObservableProperty] private string _scenarioName = "";
+    [ObservableProperty] private string _phaseText = "";
+    [ObservableProperty] private string _nextTriggerText = "";
+    public IReadOnlyList<string> PhaseNames => Physiology.Scenario?.Scenario.Phases.Select((p, i) => $"{i + 1}. {p.Name}").ToList() ?? [];
+    public BulkObservableCollection<ExpectationRow> PhaseExpectations { get; } = [];
+
+    // Event log, review, trends, score
+    public BulkObservableCollection<EventRow> EventLog { get; } = [];
+    public BulkObservableCollection<ExpectationRow> ReviewExpectations { get; } = [];
+    public BulkObservableCollection<EventRow> ReviewTeamEvents { get; } = [];
+    public List<TrendPoint> Trend { get; } = [];
+    [ObservableProperty] private long _drawVersion;
+    [ObservableProperty] private string _runClock = "00:00";
+    [ObservableProperty] private string _nextStepText = "Nothing scheduled";
+
+    // Scheduling
+    public IReadOnlyList<ScheduleChoice> ScheduleChoices { get; } =
+        CardiacRhythms.All.Select(r => new ScheduleChoice("Rhythm: " + r.Name, p => p.SetRhythm(r.Rhythm)))
+            .Concat(Complications.All.Select(c => new ScheduleChoice("Complication: " + c.Name, p => p.StartComplication(c.Kind))))
+            .ToList();
+    [ObservableProperty] private ScheduleChoice? _selectedScheduleChoice;
+    [ObservableProperty] private VitalsTransition _scheduleDelay = VitalsTransition.TwoMinutes;
+    public IReadOnlyList<VitalsTransition> ScheduleDelays { get; } = VitalsTransition.All.Skip(1).ToList();
+    public BulkObservableCollection<string> ScheduledRows { get; } = [];
+
+    private void BuildPlan()
+    {
+        SelectedScheduleChoice = ScheduleChoices.First(c => c.Name == "Rhythm: VT with a pulse");
+    }
+
+    [RelayCommand]
+    private void StartScenario()
+    {
+        if (IsDisposed) return;
+        Physiology.StartScenario(SelectedScenario);
+        StartRunForScenario(SelectedSavedScenarioId);
+        LoadPatientFields(Physiology.Patient);
+        Load(Monitor.Target);
+        ActivePreset = null;
+        IsDirty = false;
+        OnPropertyChanged(nameof(PhaseNames));
+        Workspace = SimMedWorkspace.Run;
+        Tick();
+    }
+
+    [RelayCommand]
+    private void AddScheduledStep()
+    {
+        if (IsDisposed || SelectedScheduleChoice is not { } c) return;
+        Physiology.Schedule(ScheduleDelay.Seconds, c.Name, c.Run);
+        Tick();
+    }
+
+    private int _seenEvents = -1;
+    private double _lastTrend = double.NegativeInfinity;
+
+    /// <summary>
+    /// Brings the console up to date with the engine (the page's view calls it ten times a second, and every command
+    /// does after acting): values in place, lists when the event log has grown.
+    /// </summary>
+    public void Tick()
+    {
+        var p = Physiology;
+        RunClock = SimMedText.Clock(p.Seconds);
+        RecordRun();
+        RefreshTreat();
+        RefreshAssess();
+        if (IsDevicesMode) RefreshRigs();
+        RefreshRemote();
+
+        if (p.Seconds - _lastTrend >= 1 || Trend.Count == 0)
+        {
+            _lastTrend = p.Seconds;
+            Trend.Add(new TrendPoint(p.Seconds, p.Current.HeartRate, p.Current.ArtSystolic, p.Current.SpO2));
+            if (Trend.Count > 7200) Trend.RemoveAt(0);
+        }
+
+        if (_seenEvents != p.Events.Count)
+        {
+            _seenEvents = p.Events.Count;
+            var recent = p.Events.Reverse().Take(200).ToList();
+            EventLog.ReplaceAll(recent.Select(EventRow.Of));
+            TeamLog.ReplaceAll(recent.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision).Take(30).Select(EventRow.Of));
+            if (ReviewedRun is null)
+                ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
+                    .Select(EventRow.Of));
+            OnPropertyChanged(nameof(PhaseNames));
+        }
+
+        var expectations = p.Expectations();
+        var review = expectations.Select(ExpectationRow.Of).ToList();
+        if (ReviewedRun is null && !review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
+        if (p.Scenario is { } run)
+        {
+            HasScenario = true;
+            ScenarioName = run.Scenario.Name;
+            PhaseText = $"Phase {run.PhaseIndex + 1} of {run.Scenario.Phases.Count}: {run.Phase.Name}";
+            NextTriggerText = run.NextTimedTrigger(p.Seconds) is { } next
+                ? $"Moves to {next.PhaseName} in {SimMedText.Clock(next.InSeconds)} unless the team acts"
+                : "No timed trigger in this phase";
+            var current = expectations.Where(e => e.Phase == run.PhaseIndex || e.State == ExpectationState.Missed).Select(ExpectationRow.Of).ToList();
+            if (!current.SequenceEqual(PhaseExpectations)) PhaseExpectations.ReplaceAll(current);
+        }
+        else HasScenario = false;
+
+        var scheduled = p.Scheduled.OrderBy(s => s.At).ToList();
+        NextStepText = scheduled.Count == 0 ? "Nothing scheduled" : $"Next: {scheduled[0].Label} in {SimMedText.Clock(scheduled[0].At - p.Seconds)}";
+        var rows = scheduled.Select(s => $"{s.Label} · at {SimMedText.Clock(s.At)}").ToList();
+        if (!rows.SequenceEqual(ScheduledRows)) ScheduledRows.ReplaceAll(rows);
+        DrawVersion++;
+    }
+}

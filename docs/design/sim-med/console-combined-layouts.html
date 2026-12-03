@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim Med console: combined layouts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --win:#0E1416; --side:#121A1C; --card:#172124; --raised:#1F2B2E; --inset:#121A1C;
+  --border:#2A383C; --outline:#6F8185; --fg:#E7EEEE; --lead:#C3CFD0; --muted:#9AAAAD;
+  --accent:#45C7B5; --accent10:rgba(69,199,181,.10); --accent20:#143A36; --focus:#6FDCCB; --onaccent:#06211D;
+  --warn:#F5A524; --danger:#F2492A; --ok:#2BE52B;
+  --m-bg:#000; --m-head:#0F1FB4; --m-rule:#3A3F8C; --m-ecg:#2BE52B; --m-resp:#F2E831; --m-pleth:#2ED8EA;
+  --m-co2:#F07EF0; --m-art:#F2492A; --m-temp:#F5A524;
+  --sans:"IBM Plex Sans", Inter, system-ui, sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans", system-ui, sans-serif;
+  --r-sm:4px; --r-md:6px; --r-lg:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--win);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- page shell ---------- */
+.page{display:grid;grid-template-columns:288px 1fr;min-height:100vh}
+.rail{background:var(--side);border-right:1px solid var(--border);padding:28px 18px;position:sticky;top:0;height:100vh;overflow:auto}
+.rail h1{font-size:21px;line-height:1.25;font-weight:600;margin:0 0 8px}
+.rail p{color:var(--muted);margin:0 0 22px;font-size:13px}
+.spectrum{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 6px 6px}
+.spectrum-bar{height:4px;border-radius:2px;margin:0 6px 14px;background:linear-gradient(90deg,var(--accent),#7a6cf0 60%,#f07ef0)}
+.rail ol{list-style:none;margin:0;padding:0;counter-reset:v}
+.rail li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:26px 1fr;gap:2px 8px;width:100%;padding:10px 10px;border-radius:var(--r-md);cursor:pointer}
+.rail li button:hover{background:var(--raised)}
+.rail li button[aria-current="true"]{background:var(--accent20)}
+.rail li button:focus-visible{outline:2px solid var(--focus)}
+.rail .n{grid-row:span 2;font:600 13px var(--cond);color:var(--muted);padding-top:1px}
+.rail li button[aria-current="true"] .n{color:var(--accent)}
+.rail .t{font-weight:500}
+.rail .s{font-size:12px;color:var(--muted);line-height:1.35}
+.rail .compare{margin-top:18px;width:100%;padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--outline);background:none;cursor:pointer}
+.rail .compare:hover{background:var(--raised)}
+
+main{padding:28px 32px 64px;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:18px;color:var(--muted);font-size:13px}
+.toolbar .live{display:flex;align-items:center;gap:8px;color:var(--lead)}
+.toolbar .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(43,229,43,.15)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent20);color:var(--fg)}
+.toolbar .reset{border:1px solid var(--border);background:none;border-radius:var(--r-md);padding:4px 10px;cursor:pointer;color:var(--lead)}
+
+.stage{background:#05090a;border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;overflow:hidden}
+.scaler{width:1280px;height:800px;transform-origin:0 0}
+.frame{width:1280px;height:800px;background:var(--win);border-radius:8px;overflow:hidden;display:grid;grid-template-rows:38px 1fr;border:1px solid var(--border)}
+.titlebar{display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--side);border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.titlebar b{color:var(--fg);font-weight:600}
+.titlebar .crumb{margin-left:auto;display:flex;gap:14px}
+.app{display:grid;grid-template-columns:56px 1fr;min-height:0}
+.appside{background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px}
+.appside i{width:28px;height:28px;border-radius:6px;background:var(--raised);display:block;opacity:.55}
+.appside i.on{background:var(--accent);opacity:1}
+.content{min-width:0;min-height:0;overflow:hidden;position:relative}
+
+.notes{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;margin-top:22px;max-width:1280px}
+.notes h2{font-size:22px;font-weight:600;margin:0 0 6px;line-height:1.25}
+.notes .pitch{color:var(--lead);margin:0;max-width:62ch}
+.notes h3{font-size:14px;font-weight:600;margin:0 0 6px}
+.notes ul{margin:0;padding-left:18px;color:var(--lead)}
+.notes li{margin:3px 0}
+.meter{display:flex;gap:18px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.meter b{display:block;color:var(--fg);font-weight:500;font-size:13px}
+.pips{display:inline-flex;gap:3px;margin-top:3px}.pips i{width:14px;height:5px;border-radius:2px;background:var(--border)}.pips i.on{background:var(--accent)}
+
+/* ---------- comparison ---------- */
+#compare{display:none;max-width:1280px}
+#compare.on{display:block}
+#compare h2{font-size:22px;font-weight:600;margin:0 0 4px}
+#compare p{color:var(--lead);margin:0 0 18px;max-width:72ch}
+table.cmp{border-collapse:collapse;width:100%;font-size:13px}
+.cmp th,.cmp td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.cmp th{color:var(--muted);font-weight:500}
+.cmp td:first-child{font-weight:500;white-space:nowrap}
+.cmp .rec{color:var(--accent);font-weight:600}
+
+/* ---------- shared in-app components (Olympus look) ---------- */
+.pg{height:100%;display:flex;flex-direction:column;min-height:0}
+.hdr{padding:14px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px}
+.hdr .title{font-size:18px;font-weight:600}
+.hdr .lead{color:var(--muted);font-size:12.5px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;min-height:0}
+.panel>.ph{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;font-weight:600;font-size:13px}
+.panel>.ph .hint{font-weight:400;color:var(--muted);font-size:12px}
+.panel>.ph .sp{margin-left:auto}
+.panel>.pb{padding:12px 14px;min-height:0;overflow:auto}
+.lbl{font-size:12px;color:var(--muted);margin-bottom:3px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.btn{border:1px solid var(--outline);background:none;border-radius:var(--r-md);padding:5px 11px;cursor:pointer;font-size:13px;color:var(--fg);white-space:nowrap}
+.btn:hover{background:var(--raised)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+.btn.p:hover{filter:brightness(1.08)}
+.btn.g{border-color:transparent;color:var(--lead)}
+.btn.d{border-color:var(--danger);color:#ff8f7a}
+.btn.sm{padding:3px 8px;font-size:12px}
+.in{background:var(--inset);border:1px solid var(--outline);border-radius:var(--r-md);padding:4px 8px;font-size:13px;min-width:0}
+select.in{padding:4px 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;background:none;color:var(--lead)}
+.chip[aria-pressed="true"]{background:var(--accent20);border-color:var(--accent);color:var(--fg)}
+.tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:11.5px;background:var(--raised);color:var(--lead)}
+.tag.w{background:rgba(245,165,36,.15);color:var(--warn)}
+.tag.d{background:rgba(242,73,42,.15);color:#ff8f7a}
+.tag.a{background:var(--accent20);color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.log{list-style:none;margin:0;padding:0;font-size:12.5px}
+.log li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:4px 0;border-bottom:1px solid rgba(42,56,60,.6)}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* monitor bits */
+.mon{background:var(--m-bg);border-radius:var(--r-md);color:#fff;display:grid;font-family:var(--cond)}
+.tile{padding:4px 8px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.tile .k{font-size:12px;font-weight:600;letter-spacing:.02em;font-family:var(--sans)}
+.tile .v{font-size:40px;white-space:nowrap;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:16px;margin-left:4px}
+.tile.ecg{color:var(--m-ecg)}.tile.spo2{color:var(--m-pleth)}.tile.resp{color:var(--m-resp)}.tile.co2{color:var(--m-co2)}.tile.art{color:var(--m-art)}.tile.temp{color:var(--m-temp)}.tile.nibp{color:#fff}
+canvas.trace{display:block;width:100%}
+.tiles2 .tile.art,.tiles2 .tile.nibp{grid-column:span 2}
+.mon.compact .tile .v{font-size:28px}.mon.compact .tile .v small{font-size:12px}
+label .in,.col>.in{width:100%}
+.flash{animation:flash .9s steps(2) infinite}
+@keyframes flash{50%{opacity:.25}}
+
+/* transition picker */
+.tp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tp .chip{padding:2px 8px}
+.tp .custom{display:inline-flex;gap:4px;align-items:center}
+.tp .custom input{width:52px}
+
+/* toast inside a frame */
+.ftoast{position:absolute;right:18px;bottom:18px;background:var(--raised);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r-md);padding:8px 12px;font-size:12.5px;max-width:340px;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
+.ftoast.on{opacity:1;transform:none}
+
+/* ---------- round 2 ---------- */
+.scaler{width:var(--sw,1280px)}
+.stagerow{display:flex;gap:24px;align-items:flex-start}
+.cmdbar{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.cmdbar .cmdlbl{font-size:12px;color:var(--muted)}
+.cmdbar .in{border-color:var(--accent);padding:7px 10px;font-size:14px}
+.cmdbar .cmdprev{grid-column:2;font-size:12.5px;color:var(--lead);min-height:18px}
+.cmdbar .cmdprev>div{font-size:12.5px!important;display:inline}
+.cmdbar .cmdprev .tag{margin:0 0 0 8px!important}
+.cmdbar.inline{flex:1;max-width:420px;grid-template-columns:auto 1fr}.cmdbar.inline .cmdprev{display:none}
+.cmdbar.big .in{font-size:20px;padding:11px 14px}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:6px 10px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--lead);font-size:13px}
+.tabs button[aria-selected="true"]{color:var(--fg);box-shadow:inset 0 -2px var(--accent);background:var(--raised)}
+.drawer{border-top:1px solid var(--border);background:var(--card);position:relative}
+.drawer .dpanel{position:absolute;left:0;right:0;bottom:100%;background:var(--card);border-top:1px solid var(--accent);box-shadow:0 -12px 30px rgba(0,0,0,.45);padding:12px}
+.drawerbar{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;width:100%;padding:8px 14px;cursor:pointer}
+.drawerbar:focus-visible{outline:2px solid var(--focus)}
+.pumprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:6px}
+.pumprow.on{border-color:var(--accent);background:var(--accent10)}
+.pumprow .ch{font:700 15px var(--cond);color:var(--accent)}
+.pumprow .mlh{font-variant-numeric:tabular-nums;color:var(--lead)}
+.pumprow select{flex:1 1 140px;min-width:120px}.pumprow .mlh{margin-left:auto}
+.seg2{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.seg2 button{border:0;background:none;padding:5px 14px;cursor:pointer;color:var(--lead)}
+.seg2 button[aria-pressed="true"]{background:var(--accent20);color:var(--fg);font-weight:500}
+.screens{display:flex;gap:8px;padding:10px 12px}
+.scr{flex:1;border:1px dashed var(--outline);border-radius:var(--r-md);padding:6px 10px;font-size:12px;display:flex;flex-direction:column;gap:2px;color:var(--lead)}
+.scr.cur{border-style:solid;border-color:var(--accent);background:var(--accent10)}
+.scr.mon{border-style:solid;border-color:var(--m-rule);background:#000;color:#fff}
+.station{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--c);border-radius:var(--r-lg);display:flex;flex-direction:column;min-height:0}
+.sth{display:flex;align-items:center;padding:8px 12px;font-size:14px}.sth .sp{margin-left:auto}
+.stb{padding:4px 12px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.tbig{min-height:44px;padding:8px 14px;font-size:14px}
+.stepper{display:grid;grid-template-columns:80px 44px 1fr 44px;gap:8px;align-items:center}
+.stepper .btn{min-height:40px;font-size:18px;padding:0}
+.stepper b{font:600 26px var(--cond);text-align:center}
+.abc{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.abch{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-bottom:1px solid var(--border)}
+.abch .letter{font:700 26px var(--cond);color:var(--accent);line-height:1}
+.abc .pb{display:flex;flex-direction:column;gap:8px;overflow:auto}
+
+.kvl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline}.kvl b{font:600 22px var(--cond)}.kvl span{color:var(--muted);font-size:12px}
+.phone{width:430px;height:800px;border-radius:38px;background:#05090a;border:10px solid #23302f;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.phone .sheet{position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--card);border-top:1px solid var(--border);border-radius:18px 18px 0 0;padding:14px}
+.phone .pumprow [data-unit],.phone .pumprow [data-act="pumpdown"],.phone .pumprow [data-act="pumpup"]{display:none}
+.phone .cmdbar{grid-template-columns:1fr}.phone .cmdbar .cmdlbl{display:none}.phone .cmdbar .cmdprev{grid-column:1}
+.remotecap{font-size:12px;color:var(--muted);margin-top:8px;max-width:430px}
+.scrplan{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.scrplan .box{border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px;min-width:150px;font-size:12.5px;background:var(--card)}
+.scrplan .box b{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.scrplan .box.mon{background:#000;border-color:var(--m-rule)}
+.scrplan .box.dash{border-style:dashed;background:none}
+.notes .wide{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="rail" aria-label="Layouts">
+    <h1>Sim Med console: combined layouts</h1>
+    <p>Each layout combines the three-pane console, the order bar, the scenario timeline and the drug cart with pumps. Turn on the bedside remote from the toolbar to see it beside any of them. Every panel can pop out to its own window, ready for touchscreens later.</p>
+    <div class="spectrum"><span>Safe</span><span>Exotic</span></div>
+    <div class="spectrum-bar" aria-hidden="true"></div>
+    <ol id="variantList"></ol>
+    <button class="compare" id="compareBtn">Compare all twelve</button>
+  </nav>
+  <main>
+    <div class="toolbar">
+      <span class="live"><span class="dot" aria-hidden="true"></span><span id="patientLine"></span></span>
+      <span>Sim speed <span class="seg" id="speedSeg"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="5" aria-pressed="false">5×</button><button data-speed="20" aria-pressed="false">20×</button></span></span>
+      <span id="simClock" class="muted"></span>
+      <button class="reset" id="resetBtn">Reset patient</button><label class="live" style="cursor:pointer"><input type="checkbox" id="remoteToggle"> Bedside remote</label>
+    </div>
+    <section id="viewer">
+      <div class="stage"><div class="scaler" id="scaler"><div class="stagerow"><div class="frame">
+        <div class="titlebar"><b>Olympus</b><span>Education and training</span><span class="crumb"><span>Sim Med</span><span id="frameClock"></span></span></div>
+        <div class="app"><div class="appside"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+          <div class="content" id="content"></div></div>
+      </div><div id="remote"></div></div></div></div>
+      <div class="notes" id="notes"></div>
+    </section>
+    <section id="compare"></section>
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   Shared teaching-grade patient model (NOT clinical). One patient, every layout.
+   PK: one-compartment plasma + effect site (ke0). PD: each drug's effect at its
+   reference dose, scaled by (Ce / reference)^0.9 and by comorbidity modifiers.
+   ===================================================================== */
+const DRUGS = {
+  ketamine:   {name:'Ketamine', unit:'mg/kg', ref:1.0, conc:'10 mg/mL', mlPer:0.1, half:600, ke0:0.12, cls:'Induction',
+               eff:{hr:18, sbp:12, dbp:7, rr:-2, spo2:0}, inf:{unit:'mg/kg/h', ref:1.0}},
+  propofol:   {name:'Propofol', unit:'mg/kg', ref:1.5, conc:'10 mg/mL', mlPer:0.1, half:300, ke0:0.2, cls:'Induction',
+               eff:{hr:-6, sbp:-28, dbp:-16, rr:-9, spo2:-4}},
+  etomidate:  {name:'Etomidate', unit:'mg/kg', ref:0.3, conc:'2 mg/mL', mlPer:0.5, half:300, ke0:0.2, cls:'Induction',
+               eff:{hr:0, sbp:-4, dbp:-2, rr:-6, spo2:-2}},
+  fentanyl:   {name:'Fentanyl', unit:'mcg/kg', ref:1.5, conc:'50 mcg/mL', mlPer:0.02, half:900, ke0:0.1, cls:'Analgesia',
+               eff:{hr:-8, sbp:-10, dbp:-6, rr:-6, spo2:-3, etco2:6}},
+  midazolam:  {name:'Midazolam', unit:'mg/kg', ref:0.05, conc:'1 mg/mL', mlPer:1, half:1200, ke0:0.08, cls:'Sedation',
+               eff:{hr:2, sbp:-10, dbp:-6, rr:-4, spo2:-2, etco2:4}},
+  rocuronium: {name:'Rocuronium', unit:'mg/kg', ref:1.2, conc:'10 mg/mL', mlPer:0.1, half:1500, ke0:0.15, cls:'Paralytic',
+               eff:{rr:-30, spo2:-6}},
+  epinephrine:{name:'Epinephrine', unit:'mcg', ref:20, conc:'10 mcg/mL', mlPer:0.1, half:120, ke0:0.4, cls:'Pressor', perKg:false,
+               eff:{hr:25, sbp:35, dbp:15}, inf:{unit:'mcg/kg/min', ref:0.05}},
+  norepinephrine:{name:'Norepinephrine', unit:'mcg/kg/min', ref:0.1, conc:'16 mcg/mL', half:120, ke0:0.4, cls:'Pressor', infOnly:true,
+               eff:{hr:4, sbp:30, dbp:18}},
+  adenosine:  {name:'Adenosine', unit:'mg', ref:6, conc:'3 mg/mL', mlPer:0.333, half:10, ke0:1.5, cls:'Antiarrhythmic', perKg:false,
+               eff:{hr:-40, sbp:-8, dbp:-6}},
+  amiodarone: {name:'Amiodarone', unit:'mg', ref:150, conc:'50 mg/mL', mlPer:0.02, half:2400, ke0:0.05, cls:'Antiarrhythmic', perKg:false,
+               eff:{hr:-12, sbp:-10, dbp:-6}},
+  naloxone:   {name:'Naloxone', unit:'mg', ref:0.4, conc:'0.4 mg/mL', mlPer:2.5, half:1800, ke0:0.5, cls:'Reversal', perKg:false,
+               eff:{}, reverses:'fentanyl'},
+  saline:     {name:'Saline 0.9%', unit:'mL', ref:500, half:1800, ke0:0.2, cls:'Fluid', perKg:false,
+               eff:{hr:-4, sbp:8, dbp:4}},
+};
+const COMORB = {
+  cad:      {name:'Coronary artery disease', short:'CAD', note:'Demand ischaemia when HR or BP climbs: ST depression, then T inversion.'},
+  hf:       {name:'Heart failure (reduced EF)', short:'HFrEF', note:'Exaggerated drop in BP with sedatives; fluids raise CVP and drop SpO2.'},
+  copd:     {name:'COPD', short:'COPD', note:'Lower baseline SpO2; respiratory depressants hit harder.'},
+  brugada:  {name:'Latent Brugada', short:'Brugada', note:'High-dose ketamine, fever or sodium-channel blockers can unmask a type 1 pattern in V1.'},
+  betablock:{name:'On a beta blocker', short:'β-blocked', note:'Heart-rate response to sympathomimetics is blunted.'},
+  hepatic:  {name:'Hepatic impairment', short:'Hepatic', note:'Slower clearance: effects last longer.'},
+  renal:    {name:'Renal impairment', short:'Renal', note:'Slower clearance of renally cleared drugs.'},
+  hypovol:  {name:'Hypovolaemia', short:'Hypovol.', note:'Larger BP drop with induction; brisk response to fluid.'},
+};
+const RHYTHMS = [
+  ['sinus','Sinus'],['afib','Atrial fibrillation'],['flutter','Atrial flutter 2:1'],['svt','SVT'],['pvc','Sinus + PVCs'],
+  ['avb1','1st-degree AV block'],['mobitz1','Mobitz I'],['avb3','3rd-degree AV block'],['vt','VT (pulse)'],
+  ['torsades','Torsades'],['vf','VF'],['pea','PEA'],['asystole','Asystole']];
+const RNAME = Object.fromEntries(RHYTHMS);
+const NOPULSE = new Set(['vf','pea','asystole','torsades']);
+const TRANSITIONS = [['Instant',0],['10 s',10],['30 s',30],['1 min',60],['2 min',120],['5 min',300],['10 min',600]];
+
+const BASE = {hr:78, rr:14, spo2:97, etco2:38, sbp:138, dbp:84, temp:36.9, cvp:7};
+const S = {};
+function resetSim(){
+  Object.assign(S,{
+    t:0, speed:S.speed||1,
+    patient:{name:'Jordan Reyes', age:58, sex:'Male', kg:92, cm:178, allergies:'None known', complaint:'Chest pain, 2 h'},
+    comorb:new Set(['cad','betablock']),
+    manual:{...BASE}, from:{...BASE}, rampT:0, rampLen:0,
+    v:{...BASE}, shown:{...BASE}, nibp:{s:BASE.sbp,d:BASE.dbp,at:0},
+    rhythm:'sinus', ecgMod:{st:0, tinv:0, brugada:0},
+    doses:[], infusions:[], log:[], orders:[], scheduled:[],
+    transition:30, trend:[], ecgBuf:new Float32Array(1500), v1Buf:new Float32Array(1500), plethBuf:new Float32Array(1500), wi:0,
+    beat:{start:0, rr:0.77, type:'n', pr:0.16, n:0}, pNext:0, chaos:Math.random()*10,
+  });
+  addLog('Patient loaded: '+S.patient.name+', '+S.patient.age+' y, '+S.patient.kg+' kg');
+}
+function addLog(text, kind){ S.log.unshift({t:S.t, text, kind}); if(S.log.length>60) S.log.pop(); toast(text); }
+function fmtT(t){ t=Math.max(0,Math.round(t)); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+
+/* ---- actions every layout calls ---- */
+function setManual(patch, secs){
+  const s = secs ?? S.transition;
+  S.from = {...S.manual, ...currentManual()};
+  Object.assign(S.manual, patch);
+  S.rampT = 0; S.rampLen = s;
+  addLog('Vitals: '+Object.entries(patch).map(([k,v])=>k.toUpperCase()+' '+v).join(', ')+(s?` over ${labelSecs(s)}`:' (instant)'));
+}
+function currentManual(){
+  if(!S.rampLen || S.rampT>=S.rampLen) return {...S.manual};
+  const f = S.rampT/S.rampLen, o={};
+  for(const k in S.manual) o[k] = S.from[k] + (S.manual[k]-S.from[k])*f;
+  return o;
+}
+function labelSecs(s){ const m=TRANSITIONS.find(x=>x[1]===s); return m?m[0]:(s>=60?(s/60).toFixed(s%60?1:0)+' min':s+' s'); }
+function giveBolus(id, amount){
+  const d = DRUGS[id]; if(!d) return;
+  const perKg = d.perKg!==false;
+  const intensity = amount / d.ref;
+  S.doses.push({id, cp:intensity, ce:0, t0:S.t});
+  if(d.reverses) S.doses.forEach(x=>{ if(x.id===d.reverses){ x.cp*=0.15; x.ce*=0.3; } });
+  const total = perKg ? amount*S.patient.kg : amount;
+  const unitTotal = d.unit.replace('/kg','');
+  addLog(`${d.name} ${amount} ${d.unit}${perKg?` (${+total.toFixed(1)} ${unitTotal})`:''} IV bolus`, intensity>2.5?'w':'');
+}
+function startInfusion(id, rate, channel){
+  const d = DRUGS[id]; const inf = d.inf || {unit:d.unit, ref:d.ref};
+  let x = S.infusions.find(i=>i.channel===channel);
+  if(!x){ x={channel, id, rate:0, cp:0, ce:0}; S.infusions.push(x); }
+  x.id=id; x.rate=rate; x.unit=inf.unit; x.ref=inf.ref;
+  addLog(`Pump ${channel}: ${d.name} ${rate} ${inf.unit}`);
+}
+function stopInfusion(channel){ const x=S.infusions.find(i=>i.channel===channel); if(x){ x.rate=0; addLog(`Pump ${channel}: stopped`);} }
+function setRhythm(r, secs){
+  S.rhythm=r; addLog('Rhythm: '+RNAME[r], NOPULSE.has(r)?'d':'');
+}
+function toggleComorb(c){ S.comorb.has(c)?S.comorb.delete(c):S.comorb.add(c); addLog((S.comorb.has(c)?'Added ':'Removed ')+COMORB[c].name); }
+function cycleNibp(){ S.nibp={s:Math.round(S.v.sbp), d:Math.round(S.v.dbp), at:S.t}; addLog(`NIBP cycled: ${S.nibp.s}/${S.nibp.d}`); }
+function orderImaging(study){
+  const o={id:S.orders.length+1, study, t:S.t, status:'Ordered'}; S.orders.unshift(o);
+  addLog('Imaging ordered: '+study);
+  setTimeout(()=>{o.status='Patient on table';},3000/ S.speed);
+  setTimeout(()=>{o.status='Images ready to read';},9000/S.speed);
+}
+function schedule(afterSecs, label, fn){ S.scheduled.push({at:S.t+afterSecs, label, fn}); addLog(`Scheduled in ${labelSecs(afterSecs)}: ${label}`); }
+
+/* ---- physiology step (dt in sim seconds) ---- */
+function step(dt){
+  S.t += dt; if(S.rampLen) S.rampT = Math.min(S.rampLen, S.rampT+dt);
+  for(const e of S.scheduled.filter(e=>e.at<=S.t)){ e.fn(); }
+  S.scheduled = S.scheduled.filter(e=>e.at>S.t);
+  const slow = (S.comorb.has('hepatic')?1.8:1)*(S.comorb.has('renal')?1.3:1);
+  const effect = {hr:0,sbp:0,dbp:0,rr:0,spo2:0,etco2:0};
+  let ketI=0, sympathetic=0;
+  const all = [...S.doses.map(d=>({...d, src:d})), ...S.infusions.map(i=>({...i, src:i, inf:true}))];
+  for(const x of all){
+    const d=DRUGS[x.id], o=x.src, k=Math.LN2/(d.half*slow);
+    if(x.inf) o.cp += dt*((o.rate/o.ref)*k*1.0 - k*o.cp); else o.cp -= dt*k*o.cp;
+    o.ce += dt*d.ke0*(o.cp-o.ce);
+    const I=Math.max(0,o.ce), m=Math.pow(Math.min(I,5),0.9);
+    for(const key in d.eff){
+      let e=d.eff[key]*m;
+      if(key==='hr' && e>0 && S.comorb.has('betablock')) e*=0.45;
+      if((key==='sbp'||key==='dbp') && e<0 && (S.comorb.has('hf')||S.comorb.has('hypovol'))) e*=1.8;
+      if((key==='rr'||key==='spo2') && e<0 && S.comorb.has('copd')) e*=1.5;
+      effect[key]+=e;
+    }
+    if(x.id==='ketamine') ketI+=I;
+    if(d.eff.hr>0 && d.eff.sbp>0) sympathetic+=m;
+  }
+  S.doses = S.doses.filter(d=>d.cp>0.01||d.ce>0.01);
+  const man = currentManual();
+  const v = {};
+  for(const k of Object.keys(BASE)) v[k]=man[k]+(effect[k]||0);
+  if(S.comorb.has('copd')) v.spo2-=4;
+  // apnoea drives SpO2 down slowly, EtCO2 up
+  if(v.rr<6){ S.desat=(S.desat||0)+dt*(6-Math.max(0,v.rr))*0.08; } else S.desat=Math.max(0,(S.desat||0)-dt*0.6);
+  v.spo2-=S.desat; v.etco2+=S.desat*0.5;
+  // rhythm overrides rate
+  const r=S.rhythm;
+  if(r==='afib') v.hr*=1.25; if(r==='flutter') v.hr=150; if(r==='svt') v.hr=185; if(r==='vt') {v.hr=170; v.sbp*=.65; v.dbp*=.7;}
+  if(r==='avb3'){ v.hr=36; v.sbp*=.8; } if(r==='mobitz1') v.hr*=0.8;
+  if(NOPULSE.has(r)){ v.sbp=r==='pea'?0:0; v.dbp=0; v.spo2=Math.min(v.spo2, S.v.spo2-dt*0.6); v.etco2=Math.min(v.etco2,12); }
+  if(r==='asystole'||r==='vf'||r==='torsades') v.hr = r==='asystole'?0: (r==='vf'?0:220);
+  v.hr=Math.max(0,Math.min(250,v.hr)); v.spo2=Math.max(40,Math.min(100,v.spo2)); v.rr=Math.max(0,v.rr);
+  v.sbp=Math.max(0,v.sbp); v.dbp=Math.max(0,Math.min(v.dbp,v.sbp-8));
+  S.v=v;
+  // ECG morphology from physiology: demand ischaemia in CAD, Brugada unmasking
+  const demand = Math.max(0,(v.hr-105)/40) + Math.max(0,(v.sbp-170)/50) + Math.max(0,(90-v.spo2)/15);
+  const stT = S.comorb.has('cad') ? -Math.min(0.25, demand*0.14) : -Math.min(0.08, Math.max(0,demand-1)*0.05);
+  const tinvT = S.comorb.has('cad') && demand>0.9 ? Math.min(1,(demand-0.9)) : 0;
+  const brT = S.comorb.has('brugada') ? Math.min(1, Math.max(0,(ketI-1.8)/1.2) + Math.max(0,(v.temp-38.3))) : 0;
+  const a=Math.min(1,dt*0.05);
+  S.ecgMod.st+= (stT-S.ecgMod.st)*a; S.ecgMod.tinv+=(tinvT-S.ecgMod.tinv)*a; S.ecgMod.brugada+=(brT-S.ecgMod.brugada)*a;
+  if(brT>0.5 && !S.brugadaLogged){ S.brugadaLogged=true; addLog('ECG: coved ST elevation in V1 (Brugada type 1 pattern)','d'); }
+  if(stT<-0.12 && !S.stLogged){ S.stLogged=true; addLog('ECG: ST depression developing (demand ischaemia)','w'); }
+}
+let numericsAcc=0;
+function refreshShown(dt){ numericsAcc+=dt; if(numericsAcc>=1){ numericsAcc=0; S.shown={...S.v};
+  S.trend.push({t:S.t, hr:S.v.hr, sbp:S.v.sbp, spo2:S.v.spo2}); if(S.trend.length>900) S.trend.shift(); } }
+
+/* ---- ECG + pleth generator at 250 Hz (real time, independent of sim speed) ---- */
+const FS=250;
+function g(x,c,w){const z=(x-c)/w;return Math.exp(-0.5*z*z);}
+function beatShape(t, b, lead){
+  const m=S.ecgMod, wide=b.type==='v', rr=b.rr;
+  if(t<-0.4||t>1.6) return 0;
+  const R=b.pr+0.04; let y=0;
+  if(b.p) y+= (lead==='V1'?0.08:0.15)*g(t,0.06,0.025);
+  if(b.q===false) return y;
+  if(wide){ y+= (lead==='V1'?-1.1:1.0)*g(t,R,0.045) - 0.5*g(t,R+0.12,0.06); y+= -0.35*g(t,R+0.32,0.08); return y; }
+  const tw = R+0.12+0.28*Math.sqrt(Math.min(rr,1.5));
+  if(lead==='V1'){
+    y+= 0.25*g(t,R-0.01,0.01) -0.9*g(t,R+0.02,0.014);
+    const br=m.brugada; y+= br*(0.35*g(t,R+0.06,0.03)+0.28*Math.max(0,1-Math.abs(t-(R+0.14))/0.12)) ;
+    y+= (0.18*(1-br) - 0.25*br)*g(t,tw,0.05);
+  } else {
+    y+= -0.1*g(t,R-0.025,0.008)+1.2*g(t,R,0.011)-0.28*g(t,R+0.025,0.009);
+    const st=m.st; y+= st*Math.max(0,Math.min(1,(t-(R+0.04))/0.03))*(t<tw?1:Math.max(0,1-(t-tw)/0.08));
+    y+= (0.3 - 0.55*m.tinv)*g(t,tw,0.05);
+  }
+  return y;
+}
+const ecgState={beats:[], next:0, pNext:0, n:0, pr:0.16};
+function genSample(tt){
+  const r=S.rhythm, hr=Math.max(1,S.v.hr);
+  let rr=60/hr;
+  if(tt>=ecgState.next && !['vf','asystole','torsades'].includes(r)){
+    const b={start:tt, rr, type:'n', p:true, pr:0.16};
+    if(r==='afib'){ b.p=false; b.rr=rr*(0.6+Math.random()*0.8); }
+    if(r==='flutter'||r==='svt'){ b.p=false; }
+    if(r==='pvc'&& ecgState.n%5===3){ b.type='v'; b.p=false; b.rr=rr*1.4; }
+    if(r==='avb1') b.pr=0.32;
+    if(r==='mobitz1'){ const k=ecgState.n%4; b.pr=0.16+0.08*k; if(k===3){ b.q=false; } }
+    if(r==='vt'){ b.type='v'; b.p=false; }
+    if(r==='avb3'){ b.p=false; b.type='v'; }
+    ecgState.beats.push(b); ecgState.n++; ecgState.next=tt+b.rr;
+    if(ecgState.beats.length>4) ecgState.beats.shift();
+  }
+  const lead=(L)=>{
+    let y=0;
+    if(r==='vf'){ return 0.35*Math.sin(tt*31+S.chaos)*Math.sin(tt*2.3)+0.25*Math.sin(tt*41+1)+0.12*Math.sin(tt*57); }
+    if(r==='asystole') return 0.02*Math.sin(tt*0.7);
+    if(r==='torsades') return Math.sin(tt*2*Math.PI*3.6)*(0.4+0.7*Math.abs(Math.sin(tt*Math.PI/2.5)))*(L==='V1'?-1:1);
+    for(const b of ecgState.beats) y+=beatShape(tt-b.start,b,L);
+    if(r==='afib') y+=0.05*Math.sin(tt*37)+0.03*Math.sin(tt*53+2);
+    if(r==='flutter') y+=0.18*(((tt*5)%1)-0.5)*-1;
+    if(r==='avb3'){ y+= (L==='V1'?0.08:0.15)*g(((tt)%0.8),0.06,0.025); }
+    return y;
+  };
+  const last=ecgState.beats[ecgState.beats.length-1];
+  let pl=0; if(last && !NOPULSE.has(r)){ const x=(tt-last.start-0.3); pl = x>0&&x<last.rr ? pulse(x,last.rr):0; }
+  return [lead('II'), lead('V1'), pl];
+}
+function pulse(x,b){const k=Math.min(1,b/0.8),rise=.1*k,notch=.3*k,w=.07*k; if(x<rise)return .5-.5*Math.cos(Math.PI*x/rise); if(x<notch)return 1-.55*Math.pow((x-rise)/(notch-rise),.8); if(x<notch+w)return .45+.08*Math.sin(Math.PI*(x-notch)/w); return .45*Math.pow(Math.max(0,1-(x-notch-w)/Math.max(b-notch-w,.001)),1.3);}
+let realT=0;
+function genFor(realDt){
+  const n=Math.round(realDt*FS);
+  for(let i=0;i<n;i++){ realT+=1/FS; const [a,b,c]=genSample(realT); S.ecgBuf[S.wi]=a; S.v1Buf[S.wi]=b; S.plethBuf[S.wi]=c; S.wi=(S.wi+1)%S.ecgBuf.length; }
+}
+</script>
+<script>
+/* ===================== shared components ===================== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const drugOptions=(sel)=>Object.entries(DRUGS).map(([k,d])=>`<option value="${k}"${k===sel?' selected':''}>${d.name}</option>`).join('');
+
+function tile(cls,k,b,unit,extra=''){ return `<div class="tile ${cls}"><span class="k">${k}</span><span class="v"><span data-b="${b}"></span>${unit?`<small>${unit}</small>`:''}</span>${extra}</div>`; }
+function tilesRow(){ return tile('ecg','HR','hr','bpm')+tile('spo2','SpO₂','spo2','%')+tile('art','ART','art','',`<span class="small" data-b="map"></span>`)+tile('resp','RR','rr','/min')+tile('co2','EtCO₂','etco2','')+tile('temp','TEMP','temp','°C')+tile('nibp','NIBP','nibp','',`<span class="small muted" data-b="nibpAt"></span>`); }
+function trace(kind,h,label){ return `<div style="position:relative">${label?`<span style="position:absolute;left:6px;top:2px;font:600 11px var(--sans);color:${kind==='pleth'?'var(--m-pleth)':'var(--m-ecg)'}">${label}</span>`:''}<canvas class="trace" data-trace="${kind}" style="height:${h}px"></canvas></div>`; }
+
+function drugForm(id='f', compact=false){
+  return `<div class="col" data-form="${id}">
+    <div class="row"><select class="in" data-drug style="flex:1">${drugOptions('ketamine')}</select>
+      <input class="in" data-amt type="number" step="any" value="1" style="width:74px" aria-label="Dose"><span class="small muted" data-unit>mg/kg</span></div>
+    <div class="small" data-calc></div>
+    <div class="row"><button class="btn p" data-act="bolus">Give bolus</button>${compact?'':'<button class="btn" data-act="infuse">Start as infusion</button>'}</div>
+  </div>`;
+}
+function transitionPicker(){
+  return `<div class="tp" role="group" aria-label="Transition">${TRANSITIONS.map(([l,s])=>`<button class="chip" data-act="trans" data-s="${s}">${l}</button>`).join('')}
+    <span class="custom"><input class="in" data-custom type="number" min="1" placeholder="45" aria-label="Custom duration">
+    <select class="in" data-customunit><option value="1">s</option><option value="60">min</option></select>
+    <button class="btn sm" data-act="transcustom">Set</button></span></div>`;
+}
+function rhythmButtons(cols=3){ return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px">${RHYTHMS.map(([k,l])=>`<button class="btn sm" data-act="rhythm" data-r="${k}" style="text-align:left${NOPULSE.has(k)?';border-color:var(--danger)':''}">${l}</button>`).join('')}</div>`; }
+function comorbChips(){ return `<div class="row">${Object.entries(COMORB).map(([k,c])=>`<button class="chip" data-act="comorb" data-c="${k}" title="${esc(c.note)}">${c.short}</button>`).join('')}</div>`; }
+function patientForm(){
+  const p=S.patient;
+  const f=(k,l,t='text',w='')=>`<label class="col" style="gap:2px"><span class="lbl">${l}</span><input class="in" data-pt="${k}" type="${t}" value="${esc(p[k])}" ${w}></label>`;
+  return `<div class="grid2">${f('name','Name')}${f('complaint','Presenting complaint')}${f('age','Age (y)','number')}
+    <label class="col" style="gap:2px"><span class="lbl">Sex</span><select class="in" data-pt="sex">${['Male','Female','Intersex'].map(s=>`<option${s===p.sex?' selected':''}>${s}</option>`).join('')}</select></label>
+    ${f('kg','Weight (kg)','number')}${f('cm','Height (cm)','number')}</div>
+    <div style="margin-top:8px">${f('allergies','Allergies')}</div>`;
+}
+function vitalsEditor(){
+  const m=S.manual, f=(k,l,st=1)=>`<label class="col" style="gap:2px"><span class="lbl">${l}</span><input class="in" data-vit="${k}" type="number" step="${st}" value="${Math.round(m[k]*10)/10}"></label>`;
+  return `<div class="grid2">${f('hr','Heart rate (bpm)')}${f('rr','Resp rate (/min)')}${f('spo2','SpO₂ (%)')}${f('etco2','EtCO₂ (mmHg)')}${f('sbp','Systolic (mmHg)')}${f('dbp','Diastolic (mmHg)')}${f('temp','Temp (°C)',0.1)}${f('cvp','CVP (mmHg)')}</div>
+    <div class="row" style="margin-top:10px"><span class="small muted">Moves over the selected transition</span><span style="margin-left:auto"></span><button class="btn p" data-act="applyVitals">Apply</button></div>`;
+}
+function imagingForm(){
+  return `<div class="row"><select class="in" data-study style="flex:1">
+    <option>CT head without contrast</option><option>CT angiogram chest (PE)</option><option>Chest X-ray, portable</option><option>CT abdomen/pelvis with contrast</option><option>MRI brain, stroke protocol</option><option>FAST ultrasound</option></select>
+    <button class="btn" data-act="order">Send to imaging</button></div><div data-list="orders" style="margin-top:8px"></div>`;
+}
+const listRenderers={
+  log:()=>S.log.slice(0,30).map(e=>`<li><time>${fmtT(e.t)}</time><span${e.kind?` class="tag ${e.kind}" style="background:none;padding:0"`:''}>${esc(e.text)}</span></li>`).join(''),
+  active:()=>{ const a=[...S.doses.map(d=>`<li><time>${fmtT(d.t0)}</time><span>${DRUGS[d.id].name} <span class="muted">· effect ${Math.round(d.ce*100)}% of ref</span></span></li>`),
+      ...S.infusions.filter(i=>i.rate>0).map(i=>`<li><time>Pump ${i.channel}</time><span>${DRUGS[i.id].name} ${i.rate} ${i.unit}</span></li>`)];
+      return a.length?a.join(''):'<li><time></time><span class="muted">No drugs on board</span></li>'; },
+  orders:()=>S.orders.length?S.orders.map(o=>`<div class="row small" style="padding:4px 0;border-top:1px solid var(--border)"><span>${esc(o.study)}</span><span style="margin-left:auto" class="tag ${o.status.startsWith('Images')?'a':''}">${o.status}</span>${o.status.startsWith('Images')?'<button class="btn sm" data-act="read">Open for reading</button>':''}</div>`).join(''):'<div class="small muted">No studies ordered. Ordered studies arrive in Sim Rad once the phantom library exists.</div>',
+  pumps:()=>['A','B','C'].map(ch=>{ const x=S.infusions.find(i=>i.channel===ch); const on=x&&x.rate>0;
+      return `<div class="panel" style="margin-bottom:8px;border-color:${on?'var(--accent)':'var(--border)'}" data-form="pump${ch}"><div class="ph">Channel ${ch}<span class="hint">${on?'Running':'Idle'}</span><span class="sp tag">Simulated pump</span></div>
+      <div class="pb col"><div class="row"><select class="in" data-drug style="flex:1">${drugOptions(x?x.id:(ch==='A'?'norepinephrine':ch==='B'?'ketamine':'saline'))}</select></div>
+      <div class="row"><input class="in" data-amt type="number" step="any" value="${x?x.rate:''}" placeholder="rate" style="width:80px"><span class="small muted" data-unit></span>
+      <span style="margin-left:auto"></span><button class="btn sm" data-act="pumpdown" data-ch="${ch}">−</button><button class="btn sm" data-act="pumpup" data-ch="${ch}">+</button>
+      <button class="btn sm ${on?'d':'p'}" data-act="${on?'pumpstop':'pumpstart'}" data-ch="${ch}">${on?'Stop':'Start'}</button></div>
+      <div class="small muted">Valve controller: ESP32 hook ready, not connected</div></div></div>`;}).join(''),
+  sched:()=>S.scheduled.length?S.scheduled.sort((a,b)=>a.at-b.at).map(e=>`<li><time>in ${fmtT(e.at-S.t)}</time><span>${esc(e.label)}</span></li>`).join(''):'<li><time></time><span class="muted">Nothing scheduled</span></li>',
+};
+function monitorBlock({v1=true, pleth=true, h=70, tilesCols=2}={}){
+  return `<div class="mon" style="grid-template-columns:1fr 280px;padding:6px;gap:4px">
+    <div class="col" style="gap:2px">${trace('ii',h,'II')}${v1?trace('v1',h,'V1'):''}${pleth?trace('pleth',h*0.7,'Pleth'):''}</div>
+    <div class="tiles2" style="display:grid;grid-template-columns:repeat(${tilesCols},1fr);gap:2px">${tilesRow()}</div></div>`;
+}
+
+
+/* ===================== command parser (layout 3) ===================== */
+function parseCmd(s){
+  s=s.trim().toLowerCase(); if(!s) return null;
+  const over=s.match(/over\s+([\d.]+)\s*(s|sec|secs|m|min|mins)\b/); const secs=over?(+over[1])*(over[2].startsWith('m')?60:1):S.transition;
+  const core=s.replace(/over\s+.*$/,'').trim();
+  if(/^cycle nibp|^nibp$/.test(core)) return {label:'Cycle NIBP now', run:cycleNibp};
+  const img=core.match(/^(ct|cta|mri|mr|x-?ray|cxr|xr|us|ultrasound|fast)\b\s*(.*)$/);
+  if(img){ const study=({ct:'CT',cta:'CT angiogram',mri:'MRI',mr:'MRI',xray:'X-ray','x-ray':'X-ray',cxr:'Chest X-ray',xr:'X-ray',us:'Ultrasound',ultrasound:'Ultrasound',fast:'FAST ultrasound'}[img[1]])+(img[2]?' '+img[2]:''); return {label:`Send to imaging: ${study}`, run:()=>orderImaging(study)}; }
+  const rh=RHYTHMS.find(([k,l])=>core===k||core===l.toLowerCase()||(core==='af'&&k==='afib'));
+  if(rh) return {label:`Rhythm to ${rh[1]}`, run:()=>setRhythm(rh[0])};
+  const bp=core.match(/^bp\s+(\d+)\s*\/\s*(\d+)/); if(bp) return {label:`BP to ${bp[1]}/${bp[2]} over ${labelSecs(secs)}`, run:()=>setManual({sbp:+bp[1],dbp:+bp[2]},secs)};
+  const vit=core.match(/^(hr|rr|spo2|etco2|temp|cvp|sbp|dbp)\s+([\d.]+)/); if(vit) return {label:`${vit[1].toUpperCase()} to ${vit[2]} over ${labelSecs(secs)}`, run:()=>setManual({[vit[1]]:+vit[2]},secs)};
+  const dr=core.match(/^([a-z0-9% .]+?)\s+([\d.]+)\s*([a-z/]+)?/);
+  if(dr){ const key=Object.keys(DRUGS).find(k=>k.startsWith(dr[1].trim())||DRUGS[k].name.toLowerCase().startsWith(dr[1].trim())); if(key){ const d=DRUGS[key], amt=+dr[2], unit=dr[3]||d.unit;
+      if(/\/(min|h)/.test(unit)||d.infOnly){ const ch=['A','B','C'].find(c=>!S.infusions.some(i=>i.channel===c&&i.rate>0))||'C'; return {label:`Start ${d.name} ${amt} ${unit} on pump ${ch}`, run:()=>startInfusion(key,amt,ch)}; }
+      const x=amt/d.ref; const perKg=d.perKg!==false; return {label:`${d.name} ${amt} ${d.unit} bolus${perKg?` = ${+(amt*S.patient.kg).toFixed(1)} ${d.unit.replace('/kg','')} for ${S.patient.kg} kg`:''}`, warn:x>2.5?`That is ${x.toFixed(1)}× the reference dose.`:'', run:()=>giveBolus(key,amt)}; } }
+  return {label:'Not understood. Try a drug and dose, a rhythm, "bp 90/50", or "ct head".', bad:true};
+}
+</script>
+<script>
+/* ===================== round 2: building blocks ===================== */
+const UI={sheet:null, cartDrug:'ketamine', cmd:''};
+const CONC={ketamine:10, propofol:10, fentanyl:50, epinephrine:10, norepinephrine:16, saline:1, midazolam:1};
+function mlPerHour(i){ const c=CONC[i.id]||1, kg=S.patient.kg; if(/mcg\/kg\/min/.test(i.unit)) return i.rate*kg*60/c; if(/mg\/kg\/h/.test(i.unit)) return i.rate*kg/c; return i.rate; }
+const ICON_POP=`<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="5" width="9.5" height="9.5" rx="1.5"/><path d="M7 1.5h7.5V9M14.5 1.5L8 8"/></svg>`;
+function P(title, body, o={}){
+  return `<section class="panel ${o.cls||''}" style="${o.style||''}"><div class="ph">${title}${o.hint?`<span class="hint">${o.hint}</span>`:''}<span class="sp"></span>${o.extra||''}${o.pop===false?'':`<button class="btn g sm pop" data-act="detach" data-p="${esc(title)}" aria-label="Open ${esc(title)} in its own window" title="Open in its own window">${ICON_POP}</button>`}</div><div class="pb" style="${o.bodyStyle||''}">${body}</div></section>`;
+}
+function hdr(extra=''){
+  return `<div class="hdr"><div class="title">Sim Med</div><span class="tag a" data-b="rhythm"></span><span class="small muted" data-b="ramp"></span>${extra}<span style="margin-left:auto" class="small muted">Run <span data-b="clock"></span></span>
+  <button class="btn sm" data-act="nibp">Cycle NIBP</button><span class="tag" title="The students' patient monitor runs on screen 2">Monitor on screen 2</span>${S.remote?'<span class="tag a">Remote connected</span>':''}</div>`;
+}
+function cmdBar(o={}){
+  return `<div class="cmdbar ${o.big?'big':''}"><label class="cmdlbl" for="cmd-${o.id||'x'}">Order</label><input id="cmd-${o.id||'x'}" class="in" data-cmd placeholder="${o.ph||'ketamine 3.5 mg/kg · afib over 1 min · in 2 min vt · ct head'}" autocomplete="off" value="${esc(UI.cmd)}"><div class="cmdprev" data-b="cmdPreview"></div></div>`;
+}
+function schedForm(){
+  return `<div data-form="sched" class="row"><span class="lbl" style="margin:0">In</span><select class="in" data-after>${TRANSITIONS.slice(1).map(([l,s])=>`<option value="${s}">${l}</option>`).join('')}</select>
+    <select class="in" data-what style="flex:1;min-width:140px"><optgroup label="Rhythm">${RHYTHMS.map(([k,l])=>`<option value="r:${k}">${l}</option>`).join('')}</optgroup>
+    <optgroup label="Condition"><option value="c:shock">Haemorrhagic shock</option><option value="c:fever">Fever 39.4 °C</option><option value="c:hypoxia">Hypoxia</option><option value="c:recover">Back to baseline</option></optgroup></select>
+    <button class="btn p sm" data-act="schedule">Add step</button></div>`;
+}
+const trend=(h)=>`<canvas data-trend style="width:100%;height:${h}px;display:block"></canvas>`;
+function timelineBlock(h=180,{list=true}={}){ return `${trend(h)}<div style="margin-top:8px">${schedForm()}</div>${list?'<ul class="log" data-list="sched" style="margin-top:6px"></ul>':''}`; }
+function cartBlock(){
+  const d=DRUGS[UI.cartDrug], classes=[...new Set(Object.values(DRUGS).map(x=>x.cls))];
+  return `<div style="display:grid;grid-template-columns:150px 1fr;gap:12px"><div class="col" style="gap:1px;max-height:260px;overflow:auto">${classes.map(c=>`<div class="lbl" style="margin-top:6px">${c}</div>${Object.entries(DRUGS).filter(([,x])=>x.cls===c).map(([k,x])=>`<button class="btn g sm" style="text-align:left;${k===UI.cartDrug?'background:var(--accent20);color:var(--fg)':''}" data-act="cartdrug" data-d="${k}">${x.name}</button>`).join('')}`).join('')}</div>
+   <div data-form="cart" class="col"><select data-drug hidden>${drugOptions(UI.cartDrug)}</select><div class="row"><b>${d.name}</b><span class="small muted">${d.conc||''}</span></div>
+   <div class="row"><input type="range" data-amtrange min="0" max="${d.ref*5}" step="${d.ref/20}" value="${d.ref}" style="flex:1;accent-color:var(--accent)" aria-label="Dose"><input class="in" data-amt type="number" step="any" value="${d.ref}" style="width:78px"><span data-unit class="small muted"></span></div>
+   <div data-calc style="font:600 19px var(--cond)"></div><div class="row">${d.infOnly?'':'<button class="btn p" data-act="bolus">Push bolus</button>'}${d.inf||d.infOnly?'<button class="btn" data-act="infuse">Hang on next free pump</button>':''}</div></div></div>`;
+}
+listRenderers.pumpsMini=()=>['A','B','C','D'].map(ch=>{ const x=S.infusions.find(i=>i.channel===ch), on=x&&x.rate>0, id=x?x.id:({A:'norepinephrine',B:'ketamine',C:'saline',D:'propofol'}[ch]);
+  return `<div class="pumprow ${on?'on':''}" data-form="pump${ch}"><b class="ch">${ch}</b><select class="in" data-drug aria-label="Pump ${ch} drug">${drugOptions(id)}</select><span class="small mlh">${on?mlPerHour(x).toFixed(1)+' mL/h':'idle'}</span><span style="flex-basis:100%;height:0"></span>
+  <input class="in" data-amt type="number" step="any" value="${x?x.rate:''}" placeholder="rate" style="width:66px" aria-label="Pump ${ch} rate"><span class="small muted" data-unit></span><span style="margin-left:auto"></span><button class="btn sm" data-act="pumpdown" data-ch="${ch}" aria-label="Slower">−</button><button class="btn sm" data-act="pumpup" data-ch="${ch}" aria-label="Faster">+</button>
+  <button class="btn sm ${on?'d':'p'}" data-act="${on?'pumpstop':'pumpstart'}" data-ch="${ch}">${on?'Stop':'Start'}</button></div>`; }).join('')+`<div class="small muted" style="margin-top:6px">Valve controller (ESP32): not connected · channels run simulated</div>`;
+const monStrip=(h=56)=>`<div class="mon" style="grid-template-columns:1fr repeat(5,auto);gap:4px;padding:4px 6px">${trace('ii',h)}${tile('ecg','HR','hr','bpm')}${tile('spo2','SpO₂','spo2','%')}${tile('art','ART','art','',`<span class="small" data-b="map"></span>`)}${tile('resp','RR','rr','')}${tile('co2','EtCO₂','etco2','')}</div>`;
+const tabs=(key,list)=>`<div class="tabs" role="tablist">${list.map(([k,l])=>`<button role="tab" aria-selected="${UI[key]===k}" data-act="ui" data-k="${key}" data-v="${k}">${l}</button>`).join('')}</div>`;
+const pumpsP=()=>P('Pumps','<div data-list="pumpsMini"></div>',{hint:'mL/h shown for the valve controller'});
+const leftChart=()=>`<div class="col" style="gap:10px;min-height:0">${P('Patient',patientForm(),{hint:'<span data-b="bmi"></span>'})}${P('Comorbidities',comorbChips())}${P('On board','<ul class="log" data-list="active"></ul>',{style:'flex:1;min-height:0'})}</div>`;
+const rightTabs=()=>{ const body={give:drugForm('rt'),cart:cartBlock(),pumps:'<div data-list="pumpsMini"></div>',rhythm:rhythmButtons(2),vitals:vitalsEditor()+'<div class="lbl" style="margin-top:8px">Transition</div>'+transitionPicker(),imaging:imagingForm()}[UI.rtab];
+  return `<section class="panel" style="min-height:0;flex:1">${tabs('rtab',[['give','Give'],['cart','Cart'],['pumps','Pumps'],['rhythm','Rhythm'],['vitals','Vitals'],['imaging','Imaging']])}<div class="pb">${body}</div></section>`; };
+function remotePhone(){ const sh=UI.sheet; const sheets={drug:['Give medication',drugForm('tb')],rhythm:['Rhythm',rhythmButtons(2)],pumps:['Pumps','<div data-list="pumpsMini"></div>'],next:['Next steps',schedForm()+'<ul class="log" data-list="sched"></ul>'],imaging:['Imaging',imagingForm()]};
+  const big=(k,l)=>`<button class="btn" data-act="sheet" data-sh="${k}" style="padding:16px 8px;font-size:15px;${sh===k?'background:var(--accent20);border-color:var(--accent)':''}">${l}</button>`;
+  return `<div class="phone"><div class="row" style="padding:12px 16px 6px"><b data-b="pname"></b><span class="small muted" data-b="clock" style="margin-left:auto"></span></div>
+    <div class="mon compact" style="grid-template-columns:1fr 1fr 1.4fr;gap:2px;margin:0 10px;padding:4px">${tile('ecg','HR','hr','')}${tile('spo2','SpO₂','spo2','')}${tile('art','ART','art','')}</div>
+    <div style="margin:4px 10px">${trace('ii',60)}</div><div class="row" style="padding:2px 14px"><span class="tag a" data-b="rhythm"></span></div>
+    <div style="padding:6px 14px">${cmdBar({id:'ph',ph:'Say or type an order'})}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 14px">${big('drug','Give drug')}${big('rhythm','Rhythm')}${big('pumps','Pumps')}${big('next','Next steps')}${big('imaging','Imaging')}<button class="btn" data-act="nibp" style="padding:16px 8px;font-size:15px">Cycle NIBP</button></div>
+    ${sh?`<div class="sheet"><div class="row" style="margin-bottom:10px"><b>${sheets[sh][0]}</b><button class="btn g sm" style="margin-left:auto" data-act="sheet" data-sh="">Done</button></div>${sheets[sh][1]}</div>`:''}</div>`;
+}
+
+/* ===================== round 2: twelve combined layouts ===================== */
+Object.assign(UI,{rtab:'give', drawer:false, dock:'timeline', ws:'run', tiles:new Set(['monitor','pumps','timeline','cart','log']), assign:{monitor:'Console',patient:'Console',cart:'Touch 1',pumps:'Touch 1',timeline:'Touch 2',rhythm:'Console',log:'Touch 2',imaging:'Touch 3'}, station:null, bay:'pole', abcde:null});
+const TILE_DEFS={monitor:['Monitor',()=>monitorBlock({h:56,v1:true,pleth:false})],patient:['Patient',()=>patientForm()+'<div style="margin-top:8px">'+comorbChips()+'</div>'],cart:['Drug cart',()=>cartBlock()],pumps:['Pumps',()=>'<div data-list="pumpsMini"></div>'],
+  timeline:['Timeline',()=>timelineBlock(140)],rhythm:['Rhythm',()=>rhythmButtons(3)],log:['Event log',()=>'<ul class="log" data-list="log"></ul>'],imaging:['Imaging',()=>imagingForm()]};
+
+const VARIANTS=[
+{ id:'drawer', name:'Three-pane with a command bar', sub:'Safest step from today',
+  pitch:'The three-pane console you liked, with an order bar under the header and the timeline in a drawer along the bottom. The right pane is tabbed: give, cart, pumps, rhythm, vitals, imaging.',
+  good:['Everything from round 1 #2 still where it was','Order bar for the experienced, buttons for everyone else','Timeline stays out of the way until you need it'],
+  risk:['Cart and pumps share a tab, so watching a titration means staying on it','Drawer hides the trend while it is closed'],
+  fit:'Default for most courses', score:{speed:4,learn:5,build:5,depth:3},
+  screens:{later:[['Touch 1','Pumps'],['Touch 2','Timeline']]},
+  render(){ return `<div class="pg">${hdr()}<div style="padding:10px 12px 0">${cmdBar({id:'v1'})}</div>
+    <div style="display:grid;grid-template-columns:280px 1fr 340px;gap:12px;padding:12px;flex:1;min-height:0">${leftChart()}
+      <div class="col" style="gap:10px;min-height:0">${monitorBlock({h:66})}${P('ECG findings','<div data-b="findings"></div>')}${P('Event log','<ul class="log" data-list="log"></ul>',{style:'flex:1;min-height:0'})}</div>
+      <div class="col" style="min-height:0">${rightTabs()}</div></div>
+    <div class="drawer ${UI.drawer?'open':''}"><button class="drawerbar" data-act="ui" data-k="drawer" data-v="${!UI.drawer}" aria-expanded="${UI.drawer}"><b>Timeline</b><span class="small muted">Next: </span><span class="small" data-b="nextStep"></span><span style="margin-left:auto" class="small muted">${UI.drawer?'Close':'Open'}</span></button>
+      ${UI.drawer?`<div class="dpanel" style="display:grid;grid-template-columns:1fr 400px;gap:12px">${trend(210)}<div class="col">${schedForm()}<ul class="log" data-list="sched"></ul></div></div>`:''}</div></div>`; } },
+
+{ id:'dock', name:'Three-pane over a dock', sub:'Timeline and pumps always in view',
+  pitch:'Three panes on top, a tabbed dock below for timeline, pumps and log, so a titration and its trend sit one above the other.',
+  good:['Trend and pumps visible while you work','Dock tabs map to future touchscreens one to one','Familiar IDE-style layout'],
+  risk:['Less room for the live monitor','Two tab strips to learn'],
+  fit:'Medication-heavy scenarios', score:{speed:4,learn:4,build:4,depth:4},
+  screens:{later:[['Touch 1','Dock: pumps'],['Touch 2','Dock: timeline']]},
+  render(){ const dock={timeline:`<div style="display:grid;grid-template-columns:1fr 360px;gap:12px">${trend(190)}<div class="col">${schedForm()}<ul class="log" data-list="sched"></ul></div></div>`,pumps:'<div data-list="pumpsMini"></div>',cart:cartBlock(),log:'<ul class="log" data-list="log"></ul>'}[UI.dock];
+    return `<div class="pg">${hdr(cmdBar({id:'v2',ph:'Order…'}).replace('cmdbar','cmdbar inline'))}
+    <div style="display:grid;grid-template-columns:270px 1fr 320px;gap:12px;padding:12px 12px 0;height:390px">${leftChart()}
+      <div class="col" style="gap:8px">${monitorBlock({h:62})}<div class="panel"><div class="pb small" data-b="findings"></div></div></div>
+      <div class="col" style="min-height:0">${P('Give medication',drugForm('d2'))}${P('Rhythm',rhythmButtons(2),{style:'flex:1;min-height:0;margin-top:10px'})}</div></div>
+    <section class="panel" style="margin:12px;flex:1;min-height:0">${tabs('dock',[['timeline','Timeline'],['pumps','Pumps'],['cart','Drug cart'],['log','Event log']])}<div class="pb">${dock}</div></section></div>`; } },
+
+{ id:'workspaces', name:'Workspaces: run, medicate, plan', sub:'One screen, three arrangements',
+  pitch:'Three arrangements of the same panels, like Sim Rad\'s workspaces. Run is the three-pane console, Medicate puts the cart and pumps up front, Plan gives the timeline the screen. The order bar is global (Ctrl+K).',
+  good:['Each job gets room without crowding the others','Matches a pattern the app already has','Easy to add a workspace per touchscreen later'],
+  risk:['Switching workspace mid-crisis costs a moment','Something you need may be on the other workspace'],
+  fit:'Instructors who prepare, run and debrief in one sitting', score:{speed:3,learn:4,build:4,depth:4},
+  screens:{later:[['Touch 1','Medicate workspace'],['Touch 2','Plan workspace']]},
+  render(){ const ws={run:`<div style="display:grid;grid-template-columns:270px 1fr 330px;gap:12px;padding:12px;flex:1;min-height:0">${leftChart()}<div class="col" style="gap:10px;min-height:0">${monitorBlock({h:70})}${P('Event log','<ul class="log" data-list="log"></ul>',{style:'flex:1;min-height:0'})}</div><div class="col" style="gap:10px;min-height:0;overflow:auto">${P('Give medication',drugForm('w'))}${P('Rhythm',rhythmButtons(2))}${P('Transition',transitionPicker())}</div></div>`,
+      med:`<div style="display:grid;grid-template-columns:1fr 460px;gap:12px;padding:12px;flex:1;min-height:0"><div class="col" style="gap:10px">${monStrip(60)}${P('Drug cart',cartBlock())}${P('On board','<ul class="log" data-list="active"></ul>',{style:'flex:1;min-height:0'})}</div>${pumpsP()}</div>`,
+      plan:`<div style="display:grid;grid-template-columns:1fr 360px;gap:12px;padding:12px;flex:1;min-height:0"><div class="col" style="gap:10px">${P('Trends',trend(300),{hint:'HR, systolic and SpO₂ with every intervention marked'})}${P('Next steps',schedForm()+'<ul class="log" data-list="sched"></ul>',{style:'flex:1;min-height:0'})}</div><div class="col" style="gap:10px">${monStrip(44)}${P('Event log','<ul class="log" data-list="log"></ul>',{style:'flex:1;min-height:0'})}</div></div>`}[UI.ws];
+    return `<div class="pg"><div class="hdr"><div class="title">Sim Med</div><div class="seg2">${[['run','Run'],['med','Medicate'],['plan','Plan']].map(([k,l])=>`<button data-act="ui" data-k="ws" data-v="${k}" aria-pressed="${UI.ws===k}">${l}</button>`).join('')}</div>${cmdBar({id:'v3',ph:'Ctrl+K: order anything'}).replace('cmdbar','cmdbar inline')}<span class="tag a" data-b="rhythm"></span><button class="btn sm" data-act="nibp">Cycle NIBP</button></div>${ws}</div>`; } },
+
+{ id:'spine', name:'Timeline spine', sub:'Order now or schedule from one bar',
+  pitch:'The trend sits in the middle of the screen, and the order bar above it takes "in 2 min vt" as easily as "vt". The patient sits left, the cart and pumps right, and cause and effect stay in one picture.',
+  good:['One bar for now and later: "in 90 s bp 80/45"','Every drug lands on the trend as a marker','Best layout for a debrief straight after the run'],
+  risk:['Monitor traces are smaller','Live improvising leans on typing'],
+  fit:'Scripted scenarios with improvised moments', score:{speed:4,learn:3,build:3,depth:5},
+  screens:{later:[['Touch 1','Cart and pumps']]},
+  render(){ return `<div class="pg">${hdr()}<div style="display:grid;grid-template-columns:250px 1fr 340px;gap:12px;padding:12px;flex:1;min-height:0">${leftChart()}
+    <div class="col" style="gap:10px;min-height:0">${monStrip(54)}${cmdBar({id:'v4',ph:'vt · in 2 min vt · ketamine 3.5 mg/kg · in 90 s bp 80/45'})}${P('Trends and next steps',trend(250)+'<ul class="log" data-list="sched" style="margin-top:8px"></ul>',{style:'flex:1;min-height:0'})}</div>
+    <div class="col" style="gap:10px;min-height:0;overflow:auto">${P('Drug cart',cartBlock())}${pumpsP()}</div></div></div>`; } },
+
+{ id:'rack', name:'Pump rack', sub:'Hardware-shaped',
+  pitch:'A full-height rack of four pump channels on the right, laid out like the IV pole the ESP32 valves will hang on. The cart slides out from it, and the timeline runs under the monitor.',
+  good:['Screen matches the physical rig channel for channel','mL/h always visible for the valve controller','Titrating two drugs at once is easy'],
+  risk:['Rhythm and vitals controls are a tab away','Wasted space when no infusions run'],
+  fit:'Sedation and pressor courses; the hardware rig', score:{speed:4,learn:4,build:3,depth:4},
+  screens:{later:[['Touch 1','Pump rack (next to the IV pole)']]},
+  render(){ return `<div class="pg">${hdr(cmdBar({id:'v5',ph:'Order…'}).replace('cmdbar','cmdbar inline'))}<div style="display:grid;grid-template-columns:250px 1fr 400px;gap:12px;padding:12px;flex:1;min-height:0">${leftChart()}
+    <div class="col" style="gap:10px;min-height:0">${monitorBlock({h:60})}${P('Timeline',timelineBlock(130,{list:false}),{style:'flex:1;min-height:0'})}</div>
+    <div class="col rack" style="gap:10px;min-height:0;overflow:auto">${P('Pump rack','<div data-list="pumpsMini"></div>',{hint:'4 channels'})}${P('Drug cart',cartBlock())}</div></div></div>`; } },
+
+{ id:'tiles', name:'Order bar with tiles', sub:'Show only what this scenario needs',
+  pitch:'A big order bar on top and a grid of tiles under it. Pick the tiles this scenario needs from the chips (monitor, pumps, timeline, cart…). Orders open the tile they touch.',
+  good:['A sepsis case and a stroke case can look different','Fewer panels means less to scan','Tiles become windows later with no redesign'],
+  risk:['Instructors must set it up before the run','Tile sizes need care to stay tidy'],
+  fit:'Instructors who build their own scenarios', score:{speed:4,learn:3,build:3,depth:3},
+  screens:{later:[['Any touchscreen','Any tile']]},
+  render(){ const on=[...UI.tiles]; return `<div class="pg">${hdr()}<div style="padding:12px 12px 0">${cmdBar({id:'v6',big:true})}</div>
+    <div class="row" style="padding:8px 12px"><span class="lbl" style="margin:0">Tiles</span>${Object.entries(TILE_DEFS).map(([k,[l]])=>`<button class="chip" data-act="tile" data-t="${k}" aria-pressed="${UI.tiles.has(k)}">${l}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(${on.length>4?3:2},1fr);gap:10px;padding:0 12px 12px;flex:1;min-height:0;overflow:auto;align-content:start">${on.map(k=>P(TILE_DEFS[k][0],TILE_DEFS[k][1](),{extra:`<button class="btn g sm" data-act="tile" data-t="${k}" aria-label="Close ${TILE_DEFS[k][0]}">Close</button>`})).join('')||'<div class="muted">Pick a tile above, or type an order.</div>'}</div></div>`; } },
+
+{ id:'planner', name:'Screen planner', sub:'Rehearse the touchscreen split today',
+  pitch:'Every panel says which screen it lives on. Today everything is on the console. Assign the cart and pumps to "Touch 1" and they leave this screen and appear on the map. This is the multi-screen future, prototyped now.',
+  good:['Builds the window-per-station plumbing early','Each room can save its own screen plan','No guessing about what goes where when the touchscreens arrive'],
+  risk:['Extra concept for instructors who only have two screens','Needs a sensible default plan'],
+  fit:'Setting up the rig; rooms with extra screens', score:{speed:3,learn:3,build:2,depth:4},
+  screens:{later:[['Per the plan','Any panel']]},
+  render(){ const screensList=['Console','Touch 1','Touch 2','Touch 3']; const here=Object.keys(UI.assign).filter(k=>UI.assign[k]==='Console');
+    const map=screensList.map(s=>`<div class="scr ${s==='Console'?'cur':''}"><b>${s}</b><span>${Object.keys(UI.assign).filter(k=>UI.assign[k]===s).map(k=>TILE_DEFS[k][0]).join(', ')||'empty'}</span></div>`).join('')+`<div class="scr mon"><b>Screen 2</b><span>Patient monitor</span></div>`;
+    return `<div class="pg">${hdr(cmdBar({id:'v7',ph:'Order…'}).replace('cmdbar','cmdbar inline'))}<div class="screens">${map}</div>
+    <div style="display:grid;grid-template-columns:repeat(${here.length>3?3:2},1fr);gap:10px;padding:0 12px 12px;flex:1;min-height:0;overflow:auto;align-content:start">${here.map(k=>P(TILE_DEFS[k][0],TILE_DEFS[k][1](),{pop:false,extra:`<label class="small muted">Screen <select class="in" data-assign="${k}">${screensList.map(s=>`<option${UI.assign[k]===s?' selected':''}>${s}</option>`).join('')}</select></label>`})).join('')}</div></div>`; } },
+
+{ id:'stations', name:'Touch stations', sub:'Four quadrants, four future screens',
+  pitch:'The console split into four big-target stations: airway and breathing, circulation and rhythm, drugs and pumps, imaging and plan. On one PC they share the screen; later each quadrant is its own touchscreen with no redesign.',
+  good:['Built for touch from day one (44 px+ targets)','Each station can be handed to a co-instructor','Clear ownership in a team-run scenario'],
+  risk:['Less dense: fewer controls per station','Quadrants force a fixed split of attention'],
+  fit:'Team-run simulations, the touchscreen future', score:{speed:3,learn:5,build:3,depth:3},
+  screens:{later:[['Touch 1','Airway and breathing'],['Touch 2','Circulation and rhythm'],['Touch 3','Drugs and pumps'],['Touch 4','Imaging and plan']]},
+  render(){ const big=(l,act,extra='')=>`<button class="btn tbig" data-act="${act}" ${extra}>${l}</button>`;
+    const Q=(t,c,b)=>`<section class="station" style="--c:${c}"><div class="sth"><b>${t}</b><span class="sp"></span><button class="btn g sm" data-act="detach" data-p="${t}" aria-label="Open ${t} on its own screen">${ICON_POP}</button></div><div class="stb">${b}</div></section>`;
+    const vit=(k,l,d)=>`<div class="stepper"><span>${l}</span><button class="btn" data-act="nudge" data-k="${k}" data-d="${-d}" aria-label="Lower ${l}">−</button><b data-b="${k==='sbp'?'art':k}"></b><button class="btn" data-act="nudge" data-k="${k}" data-d="${d}" aria-label="Raise ${l}">+</button></div>`;
+    return `<div class="pg">${hdr(cmdBar({id:'v8',ph:'Order…'}).replace('cmdbar','cmdbar inline'))}
+    <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px;flex:1;min-height:0">
+      ${Q('Airway and breathing','var(--m-resp)',`${vit('rr','RR',2)}${vit('spo2','SpO₂',2)}${vit('etco2','EtCO₂',3)}<div class="row">${big('Laryngospasm','preset','data-x="laryngo"')}${big('Apnoea','preset','data-x="apnoea"')}${big('Recover','preset','data-x="breathe"')}</div>`)}
+      ${Q('Circulation and rhythm','var(--m-ecg)',`${vit('hr','HR',5)}${vit('sbp','Systolic',5)}<div class="row">${[['sinus','Sinus'],['afib','AF'],['svt','SVT'],['vt','VT'],['vf','VF'],['pea','PEA'],['asystole','Asystole']].map(([k,l])=>`<button class="btn tbig" data-act="rhythm" data-r="${k}">${l}</button>`).join('')}</div>`)}
+      ${Q('Drugs and pumps','var(--accent)',`${drugForm('st',true)}<div data-list="pumpsMini" style="margin-top:8px"></div>`)}
+      ${Q('Imaging and plan','var(--m-co2)',`${imagingForm()}<div style="margin-top:10px">${schedForm()}</div><ul class="log" data-list="sched"></ul>`)}</div></div>`; } },
+
+{ id:'abcde', name:'ABCDE board', sub:'Organised the way ER staff assess',
+  pitch:'Five columns, airway to exposure, each holding the controls for its findings, with the trend and next steps across the bottom. Instructors set findings in the same order the team will look for them.',
+  good:['Speaks the trainees\' and instructors\' own language','Disability findings (GCS, pupils, glucose) get a home','Debrief can walk the same columns'],
+  risk:['Drugs cut across columns; the cart has to live somewhere','Five columns are tight at 1280 wide'],
+  fit:'Primary-survey teaching, trauma', score:{speed:3,learn:5,build:3,depth:4},
+  screens:{later:[['Touch 1','A and B'],['Touch 2','C plus pumps'],['Touch 3','D and E plus imaging']]},
+  render(){ const col=(l,t,b)=>`<section class="abc"><div class="abch"><b class="letter">${l}</b><span>${t}</span></div><div class="pb">${b}</div></section>`;
+    const fld=(l,opts)=>`<label class="col" style="gap:2px"><span class="lbl">${l}</span><select class="in" data-finding="${l}">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+    return `<div class="pg">${hdr()}<div style="padding:8px 12px 0">${cmdBar({id:'v9'})}</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px 12px;height:470px">
+      ${col('A','Airway',`${fld('Airway',['Patent','Snoring','Stridor','Laryngospasm','Obstructed'])}${fld('Secretions',['None','Hypersalivation','Vomit'])}`)}
+      ${col('B','Breathing',`<div class="kvl"><span>RR</span><b data-b="rr"></b><span>SpO₂</span><b data-b="spo2"></b><span>EtCO₂</span><b data-b="etco2"></b></div>${fld('Breath sounds',['Clear','Wheeze','Crackles','Absent left','Absent right'])}`)}
+      ${col('C','Circulation',`<div class="kvl"><span>HR</span><b data-b="hr"></b><span>BP</span><b data-b="art"></b></div><select class="in" data-rhythmsel style="width:100%">${RHYTHMS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" data-act="rhythmsel" style="margin-top:6px">Set rhythm</button><div class="lbl" style="margin-top:8px">Infusions</div><ul class="log" data-list="active"></ul>`)}
+      ${col('D','Disability',`${fld('GCS',['15','14','12','9','6','3'])}${fld('Pupils',['Equal, reactive','Left blown','Pinpoint'])}${fld('Glucose',['5.6 mmol/L','2.1 mmol/L','24 mmol/L'])}${drugForm('ab',true)}`)}
+      ${col('E','Exposure',`<div class="kvl"><span>Temp</span><b data-b="temp"></b></div>${imagingForm()}`)}</div>
+    <div style="display:grid;grid-template-columns:1fr 420px;gap:10px;padding:0 12px 12px;flex:1;min-height:0">${P('Trends',trend(120))}${P('Next steps',schedForm()+'<ul class="log" data-list="sched"></ul>')}</div></div>`; } },
+
+{ id:'score', name:'Conductor\'s score', sub:'The scenario as lanes in time',
+  pitch:'Lanes for heart, breathing, drugs, pumps and imaging run left to right past a "now" line. What happened sits behind it, what is planned sits ahead. Click ahead of now in a lane to drop that lane\'s next event there.',
+  good:['Whole scenario readable at a glance, past and future','Placing an event in time is one click','Replays and saved scenarios fall out naturally'],
+  risk:['Unfamiliar: needs a short demo','Fine timing on a touchscreen needs zoom'],
+  fit:'Designing and replaying scenarios', score:{speed:3,learn:2,build:2,depth:5},
+  screens:{later:[['Touch 1','The score (wide screen)'],['Touch 2','Cart and pumps']]},
+  render(){ return `<div class="pg">${hdr()}<div style="display:grid;grid-template-columns:1fr 360px;gap:12px;padding:12px;flex:1;min-height:0">
+    <div class="col" style="gap:10px;min-height:0">${monStrip(52)}${cmdBar({id:'v10',ph:'in 2 min vt · ketamine 1 mg/kg'})}
+      ${P('Score','<svg data-score viewBox="0 0 860 330" style="width:100%;height:330px;display:block" aria-label="Scenario lanes"></svg>',{hint:'Click ahead of the now line to add the lane\'s next event',extra:`<label class="small muted">Lane events: <select class="in" data-lanepick><option value="r:vt">Heart: VT</option><option value="r:afib">Heart: AF</option><option value="r:sinus">Heart: sinus</option><option value="c:hypoxia">Breathing: hypoxia</option><option value="c:shock">Circulation: shock</option><option value="c:fever">Fever</option></select></label>`})}</div>
+    <div class="col" style="gap:10px;min-height:0;overflow:auto">${P('Drug cart',cartBlock())}${pumpsP()}</div></div></div>`; } },
+
+{ id:'bay', name:'Resus bay', sub:'Click the room',
+  pitch:'A top-down drawing of the resus bay: the bed, the monitor, the IV pole with its pumps, the crash cart, the airway trolley and the door to CT. Click an item to work it. The drawing is also the wiring plan for the hardware.',
+  good:['Maps one to one to the physical rig and the ESP32 pumps','Imaging is a place (the CT door), ready for Sim Rad positioning','Great for orienting new instructors'],
+  risk:['Spatial lookup is slower than a list','Room layouts differ between sites'],
+  fit:'In-situ simulation, hardware set-up', score:{speed:2,learn:4,build:2,depth:4},
+  screens:{later:[['Touch at the pole','Pumps'],['Touch at the cart','Drug cart']]},
+  render(){ const sel=UI.bay; const items={bed:['Bed and patient',patientForm()+'<div style="margin-top:8px">'+comorbChips()+'</div>'],monitor:['Monitor (screen 2)',monitorBlock({h:50,pleth:false})+'<div style="margin-top:8px">'+rhythmButtons(3)+'</div><div style="margin-top:8px">'+vitalsEditor()+'</div>'],pole:['IV pole: pumps A to D','<div data-list="pumpsMini"></div>'],cart:['Crash cart',cartBlock()],airway:['Airway trolley',`<div class="row">${['laryngo:Laryngospasm','apnoea:Apnoea','breathe:Recover breathing'].map(x=>{const [k,l]=x.split(':');return `<button class="btn tbig" data-act="preset" data-x="${k}">${l}</button>`}).join('')}</div><div class="small muted" style="margin-top:8px">Airway events change RR, SpO₂ and EtCO₂ over the transition shown.</div>`],ct:['Door to CT',imagingForm()]};
+    const hit=(k,x,y,w,h,l)=>`<g data-act="bay" data-x="${k}" style="cursor:pointer" tabindex="0" role="button" aria-label="${l}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${sel===k?'rgba(69,199,181,.22)':'#1F2B2E'}" stroke="${sel===k?'#45C7B5':'#3a4d52'}" stroke-width="${sel===k?2:1}"/><text x="${x+w/2}" y="${y+h+16}" text-anchor="middle" fill="#C3CFD0" font-size="12">${l}</text></g>`;
+    return `<div class="pg">${hdr(cmdBar({id:'v11',ph:'Order…'}).replace('cmdbar','cmdbar inline'))}<div style="display:grid;grid-template-columns:500px 1fr;gap:12px;padding:12px;flex:1;min-height:0">
+      <div class="panel"><svg viewBox="0 0 480 560" style="width:100%;height:100%" aria-label="Resus bay"><rect x="10" y="10" width="460" height="540" rx="12" fill="#121A1C" stroke="#2A383C"/><rect x="380" y="500" width="90" height="50" fill="#0E1416"/><text x="425" y="530" text-anchor="middle" fill="#9AAAAD" font-size="11">corridor</text>
+        ${hit('bed',170,150,140,260,'Bed')}<ellipse cx="240" cy="190" rx="26" ry="22" fill="#2a3a3e"/><rect x="200" y="220" width="80" height="150" rx="24" fill="#2a3a3e"/>
+        ${hit('monitor',330,60,110,70,'Monitor')}${hit('pole',90,120,56,56,'IV pole')}${hit('cart',340,300,100,90,'Crash cart')}${hit('airway',40,300,90,80,'Airway trolley')}${hit('ct',380,460,90,40,'To CT')}
+        <path d="M146 150 Q 180 160 200 260" stroke="#45C7B5" stroke-dasharray="4 4" fill="none"/></svg></div>
+      <div class="col" style="gap:10px;min-height:0">${P(items[sel][0],items[sel][1],{style:'flex:1;min-height:0'})}${P('Next steps',schedForm()+'<ul class="log" data-list="sched"></ul>')}</div></div></div>`; } },
+
+{ id:'remotefirst', name:'Remote first', sub:'The PC watches, the remote drives',
+  pitch:'The instructor runs the case from the bedside remote. The PC becomes the observer\'s screen: trends, the event log and next steps, plus an order bar for quick overrides. Turn the remote on in the toolbar to see the pair.',
+  good:['Instructor watches the team, not a screen','The PC becomes a debrief screen for a second faculty member','Same orders on both, so nothing to relearn'],
+  risk:['Depends on a reliable network link','Patient set-up still happens on the PC'],
+  fit:'In-situ drills with two faculty', score:{speed:4,learn:4,build:1,depth:4},
+  screens:{now:'Console shows the observer view; the remote drives',later:[['Remote (phone or tablet)','All orders'],['Touch 1','Pumps']]},
+  render(){ return `<div class="pg">${hdr()}<div style="display:grid;grid-template-columns:1fr 380px;gap:12px;padding:12px;flex:1;min-height:0">
+    <div class="col" style="gap:10px;min-height:0">${monitorBlock({h:60})}${P('Trends',trend(220))}${cmdBar({id:'v12',ph:'Override: e.g. vf'})}</div>
+    <div class="col" style="gap:10px;min-height:0">${P('Next steps',schedForm()+'<ul class="log" data-list="sched"></ul>')}${P('Event log','<ul class="log" data-list="log"></ul>',{style:'flex:1;min-height:0'})}</div></div></div>`; } },
+];
+</script>
+<script>
+/* ===================== wiring ===================== */
+let current=0; const content=document.getElementById('content'); const root=document.getElementById('scaler'); const remoteEl=document.getElementById('remote');
+function pips(n){ return `<span class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`; }
+function buildRail(){
+  document.getElementById('variantList').innerHTML=VARIANTS.map((v,i)=>`<li><button data-v="${i}" aria-current="${i===current}"><span class="n">${i+1}</span><span class="t">${v.name}</span><span class="s">${v.sub}</span></button></li>`).join('');
+}
+function renderNotes(){ const v=VARIANTS[current];
+  document.getElementById('notes').innerHTML=`<div><h2>${v.name}</h2><p class="pitch">${v.pitch}</p>
+    <div class="meter"><span><b>Instructor speed</b>${pips(v.score.speed)}</span><span><b>Easy to learn</b>${pips(v.score.learn)}</span><span><b>Teaching depth</b>${pips(v.score.depth)}</span><span><b>Cheap to build</b>${pips(v.score.build)}</span></div></div>
+    <div><h3>Works well</h3><ul>${v.good.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div><h3>Watch out for</h3><ul>${v.risk.map(x=>`<li>${x}</li>`).join('')}</ul><h3 style="margin-top:12px">Best for</h3><p class="muted" style="margin:0">${v.fit}</p></div>
+    <div class="wide"><h3>Screens</h3><div class="scrplan"><div class="box"><b>Today · screen 1</b>${v.screens.now||'Console: every panel'}</div><div class="box mon"><b style="color:#9AAAAD">Today · screen 2</b>Patient monitor</div>${S.remote?'<div class="box"><b>Today · remote</b>Orders from the bedside</div>':''}
+    <span style="align-self:center;color:var(--muted)">Later</span>${v.screens.later.map(([s,w])=>`<div class="box dash"><b>${s}</b>${w}</div>`).join('')}<div class="box dash"><b>Console</b>Whatever stays docked</div></div></div>`;
+}
+function renderVariant(){ content.innerHTML=VARIANTS[current].render()+'<div class="ftoast" id="ftoast"></div>'; remoteEl.innerHTML=S.remote?remotePhone()+'<p class="remotecap">Bedside remote: a phone or tablet on the same network. It sends orders to this PC, which runs the patient and the students\' monitor.</p>':''; fit(); sizeCanvases(); initForms(); bindAll(true); renderLists(); }
+function select(i){ current=i; document.getElementById('compare').classList.remove('on'); document.getElementById('viewer').style.display=''; buildRail(); renderNotes(); renderVariant(); history.replaceState(null,'','#'+VARIANTS[i].id); }
+function sizeCanvases(){ root.querySelectorAll('canvas.trace,canvas[data-trend]').forEach(c=>{ c.width=Math.max(50,c.clientWidth); c.height=Math.max(20,c.clientHeight); }); }
+function initForms(){ root.querySelectorAll('[data-form]').forEach(f=>{ updateForm(f,true); }); }
+function updateForm(f,resetAmt){
+  const sel=f.querySelector('[data-drug]'); if(!sel) return; const d=DRUGS[sel.value]; const isPump=f.dataset.form.startsWith('pump');
+  const unit=isPump?((d.inf||{unit:d.unit}).unit):d.unit; const u=f.querySelector('[data-unit]'); if(u) u.textContent=unit;
+  const amt=f.querySelector('[data-amt]'); if(resetAmt&&amt&&!isPump&&f.dataset.form!=='cart') amt.value=d.ref;
+  const c=f.querySelector('[data-calc]'); if(c&&amt){ const a=+amt.value||0, perKg=d.perKg!==false&&!d.infOnly, x=a/d.ref, tot=perKg?a*S.patient.kg:a;
+    const ml=d.mlPer?tot*d.mlPer:null;
+    c.innerHTML=`${perKg?`${+tot.toFixed(1)} ${d.unit.replace('/kg','')}`:''}${ml?` · ${+ml.toFixed(1)} mL`:''} <span class="${x>2.5?'tag d':x<0.5?'tag':'tag a'}" style="font:500 12px var(--sans)">${x.toFixed(2)}× reference</span>`; }
+}
+function toast(t){ const el=document.getElementById('ftoast'); if(!el) return; el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),2200); }
+
+const B={
+  hr:()=>NOPULSE.has(S.rhythm)&&S.rhythm!=='pea'?'---':Math.round(S.shown.hr), rr:()=>Math.round(S.shown.rr), spo2:()=>Math.round(S.shown.spo2), etco2:()=>Math.round(S.shown.etco2),
+  temp:()=>S.shown.temp.toFixed(1), art:()=>`${Math.round(S.shown.sbp)}/${Math.round(S.shown.dbp)}`, map:()=>`(${Math.round(S.shown.dbp+(S.shown.sbp-S.shown.dbp)/3)})`,
+  rretco2:()=>`${Math.round(S.shown.rr)} · ${Math.round(S.shown.etco2)}`, nibp:()=>`${S.nibp.s}/${S.nibp.d}`, nibpAt:()=>'Manual '+fmtT(S.nibp.at),
+  rhythm:()=>RNAME[S.rhythm], nextStep:()=>{ const n=[...S.scheduled].sort((a,b)=>a.at-b.at)[0]; return n?`${n.label} in ${fmtT(n.at-S.t)}`:'nothing scheduled'; }, clock:()=>fmtT(S.t), pname:()=>S.patient.name, pagesex:()=>`${S.patient.age} y ${S.patient.sex.toLowerCase()}`, pkg:()=>`${S.patient.kg} kg`,
+  pcomorb:()=>[...S.comorb].map(c=>COMORB[c].short).join(', ')||'None', bmi:()=>`BMI ${(S.patient.kg/((S.patient.cm/100)**2)).toFixed(1)}`,
+  ramp:()=>S.rampLen&&S.rampT<S.rampLen?`Moving to new vitals, ${Math.ceil(S.rampLen-S.rampT)} s left`:'',
+  comorbNotes:()=>[...S.comorb].map(c=>`${COMORB[c].short}: ${COMORB[c].note}`).join(' ')||'No comorbidities: a textbook patient.',
+  findings:()=>{ const m=S.ecgMod, f=[]; if(m.st<-0.04) f.push(`<span class="tag w">ST depression ${(m.st*10).toFixed(1)} mm in II</span>`); if(m.tinv>0.2) f.push('<span class="tag w">T-wave inversion</span>');
+    if(m.brugada>0.3) f.push('<span class="tag d">Coved ST elevation V1 (Brugada type 1)</span>'); if(S.rhythm!=='sinus') f.push(`<span class="tag">${RNAME[S.rhythm]}</span>`); if(S.v.hr>100&&S.rhythm==='sinus') f.push('<span class="tag">Sinus tachycardia</span>');
+    return f.length?f.join(' '):'<span class="muted">Normal sinus rhythm, no acute changes</span>'; },
+  cmdPreview:()=>{ const p=parseCmd2(UI.cmd); if(!p) return '<span class="muted">Type an order. Enter runs it; Esc clears. Start with "in 2 min" to schedule it.</span>'; return `<div class="${p.bad?'muted':''}" style="font-size:15px">${esc(p.label)}</div>${p.warn?`<div class="tag d" style="margin-top:6px">${p.warn}</div>`:''}`; },
+};
+const htmlBinds=new Set(['findings','cmdPreview']);
+function bindAll(){ root.querySelectorAll('[data-b]').forEach(el=>{ const f=B[el.dataset.b]; if(!f) return; const v=f(); if(htmlBinds.has(el.dataset.b)){ if(el.innerHTML!==v) el.innerHTML=v; } else if(el.textContent!==String(v)) el.textContent=v; });
+  root.querySelectorAll('[data-act="trans"]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===S.transition));
+  root.querySelectorAll('[data-act="comorb"]').forEach(b=>b.setAttribute('aria-pressed',S.comorb.has(b.dataset.c)));
+  root.querySelectorAll('[data-act="rhythm"]').forEach(b=>{ b.style.background=b.dataset.r===S.rhythm?'var(--accent20)':''; });
+  const hrTile=root.querySelectorAll('.tile.ecg .v,[data-b="hr"]'); hrTile.forEach(e=>e.classList.toggle('flash',NOPULSE.has(S.rhythm)));
+  root.querySelectorAll('[data-rhythmsel]').forEach(s=>{ if(document.activeElement!==s) s.value=S.rhythm; });
+}
+function renderLists(){ drawScore(); root.querySelectorAll('[data-list]').forEach(el=>{ if(el.contains(document.activeElement)) return; if(!listRenderers[el.dataset.list]) return; const h=listRenderers[el.dataset.list](); if(el.innerHTML!==h){ el.innerHTML=h; el.querySelectorAll('[data-form]').forEach(f=>updateForm(f,false)); } }); drawGraph(); }
+
+root.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, f=b.closest('[data-form]');
+  const amt=()=>+(f.querySelector('[data-amt]').value), drug=()=>f.querySelector('[data-drug]').value;
+  switch(a){
+    case 'tab': UI.tab=b.dataset.tab; renderVariant(); return;
+    case 'bolus': if(DRUGS[drug()].infOnly){ startInfusion(drug(),amt(),freeCh()); } else giveBolus(drug(),amt()); break;
+    case 'infuse': { const d=DRUGS[drug()]; const inf=d.inf||{ref:d.ref}; startInfusion(drug(), inf.ref, freeCh()); break; }
+    case 'trans': S.transition=+b.dataset.s; addLog('Transition set to '+labelSecs(S.transition)); break;
+    case 'transcustom': { const p=b.closest('.tp'); const n=+p.querySelector('[data-custom]').value, u=+p.querySelector('[data-customunit]').value; if(n>0){ S.transition=n*u; addLog('Transition set to '+labelSecs(S.transition)); } break; }
+    case 'rhythm': setRhythm(b.dataset.r); if(UI.pop){UI.pop=null; renderVariant();} break;
+    case 'comorb': toggleComorb(b.dataset.c); if(VARIANTS[current].id==='body') renderVariant(); break;
+    case 'applyVitals': { const patch={}; root.querySelectorAll('[data-vit]').forEach(i=>{ if(i.value!=='' && +i.value!==Math.round(S.manual[i.dataset.vit]*10)/10) patch[i.dataset.vit]=+i.value; }); if(Object.keys(patch).length) setManual(patch); UI.pop=null; if(VARIANTS[current].id==='mirror') renderVariant(); break; }
+    case 'nibp': cycleNibp(); break;
+    case 'order': orderImaging(b.parentElement.querySelector('[data-study]').value); break;
+    case 'orderquick': orderImaging('CT head without contrast'); break;
+    case 'read': toast('Opens the study in the DICOM Viewer for the team to read (Sim Rad phantoms: later stage).'); break;
+    case 'pumpstart': startInfusion(drug(), amt()||((DRUGS[drug()].inf||DRUGS[drug()]).ref), b.dataset.ch); break;
+    case 'pumpstop': stopInfusion(b.dataset.ch); break;
+    case 'pumpup': case 'pumpdown': { const x=S.infusions.find(i=>i.channel===b.dataset.ch); const base=x&&x.rate?x.rate:amt()||0; const step=((DRUGS[drug()].inf||DRUGS[drug()]).ref)/10; const r=Math.max(0,+(base+(a==='pumpup'?step:-step)).toFixed(3)); if(x&&x.rate>0) startInfusion(drug(),r,b.dataset.ch); else f.querySelector('[data-amt]').value=r; break; }
+    case 'cmdfill': UI.cmd=b.dataset.x; renderVariant(); root.querySelector('[data-cmd]').focus(); return;
+    case 'schedule': { const after=+f.querySelector('[data-after]').value, w=f.querySelector('[data-what]').value; const [k,v]=w.split(':');
+      if(k==='r') schedule(after, RNAME[v], ()=>setRhythm(v));
+      else { const C={shock:[{hr:132,sbp:78,dbp:42,rr:26,spo2:93},'Haemorrhagic shock'],fever:[{temp:39.4,hr:112},'Fever 39.4 °C'],hypoxia:[{spo2:84,rr:28,hr:118},'Hypoxia'],recover:[{...BASE},'Back to baseline']}[v];
+        schedule(after, C[1], ()=>{ setManual(C[0]); if(v==='recover') setRhythm('sinus'); }); } break; }
+    case 'cartdrug': UI.cartDrug=b.dataset.d; renderVariant(); return;
+    case 'pop': UI.pop=b.dataset.k; renderVariant(); return;
+    case 'popclose': UI.pop=null; renderVariant(); return;
+    case 'region': UI.region=b.dataset.reg; renderVariant(); return;
+    case 'sheet': UI.sheet=b.dataset.sh||null; renderVariant(); return;
+    case 'ui': { const k=b.dataset.k, v=b.dataset.v; UI[k]= v==='true'?true:v==='false'?false:v; renderVariant(); return; }
+    case 'detach': toast(`${b.dataset.p} opens in its own window. Drag it to any screen, or to a touchscreen later.`); return;
+    case 'tile': UI.tiles.has(b.dataset.t)?UI.tiles.delete(b.dataset.t):UI.tiles.add(b.dataset.t); renderVariant(); return;
+    case 'nudge': { const k=b.dataset.k, d=+b.dataset.d; const patch={[k]:Math.round(S.manual[k]+d)}; if(k==='sbp') patch.dbp=Math.round(S.manual.dbp+d*0.6); setManual(patch, 10); break; }
+    case 'preset': { const x=b.dataset.x; if(x==='laryngo') setManual({rr:4,spo2:85,etco2:12},30); if(x==='apnoea') setManual({rr:0},0); if(x==='breathe') setManual({rr:BASE.rr,spo2:BASE.spo2,etco2:BASE.etco2},60); break; }
+    case 'rhythmsel': setRhythm(b.parentElement.querySelector('[data-rhythmsel]').value); break;
+    case 'bay': UI.bay=b.dataset.x; renderVariant(); return;
+  }
+  bindAll(); renderLists();
+});
+root.addEventListener('keydown',e=>{
+  if(e.target.matches('circle[data-act]')&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click',{bubbles:true})); }
+  if(e.target.matches('[data-cmd]')){ if(e.key==='Enter'){ const p=parseCmd2(UI.cmd); if(p&&!p.bad){ p.run(); UI.cmd=''; e.target.value=''; bindAll(); renderLists(); } } if(e.key==='Escape'){ UI.cmd=''; e.target.value=''; bindAll(); } }
+});
+root.addEventListener('input',e=>{
+  const t=e.target, f=t.closest('[data-form]');
+  if(t.matches('[data-cmd]')){ UI.cmd=t.value; root.querySelectorAll('[data-cmd]').forEach(i=>{ if(i!==t) i.value=t.value; }); bindAll(); return; }
+  if(t.matches('[data-pt]')){ const k=t.dataset.pt; S.patient[k]=t.type==='number'?+t.value:t.value; root.querySelectorAll('[data-form]').forEach(x=>updateForm(x,false)); bindAll(); return; }
+  if(t.matches('[data-amtrange]')){ f.querySelector('[data-amt]').value=t.value; }
+  if(t.matches('[data-amt]')&&f&&f.querySelector('[data-amtrange]')) f.querySelector('[data-amtrange]').value=t.value;
+  if(f) updateForm(f, t.matches('[data-drug]'));
+});
+root.addEventListener('change',e=>{ const t=e.target; if(t.matches('[data-pt]')) addLog('Patient: '+t.dataset.pt+' set to '+t.value);
+  if(t.matches('[data-assign]')){ UI.assign[t.dataset.assign]=t.value; addLog(`${TILE_DEFS[t.dataset.assign][0]} moved to ${t.value}`); renderVariant(); }
+  if(t.matches('[data-finding]')) addLog(`${t.dataset.finding}: ${t.value}`); });
+root.addEventListener('click',e=>{ const svg=e.target.closest('svg[data-score]'); if(!svg) return; const r=svg.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*860; if(x<=SCORE.nowX) return;
+  const secs=Math.round((x-SCORE.nowX)/SCORE.pxPerSec/5)*5||5; const w=root.querySelector('[data-lanepick]').value; const [k,v]=w.split(':');
+  if(k==='r') schedule(secs,RNAME[v],()=>setRhythm(v)); else { const C={shock:[{hr:132,sbp:78,dbp:42,rr:26,spo2:93},'Haemorrhagic shock'],fever:[{temp:39.4,hr:112},'Fever 39.4 °C'],hypoxia:[{spo2:84,rr:28,hr:118},'Hypoxia']}[v]; schedule(secs,C[1],()=>setManual(C[0])); } renderLists(); });
+function freeCh(){ return ['A','B','C'].find(c=>!S.infusions.some(i=>i.channel===c&&i.rate>0))||'C'; }
+
+/* ===================== drawing ===================== */
+const COL={ii:'#2BE52B',v1:'#2BE52B',pleth:'#2ED8EA'}, RANGE={ii:[-0.7,1.5],v1:[-1.3,1.1],pleth:[-0.05,1.1]};
+function drawTraces(){
+  root.querySelectorAll('canvas.trace').forEach(c=>{ const k=c.dataset.trace, buf=k==='ii'?S.ecgBuf:k==='v1'?S.v1Buf:S.plethBuf, ctx=c.getContext('2d'), W=c.width,H=c.height,N=buf.length,[lo,hi]=RANGE[k];
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); ctx.strokeStyle=COL[k]; ctx.lineWidth=1.6; ctx.beginPath();
+    const gap=Math.round(N*0.03), cur=S.wi; let pen=false;
+    for(let x=0;x<W;x++){ const i=Math.floor(x/W*N); const d=(i-cur+N)%N; if(d<gap){ pen=false; continue; } const y=H-(buf[i]-lo)/(hi-lo)*H; if(!pen){ctx.moveTo(x,y);pen=true;} else ctx.lineTo(x,y); }
+    ctx.stroke(); });
+  const tc=root.querySelector('canvas[data-trend]'); if(tc) drawTrend(tc);
+}
+function drawTrend(c){ const ctx=c.getContext('2d'),W=c.width,H=c.height; ctx.clearRect(0,0,W,H); const span=Math.max(180,Math.min(600,S.t*1.15+30)), t1=Math.max(span,S.t), t0=t1-span;
+  ctx.strokeStyle='#2A383C'; ctx.fillStyle='#9AAAAD'; ctx.font='11px "IBM Plex Sans", sans-serif'; ctx.lineWidth=1;
+  for(let m=0;m<=5;m++){ const x=m/5*W; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H-14); ctx.stroke(); ctx.fillText(fmtT(t0+m*span/5),x+3,H-2); }
+  const ser=[['hr','#2BE52B',0,200],['sbp','#F2492A',0,200],['spo2','#2ED8EA',60,100]];
+  for(const [k,col,lo,hi] of ser){ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); let st=false; for(const p of S.trend){ if(p.t<t0) continue; const x=(p.t-t0)/span*W, y=(H-16)-(p[k]-lo)/(hi-lo)*(H-24); if(!st){ctx.moveTo(x,y);st=true;} else ctx.lineTo(x,y);} ctx.stroke(); }
+  let lastX=-99; for(const e of [...S.log].reverse()){ if(e.t<t0||/Transition|Patient|Scheduled|remote|moved/.test(e.text)) continue; const x=(e.t-t0)/span*W; const label=x-lastX>16; if(label) lastX=x; ctx.strokeStyle=e.kind==='d'?'#F2492A':e.kind==='w'?'#F5A524':'#45C7B5'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H-16); ctx.stroke(); ctx.setLineDash([]); if(label){ ctx.save(); ctx.translate(x+4,6); ctx.rotate(Math.PI/2); ctx.fillStyle=ctx.strokeStyle; ctx.font='11px "IBM Plex Sans", sans-serif'; ctx.fillText(e.text.slice(0,30),0,0); ctx.restore(); } }
+}
+function drawGraph(){ const svg=root.querySelector('svg[data-graph]'); if(!svg) return;
+  const contrib={sym:0,dep:0,vaso:0,na:0,resp:0}; const seen=[];
+  for(const d of [...S.doses,...S.infusions.filter(i=>i.rate>0)]){ const D=DRUGS[d.id], m=Math.pow(Math.min(Math.max(0,d.ce),5),0.9); if(!seen.includes(d.id)) seen.push(d.id);
+    if((D.eff.hr||0)>0) contrib.sym+=m; if((D.eff.sbp||0)<0) contrib.dep+=m; if((D.eff.sbp||0)>0&&!(D.eff.hr>10)) contrib.vaso+=m; if((D.eff.rr||0)<0) contrib.resp+=m; if(d.id==='ketamine') contrib.na+=Math.max(0,m-1.5); }
+  const drugs=seen.length?seen:['ketamine']; const dy=(i,n)=>90+i*(460/Math.max(1,n-1||1));
+  const E=[['sym','Sympathetic tone',120],['dep','Myocardial depression',220],['vaso','Vascular tone',320],['resp','Respiratory drive',420],['na','Sodium channel (V1)',520]];
+  const V=[['HR','hr',100],['BP','sbp',200],['ST / T in II','st',300],['SpO₂ · EtCO₂','spo2',400],['V1 pattern','br',520]];
+  const links=[['sym','HR',contrib.sym,'betablock'],['sym','BP',contrib.sym],['sym','ST / T in II',contrib.sym,'cad'],['dep','BP',contrib.dep,'hf'],['vaso','BP',contrib.vaso],['resp','SpO₂ · EtCO₂',contrib.resp,'copd'],['na','V1 pattern',contrib.na,'brugada']];
+  const ey=Object.fromEntries(E.map(e=>[e[0],e[2]])), vy=Object.fromEntries(V.map(v=>[v[0],v[2]]));
+  let h=`<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6F8185"/></marker></defs>`;
+  h+=`<text x="30" y="40" fill="#9AAAAD" font-size="13">Drugs on board</text><text x="330" y="40" fill="#9AAAAD" font-size="13">Effects</text><text x="650" y="40" fill="#9AAAAD" font-size="13">Monitor</text>`;
+  drugs.forEach((k,i)=>{ const D=DRUGS[k], y=dy(i,drugs.length); E.forEach(([ek,,yy])=>{ const D2=D.eff; const on=(ek==='sym'&&D2.hr>0)||(ek==='dep'&&D2.sbp<0)||(ek==='vaso'&&D2.sbp>0&&!(D2.hr>10))||(ek==='resp'&&D2.rr<0)||(ek==='na'&&k==='ketamine'); if(on) h+=`<path d="M180 ${y} C 250 ${y}, 260 ${yy}, 320 ${yy}" stroke="#45C7B5" stroke-opacity=".5" fill="none" stroke-width="2"/>`; });
+    h+=`<rect x="30" y="${y-18}" width="150" height="36" rx="8" fill="#1F2B2E" stroke="#45C7B5"/><text x="44" y="${y+5}" fill="#E7EEEE" font-size="14">${D.name}</text>`; });
+  let pills='';
+  for(const [a,b,w,cm] of links){ const y1=ey[a], y2=vy[b], on=cm&&S.comorb.has(cm), sw=1+Math.min(10,w*4); const damp=on&&cm==='betablock';
+    h+=`<path d="M500 ${y1} C 570 ${y1}, 580 ${y2}, 640 ${y2}" stroke="${w>0.05?(on&&!damp?'#F5A524':'#45C7B5'):'#2A383C'}" stroke-width="${damp?sw*0.45:sw}" fill="none" marker-end="url(#ah)"/>`;
+    if(cm) pills+=`<g opacity="${on?1:.35}"><rect x="${548}" y="${(y1+y2)/2-11}" width="64" height="20" rx="10" fill="${on?'rgba(245,165,36,.18)':'#172124'}" stroke="${on?'#F5A524':'#2A383C'}"/><text x="580" y="${(y1+y2)/2+3}" text-anchor="middle" fill="${on?'#F5A524':'#6F8185'}" font-size="11">${COMORB[cm].short}</text></g>`; }
+  h+=pills;
+  for(const [k,l,y] of E){ const w=contrib[k]; h+=`<rect x="320" y="${y-20}" width="180" height="40" rx="8" fill="#172124" stroke="${w>0.05?'#45C7B5':'#2A383C'}"/><text x="334" y="${y+5}" fill="#E7EEEE" font-size="14">${l}</text><rect x="320" y="${y+16}" width="${Math.min(180,w*60)}" height="4" fill="#45C7B5"/>`; }
+  const val={hr:B.hr(),sbp:B.art(),st:S.ecgMod.st<-0.04||S.ecgMod.tinv>0.2?'Changes':'Normal',spo2:`${B.spo2()} · ${B.etco2()}`,br:S.ecgMod.brugada>0.3?'Type 1':'Normal'};
+  for(const [l,k,y] of V){ h+=`<rect x="640" y="${y-22}" width="190" height="44" rx="8" fill="#000" stroke="#3A3F8C"/><text x="654" y="${y-4}" fill="#9AAAAD" font-size="11">${l}</text><text x="654" y="${y+15}" fill="#fff" font-size="17" font-family="'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif" font-weight="600">${val[k]}</text>`; }
+  svg.innerHTML=h;
+}
+
+function parseCmd2(s){ const m=s.trim().toLowerCase().match(/^in\s+([\d.]+)\s*(s|sec|secs|m|min|mins)\s+(.+)$/);
+  if(!m) return parseCmd(s); const secs=(+m[1])*(m[2].startsWith('m')?60:1), inner=parseCmd(m[3]); if(!inner||inner.bad) return inner;
+  return {label:`In ${labelSecs(secs)}: ${inner.label}`, run:()=>schedule(secs, inner.label, inner.run)}; }
+const SCORE={nowX:430, pxPerSec:430/300};
+function drawScore(){ const svg=root.querySelector('svg[data-score]'); if(!svg) return; const lanes=[['Heart',/Rhythm|ECG|VT|VF|AF|Sinus|SVT|PEA|Asystole|Torsades|block|Mobitz|flutter|PVC/i],['Breathing',/RR|SpO|Hypoxia|apno|EtCO/i],['Drugs',/bolus|mg|mcg/i],['Pumps',/Pump/i],['Imaging',/Imaging/i],['Other',/./]];
+  const laneOf=t=>lanes.findIndex(([,re])=>re.test(t)); const y0=30, lh=48, X=t=>SCORE.nowX+(t-S.t)*SCORE.pxPerSec;
+  let h=`<rect x="0" y="0" width="860" height="330" fill="#121A1C"/>`;
+  lanes.forEach(([l],i)=>{ h+=`<rect x="0" y="${y0+i*lh}" width="860" height="${lh-4}" fill="${i%2?'#141d20':'#172124'}"/><text x="10" y="${y0+i*lh+27}" fill="#9AAAAD" font-size="12">${l}</text>`; });
+  for(let m=-5;m<=5;m++){ const x=SCORE.nowX+m*60*SCORE.pxPerSec; h+=`<line x1="${x}" y1="20" x2="${x}" y2="320" stroke="#2A383C"/><text x="${x+3}" y="16" fill="#6F8185" font-size="10">${m===0?'now':(m>0?'+':'')+m+' min'}</text>`; }
+  for(const e of S.log){ if(/Transition|Patient|Scheduled|remote|moved/.test(e.text)) continue; const x=X(e.t); if(x<70) continue; const i=laneOf(e.text);
+    h+=`<g><circle cx="${x}" cy="${y0+i*lh+21}" r="5" fill="${e.kind==='d'?'#F2492A':e.kind==='w'?'#F5A524':'#45C7B5'}"/><text x="${x+8}" y="${y0+i*lh+25}" fill="#C3CFD0" font-size="11">${esc(e.text.slice(0,26))}</text></g>`; }
+  for(const e of S.scheduled){ const x=X(e.at); if(x>850) continue; const i=laneOf(e.label);
+    h+=`<g><rect x="${x-5}" y="${y0+i*lh+15}" width="10" height="12" rx="2" fill="none" stroke="#45C7B5" stroke-dasharray="2 2"/><text x="${x+8}" y="${y0+i*lh+25}" fill="#45C7B5" font-size="11">${esc(e.label.slice(0,24))}</text></g>`; }
+  h+=`<line x1="${SCORE.nowX}" y1="20" x2="${SCORE.nowX}" y2="320" stroke="#45C7B5" stroke-width="2"/><rect x="${SCORE.nowX}" y="20" width="430" height="300" fill="rgba(69,199,181,.04)" style="cursor:copy"/>`;
+  svg.innerHTML=h; }
+
+/* ===================== comparison ===================== */
+function renderCompare(){
+  const el=document.getElementById('compare'); document.getElementById('viewer').style.display='none'; el.classList.add('on');
+  el.innerHTML=`<h2>All twelve side by side</h2><p>My recommendation for two screens today: <b>1, the three-pane console with an order bar</b>, plus the timeline drawer. Its panels are the same ones <b>7, the screen planner</b>, moves between windows, so the touchscreen future is a settings change, not a redesign. Build the bedside remote after the window split works, and keep <b>8, the touch stations</b>, as the target arrangement for the touchscreen room.</p>
+  <table class="cmp"><thead><tr><th>Layout</th><th>Instructor speed</th><th>Easy to learn</th><th>Teaching depth</th><th>Cheap to build</th><th>Best for</th></tr></thead><tbody>
+  ${VARIANTS.map((v,i)=>`<tr><td>${i+1}. ${v.name}${v.id==='three'?' <span class="rec">recommended</span>':''}</td><td>${pips(v.score.speed)}</td><td>${pips(v.score.learn)}</td><td>${pips(v.score.depth)}</td><td>${pips(v.score.build)}</td><td>${v.fit}</td></tr>`).join('')}</tbody></table>
+  <p style="margin-top:18px" class="muted small">Scores are my judgement for an ER training room with one instructor at a PC and students watching a second screen. The patient model on this page is a teaching sketch to make the layouts feel real; the app's model is separate code with tests.</p>`;
+  document.querySelectorAll('.rail li button').forEach(b=>b.setAttribute('aria-current','false'));
+}
+
+/* ===================== boot ===================== */
+function fit(){ const st=document.querySelector('.stage'), sc=document.getElementById('scaler'); const full=S.remote?1280+24+430:1280; sc.style.setProperty('--sw',full+'px'); const w=st.clientWidth-28; const s=Math.min(1,w/full); sc.style.transform=`scale(${s})`; st.style.height=((S.remote?860:800)*s+28)+'px'; }
+document.getElementById('variantList').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b) select(+b.dataset.v); });
+document.getElementById('compareBtn').addEventListener('click',renderCompare);
+document.getElementById('speedSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-speed]'); if(!b) return; S.speed=+b.dataset.speed; document.querySelectorAll('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+document.getElementById('resetBtn').addEventListener('click',()=>{ const sp=S.speed, rm=S.remote; resetSim(); S.speed=sp; S.remote=rm; S.brugadaLogged=S.stLogged=false; renderVariant(); });
+window.addEventListener('resize',fit);
+document.getElementById('remoteToggle').addEventListener('change',e=>{ S.remote=e.target.checked; UI.sheet=null; renderNotes(); renderVariant(); addLog(S.remote?'Bedside remote connected':'Bedside remote disconnected'); });
+resetSim(); S.remote=false;
+const start=VARIANTS.findIndex(v=>'#'+v.id===location.hash); current=start>=0?start:0;
+buildRail(); renderNotes(); fit(); renderVariant();
+let last=performance.now(), acc=0, listAcc=0;
+function frame(now){ const rdt=Math.min(0.25,(now-last)/1000); last=now; const sdt=rdt*S.speed;
+  for(let k=0,n=Math.ceil(sdt/0.05);k<n;k++) step(sdt/n);
+  genFor(rdt); refreshShown(sdt);
+  document.getElementById('patientLine').textContent=`${S.patient.name}, ${S.patient.age} y, ${S.patient.kg} kg · ${RNAME[S.rhythm]} · HR ${B.hr()} · BP ${B.art()} · SpO₂ ${B.spo2()}`;
+  document.getElementById('simClock').textContent='Sim time '+fmtT(S.t); document.getElementById('frameClock').textContent=fmtT(S.t);
+  if(document.getElementById('viewer').style.display!=='none'){ drawTraces(); acc+=rdt; listAcc+=rdt; if(acc>0.25){acc=0; bindAll();} if(listAcc>1){listAcc=0; renderLists();} }
+  requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

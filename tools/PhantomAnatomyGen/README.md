@@ -1,6 +1,6 @@
 # PhantomAnatomyGen
 
-Builds the anatomical phantom `Olympus.Simulation/Resources/anatomy/bp3d-adult-male.oana` (architecture D151) from BodyParts3D 4.0.
+Builds the anatomical phantom `Olympus.Simulation/Resources/anatomy/bp3d-adult-male.oana` (architecture D160) from BodyParts3D 4.0.
 
 Source data (not in the repo): https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html —
 `isa_BP3D_4.0_obj_99.zip` (unzipped to `isa_BP3D_4.0_obj_99/`), `isa_parts_list_e.txt`, `isa_inclusion_relation_list.txt`,

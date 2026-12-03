@@ -283,13 +283,17 @@ public sealed class ScopeAndAccountTests : IDisposable
         // A new record: administrators always; physicists anything but an account; clients only a row they own.
         Assert.True(AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         Assert.Equal(tableName != "Users", AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
-        Assert.Equal(tableName == "WindowLevelPresets", AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
+        Assert.Equal(ClientOwned(tableName), AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
 
         // Deletes follow the same split; nobody but an administrator deletes an account.
         Assert.True(AccessRules.CanDelete(Level(AccessLevel.Administrator), table, null));
         Assert.Equal(tableName != "Users", AccessRules.CanDelete(Level(AccessLevel.Physicist), table, null));
-        Assert.Equal(tableName == "WindowLevelPresets", AccessRules.CanDelete(Level(AccessLevel.Client), table, null));
+        Assert.Equal(ClientOwned(tableName), AccessRules.CanDelete(Level(AccessLevel.Client), table, null));
     }
+
+    // The tables a client account writes its own rows of: its DICOM Viewer presets and its Sim Med rows (D152).
+    private static bool ClientOwned(string table) =>
+        table is "WindowLevelPresets" or "SimMedScenarios" or "SimMedDrugs" or "SimMedComorbidities" or "SimMedRuns";
 
     [Fact]
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
@@ -297,7 +301,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         Assert.Equal(new[] { "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
             "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
-                "ReportTemplateVersions", "ReportTemplates", "Resources", "TestIntervals", "TestSuiteVersions", "TestSuites" }
+                "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, calendar tasks or test instruments.
         foreach (var never in new[] { "AuditLog", "CalendarTasks", "TestInstruments", "Users", "QcChecks", "QcRecords", "ShieldingVerifications" })

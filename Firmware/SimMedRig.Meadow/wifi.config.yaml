@@ -1,0 +1,4 @@
+# The Wi-Fi network the board joins. Put your network here on your own machine; don't commit a real password.
+Credentials:
+  Ssid: YOUR-NETWORK
+  Password: YOUR-PASSWORD

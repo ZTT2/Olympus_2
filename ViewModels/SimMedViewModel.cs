@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -9,14 +10,16 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Sim Med page (sidebar Education and training › Sim Med; physicists and administrators): the instructor console
-/// of a medical simulation. The instructor picks a patient preset or types vitals and applies them; the patient
-/// monitor window (opened by the page's view, ideally on a second screen) shows them to the students, moving there over
-/// the chosen transition. Nothing is stored. Disposing the page asks the view to close the patient monitor window.
+/// The Sim Med page (sidebar Education and training › Sim Med; Client applications › Sim Med for clients): the instructor console
+/// of a medical simulation. Workspaces Prepare, Run, Treat, Assess and Plan around one simulated patient, with the phase
+/// bar, ABCDE rail and score strip (each collapsible) and the Resus bay sheet. The patient monitor window (opened by the
+/// page's view, ideally on a second screen) shows the patient to the students. Runs, scenarios and saved drugs and comorbidities
+/// are stored by <see cref="SimMedStore"/> (D152). Every signed-in account opens it, client accounts too. Disposing the page
+/// asks the view to close the patient monitor window.
 /// </summary>
-public sealed partial class SimMedViewModel : PageViewModel, IDisposable
+public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOrderTarget
 {
-    public const string Lead = "Run a patient monitor for teaching: change the vitals here, students watch the monitor.";
+    public const string Lead = "Run a simulated patient: treat, assess and plan here, students watch the monitor.";
 
     public SimMedViewModel() : this(null) { }
 
@@ -24,21 +27,37 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable
     public SimMedViewModel(Func<DateTime>? now)
     {
         PageName = ApplicationPageNames.SimMed;
-        Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now);
+        Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
+            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves));
         _selectedTransition = VitalsTransition.HalfMinute;
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);
         IsDirty = false;
+        LoadLibraries();
+        BuildTreat();
+        BuildAssess();
+        BuildPlan();
+        BuildRuns();
+        RefreshScenarios();
+        LoadPatientFields(Physiology.Patient);
+        Tick();
     }
 
     /// <summary>The simulated patient the patient monitor window draws.</summary>
     public PatientMonitorViewModel Monitor { get; }
 
+    /// <summary>The Sim Med engine behind the monitor.</summary>
+    public PatientPhysiology Physiology => Monitor.Physiology;
+
     public IReadOnlyList<PatientPreset> Presets => PatientPresets.All;
 
-    public IReadOnlyList<VitalsTransition> Transitions => VitalsTransition.All;
+    /// <summary>The transitions offered: the built-in steps, plus a custom one once set.</summary>
+    public ObservableCollection<VitalsTransition> Transitions { get; } = new(VitalsTransition.All);
 
     [ObservableProperty] private VitalsTransition _selectedTransition;
+
+    /// <summary>A custom transition length in seconds (Run › Vitals).</summary>
+    [ObservableProperty] private decimal? _customTransitionSeconds = 45;
 
     /// <summary>The preset last applied; null once the vitals were typed in by hand.</summary>
     [ObservableProperty] private PatientPreset? _activePreset;
@@ -110,6 +129,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable
         Load(preset.Vitals);
         ValidationMessage = null;
         Monitor.SetTarget(preset.Vitals, SelectedTransition.Seconds);
+        Physiology.Note($"Patient preset: {preset.Name} ({SelectedTransition.Name.ToLowerInvariant()})");
         ActivePreset = preset;
         IsDirty = false;
     }
@@ -125,7 +145,9 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable
             return;
         }
         ValidationMessage = null;
-        Monitor.SetTarget(FromFields(), SelectedTransition.Seconds);
+        var v = FromFields();
+        Monitor.SetTarget(v, SelectedTransition.Seconds);
+        Physiology.Note($"Vitals: HR {v.HeartRate}, BP {v.ArtSystolic}/{v.ArtDiastolic}, SpO2 {v.SpO2}, RR {v.RespiratoryRate} ({SelectedTransition.Name.ToLowerInvariant()})");
         ActivePreset = null;
         IsDirty = false;
     }
@@ -139,17 +161,42 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable
         IsDirty = false;
     }
 
+    /// <summary>Uses <see cref="CustomTransitionSeconds"/> as the transition.</summary>
+    [RelayCommand]
+    private void UseCustomTransition()
+    {
+        if (CustomTransitionSeconds is not { } s) return;
+        var t = VitalsTransition.Custom((double)s);
+        if (!Transitions.Contains(t)) Transitions.Add(t);
+        SelectedTransition = t;
+    }
+
     /// <summary>Takes a cuff reading now (the NIBP numerics change only then, as on a real monitor).</summary>
     [RelayCommand]
-    private void CycleNibp()
+    public void CycleNibp()
     {
-        if (!IsDisposed) Monitor.CycleNibp();
+        if (IsDisposed) return;
+        Monitor.CycleNibp();
+        Physiology.Note($"NIBP cycled: {Monitor.NibpText}");
     }
 
     [RelayCommand]
     private void ShowMonitor()
     {
         if (!IsDisposed) MonitorWindowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ---- ISimOrderTarget ----
+
+    double ISimOrderTarget.DefaultTransitionSeconds => SelectedTransition.Seconds;
+
+    void ISimOrderTarget.SetVitals(VitalsPatch patch, double seconds)
+    {
+        var v = patch.ApplyTo(Monitor.Target);
+        Monitor.SetTarget(v, seconds);
+        Load(v);
+        ActivePreset = null;
+        IsDirty = false;
     }
 
     /// <summary>The first problem with the fields, or null: every field filled, and each diastolic below its systolic (or both 0).</summary>
@@ -200,6 +247,9 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        CloseRigs();
+        CloseRemote();
+        CloseVoice();
         MonitorWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         MonitorWindowRequested = null;
         MonitorWindowCloseRequested = null;

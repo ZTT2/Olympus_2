@@ -1,0 +1,160 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="simMed:ScenarioEditor"
+             x:Class="Olympus_2.Views.SimMed.SimMedScenarioEditorView">
+
+    <!-- Prepare › scenario editor: name and brief, the patient, resting vitals, then the phases (on entry, moves on, expected). -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}">
+        <TextBlock Classes="PanelTitle" Text="Scenario" />
+        <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="FieldLabel" Text="Name" />
+                <TextBox AutomationProperties.Name="Scenario name" Text="{Binding Name}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Classes="StackSm">
+                <TextBlock Classes="FieldLabel" Text="Brief" />
+                <TextBox AutomationProperties.Name="Brief" Text="{Binding Brief}" TextWrapping="Wrap" AcceptsReturn="True" PlaceholderText="Who the patient is and what the scenario tests" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Classes="PanelTitle" Text="Patient" />
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="An invented person only: never enter a real patient." />
+        <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Name" /><TextBox AutomationProperties.Name="Patient name" Text="{Binding PatientName}" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Age (years)" /><NumericUpDown AutomationProperties.Name="Age" Value="{Binding Age}" Minimum="0" Maximum="120" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Sex" /><ComboBox AutomationProperties.Name="Sex" ItemsSource="{Binding Sexes}" SelectedItem="{Binding Sex}" HorizontalAlignment="Stretch" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Weight (kg)" /><NumericUpDown AutomationProperties.Name="Weight, kg" Value="{Binding Weight}" Minimum="0.5" Maximum="400" FormatString="0.#" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Height (cm)" /><NumericUpDown AutomationProperties.Name="Height, cm" Value="{Binding Height}" Minimum="30" Maximum="250" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Allergies" /><TextBox AutomationProperties.Name="Allergies" Text="{Binding Allergies}" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Presenting complaint" /><TextBox AutomationProperties.Name="Presenting complaint" Text="{Binding Complaint}" /></StackPanel>
+        </UniformGrid>
+        <TextBlock Classes="FieldLabel" Text="Comorbidities" />
+        <ItemsControl ItemsSource="{Binding Comorbidities}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:EditorChip">
+                    <ToggleButton Classes="SimChip" Content="{Binding ShortName}" IsChecked="{Binding IsOn}" ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="PanelTitle" Text="Resting vitals" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="Outline" Content="Suggest from comorbidities" Command="{Binding SuggestBaselineCommand}" />
+        </Grid>
+        <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}" DataContext="{Binding Baseline}" x:DataType="simMed:VitalsEditor">
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Heart rate" /><NumericUpDown AutomationProperties.Name="Resting heart rate" Value="{Binding HeartRate}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Resp rate" /><NumericUpDown AutomationProperties.Name="Resting resp rate" Value="{Binding RespiratoryRate}" Minimum="0" Maximum="60" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="SpO2 (%)" /><NumericUpDown AutomationProperties.Name="Resting SpO2" Value="{Binding SpO2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="EtCO2 (mmHg)" /><NumericUpDown AutomationProperties.Name="Resting EtCO2" Value="{Binding EtCo2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Systolic" /><NumericUpDown AutomationProperties.Name="Resting systolic" Value="{Binding Systolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Diastolic" /><NumericUpDown AutomationProperties.Name="Resting diastolic" Value="{Binding Diastolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Temp (°C)" /><NumericUpDown AutomationProperties.Name="Resting temperature" Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" /></StackPanel>
+            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="CVP" /><NumericUpDown AutomationProperties.Name="Resting CVP" Value="{Binding Cvp}" Minimum="0" Maximum="40" FormatString="0" /></StackPanel>
+        </UniformGrid>
+
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="PanelTitle" Text="Phases" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="Outline" Content="Add phase" Command="{Binding AddPhaseCommand}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Phases}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:PhaseEditor">
+                    <Border Classes="SimPhaseCard" Margin="0,0,0,10">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox AutomationProperties.Name="Phase name" Text="{Binding Name}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <Button Classes="Outline" Content="Up" Command="{Binding MoveUpCommand}" AutomationProperties.Name="Move phase up" />
+                                    <Button Classes="Outline" Content="Down" Command="{Binding MoveDownCommand}" AutomationProperties.Name="Move phase down" />
+                                    <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove phase" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Classes="FieldLabel" Text="On entry (leave blank for no change)" />
+                            <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+                                <NumericUpDown AutomationProperties.Name="Phase heart rate" Value="{Binding HeartRate}" Minimum="0" Maximum="300" FormatString="0" PlaceholderText="HR" />
+                                <NumericUpDown AutomationProperties.Name="Phase systolic" Value="{Binding Systolic}" Minimum="0" Maximum="300" FormatString="0" PlaceholderText="Systolic" />
+                                <NumericUpDown AutomationProperties.Name="Phase diastolic" Value="{Binding Diastolic}" Minimum="0" Maximum="300" FormatString="0" PlaceholderText="Diastolic" />
+                                <NumericUpDown AutomationProperties.Name="Phase SpO2" Value="{Binding SpO2}" Minimum="0" Maximum="100" FormatString="0" PlaceholderText="SpO2" />
+                                <NumericUpDown AutomationProperties.Name="Phase resp rate" Value="{Binding RespiratoryRate}" Minimum="0" Maximum="60" FormatString="0" PlaceholderText="RR" />
+                                <NumericUpDown AutomationProperties.Name="Phase temperature" Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" PlaceholderText="Temp" />
+                                <ComboBox AutomationProperties.Name="Phase rhythm" ItemsSource="{x:Static simMed:PhaseEditor.Rhythms}" SelectedItem="{Binding Rhythm}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </UniformGrid>
+                            <ItemsControl ItemsSource="{Binding Complications}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:EditorChip">
+                                        <ToggleButton Classes="SimChip" Content="{Binding Name}" IsChecked="{Binding IsOn}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Bleeds}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:BleedEditor">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="0,0,0,4">
+                                            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Bleed" />
+                                            <ComboBox AutomationProperties.Name="Bleed site" Width="180" ItemsSource="{Binding $parent[ItemsControl].((simMed:PhaseEditor)DataContext).Sites}" SelectedItem="{Binding Site}" />
+                                            <NumericUpDown AutomationProperties.Name="Bleed rate" Width="140" Value="{Binding Rate}" Minimum="1" Maximum="600" Increment="10" FormatString="0" />
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="mL/min" />
+                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove bleed" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Classes="FieldLabel" Text="Moves on" />
+                            <ItemsControl ItemsSource="{Binding Triggers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:TriggerEditor">
+                                        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" Margin="0,0,0,4">
+                                            <ComboBox AutomationProperties.Name="Trigger kind" Width="170" ItemsSource="{x:Static simMed:TriggerEditor.Kinds}" SelectedItem="{Binding Kind}" />
+                                            <NumericUpDown AutomationProperties.Name="Trigger seconds" Width="140" Value="{Binding Seconds}" Minimum="1" Maximum="7200" Increment="30" FormatString="0"
+                                                           IsVisible="{Binding !IsWhenAction}" />
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="s" IsVisible="{Binding !IsWhenAction}" />
+                                            <ComboBox AutomationProperties.Name="Trigger action" Width="220" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" IsVisible="{Binding IsWhenAction}">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="go to" />
+                                            <ComboBox AutomationProperties.Name="Go to phase" Width="200" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove trigger" />
+                                        </WrapPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Classes="FieldLabel" Text="Expected of the team" />
+                            <ItemsControl ItemsSource="{Binding Expected}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:ExpectedEditor">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="0,0,0,4">
+                                            <ComboBox AutomationProperties.Name="Expected action" Width="260" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="by" />
+                                            <NumericUpDown AutomationProperties.Name="Expected by, seconds" Width="140" Value="{Binding BySeconds}" Minimum="1" Maximum="7200" Increment="30" FormatString="0" />
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="s into the phase" />
+                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove expected action" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline" Content="Add bleed" Command="{Binding AddBleedCommand}" />
+                                <Button Classes="Outline" Content="Add trigger" Command="{Binding AddTriggerCommand}" />
+                                <Button Classes="Outline" Content="Add expected action" Command="{Binding AddExpectedCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

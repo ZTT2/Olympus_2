@@ -11,9 +11,10 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels](#viewmodels) (139 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
-- [ViewModels/Reporting](#viewmodelsreporting) (11 files)
+- [ViewModels/Reporting](#viewmodelsreporting) (13 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
-- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (7 files)
+- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (11 files)
+- [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
 
 ## ViewModels
 
@@ -6306,3 +6307,25 @@ Abstract base of the study screen's workspaces (Ribbon, Pipeline, Instrument, No
 | `HostsViewerRibbon`, `StartsViewerRibbonMinimised`, `ShowsHeaderNotes` | - | `bool` (virtual) | Defaults false, false, true. |
 | `For` | `layout`, `study` | `WorkspaceViewModel` (static) | Factory: Pipeline, Instrument, Notebook, otherwise Ribbon. |
 
+## ViewModels (Sim Med console)
+
+The Sim Med console (D151): `SimMedViewModel` in five partial files, plus `ViewModels/SimMed`. The console drives the Sim Med engine (`Monitor.Physiology`) and implements `ISimOrderTarget` for the order bar. Rows that hold inputs are refreshed in place, so a refresh never steals focus. Overview per file.
+
+| File | What it holds |
+|---|---|
+| SimMedViewModel.cs | The core: presets, transitions (with a custom one in seconds, `UseCustomTransition`), the vitals fields with `Apply` / `Revert`, `CycleNibp`, `ShowMonitor`, the `ISimOrderTarget` members. Every change is logged as a sim event. |
+| SimMedViewModel.Layout.cs | Workspaces (`Workspace`, `IsPrepare` to `IsPlan`), Plan views, the collapse flags of the phase bar, ABCDE rail and score strip, the Resus bay sheet (`IsBayOpen`, `BayItem`), `ShowV1`. |
+| SimMedViewModel.Treat.cs | The order bar (`OrderText`, `OrderPreview`, `OrderWarning`, `RunOrder`), the drug cart (`DoseCalcText`, `IsDoseHigh`, `GiveDose`), pumps, intervention groups, bleeds and transfusion, imaging, rhythm. |
+| SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library (built-in groups, then Saved), team decisions, the patient form (`ApplyPatient`). |
+| SimMedViewModel.Plan.cs | Scenarios (`StartScenario`), the phase bar, scheduled steps (`AddScheduledStep`), the event log and review lists, the trend, `DrawVersion`, `Tick` (called by the view's clock). |
+| SimMedViewModel.Devices.cs | Prepare › Devices (D156): `Rigs` (what the engine drives), the board addresses, `ConnectIvRig` / `DisconnectIvRig`, `ConnectBloodRig` / `DisconnectBloodRig`, the status lines (refreshed by `Tick` while Devices shows); the links close with the page. |
+| SimMedViewModel.Remote.cs | The bedside remote (D157): `StartRemote`, `StopRemote`, `NewRemoteCode`, `RemoteCode`, `RemoteAddress`, `RemoteStatus`, `RemoteActions`; `RefreshRemote` (each tick) runs queued requests through `RunRemote` and publishes the snapshot. |
+| SimMedViewModel.Voice.cs | Voice orders (D158): `Talk` (first press records, second recognises and fills `OrderText`; never runs it), `DownloadVoiceModel` / `CancelVoiceDownload` with progress, `CanTalk`, `VoiceTipText`, `VoiceStatus`; test seams `RecorderFactory`, `RecognizerFactory`, `VoiceModelPath`, `VoiceSupported`. |
+| SimMedViewModel.Panels.cs | Pop-out panels (D153): `PopOut` (opens or brings forward a panel's window through `PanelWindowRequested`), `BringBack`, `PanelWindowClosed` (from the view), the `Is…Out` and `Show…Here` flags the console binds, `WorkspaceOut` with its placeholder (`ShowWorkspaceWindow`, `BringBackWorkspace`), `PoppedOutText`. With the bay out, the Resus bay button brings its window forward. |
+| SimMedViewModel.Prepare.cs | Prepare (D152): `ScenarioItems` (built-in and saved, with `CanEdit`/`CanDelete` for the account), `PrepareMode` (viewer, editor, library), `NewScenario`, `EditScenario` (a copy when built in or not the account's), `CopyScenario`, `SaveScenario` (refuses a scenario with problems), `DeleteScenario` (asks first); the library (`LibraryRows`, `NewDrug`, `NewComorbidity`, `EditLibraryRow`, `SaveLibraryEntry`, `DeleteLibraryRow`); a library change reloads the drug lists, pumps and comorbidity chips. Starting a saved scenario links the run to it. |
+| SimMed/ScenarioEditor.cs | The scenario editor: `ScenarioEditor` (name, brief, patient with `EditorChip` comorbidities, `VitalsEditor` resting vitals with `SuggestBaseline`, phases; `Build`, `ProblemText`), `PhaseEditor` (on-entry vitals left blank for no change, rhythm, complications, `BleedEditor`s; move up/down keeps triggers pointing at the same phases), `TriggerEditor`, `ExpectedEditor`, `Choice<T>`. |
+| SimMed/LibraryEditors.cs | `DrugEditor` (name, class, units, reference dose, strength, half-life, onset, effect at the reference dose, bolus/infusion, thrombolytic, bleeding factor; `Problem`), `ComorbidityEditor` (name, short name, group, effect text, seven response modifiers), `UnitChoice`, `LibraryRow`. |
+| SimMedViewModel.Review.cs | Plan › Review of a saved run (`ReviewRun`, `BackToLiveRun`; `ReviewTeamLabel`, `ReviewNotes`, `SaveReviewedRun` for its owner or staff; `ExportDebrief` PDF, `ExportRunCsv`) and scenario files (`ExportScenario`, `ImportScenario`, `ImportScenarioText`: saves the saved drugs and comorbidities the file carries that this installation lacks, then the scenario as the account's own). While a saved run is reviewed the live run does not overwrite Review. |
+| SimMedViewModel.Runs.cs | Plan › Runs (D152): the run being recorded (`SimRunRecorder`; `RunStatusText`, `RunTeamLabel`, `RunTrainees` with `Accounts`, `RunNotes`; `SaveRun` keeps it and starts a new one, `NewRun` starts one without saving) and the saved runs the account may see (`SavedRuns`, "My sim runs" for a client account; `DeleteRun` asks with a first click). A scenario starting begins a new run. |
+| SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging, trainees with `AccountChoice`, saved runs) with `SimMedText`. Plan views: Timeline, Score, Review, Runs. |
+| SimMed/PatientMonitorViewModel.cs | The monitor: steps the engine with the instructor's ramped vitals, draws the ECG with `RhythmGenerator`, `EcgV1Trace` shown when `ShowV1`. |
