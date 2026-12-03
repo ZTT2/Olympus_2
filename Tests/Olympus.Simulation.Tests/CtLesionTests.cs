@@ -138,6 +138,72 @@ public class CtLesionTests
         Assert.True(csfRightAfter > csfRightBefore * 0.9, $"right sulci {csfRightBefore} -> {csfRightAfter} voxels");
     }
 
+    /// <summary>Blood depth (mm) from the inner table along the x row at y = <paramref name="yMm"/> through the head's centre plane.</summary>
+    private static double DepthAt(CtVoxelVolume v, double yMm)
+    {
+        Vec3 c = CtLesions.HeadCentre(Head);
+        int k = (int)Math.Round((c.Z - v.OriginMm.Z) / v.DzMm), j = (int)Math.Round((c.Y + yMm - v.OriginMm.Y) / v.DyMm);
+        double depth = 0;
+        for (int i = 0; i < v.Nx; i++)
+            if (v.At(i, j, k) > 45 && v.At(i, j, k) < 200) depth += v.DxMm;
+        return depth;
+    }
+
+    [Fact]
+    public void An_epidural_has_a_rounded_inner_margin_not_an_apex()
+    {
+        CtVoxelVolume v = CtLesions.Paint(Head, [new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 20.0, AzimuthDeg: 90, ElevationDeg: 0)], massEffect: false).Volume;
+        double centre = DepthAt(v, 0), off = DepthAt(v, 10);
+        Assert.InRange(centre, 18.0, 22.0);
+        Assert.True(off > 0.85 * centre, $"depth {centre:F0} mm at the centre, {off:F0} mm 10 mm away"); // a cone-like apex gave ~0.7
+        Assert.Equal(20.0, CtLesions.EpiduralLensMm(20.0, 0.0), 6);
+        Assert.Equal(0.0, CtLesions.EpiduralLensMm(20.0, CtLesions.EpiduralExtentDeg * Math.PI / 180.0), 6);
+    }
+
+    [Fact]
+    public void A_big_bleed_moves_neighbouring_rows_of_brain_together()
+    {
+        // a CSF sheet 30 mm in from the right table: after a 22 mm epidural's push it must stay a smooth surface (no row-by-row steps)
+        var hu = (short[])Head.Hu.Clone();
+        int n = Head.Nx;
+        double o = Head.OriginMm.X;
+        for (int k = 0; k < n; k++)
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = o + i * Voxel, y = o + j * Voxel, z = o + k * Voxel;
+                    if (Math.Sqrt(x * x + y * y + z * z) < Radius && Math.Abs(x + 45.0) < 0.6) hu[((long)k * n + j) * n + i] = 0;
+                }
+        var sheet = new CtVoxelVolume("test-skull-sheet", 1, n, n, n, Voxel, Voxel, Voxel, Head.OriginMm, 120, hu);
+        CtVoxelVolume v = CtLesions.Paint(sheet, [new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 22.0, AzimuthDeg: 90, ElevationDeg: 0)]).Volume;
+        Vec3 c = CtLesions.HeadCentre(Head);
+        int kc = (int)Math.Round((c.Z - v.OriginMm.Z) / v.DzMm), jc = (int)Math.Round((c.Y - v.OriginMm.Y) / v.DyMm);
+        var at = new List<double>();
+        for (int j = jc - 15; j <= jc + 15; j++)
+        {
+            double best = double.MaxValue; // the sheet: the lowest CT number between 50 and 15 mm right of the midline, sub-voxel centroid
+            int bi = -1;
+            for (int i = 0; i < n; i++)
+            {
+                double x = o + i * Voxel;
+                if (x < -50 || x > -15 || v.At(i, j, kc) >= best) continue;
+                best = v.At(i, j, kc);
+                bi = i;
+            }
+            double sw = 0, sx = 0;
+            for (int i = bi - 3; i <= bi + 3; i++)
+            {
+                double w = Math.Max(0, 26 - v.At(i, j, kc));
+                sw += w;
+                sx += w * (o + i * Voxel);
+            }
+            at.Add(sx / sw);
+        }
+        Assert.True(at[15] > -43.0, $"the sheet moved to {at[15]:F1} mm"); // pushed towards the midline
+        for (int m = 1; m < at.Count - 1; m++)
+            Assert.True(Math.Abs(at[m + 1] - 2 * at[m] + at[m - 1]) <= 0.6, $"rows {m - 1}..{m + 1}: {at[m - 1]:F1}, {at[m]:F1}, {at[m + 1]:F1} mm");
+    }
+
     [Fact]
     public void The_inner_table_is_found_at_the_shell()
     {
