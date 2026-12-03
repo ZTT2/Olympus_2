@@ -54,7 +54,7 @@ public sealed class SimRadDxMrEndToEndTests(ITestOutputHelper output)
         var provider = new SimRadImaging(root, [new SimRadMr(brain.LoadOrStartDownload)]);
 
         var sw = Stopwatch.StartNew();
-        SimImagingRequest order = SimRadImagingTests.Request("mri-stroke") with { Complications = [ComplicationKind.IschaemicStroke] }; // the stroke scenario
+        SimImagingRequest order = SimRadImagingTests.Request("mri-stroke") with { Complications = [ComplicationKind.IschaemicStroke, ComplicationKind.IntracranialHaemorrhage] }; // the stroke scenario after lytics
         SimImagingResult? result = await provider.MakeImagesAsync(order, TestContext.Current.CancellationToken);
         sw.Stop();
 

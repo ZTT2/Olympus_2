@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Mr;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
@@ -75,18 +78,51 @@ public sealed class SimRadMr : ISimRadModality
     }
 
     /// <summary>
+    /// The brain bleed to show on MR for <paramref name="order"/>: the CT head's (<see cref="SimRadCt.HeadBleedFor"/>: type, side, size),
+    /// when it is a kind the MR painter draws (subdural or epidural), else null.
+    /// </summary>
+    public static IntracranialBleed? BleedFor(SimImagingRequest order) =>
+        SimRadCt.HeadBleedFor(order) is { Kind: BleedKind.AcuteSubdural or BleedKind.Epidural } bleed ? bleed : null;
+
+    /// <summary>
     /// The study for <paramref name="order"/>: the stroke protocol on <paramref name="head"/>, noise seeded by the order; with an ischaemic
-    /// stroke, the hyperacute MCA infarct painted in on the side <see cref="InfarctOnLeft"/> gives (slices centred on the brain as without it).
+    /// stroke, the hyperacute MCA infarct painted in on the side <see cref="InfarctOnLeft"/> gives; with a brain bleed, the CT head's bleed
+    /// (<see cref="BleedFor"/>) under the inner table with stand-in hyperacute values (<see cref="MrLesions.WithBleed"/>). Slices stay
+    /// centred on the brain as without the lesions.
     /// </summary>
     public static MrStudyRequest Request(MrHeadModel head, SimImagingRequest order)
     {
         ArgumentNullException.ThrowIfNull(head);
         ArgumentNullException.ThrowIfNull(order);
         var request = new MrStudyRequest(head, MrProtocols.Stroke1p5T.Series) { Seed = Math.Max(1, order.OrderId) };
-        if (!HasStroke(order)) return request;
+        IntracranialBleed? bleed = BleedFor(order);
+        if (!HasStroke(order) && bleed is null) return request;
         var centre = MrStudyPipeline.BrainCentroid(head);
-        (MrHeadModel lesioned, _) = MrLesions.WithMcaInfarct(head, centre, InfarctOnLeft(order));
-        return request with { Model = lesioned, CentreMm = centre, Overrides = MrLesions.HyperacuteInfarct(MrProtocols.Stroke1p5T.FieldTesla) };
+        double field = MrProtocols.Stroke1p5T.FieldTesla;
+        MrHeadModel model = head;
+        var overrides = new Dictionary<string, TissueOverride>();
+        if (HasStroke(order))
+        {
+            (model, _) = MrLesions.WithMcaInfarct(model, centre, InfarctOnLeft(order));
+            foreach (var (key, value) in MrLesions.HyperacuteInfarct(field)) overrides[key] = value;
+        }
+        if (bleed is not null)
+        {
+            (model, _) = MrLesions.WithBleed(model, centre, bleed);
+            foreach (var (key, value) in MrLesions.HyperacuteClot(field)) overrides[key] = value;
+        }
+        return request with { Model = model, CentreMm = centre, Overrides = overrides };
+    }
+
+    /// <summary>What the findings say for a bleed shown on MR: as on CT, with the MR appearance a stand-in and no mass effect.</summary>
+    public static string BleedNote(IntracranialBleed bleed)
+    {
+        ArgumentNullException.ThrowIfNull(bleed);
+        string side = bleed.Side == BleedSide.Left ? "left" : "right";
+        string kind = bleed.Kind == BleedKind.Epidural ? "epidural (extradural)" : "subdural";
+        return "Shows this patient's brain bleed as on CT: an acute " + side + " " + kind + " haematoma, up to "
+            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick. Its MR appearance is a stand-in for a bleed of a few"
+            + " hours (bright on T2, FLAIR and DWI with a dark rim); the brain is not pushed aside on MR (no midline shift).";
     }
 
     /// <summary>The findings: whose brain, what of this patient is shown, what is not.</summary>
@@ -94,7 +130,9 @@ public sealed class SimRadMr : ISimRadModality
     {
         var text = new StringBuilder(BaseNote);
         if (HasStroke(order)) text.Append(' ').Append(StrokeNote(InfarctOnLeft(order)));
-        text.Append(order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage)
+        bool bleeding = order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage);
+        if (BleedFor(order) is { } bleed) text.Append(' ').Append(BleedNote(bleed));
+        text.Append(bleeding && BleedFor(order) is null
             ? " This patient's brain bleed, injuries and head size are not shown yet."
             : " This patient's injuries and head size are not shown yet.");
         return text.ToString();
