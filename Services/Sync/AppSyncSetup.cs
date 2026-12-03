@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
@@ -81,6 +82,27 @@ public static class AppSyncSetup
         !string.IsNullOrWhiteSpace(username) && (DeviceForTests.Value?.Invoke() ?? DatabaseEncryption.Device) is { } device
             ? new DeviceTokenStore(device.Secrets, device.InstallationId, username)
             : null;
+
+    /// <summary>
+    /// The accounts on this installation that hold a refresh token here: what an administrator's <i>Disconnect</i> signs out and
+    /// forgets (security review of 3 Dec, finding 3), so no account keeps a token for an address that is no longer saved.
+    /// </summary>
+    public static IReadOnlyList<User> AccountsWithTokens(string connectionString)
+    {
+        try
+        {
+            using var connection = Db.Open(connectionString);
+            return Db.Query(connection, "SELECT ID, Username, AccessLevel FROM Users WHERE Username IS NOT NULL AND Username <> ''",
+                    r => new User { UserId = r.GetInt32(0), Username = r.GetString(1), AccessLevel = r.IsDBNull(2) ? null : r.GetInt32(2) })
+                .Where(u => TokensFor(u)?.HasToken == true)
+                .ToList();
+        }
+        catch (Exception e) when (e is SqliteException or CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn("Sync: could not list the accounts that sync here", e);
+            return [];
+        }
+    }
 
     /// <summary>Tests: the client for an address (the harness's in-process service), in place of a real one.</summary>
     internal static readonly System.Threading.AsyncLocal<Func<Uri, HttpClient>?> HttpForTests = new();

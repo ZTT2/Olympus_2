@@ -2,7 +2,9 @@ using Olympus.Sync.Contracts;
 using Olympus.Sync.Tests.Harness;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services.Sync;
+using static Olympus.Sync.Tests.Harness.Fixtures;
 using Olympus_2.ViewModels;
 
 namespace Olympus.Sync.Tests;
@@ -89,9 +91,36 @@ public sealed class SyncConflictsTests
         Assert.Empty(card.Rows);
         Assert.Equal("from A", Scalar(a, "SELECT Notes FROM Units WHERE SerialNumber = 'SN-1'"));
         Assert.Equal("Pending", Scalar(a, "SELECT State FROM SyncOutbox WHERE TableName = 'Units'"));
+        // Like any edit, it leaves an audit entry by the account that chose it (security review of 3 Dec, finding 4).
+        Assert.Equal(SyncHarness.AdminUsername,
+            Scalar(a, "SELECT UserName FROM AuditLog WHERE Entity = 'Unit' AND Field = 'Sync conflict' AND EntityUid IS NOT NULL"));
         await h.SyncAllAsync();
         Assert.Equal("from A", Scalar(b, "SELECT Notes FROM Units WHERE SerialNumber = 'SN-1'"));
         Projection.AssertConverged(a, b, "Sites", "Units");
+    }
+
+    [Fact]
+    public async Task Use_This_Version_never_replaces_a_version_signed_on_another_computer()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var session = h.AddSession(a, h.AddSiteAndUnit(a), "draft", TestSession.Complete, "kvp");
+        await h.SyncAllAsync();
+        var uid = SyncRecordInfo.UidOf(a.Context.ConnectionString, "TestSessions", session)!;
+        h.SignSession(a, uid, "Dr A");
+        await h.SyncAsync(a);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        h.EditSession(b, uid, s => s.Notes = "a later draft edit");
+        await h.SyncAllAsync();
+
+        var entry = Assert.Single(SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true), c => c.RowUid == uid);
+        Assert.Equal("The version kept everywhere is signed, so yours can't replace it. Amend the record instead.",
+            SyncConflictActions.UseThisVersion(b.Context.ConnectionString, b.Context.AssetsRoot, entry, SyncHarness.AdminUsername));
+
+        Assert.Equal("draft", Scalar(b, $"SELECT Notes FROM TestSessions WHERE Uid = '{uid}'"));
+        Assert.Null(Scalar(b, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'TestSessions' HAVING COUNT(*) > 0"));
+        Assert.Null(Scalar(b, "SELECT UserName FROM AuditLog WHERE Field = 'Sync conflict'"));
     }
 
     [Fact]

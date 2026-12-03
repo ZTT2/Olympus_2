@@ -80,7 +80,7 @@ Sometimes a change you made here does not end up as the shared version. The **Sy
 What you can do with a row:
 
 - **Keep** takes the conflict off the list and leaves the record as it is here. It works for every kind.
-- **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced.
+- **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced. The record's history notes that you did. If the version kept everywhere is signed, Olympus says "The version kept everywhere is signed, so yours can't replace it. Amend the record instead."
 - **Rename** (for a site or unit held back as a duplicate) gives the record another name. Type it in **New site name** or **New serial number** and click **Rename**. The record is sent again at the next sync. If the duplicate is not one you can rename here, rename it where it is edited, then sync.
 
 ## When a record changes on another computer
@@ -97,7 +97,7 @@ Click **Revoke** to stop a lost or unused device syncing. It must sign in again 
 
 ## Disconnect
 
-On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and sign-in; anyone else's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
+On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and every account's sign-in here, so each person connects again afterwards; anyone else's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
 
 ## Messages and problems
 

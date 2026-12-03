@@ -81,6 +81,26 @@ public sealed class MultiUserSyncPageTests
     }
 
     [Fact]
+    public async Task An_administrators_Disconnect_forgets_every_accounts_token_on_this_computer()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A", signIn: false);
+        h.As(a, () => UserManager.AddUser(new User { Username = "dana", FirstName = "Dana", AccessLevel = AccessLevels.Physicist }, "secret1"),
+            Admin);
+        using var page = new Page(a);
+        await ConnectAsync(page);
+        // dana connected here earlier: her token would otherwise outlive the address it was for (security review of 3 Dec, finding 3).
+        AppSyncSetup.TokensFor("dana")!.Save("dana's refresh token");
+        Assert.Contains(AppSyncSetup.AccountsWithTokens(a.Context.ConnectionString), u => u.Username == "dana");
+
+        await page.Model.DisconnectCommand.ExecuteAsync(null);
+
+        Assert.False(AppSyncSetup.TokensFor(Admin)!.HasToken);
+        Assert.False(AppSyncSetup.TokensFor("dana")!.HasToken);
+        Assert.Null(SyncSettings.ServerAddress(a.Context.ConnectionString));
+    }
+
+    [Fact]
     public async Task A_new_installation_shows_the_connect_form_and_a_wrong_password_says_so()
     {
         using var h = new SyncHarness();

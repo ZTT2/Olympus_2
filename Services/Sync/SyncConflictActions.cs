@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Services.Sync;
 
@@ -29,34 +30,41 @@ public static class SyncConflictActions
 
     /// <summary>
     /// <i>Use this version</i>: writes <see cref="SyncConflictEntry.LocalPayload"/> over the record here (untracked, as the
-    /// applier writes) and queues it on the service's current version, so the next push sends it as the newest change.
-    /// Null when it worked, else why not.
+    /// applier writes) and queues it on the service's current version, so the next push sends it as the newest change. Refused
+    /// while the record here is signed or otherwise locked (the winning version was signed elsewhere: an edit can't replace it
+    /// here either). Leaves an audit entry by <paramref name="user"/>, as any edit does. Null when it worked, else why not.
     /// </summary>
-    public static string? UseThisVersion(string connectionString, string assetsRoot, SyncConflictEntry conflict)
+    public static string? UseThisVersion(string connectionString, string assetsRoot, SyncConflictEntry conflict, string? user = null)
     {
         if (!CanUseThisVersion(conflict)) return "This conflict has no version of yours to send again.";
         var table = SyncSchema.Find(conflict.TableName)!;
         try
         {
             using var connection = Db.Open(connectionString);
-            return SyncStore.Untracked(connection, transaction =>
+            var (problem, putBack) = SyncStore.Untracked<(string? Problem, long Id)>(connection, transaction =>
             {
                 var translator = new SyncTranslator(transaction, assetsRoot);
-                if (translator.LocalId(table, conflict.RowUid) is null) return "The record is no longer on this computer.";
+                if (translator.LocalId(table, conflict.RowUid) is not { } existing) return ("The record is no longer on this computer.", 0L);
+                if (table.LockPredicate is { } locked
+                    && Db.Query(transaction, $"SELECT 1 FROM {table.Name} WHERE ID = $id AND ({locked})", r => r.GetInt64(0), ("$id", existing)).Any())
+                    return ("The version kept everywhere is signed, so yours can't replace it. Amend the record instead.", 0L);
                 var seq = Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u",
                     r => (long?)r.GetInt64(0), ("$t", table.Name), ("$u", conflict.RowUid)).FirstOrDefault();
-                if (seq is null) return "The sync service has no version of this record to replace yet.";
+                if (seq is null) return ("The sync service has no version of this record to replace yet.", 0L);
 
                 var payload = JsonNode.Parse(conflict.LocalPayload!)!.AsObject();
                 if (translator.Write(table, conflict.RowUid, SyncPayload.Row(payload), SyncPayload.Children(payload), out var localId)
                     == WriteOutcome.MissingParent)
-                    return "The record it belongs to is no longer on this computer.";
+                    return ("The record it belongs to is no longer on this computer.", 0L);
                 SyncApplier.RecordUnresolved(transaction, translator, table, conflict.RowUid);
                 SyncApplier.RecomputeDerived(transaction, table, localId);
                 SyncApplier.Queue(transaction, table.Name, conflict.RowUid, seq.Value);
                 Db.Execute(transaction, "UPDATE SyncConflicts SET Dismissed = 1 WHERE Uid = $u", ("$u", conflict.Uid));
-                return (string?)null;
+                return (null, Convert.ToInt64(localId, CultureInfo.InvariantCulture));
             });
+            if (problem is not null) return problem;
+            AuditPutBack(connection, table.Name, putBack, user);
+            return null;
         }
         catch (Exception e) when (e is SqliteException or JsonException or InvalidOperationException or FormatException)
         {
@@ -89,6 +97,20 @@ public static class SyncConflictActions
             LogService.Warn($"Sync: could not rename {conflict.TableName} {conflict.RowUid}", e);
             return "The record could not be renamed.";
         }
+    }
+
+    /// <summary>
+    /// The audit entry for <i>Use this version</i>, written tracked after the record (so it syncs like any edit's entry):
+    /// "Changed, Sync conflict: your version put back". Tables with no audit entity (settings rows) get none.
+    /// </summary>
+    private static void AuditPutBack(SqliteConnection connection, string tableName, long localId, string? user)
+    {
+        var entity = SyncSchema.AuditEntities.FirstOrDefault(e => e.Value == tableName).Key;
+        if (entity is null) return;
+        using var transaction = Db.BeginWrite(connection);
+        AuditTrail.Record(transaction, entity, localId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Sync conflict", null,
+            "This computer's version put back (Use This Version)", user: user);
+        transaction.Commit();
     }
 
     private static bool Set<T>(T item, Action<T> change)

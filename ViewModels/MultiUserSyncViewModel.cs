@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -307,7 +308,9 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// *Disconnect*: stops any run, signs this computer's device out of the service (when it can be reached) and forgets the
-    /// address and token. This database keeps its records and its joined state; connecting again carries on where it stopped.
+    /// token. A non-administrator's forgets only their own; an administrator's forgets the address and every account's token here
+    /// (each signed out first), since the address is the installation's (security review of 3 Dec, finding 3). This database keeps
+    /// its records and its joined state; connecting again carries on where it stopped.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
     private async Task Disconnect()
@@ -317,10 +320,16 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         {
             await Task.Run(AppSync.CancelRun);
             var cs = _connectionString();
-            // The token is forgotten even when the service can't be reached; the device then lapses there.
-            if (AppSyncSetup.ContextFor(_user(), cs, _assetsRoot()) is { } context)
-                await CallServiceAsync(() => new SyncClient(context).LogoutAsync(CancellationToken.None), "sign-out");
-            AppSyncSetup.TokensFor(_user())?.Save(null);
+            var accounts = new List<User?> { _user() };
+            if (IsAdministrator)
+                accounts.AddRange(AppSyncSetup.AccountsWithTokens(cs).Where(u => u.Username != _user()?.Username));
+            foreach (var account in accounts)
+            {
+                // The token is forgotten even when the service can't be reached; the device then lapses there.
+                if (AppSyncSetup.ContextFor(account, cs, _assetsRoot()) is { } context)
+                    await CallServiceAsync(() => new SyncClient(context).LogoutAsync(CancellationToken.None), "sign-out");
+                AppSyncSetup.TokensFor(account)?.Save(null);
+            }
             if (!IsAdministrator)
                 // Only this account leaves; the address is the installation's and the other accounts keep syncing.
                 NotifyUser(Title, "Disconnected. Your account doesn't sync on this computer until you connect again.");

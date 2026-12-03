@@ -87,7 +87,7 @@ public sealed partial class SyncConflictsViewModel : ObservableObject
             "The other computer's version is replaced.",
             "Use This Version", () =>
             {
-                if (SyncConflictActions.UseThisVersion(_connectionString(), _assetsRoot(), row.Entry) is { } problem)
+                if (SyncConflictActions.UseThisVersion(_connectionString(), _assetsRoot(), row.Entry, _user()?.Username) is { } problem)
                     _notify(Title, problem, false);
                 else
                     _notify(Title, $"{row.Title} is back to your version; it is sent at the next sync.", true);
