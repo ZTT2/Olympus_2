@@ -25,7 +25,7 @@ public static class PrimaryImage
     /// into bins of <paramref name="groupKeV"/> (fluence-weighted mean energy each). <paramref name="transmissionAt"/> (optional) is an
     /// extra per-pixel, per-energy transmission, e.g. an anti-scatter grid's primary transmission.
     /// </summary>
-    public static PrimarySignal Compute(RadiographTracer tracer, PhantomMaterialLibrary materials, ProjectionGeometry geometry, XraySpectrum perMasAt1m,
+    public static PrimarySignal Compute(IRadiographTracer tracer, PhantomMaterialLibrary materials, ProjectionGeometry geometry, XraySpectrum perMasAt1m,
         CsiReceptor receptor, double groupKeV = 2.0, Func<int, double, double>? transmissionAt = null, int maxDegreeOfParallelism = 0,
         CancellationToken cancellationToken = default)
     {

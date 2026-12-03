@@ -37,7 +37,8 @@ const MIXED : u32 = 0x80000000u;
 @group(0) @binding(3) var<storage, read_write> T : array<atomic<u32>>;  // [(job * nBins + bin) * 2 + lo/hi], then collisions per job, then diagnostics
 @group(0) @binding(4) var<storage, read> J : array<u32>;                // per job: view, batch
 
-const MAXM : u32 = 16u;             // materials per grid (TransportGpu checks)
+const MAXM : u32 = 64u;             // materials per grid (TransportGpu checks; anatomy grids carry ~40)
+const CACHE : u32 = 16u;            // up to this many materials, attenuation is cached per energy; above, looked up per voxel
 const SLOTS : u32 = 4u;             // (material, density) pairs per voxel (TransportGrid.SlotsPerVoxel)
 const MAXK : u32 = 16u;             // forced-detection bins per collision with a partial shuffle (TransportGpu checks)
 const BLOCK : u32 = 8u;             // TransportGrid.BlockVoxels
@@ -132,8 +133,16 @@ fn response(keV : f32) -> f32 {
 
 fn mat_base(m : u32) -> u32 { return P.oTables + m * P.matStride; }
 
+// Small grids (the CT phantoms) cache every material's total attenuation at the photon's energy; a grid with more materials than
+// the cache (anatomy, ~40) looks up only the materials of the voxels it meets, which keeps the per-thread arrays small.
 fn set_energy(att : ptr<function, array<f32, 16>>, keV : f32) {
+  if (P.nMat > CACHE) { return; }
   for (var m = 0u; m < P.nMat; m++) { (*att)[m] = elerp(mat_base(m) + T_TOTAL, keV); }
+}
+
+fn att_at(att : ptr<function, array<f32, 16>>, m : u32, keV : f32) -> f32 {
+  if (P.nMat <= CACHE) { return (*att)[m]; }
+  return elerp(mat_base(m) + T_TOTAL, keV);
 }
 
 fn diag(i : u32) {
@@ -160,19 +169,19 @@ fn face(p : f32, u : f32, lo : f32, hi : f32) -> f32 {
   return FAR;
 }
 
-fn voxel_mu(v : u32, att : ptr<function, array<f32, 16>>) -> f32 {
+fn voxel_mu(v : u32, att : ptr<function, array<f32, 16>>, keV : f32) -> f32 {
   let w = U[v];
   if (w == VACUUM) { return 0.0; }
-  if (w < MIXED) { return F[P.oVoxDen + v] * (*att)[w] * CM_PER_MM; }
+  if (w < MIXED) { return F[P.oVoxDen + v] * att_at(att, w, keV) * CM_PER_MM; }
   let o = (w & ~MIXED) * SLOTS;
   let n = U[P.oCount + (w & ~MIXED)];
   var mu = 0.0;
-  for (var s = 0u; s < n; s++) { mu = mu + F[P.oDen + o + s] * (*att)[U[P.oMat + o + s]] * CM_PER_MM; }
+  for (var s = 0u; s < n; s++) { mu = mu + F[P.oDen + o + s] * att_at(att, U[P.oMat + o + s], keV) * CM_PER_MM; }
   return mu;
 }
 
 // Woodcock tracking from p (in the grid or on its surface) along u: the voxel of the next real collision, or -1 when the photon leaves.
-fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<f32, 16>>, rng : ptr<function, Rng>) -> i32 {
+fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<f32, 16>>, keV : f32, rng : ptr<function, Rng>) -> i32 {
   let h = P.voxelMm;
   let n = vec3<i32>(i32(P.nx), i32(P.ny), i32(P.nz));
   let b = i32(BLOCK);
@@ -194,7 +203,10 @@ fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<
     let blk = u32(bx) + P.blocksX * (u32(by) + P.blocksY * u32(bz));
     var maj = 0.0;
     if (U[P.oEmpty + blk] == 0u) {
-      for (var m = 0u; m < P.nMat; m++) { maj = maj + F[P.oBlk + blk * P.nMat + m] * (*att)[m] * CM_PER_MM; }
+      for (var m = 0u; m < P.nMat; m++) {
+        let dmax = F[P.oBlk + blk * P.nMat + m];
+        if (dmax > 0.0) { maj = maj + dmax * att_at(att, m, keV) * CM_PER_MM; }
+      }
     }
     var cross = !(maj > 0.0);
     var step = 0.0;
@@ -216,7 +228,7 @@ fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<
     let vy = clamp(i32(floor(r.y / h)), by * b, min((by + 1) * b, n.y) - 1);
     let vz = clamp(i32(floor(r.z / h)), bz * b, min((bz + 1) * b, n.z) - 1);
     let v = u32(vx) + P.nx * (u32(vy) + P.ny * u32(vz));
-    if (rnd(rng) * maj <= voxel_mu(v, att)) { return i32(v); }
+    if (rnd(rng) * maj <= voxel_mu(v, att, keV)) { return i32(v); }
   }
   diag(0u);
   return -1;
@@ -239,7 +251,7 @@ fn slab(p : f32, u : f32, hi : f32, t : ptr<function, vec2<f32>>) -> bool {
 }
 
 // The attenuation exponents at the two energies (att at E, att2 at E') along a -> d (Amanatides-Woo voxel march; ArealDensity).
-fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 16>>, att2 : ptr<function, array<f32, 16>>) -> vec2<f32> {
+fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 16>>, att2 : ptr<function, array<f32, 16>>, keV : f32, keV2 : f32) -> vec2<f32> {
   let dv = d - a;
   let len = length(dv);
   if (!(len > 0.0)) { return vec2<f32>(0.0); }
@@ -273,7 +285,7 @@ fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 16>>, 
     let w = U[v];
     let lcm = (end - t) * CM_PER_MM;
     if (w < MIXED) {
-      mu = mu + F[P.oVoxDen + v] * lcm * vec2<f32>((*att)[w], (*att2)[w]);
+      mu = mu + F[P.oVoxDen + v] * lcm * vec2<f32>(att_at(att, w, keV), att_at(att2, w, keV2));
     } else if (w != VACUUM) {
       let c = w & ~MIXED;
       let o = c * SLOTS;
@@ -281,7 +293,7 @@ fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 16>>, 
       for (var s = 0u; s < n; s++) {
         let m = U[P.oMat + o + s];
         let rl = F[P.oDen + o + s] * lcm;
-        mu = mu + rl * vec2<f32>((*att)[m], (*att2)[m]);
+        mu = mu + rl * vec2<f32>(att_at(att, m, keV), att_at(att2, m, keV2));
       }
     }
     if (tn >= t1) { break; }
@@ -394,8 +406,8 @@ fn rotate(u : vec3<f32>, c : f32, phi : f32) -> vec3<f32> {
 // Each workgroup takes HISTORIES_PER_WG histories of one batch; a thread runs its histories (lid, lid + 64, ...) one after another.
 // A round: every thread with a live history finishes its pending interaction, tracks to the next real collision and posts it (position,
 // direction, energy, weight / total, the voxel's (material, rho*sigma) pairs and the k forced-detection bins it drew) to workgroup
-// memory; then the 64 threads score the posted collisions' 64 x k (collision, bin) marches together, the k bins of one collision on
-// neighbouring lanes (similar march lengths, little divergence). Each history draws its numbers in the CPU's order: track, the bins'
+// memory; then the 64 threads keep the open (collision, bin) pairs of the posted 64 x k (those in front of the detector face and passed
+// by the grid) and march them together, one pair per lane. Each history draws its numbers in the CPU's order: track, the bins'
 // shuffle, then the interaction (process, material, angle, azimuth, roulette).
 
 const WG : u32 = 64u;
@@ -408,6 +420,8 @@ var<workgroup> recC : array<vec4<f32>, 64>;   // pair rho * sigma_coherent (1/cm
 var<workgroup> recI : array<vec4<f32>, 64>;   // pair rho * sigma_incoherent (1/cm)
 var<workgroup> recN : array<u32, 64>;         // pairs of the posted collision (0: none this round)
 var<workgroup> recBins : array<u32, 1024>;    // the k bins of each posted collision (MAXK per collision)
+var<workgroup> openBins : array<u32, 1024>;   // the round's open (collision, bin) pairs as bin * WG + collision, compacted
+var<workgroup> openCount : atomic<u32>;
 var<workgroup> posted : atomic<u32>;
 var<workgroup> going : u32;
 
@@ -444,28 +458,48 @@ fn draw_bins(lid : u32, k : u32, rng : ptr<function, Rng>) {
   }
 }
 
-// The forced-detection score of posted collision c towards bin (ScoreBins' loop body).
+// The geometry of a score from p towards the bin whose floats start at o: direction, squared distance, the cosine at the detector face
+// and the anti-scatter grid's acceptance (0 when the bin faces away or the grid blocks it: the bin is closed and scores nothing).
+struct BinGeometry { om : vec3<f32>, r2 : f32, cosDet : f32, acc : f32 };
+
+fn bin_geometry(p : vec3<f32>, o : u32) -> BinGeometry {
+  var b : BinGeometry;
+  let d = vec3<f32>(F[o], F[o + 1u], F[o + 2u]);
+  let v = d - p;
+  b.r2 = dot(v, v);
+  b.om = v / sqrt(b.r2);
+  b.cosDet = -dot(b.om, vec3<f32>(F[o + 3u], F[o + 4u], F[o + 5u]));
+  b.acc = 0.0;
+  if (!(b.cosDet > 0.0)) { return b; }
+  b.acc = 1.0;
+  if (P.gridOn != 0u) {
+    let gx = F[o + 6u];
+    let gy = F[o + 7u];
+    let along = b.om.x * gx + b.om.y * gy;
+    b.acc = 0.0;
+    if (along > 0.0) { b.acc = max(0.0, P.gridD - P.gridH * abs((-b.om.x * gy + b.om.y * gx) / along)) / P.gridPeriod; }
+  }
+  return b;
+}
+
+fn bin_open(vb : u32, c : u32, bin : u32) -> bool {
+  return bin_geometry(recA[c].xyz, vb + VIEW_HEADER + bin * 8u).acc > 0.0;
+}
+
+// The forced-detection score of posted collision c towards an open bin (ScoreBins' loop body).
 fn score_one(tallyBase : u32, vb : u32, c : u32, bin : u32, k : u32) {
   let pe = recA[c];
   let uw = recB[c];
   let p = pe.xyz;
   let e = pe.w;
   let o = vb + VIEW_HEADER + bin * 8u;
+  let geo = bin_geometry(p, o);
+  if (!(geo.acc > 0.0)) { return; }
+  let om = geo.om;
+  let r2 = geo.r2;
+  let cosDet = geo.cosDet;
+  let acc = geo.acc;
   let d = vec3<f32>(F[o], F[o + 1u], F[o + 2u]);
-  let v = d - p;
-  let r2 = dot(v, v);
-  let om = v / sqrt(r2);
-  let cosDet = -dot(om, vec3<f32>(F[o + 3u], F[o + 4u], F[o + 5u]));
-  if (!(cosDet > 0.0)) { return; }
-  var acc = 1.0;
-  if (P.gridOn != 0u) {
-    let gx = F[o + 6u];
-    let gy = F[o + 7u];
-    let along = om.x * gx + om.y * gy;
-    acc = 0.0;
-    if (along > 0.0) { acc = max(0.0, P.gridD - P.gridH * abs((-om.x * gy + om.y * gx) / along)) / P.gridPeriod; }
-  }
-  if (!(acc > 0.0)) { return; }
   let cs = dot(uw.xyz, om);
   let kk = e / MEC2;
   let q = 1.0 / (1.0 + kk * (1.0 - cs));
@@ -484,11 +518,13 @@ fn score_one(tallyBase : u32, vb : u32, c : u32, bin : u32, k : u32) {
   let e2 = e * q;
   var att : array<f32, 16>;
   var att2 : array<f32, 16>;
-  for (var m = 0u; m < P.nMat; m++) {
-    att[m] = elerp(mat_base(m) + T_TOTAL, e);
-    att2[m] = elerp(mat_base(m) + T_TOTAL, e2);
+  if (P.nMat <= CACHE) {
+    for (var m = 0u; m < P.nMat; m++) {
+      att[m] = elerp(mat_base(m) + T_TOTAL, e);
+      att2[m] = elerp(mat_base(m) + T_TOTAL, e2);
+    }
   }
-  let mu = exponents(p, d, &att, &att2);
+  let mu = exponents(p, d, &att, &att2, e, e2);
   let g = uw.w * cosDet / r2 * (f32(P.nBins) / f32(k)) * acc;
   let value = g * (sumC * exp(-mu.y) * response(e2) + sumR * exp(-mu.x) * response(e));
   tally_add(tallyBase + bin * 2u, value * F[vb + 16u]);
@@ -615,7 +651,7 @@ fn main(@builtin(workgroup_id) wg : vec3<u32>, @builtin(num_workgroups) nwg : ve
         if (!hs.live) { continue; }
       }
       var p = hs.p;
-      let voxel = track(&p, hs.u, &att, &hs.rng);
+      let voxel = track(&p, hs.u, &att, hs.e, &hs.rng);
       hs.p = p;
       if (voxel < 0) { hs.live = false; continue; }
       atomicAdd(&T[P.groupJobs * P.nBins * 2u + job], 1u);
@@ -636,7 +672,7 @@ fn main(@builtin(workgroup_id) wg : vec3<u32>, @builtin(num_workgroups) nwg : ve
         hs.inc[j] = den * elerp(mat_base(m) + T_INC, hs.e);
         hs.cohSum = hs.cohSum + hs.coh[j];
         hs.incSum = hs.incSum + hs.inc[j];
-        tot = tot + den * att[m];
+        tot = tot + den * att_at(&att, m, hs.e);
       }
       if (!(tot > 0.0)) { hs.live = false; continue; }
       recA[lid] = vec4<f32>(hs.p, hs.e);
@@ -652,13 +688,26 @@ fn main(@builtin(workgroup_id) wg : vec3<u32>, @builtin(num_workgroups) nwg : ve
       break;
     }
     workgroupBarrier();
-    // phase B: the posted collisions' forced detection, k bins of a collision on neighbouring lanes
+    // phase B: the posted collisions' forced detection. Most drawn bins are closed (behind the detector face or blocked by the grid:
+    // on the anatomy chest ~1.8 of 16 are open), so the open (collision, bin) pairs are first compacted into openBins, then scored on
+    // every lane: a long march no longer holds a warp of idle lanes (CHG-015). Each pair is scored once, as before, so the exact
+    // fixed-point tallies are unchanged.
     for (var t = lid; t < WG * k; t = t + WG) {
       let c = t / k;
-      if (recN[c] != 0u) { score_one(tallyBase, vb, c, recBins[c * MAXK + t % k], k); }
+      if (recN[c] != 0u) {
+        let bin = recBins[c * MAXK + t % k];
+        if (bin_open(vb, c, bin)) { openBins[atomicAdd(&openCount, 1u)] = bin * WG + c; }
+      }
+    }
+    workgroupBarrier();
+    let nOpen = atomicLoad(&openCount);
+    for (var i = lid; i < nOpen; i = i + WG) {
+      let pair = openBins[i];
+      score_one(tallyBase, vb, pair % WG, pair / WG, k);
     }
     workgroupBarrier();
     if (lid == 0u) {
+      atomicStore(&openCount, 0u);
       going = atomicLoad(&posted);
       atomicStore(&posted, 0u);
     }

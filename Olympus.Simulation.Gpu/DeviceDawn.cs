@@ -9,7 +9,7 @@ namespace Olympus.Simulation.Gpu;
 
 /// <summary>
 /// <see cref="IGpuDevice"/> on Dawn through WebGPUSharp (plan decision P11): the high-performance adapter, core features, default
-/// limits. Every wait happens on the calling thread with <c>WaitAny</c> and a timeout (<see cref="WaitTimeout"/>, after which the
+/// limits except the two buffer sizes, raised to the adapter's (D177). Every wait happens on the calling thread with <c>WaitAny</c> and a timeout (<see cref="WaitTimeout"/>, after which the
 /// device counts as lost): queue idle by <c>OnSubmittedWorkSync</c>, read-backs by <c>MapSync</c> with its timeout unit corrected
 /// (see <see cref="MapForReading"/>) — never WebGPUSharp's callback forms, which complete on the thread pool and stall while a CPU
 /// stage keeps it busy. Every call is serialised by one lock. No platform-specific calls: the same code runs on D3D12 (Windows) and
@@ -49,8 +49,15 @@ public sealed class DawnGpuDevice : IGpuDevice
         AdapterInfo info = adapter.GetInfo();
         Adapter = new GpuAdapterInfo(info.Device ?? "Unnamed GPU", info.BackendType.ToString(), info.Vendor ?? "", info.Description ?? "",
             $"Dawn (WebGPUSharp {typeof(WebGPU).Assembly.GetName().Version?.ToString(3) ?? "?"})", adapter.HasFeature(FeatureName.ShaderF16));
+        // every limit at the WebGPU default except the two buffer sizes, raised to what the adapter supports: a whole anatomy grid
+        // for the photon transport needs more than the default 128 MiB storage binding (D177); an adapter that reports none gets the defaults
+        Limits? supported = adapter.GetLimits();
+        Limits? required = supported is { } s
+            ? new Limits { MaxStorageBufferBindingSize = s.MaxStorageBufferBindingSize, MaxBufferSize = s.MaxBufferSize }
+            : null;
         var descriptor = new DeviceDescriptor
         {
+            RequiredLimits = required,
             UncapturedErrorCallback = (type, message) => OnUncapturedError(type, Encoding.UTF8.GetString(message)),
             DeviceLostCallback = (reason, message) =>
             {

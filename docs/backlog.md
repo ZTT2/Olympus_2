@@ -564,6 +564,27 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: large
 - Depends: Sim Rad DX/MR engines (branch claude/sim-rad-dx-mr)
 
+### CHG-015 · Simulation: GPU photon transport is slow on anatomy grids
+- Kind: CHG
+- Status: fixed (a822af7)
+- Priority: P2 important
+- Area: Simulation
+- Where: `Olympus.Simulation.Gpu/Shaders/transport.wgsl`, `TransportGpu` (branch claude/sim-rad-dx-mr)
+- Observed: the shader now takes up to 64 materials and matches the CPU statistically on a 40-material anatomy chest grid
+  (`TransportGpuTests.Gpu_scatter_map_matches_the_CPU_statistically`, case anatomy-chest), but runs it several times slower
+  than the 16-thread CPU (RTX 5080, 2026-12-03: about 0.05 M histories/s against 0.4 M/s; ACR runs about 10 M/s on the GPU). The
+  slowdown is not the material lookups alone. `TransportGpu` therefore sends grids of more than 16 materials to the CPU
+  (`GpuPreferredMaterials`). Also: the device's 128 MiB storage-binding limit refuses a 2 mm grid of a whole chest crop (202 MiB).
+- Expected: anatomy CT and DX scatter on the GPU at least as fast as the CPU; a grid larger than 128 MiB uses a raised device
+  limit or is split.
+- Repro: always (explicit GPU tests on the RTX 5080).
+- Evidence: %TEMP%/olympus-gpu-report.txt lines of 2026-12-03 00:37–00:43.
+- Acceptance: profile (occupancy, divergence over long photon paths, block-majorant loop over ~40 materials); GPU ≥ CPU speed on the
+  anatomy-chest parity case with parity kept; then raise `GpuPreferredMaterials`.
+- Size: medium
+- Depends: none
+- Notes: fixed on claude/sim-rad-gpu-perf (D177, 2.21.6). Cause: one workgroup takes ~40 ms on the chest, so the proportional submit sizing shrank every submit to one batch and left the GPU nearly idle (not the material lookups or memory). Now 1.1–1.5 M histories/s against 0.57–0.60 M/s on the CPU, parity kept; the device requests the adapter's buffer sizes (2048 MiB binding), so the whole 2 mm chest runs on the GPU; grids up to 64 materials go to the GPU.
+
 ## Parked / won't do
 
 One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.

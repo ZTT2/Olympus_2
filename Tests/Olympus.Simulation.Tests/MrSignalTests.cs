@@ -5,10 +5,8 @@ namespace Olympus.Simulation.Tests;
 
 public class MrSignalTests
 {
-    // Brain tissues at 1.5 T from the built-in library. The library has no T2* for CSF yet, so the tests fill it with an override,
-    // which is also how a pathology is applied.
-    private static MrTissue Brain(string key) =>
-        MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key), 1.5, key == "csf" ? new TissueOverride(key, "test fill: CSF T2* = T2") { T2StarMs = 1149 } : null);
+    // Brain tissues at 1.5 T from the built-in library.
+    private static MrTissue Brain(string key) => MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key), 1.5);
 
     private static readonly MrTissue Grey = Brain("brain-grey");
     private static readonly MrTissue White = Brain("brain-white");
@@ -25,11 +23,24 @@ public class MrSignalTests
     }
 
     [Fact]
-    public void A_missing_value_is_an_error_that_names_it()
+    public void A_missing_value_is_an_error_that_names_it_unless_the_tissue_has_no_signal()
     {
-        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get("csf"), 1.5));
+        // Skin has a T1 at 1.5 T and nothing else yet.
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get("skin"), 1.5));
         Assert.Contains("T2*", e.Message);
-        Assert.Contains("csf", e.Message);
+        Assert.Contains("skin", e.Message);
+        MrTissue air = MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get("air"), 1.5);
+        Assert.Equal(0, air.ProtonDensity);
+        Assert.Equal(0, MrSignal.SpinEcho(air, 500, 15));
+    }
+
+    [Theory]
+    [InlineData(1.5)]
+    [InlineData(3.0)]
+    public void Every_brainweb_tissue_resolves_at_both_fields(double field)
+    {
+        foreach (string key in new[] { "air", "csf", "brain-grey", "brain-white", "adipose", "muscle-skeletal", "bone-cortical", "blood-venous", "tendon", "marrow-yellow" })
+            Assert.Equal(key, MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key), field).Key);
     }
 
     [Fact]

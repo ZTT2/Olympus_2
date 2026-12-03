@@ -26,7 +26,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 `Olympus.Simulation.Gpu/DeviceDawn.cs` · 381 lines
 
-The only `IGpuDevice` implementation: `DawnGpuDevice` drives Dawn (native WebGPU) through the WebGPUSharp wrapper on the high-performance adapter with core features and default limits. Every public call takes one `_gate` lock, so the device is serialised. Every wait (adapter and device request, queue idle, buffer map, shader-compilation info, error-scope pop) happens on the calling thread with a 10 s timeout (`WaitTimeout`, expressed in nanoseconds); a timeout, an uncaptured Dawn error or a device-lost callback sets `_lostReason`, after which every call throws `GpuDeviceLostException`. Shader compilation runs on its own thread with a 30 s abandon timeout. Work is recorded into one pending `CommandEncoder` (`Dispatch`), sent by `Submit`/`WaitIdle`/`Download`. It owns one lazily grown MapRead staging buffer for read-backs. Nested private classes `DawnBuffer` and `DawnPipeline` wrap native handles. No files or DB tables.
+The only `IGpuDevice` implementation: `DawnGpuDevice` drives Dawn (native WebGPU) through the WebGPUSharp wrapper on the high-performance adapter with core features and default limits, except the storage-binding and buffer sizes, which it requests at the adapter's own (D177). Every public call takes one `_gate` lock, so the device is serialised. Every wait (adapter and device request, queue idle, buffer map, shader-compilation info, error-scope pop) happens on the calling thread with a 10 s timeout (`WaitTimeout`, expressed in nanoseconds); a timeout, an uncaptured Dawn error or a device-lost callback sets `_lostReason`, after which every call throws `GpuDeviceLostException`. Shader compilation runs on its own thread with a 30 s abandon timeout. Work is recorded into one pending `CommandEncoder` (`Dispatch`), sent by `Submit`/`WaitIdle`/`Download`. It owns one lazily grown MapRead staging buffer for read-backs. Nested private classes `DawnBuffer` and `DawnPipeline` wrap native handles. No files or DB tables.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -112,14 +112,14 @@ Opens a GPU device safely at app start: a crash sentinel file is written before 
 
 `Olympus.Simulation.Gpu/IGpuDevice.cs` · 85 lines
 
-The small GPU surface the simulation needs (core WebGPU, default limits): buffers, pipelines, bindings, device limits, adapter description. Implemented by `DawnGpuDevice` (and by test fakes). Not thread-safe: one caller at a time, enforced by `GpuDeviceFactory.Gate`.
+The small GPU surface the simulation needs (core WebGPU, default limits but the buffer sizes, D177): buffers, pipelines, bindings, device limits, adapter description. Implemented by `DawnGpuDevice` (and by test fakes). Not thread-safe: one caller at a time, enforced by `GpuDeviceFactory.Gate`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `IGpuBuffer` (interface) | - | - | A storage/copy buffer whose size is a multiple of 4; `SizeBytes` (ulong) and `Dispose`. |
 | `IGpuPipeline` (interface) | - | - | A compiled compute pipeline (group 0, layout from the shader); `CompileMs` (double, shader compile + pipeline creation wall time). |
 | `GpuBinding` (readonly record struct) | `Binding` (uint) - binding index; `Buffer` (IGpuBuffer); `OffsetBytes` (ulong, default 0); `SizeBytes` (ulong, 0 = rest of buffer) | - | One storage-buffer binding of group 0. |
-| `GpuLimits` (sealed record) | `MaxStorageBufferBindingSize`, `MaxBufferSize` (ulong); `MaxStorageBuffersPerShaderStage`, `MaxComputeInvocationsPerWorkgroup`, `MaxComputeWorkgroupsPerDimension`, `MinStorageBufferOffsetAlignment` (uint) | - | Device limits operators size their dispatches by. `WebGpuDefaults` static property holds the WebGPU spec defaults (128 MiB, 256 MiB, 8, 256, 65535, 256), used by test fakes. |
+| `GpuLimits` (sealed record) | `MaxStorageBufferBindingSize`, `MaxBufferSize` (ulong); `MaxStorageBuffersPerShaderStage`, `MaxComputeInvocationsPerWorkgroup`, `MaxComputeWorkgroupsPerDimension`, `MinStorageBufferOffsetAlignment` (uint) | - | Device limits operators size their dispatches by. `WebGpuDefaults` static property holds the WebGPU spec defaults (128 MiB, 256 MiB, 8, 256, 65535, 256), used by test fakes; a Dawn device has these except its two buffer sizes, which are the adapter's (D177). |
 | `GpuAdapterInfo` (sealed record) | `Name`, `Backend`, `Vendor`, `Driver`, `Library` (string); `ShaderF16Offered` (bool) | - | Adapter description shown in Settings and written to study fingerprints. `DisplayName` property: "Name (Backend)" or just the name when the backend is blank. |
 | `IGpuDevice` (interface) | - | - | Members: `Adapter`, `Limits`, `IsLost`, `CreateBuffer(sizeBytes, label)` (zeroed buffer rounded up to 4), `Upload<T>(buffer, data, offsetBytes)`, `Download<T>(buffer, destination, offsetBytes)` (submits pending work and blocks), `CreatePipeline(wgsl, entryPoint, label)` (throws `InvalidOperationException` with compiler messages), `Dispatch(pipeline, bindings, x, y, z)` (records), `Submit()`, `WaitIdle()`, `DiscardPending()` (never throws). After a loss every call throws `GpuDeviceLostException`. |
 
@@ -246,17 +246,29 @@ GPU twin of the CPU `ParallelJosephProjector` matched pair (forward A and transp
 | `Bits` | `v` (double) | uint | Internal static f32 bit pattern for a Params word. |
 | `Dispose` | - | void | Disposes the table and params buffers. |
 | `Pipeline` | `entry` (string) | `IGpuPipeline` | Gets or compiles (and caches per device) the pipeline for an entry point of joseph.wgsl. |
-| `ForSlabs` | `slices` (int); `floatsPerSlice` (int); `slab` (Action<int,int,IGpuBuffer,IGpuBuffer,IGpuBuffer>); `views` (IReadOnlyList<int>) | void | Sizes slabs to the binding and workgroup limits, creates the image, projection and view-list buffers, uploads the list and calls `slab(firstSlice, count, x, q, list)` per slab. |
+| `ForSlabs` | `slices` (int); `floatsPerSlice` (int); `slab` (Action<int,int,IGpuBuffer,IGpuBuffer,IGpuBuffer>); `views` (IReadOnlyList<int>) | void | Sizes slabs to the binding (capped at the WebGPU default 128 MiB, D177) and workgroup limits, creates the image, projection and view-list buffers, uploads the list and calls `slab(firstSlice, count, x, q, list)` per slab. |
+
+### SubmitSizer.cs
+
+`Olympus.Simulation.Gpu/Operators/SubmitSizer.cs` · 43 lines
+
+Sizes a GPU operator's submits (units of work per submit) from measured times (D177). A submit's time is taken as max(latency, units × time per unit); the allowed time is max(target, min(ceiling, 1.25 × the fastest submit seen)), and each planned submit is scaled by allowed ÷ measured, growing at most `maxGrowth`-fold. A GPU whose time grows with its units settles at the target; a latency-bound one (the transport on an anatomy grid) fills up to the ceiling instead of shrinking to one unit. Used by `TransportGpu.Batches`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SubmitSizer` (internal sealed class) | `targetMs`, `ceilingMs`, `initial`, `maxGrowth`, `max` (double) | - | Holds the planned size and the fastest submit seen. |
+| `Next` | `remaining` (int) | int | Units for the next submit, 1 to `remaining`. |
+| `Record` | `count` (int); `ms` (double) | void | Takes a submit's measured time; a short submit at the end of the work that stayed within the target is ignored. |
 
 ### TransportGpu.Batches.cs
 
 `Olympus.Simulation.Gpu/Operators/TransportGpu.Batches.cs` · 266 lines
 
-Partial of `TransportGpu` holding the nested `Batches` class: the `IScatterBatchRunner` that runs Monte Carlo batches of a CT scatter run on the GPU. Batches are computed in groups and reduced on the CPU into exact 64-bit sums per (view, round, seed half); the first request computes every view's guaranteed rounds at once, later rounds for the views that just used the previous round. The views' stopping rules run on parallel threads (`ConcurrentViews` = processor count) while all device work is serialised by one lock. Submit size adapts to about 30 ms from measured times (state `_jobsPerSubmit` lives on the operator).
+Partial of `TransportGpu` holding the nested `Batches` class: the `IScatterBatchRunner` that runs Monte Carlo batches of a CT scatter run on the GPU. Batches are computed in groups and reduced on the CPU into exact 64-bit sums per (view, round, seed half); the first request computes every view's guaranteed rounds at once, later rounds for the views that just used the previous round. The views' stopping rules run on parallel threads (`ConcurrentViews` = processor count) while all device work is serialised by one lock. Submit size comes from the operator's `SubmitSizer` (D177): about 30 ms, or up to 50 ms when one workgroup's latency sets the submit time.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| Constants | - | - | `HistoriesPerWorkgroup` 256, `TargetSubmitMs` 30, `InitialJobsPerSubmit` 2, `MaxSubmitGrowth` 4, `TallyBudgetBytes` 48 MiB, `UnitsPerBlank` 2^28 (fixed-point units for the brightest bin's blank signal), `GuardSlots` 4, `ClearThreads` 256, `MaxWorkgroupsPerDimension` 65535, `MaxJobsPerSubmit` 1024; field `_jobsPerSubmit` (double). |
+| Constants | - | - | `HistoriesPerWorkgroup` 256, `TargetSubmitMs` 30, `InitialJobsPerSubmit` 2, `MaxSubmitGrowth` 4, `TallyBudgetBytes` 48 MiB, `UnitsPerBlank` 2^28 (fixed-point units for the brightest bin's blank signal), `GuardSlots` 4, `ClearThreads` 256, `MaxWorkgroupsPerDimension` 65535, `MaxJobsPerSubmit` 1024, `CeilingSubmitMs` 50; field `_submits` (`SubmitSizer`); property `TableBytes` (the larger of the grid and table buffers, bytes). |
 | `Batches` (internal sealed class) | `op` (TransportGpu); `grid` (TransportGrid); `views` (IReadOnlyList<MonteCarloScatter>); `seed` (ulong); `options` (CtScatterOptions); `acceptanceGrid` (AntiScatterGrid?) | - | Builds the guaranteed-round count from the min/max histories per view, calls `Tables`, throws `GpuCapacityException` if the grid or float tables exceed one binding, sizes a group of jobs from the 48 MiB tally budget, allocates params/grid/tables/tally/job buffers and uploads grid and tables. |
 | `AddBatches` | `view` (int); `firstBatch` (int); `count` (int); `even`, `odd` (ScatterTally) - receive the sums; `cancellationToken` | void | Under the lock: a request of exactly one round at a round boundary takes the prefetched sums (computing them with `Prefetch` when absent) and records the view's last consumed round; any other range is computed directly. Then adds the even and odd seed-half sums to the tallies. |
 | `ConcurrentViews` | - | int | Processor count. |
@@ -265,7 +277,7 @@ Partial of `TransportGpu` holding the nested `Batches` class: the `IScatterBatch
 | `Prefetch` | `view`, `round` (int); `ct` | void | Computes the requested round (and every guaranteed round of every view that lacks it, or the round for every view that just consumed the previous one) into `_ready`. |
 | `AddTo` | `t` (ScatterTally); `s` (Sum); `view` (int) | void | Converts fixed-point units back (divide by the view's scale), adds histories, batches x histories per batch and real collisions. |
 | `TallyWords` | `jobs` (int) | ulong | Words of the tally buffer: 2 per bin per job + 1 collision word per job + 4 guard slots. |
-| `Compute` | `jobs` (List<(int View,int Batch)>); `target` (Func<...,Sum>); `ct` | void | For each group of jobs: checks cancellation while nothing is recorded, uploads the job list, dispatches `clear`, then dispatches the `main` transport shader in submits of `_jobsPerSubmit` batches (adapting the size from the measured time, waiting idle each time), downloads the tallies and reduces them. Updates the operator's statistics. |
+| `Compute` | `jobs` (List<(int View,int Batch)>); `target` (Func<...,Sum>); `ct` | void | For each group of jobs: checks cancellation while nothing is recorded, uploads the job list, dispatches `clear`, then dispatches the `main` transport shader in submits of `_submits.Next` batches (recording each submit's measured time with `_submits.Record`, waiting idle each time), downloads the tallies and reduces them. Updates the operator's statistics. |
 | `Reduce` | `jobs`, `g0` (int) - group start, `n` (int) - jobs in group, `tally` (uint[]), `target` | void | Adds each job's low/high word pair per bin to its `Sum.Units`, adds collisions and the batch count, and accumulates the guard counters on the operator. |
 | `Grid2` | `groups` (uint) | (uint X, uint Y) | Splits a 1-D workgroup count into x,y within 65 535 per dimension. |
 | `Sum` (private class) | `bins` (int) | - | Exact sums: `Units` (ulong[]), `Collisions` (long), `Batches` (int). |
@@ -278,7 +290,7 @@ Partial of `TransportGpu` holding the nested `Batches` class: the `IScatterBatch
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TransportGpu` (sealed partial class) | `gpu` (GpuDeviceFactory); `cpu` (IPhotonTransport) | - | Constants `MaxMaterials` 16 and `MaxForcedBins` 16 (public), `SlotsPerVoxel` 4. |
+| `TransportGpu` (sealed partial class) | `gpu` (GpuDeviceFactory); `cpu` (IPhotonTransport) | - | Constants `MaxMaterials` 64 and `MaxForcedBins` 16 (public), `SlotsPerVoxel` 4. Grids of up to 64 materials run on the GPU (D177). |
 | `Estimate` | `request` (ScatterRequest); `progress`; `cancellationToken` | `CtScatterResult` | CPU twin when `Supports` fails; builds the `TransportGrid` from the phantom (before checking the GPU is available) and uses the CPU twin when it has more than 16 materials; otherwise `Run`: resets the statistics and calls `CtScatterSimulation.Run` with a factory creating a `Batches` runner. |
 | `KernelTable` | `spec` (ScatterKernelSpec); `progress`; `cancellationToken` | `ScatterKernelTable` | Runs the CPU twin's kernel-table generation through `OnCpuByDesign`. |
 | `Runner` | `grid`, `views`, `seed`, `options`, `acceptanceGrid` | `Batches` | Internal, for tests: a runner that holds the device until disposed. |
@@ -364,7 +376,7 @@ Internal static helper that reads an embedded WGSL resource.
 
 `Olympus.Simulation.Gpu/Shaders/transport.wgsl` · 687 lines
 
-Monte Carlo scatter transport in f32 (the GPU twin of `MonteCarloScatter`). A workgroup of 64 threads runs 256 histories of one batch (4 per thread) cooperatively. Bindings: 0 `P` Params (40 words), 1 `U` u32 buffer (voxel words, composition tables, empty-block flags, spectrum ranges), 2 `F` f32 buffer (densities, majorants, response, spectra, views, material tables), 3 `T` atomic u32 tallies ([job][bin][lo/hi], then collisions per job, then 4 guard counters), 4 `J` jobs (view, batch). Histories start at a point source (aperture direction, spectrum energy), are tracked with Woodcock tracking using per-block majorants; each real collision posts to workgroup memory, then the 64 threads score forced-detection contributions (k random bins per collision, optional anti-scatter grid acceptance, Klein-Nishina and Rayleigh weights, attenuation by an Amanatides-Woo march) into 64-bit fixed-point tallies added atomically (low word with carry into the high word) so sums are exact and order independent; the history then scatters (Compton by Kahn sampling with S(x) rejection, Rayleigh by the F^2 cumulative), with a cutoff and Russian roulette. Random numbers use Philox4x32-10 keyed from (seed, purpose) with counter (block, history, batch, view).
+Monte Carlo scatter transport in f32 (the GPU twin of `MonteCarloScatter`). A workgroup of 64 threads runs 256 histories of one batch (4 per thread) cooperatively. Bindings: 0 `P` Params (40 words), 1 `U` u32 buffer (voxel words, composition tables, empty-block flags, spectrum ranges), 2 `F` f32 buffer (densities, majorants, response, spectra, views, material tables), 3 `T` atomic u32 tallies ([job][bin][lo/hi], then collisions per job, then 4 guard counters), 4 `J` jobs (view, batch). Histories start at a point source (aperture direction, spectrum energy), are tracked with Woodcock tracking using per-block majorants; each real collision posts to workgroup memory, then the 64 threads compact the open (collision, bin) pairs (in front of the detector face and passed by the grid) and score them one per lane (D177): forced-detection contributions (k random bins per collision, optional anti-scatter grid acceptance, Klein-Nishina and Rayleigh weights, attenuation by an Amanatides-Woo march) into 64-bit fixed-point tallies added atomically (low word with carry into the high word) so sums are exact and order independent; the history then scatters (Compton by Kahn sampling with S(x) rejection, Rayleigh by the F^2 cumulative), with a cutoff and Russian roulette. Random numbers use Philox4x32-10 keyed from (seed, purpose) with counter (block, history, batch, view).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
