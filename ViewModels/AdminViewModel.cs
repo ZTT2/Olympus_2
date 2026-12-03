@@ -60,6 +60,16 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
+        MultiUserSync.UseConfirm((title, message, action, yes) => Dialog.CreateDialog(title, message)
+            .WithPrimaryButton(action, () =>
+                {
+                    Dialog.Close(true);
+                    yes();
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show());
 
         UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })

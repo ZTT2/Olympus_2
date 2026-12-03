@@ -358,6 +358,24 @@ public static class UserManager
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
     private static readonly Lazy<string> UnknownUserHash = new(() => PasswordHasher.Hash(Guid.NewGuid().ToString("N")));
 
+    /// <summary>
+    /// Stores a password the sync service has just accepted for this username as the account's local password (3b decision 2A:
+    /// an account pulled to a joined installation has an unusable local password until its first online sign-in; a password
+    /// changed on another computer is taken over the same way), so it can sign in offline afterwards. <c>Users.Password</c> is
+    /// local only, so nothing is sent. The forced-change flag is left as it is. False when there is no such account here.
+    /// </summary>
+    internal static bool StoreServerVerifiedPassword(string username, string password, string? connectionString = null)
+    {
+        using var connection = connectionString is null ? Olympus_2.Data.Db.Open() : Olympus_2.Data.Db.Open(connectionString);
+        var ids = Olympus_2.Data.Db.Query(connection, "SELECT ID FROM Users WHERE Username = $username", r => r.GetInt32(0),
+            ("$username", username));
+        if (ids.Count != 1) return false;
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);
+        StorePassword(connection, ids[0], password, transaction);
+        transaction.Commit();
+        return true;
+    }
+
     private static void StorePassword(SqliteConnection connection, int id, string password, SqliteTransaction? transaction)
     {
         // Db.Command does not name a transaction: this one runs with or without the caller's.

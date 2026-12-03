@@ -167,19 +167,32 @@ public sealed class SyncClient(SyncContext context)
         }
     }
 
+    // A refresh token works once (§10.3): two clients refreshing with the same one (a scheduled run and the Admin tab's devices
+    // list) would have the second refused and the token forgotten. Refreshes take turns, and each reads the stored token only
+    // once it has its turn, so it uses the one the previous refresh saved.
+    private static readonly SemaphoreSlim RefreshTurn = new(1, 1);
+
     private async Task RefreshAsync(CancellationToken cancel)
     {
-        if (context.Tokens.RefreshToken is not { } refresh)
-            throw new SyncRefusedException("not_signed_in", "This installation is not signed in to the sync service.");
-        using var response = await context.Http.PostAsJsonAsync("/auth/refresh", new { refreshToken = refresh }, Json, cancel).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        await RefreshTurn.WaitAsync(cancel).ConfigureAwait(false);
+        try
         {
-            // Revoked (a password change elsewhere, an administrator) or expired: sign in again (§10.3).
-            context.Tokens.Save(null);
-            throw new SyncRefusedException("invalid_token", "The sync sign-in has expired or was revoked; sign in again.");
-        }
+            if (context.Tokens.RefreshToken is not { } refresh)
+                throw new SyncRefusedException("not_signed_in", "This installation is not signed in to the sync service.");
+            using var response = await context.Http.PostAsJsonAsync("/auth/refresh", new { refreshToken = refresh }, Json, cancel).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // Revoked (a password change elsewhere, an administrator) or expired: sign in again (§10.3).
+                context.Tokens.Save(null);
+                throw new SyncRefusedException("invalid_token", "The sync sign-in has expired or was revoked; sign in again.");
+            }
 
-        await TakeTokensAsync(response, cancel).ConfigureAwait(false);
+            await TakeTokensAsync(response, cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            RefreshTurn.Release();
+        }
     }
 
     private async Task TakeTokensAsync(HttpResponseMessage response, CancellationToken cancel)

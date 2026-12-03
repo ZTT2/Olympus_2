@@ -43,7 +43,9 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public bool IsAutomatic => FileName.StartsWith(BackupService.AutomaticPrefix, StringComparison.OrdinalIgnoreCase);
     public bool IsBeforeRestore => FileName.StartsWith(BackupService.BeforeRestorePrefix, StringComparison.OrdinalIgnoreCase);
     public bool IsBeforeUpgrade => FileName.StartsWith(BackupService.BeforeUpgradePrefix, StringComparison.OrdinalIgnoreCase);
-    public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : IsBeforeUpgrade ? "Before upgrade" : "Manual";
+    public bool IsBeforeJoining => FileName.StartsWith(BackupService.BeforeJoiningPrefix, StringComparison.OrdinalIgnoreCase);
+    public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : IsBeforeUpgrade ? "Before upgrade"
+        : IsBeforeJoining ? "Before joining" : "Manual";
     public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
     public string SizeDisplay => BackupService.FormatSize(Size);
 

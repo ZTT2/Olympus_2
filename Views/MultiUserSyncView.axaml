@@ -68,14 +68,38 @@
                     <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConnectionSummary}" />
 
-                        <Border Classes="Callout Warning" IsVisible="{Binding NeedsFirstSync}">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}"
-                                            Foreground="{DynamicResource WarningForegroundColor}" />
-                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
-                                           Text="Nothing syncs yet. This computer must first upload its records to an empty service, or join a service that already has records." />
-                            </Grid>
-                        </Border>
+                        <!-- First sync (§14): the founding upload to an empty service, or joining one that has records -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding NeedsFirstSync}">
+                            <Border Classes="Callout Warning">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}"
+                                                Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                               Text="{Binding FirstSyncText, StringFormat='Nothing syncs yet. {0}'}" />
+                                </Grid>
+                            </Border>
+                            <Button Classes="Primary" HorizontalAlignment="Left" IsVisible="{Binding CanFound}" Command="{Binding FoundingUploadCommand}"
+                                    ToolTip.Tip="Send every record on this computer to the empty sync service">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CloudUpload" />
+                                    <TextBlock Text="Upload This Computer's Records" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanJoin}">
+                                <TextBox shadUi:ControlAssist.Label="Your password on the sync service" PasswordChar="•" Text="{Binding Password}" />
+                                <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding JoinCommand}"
+                                        ToolTip.Tip="Replace this computer's database with the sync service's records (kept as a backup first)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="CloudDownload" />
+                                        <TextBlock Text="Join" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Classes="Hint" Text="{Binding ProgressText}"
+                                       IsVisible="{Binding ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormProblem}"
+                                       IsVisible="{Binding FormProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
 
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSyncing}">
                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">

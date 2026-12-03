@@ -322,18 +322,29 @@ public partial class MainViewModel : PageViewModel
         if (loginPage is not null) loginPage.IsCheckingPassword = true;
         SignInResult result;
         User? account;
+        string? onlineProblem = null;
         try
         {
-            (result, account) = await Loader.Heavy(() =>
+            (result, account) = await CheckAsync();
+            // A joined installation: an account pulled from the sync service has no usable password here until its first sign-in,
+            // and one changed on another computer still has the old one. The service checks it and it is stored here (3b, 2A).
+            if (result == SignInResult.Failed)
             {
-                var r = UserAuthentication.CheckPassword(username, password, out var a);
-                return (r, a);
-            });
+                var online = await Services.Sync.SyncSignIn.TryAsync(username, password);
+                if (online.PasswordStored) (result, account) = await CheckAsync();
+                onlineProblem = online.Problem;
+            }
         }
         finally
         {
             if (loginPage is not null) loginPage.IsCheckingPassword = false;
         }
+
+        Task<(SignInResult, User?)> CheckAsync() => Loader.Heavy(() =>
+        {
+            var r = UserAuthentication.CheckPassword(username, password, out var a);
+            return (r, a);
+        });
 
         if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
             result = SignInResult.Unavailable;
@@ -352,7 +363,8 @@ public partial class MainViewModel : PageViewModel
                 LoginFailed(SignInUnavailableMessage, 3);
                 break;
             default:
-                LoginFailed("Incorrect username or password", 2);
+                // The sync service's reason when it was asked (unreachable, a new password needed there), else the usual one.
+                LoginFailed(onlineProblem ?? "Incorrect username or password", onlineProblem is null ? 2 : 4);
                 break;
         }
     }

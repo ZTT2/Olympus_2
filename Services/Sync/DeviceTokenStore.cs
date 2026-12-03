@@ -6,11 +6,11 @@ namespace Olympus_2.Services.Sync;
 /// <summary>
 /// One account's sync refresh token on this installation, kept in the device secret store (DPAPI on Windows, Keychain on macOS,
 /// libsecret or a user-only file on Linux; D148, OLY-19 §10.3), never in the database or a backup. The signed-in account syncs,
-/// so each account has its own token (<see cref="DeviceSecrets.RefreshTokenName(string, int)"/>).
+/// so each account has its own token, named by its username (<see cref="DeviceSecrets.RefreshTokenName(string, string)"/>).
 /// </summary>
-public sealed class DeviceTokenStore(IDeviceSecrets secrets, string installationId, int userId) : ISyncTokenStore
+public sealed class DeviceTokenStore(IDeviceSecrets secrets, string installationId, string username) : ISyncTokenStore
 {
-    private readonly string _name = DeviceSecrets.RefreshTokenName(installationId, userId);
+    private readonly string _name = DeviceSecrets.RefreshTokenName(installationId, username);
 
     public string? RefreshToken => secrets.Read(_name) is { Length: > 0 } bytes ? Encoding.UTF8.GetString(bytes) : null;
 

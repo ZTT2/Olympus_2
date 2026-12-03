@@ -72,7 +72,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>A connect, set-up, sync or disconnect is in progress; the buttons wait.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SetUpServerCommand), nameof(SyncNowCommand), nameof(DisconnectCommand),
-        nameof(RevokeDeviceCommand), nameof(RefreshDevicesCommand))]
+        nameof(RevokeDeviceCommand), nameof(RefreshDevicesCommand), nameof(FoundingUploadCommand), nameof(JoinCommand))]
     private bool _isBusy;
 
     [ObservableProperty] private string _serverAddress = string.Empty;
@@ -80,7 +80,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
 
     /// <summary>The signed-in account's password on the sync service (never kept).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SetUpServerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SetUpServerCommand), nameof(JoinCommand))]
     private string _password = string.Empty;
 
     /// <summary>The secret the new service was started with (Set Up Server only; never kept).</summary>
@@ -121,6 +121,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(AccountName));
         UpdateStatus(AppSync.Scheduler.LastResult);
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
+        CheckServiceAfterLoad();
     }
 
     /// <summary>The devices refresh <see cref="Load"/> started (tests wait on it).</summary>

@@ -56,9 +56,12 @@ public static class AppSyncSetup
         : Clients.GetOrAdd(address, a => new HttpClient { BaseAddress = a, Timeout = TimeSpan.FromSeconds(60) });
 
     /// <summary>The account's refresh token store on this installation, or null before the device key is prepared.</summary>
-    public static DeviceTokenStore? TokensFor(User? user) =>
-        user?.UserId is { } id && (DeviceForTests.Value?.Invoke() ?? DatabaseEncryption.Device) is { } device
-            ? new DeviceTokenStore(device.Secrets, device.InstallationId, id)
+    public static DeviceTokenStore? TokensFor(User? user) => TokensFor(user?.Username);
+
+    /// <summary>The refresh token store of the account with this username on this installation.</summary>
+    public static DeviceTokenStore? TokensFor(string? username) =>
+        !string.IsNullOrWhiteSpace(username) && (DeviceForTests.Value?.Invoke() ?? DatabaseEncryption.Device) is { } device
+            ? new DeviceTokenStore(device.Secrets, device.InstallationId, username)
             : null;
 
     /// <summary>Tests: the client for an address (the harness's in-process service), in place of a real one.</summary>

@@ -60,16 +60,17 @@ public sealed class SyncSetupTests
     public void Each_account_keeps_its_own_token_and_saving_none_removes_it()
     {
         var secrets = new InMemorySecrets();
-        var first = new DeviceTokenStore(secrets, "inst1", 1);
-        var second = new DeviceTokenStore(secrets, "inst1", 2);
+        var first = new DeviceTokenStore(secrets, "inst1", "Pat Smith");
+        var second = new DeviceTokenStore(secrets, "inst1", "lee@example.org");
         first.Save("token-one");
         Assert.Equal("token-one", first.RefreshToken);
         Assert.Null(second.RefreshToken);
-        Assert.Equal("token-one", new DeviceTokenStore(secrets, "inst1", 1).RefreshToken);   // read back from the store
+        // Read back from the store, by the username as the service matches it (case-insensitive).
+        Assert.Equal("token-one", new DeviceTokenStore(secrets, "inst1", "PAT SMITH").RefreshToken);
 
         first.Save(null);
         Assert.False(first.HasToken);
-        Assert.Null(secrets.Read(DeviceSecrets.RefreshTokenName("inst1", 1)));
+        Assert.Null(secrets.Read(DeviceSecrets.RefreshTokenName("inst1", "Pat Smith")));
     }
 
     [Fact]
@@ -89,6 +90,21 @@ public sealed class SyncSetupTests
         var stopped = await h.SyncAsync(b, expectSuccess: false);
         Assert.Equal("invalid_token", stopped.ErrorCode);
         Assert.Null(b.Context.Tokens.RefreshToken);
+        Assert.True((await h.SyncAsync(a)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Two_clients_sharing_one_token_refresh_in_turn_and_both_work()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+
+        // A refresh token works once: without taking turns the second refresh is refused and the token forgotten.
+        for (var i = 0; i < 5; i++)
+        {
+            await Task.WhenAll(new SyncClient(a.Context).HelloAsync(Cancel), new SyncClient(a.Context).DevicesAsync(Cancel));
+            Assert.NotNull(a.Context.Tokens.RefreshToken);
+        }
         Assert.True((await h.SyncAsync(a)).Succeeded);
     }
 
