@@ -1,5 +1,6 @@
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Rng;
 
@@ -19,10 +20,16 @@ public sealed partial class TransportGpu
     /// <summary>Floats per material table (transport.wgsl's T_SMAX + 1, rounded up to 4): 5 energy-grid tables, 3 x-grid tables and S_max.</summary>
     private const int MaterialStride = 25512;
 
-    /// <summary>Floats ahead of each view's bins (transport.wgsl's VIEW_HEADER): source, three axes, aperture, area, fixed-point scale.</summary>
-    private const int ViewHeader = 20;
+    /// <summary>
+    /// Floats ahead of each view's bins (transport.wgsl's VIEW_HEADER): source, three axes, aperture, area, fixed-point scale, then a
+    /// focused grid's panel axis U and normal N (zero without one), one spare.
+    /// </summary>
+    private const int ViewHeader = 24;
 
-    /// <summary>Floats per bin: centre (grid-local, mm), face normal at the centre, in-plane focal direction (x, y) of the grid acceptance.</summary>
+    /// <summary>The shader's acceptance modes (Params.gridOn): none, the CT arc grid's geometric limit, a radiograph's tabulated focused grid (D181).</summary>
+    private const uint GridNone = 0, GridArc = 1, GridFocused = 2;
+
+    /// <summary>Floats per bin: centre (grid-local, mm), face normal at the centre, then the grid acceptance's: the in-plane focal direction (x, y) of an arc grid, or a focused grid's offset ÷ focus and a spare.</summary>
     private const int FloatsPerBin = 8;
 
     /// <summary>
@@ -32,16 +39,18 @@ public sealed partial class TransportGpu
     /// Positions are grid-local (mm from the minimum corner); every value is worked out in double and rounded once.
     /// </summary>
     private static (uint[] U, float[] F, uint[] Params, double[] Scale) Tables(TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed,
-        AntiScatterGrid? acceptanceGrid)
+        AntiScatterGrid? acceptanceGrid, FocusedGridAcceptance? focusedGrid = null)
     {
         MonteCarloScatter first = views[0];
         int bins = first.Detector.BinCount, m = grid.Materials.Count;
         ScatterSpectrum spectrum = first.Source.Spectrum;
         if (views.Any(v => !ReferenceEquals(v.Source.Spectrum, spectrum) || v.Detector.BinCount != bins || v.Options != first.Options))
             throw new InvalidOperationException("The GPU transport needs one spectrum, one bin count and one set of transport options for every view.");
-        bool gridOn = acceptanceGrid is not null && first.Acceptance is not null;
-        if (gridOn && views.Any(v => v.Detector is not ArcScatterDetector))
+        uint gridMode = first.Acceptance is null ? GridNone : focusedGrid is not null ? GridFocused : acceptanceGrid is not null ? GridArc : GridNone;
+        if (gridMode == GridArc && views.Any(v => v.Detector is not ArcScatterDetector))
             throw new InvalidOperationException("The grid acceptance on the GPU needs arc detectors.");
+        if (gridMode == GridFocused && (views.Count != 1 || focusedGrid!.OffsetsMm.Count != bins))
+            throw new InvalidOperationException("A focused grid on the GPU needs one view whose bins it describes.");
 
         // voxel words (transport.wgsl): vacuum, a mixed voxel's composition, or a one-material voxel's material (its density goes to F)
         ReadOnlySpan<int> compositions = grid.CompositionIndices, counts = grid.CompositionCounts, slotMaterials = grid.CompositionMaterials;
@@ -103,8 +112,19 @@ public sealed partial class TransportGpu
             f.Add((float)s.HalfWidth2Mm);
             f.Add((float)s.ApertureAreaMm2);
             f.Add((float)scale[index]);
-            f.AddRange([0f, 0f, 0f]);
-            (double[] nx, double[] ny) = gridOn ? GridAcceptance.FocalDirections((ArcScatterDetector)mc.Detector) : (new double[bins], new double[bins]);
+            if (gridMode == GridFocused)
+            {
+                AddVec(f, focusedGrid!.U);
+                AddVec(f, focusedGrid.Normal);
+            }
+            else f.AddRange([0f, 0f, 0f, 0f, 0f, 0f]);
+            f.Add(0f);
+            (double[] nx, double[] ny) = gridMode switch
+            {
+                GridArc => GridAcceptance.FocalDirections((ArcScatterDetector)mc.Detector),
+                GridFocused => (focusedGrid!.OffsetsMm.Select(x => x / focusedGrid.FocusMm).ToArray(), new double[bins]),
+                _ => (new double[bins], new double[bins]),
+            };
             for (int b = 0; b < bins; b++)
             {
                 Vec3 centre = mc.Detector.Centre(b);
@@ -126,6 +146,10 @@ public sealed partial class TransportGpu
             while (f.Count - start < MaterialStride) f.Add(0f);
         }
 
+        // a focused grid's transmission table over tan Δ (FocusedGridAcceptance.Table), read by the shader's grid_table
+        int oAcc = f.Count;
+        if (gridMode == GridFocused) foreach (double v in focusedGrid!.Table) f.Add((float)v);
+
         MonteCarloScatterOptions o = first.Options;
         (uint k0, uint k1) = Philox4x32.Key(seed, o.RandomDomain);
         uint[] p =
@@ -136,10 +160,10 @@ public sealed partial class TransportGpu
             (uint)oDen, (uint)oBlk, (uint)oResp, (uint)oFlu,
             (uint)oViews, (uint)viewStride, (uint)oTables, MaterialStride,
             (uint)spectrum.Bins, (uint)Math.Max(0, o.ForcedDetectionBins), (uint)o.HistoriesPerBatch, 0,
-            0, k0, k1, gridOn ? 1u : 0u,
+            0, k0, k1, gridMode,
             Bits(grid.VoxelMm), Bits(o.CutoffKeV), Bits(o.RouletteWeightFraction), Bits(o.RouletteSurvival),
             Bits(acceptanceGrid?.InterspaceWidthMm ?? 0), Bits(acceptanceGrid?.HeightMm ?? 0), Bits(acceptanceGrid?.PeriodMm ?? 1), 0,
-            (uint)oVoxDen, 0, 0, 0,
+            (uint)oVoxDen, (uint)oAcc, gridMode == GridFocused ? (uint)focusedGrid!.Table.Count : 0, Bits(focusedGrid?.MaxTan ?? 0),
         ];
         if (p.Length != ParamWords) throw new InvalidOperationException("The transport parameters do not match the shader's Params.");
         return (u.ToArray(), f.ToArray(), p, scale);

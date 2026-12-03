@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Olympus.Simulation.Compute;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Physics.Xray;
@@ -84,9 +85,12 @@ public static class RadiographMonteCarlo
     /// The scatter image of <paramref name="histories"/> histories (rounded up to whole batches) through <paramref name="grid"/>, scored on bins
     /// of about <paramref name="binMm"/>, smoothed (binomial 3 × 3) and resampled bilinearly to the pixels of <paramref name="g"/>.
     /// <paramref name="antiScatter"/> applies its acceptance at the mean energy of the incident beam (the acceptance does not see energy).
+    /// The batches run on <paramref name="transport"/> (<see cref="IPhotonTransport.Planar"/>: the GPU twin when the operator set has one),
+    /// or directly on the CPU when it is null.
     /// </summary>
     public static ScatterImage Scatter(TransportGrid grid, ProjectionGeometry g, XraySpectrum perMasAt1m, CsiReceptor receptor, FocusedLinearGrid? antiScatter,
-        double binMm, long histories, ulong seed, int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default, CollimatedField? field = null)
+        double binMm, long histories, ulong seed, int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default, CollimatedField? field = null,
+        IPhotonTransport? transport = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(receptor);
@@ -94,20 +98,16 @@ public static class RadiographMonteCarlo
         int n1 = Math.Max(2, (int)Math.Round(w / binMm)), n2 = Math.Max(2, (int)Math.Round(h / binMm));
         double p1 = w / n1, p2 = h / n2;
         var detector = new PlanarScatterDetector(g.PanelCentre, -g.Normal, g.U, g.V, p1, p2, n1, n2);
-        ScatterAcceptance? acceptance = null;
-        if (antiScatter is not null)
-        {
-            double eEff = perMasAt1m.MeanEnergyKeV;
-            var offsets = Enumerable.Range(0, detector.BinCount).Select(b => (detector.Centre(b) - g.PanelCentre).Dot(g.U)).ToArray();
-            Func<double, double> table = antiScatter.Tabulated(eEff);
-            acceptance = (bin, dir) => table(antiScatter.TanDelta(dir, offsets[bin], g.U, g.Normal));
-        }
+        FocusedGridAcceptance? gridAcceptance = antiScatter is null ? null : new FocusedGridAcceptance(antiScatter, detector, g, perMasAt1m.MeanEnergyKeV);
         // 8 forced-detection bins per collision (the transport's default is 16): half the cost per history for a smooth, low-frequency image.
         var options = new MonteCarloScatterOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism, ForcedDetectionBins = 8 };
-        var mc = new MonteCarloScatter(grid, SourceFor(g, perMasAt1m, field), detector, receptor.AbsorbedKeV, options, acceptance);
+        var mc = new MonteCarloScatter(grid, SourceFor(g, perMasAt1m, field), detector, receptor.AbsorbedKeV, options,
+            gridAcceptance is null ? null : gridAcceptance.At);
         int batches = (int)Math.Max(1, (histories + options.HistoriesPerBatch - 1) / options.HistoriesPerBatch);
         var sw = Stopwatch.StartNew();
-        ScatterTally tally = mc.Run(seed, 0, batches, cancellationToken);
+        ScatterTally tally = transport is null
+            ? mc.Run(seed, 0, batches, cancellationToken)
+            : transport.Planar(new PlanarScatterRequest(mc, seed, batches) { AcceptanceGrid = gridAcceptance }, cancellationToken);
         sw.Stop();
 
         double scale = PhotonsPerSteradianPerMas(perMasAt1m) * g.PitchMm * g.PitchMm; // per mm² → per pixel
