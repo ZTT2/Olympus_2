@@ -2046,6 +2046,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6â€
 
 | File | Lines |
 |---|---|
+| [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 152 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
@@ -2054,6 +2055,18 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6â€
 | [MrTissue.cs](#mrtissuecs) | 114 |
 | [SusceptibilityField.cs](#susceptibilityfieldcs) | 144 |
 | [SusceptibilityWeighting.cs](#susceptibilityweightingcs) | 96 |
+
+### BrainWebModel.cs
+
+`Olympus.Simulation/Physics/Mr/BrainWebModel.cs` Â· 97 lines
+
+Reads a BrainWeb normal-brain anatomical model (Aubert-Broche et al., IEEE TMI 2006) as an `MrHeadModel`: one gzip'd fuzzy membership file per class (`subjectNN_<class>.rawb.gz`, 362 x 434 x 362 at 0.5 mm, x fastest, RAS, 16-bit little-endian 0-4095), streamed a z-slice at a time; classes sharing a tissue key are summed, RAS becomes LPS, memberships become bytes (rounded, capped at 255); the grid is centred on the origin.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Classes` | - | class, tissue key pairs | csf, grey, white, fat + connective (adipose), muscle + muscle/skin, skull, vessels, dura (tendon proxy), marrow. |
+| `FileName(subject, class)` | two-digit subject, class | file name | `subject04_gry.rawb.gz`. |
+| `Load(folder, subject, extraKeys, ct)` / `Load(folder, subject, size, extraKeys, ct)` | folder, subject, grid size (tests), empty lesion maps to add | `MrHeadModel` | Throws `FileNotFoundException` for a missing class file. |
 
 ### MrAcquisition.cs
 
