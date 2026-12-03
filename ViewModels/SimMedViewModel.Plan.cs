@@ -93,6 +93,7 @@ public sealed partial class SimMedViewModel
         RecordRun();
         RefreshTreat();
         RefreshAssess();
+        if (IsDevicesMode) RefreshRigs();
 
         if (p.Seconds - _lastTrend >= 1 || Trend.Count == 0)
         {

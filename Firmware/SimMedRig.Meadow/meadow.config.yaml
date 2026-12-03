@@ -1,0 +1,6 @@
+# Meadow OS settings for the Sim Med rig board.
+Device:
+  Name: SimMedRig
+Network:
+  AutomaticallyStartNetwork: true
+  DefaultInterface: WiFi

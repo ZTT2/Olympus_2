@@ -13,7 +13,7 @@
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**</DefaultItemExcludes>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**;Firmware/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>

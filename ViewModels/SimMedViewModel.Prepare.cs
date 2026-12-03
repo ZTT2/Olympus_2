@@ -10,7 +10,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>What the Prepare workspace shows on its right: the chosen scenario, the scenario editor, or the drug and comorbidity library.</summary>
-public enum PrepareMode { Viewer, Editor, Library }
+public enum PrepareMode { Viewer, Editor, Library, Devices }
 
 /// <summary>A scenario in Prepare's list: a built-in one or a saved one, with what the signed-in account may do with it.</summary>
 public sealed record ScenarioItem(Scenario Scenario, SavedScenario? Saved, bool CanEdit, bool CanDelete)
@@ -38,6 +38,10 @@ public sealed partial class SimMedViewModel
     public bool IsViewerMode => PrepareMode == PrepareMode.Viewer;
     public bool IsEditorMode => PrepareMode == PrepareMode.Editor;
     public bool IsLibraryMode => PrepareMode == PrepareMode.Library;
+    public bool IsDevicesMode => PrepareMode == PrepareMode.Devices;
+
+    /// <summary>The scenario list shows beside the viewer and the editor, not the library or the devices.</summary>
+    public bool ShowScenarioList => PrepareMode is PrepareMode.Viewer or PrepareMode.Editor;
     public bool CanEditSelected => SelectedScenarioItem?.CanEdit == true;
     public bool CanDeleteSelected => SelectedScenarioItem?.CanDelete == true;
 
@@ -49,6 +53,8 @@ public sealed partial class SimMedViewModel
         OnPropertyChanged(nameof(IsViewerMode));
         OnPropertyChanged(nameof(IsEditorMode));
         OnPropertyChanged(nameof(IsLibraryMode));
+        OnPropertyChanged(nameof(IsDevicesMode));
+        OnPropertyChanged(nameof(ShowScenarioList));
     }
 
     partial void OnSelectedScenarioItemChanged(ScenarioItem? value)

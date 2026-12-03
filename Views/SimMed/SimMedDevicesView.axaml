@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedDevicesView">
+
+    <!-- Prepare › Devices: the rigs on Meadow boards (D155). A rig is simulated until connected; the run carries on either way. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}" MaxWidth="900" HorizontalAlignment="Left">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Border Classes="Panel" VerticalAlignment="Top">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="IV rig" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The Meadow board that runs pumps A to D. Pump rates follow Treat › Infusions." />
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Board address" />
+                        <TextBox AutomationProperties.Name="IV rig address" Text="{Binding IvRigAddress}" PlaceholderText="192.168.1.40" />
+                    </StackPanel>
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" Content="Connect" Command="{Binding ConnectIvRigCommand}" />
+                        <Button Classes="Outline" Content="Disconnect" Command="{Binding DisconnectIvRigCommand}" IsVisible="{Binding IsIvRigOn}"
+                                ToolTip.Tip="Stops the pumps and goes back to the simulated rig" />
+                    </WrapPanel>
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding IvRigStatus}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="Blood rig" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The Meadow board that opens the bleed valves. Each external bleed gets a valve while it bleeds." />
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Board address" />
+                        <TextBox AutomationProperties.Name="Blood rig address" Text="{Binding BloodRigAddress}" PlaceholderText="192.168.1.41" />
+                    </StackPanel>
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" Content="Connect" Command="{Binding ConnectBloodRigCommand}" />
+                        <Button Classes="Outline" Content="Disconnect" Command="{Binding DisconnectBloodRigCommand}" IsVisible="{Binding IsBloodRigOn}"
+                                ToolTip.Tip="Closes the valves and goes back to the simulated rig" />
+                    </WrapPanel>
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding BloodRigStatus}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                   Text="The boards stop their pumps and close their valves by themselves if Olympus goes quiet for 3 seconds. Firmware and wiring: Firmware/SimMedRig.Meadow." />
+        <Button Classes="Outline" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />
+    </StackPanel>
+</UserControl>

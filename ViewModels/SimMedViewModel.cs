@@ -27,7 +27,8 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     public SimMedViewModel(Func<DateTime>? now)
     {
         PageName = ApplicationPageNames.SimMed;
-        Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now);
+        Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
+            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves));
         _selectedTransition = VitalsTransition.HalfMinute;
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);
@@ -246,6 +247,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        CloseRigs();
         MonitorWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         MonitorWindowRequested = null;
         MonitorWindowCloseRequested = null;

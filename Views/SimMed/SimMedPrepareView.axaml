@@ -9,7 +9,7 @@
     <!-- Prepare: the scenario list (built-in and saved) on the left; on the right the chosen scenario (read it, start it),
          the scenario editor, or the library of saved drugs and comorbidities. Live control stays available while a scenario runs. -->
     <Grid ColumnDefinitions="320,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
-        <Border Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding !IsLibraryMode}">
+        <Border Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding ShowScenarioList}">
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="PanelTitle" Text="Scenarios" />
                 <ListBox ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="300" ItemsSource="{Binding ScenarioItems}"
@@ -36,6 +36,8 @@
                 </WrapPanel>
                 <Button Classes="Outline" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
                         ToolTip.Tip="Add drugs and comorbidities to the built-in libraries" />
+                <Button Classes="Outline" HorizontalAlignment="Stretch" Content="Devices" Command="{Binding OpenDevicesCommand}"
+                        ToolTip.Tip="Connect the IV rig and the blood rig" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
             </StackPanel>
         </Border>
@@ -91,5 +93,6 @@
 
         <!-- The library of saved drugs and comorbidities -->
         <views:SimMedLibraryView Grid.ColumnSpan="2" IsVisible="{Binding IsLibraryMode}" />
+        <views:SimMedDevicesView Grid.ColumnSpan="2" IsVisible="{Binding IsDevicesMode}" />
     </Grid>
 </UserControl>

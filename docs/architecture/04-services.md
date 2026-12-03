@@ -2845,4 +2845,5 @@ The colour vocabulary of a recipe.
 
 | File | What it holds |
 |---|---|
+| SimMedRigLink.cs | `SimMedRigLink`: the TCP link to one Meadow rig board (D155): connect, HELLO check, replay of every setting, changes as they come, PING every second, reconnect, STOP on close; `State`, `Hello`, `Problem`. `MeadowInfusionDevice` and `MeadowBloodValves` turn engine commands into its lines. |
 | SimMedDebriefService.cs | `GeneratePdf(run, letterhead)`: the debrief of a saved sim run (D152) with QuestPDF, laid out like the dose report: team and trainees, the patient, expected actions (met, late, missed), the range of the vitals, the phases, assessments and decisions with the vitals at each, the notes, and every event. |
