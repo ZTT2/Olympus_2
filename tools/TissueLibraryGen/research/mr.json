@@ -323,6 +323,12 @@
    "citation": "Gelman N, Gorell JM, Barker PB, Savage RM, Spickler EM, Windham JP, Knight RA. MR imaging of human brain at 3.0 T: preliminary report on transverse relaxation rates and relation to estimated iron content. Radiology 1999;210:759-767. Values as tabulated in Stanisz et al. 2005, Table 1 (literature column, ref. 27).",
    "url": "https://doi.org/10.1148/radiology.210.3.r99fe41759",
    "retrieved": "2026-12-02"
+  },
+  {
+   "key": "herscovitch1985",
+   "citation": "Herscovitch P, Raichle ME. What is the correct value for the brain-blood partition coefficient for water? J Cereb Blood Flow Metab 1985;5(1):65-69. doi:10.1038/jcbfm.1985.9",
+   "url": "https://www.osti.gov/biblio/6843257",
+   "retrieved": "2026-12-03"
   }
  ],
  "bold": {
@@ -503,11 +509,11 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "gas",
+    "basis": "physiology",
+    "note": "no MR-visible protons"
    },
    "fatFraction": {
     "value": 0.0,
@@ -554,11 +560,11 @@
      "note": "human in vivo; range = mean +/- SD (4). Gold 2004 knee subcutaneous fat: 165 +/- 5.5 (hybrid SE); fat T2 is strongly sequence dependent (J-coupling)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 58,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 1.5 T, subcutaneous fat",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
@@ -592,19 +598,19 @@
      "note": "human in vivo; range = mean +/- SD (4). Earlier note: subcutaneous fat, SD 4; Gold 2004 (via Rank): 133 (method-dependent; fat J-coupling)"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 68,
+     "source": "debazelaire2004_pdf",
+     "where": "Table 2, 3.0 T, subcutaneous fat",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "triglyceride",
+    "basis": "physiology",
+    "note": "Triglyceride self-diffusion is about two orders below water's; taken as 0. BrainWeb head classes (sim-rad MR, D18)."
    },
    "fatFraction": {
     "value": 0.897,
@@ -742,11 +748,11 @@
      "note": "human in vivo; range = mean +/- SD. de Bazelaire paravertebral 27 +/- 8. Replaces earlier 44 (baselice2014, measured)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, knee muscle",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
@@ -780,11 +786,11 @@
      "note": "human in vivo; range = mean +/- SD. de Bazelaire paravertebral 29 +/- 4; Stanisz mouse in vitro 50. Replaces earlier 32 (rank2013, measured; Chosen in-vivo human MSK value; Stanisz 50, de Bazelaire paravertebral 29 +/- 4.)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, knee muscle",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {
@@ -809,11 +815,11 @@
     "note": "n-weighted mean of men and women; ROI PDFF includes intermuscular fat. Paraspinal: men 14.2 +/- 7.8 %, women 25.9 +/- 9.3 %."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "water",
+    "basis": "proxy:water",
+    "note": "Water's susceptibility (no tissue value found). BrainWeb head classes (sim-rad MR, D18)."
    }
   },
   "myocardium": {
@@ -1015,48 +1021,60 @@
   "tendon": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "proxy:cartilage-hyaline",
+     "note": "Dense collagenous tissue; no in-vivo tendon value found. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1060,
+     "source": "gold2004",
+     "where": "Table 3, 1.5 T, knee cartilage",
+     "basis": "proxy:cartilage-hyaline",
+     "range": [
+      905,
+      1215
+     ],
+     "note": "Dense collagenous tissue; no in-vivo tendon value found. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 15,
+     "source": "li2019utemrf",
+     "where": "Fig. 7 ROI, Achilles tendon, 3 T UTE-MRF",
+     "basis": "computed",
+     "note": "single healthy volunteer, no SD; UTE-MRF T2. 3 T value used at 1.5 T (none found at 1.5 T)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 3.35,
+     "source": "juras2013",
+     "where": "Results text (Table 3), healthy Achilles tendon, 3 T, mono-exponential T2*",
+     "basis": "computed",
+     "range": [
+      2.9,
+      3.8
+     ],
+     "note": "human in vivo n=10; range = mean +/- SD. Bi-exponential: short 0.68 +/- 0.05, long 16.99 +/- 7.11 ms. 3 T value used at 1.5 T (none found at 1.5 T)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "gold2004",
+     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
+     "basis": "proxy:cartilage-hyaline",
+     "note": "Dense collagenous tissue; no in-vivo tendon value found. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1240,
+     "source": "gold2004",
+     "where": "Table 3, 3.0 T, knee cartilage",
+     "basis": "proxy:cartilage-hyaline",
+     "range": [
+      1133,
+      1347
+     ],
+     "note": "Dense collagenous tissue; no in-vivo tendon value found. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t2Ms": {
      "value": 15,
@@ -1078,25 +1096,29 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0015,
+    "source": "wang2023qims",
+    "where": "Table 1, Raya review, 3 T",
+    "basis": "proxy:cartilage-hyaline",
+    "range": [
+     0.0014,
+     0.0019
+    ],
+    "note": "No in-vivo tendon ADC found. BrainWeb head classes (sim-rad MR, D18)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "tendon",
+    "basis": "physiology",
+    "note": "Collagen and water, no triglyceride. BrainWeb head classes (sim-rad MR, D18)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "water",
+    "basis": "proxy:water",
+    "note": "Water's susceptibility (no tissue value found). BrainWeb head classes (sim-rad MR, D18)."
    }
   },
   "cartilage-hyaline": {
@@ -1381,11 +1403,11 @@
   "blood-arterial": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.845,
+     "source": "herscovitch1985",
+     "where": "abstract: blood water 80.5 g/100 g",
+     "basis": "computed",
+     "note": "0.805 g water/g x blood density 1.05 g/ml = 0.845 ml water/ml (water PD = 1)."
     },
     "t1Ms": {
      "value": 1441,
@@ -1402,20 +1424,20 @@
      "note": "Stanisz 'blood'; oxygenation not stated in the compiling table. Blood T2 depends strongly on oxygen saturation."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 290,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.845,
+     "source": "herscovitch1985",
+     "where": "abstract: blood water 80.5 g/100 g",
+     "basis": "computed",
+     "note": "0.805 g water/g x blood density 1.05 g/ml = 0.845 ml water/ml (water PD = 1)."
     },
     "t1Ms": {
      "value": 1664,
@@ -1436,19 +1458,19 @@
      "note": "Stanisz 'blood', oxygenation not stated"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 275,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 3 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00302,
+    "source": "physiology",
+    "where": "flowing blood",
+    "basis": "proxy:csf",
+    "note": "Flowing blood loses its signal at b > 0; a CSF-like ADC reproduces that in a mono-exponential model. BrainWeb head classes (sim-rad MR, D18)."
    },
    "fatFraction": {
     "value": 0.0,
@@ -1457,21 +1479,21 @@
     "basis": "physiology"
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.022,
+    "source": "reichenbach2016",
+    "where": "water -9.05 ppm + Hct (1 - Ya) dchi_do with Ya 0.98",
+    "basis": "computed",
+    "note": "Ya 0.98 taken as typical arterial saturation (physiology)."
    }
   },
   "blood-venous": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.845,
+     "source": "herscovitch1985",
+     "where": "abstract: blood water 80.5 g/100 g",
+     "basis": "computed",
+     "note": "0.805 g water/g x blood density 1.05 g/ml = 0.845 ml water/ml (water PD = 1)."
     },
     "t1Ms": {
      "value": 1441,
@@ -1488,20 +1510,20 @@
      "note": "Stanisz 'blood', oxygenation not stated. Deoxygenated blood has a markedly shorter T2 (no value opened)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 290,
+     "source": "baselice2014",
+     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found; dephasing around veins comes from the field map. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.845,
+     "source": "herscovitch1985",
+     "where": "abstract: blood water 80.5 g/100 g",
+     "basis": "computed",
+     "note": "0.805 g water/g x blood density 1.05 g/ml = 0.845 ml water/ml (water PD = 1)."
     },
     "t1Ms": {
      "value": 1584,
@@ -1518,19 +1540,19 @@
      "note": "SD 12.0; strongly oxygenation-dependent"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 62.4,
+     "source": "luge2008",
+     "where": "Results/abstract, sagittal sinus CPMG T2 (Yv 64.8%)",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found; dephasing around veins comes from the field map. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00302,
+    "source": "physiology",
+    "where": "flowing blood",
+    "basis": "proxy:csf",
+    "note": "Flowing blood loses its signal at b > 0; a CSF-like ADC reproduces that in a mono-exponential model. BrainWeb head classes (sim-rad MR, D18)."
    },
    "fatFraction": {
     "value": 0.0,
@@ -1539,11 +1561,11 @@
     "basis": "physiology"
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -8.559,
+    "source": "reichenbach2016",
+    "where": "water -9.05 ppm + Hct (1 - Y) dchi_do; Hct 0.42 (lu2004), Y 0.648 (luge2008), dchi_do 3.32 ppm (Spees 2001)",
+    "basis": "computed",
+    "note": "Oxygenated blood taken as water."
    }
   },
   "csf": {
@@ -1569,11 +1591,11 @@
      "note": "1000/R2; SD large (0.55 s^-1), so T2 is poorly defined"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
@@ -1602,11 +1624,11 @@
      "note": "1000/R2; SD large Jordanova 2025 MRF 3 T: T2 453 +/- 82 (MRF unreliable for CSF), T1 3383 +/- 286."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1266,
+     "source": "west2013",
+     "where": "Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {
@@ -4938,11 +4960,11 @@
   "bone-cortical": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.0,
+     "source": "physiology",
+     "where": "cortical bone",
+     "basis": "physiology",
+     "note": "No signal at clinical echo times (T2* < 0.5 ms); the simulator has no UTE sequences, so bone is treated as signal-free. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t1Ms": {
      "value": 200,
@@ -4956,11 +4978,11 @@
      "note": "midpoint of reported 140-260"
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1.0,
+     "source": "li2019utemrf",
+     "where": "Fig. 7 ROI, fibula cortical bone, 3 T UTE-MRF",
+     "basis": "computed",
+     "note": "3 T value used at 1.5 T (no 1.5 T value found); bone is signal-free at clinical TE anyway."
     },
     "t2StarMs": {
      "value": 0.46,
@@ -4976,11 +4998,11 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.0,
+     "source": "physiology",
+     "where": "cortical bone",
+     "basis": "physiology",
+     "note": "No signal at clinical echo times (T2* < 0.5 ms); the simulator has no UTE sequences, so bone is treated as signal-free. BrainWeb head classes (sim-rad MR, D18)."
     },
     "t1Ms": {
      "value": 224,
@@ -5005,18 +5027,18 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "cortical bone",
+    "basis": "physiology",
+    "note": "No MR-visible free water. BrainWeb head classes (sim-rad MR, D18)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.0,
+    "source": "physiology",
+    "where": "cortical bone",
+    "basis": "physiology",
+    "note": "Mineralised matrix, no triglyceride. BrainWeb head classes (sim-rad MR, D18)."
    },
    "magneticSusceptibilityPpm": {
     "value": -11.3,
@@ -5350,11 +5372,11 @@
      "note": "human in vivo; range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 165,
+     "source": "gold2004",
+     "where": "Table 4, 1.5 T, marrow fat (knee)",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "3.0": {
@@ -5388,11 +5410,11 @@
      "note": "human in vivo; range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 133,
+     "source": "gold2004",
+     "where": "Table 4, 3.0 T, marrow fat (knee)",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: no cited in-vivo T2* found (proxy). Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
     }
    },
    "adcMm2PerS": {

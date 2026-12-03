@@ -39,10 +39,14 @@ public sealed record MrTissue(
         }
 
         double pd = Pick(fill?.ProtonDensity, atField?.ProtonDensity, "proton density");
-        double t1 = Pick(fill?.T1Ms, atField?.T1Ms, "T1");
-        double t2 = Pick(fill?.T2Ms, atField?.T2Ms, "T2");
-        double t2Star = Pick(fill?.T2StarMs, atField?.T2StarMs, "T2*");
-        double adc = Pick(fill?.AdcMm2PerS, tissue.Mr?.AdcMm2PerS, "ADC");
+        // A tissue with no MR-visible protons (air, cortical bone at clinical echo times) gives no signal, so its relaxation
+        // times and ADC do not matter: missing ones are taken as 0 instead of being an error.
+        double PickSignal(double? overridden, TissueValue? library, string name) =>
+            pd == 0 && overridden is null && library is null ? 0 : Pick(overridden, library, name);
+        double t1 = PickSignal(fill?.T1Ms, atField?.T1Ms, "T1");
+        double t2 = PickSignal(fill?.T2Ms, atField?.T2Ms, "T2");
+        double t2Star = PickSignal(fill?.T2StarMs, atField?.T2StarMs, "T2*");
+        double adc = PickSignal(fill?.AdcMm2PerS, tissue.Mr?.AdcMm2PerS, "ADC");
         double chi = Pick(fill?.SusceptibilityPpm, tissue.Mr?.MagneticSusceptibilityPpm, "susceptibility");
         double ff = Pick(fill?.FatFraction, tissue.Mr?.FatFraction, "fat fraction");
         if (missing.Count > 0)
