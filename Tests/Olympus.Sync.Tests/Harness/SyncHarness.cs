@@ -198,7 +198,7 @@ public sealed class SyncHarness : IDisposable
             new RecordingNotifier(),
             Time,
             new ListLog(),
-            TimeSpan.Zero);
+            TimeSpan.Zero) { Account = username };   // as the app: the signed-in account syncs (D179)
         var installation = new Installation(name, folder, context, interceptor);
         _installations.Add(installation);
         if (signIn) await SignInAsync(installation, username);

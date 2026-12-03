@@ -233,6 +233,44 @@
             </StackPanel>
 
             <shadUi:Sidebar.Footer>
+                <StackPanel>
+                <!-- Sync status indicator (OLY-19 §11.3; 3b W4): only while the signed-in account syncs here. The badge's tone and
+                     icon follow the state; collapsed, just the badge's icon, the tooltip carrying the text. Opens the details,
+                     Sync Now and the account's sync conflicts. -->
+                <Button Name="SyncStatusButton"
+                        Classes="Ghost SidebarAccountButton"
+                        Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
+                        Margin="{DynamicResource SidebarFooterMargin}"
+                        IsVisible="{Binding SyncStatus.IsVisible}"
+                        Command="{Binding SyncStatus.ShowDetailsCommand}"
+                        AutomationProperties.Name="{Binding SyncStatus.Label}"
+                        ToolTip.Tip="{Binding SyncStatus.Label}">
+                    <Border Classes="StatusBadge"
+                            Classes.Pass="{Binding SyncStatus.IsPassTone}"
+                            Classes.Warning="{Binding SyncStatus.IsWarningTone}"
+                            Classes.Info="{Binding SyncStatus.IsInfoTone}"
+                            Classes.Fail="{Binding SyncStatus.IsFailTone}"
+                            Classes.Neutral="{Binding SyncStatus.IsNeutralTone}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="CircleCheck" IsVisible="{Binding SyncStatus.ShowsSyncedIcon}" />
+                            <LucideIcon Kind="RefreshCw" IsVisible="{Binding SyncStatus.ShowsSyncingIcon}" />
+                            <LucideIcon Kind="CloudOff" IsVisible="{Binding SyncStatus.ShowsOfflineIcon}" />
+                            <LucideIcon Kind="TriangleAlert" IsVisible="{Binding SyncStatus.ShowsProblemIcon}" />
+                            <LucideIcon Kind="CloudUpload" IsVisible="{Binding SyncStatus.ShowsNotYetIcon}" />
+                            <TextBlock x:Name="SyncStatusLabel"
+                                       Text="{Binding SyncStatus.Label}"
+                                       TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}" />
+                        </StackPanel>
+                    </Border>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                            <Border Classes="DropdownSurface">
+                                <views:SyncStatusFlyoutView x:Name="SyncStatusFlyout" DataContext="{Binding SyncStatus}" />
+                            </Border>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
                 <!-- Account menu: who is signed in; Settings, Administration, Sign out and Exit Olympus… -->
                 <Button Name="AccountButton"
                         Classes="Ghost SidebarAccountButton"
@@ -283,6 +321,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                </StackPanel>
             </shadUi:Sidebar.Footer>
         </shadUi:Sidebar>
 

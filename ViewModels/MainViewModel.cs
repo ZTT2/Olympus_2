@@ -126,6 +126,7 @@ public partial class MainViewModel : PageViewModel
         {
             h.ResetSearch();
             h.ShowStartPage();
+            h.SyncStatus.Refresh();
         }
         CurrentPage = home;
     }

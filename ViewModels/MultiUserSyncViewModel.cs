@@ -122,6 +122,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         UpdateStatus(AppSync.Scheduler.LastResult);
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
         CheckServiceAfterLoad();
+        AppSync.NotifySetupChanged();
     }
 
     /// <summary>The devices refresh <see cref="Load"/> started (tests wait on it).</summary>

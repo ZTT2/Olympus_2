@@ -39,6 +39,12 @@ public static class SyncEngine
     public const string ClockOffsetKey = "ClockOffsetMs";
     public const string LastRunKey = "LastRun";
     public const string LastErrorKey = "LastError";
+
+    /// <summary>The error code and stored sentence of a run that could not reach the service (the status indicator's *Offline*).</summary>
+    public const string OfflineCode = "offline";
+
+    public const string OfflineMessage = "The sync service could not be reached; changes stay on this computer until the next sync.";
+
     public const string PendingBatchKey = "PendingBatch";
     public const string FoundingKey = "FoundingUpload";
     public const string JoinedKey = "Joined";
@@ -102,9 +108,9 @@ public static class SyncEngine
             // Every other failure ends the run with a status, never as a UI or crash error (§11.1); the next run starts over.
             context.Log.Warn("Sync run stopped", e);
             var message = e is System.Net.Http.HttpRequestException or TimeoutException
-                ? "The sync service could not be reached; changes stay on this computer until the next sync."
+                ? OfflineMessage
                 : "Sync stopped with an error; the details are in the log.";
-            return Stop(context, e is System.Net.Http.HttpRequestException or TimeoutException ? "offline" : "error", message, pushed,
+            return Stop(context, e is System.Net.Http.HttpRequestException or TimeoutException ? OfflineCode : "error", message, pushed,
                 applier.Applied, conflicts);
         }
     }
@@ -167,7 +173,7 @@ public static class SyncEngine
         // A random id, never a counter: a restored backup would roll a counter back, and the service answers a repeated id
         // from its record, so an edit would be marked accepted without reaching it (security review of 3 Dec). A lost
         // answer is retried with the same id, from PendingBatch.
-        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion);
+        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion, context.Account);
         if (batch is not null) SyncStore.SetState(transaction, PendingBatchKey, JsonSerializer.Serialize(batch, Json));
 
         transaction.Commit();
@@ -370,11 +376,12 @@ public static class SyncEngine
     private static void AddConflict(SqliteTransaction transaction, SyncContext context, string table, string uid, string kind, string? reason,
         JsonObject? local, JsonObject? server, long? seq, string? otherUid) =>
         Db.Execute(transaction, """
-                                INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, LocalPayload, ServerPayload, ServerSeq, OtherUid, CreatedAt)
-                                VALUES ($id, $t, $u, $k, $r, $lp, $sp, $s, $o, $at)
+                                INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, LocalPayload, ServerPayload, ServerSeq, OtherUid, CreatedAt, Account)
+                                VALUES ($id, $t, $u, $k, $r, $lp, $sp, $s, $o, $at, $a)
                                 """,
             ("$id", SyncUid.New()), ("$t", table), ("$u", uid), ("$k", kind), ("$r", reason), ("$lp", local?.ToJsonString()),
-            ("$sp", server?.ToJsonString()), ("$s", seq), ("$o", otherUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+            ("$sp", server?.ToJsonString()), ("$s", seq), ("$o", otherUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)),
+            ("$a", context.Account));
 
     // ------------------------------------------------------------------ pull (§6.3)
 

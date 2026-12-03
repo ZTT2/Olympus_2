@@ -43,6 +43,9 @@ public sealed class SyncScheduler
     /// <summary>The last run's result (null before the first), for the status indicator (3b).</summary>
     public SyncRunResult? LastResult { get; private set; }
 
+    /// <summary>Raised on the thread pool when a run starts (a context was built), before it does anything; the status indicator shows *Syncing…*.</summary>
+    public event Action? RunStarted;
+
     /// <summary>Raised on the thread pool after each run, cancelled ones included (with <see cref="SyncRunResult.ErrorCode"/> "cancelled").</summary>
     public event Action<SyncRunResult>? RunFinished;
 
@@ -87,6 +90,7 @@ public sealed class SyncScheduler
             if (_contextFactory() is not { } context) return null;
             CancellationTokenSource run;
             lock (_gate) run = _current = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            RunStarted?.Invoke();
             SyncRunResult result;
             try
             {

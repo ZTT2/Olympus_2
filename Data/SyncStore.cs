@@ -71,6 +71,8 @@ public static class SyncStore
 
         // Stage 1c (§4.3, §4.4 steps 4 and 5): the bookkeeping tables, a stale applying row removed, the triggers last.
         foreach (var sql in TrackingTablesSql) Db.Execute(connection, sql);
+        // 3b: the account a conflict belongs to (the run's signed-in account); rows from before it have none (administrators see them).
+        if (!Db.HasColumn(connection, "SyncConflicts", "Account")) Db.Execute(connection, "ALTER TABLE SyncConflicts ADD COLUMN Account TEXT");
         Db.Execute(connection, "DELETE FROM SyncApplying");
         SyncTriggers.Install(connection);
         if (upgrading) Db.Execute(connection, $"PRAGMA user_version = {SchemaVersion.ToString(CultureInfo.InvariantCulture)}");
@@ -120,7 +122,8 @@ public static class SyncStore
         """
         CREATE TABLE IF NOT EXISTS SyncConflicts (
             Uid TEXT NOT NULL PRIMARY KEY, TableName TEXT NOT NULL, RowUid TEXT NOT NULL, Kind TEXT NOT NULL, Reason TEXT,
-            LocalPayload TEXT, ServerPayload TEXT, ServerSeq INTEGER, OtherUid TEXT, CreatedAt TEXT NOT NULL, Dismissed INTEGER NOT NULL DEFAULT 0)
+            LocalPayload TEXT, ServerPayload TEXT, ServerSeq INTEGER, OtherUid TEXT, CreatedAt TEXT NOT NULL, Dismissed INTEGER NOT NULL DEFAULT 0,
+            Account TEXT)
         """,
         "CREATE INDEX IF NOT EXISTS IX_SyncConflicts_Row ON SyncConflicts (TableName, RowUid)"
     ];

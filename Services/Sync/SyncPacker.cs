@@ -37,7 +37,7 @@ internal static class SyncPacker
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
-        int catalogueVersion = SyncSchema.Version)
+        int catalogueVersion = SyncSchema.Version, string? account = null)
     {
         var pending = Db.Query(transaction, "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
@@ -80,7 +80,7 @@ internal static class SyncPacker
         }
 
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
-        var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset);
+        var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset, account);
         return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
     }
 
@@ -88,7 +88,7 @@ internal static class SyncPacker
     /// Adds whole delete groups to <paramref name="changes"/> while they fit under <see cref="PushRequest.MaxDeleteMarkers"/>
     /// (the first group always goes, however large: a group is never split).
     /// </summary>
-    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset)
+    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset, string? account)
     {
         var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), Parent: r.IsDBNull(2) ? null : r.GetString(2),
@@ -117,9 +117,10 @@ internal static class SyncPacker
                 // The service refuses a batch this large and a group is never split: it stays here, listed once (§6.2).
                 if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u AND Dismissed = 0", ("$u", group.Key)) == 0)
                     Db.Execute(transaction,
-                        "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                        "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt, Account) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'), $a)",
                         ("$id", SyncUid.New()), ("$t", markers[group.Key].Table), ("$u", group.Key),
-                        ("$r", $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once."));
+                        ("$r", $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once."),
+                        ("$a", account));
                 continue;
             }
 

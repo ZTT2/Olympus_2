@@ -131,6 +131,8 @@ public sealed class CheckpointTests
         var notes = Scalar(a, "SELECT Notes FROM Units WHERE SerialNumber = 'SN-1'");
         Assert.Equal("from B", notes);
         Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM SyncConflicts WHERE TableName = 'Units' AND LocalPayload LIKE '%from A%'"));
+        // The run's account owns it, for the physicist's own conflicts list (3b).
+        Assert.Equal(SyncHarness.AdminUsername, Scalar(a, "SELECT Account FROM SyncConflicts WHERE TableName = 'Units'"));
     }
 
     [Fact]

@@ -32,6 +32,9 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>The top bar's simulation jobs indicator and its flyout (on every page while an acquisition exists).</summary>
     public Simulation.JobsIndicatorViewModel Jobs { get; }
 
+    /// <summary>The sidebar's sync status indicator and its flyout (while the signed-in account syncs here; 3b W4).</summary>
+    public SyncStatusViewModel SyncStatus { get; } = new();
+
     /// <summary>
     /// Open on a job's flyout row or its completion toast: the Simulation page with the study on screen (the page is kept when it is
     /// already shown). A study that no longer exists says so.

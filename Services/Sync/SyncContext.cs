@@ -50,6 +50,12 @@ public sealed record SyncContext(
     /// <summary>The catalogue version this build pushes with (§6.6): <c>SyncSchema.Version</c>; a test lowers it to act as an older app.</summary>
     public int CatalogueVersion { get; init; } = Olympus.Sync.Contracts.SyncSchema.Version;
 
+    /// <summary>
+    /// The username of the account this run syncs as (the signed-in one, D179), stamped on the conflicts the run records
+    /// (<c>SyncConflicts.Account</c>) so a physicist's conflicts list shows their own; null in tests that don't care.
+    /// </summary>
+    public string? Account { get; init; }
+
     // The record's own ToString would print the connection string, which holds the key.
     public override string ToString() => $"{nameof(SyncContext)}({Http.BaseAddress})";
 }

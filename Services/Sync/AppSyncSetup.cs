@@ -47,6 +47,24 @@ public static class AppSyncSetup
         }
     }
 
+    /// <summary>
+    /// True when <paramref name="user"/> syncs on this installation: an address is saved, the account holds a token here and the
+    /// database has joined (the same conditions as <see cref="ScheduledContextFor"/>). False when anything can't be read now.
+    /// </summary>
+    public static bool IsSetUpFor(User? user, string connectionString)
+    {
+        if (user is null || DatabaseEncryption.IsLocked) return false;
+        try
+        {
+            return SyncSettings.ServerAddress(connectionString) is not null && TokensFor(user)?.HasToken == true && IsJoined(connectionString);
+        }
+        catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            LogService.Warn("Sync: could not read the sync set-up", e);
+            return false;
+        }
+    }
+
     /// <summary>This build's version as the service checks it (§6.6).</summary>
     public static string AppVersion => typeof(AppSyncSetup).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -85,7 +103,10 @@ public static class AppSyncSetup
             tokens ??= TokensFor(user);
             if (tokens is null || (requireToken && tokens.RefreshToken is null)) return null;
             return new SyncContext(connectionString, assetsRoot, HttpFor(address), tokens, DatabaseEncryption.IsEncrypted, user.AccessLevel ?? 0,
-                AppVersion, AppSyncNotifier.Instance, TimeProvider.System, AppSyncLog.Instance, SyncContext.DefaultApplyPause);
+                AppVersion, AppSyncNotifier.Instance, TimeProvider.System, AppSyncLog.Instance, SyncContext.DefaultApplyPause)
+            {
+                Account = user.Username
+            };
         }
         catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException)
         {

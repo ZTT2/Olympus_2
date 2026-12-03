@@ -267,9 +267,9 @@ internal sealed class SyncApplier(SyncContext context)
         }
 
         Db.Execute(transaction,
-            "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, ServerSeq, OtherUid, CreatedAt) VALUES ($id, $t, $u, 'kept', $r, $s, $o, $at)",
+            "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, ServerSeq, OtherUid, CreatedAt, Account) VALUES ($id, $t, $u, 'kept', $r, $s, $o, $at, $a)",
             ("$id", SyncUid.New()), ("$t", table.Name), ("$u", uid), ("$r", "deleted elsewhere; kept for an unsent change of " + heldTable),
-            ("$s", deleteSeq), ("$o", heldUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+            ("$s", deleteSeq), ("$o", heldUid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)), ("$a", context.Account));
     }
 
     /// <summary>

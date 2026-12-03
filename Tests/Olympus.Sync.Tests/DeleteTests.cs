@@ -116,6 +116,7 @@ public sealed class DeleteTests
         Assert.Equal(1, Units(b, "SN-1"));
         Assert.Equal("Dr B", Scalar(b, "SELECT SignedBy FROM TestSessions WHERE Uid = $u", ("$u", session)));
         Assert.Equal(1, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND TableName = 'Units' AND OtherUid = $u", ("$u", session)));
+        Assert.Equal(1, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND TableName = 'Units' AND Account = $a", ("$a", SyncHarness.AdminUsername)));
 
         // Once it can go, its push restores the group on the service and A gets the unit and the signed session back.
         using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE RowUid = $u", ("$u", session));

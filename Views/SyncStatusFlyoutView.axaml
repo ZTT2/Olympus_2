@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:DataType="vm:SyncStatusViewModel"
+             x:Class="Olympus_2.Views.SyncStatusFlyoutView">
+
+    <!-- The sync status flyout (OLY-19 §11.3, §8.6; 3b W4), opened by the sidebar's sync status indicator: the status and
+         why, Sync Now, then the signed-in account's sync conflicts (an administrator's: every one on this computer). -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" MinWidth="{DynamicResource FlyoutWidthSm}" MaxWidth="{DynamicResource SidePanelWidth}">
+        <TextBlock Classes="PanelTitle" Text="Multi-user sync" />
+        <TextBlock x:Name="StatusLabel" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
+        <TextBlock x:Name="StatusDetails" Classes="Body" TextWrapping="Wrap" Text="{Binding Details}" />
+        <Button x:Name="SyncNowButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}"
+                ToolTip.Tip="Sends this computer's changes and fetches everyone else's now">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="RefreshCw" />
+                <TextBlock Text="Sync Now" />
+            </StackPanel>
+        </Button>
+
+        <TextBlock Classes="GroupLabel" Text="{Binding ConflictsHeading}" />
+        <TextBlock x:Name="NoConflicts" Classes="Hint" Text="No sync conflicts." IsVisible="{Binding !HasConflictRows}" />
+        <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasConflictRows}">
+            <ItemsControl x:Name="ConflictList" ItemsSource="{Binding Conflicts}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SyncConflictRow">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                            <TextBlock Classes="Hint" Text="{Binding When}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </StackPanel>
+</UserControl>
