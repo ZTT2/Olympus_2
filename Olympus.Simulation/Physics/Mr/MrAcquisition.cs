@@ -52,6 +52,18 @@ public static class MrAcquisition
         Complex[] roEncode = Table(mx, fovXMm, nx, dxMm, sign: -1);                 // [k, x]
         Complex[] roDecode = Table(mx, fovXMm, mx, fovXMm / mx, sign: +1);          // [k, i]
 
+        // When every acquired line has the same time (one echo per excitation), the decay and phase do not depend on the line:
+        // apply them to the object once.
+        double first = times.FirstOrDefault(t => !double.IsNaN(t), double.NaN);
+        bool uniform = !double.IsNaN(first) && times.All(t => double.IsNaN(t) || t == first);
+        if (uniform)
+        {
+            for (int v = 0; v < n; v++)
+                m[v] = Weighted(m[v], r, df, v, first, decayReferenceMs, phaseReferenceMs);
+            r = [];
+            df = [];
+        }
+
         // Phase encoding per object column x: S_x(p) = Σ_y m·decay·phase·e^(−i2π k_p y)·dy, then reconstructed to image rows j.
         var columns = new Complex[my * nx]; // [j, x]: image row j, object column x
         Parallel.For(0, nx, options, () => new Complex[my], (x, _, line) =>
@@ -68,13 +80,7 @@ public static class MrAcquisition
                     int v = y * nx + x;
                     Complex value = m[v];
                     if (value == Complex.Zero) continue;
-                    double amplitude = r.Length == 0 ? 1 : Math.Exp(-(t - decayReferenceMs) * r[v]);
-                    if (df.Length != 0 && df[v] != 0)
-                    {
-                        double phase = -2 * Math.PI * df[v] * (t - phaseReferenceMs) * 1e-3;
-                        value *= Complex.FromPolarCoordinates(amplitude, phase);
-                    }
-                    else value *= amplitude;
+                    if (r.Length != 0 || df.Length != 0) value = Weighted(value, r, df, v, t, decayReferenceMs, phaseReferenceMs);
                     sum += value * peEncode[encodeRow + y];
                 }
                 line[p] = sum * dyMm;
@@ -150,6 +156,14 @@ public static class MrAcquisition
             t[p] = echo * echoSpacingMs;
         }
         return t;
+    }
+
+    private static Complex Weighted(Complex value, float[] r, float[] df, int v, double t, double decayReferenceMs, double phaseReferenceMs)
+    {
+        double amplitude = r.Length == 0 ? 1 : Math.Exp(-(t - decayReferenceMs) * r[v]);
+        if (df.Length != 0 && df[v] != 0)
+            return value * Complex.FromPolarCoordinates(amplitude, -2 * Math.PI * df[v] * (t - phaseReferenceMs) * 1e-3);
+        return value * amplitude;
     }
 
     private static Complex[] Table(int kCount, double fovMm, int positions, double spacingMm, int sign)
