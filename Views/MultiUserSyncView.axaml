@@ -139,6 +139,74 @@
                 </Grid>
             </Border>
 
+            <!-- ============ Sync conflicts (§8.5, §8.6; 3b W5): this account's, or every one here for an administrator ============ -->
+            <Border x:Name="SyncConflictsCard" Classes="Panel FormCard" IsVisible="{Binding IsConnected}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="Sync Conflicts" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}"
+                                DataContext="{Binding Conflicts}" x:DataType="vm:SyncConflictsViewModel">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Intro}" />
+                        <ItemsControl x:Name="SyncConflictRows" ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SyncConflictRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <Border Classes="StatusBadge Warning">
+                                                    <TextBlock Text="{Binding KindLabel}" />
+                                                </Border>
+                                                <TextBlock Classes="FieldValue" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Explanation}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ChangedFields}" IsVisible="{Binding HasChangedFields}" />
+                                            <TextBlock Classes="Hint" Text="{Binding When}" />
+                                            <!-- Rename (a site or unit held back as a duplicate) -->
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanRename}">
+                                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="{Binding NewNameLabel}" MaxLength="100"
+                                                         Text="{Binding NewName}" />
+                                                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SyncConflictsViewModel)DataContext).RenameCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="Give this record another name and send it again">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Pencil" />
+                                                        <TextBlock Text="Rename" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                                            <Button Classes="Outline" IsVisible="{Binding CanUseThisVersion}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SyncConflictsViewModel)DataContext).UseThisVersionCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Put your version back and send it as the newest change">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Undo2" />
+                                                    <TextBlock Text="Use This Version" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="Outline"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SyncConflictsViewModel)DataContext).KeepCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Keep the record as it is here and remove this from the list">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Check" />
+                                                    <TextBlock Text="Keep" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- ============ Devices: this account's, or everyone's for an administrator ============ -->
             <Border Classes="Panel FormCard" IsVisible="{Binding IsSyncing}">
                 <Grid RowDefinitions="Auto,Auto">

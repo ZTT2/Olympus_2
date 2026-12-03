@@ -19,12 +19,12 @@ public static class AppSync
     public static void Start() => Scheduler.Start();
 
     /// <summary>
-    /// Raised (on the caller's thread) after this installation's sync set-up may have changed: connected, disconnected, founded or
-    /// joined, another account signed in. The sidebar's status indicator reads the set-up again.
+    /// Raised (on the caller's thread) after this installation's sync set-up or its conflicts may have changed outside a run:
+    /// connected, disconnected, founded or joined, a conflict kept or settled. The sidebar's status indicator reads them again.
     /// </summary>
-    public static event Action? SetupChanged;
+    public static event Action? StatusChanged;
 
-    public static void NotifySetupChanged() => SetupChanged?.Invoke();
+    public static void NotifyStatusChanged() => StatusChanged?.Invoke();
 
     /// <summary>Sign-out, a restore: the run in progress stops (at most <see cref="SyncScheduler.CancelWait"/>); the schedule goes on.</summary>
     public static void CancelRun() => Wait(Scheduler.CancelAsync(), SyncScheduler.CancelWait, "cancel");

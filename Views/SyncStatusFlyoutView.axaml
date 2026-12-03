@@ -34,12 +34,18 @@
                     <DataTemplate x:DataType="vm:SyncConflictRow">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
-                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap">
+                                <Run Text="{Binding KindLabel}" FontWeight="Medium" />
+                                <Run Text="·" />
+                                <Run Text="{Binding Explanation}" />
+                            </TextBlock>
                             <TextBlock Classes="Hint" Text="{Binding When}" />
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasConflictRows}"
+                   Text="Keep a conflict, use your version or rename a duplicate in Multi-user Sync: Administration for administrators, Settings for physicists." />
     </StackPanel>
 </UserControl>

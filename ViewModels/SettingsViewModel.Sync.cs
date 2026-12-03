@@ -1,5 +1,6 @@
 using Olympus_2.Data;
 using Olympus_2.Models;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -21,6 +22,17 @@ public partial class SettingsViewModel
     {
         if (GlobalConfig.currentUser?.AccessLevel != AccessLevels.Physicist) return;
         MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
+        // Use This Version replaces another computer's version: asked first, with the page's dialog.
+        MultiUserSync.UseConfirm((title, message, action, yes) => SimulationDialog.CreateDialog(title, message)
+            .WithPrimaryButton(action, () =>
+                {
+                    SimulationDialog.Close(true);
+                    yes();
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => SimulationDialog.Close(false))
+            .Dismissible()
+            .Show());
         MultiUserSync.Load();
     }
 }

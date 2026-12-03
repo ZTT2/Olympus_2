@@ -59,7 +59,7 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
         _scheduler.RunStarted += OnRunStarted;
         _scheduler.RunFinished += OnRunFinished;
         AppSyncNotifier.Changed += OnRecordsChanged;
-        AppSync.SetupChanged += OnSetupChanged;
+        AppSync.StatusChanged += OnStatusChanged;
     }
 
     public void Dispose()
@@ -69,7 +69,7 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
         _scheduler.RunStarted -= OnRunStarted;
         _scheduler.RunFinished -= OnRunFinished;
         AppSyncNotifier.Changed -= OnRecordsChanged;
-        AppSync.SetupChanged -= OnSetupChanged;
+        AppSync.StatusChanged -= OnStatusChanged;
     }
 
     // ------------------------------------------------------------------ state
@@ -221,7 +221,7 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
         ConflictsHeading = isAdmin ? "Conflicts on this computer" : "Your conflicts";
         Conflicts.Clear();
         foreach (var entry in SyncConflictList.For(_connectionString(), user?.Username, isAdmin))
-            Conflicts.Add(new SyncConflictRow(entry, _time.LocalTimeZone));
+            Conflicts.Add(new SyncConflictRow(entry, _time.LocalTimeZone, showAccount: isAdmin));
         HasConflictRows = Conflicts.Count > 0;
     }
 
@@ -237,7 +237,7 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
 
     private void OnRunFinished(SyncRunResult result) => _post(() => Refresh(result));
 
-    private void OnSetupChanged() => _post(() => Refresh());
+    private void OnStatusChanged() => _post(() => Refresh());
 
     /// <summary>A pull batch committed (it may have kept a record or skipped a change): the count again, once per burst.</summary>
     private void OnRecordsChanged(System.Collections.Generic.IReadOnlyCollection<string> tables, System.Collections.Generic.IReadOnlyCollection<string> uids)
@@ -251,19 +251,4 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
             ConflictCount = SyncConflictList.CountFor(_connectionString(), user?.Username, user?.IsAdministrator == true);
         });
     }
-}
-
-/// <summary>One sync conflict in the status indicator's flyout (read-only; W5 adds the actions).</summary>
-public sealed class SyncConflictRow(SyncConflictEntry entry, TimeZoneInfo zone)
-{
-    public SyncConflictEntry Entry { get; } = entry;
-
-    /// <summary>"Lost: Units", "Kept, restored: TestSessions".</summary>
-    public string Title => char.ToUpperInvariant(Entry.Kind[0]) + Entry.Kind[1..] + ": " + Entry.TableName;
-
-    public string Detail => Entry.Reason ?? string.Empty;
-
-    public bool HasDetail => !string.IsNullOrEmpty(Entry.Reason);
-
-    public string When => TimeZoneInfo.ConvertTime(Entry.CreatedAt, zone).ToString("g", CultureInfo.CurrentCulture);
 }

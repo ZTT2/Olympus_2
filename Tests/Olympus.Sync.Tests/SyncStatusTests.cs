@@ -135,7 +135,8 @@ public sealed class SyncStatusTests
         Assert.Equal("Not synced yet · 1 conflict", physicist.Label);
         Assert.Equal("Your conflicts", physicist.ConflictsHeading);
         var row = Assert.Single(physicist.Conflicts);
-        Assert.Equal("Lost: Units", row.Title);
+        Assert.Equal("Unit", row.Title);
+        Assert.Equal("Lost", row.KindLabel);
         Assert.True(physicist.HasConflictRows);
 
         using var admin = Indicator(a, Admin);

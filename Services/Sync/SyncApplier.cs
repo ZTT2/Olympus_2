@@ -162,13 +162,7 @@ internal sealed class SyncApplier(SyncContext context)
         var outcome = translator.Write(table, uid, row, children, out var localId);
         if (outcome == WriteOutcome.MissingParent) return outcome;
 
-        Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-        foreach (var (column, targetTable, targetUid) in translator.Unresolved)
-            Db.Execute(transaction, """
-                                    INSERT INTO SyncUnresolvedLinks (TableName, RowUid, ColumnName, TargetTable, TargetUid)
-                                    VALUES ($t, $u, $c, $tt, $tu) ON CONFLICT (TableName, RowUid, ColumnName) DO UPDATE SET TargetTable = excluded.TargetTable, TargetUid = excluded.TargetUid
-                                    """, ("$t", table.Name), ("$u", uid), ("$c", column), ("$tt", targetTable), ("$tu", targetUid));
-        translator.Unresolved.Clear();
+        RecordUnresolved(transaction, translator, table, uid);
         Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
 
         ResolveLinksTo(transaction, table, uid, localId);
@@ -184,6 +178,21 @@ internal sealed class SyncApplier(SyncContext context)
         }
 
         return outcome;
+    }
+
+    /// <summary>
+    /// After a write: the optional links of the record whose target is not here yet are kept in <c>SyncUnresolvedLinks</c>, to be
+    /// filled when the target arrives (§7); the record's earlier ones are replaced.
+    /// </summary>
+    internal static void RecordUnresolved(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid)
+    {
+        Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+        foreach (var (column, targetTable, targetUid) in translator.Unresolved)
+            Db.Execute(transaction, """
+                                    INSERT INTO SyncUnresolvedLinks (TableName, RowUid, ColumnName, TargetTable, TargetUid)
+                                    VALUES ($t, $u, $c, $tt, $tu) ON CONFLICT (TableName, RowUid, ColumnName) DO UPDATE SET TargetTable = excluded.TargetTable, TargetUid = excluded.TargetUid
+                                    """, ("$t", table.Name), ("$u", uid), ("$c", column), ("$tt", targetTable), ("$tu", targetUid));
+        translator.Unresolved.Clear();
     }
 
     /// <summary>Optional root links that pointed at this record before it arrived now get its local ID (§7).</summary>
@@ -213,7 +222,7 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     /// <summary>Derived columns are recomputed on every installation after a pull (§5.3): a unit's last test and status.</summary>
-    private static void RecomputeDerived(SqliteTransaction transaction, TableDef table, object? localId)
+    internal static void RecomputeDerived(SqliteTransaction transaction, TableDef table, object? localId)
     {
         if (table.Name == "Units" && localId is not null)
             TestManager.UpdateUnitStatus(transaction, Convert.ToInt32(localId, CultureInfo.InvariantCulture));

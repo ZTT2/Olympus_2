@@ -40,8 +40,12 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         _user = user ?? (() => GlobalConfig.currentUser);
         _connectionString = connectionString ?? (() => GlobalConfig.ConnectionString);
         _assetsRoot = assetsRoot ?? (() => GlobalConfig.assetsRoot);
+        Conflicts = new SyncConflictsViewModel(notify, _user, _connectionString, _assetsRoot, () => _confirm);
         AppSync.Scheduler.RunFinished += OnRunFinished;
     }
+
+    /// <summary>The Sync Conflicts card (3b W5): this account's conflicts here, an administrator's all.</summary>
+    public SyncConflictsViewModel Conflicts { get; }
 
     public void Dispose() => AppSync.Scheduler.RunFinished -= OnRunFinished;
 
@@ -128,9 +132,10 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsAdministrator));
         SetUpServerCommand.NotifyCanExecuteChanged();
         UpdateStatus(AppSync.Scheduler.LastResult);
+        if (IsConnected) Conflicts.Load();
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
         CheckServiceAfterLoad();
-        AppSync.NotifySetupChanged();
+        AppSync.NotifyStatusChanged();
     }
 
     /// <summary>The devices refresh <see cref="Load"/> started (tests wait on it).</summary>
@@ -144,7 +149,11 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         return value;
     }
 
-    private void OnRunFinished(SyncRunResult result) => Dispatcher.UIThread.Post(() => UpdateStatus(result));
+    private void OnRunFinished(SyncRunResult result) => Dispatcher.UIThread.Post(() =>
+    {
+        UpdateStatus(result);
+        if (IsConnected) Conflicts.Load();
+    });
 
     private void UpdateStatus(SyncRunResult? result)
     {

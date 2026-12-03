@@ -232,12 +232,17 @@ public static class SyncTriggers
         return (SyncSchema.Find(link.Target!)?.Name, link.Name);
     }
 
-    /// <summary>Upserts the outbox row of <paramref name="table"/>'s record whose Uid is <paramref name="uid"/> in <paramref name="from"/>.</summary>
+    /// <summary>
+    /// Upserts the outbox row of <paramref name="table"/>'s record whose Uid is <paramref name="uid"/> in <paramref name="from"/>.
+    /// An edit of a record held back as a duplicate sends it again (the user renamed it, OLY-19 §8.5, 3b); other holds stay.
+    /// </summary>
     private static string Queue(string table, string from, string uid, string condition) => $"""
         INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State)
         SELECT '{table}', {uid}, {Now}, 1, (SELECT s.Seq FROM SyncRowState s WHERE s.TableName = '{table}' AND s.RowUid = {uid}), 'Pending'
         FROM {from} WHERE {uid} IS NOT NULL AND {condition}
-        ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1;
+        ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1,
+            State = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN 'Pending' ELSE SyncOutbox.State END,
+            BlockReason = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN NULL ELSE SyncOutbox.BlockReason END;
         """;
 
     /// <summary>Registers a file path in <c>SyncAttachments</c> (hashed later by <c>SyncAttachmentHasher</c>; §9).</summary>
