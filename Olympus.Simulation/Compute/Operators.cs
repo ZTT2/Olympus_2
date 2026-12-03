@@ -50,7 +50,7 @@ public sealed record ForwardProjectionRequest(CompiledPhantom Phantom, PhantomMa
 public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Transform3 PhantomToScanner)
 {
     /// <summary>
-    /// The slice profile to weight on the basis images (D173): each requested row is then a slice centre, and its basis images are the
+    /// The slice profile to weight on the basis images (D178): each requested row is then a slice centre, and its basis images are the
     /// weighted sum of the rows at its offsets before the one projection. Null: each row is projected as it is.
     /// </summary>
     public VoxelRowProfile? Profile { get; init; }

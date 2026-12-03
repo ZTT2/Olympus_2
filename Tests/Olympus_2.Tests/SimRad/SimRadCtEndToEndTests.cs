@@ -44,7 +44,7 @@ public sealed class SimRadCtEndToEndTests
     }
 
     /// <summary>
-    /// A CT head order on the real head (D173; explicit: needs the downloaded phantom, OLYMPUS_OVOX or the data drive): within the same
+    /// A CT head order on the real head (D178; explicit: needs the downloaded phantom, OLYMPUS_OVOX or the data drive): within the same
     /// 90 s budget. The series goes to olympus-simrad-ct-head and the timing to olympus-simrad-ct-head.txt in the user's temp folder.
     /// </summary>
     [Fact(Explicit = true)]

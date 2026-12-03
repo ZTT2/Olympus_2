@@ -9,7 +9,7 @@ using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.Tests.SimRad;
 
-/// <summary>Sim Rad's voxel phantoms (D173): found, downloaded on first use and SHA-256 checked; heads image on them when here.</summary>
+/// <summary>Sim Rad's voxel phantoms (D178): found, downloaded on first use and SHA-256 checked; heads image on them when here.</summary>
 public sealed class SimRadVoxelPhantomsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "olympus-simrad-ovox-" + Guid.NewGuid().ToString("N"));
@@ -118,7 +118,7 @@ public sealed class SimRadVoxelPhantomsTests : IDisposable
         Assert.Null(onVoxels.Recipe.SliceProfileSamples);
         Assert.Equal(Olympus.Simulation.Compute.ScatterModel.Off, onVoxels.Recipe.Scatter);
         Assert.Equal(SimRadCt.HeadFovMm, onVoxels.FieldOfViewMm);
-        Assert.Equal(SimRadCt.VoxelHeadMas, onVoxels.MAs); // D175: the real series' noise on the generic unit
+        Assert.Equal(SimRadCt.VoxelHeadMas, onVoxels.MAs); // D180: the real series' noise on the generic unit
         Assert.Equal(SimRadCt.HeadMas, onMesh.MAs);
         Assert.All(onVoxels.SliceZMm, z => Assert.InRange(z, head.Bounds.Min.Z, head.Bounds.Max.Z));
         Assert.Null(onMesh.VoxelBase);

@@ -88,7 +88,7 @@ public sealed class VoxelProjector
 
     /// <summary>Line integrals (−ln of the relative transmission) of every view and channel for detector rows at scanner z <paramref name="rowZMm"/>.</summary>
     /// <remarks>
-    /// With <paramref name="profile"/> (D173) each entry of <paramref name="rowZMm"/> is a slice centre whose basis images are the
+    /// With <paramref name="profile"/> (D178) each entry of <paramref name="rowZMm"/> is a slice centre whose basis images are the
     /// profile-weighted sum of the rows at its offsets, projected once (the projection is linear in the basis images).
     /// </remarks>
     public Sinogram Project(IReadOnlyList<double> rowZMm, CancellationToken cancellationToken = default, Compute.VoxelRowProfile? profile = null)

@@ -12,20 +12,20 @@ using Olympus_2.Data;
 namespace Olympus_2.Services.SimRad;
 
 /// <summary>
-/// A voxel phantom file Sim Rad uses (D170, D173): its key and version, the file's name, SHA-256 and size, where it is downloaded
+/// A voxel phantom file Sim Rad uses (D170, D178): its key and version, the file's name, SHA-256 and size, where it is downloaded
 /// from, and its source and licence (shown in the findings).
 /// </summary>
 public sealed record SimRadPhantomFile(string Key, int Version, string FileName, string Sha256, long Bytes, Uri Url, string Source);
 
 /// <summary>
-/// Sim Rad's voxel phantoms (D173): kept in the data folder's <c>RealAnatomy/phantoms</c> (per installation, not synced, never in
+/// Sim Rad's voxel phantoms (D178): kept in the data folder's <c>RealAnatomy/phantoms</c> (per installation, not synced, never in
 /// git), downloaded on first use and SHA-256 checked. A study that finds its phantom missing starts the download in the background and
 /// is imaged on the mesh anatomy meanwhile, so no order waits on a download. Loaded volumes stay in memory for the session.
 /// </summary>
 public sealed class SimRadVoxelPhantoms
 {
     /// <summary>
-    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D174), its own noise removed (@5, D175).
+    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D179), its own noise removed (@5, D180).
     /// The file name carries the version, so a newer one never overwrites an older file a test or validation still uses.
     /// </summary>
     public static readonly SimRadPhantomFile Head = new("cq500-ct-98-head", 5, "cq500-ct-98-head-5.ovox",

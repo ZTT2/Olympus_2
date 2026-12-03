@@ -125,7 +125,7 @@ def denoise_nlm(vol, h_factor=0.8, patch=5, distance=6):
     """Removes the source scan's own noise (it would otherwise add to the simulated noise): 2.5-D non-local means, each slice
     denoised with its two neighbours in the patch comparison (helical thin slices share noise along z), h = h_factor x the slice's
     noise sigma (`noise_sigma`). h 0.8: what it removes looks like noise; from 1.0 sulci and the falx start to show in what it
-    removes (CQ500-CT-98, D175). Air stays air. Returns the volume and the per-slice sigmas. Needs scipy, scikit-image."""
+    removes (CQ500-CT-98, D180). Air stays air. Returns the volume and the per-slice sigmas. Needs scipy, scikit-image."""
     from skimage.restoration import denoise_nl_means
     sig, _ = noise_sigma(vol)
     out = vol.copy()

@@ -14,7 +14,7 @@ using SkiaSharp;
 namespace Olympus_2.Tests.SimRad;
 
 /// <summary>
-/// The Sim Med head recipe on the voxel head beside the scanner's own 5 mm images of the same person (D173; explicit: needs the
+/// The Sim Med head recipe on the voxel head beside the scanner's own 5 mm images of the same person (D178; explicit: needs the
 /// phantom and the CQ500-CT-98 zip). The simulated slices are put at the real series' positions and field (247 mm) so the pairs are
 /// pixel-aligned. Writes montage PNGs (brain and bone windows) and a numbers file to OLYMPUS_MONTAGE_DIR (default the user's temp).
 /// </summary>
@@ -122,7 +122,7 @@ public sealed class SimRadHeadMontageTests
     }
 
     /// <summary>
-    /// Raw slices for the noise checks (D175): the Sim Med head recipe at the real 5 mm series' positions and field (247 mm), one run per
+    /// Raw slices for the noise checks (D180): the Sim Med head recipe at the real 5 mm series' positions and field (247 mm), one run per
     /// entry of OLYMPUS_NPS_RUNS ("tag|ovox path|mAs|seed|noise on 1/0", separated by ';'), each written as float32 HU (row-major,
     /// 512 x 512) to OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32.
     /// </summary>

@@ -71,7 +71,7 @@ public class VoxelHeadLikeForLikeTests
     }
 
     /// <summary>
-    /// D173: the slice profile weighted on the basis images (one projection per slice) against every row projected and combined after
+    /// D178: the slice profile weighted on the basis images (one projection per slice) against every row projected and combined after
     /// the log, on the same four 5 mm slices (Realistic, noise and scatter off). Reports brain mean, head RMS, max and bone mass
     /// differences per slice to olympus-voxel-profile-basis.txt in the user's temp folder.
     /// </summary>

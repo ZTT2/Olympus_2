@@ -59,7 +59,7 @@ public sealed partial class CtAcquisitionPipeline
         double t = run.SliceThicknessMm;
         (double[] offsets, double[]? weights) = SliceProfileTaps(run.Request.Recipe, samples, t, run.RowWidthMm);
         int taps = offsets.Length;
-        if (UsesProfileInBasis(run)) // D173: the rows weighted on the basis images, one projection per slice
+        if (UsesProfileInBasis(run)) // D178: the rows weighted on the basis images, one projection per slice
         {
             ForwardProjectionRequest perSlice = run.PrimaryRequest(run.SlicesZMm);
             return _operators.ForwardProjector.Project(perSlice with { Voxel = perSlice.Voxel! with { Profile = new VoxelRowProfile(offsets, weights!) } },

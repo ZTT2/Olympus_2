@@ -20,7 +20,7 @@ namespace Olympus_2.Services.SimRad;
 /// CT for Sim Med (D162): the study's region of the anatomy as an axial series, 5 mm slices, 120 kV, on the generic 64-slice
 /// unit, with a fast recipe (Preview with every slice reconstructed, one sub-ray, more views) so a whole-body trauma scan stays
 /// well inside Sim Med's CT wait (5 minutes). Written as simulated DICOM (the "SIMULATED" band) into the job's folder.
-/// Head studies image a real patient's head (the voxel phantom, D173) when its file is here, else the mesh anatomy.
+/// Head studies image a real patient's head (the voxel phantom, D178) when its file is here, else the mesh anatomy.
 /// </summary>
 public sealed class SimRadCt : ISimRadModality
 {
@@ -31,7 +31,7 @@ public sealed class SimRadCt : ISimRadModality
     public const double HeadFovMm = 250.0, BodyFovMm = 500.0;
 
     /// <summary>
-    /// The voxel head's mAs (D175): the generic unit at 425 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.3 HU in the
+    /// The voxel head's mAs (D180): the generic unit at 425 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.3 HU in the
     /// brain, GE at 126 effective mAs; the generic unit is noisier per mAs), now that the phantom no longer carries the source's noise.
     /// </summary>
     public const double VoxelHeadMas = 425.0;
@@ -63,7 +63,7 @@ public sealed class SimRadCt : ISimRadModality
     };
 
     /// <summary>
-    /// The voxel head's recipe (D173): the head recipe with the scanner's slice profile, thin rows combined after the log with a
+    /// The voxel head's recipe (D178): the head recipe with the scanner's slice profile, thin rows combined after the log with a
     /// Gaussian of FWHM 1.05 x 5 mm (D170), because a real patient changes from row to row and one centre row per slice reads like a
     /// thin slice (noisy bone edges, no partial volume). Scatter stays off (voxel runs refuse it).
     /// </summary>
@@ -107,7 +107,7 @@ public sealed class SimRadCt : ISimRadModality
 
     /// <summary>
     /// The acquisition for <paramref name="job"/>: the region's crop, slice centres every 5 mm across it, head or body technique; a head
-    /// on <paramref name="voxelHead"/> when given (D173).
+    /// on <paramref name="voxelHead"/> when given (D178).
     /// </summary>
     public static CtAcquisitionRequest Acquisition(SimRadJob job, CtVoxelVolume? voxelHead = null)
     {
@@ -133,7 +133,7 @@ public sealed class SimRadCt : ISimRadModality
     }
 
     /// <summary>
-    /// A head study on the voxel phantom (D173): 5 mm slices across the scanned head (a half-slice in from each end, so the end slices'
+    /// A head study on the voxel phantom (D178): 5 mm slices across the scanned head (a half-slice in from each end, so the end slices'
     /// profiles stay inside the scan), head technique, HeadStandard kernel, the slice-profile recipe.
     /// </summary>
     public static CtAcquisitionRequest VoxelHeadAcquisition(CtVoxelVolume head, int orderId)
