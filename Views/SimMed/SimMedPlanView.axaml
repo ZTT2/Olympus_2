@@ -66,8 +66,30 @@
             </Border>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsReviewView}">
-            <Border Classes="Panel">
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}"
+              IsVisible="{Binding IsReviewView}">
+            <!-- A saved run under review: its title, team label and notes, the debrief and CSV, and the way back to the live run. -->
+            <Border Grid.ColumnSpan="2" Classes="Panel" IsVisible="{Binding IsReviewingSavedRun}">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding ReviewTitle}" />
+                        <WrapPanel Grid.Column="1" ItemSpacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Primary" Content="Debrief PDF" Command="{Binding ExportDebriefCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Save the debrief: team, expected actions, vitals, phases, assessments and decisions, every event" />
+                            <Button Classes="Outline" Content="Events and trend CSV" Command="{Binding ExportRunCsvCommand}" CommandParameter="{Binding $self}" />
+                            <Button Classes="Outline" Content="Back to the live run" Command="{Binding BackToLiveRunCommand}" />
+                        </WrapPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox AutomationProperties.Name="Reviewed run team" Text="{Binding ReviewTeamLabel}" PlaceholderText="Team" IsEnabled="{Binding CanEditReviewedRun}" />
+                        <TextBox Grid.Column="1" AutomationProperties.Name="Reviewed run notes" Text="{Binding ReviewNotes}" PlaceholderText="Debrief notes"
+                                 TextWrapping="Wrap" IsEnabled="{Binding CanEditReviewedRun}" />
+                        <Button Grid.Column="2" Classes="Outline" Content="Save" Command="{Binding SaveReviewedRunCommand}" IsVisible="{Binding CanEditReviewedRun}" />
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Classes="Panel">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Expected actions" />
@@ -90,7 +112,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Column="1" Classes="Panel">
+            <Border Grid.Row="1" Grid.Column="1" Classes="Panel">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Phases, assessments and decisions" />
@@ -166,6 +188,9 @@
                                             <TextBlock Grid.Row="2" Classes="Hint" TextWrapping="Wrap" Text="{Binding Team}" />
                                             <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
                                                 <TextBlock HorizontalAlignment="Right" Text="{Binding Duration}" />
+                                                <Button Classes="Outline" Content="Review"
+                                                        Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).ReviewRunCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="Open this run in Review: expected actions, decisions, debrief PDF, CSV" />
                                                 <Button Classes="Outline" Content="Delete" IsVisible="{Binding CanDelete}"
                                                         Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).DeleteRunCommand}"
                                                         CommandParameter="{Binding}" />

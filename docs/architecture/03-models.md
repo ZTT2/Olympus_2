@@ -16,7 +16,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Models/Qc](#modelsqc) (3 files)
 - [Models/Reporting](#modelsreporting) (14 files)
 - [Models/Shielding](#modelsshielding) (3 files)
-- [Models/SimMed](#modelssimmed) (25 files)
+- [Models/SimMed](#modelssimmed) (26 files)
 - [Models/Simulation](#modelssimulation) (15 files)
 - [Models/Testing](#modelstesting) (14 files)
 - [Models/Testing/Suites](#modelstestingsuites) (36 files)
@@ -2054,6 +2054,7 @@ The Sim Med engine and its catalogues (D149, D150). Overview per file; the patie
 | SimMedRecords.cs | Stored rows: `SimMedOwned` (id, Uid, owner, dates), `SavedScenario`, `SavedDrug`, `SavedComorbidity`, `SimRunRecord`, `SimRunTrainee` and `SimTrend` (the 1 s vitals with the rhythm, one list per value). |
 | SimMedSchema.cs | `CreateTables`: `SimMedScenarios`, `SimMedDrugs`, `SimMedComorbidities`, `SimMedRuns`, `SimMedRunTrainees` (D151). |
 | SimMedStore.cs | Owner of the `SimMed*` tables: list, save and delete scenarios, saved drugs and comorbidities (`LoadLibraries` puts them in the libraries) and runs (`Runs` without events and trend, `Run` in full; a saved run changes only its team label, notes and trainees). Every write checks `SimMedAccess` and audits; a row this version can't read is left out. |
+| SimRunReview.cs | The review of a saved run: `Expectations` (scored from the stored phase entries and action keys, as the console scores them), `TeamEvents`, `VitalsRange`, `FileName`, and the CSV (`CsvHeaders`, `CsvRows`: one row per event and per trend sample, by time). |
 | SimRunRecorder.cs | Records a sim run (D151): `Start` (at the engine's time now; the patient as it is), `Sample` (one trend point a second with the rhythm), `Events` (timed from the start), `Duration`, `Finish` (the `SimRunRecord` to save, with the scenario started during the run as its snapshot). |
 | SimOrderParser.cs | The order bar's language: `SimOrderParser.Parse` turns a typed order (a drug and dose, a pump rate, a rhythm, vitals with "over …", assess, decide, tourniquet, bleed, imaging, interventions, complications, cycle nibp; "in N s/min" schedules it) into a `SimOrder` (label, run, warning) against an `ISimOrderTarget`. |
 | SimPatient.cs | `SimPatient` (demographics, comorbidities, `Modifiers`, `SuggestedBaseline`) and `PatientSex`. |

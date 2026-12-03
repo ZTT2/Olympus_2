@@ -29,6 +29,10 @@
                     <Button Classes="Outline" Content="Edit" Command="{Binding EditScenarioCommand}" IsVisible="{Binding CanEditSelected}" />
                     <Button Classes="Outline" Content="Copy" Command="{Binding CopyScenarioCommand}" ToolTip.Tip="Make your own version of this scenario" />
                     <Button Classes="Outline" Content="Delete" Command="{Binding DeleteScenarioCommand}" IsVisible="{Binding CanDeleteSelected}" />
+                    <Button Classes="Outline" Content="Export" Command="{Binding ExportScenarioCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save the scenario as a file to share outside sync" />
+                    <Button Classes="Outline" Content="Import" Command="{Binding ImportScenarioCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Add a scenario from a file" />
                 </WrapPanel>
                 <Button Classes="Outline" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
                         ToolTip.Tip="Add drugs and comorbidities to the built-in libraries" />

@@ -15,6 +15,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
 - [Services/Simulation](#servicessimulation) (20 files)
 - [Services/UiStyles](#servicesuistyles) (11 files; added in 2.10.0)
+- [Services (Sim Med)](#services-sim-med) (1 file)
 
 ## Services
 
@@ -2830,3 +2831,8 @@ The colour vocabulary of a recipe.
 | `StyleRecipe` (abstract) | - | - | `Name`, `Description`, `Sheet` (optional avares URI), `Define` (abstract), `Materials(light)` = Modern's values, then `Define` |
 | `Modern` | - | - | Sets nothing in `Define`; `Fill` maps each brush material to the colour token `Controls.axaml` used before styles and every listed shadow to none |
 
+## Services (Sim Med)
+
+| File | What it holds |
+|---|---|
+| SimMedDebriefService.cs | `GeneratePdf(run, letterhead)`: the debrief of a saved sim run (D151) with QuestPDF, laid out like the dose report: team and trainees, the patient, expected actions (met, late, missed), the range of the vitals, the phases, assessments and decisions with the vitals at each, the notes, and every event. |

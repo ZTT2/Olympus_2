@@ -11,7 +11,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels](#viewmodels) (135 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
-- [ViewModels/Reporting](#viewmodelsreporting) (11 files)
+- [ViewModels/Reporting](#viewmodelsreporting) (12 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
 - [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (11 files)
 - [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
@@ -6220,6 +6220,7 @@ The Sim Med console (D150): `SimMedViewModel` in five partial files, plus `ViewM
 | SimMedViewModel.Prepare.cs | Prepare (D151): `ScenarioItems` (built-in and saved, with `CanEdit`/`CanDelete` for the account), `PrepareMode` (viewer, editor, library), `NewScenario`, `EditScenario` (a copy when built in or not the account's), `CopyScenario`, `SaveScenario` (refuses a scenario with problems), `DeleteScenario` (asks first); the library (`LibraryRows`, `NewDrug`, `NewComorbidity`, `EditLibraryRow`, `SaveLibraryEntry`, `DeleteLibraryRow`); a library change reloads the drug lists, pumps and comorbidity chips. Starting a saved scenario links the run to it. |
 | SimMed/ScenarioEditor.cs | The scenario editor: `ScenarioEditor` (name, brief, patient with `EditorChip` comorbidities, `VitalsEditor` resting vitals with `SuggestBaseline`, phases; `Build`, `ProblemText`), `PhaseEditor` (on-entry vitals left blank for no change, rhythm, complications, `BleedEditor`s; move up/down keeps triggers pointing at the same phases), `TriggerEditor`, `ExpectedEditor`, `Choice<T>`. |
 | SimMed/LibraryEditors.cs | `DrugEditor` (name, class, units, reference dose, strength, half-life, onset, effect at the reference dose, bolus/infusion, thrombolytic, bleeding factor; `Problem`), `ComorbidityEditor` (name, short name, group, effect text, seven response modifiers), `UnitChoice`, `LibraryRow`. |
+| SimMedViewModel.Review.cs | Plan › Review of a saved run (`ReviewRun`, `BackToLiveRun`; `ReviewTeamLabel`, `ReviewNotes`, `SaveReviewedRun` for its owner or staff; `ExportDebrief` PDF, `ExportRunCsv`) and scenario files (`ExportScenario`, `ImportScenario`, `ImportScenarioText`: saves the saved drugs and comorbidities the file carries that this installation lacks, then the scenario as the account's own). While a saved run is reviewed the live run does not overwrite Review. |
 | SimMedViewModel.Runs.cs | Plan › Runs (D151): the run being recorded (`SimRunRecorder`; `RunStatusText`, `RunTeamLabel`, `RunTrainees` with `Accounts`, `RunNotes`; `SaveRun` keeps it and starts a new one, `NewRun` starts one without saving) and the saved runs the account may see (`SavedRuns`, "My sim runs" for a client account; `DeleteRun` asks with a first click). A scenario starting begins a new run. |
 | SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging, trainees with `AccountChoice`, saved runs) with `SimMedText`. Plan views: Timeline, Score, Review, Runs. |
 | SimMed/PatientMonitorViewModel.cs | The monitor: steps the engine with the instructor's ramped vitals, draws the ECG with `RhythmGenerator`, `EcgV1Trace` shown when `ShowV1`. |

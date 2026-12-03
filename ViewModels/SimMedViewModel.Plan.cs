@@ -107,14 +107,15 @@ public sealed partial class SimMedViewModel
             var recent = p.Events.Reverse().Take(200).ToList();
             EventLog.ReplaceAll(recent.Select(EventRow.Of));
             TeamLog.ReplaceAll(recent.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision).Take(30).Select(EventRow.Of));
-            ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
-                .Select(EventRow.Of));
+            if (ReviewedRun is null)
+                ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
+                    .Select(EventRow.Of));
             OnPropertyChanged(nameof(PhaseNames));
         }
 
         var expectations = p.Expectations();
         var review = expectations.Select(ExpectationRow.Of).ToList();
-        if (!review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
+        if (ReviewedRun is null && !review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
         if (p.Scenario is { } run)
         {
             HasScenario = true;
