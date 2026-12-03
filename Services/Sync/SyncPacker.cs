@@ -59,12 +59,20 @@ internal static class SyncPacker
                 cut = true;
                 break;
             }
-            // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D165).
-            if (HasUnhashedFiles(transaction, p.Uid)) continue;
+            // A file the hasher has not read yet, or one not yet on the sync service, holds its record back: it would go without
+            // its hash, or name a file nobody can download (§9 step 2, D165, D200).
+            if (HasUnsentFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
             {
                 // The record is gone (its delete left a marker, or it was never synced) or its table is not ours: nothing to send.
                 Drop(transaction, p.Table, p.Uid);
+                continue;
+            }
+
+            // An attachment saved before the 10 MB limit (or by another tool) would be refused; it waits, listed once (D203).
+            if (SyncPayload.LargestBlobBytes(SyncPayload.Row(payload), SyncPayload.Children(payload)) > SyncPayload.MaxBlobColumnBytes)
+            {
+                TooLarge(transaction, p.Table, p.Uid, "An attachment in this record is over 10 MB, the most the sync service takes.", account);
                 continue;
             }
 
@@ -126,12 +134,8 @@ internal static class SyncPacker
             if (members.Count > PushRequest.MaxDeleteMarkers)
             {
                 // The service refuses a batch this large and a group is never split: it stays here, listed once (§6.2).
-                if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u AND Dismissed = 0", ("$u", group.Key)) == 0)
-                    Db.Execute(transaction,
-                        "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt, Account) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'), $a)",
-                        ("$id", SyncUid.New()), ("$t", markers[group.Key].Table), ("$u", group.Key),
-                        ("$r", $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once."),
-                        ("$a", account));
+                TooLarge(transaction, markers[group.Key].Table, group.Key,
+                    $"This delete covers {members.Count} records; the service takes at most {PushRequest.MaxDeleteMarkers} at once.", account);
                 continue;
             }
 
@@ -150,9 +154,24 @@ internal static class SyncPacker
         return result;
     }
 
-    private static bool HasUnhashedFiles(SqliteTransaction transaction, string uid) =>
-        Db.ScalarLong(transaction, "SELECT EXISTS (SELECT 1 FROM SyncAttachments WHERE OwnerUid = $u AND State = 'Present' AND Sha256 IS NULL)",
-            ("$u", uid)) != 0;
+    /// <summary>
+    /// A record or delete the service would refuse for its size stays in the outbox, listed once as <i>too large</i> in the
+    /// conflicts (§6.2, §9 item 5).
+    /// </summary>
+    internal static void TooLarge(SqliteTransaction transaction, string table, string uid, string reason, string? account)
+    {
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'too large' AND RowUid = $u AND Dismissed = 0", ("$u", uid)) != 0)
+            return;
+        Db.Execute(transaction,
+            "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, CreatedAt, Account) VALUES ($id, $t, $u, 'too large', $r, strftime('%Y-%m-%dT%H:%M:%fZ','now'), $a)",
+            ("$id", SyncUid.New()), ("$t", table), ("$u", uid), ("$r", reason), ("$a", account));
+    }
+
+    private static bool HasUnsentFiles(SqliteTransaction transaction, string uid) =>
+        Db.ScalarLong(transaction, """
+            SELECT EXISTS (SELECT 1 FROM SyncAttachments WHERE OwnerUid = $u AND State = 'Present'
+                           AND (Sha256 IS NULL OR UploadedSha256 IS NULL OR UploadedSha256 <> Sha256))
+            """, ("$u", uid)) != 0;
 
     private static string? AcceptedHash(SqliteTransaction transaction, string table, string uid) =>
         Db.Query(transaction, "SELECT AcceptedHash FROM SyncRowState WHERE TableName = $t AND RowUid = $u",

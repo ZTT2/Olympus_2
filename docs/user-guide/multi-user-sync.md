@@ -61,6 +61,16 @@ Click the badge to open the **Multi-user sync** flyout. It shows the status, the
 
 Olympus syncs by itself every 5 minutes while you are signed in, and once more when Olympus closes. After a run that is offline or fails, it waits longer before trying again. Click **Sync Now** (in the flyout or on the **Sync Service** card) to send your changes and fetch everyone else's straight away.
 
+## Files and image series
+
+Files that records hold travel with them: unit reports, photos, shielding verification photos and image series. A record is sent to other computers only once its files are on the sync service, so nobody receives a report whose file they can't open. A file arriving here is checked before it is used; if it doesn't match what was sent, the record shows it as missing and the next sync tries again. A download that drops carries on where it stopped.
+
+Image series can be large, so they come to this computer only when someone opens them here. In a unit's **Images** list, a series from another computer shows **Not downloaded yet**. Open it in the viewer and it downloads, with "Downloading this series from the sync service: N %" in the viewer's status line; after that it stays on this computer. Without a connection, the viewer says "Not available offline" and opens nothing.
+
+When another computer deletes a record, its file is removed here too, unless another record here still uses the same file.
+
+A calendar task attachment travels inside its task and must be 10 MB or less. Olympus refuses a larger one when you add it; a task that already holds one stays on this computer and shows as **Too large** in the conflicts list.
+
 ## Sync conflicts
 
 Sometimes a change you made here does not end up as the shared version. The **Sync Conflicts** card lists them. Each row shows the kind, the record, what differs and when; an administrator also sees whose change it was. Every other account sees its own conflicts, and an administrator sees all of them.
@@ -75,7 +85,7 @@ Sometimes a change you made here does not end up as the shared version. The **Sy
 | **Kept** | Deleted on another computer, but kept here because a record under it has a change still to send. |
 | **Kept, restored** | Kept here, and sending its change put it back for everyone. |
 | **Kept, then deleted** | Kept here until its change was sent, then deleted as the other computer asked. |
-| **Too large** | The change is too large to sync. |
+| **Too large** | The change is too large to sync, for example a calendar task with an attachment over 10 MB. It stays on this computer. |
 
 What you can do with a row:
 
@@ -130,6 +140,9 @@ On the **Sync Service** card, click **Disconnect**. An administrator's Disconnec
 | The sync settings could not be read. / The sync settings could not be saved. | Check that the data folder is writable. |
 | The conflict could not be removed from the list. | Try **Keep** again. |
 | Sync can't be set up while the database is locked. | Unlock the database first (see [Admin](admin.md)). |
+| Not available offline: this series' images are on the sync service and download when this computer is online and connected. | Connect to the network (and to the sync service), then open the series again. |
+| Some of this series' images could not be downloaded; they are shown as missing. | Open the series again later. |
+| An attachment in this record is over 10 MB, the most the sync service takes. | Remove the attachment or replace it with a smaller one; the task is then sent at the next sync. |
 
 ## Related pages
 

@@ -28,6 +28,39 @@ public static class SyncPayload
         return payload;
     }
 
+    /// <summary>
+    /// The largest file a record may carry inside its row (a BLOB column such as a calendar task attachment's <c>Data</c>):
+    /// 10 MB (design §9 item 5, D203). The app refuses larger attachments when they are added; the service refuses a change that
+    /// carries one, and the packer holds such a record back as <i>too large</i>.
+    /// </summary>
+    public const long MaxBlobColumnBytes = 10L * 1024 * 1024;
+
+    /// <summary>The size in bytes of the largest BLOB value (<c>{"blob": base64}</c>) in a row or its children; 0 when none.</summary>
+    public static long LargestBlobBytes(JsonObject? row, JsonObject? children)
+    {
+        long largest = 0;
+        void Visit(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject o when o.Count == 1 && o["blob"] is JsonValue v && v.TryGetValue<string>(out var text):
+                    var padding = text.EndsWith("==", StringComparison.Ordinal) ? 2 : text.EndsWith('=') ? 1 : 0;
+                    largest = Math.Max(largest, text.Length / 4L * 3 - padding);
+                    break;
+                case JsonObject o:
+                    foreach (var (_, value) in o) Visit(value);
+                    break;
+                case JsonArray a:
+                    foreach (var item in a) Visit(item);
+                    break;
+            }
+        }
+
+        Visit(row);
+        Visit(children);
+        return largest;
+    }
+
     public static JsonObject Row(JsonObject payload) => payload["row"] as JsonObject ?? new JsonObject();
 
     public static JsonObject? Children(JsonObject payload) => payload["children"] as JsonObject;

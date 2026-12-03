@@ -15,6 +15,7 @@ public sealed partial class BlobStore
     private readonly SqliteDatabase _db;
     private readonly string _root;
     private readonly TimeProvider _time;
+    private readonly object _gate = new();
 
     public BlobStore(SqliteDatabase db, string root, TimeProvider time)
     {
@@ -32,8 +33,87 @@ public sealed partial class BlobStore
     public Stream? OpenRead(string sha256) =>
         Exists(sha256) ? new FileStream(PathFor(sha256), FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true) : null;
 
-    public IReadOnlyList<string> Missing(IEnumerable<string> hashes) =>
-        hashes.Distinct(StringComparer.Ordinal).Where(h => !Exists(h)).ToList();
+    /// <summary>
+    /// The hashes not stored. A stored one a client asks about is about to be named by a record, so its clean-up clock is
+    /// reset; the clean-up can then never remove a file between the check and the push that names it.
+    /// </summary>
+    public IReadOnlyList<string> Missing(IEnumerable<string> hashes)
+    {
+        var distinct = hashes.Distinct(StringComparer.Ordinal).ToList();
+        lock (_gate)
+        {
+            var stored = distinct.Where(Exists).ToList();
+            if (stored.Count > 0)
+            {
+                using var connection = _db.Open();
+                using var transaction = connection.BeginTransaction();
+                foreach (var hash in stored) Execute(connection, "UPDATE Blobs SET UnreferencedSince = NULL WHERE Sha256 = $a", hash);
+                transaction.Commit();
+            }
+
+            return distinct.Except(stored, StringComparer.Ordinal).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Design §9 item 5 (D203): removes files no live record has named for <paramref name="unreferencedFor"/>. Each pass
+    /// marks files that have just become unreferenced, clears the mark on files named again, and deletes the ones marked
+    /// long enough ago. Returns how many were deleted. A file that cannot be deleted now (in use) is tried at the next pass.
+    /// </summary>
+    public int RemoveUnreferenced(TimeSpan unreferencedFor)
+    {
+        var now = _time.GetUtcNow();
+        List<string> due;
+        using (var connection = _db.Open())
+        {
+            using var transaction = connection.BeginTransaction();
+            const string named = "EXISTS (SELECT 1 FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = Blobs.Sha256 AND r.Deleted = 0)";
+            Execute(connection, $"UPDATE Blobs SET UnreferencedSince = NULL WHERE UnreferencedSince IS NOT NULL AND {named}");
+            Execute(connection, $"UPDATE Blobs SET UnreferencedSince = $a WHERE UnreferencedSince IS NULL AND NOT {named}", SqliteDatabase.ToText(now));
+            using var select = connection.CreateCommand();
+            select.CommandText = "SELECT Sha256 FROM Blobs WHERE UnreferencedSince IS NOT NULL AND UnreferencedSince <= $a";
+            select.Parameters.AddWithValue("$a", SqliteDatabase.ToText(now - unreferencedFor));
+            due = [];
+            using (var reader = select.ExecuteReader())
+                while (reader.Read()) due.Add(reader.GetString(0));
+            transaction.Commit();
+        }
+
+        var removed = 0;
+        foreach (var hash in due)
+        {
+            // Under the same lock as Missing: a check that reset the clock after the select above keeps the file.
+            lock (_gate)
+            {
+                using var connection = _db.Open();
+                using var still = connection.CreateCommand();
+                still.CommandText = "SELECT COUNT(*) FROM Blobs WHERE Sha256 = $a AND UnreferencedSince IS NOT NULL";
+                still.Parameters.AddWithValue("$a", hash);
+                if (Convert.ToInt64(still.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 0) continue;
+                try
+                {
+                    if (File.Exists(PathFor(hash))) File.Delete(PathFor(hash));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    continue;
+                }
+
+                Execute(connection, "DELETE FROM Blobs WHERE Sha256 = $a", hash);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    private static void Execute(Microsoft.Data.Sqlite.SqliteConnection connection, string sql, string? a = null)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        if (a is not null) command.Parameters.AddWithValue("$a", a);
+        command.ExecuteNonQuery();
+    }
 
     public async Task<BlobWriteStatus> WriteAsync(string sha256, Stream content, long maxBytes, CancellationToken cancel)
     {

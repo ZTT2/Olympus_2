@@ -53,6 +53,9 @@ public sealed class ImageSeriesRow
     public Avalonia.Media.FontWeight BaselineWeight => Series.IsBaseline ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
 
     public bool FilesMissing => Series.FilesMissing;
+
+    /// <summary>The series' files are on the sync service and come down when it is first opened (D201).</summary>
+    public bool NotDownloaded => Series.NotDownloaded;
 }
 
 /// <summary>Image series with the same scan setting (artifact records form the last group).</summary>

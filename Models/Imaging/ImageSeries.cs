@@ -62,8 +62,14 @@ public sealed record ImageSeries
     public DateTime CreatedAt { get; init; }
     public DateTime ModifiedAt { get; init; }
 
-    /// <summary>True when the series folder can't be found on this computer (set when read).</summary>
+    /// <summary>True when the series folder can't be found on this computer (set when read); never with <see cref="NotDownloaded"/>.</summary>
     public bool FilesMissing { get; init; }
+
+    /// <summary>
+    /// The series came from the sync service and its files are fetched when it is first opened (D201): shown as
+    /// <i>Not downloaded yet</i>, not as missing (set when read).
+    /// </summary>
+    public bool NotDownloaded { get; init; }
 
     public string KindText => Kind == SeriesKinds.Artifact ? "Artifact record" : "Test series";
 

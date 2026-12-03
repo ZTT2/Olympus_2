@@ -65,6 +65,8 @@ public static class ChangeReason
     public const string AlreadyPresent = "already present";
     public const string ParentDeleted = "parent deleted";
     public const string MissingParent = "missing parent";
+    /// <summary>A file inside the row (a BLOB column) is over <see cref="SyncPayload.MaxBlobColumnBytes"/> (§9 item 5, D203).</summary>
+    public const string TooLarge = "too large";
 }
 
 /// <summary>

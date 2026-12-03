@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -124,6 +125,57 @@ public sealed class SyncClient(SyncContext context)
     public Task<PullResponse> PullAsync(long after, int limit, CancellationToken cancel) =>
         SendAsync<PullResponse>(() => new HttpRequestMessage(HttpMethod.Get, $"/sync/pull?after={after}&limit={limit}"), cancel);
 
+    // ------------------------------------------------------------------ files (§9, Stage 4)
+
+    /// <summary>Of <paramref name="hashes"/>, the ones the service does not have (<c>POST /files/check</c>; staff accounts).</summary>
+    public async Task<IReadOnlyList<string>> MissingFilesAsync(IReadOnlyList<string> hashes, CancellationToken cancel) =>
+        (await SendAsync<FileCheckAnswer>(() => new HttpRequestMessage(HttpMethod.Post, "/files/check")
+            { Content = JsonContent.Create(new { hashes }, options: Json) }, cancel).ConfigureAwait(false)).Missing ?? [];
+
+    /// <summary>
+    /// Uploads one file (<c>PUT /files/{sha256}</c>, streamed; the service checks the hash). <paramref name="open"/> is called for
+    /// each attempt, since a refresh repeats the request. Refused as <c>too_large</c> or <c>hash_mismatch</c>.
+    /// </summary>
+    public Task UploadFileAsync(string sha256, Func<Stream> open, CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Put, "/files/" + sha256)
+        {
+            Content = new StreamContent(open()) { Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") } }
+        }, cancel);
+
+    /// <summary>
+    /// Downloads one file into <paramref name="target"/> from byte <paramref name="from"/> on (a <c>Range</c> request, so a dropped
+    /// download carries on). Returns the byte the content started at: <paramref name="from"/>, or 0 when the service sent the
+    /// whole file (the caller then starts the file over). <paramref name="progress"/> gets the bytes written so far.
+    /// </summary>
+    public async Task<long> DownloadFileAsync(string sha256, Stream target, long from, IProgress<long>? progress, CancellationToken cancel)
+    {
+        using var response = await SendAuthorisedAsync(() =>
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "/files/" + sha256);
+            if (from > 0) request.Headers.Range = new RangeHeaderValue(from, null);
+            return request;
+        }, cancel, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        var start = response.StatusCode == HttpStatusCode.PartialContent ? from : 0;
+        if (target.CanSeek)
+        {
+            if (start == 0) target.SetLength(0);
+            target.Position = start;
+        }
+
+        await using var body = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+        var buffer = new byte[81920];
+        var written = start;
+        int read;
+        while ((read = await body.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
+        {
+            await target.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
+            written += read;
+            progress?.Report(written);
+        }
+
+        return start;
+    }
+
     // A call answered with no content (204).
     private async Task SendAsync(Func<HttpRequestMessage> make, CancellationToken cancel)
     {
@@ -138,7 +190,8 @@ public sealed class SyncClient(SyncContext context)
     }
 
     // Sends with the access token (refreshed first when there is none, and once more on a 401); the caller disposes the answer.
-    private async Task<HttpResponseMessage> SendAuthorisedAsync(Func<HttpRequestMessage> make, CancellationToken cancel)
+    private async Task<HttpResponseMessage> SendAuthorisedAsync(Func<HttpRequestMessage> make, CancellationToken cancel,
+        HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
     {
         if (_accessToken is null) await RefreshAsync(cancel).ConfigureAwait(false);
         for (var attempt = 0; ; attempt++)
@@ -146,7 +199,7 @@ public sealed class SyncClient(SyncContext context)
             using var request = make();
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
             request.Headers.Add("X-App-Version", context.AppVersion);
-            var response = await context.Http.SendAsync(request, cancel).ConfigureAwait(false);
+            var response = await context.Http.SendAsync(request, completion, cancel).ConfigureAwait(false);
             try
             {
                 if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0)
@@ -227,7 +280,7 @@ public sealed class SyncClient(SyncContext context)
     {
         "installation_not_encrypted", "invalid_credentials", "password_change_required", "invalid_token", "too_many_attempts",
         "invalid_request", "forbidden", "not_found", "upgrade_required",
-        "setup_disabled", "invalid_setup_secret", "already_bootstrapped"
+        "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -246,6 +299,8 @@ public sealed class SyncClient(SyncContext context)
     };
 
     private sealed record TokenAnswer(string DeviceUid, string AccessToken, string RefreshToken);
+
+    private sealed record FileCheckAnswer(IReadOnlyList<string>? Missing);
 
     private sealed record ErrorAnswer(string? Error);
 }

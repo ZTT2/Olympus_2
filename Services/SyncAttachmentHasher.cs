@@ -137,10 +137,16 @@ public static class SyncAttachmentHasher
         foreach (var entry in entries)
         {
             if (cancel.IsCancellationRequested || hashed >= BatchSize) break;
-            var file = GlobalConfig.ResolveAssetFileIn(entry.Path, assetsRoot);
+            // A relative path resolves against the given Assets folder (the engine's, D154), never the app's current one; only
+            // a legacy absolute path goes through the app's resolver, which finds its copy inside Assets.
+            var file = Sync.SyncFiles.Resolve(assetsRoot, entry.Path) is { } relative
+                ? File.Exists(relative) ? relative : null
+                : GlobalConfig.ResolveAssetFileIn(entry.Path, assetsRoot);
             if (file is null)
             {
-                if (entry.State != "Missing") Db.Execute(connection, "UPDATE SyncAttachments SET State = 'Missing' WHERE Uid = $u", ("$u", entry.Id));
+                // A series file not downloaded yet (D201) keeps saying so; it is not lost.
+                if (entry.State is not ("Missing" or "NotDownloaded"))
+                    Db.Execute(connection, "UPDATE SyncAttachments SET State = 'Missing' WHERE Uid = $u", ("$u", entry.Id));
                 continue;
             }
 

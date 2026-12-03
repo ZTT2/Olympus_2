@@ -82,6 +82,9 @@ public static class SyncEngine
             var offset = hello.ServerTime - context.Time.GetUtcNow();
             SetState(context, ClockOffsetKey, ((long)offset.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
 
+            // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
+            HashFiles(context, cancel);
+            await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.
@@ -90,6 +93,9 @@ public static class SyncEngine
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
             applier.ReconsiderKept();
+            // The files pulled records name (§9 item 3; image series wait until opened), then those deletes left behind (item 7).
+            await SyncFiles.DownloadAsync(context, client, cancel).ConfigureAwait(false);
+            SyncFiles.RemoveOrphans(context);
 
             SetState(context, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
             SetState(context, LastErrorKey, null);
@@ -113,6 +119,17 @@ public static class SyncEngine
             return Stop(context, e is System.Net.Http.HttpRequestException or TimeoutException ? OfflineCode : "error", message, pushed,
                 applier.Applied, conflicts);
         }
+    }
+
+    /// <summary>
+    /// A pass of the file registry before uploading, so a record saved a moment ago need not wait for the background pass:
+    /// one batch, or with <paramref name="all"/> every file (the founding upload).
+    /// </summary>
+    private static void HashFiles(SyncContext context, CancellationToken cancel, bool all = false)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        while (Olympus_2.Services.SyncAttachmentHasher.RunPass(connection, context.AssetsRoot, cancel) > 0 && all)
+            cancel.ThrowIfCancellationRequested();
     }
 
     private static SyncRunResult Stop(SyncContext context, string code, string message, int pushed = 0, int pulled = 0, int conflicts = 0)
@@ -471,6 +488,9 @@ public static class SyncEngine
             }
 
             var offset = hello.ServerTime - context.Time.GetUtcNow();
+            // Every file first, hashed to the end (a run hashes a batch at a time), so no record waits for its files (D200).
+            HashFiles(context, cancel, all: true);
+            await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
             // The founding upload sends the whole database as its founder, whoever made each change (D192).
             var everything = context with { Account = null };
             while (true)

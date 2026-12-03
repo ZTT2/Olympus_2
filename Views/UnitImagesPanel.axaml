@@ -121,6 +121,14 @@
                                             <TextBlock Text="Some files are missing" />
                                         </StackPanel>
                                     </Border>
+                                    <!-- Stage 4 (D201): a series from the sync service downloads when it is first opened. -->
+                                    <Border Classes="StatusBadge Info" IsVisible="{Binding NotDownloaded}"
+                                            ToolTip.Tip="Opens on first use: the images download from the sync service when you open the series. Not available offline.">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CloudDownload" />
+                                            <TextBlock Text="Not downloaded yet" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="Secondary" Text="{Binding KindText}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding ImagesText}" VerticalAlignment="Center" />
