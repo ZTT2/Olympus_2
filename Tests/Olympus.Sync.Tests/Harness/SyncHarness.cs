@@ -124,6 +124,16 @@ public sealed class SyncHarness : IDisposable
     /// <summary>A service resource (the row store, accounts) for assertions.</summary>
     public T Service<T>() where T : notnull => _service.Services.GetRequiredService<T>();
 
+    /// <summary>A count from the service's row store (<c>Rows</c>, <c>RowHistory</c>, <c>Conflicts</c>), for assertions.</summary>
+    public long ServiceCount(string sql, params (string, object?)[] parameters)
+    {
+        using var connection = Service<Olympus.SyncService.Data.SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>
     /// A new installation with a fresh database (the tests' template, encrypted with the test key), signed in to the
     /// service as the administrator. <paramref name="encrypted"/> false says the database is plain at sign-in.

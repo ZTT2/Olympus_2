@@ -24,9 +24,9 @@ public enum WriteOutcome
 /// IDs never leave the installation. The payload read from the database is also what <c>AcceptedHash</c> hashes, so a
 /// record that comes back unchanged is never pushed again (§6.2).
 /// <para>
-/// Not yet translated (Stage 3a after the checkpoint): file paths and JSON paths (§7, §9), embedded links and the year
-/// transform. Their columns are left out of the payload, and a push replaces only the columns it sends (§6.2), so the
-/// server keeps its value.
+/// Column transforms (<c>ExamDate^year</c>) go through <see cref="SyncTransform"/>: the year is sent, and an installation keeps
+/// its own date while the year agrees (D-1 option A). Not yet translated: file paths and JSON paths (§7, §9); their columns are
+/// left out of the payload, and a push replaces only the columns it sends (§6.2), so the server keeps its value.
 /// </para>
 /// </summary>
 internal sealed class SyncTranslator(SqliteTransaction transaction)
@@ -42,7 +42,7 @@ internal sealed class SyncTranslator(SqliteTransaction transaction)
     /// <summary>True for a column the wire carries in this build.</summary>
     public static bool IsSent(ColumnDef column) => column.Kind switch
     {
-        ColumnKind.Synced => column.Transform is null,
+        ColumnKind.Synced => true,
         ColumnKind.Link => true,
         ColumnKind.EmbeddedLink => EmbeddedPattern.Parse(column.Rule) is { InValue: true },
         _ => false
@@ -125,6 +125,7 @@ internal sealed class SyncTranslator(SqliteTransaction transaction)
                 {
                     ColumnKind.Link => LinkToWire(column, values[i]),
                     ColumnKind.EmbeddedLink => JsonValue.Create(EmbeddedToWire(column, values[i] as string)),
+                    _ when column.Transform is { } transform => JsonValue.Create(SyncTransform.ToWire(transform, values[i])),
                     _ => ToJson(values[i])
                 };
             }
@@ -255,6 +256,17 @@ internal sealed class SyncTranslator(SqliteTransaction transaction)
             if (column.Kind == ColumnKind.EmbeddedLink)
             {
                 values.Add((column.Name, EmbeddedFromWire(column, FromJson(node) as string, prefix)));
+                continue;
+            }
+
+            if (column.Transform is { } transform)
+            {
+                // The installation's own value stays while it agrees with the reduced one (a dose report's exact exam date).
+                var current = prefix.Length == 0 && Exists(table.Name)
+                    ? Db.Query(transaction, $"SELECT {column.Name} FROM {table.Name} WHERE {SyncSchema.UidColumn} = $uid",
+                        r => r.IsDBNull(0) ? null : r.GetValue(0), ("$uid", uid)).FirstOrDefault()
+                    : null;
+                values.Add((column.Name, SyncTransform.FromWire(transform, FromJson(node) as string, current)));
                 continue;
             }
 
