@@ -138,7 +138,7 @@ public class SimMedWorkspaceTests
         Assert.True(tension.IsActive);
         Assert.Equal("Absent right", vm.FindingGroups.Single(g => g.Letter == "B").Items.Single(r => r.Info.Key == "breath").Value);
 
-        var cad = vm.ComorbidityGroups.SelectMany(g => g.Items).Single(c => c.Info.Kind == Comorbidity.CoronaryArteryDisease);
+        var cad = vm.ComorbidityGroups.SelectMany(g => g.Items).Single(c => c.Info?.Kind == Comorbidity.CoronaryArteryDisease);
         cad.IsOn = true;
         Assert.True(vm.Physiology.Patient.Has(Comorbidity.CoronaryArteryDisease));
         Assert.Contains("CAD", vm.PatientSummary);
@@ -230,6 +230,13 @@ public class SimMedWorkspaceTests
             }
             else Shot(ws.ToString().ToLowerInvariant());
         }
+        vm.Workspace = SimMedWorkspace.Prepare;
+        vm.EditScenarioCommand.Execute(null);
+        Shot("prepare-editor");
+        vm.OpenLibraryCommand.Execute(null);
+        vm.NewDrugCommand.Execute(null);
+        Shot("prepare-library");
+        vm.CancelEditCommand.Execute(null);
         vm.Workspace = SimMedWorkspace.Run;
         vm.ShowBayItemCommand.Execute(ResusBayItem.BloodValves);
         Shot("bay");

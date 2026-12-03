@@ -37,7 +37,7 @@ public sealed partial class SimMedViewModel
 
     // ---- drugs ----
 
-    public IReadOnlyList<SimDrug> Drugs { get; } = SimDrugs.All.Where(d => d.CanBolus).ToList();
+    public IReadOnlyList<SimDrug> Drugs { get; private set; } = SimDrugs.Everything.Where(d => d.CanBolus).ToList();
 
     [ObservableProperty] private SimDrug _selectedDrug = SimDrugs.Ketamine;
     [ObservableProperty] private decimal? _doseAmount = (decimal)SimDrugs.Ketamine.ReferenceBolus;

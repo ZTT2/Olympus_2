@@ -68,7 +68,10 @@ public sealed partial class PumpRow(char channel, Action<char, SimDrug, double> 
 {
     public char Channel { get; } = channel;
     public string ChannelText => Channel.ToString();
-    public IReadOnlyList<SimDrug> Drugs { get; } = SimDrugs.All.Where(d => d.CanInfuse).ToList();
+    [ObservableProperty] private IReadOnlyList<SimDrug> _drugs = SimDrugs.Everything.Where(d => d.CanInfuse).ToList();
+
+    /// <summary>Re-reads the library after a saved drug changed.</summary>
+    public void RefreshDrugs() => Drugs = SimDrugs.Everything.Where(d => d.CanInfuse).ToList();
 
     [ObservableProperty] private SimDrug? _drug;
     [ObservableProperty] private decimal? _rate;
@@ -252,29 +255,47 @@ public sealed partial class ComplicationRow(ComplicationInfo info, Action<Compli
 /// <summary>A comorbidity chip: on when the sim patient has it.</summary>
 public sealed partial class ComorbidityChip : ObservableObject
 {
-    private readonly Action<Comorbidity, bool> _set;
+    private readonly Action<bool> _set;
+    private readonly Func<SimPatient, bool> _has;
     private bool _refreshing;
 
     public ComorbidityChip(ComorbidityInfo info, Action<Comorbidity, bool> set)
+        : this(info.ShortName, $"{info.Name}: {info.Effect}", info.Group, on => set(info.Kind, on), p => p.Has(info.Kind)) => Info = info;
+
+    /// <summary>A saved comorbidity (D151), in the "Saved" group.</summary>
+    public ComorbidityChip(CustomComorbidity custom, Action<CustomComorbidity, bool> set)
+        : this(custom.ShortName, string.IsNullOrWhiteSpace(custom.Effect) ? custom.Name : $"{custom.Name}: {custom.Effect}", SavedGroup,
+            on => set(custom, on), p => p.Has(custom))
     {
-        Info = info;
-        _set = set;
     }
 
-    public ComorbidityInfo Info { get; }
-    public string ShortName => Info.ShortName;
-    public string Tip => $"{Info.Name}: {Info.Effect}";
+    private ComorbidityChip(string shortName, string tip, string group, Action<bool> set, Func<SimPatient, bool> has)
+    {
+        ShortName = shortName;
+        Tip = tip;
+        Group = group;
+        _set = set;
+        _has = has;
+    }
+
+    public const string SavedGroup = "Saved";
+
+    /// <summary>The built-in comorbidity; null for a saved one.</summary>
+    public ComorbidityInfo? Info { get; }
+    public string ShortName { get; }
+    public string Tip { get; }
+    public string Group { get; }
     [ObservableProperty] private bool _isOn;
 
     partial void OnIsOnChanged(bool value)
     {
-        if (!_refreshing) _set(Info.Kind, value);
+        if (!_refreshing) _set(value);
     }
 
     internal void Refresh(SimPatient p)
     {
         _refreshing = true;
-        try { IsOn = p.Has(Info.Kind); }
+        try { IsOn = _has(p); }
         finally { _refreshing = false; }
     }
 }

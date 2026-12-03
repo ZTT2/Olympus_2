@@ -37,6 +37,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         BuildAssess();
         BuildPlan();
         BuildRuns();
+        RefreshScenarios();
         LoadPatientFields(Physiology.Patient);
         Tick();
     }

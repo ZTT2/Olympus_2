@@ -13,7 +13,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
-- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (8 files)
+- [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (11 files)
 - [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
 
 ## ViewModels
@@ -6215,8 +6215,11 @@ The Sim Med console (D150): `SimMedViewModel` in five partial files, plus `ViewM
 | SimMedViewModel.cs | The core: presets, transitions (with a custom one in seconds, `UseCustomTransition`), the vitals fields with `Apply` / `Revert`, `CycleNibp`, `ShowMonitor`, the `ISimOrderTarget` members. Every change is logged as a sim event. |
 | SimMedViewModel.Layout.cs | Workspaces (`Workspace`, `IsPrepare` to `IsPlan`), Plan views, the collapse flags of the phase bar, ABCDE rail and score strip, the Resus bay sheet (`IsBayOpen`, `BayItem`), `ShowV1`. |
 | SimMedViewModel.Treat.cs | The order bar (`OrderText`, `OrderPreview`, `OrderWarning`, `RunOrder`), the drug cart (`DoseCalcText`, `IsDoseHigh`, `GiveDose`), pumps, intervention groups, bleeds and transfusion, imaging, rhythm. |
-| SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library, team decisions, the patient form (`ApplyPatient`). |
+| SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library (built-in groups, then Saved), team decisions, the patient form (`ApplyPatient`). |
 | SimMedViewModel.Plan.cs | Scenarios (`StartScenario`), the phase bar, scheduled steps (`AddScheduledStep`), the event log and review lists, the trend, `DrawVersion`, `Tick` (called by the view's clock). |
+| SimMedViewModel.Prepare.cs | Prepare (D151): `ScenarioItems` (built-in and saved, with `CanEdit`/`CanDelete` for the account), `PrepareMode` (viewer, editor, library), `NewScenario`, `EditScenario` (a copy when built in or not the account's), `CopyScenario`, `SaveScenario` (refuses a scenario with problems), `DeleteScenario` (asks first); the library (`LibraryRows`, `NewDrug`, `NewComorbidity`, `EditLibraryRow`, `SaveLibraryEntry`, `DeleteLibraryRow`); a library change reloads the drug lists, pumps and comorbidity chips. Starting a saved scenario links the run to it. |
+| SimMed/ScenarioEditor.cs | The scenario editor: `ScenarioEditor` (name, brief, patient with `EditorChip` comorbidities, `VitalsEditor` resting vitals with `SuggestBaseline`, phases; `Build`, `ProblemText`), `PhaseEditor` (on-entry vitals left blank for no change, rhythm, complications, `BleedEditor`s; move up/down keeps triggers pointing at the same phases), `TriggerEditor`, `ExpectedEditor`, `Choice<T>`. |
+| SimMed/LibraryEditors.cs | `DrugEditor` (name, class, units, reference dose, strength, half-life, onset, effect at the reference dose, bolus/infusion, thrombolytic, bleeding factor; `Problem`), `ComorbidityEditor` (name, short name, group, effect text, seven response modifiers), `UnitChoice`, `LibraryRow`. |
 | SimMedViewModel.Runs.cs | Plan › Runs (D151): the run being recorded (`SimRunRecorder`; `RunStatusText`, `RunTeamLabel`, `RunTrainees` with `Accounts`, `RunNotes`; `SaveRun` keeps it and starts a new one, `NewRun` starts one without saving) and the saved runs the account may see (`SavedRuns`, "My sim runs" for a client account; `DeleteRun` asks with a first click). A scenario starting begins a new run. |
 | SimMed/SimMedRows.cs | The workspace, Plan view and Resus bay item enums and the console's rows (pumps, bleeds, interventions, findings, complications, comorbidities, events, expectations, phases, imaging, trainees with `AccountChoice`, saved runs) with `SimMedText`. Plan views: Timeline, Score, Review, Runs. |
 | SimMed/PatientMonitorViewModel.cs | The monitor: steps the engine with the instructor's ramped vitals, draws the ECG with `RhythmGenerator`, `EcgV1Trace` shown when `ShowV1`. |

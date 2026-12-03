@@ -17,7 +17,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Views/Simulation/Panels](#viewssimulationpanels) (43 files)
 - [Views/Simulation/Workspaces](#viewssimulationworkspaces) (12 files)
 - [Views/Simulation/Workspaces/Notebook](#viewssimulationworkspacesnotebook) (2 files)
-- [Views (Sim Med console)](#views-sim-med-console) (9 files)
+- [Views (Sim Med console)](#views-sim-med-console) (13 files)
 
 ## Views
 
@@ -4981,5 +4981,7 @@ The Sim Med console (D150, layout: `docs/design/sim-med/console-final-shortlist.
 | SimMed/SimMedTreatView.axaml | Drug cart with the dose sum, pumps, interventions by letter, bleeding and valves (bleed controls, new bleed, blood loss), imaging. |
 | SimMed/SimMedAssessView.axaml | ABCDE findings in full, team decisions, complications, the patient form and the comorbidity library. |
 | SimMed/SimMedPlanView.axaml | Timeline (trend), conductor's score with next steps, review (expected actions, team events), and Runs (this run: Save run, New run, team, trainees, notes; the saved runs, with Delete for their owner or an administrator). |
-| SimMed/SimMedPrepareView.axaml | Scenario list and the chosen scenario's phases, with Start scenario. |
+| SimMed/SimMedPrepareView.axaml | The scenario list (built-in and saved, with who made each; New, Edit, Copy, Delete; My drugs and comorbidities) and, on the right, the chosen scenario's phases with Start scenario, the scenario editor with Cancel and Save scenario, or the library (full width). |
+| SimMed/SimMedScenarioEditorView.axaml | The scenario editor (x:DataType `ScenarioEditor`): name and brief; the patient (an invented person) and comorbidity chips; resting vitals with Suggest from comorbidities; phases as cards (name, Up, Down, Remove; on-entry vitals, rhythm, complications, bleeds; Moves on triggers; Expected of the team; add buttons). |
+| SimMed/SimMedLibraryView.axaml | Prepare › My drugs and comorbidities: the saved entries (Open, Delete for the owner or an administrator; others' open as copies), the drug editor and the comorbidity editor. |
 | SimMed/SimMedBaySheet.axaml | The Resus bay: a floor plan of the bay; each item (bed, monitor, IV pole, crash cart, airway trolley, warmer, blood valves, To CT) opens its controls beside it. |

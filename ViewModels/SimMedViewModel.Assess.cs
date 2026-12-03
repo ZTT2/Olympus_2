@@ -64,8 +64,20 @@ public sealed partial class SimMedViewModel
             Tick();
         })).ToList();
 
-        _comorbidityChips = Comorbidities.All.Select(c => new ComorbidityChip(c, (k, on) => { Physiology.SetComorbidity(k, on); Tick(); })).ToList();
-        ComorbidityGroups = Comorbidities.Groups.Select(g => new ComorbidityGroup(g, _comorbidityChips.Where(c => c.Info.Group == g).ToList())).ToList();
+        BuildComorbidityChips();
+    }
+
+    /// <summary>The comorbidity chips: the built-in groups, then the saved comorbidities (when there are any).</summary>
+    private void BuildComorbidityChips()
+    {
+        _comorbidityChips = Comorbidities.All.Select(c => new ComorbidityChip(c, (k, on) => { Physiology.SetComorbidity(k, on); Tick(); }))
+            .Concat(Comorbidities.Custom.Select(c => new ComorbidityChip(c, (k, on) => { Physiology.SetComorbidity(k, on); Tick(); })))
+            .ToList();
+        ComorbidityGroups = Comorbidities.Groups.Append(ComorbidityChip.SavedGroup)
+            .Select(g => new ComorbidityGroup(g, _comorbidityChips.Where(c => c.Group == g).ToList()))
+            .Where(g => g.Items.Count > 0)
+            .ToList();
+        OnPropertyChanged(nameof(ComorbidityGroups));
     }
 
     private List<FindingRow> _findingRows = [];
@@ -127,7 +139,8 @@ public sealed partial class SimMedViewModel
         foreach (var r in ComplicationRows) r.IsActive = p.ComplicationsUnderWay.Any(c => c.Kind == r.Info.Kind && c.IsActive);
         foreach (var c in _comorbidityChips) c.Refresh(p.Patient);
         var pt = p.Patient;
-        var comorbid = pt.Comorbidities.Count == 0 ? "no comorbidities" : string.Join(", ", pt.Comorbidities.Select(c => Comorbidities.Info(c).ShortName));
+        var names = pt.Comorbidities.Select(c => Comorbidities.Info(c).ShortName).Concat(pt.CustomComorbidities.Select(c => c.ShortName)).ToList();
+        var comorbid = names.Count == 0 ? "no comorbidities" : string.Join(", ", names);
         PatientSummary = $"{pt.Name}, {pt.AgeYears} y, {pt.Sex.ToString().ToLowerInvariant()}, {pt.WeightKg.ToString("0.#", CultureInfo.CurrentCulture)} kg · {comorbid}";
     }
 }
