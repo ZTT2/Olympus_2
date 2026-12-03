@@ -61,6 +61,25 @@ public static class DxReference
         "Background: about 0.050 mm lead thickness is a practical lower limit of manufacture", "proxy",
         "The data sheet does not give the strip thickness; the practical lower limit of laminated lead foil stands in.");
 
+    /// <summary>Wall-stand grid ratio for 72 in work (the "Far" grid).</summary>
+    public static CitedValue WallGridRatio { get; } = new(12, EvolutionPlusSpec, "Wall stand grids (standard), Far & LLI: 12:1 ratio, 40 lines/cm, 180 cm (71 in) center focus, aluminum interspace", "specification");
+
+    /// <summary>Wall-stand grid line rate, lines per cm.</summary>
+    public static CitedValue WallGridLinesPerCm { get; } = new(40, EvolutionPlusSpec, "Wall stand grids (standard), Far & LLI: 40 lines/cm", "specification");
+
+    /// <summary>Wall-stand grid focal distance, mm.</summary>
+    public static CitedValue WallGridFocusMm { get; } = new(1800, EvolutionPlusSpec, "Wall stand grids (standard), Far & LLI: 180 cm (71 in) center focus", "specification");
+
+    /// <summary>Number of AEC fields of the wall stand with a DRX panel.</summary>
+    public static CitedValue WallAecFields { get; } = new(5, EvolutionPlusSpec, "AEC: wall stand with DRX or DRX Plus detector, 5-cell ion chamber", "specification");
+
+    /// <summary>Number of AEC fields of the table.</summary>
+    public static CitedValue TableAecFields { get; } = new(3, EvolutionPlusSpec, "AEC: fixed elevating tables, 3-cell ion chamber", "specification");
+
+    /// <summary>Tube voltage of the PA and lateral chest at the wall stand, kV.</summary>
+    public static CitedValue WallChestKvp { get; } = new(120, "AAPM Report 150 (TG 150), Acceptance Testing and Quality Control of Digital Radiographic Imaging Systems",
+        "4.4.5 Density selector, step 4: a clinically representative kV, e.g. 80 kV for a table bucky and 120 kV for a wall bucky", "reference");
+
     // ---- Detector (both rooms: DRX Plus 3543C, CsI) ----
 
     /// <summary>Pixel pitch of the CsI panel, mm.</summary>
@@ -100,7 +119,9 @@ public static class DxReference
         "The upper part of the range, for an adult torso; within the ACR-SPR-STR portable chest practice parameter IV.E.1 (70-100 kVp without a grid).");
 
     /// <summary>Tube voltage of the AP pelvis, kV.</summary>
-    public static CitedValue PelvisKvp { get; } = new(80, Hoerner2022, "Methods: AP abdomen 75-85 kVp", "proxy", "The AP abdomen range stands in for the AP pelvis.");
+    public static CitedValue PelvisKvp { get; } = new(80, "AAPM Report 150 (TG 150), Acceptance Testing and Quality Control of Digital Radiographic Imaging Systems",
+        "4.4.5 Density selector, step 4: a clinically representative kV, e.g. 80 kV for a table bucky", "reference",
+        "Within Hoerner 2022's 75-85 kVp for the AP abdomen.");
 
     /// <summary>Source-to-image distance of the AP pelvis, mm (the table grid's focus).</summary>
     public static CitedValue PelvisSidMm { get; } = new(1016, "The user's practice (instruction 2026-12-02: abdomen and extremities typically 40 in, some extremities 24 in)",
