@@ -43,6 +43,14 @@ public sealed partial class ScenarioEditor : ObservableObject
         foreach (var missing in p.CustomComorbidities.Where(c => Models.SimMed.Comorbidities.FindCustom(c.Key) is null))
             Comorbidities.Add(new EditorChip(missing.Name, missing.ShortName, Changed) { IsOn = true, Custom = missing });
         Baseline = new VitalsEditor(scenario.Baseline, Changed);
+        var bleed = scenario.BrainBleed;
+        // A kind the editor doesn't offer yet (one Sim Rad can't paint) is kept, listed after the offered ones.
+        var kinds = SimBrainBleedTypes.Offered.ToList();
+        if (bleed?.Type is { } kept && !kinds.Contains(kept)) kinds.Add(kept);
+        BleedTypes = [AutoBleedType, .. kinds.Select(k => new Choice<SimBrainBleedType?>(SimBrainBleedTypes.Name(k), k))];
+        _bleedType = BleedTypes.First(c => c.Value == bleed?.Type);
+        _bleedSide = BleedSides.First(c => c.Value == bleed?.Side);
+        _bleedGcs = bleed?.Gcs;
         foreach (var phase in scenario.Phases) Phases.Add(new PhaseEditor(this, phase));
         foreach (var (phase, source) in Phases.Zip(scenario.Phases)) phase.LoadTriggers(source);
         Phases.CollectionChanged += (_, _) => PhasesChanged();
@@ -78,6 +86,35 @@ public sealed partial class ScenarioEditor : ObservableObject
     public IReadOnlyList<Choice<string>> Actions { get; } = SimActions.All().Select(a => new Choice<string>(a.Name, a.Key)).ToList();
 
     public bool HasProblems => ProblemText.Length > 0;
+
+    // ---- brain bleed (D193): used when this scenario's patient has an intracranial haemorrhage ----
+
+    private static readonly Choice<SimBrainBleedType?> AutoBleedType = new("Auto (by age and head injury)", null);
+
+    /// <summary>Brain bleed type: Auto (Sim Rad's rule), then the kinds Sim Rad paints.</summary>
+    public IReadOnlyList<Choice<SimBrainBleedType?>> BleedTypes { get; }
+
+    /// <summary>Brain bleed side: Auto (the blown pupil's side), left or right.</summary>
+    public static IReadOnlyList<Choice<SimBodySide?>> BleedSides { get; } =
+        [new("Auto (pupil)", null), new("Left", SimBodySide.Left), new("Right", SimBodySide.Right)];
+
+    [ObservableProperty] private Choice<SimBrainBleedType?> _bleedType;
+    [ObservableProperty] private Choice<SimBodySide?> _bleedSide;
+
+    /// <summary>The GCS the bleed alone causes, 3-15; empty for the complication's own (9).</summary>
+    [ObservableProperty] private decimal? _bleedGcs;
+
+    partial void OnBleedTypeChanged(Choice<SimBrainBleedType?> value) => Changed();
+    partial void OnBleedSideChanged(Choice<SimBodySide?> value) => Changed();
+    partial void OnBleedGcsChanged(decimal? value) => Changed();
+
+    /// <summary>The brain bleed as edited; null when every part is Auto.</summary>
+    public ScenarioBrainBleed? BrainBleed()
+    {
+        var bleed = new ScenarioBrainBleed(BleedType?.Value, BleedSide?.Value,
+            BleedGcs is { } g ? Math.Clamp((int)Math.Round(g), 3, 15) : null);
+        return bleed.IsAuto ? null : bleed;
+    }
 
     partial void OnNameChanged(string value) => Changed();
     partial void OnProblemTextChanged(string value) => OnPropertyChanged(nameof(HasProblems));
@@ -133,7 +170,10 @@ public sealed partial class ScenarioEditor : ObservableObject
 
     /// <summary>The scenario as edited.</summary>
     public Scenario Build() =>
-        new((Name ?? string.Empty).Trim(), (Brief ?? string.Empty).Trim(), Patient(), Baseline.Build(), Phases.Select(p => p.Build()).ToList());
+        new((Name ?? string.Empty).Trim(), (Brief ?? string.Empty).Trim(), Patient(), Baseline.Build(), Phases.Select(p => p.Build()).ToList())
+        {
+            BrainBleed = BrainBleed(),
+        };
 }
 
 /// <summary>A comorbidity on/off in the scenario editor: a built-in one (<see cref="Kind"/>) or a saved one (<see cref="Custom"/>).</summary>

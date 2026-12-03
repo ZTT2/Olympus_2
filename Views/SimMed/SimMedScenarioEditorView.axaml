@@ -5,7 +5,7 @@
              x:DataType="simMed:ScenarioEditor"
              x:Class="Olympus_2.Views.SimMed.SimMedScenarioEditorView">
 
-    <!-- Prepare › scenario editor: name and brief, the patient, resting vitals, then the phases (on entry, moves on, expected). -->
+    <!-- Prepare › scenario editor: name and brief, the patient, resting vitals, the brain bleed (D193), then the phases (on entry, moves on, expected). -->
     <StackPanel Spacing="{DynamicResource SpaceMd}">
         <TextBlock Classes="PanelTitle" Text="Scenario" />
         <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -54,6 +54,28 @@
             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Temp (°C)" /><NumericUpDown AutomationProperties.Name="Resting temperature" Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" /></StackPanel>
             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="CVP" /><NumericUpDown AutomationProperties.Name="Resting CVP" Value="{Binding Cvp}" Minimum="0" Maximum="40" FormatString="0" /></StackPanel>
         </UniformGrid>
+
+        <TextBlock Classes="PanelTitle" Text="Brain bleed" />
+        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                   Text="Used when the patient has an intracranial haemorrhage (a phase, lytics or the instructor starts it). Its size on CT follows the GCS the bleed causes, not sedation or other complications. Auto: epidural after a head injury under 60, else subdural, on the blown pupil's side." />
+        <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="FieldLabel" Text="Type" />
+                <ComboBox AutomationProperties.Name="Brain bleed type" ItemsSource="{Binding BleedTypes}" SelectedItem="{Binding BleedType}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Classes="StackSm">
+                <TextBlock Classes="FieldLabel" Text="Side" />
+                <ComboBox AutomationProperties.Name="Brain bleed side" ItemsSource="{x:Static simMed:ScenarioEditor.BleedSides}" SelectedItem="{Binding BleedSide}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Classes="StackSm">
+                <TextBlock Classes="FieldLabel" Text="GCS from the bleed" />
+                <NumericUpDown AutomationProperties.Name="GCS from the brain bleed" Value="{Binding BleedGcs}" Minimum="3" Maximum="15" FormatString="0" PlaceholderText="Auto (9)" />
+            </StackPanel>
+        </Grid>
 
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="PanelTitle" Text="Phases" VerticalAlignment="Center" />

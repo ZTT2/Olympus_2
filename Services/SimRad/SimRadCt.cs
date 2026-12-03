@@ -97,20 +97,28 @@ public sealed class SimRadCt : ISimRadModality
     /// and without lytics, else acute subdural; on the blown pupil's side (the bleed pushes the uncus onto the same side's third nerve),
     /// else opposite the weak side, else left; thickness from the GCS, linear from the type's minimum at 15 to its maximum at 3, of which
     /// a new bleed shows <see cref="NewBleedFraction"/> above the minimum and all of it once the complication has fully developed; rounded
-    /// to 0.5 mm. The same order always gives the same bleed.
+    /// to 0.5 mm. The same order always gives the same bleed. v3 (D193): the scenario's bleed type and side win over the rule, and the
+    /// bleed's own GCS (<see cref="SimImagingNeuro.BleedGcs"/>) sizes it in place of the patient's, so a sedated or overdosed patient's
+    /// bleed keeps the size its haemorrhage implies; a v2 order still sizes from the patient's GCS.
     /// </summary>
     public static IntracranialBleed? HeadBleedFor(SimImagingRequest order)
     {
         ArgumentNullException.ThrowIfNull(order);
         if (!order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage)) return null;
         if (order.Neuro is not { HaemorrhageSeconds: { } seconds } neuro) return HeadBleed;
-        bool headInjury = order.Bleeds.Any(b => b.Site == BleedSite.Scalp);
-        BleedKind kind = headInjury && order.Patient.AgeYears < EpiduralBelowAgeYears && !order.LyticGiven ? BleedKind.Epidural : BleedKind.AcuteSubdural;
-        BleedSide side = neuro.BlownPupil is { } pupil ? Side(pupil)
+        BleedKind kind = neuro.BleedType switch
+        {
+            SimBrainBleedType.AcuteSubdural => BleedKind.AcuteSubdural,
+            SimBrainBleedType.Epidural => BleedKind.Epidural,
+            // Not painted yet (other kinds, or none chosen): the rule picks.
+            _ => RuleKind(order),
+        };
+        BleedSide side = neuro.BleedSide is { } chosen ? Side(chosen)
+            : neuro.BlownPupil is { } pupil ? Side(pupil)
             : neuro.WeakSide is { } weak ? (Side(weak) == BleedSide.Left ? BleedSide.Right : BleedSide.Left)
             : BleedSide.Left;
         (double min, double max) = kind == BleedKind.Epidural ? (EpiduralMinMm, EpiduralMaxMm) : (SubduralMinMm, SubduralMaxMm);
-        double severity = (15 - Math.Clamp(neuro.Gcs ?? DefaultGcs, 3, 15)) / 12.0;
+        double severity = (15 - Math.Clamp(neuro.BleedGcs ?? neuro.Gcs ?? DefaultGcs, 3, 15)) / 12.0;
         double onset = Complications.Info(ComplicationKind.IntracranialHaemorrhage).OnsetSeconds;
         double grown = NewBleedFraction + (1 - NewBleedFraction) * Math.Clamp(seconds / onset, 0, 1);
         double thickness = Math.Round((min + (max - min) * severity * grown) * 2, MidpointRounding.AwayFromZero) / 2;
@@ -118,6 +126,22 @@ public sealed class SimRadCt : ISimRadModality
             ? new IntracranialBleed(kind, side, thickness, EpiduralAzimuthDeg, EpiduralElevationDeg)
             : HeadBleed with { Side = side, ThicknessMm = thickness };
     }
+
+    /// <summary>
+    /// The bleed type when the scenario chose none: epidural after a head injury (a scalp bleed) below <see cref="EpiduralBelowAgeYears"/>
+    /// without lytics; a bleed after lytics is <see cref="LyticBleedKind"/>; else acute subdural.
+    /// </summary>
+    private static BleedKind RuleKind(SimImagingRequest order)
+    {
+        if (order.LyticGiven) return LyticBleedKind;
+        bool headInjury = order.Bleeds.Any(b => b.Site == BleedSite.Scalp);
+        return headInjury && order.Patient.AgeYears < EpiduralBelowAgeYears ? BleedKind.Epidural : BleedKind.AcuteSubdural;
+    }
+
+    /// <summary>
+    /// The bleed a lytic causes. Acute subdural today; the seam for an intraparenchymal haematoma once <see cref="BleedKind"/> paints one.
+    /// </summary>
+    private const BleedKind LyticBleedKind = BleedKind.AcuteSubdural;
 
     private static BleedSide Side(SimBodySide side) => side == SimBodySide.Left ? BleedSide.Left : BleedSide.Right;
 

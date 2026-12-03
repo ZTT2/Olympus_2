@@ -224,13 +224,25 @@ public sealed partial class PatientPhysiology
         Neuro = NeuroNow(),
     };
 
-    /// <summary>The neuro picture for the Sim Rad contract (v2): GCS, blown pupil, weak side, and how long the brain bleed has run.</summary>
-    private SimImagingNeuro NeuroNow() => new(
-        SimImagingNeuro.ParseGcs(Findings["gcs"]),
-        SimImagingNeuro.ParseSide(Findings["pupils"], "blown"),
-        SimImagingNeuro.ParseSide(Findings["motor"], "weak"),
-        _complications.FirstOrDefault(c => c.IsActive && c.Kind == ComplicationKind.IntracranialHaemorrhage) is { } ich
-            ? Seconds - ich.StartedAt : null);
+    /// <summary>
+    /// The neuro picture for the Sim Rad contract: GCS, blown pupil, weak side, and how long the brain bleed has run (v2); with a
+    /// brain bleed, the GCS it alone causes and the scenario's bleed type and side (v3, D193).
+    /// </summary>
+    private SimImagingNeuro NeuroNow()
+    {
+        var ich = _complications.FirstOrDefault(c => c.IsActive && c.Kind == ComplicationKind.IntracranialHaemorrhage);
+        var choice = ich is null ? null : BrainBleedChoice;
+        return new SimImagingNeuro(
+            SimImagingNeuro.ParseGcs(Findings["gcs"]),
+            SimImagingNeuro.ParseSide(Findings["pupils"], "blown"),
+            SimImagingNeuro.ParseSide(Findings["motor"], "weak"),
+            ich is null ? null : Seconds - ich.StartedAt)
+        {
+            BleedGcs = ich is null ? null : BrainBleedGcs,
+            BleedType = choice?.Type,
+            BleedSide = choice?.Side,
+        };
+    }
 
     /// <summary>Ends the order once the provider is done; a failed or timed-out provider counts as "no images yet".</summary>
     private void FinishImages(ImagingOrder o)
