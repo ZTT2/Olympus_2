@@ -20,7 +20,7 @@ namespace Olympus_2.Tests.SimRad;
 /// </summary>
 public sealed class SimRadHeadMontageTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-4.ovox";
     private const string DefaultZip = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\head\CQ500-CT-98.zip";
     private const string RealSeries = "CT PRE CONTRAST 5MM STD";
 
@@ -59,6 +59,66 @@ public sealed class SimRadHeadMontageTests
         Montage(Path.Combine(dir, "brain.png"), picks, real, sim, n, 40, 80);
         Montage(Path.Combine(dir, "bone.png"), picks, real, sim, n, 600, 2800);
         TestContext.Current.SendDiagnosticMessage("written to " + dir);
+    }
+
+    /// <summary>
+    /// The whole Sim Med head order at 512, 1024 and 2048 matrices (timing, series size) and a bone-window crop of the right temporal
+    /// bone at each, upscaled to the same size, to see whether a finer grid shows more than the source's 0.48 mm voxels hold.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Sim_med_head_at_512_1024_and_2048()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string ovox = Environment.GetEnvironmentVariable("OLYMPUS_OVOX") ?? DefaultOvox;
+        CtVoxelVolume head;
+        using (FileStream f = File.OpenRead(ovox)) head = OvoxFormat.Read(f).Volume;
+        string dir = Environment.GetEnvironmentVariable("OLYMPUS_MONTAGE_DIR")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp", "olympus-simrad-montage");
+        Directory.CreateDirectory(dir);
+        var lines = new List<string>();
+        var crops = new List<(int Matrix, float[] Hu, int Size)>();
+        const double cropMm = 70, cx = 85, cy = 165, cropZ = 6; // right petrous bone and mastoid (display mm from the top-left corner)
+        foreach (int matrix in new[] { 512, 1024, 2048 })
+        {
+            CtAcquisitionRequest request = SimRadCt.VoxelHeadAcquisition(head, 98);
+            request = request with { Recipe = request.Recipe with { Matrix = matrix } };
+            var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(ComputeOptions.Default), new InMemoryStageCache());
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            CtImageVolume v = pipeline.Run(request, null, ct).Volume;
+            clock.Stop();
+            long bytes = (long)v.Columns * v.Rows * 2 * v.SliceCount;
+            lines.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{matrix}: {v.SliceCount} slices in {clock.Elapsed.TotalSeconds:F1} s, pixel {v.PixelSpacingMm:F3} mm, ~{bytes / 1e6:F0} MB of 16-bit pixels"));
+            int s = Array.IndexOf(v.SliceCentresZMm.ToArray(), v.SliceCentresZMm.OrderBy(z => Math.Abs(z - cropZ)).First());
+            int n = (int)Math.Round(cropMm / v.PixelSpacingMm);
+            var crop = new float[n * n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    // display mm from the image's top-left corner (the same place at every matrix)
+                    double x = cx - cropMm / 2 + c * v.PixelSpacingMm, y = cy - cropMm / 2 + r * v.PixelSpacingMm;
+                    int col = (int)(x / v.PixelSpacingMm), row = (int)(y / v.PixelSpacingMm);
+                    crop[r * n + c] = (uint)col < (uint)v.Columns && (uint)row < (uint)v.Rows ? v.Hu[(s * v.Rows + row) * v.Columns + col] : -1000f;
+                }
+            crops.Add((matrix, crop, n));
+        }
+        File.WriteAllLines(Path.Combine(dir, "matrix-timing.txt"), lines);
+        const int tile = 560, label = 22;
+        using var bitmap = new SKBitmap(tile * crops.Count, tile + label);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Black);
+        using var font = new SKFont(SKTypeface.Default, 16);
+        using var paint = new SKPaint { Color = SKColors.Yellow, IsAntialias = true };
+        for (int i = 0; i < crops.Count; i++)
+        {
+            using SKBitmap img = Gray(crops[i].Hu, crops[i].Size, 600, 2800);
+            canvas.DrawBitmap(img, new SKRect(i * tile, label, (i + 1) * tile, label + tile));
+            canvas.DrawText($"SIM {crops[i].Matrix}x{crops[i].Matrix} (70 mm crop)", i * tile + 6, 17, font, paint);
+        }
+        using SKImage image = SKImage.FromBitmap(bitmap);
+        using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(Path.Combine(dir, "matrix-temporal-bone.png"), data.ToArray());
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", lines));
     }
 
     private static bool Inner(int i, int size) { int x = i % size, y = i / size; return Math.Abs(x - size / 2) < size / 3 && Math.Abs(y - size / 2) < size / 3; }

@@ -50,7 +50,7 @@ public sealed class SimRadCtEndToEndTests
     [Fact(Explicit = true)]
     public async Task A_ct_head_on_the_real_head_is_ready_inside_sim_meds_wait()
     {
-        string path = Environment.GetEnvironmentVariable("OLYMPUS_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head.ovox";
+        string path = Environment.GetEnvironmentVariable("OLYMPUS_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\cq500-ct-98-head-4.ovox";
         Assert.True(File.Exists(path), $"no phantom at {path}");
         var load = Stopwatch.StartNew();
         CtVoxelVolume head;
