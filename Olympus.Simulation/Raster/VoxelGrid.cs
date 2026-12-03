@@ -1,4 +1,5 @@
 using System.Text;
+using Olympus.Simulation.Geometry;
 
 namespace Olympus.Simulation.Raster;
 
@@ -109,6 +110,7 @@ public sealed class VoxelGrid
     /// <summary>Writes the grid in a fixed little-endian binary layout (same grid → same bytes).</summary>
     public void WriteTo(Stream stream)
     {
+        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Voxel grids are written on little-endian machines only.");
         using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
         w.Write(Magic);
         w.Write(FormatVersion);
@@ -118,9 +120,10 @@ public sealed class VoxelGrid
         w.Write(g.SpacingMm.X); w.Write(g.SpacingMm.Y); w.Write(g.SpacingMm.Z);
         w.Write(LabelTable.Count);
         foreach (RasterLabel l in LabelTable) { w.Write(l.Label); w.Write(l.RegionId); w.Write(l.MaterialKey); w.Write(l.DensityScale); }
-        foreach (ushort l in _labels) w.Write(l);
+        w.Flush();
+        stream.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(_labels.AsSpan())); // little-endian, as BinaryWriter writes
         w.Write(_density is not null);
-        if (_density is not null) foreach (float d in _density) w.Write(d);
+        if (_density is not null) { w.Flush(); stream.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(_density.AsSpan())); }
         w.Write(_mixed.Length);
         for (int m = 0; m < _mixed.Length; m++)
         {
@@ -136,5 +139,54 @@ public sealed class VoxelGrid
         using var ms = new MemoryStream();
         WriteTo(ms);
         return ms.ToArray();
+    }
+
+    /// <summary>
+    /// Reads a grid written by <see cref="WriteTo"/> (labels' minimum features are not stored and come back null); throws
+    /// <see cref="InvalidDataException"/> when the stream is not such a grid or is inconsistent.
+    /// </summary>
+    public static VoxelGrid ReadFrom(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Voxel grids are read on little-endian machines only.");
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        if (!r.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic)) throw new InvalidDataException("Not a voxel grid (wrong signature).");
+        int version = r.ReadInt32();
+        if (version != FormatVersion) throw new InvalidDataException($"Voxel grid version {version}; this program reads version {FormatVersion}.");
+        int nx = r.ReadInt32(), ny = r.ReadInt32(), nz = r.ReadInt32();
+        var origin = new Vec3(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+        var spacing = new Vec3(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+        var geometry = new VoxelGridGeometry(origin, spacing, nx, ny, nz);
+        try { geometry.Validate(); }
+        catch (ArgumentException e) { throw new InvalidDataException("The voxel grid's geometry is invalid.", e); }
+        if (geometry.VoxelCount > Array.MaxLength) throw new InvalidDataException("The voxel grid is too large.");
+        int labelCount = r.ReadInt32();
+        if (labelCount < 1 || labelCount > ushort.MaxValue) throw new InvalidDataException("The voxel grid's label table is invalid.");
+        var table = new RasterLabel[labelCount];
+        for (int i = 0; i < labelCount; i++) table[i] = new RasterLabel(r.ReadUInt16(), r.ReadString(), r.ReadString(), r.ReadDouble(), null);
+        var labels = new ushort[geometry.VoxelCount];
+        r.BaseStream.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(labels.AsSpan()));
+        float[]? density = null;
+        if (r.ReadBoolean())
+        {
+            density = new float[geometry.VoxelCount];
+            r.BaseStream.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(density.AsSpan()));
+        }
+        int mixedCount = r.ReadInt32();
+        if (mixedCount < 0 || mixedCount > labels.Length) throw new InvalidDataException("The voxel grid's mixed table is invalid.");
+        var mixedIndex = new int[mixedCount];
+        var mixed = new MixedVoxel[mixedCount];
+        Span<ushort> l = stackalloc ushort[MixedVoxel.MaxLabels];
+        Span<float> f = stackalloc float[MixedVoxel.MaxLabels];
+        for (int m = 0; m < mixedCount; m++)
+        {
+            mixedIndex[m] = r.ReadInt32();
+            int count = r.ReadByte();
+            if (count is < 2 or > MixedVoxel.MaxLabels || (uint)mixedIndex[m] >= (uint)labels.Length || (m > 0 && mixedIndex[m] <= mixedIndex[m - 1]))
+                throw new InvalidDataException("The voxel grid's mixed table is invalid.");
+            for (int i = 0; i < count; i++) { l[i] = r.ReadUInt16(); f[i] = r.ReadSingle(); }
+            mixed[m] = new MixedVoxel(l[..count], f[..count]);
+        }
+        return new VoxelGrid(geometry, table, labels, density, mixedIndex, mixed);
     }
 }

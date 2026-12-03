@@ -252,6 +252,14 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.SimMed, "Sim Med");
     }
 
+    /// <summary>Sim Physics: simulated machine faults and their image artifacts (physicists and administrators; a placeholder page for now).</summary>
+    [RelayCommand]
+    private void GoToSimPhysics()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open(ApplicationPageNames.SimPhysics, "Sim Physics");
+    }
+
     /// <summary>CBT: training courses (physicists and administrators; a placeholder page for now).</summary>
     [RelayCommand]
     private void GoToCbt()

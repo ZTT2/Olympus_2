@@ -3,14 +3,15 @@
 Run from the repository root:  python tools/TissueLibraryGen/assemble.py
 The research files (composition, mr, acoustic, perfusion, tracers) are the cited working tables; this script only reshapes them.
 It never invents a value: a null in research stays absent in the library. It fails on an unknown basis or a dangling source.
-Released library versions must not change: bump VERSION and keep the old file if values change after release.
+Released library versions must not change: bump VERSION (TRACER_VERSION for the tracer library) and copy the old file to released/ if values change after release.
 """
 import json
 import re
 import os
 import sys
 
-VERSION = 1
+VERSION = 2
+TRACER_VERSION = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESEARCH = os.path.join(HERE, "research")
 OUT = os.path.join(HERE, "..", "..", "Olympus.Simulation", "Resources", "tissues")
@@ -264,7 +265,7 @@ def build_tracers(tissue_keys):
                "note": t.get("note")}
         out.append({k: v for k, v in rec.items() if v is not None})
     a.check_sources("tracer library")
-    lib = {"key": "tracer-library", "version": VERSION, "sources": [a.sources[k] for k in sorted(a.used) if k in a.sources], "tracers": out}
+    lib = {"key": "tracer-library", "version": TRACER_VERSION, "sources": [a.sources[k] for k in sorted(a.used) if k in a.sources], "tracers": out}
     return lib, a.errors
 
 

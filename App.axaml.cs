@@ -74,6 +74,7 @@ public partial class App : Application
             ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
             ApplicationPageNames.SimMed => new SimMedViewModel(),
             ApplicationPageNames.Cbt => new CbtViewModel(),
+            ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
             _ => throw new InvalidOperationException()
         });
         collection.AddSingleton<PageFactory>();

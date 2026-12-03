@@ -398,7 +398,7 @@ public static class DicomSimulationWriter
         new DicomShortText(DicomTag.ContributionDescription, "Simulated CT image formation from a synthetic phantom; not a patient or a real scanner."),
         new DicomDateTime(DicomTag.ContributionDateTime, whenUtc.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture)));
 
-    private static string ProgramVersion() =>
+    internal static string ProgramVersion() =>
         typeof(DicomSimulationWriter).Assembly.GetName().Version?.ToString(3) is { } version ? "Olympus " + version : "Olympus";
 
     private static void AddPixels(DicomDataset ds, CtImageVolume v, int slice)
@@ -431,10 +431,13 @@ public static class DicomSimulationWriter
         DicomPixelData.Create(ds, true).AddFrame(new MemoryByteBuffer(bytes));
     }
 
-    /// <summary>Overwrites the top <see cref="BurnedInBandRows"/> rows with the band (<see cref="BandStoredValue"/>) and the word SIMULATED.</summary>
-    private static void BurnBand(ushort[] stored, int columns)
+    /// <summary>
+    /// Overwrites the top <see cref="BurnedInBandRows"/> rows with the band (<paramref name="bandValue"/>, by default <see cref="BandStoredValue"/>)
+    /// and the word SIMULATED in stored value 0. Shared with the DX writer.
+    /// </summary>
+    internal static void BurnBand(ushort[] stored, int columns, ushort bandValue = BandStoredValue)
     {
-        Array.Fill(stored, BandStoredValue, 0, BurnedInBandRows * columns);
+        Array.Fill(stored, bandValue, 0, BurnedInBandRows * columns);
         for (var letter = 0; letter < Glyphs.Length; letter++)
         for (var row = 0; row < GlyphRows; row++)
         for (var col = 0; col < GlyphColumns; col++)
@@ -445,7 +448,7 @@ public static class DicomSimulationWriter
     }
 
     /// <summary>A DICOM decimal string: at most 16 characters, invariant culture.</summary>
-    private static string Ds(double value)
+    internal static string Ds(double value)
     {
         var text = value.ToString("0.######", CultureInfo.InvariantCulture);
         return text.Length <= 16 ? text : value.ToString("G10", CultureInfo.InvariantCulture);
