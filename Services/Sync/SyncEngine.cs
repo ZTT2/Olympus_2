@@ -43,6 +43,7 @@ public static class SyncEngine
     public const string FoundingKey = "FoundingUpload";
     public const string JoinedKey = "Joined";
     public const string JoinPendingKey = "JoinPending";
+    public const string CatalogueVersionKey = "CatalogueVersion";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -166,7 +167,7 @@ public static class SyncEngine
         // A random id, never a counter: a restored backup would roll a counter back, and the service answers a repeated id
         // from its record, so an edit would be marked accepted without reaching it (security review of 3 Dec). A lost
         // answer is retried with the same id, from PendingBatch.
-        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot);
+        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion);
         if (batch is not null) SyncStore.SetState(transaction, PendingBatchKey, JsonSerializer.Serialize(batch, Json));
 
         transaction.Commit();
@@ -395,6 +396,15 @@ public static class SyncEngine
     private static async Task PullAllAsync(SyncContext context, SyncClient client, SyncApplier applier, CancellationToken cancel, long? from = null,
         HashSet<string>? seen = null)
     {
+        // A newer catalogue than the last pull's (§6.6): the tables it adds were skipped by earlier pulls, whose cursor has moved
+        // past them, so this pull starts from 0. Records this installation already holds unchanged hash the same: nothing echoes.
+        var pulledWith = int.TryParse(GetState(context, CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (int?)null;
+        if (from is null && pulledWith is { } older && older < context.CatalogueVersion)
+        {
+            context.Log.Info($"Catalogue {older} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");
+            from = 0;
+        }
+
         var after = from ?? long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
         while (true)
         {
@@ -412,6 +422,8 @@ public static class SyncEngine
 
             if (!page.More || page.Changes.Count == 0) break;
         }
+
+        if (pulledWith != context.CatalogueVersion) SetState(context, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));
 
         // A joining database's first full pull is done (§14.2, D163): from now on its seeders may run, and what they make
         // already has the Uids the server sent.

@@ -36,7 +36,8 @@ internal static class SyncPacker
     public static int RankOf(string table) => Rank.GetValueOrDefault(table, int.MaxValue);
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
-    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot)
+    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
+        int catalogueVersion = SyncSchema.Version)
     {
         var pending = Db.Query(transaction, "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
@@ -80,7 +81,7 @@ internal static class SyncPacker
 
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
         var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset);
-        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed, deletes);
+        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
     }
 
     /// <summary>

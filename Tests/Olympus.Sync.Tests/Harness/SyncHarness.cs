@@ -53,7 +53,7 @@ public sealed class Installation
     public string Folder { get; }
 
     /// <summary>Runs code between the engine and the service (an edit while a push is out; a dropped connection).</summary>
-    public Interceptor Interceptor { get; }
+    public Interceptor Interceptor { get; internal set; }
     public string DatabasePath => Path.Combine(Folder, "Olympus2_Test.db");
     public SyncContext Context { get; internal set; }
     public RecordingNotifier Notifier => (RecordingNotifier)Context.Notifier;
@@ -77,7 +77,8 @@ public sealed class SyncHarness : IDisposable
     public const string ServicePassword = "correct horse battery";
     public const string SetupSecret = "Harness-Setup-Secret-0123456789-ABCDEFG";
 
-    private readonly WebApplicationFactory<global::Program> _service;
+    private WebApplicationFactory<global::Program> _service;
+    private readonly Dictionary<string, string?> _settings;
     private readonly List<Installation> _installations = [];
     private readonly IDisposable _elsewhere;
 
@@ -85,22 +86,43 @@ public sealed class SyncHarness : IDisposable
     {
         Root = Path.Combine(TestEnvironment.Root, "harness-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(Root);
-        var settings = new Dictionary<string, string?>
+        _settings = new Dictionary<string, string?>
         {
             ["Sync:DataFolder"] = Path.Combine(Root, "service"),
             ["Sync:PasswordIterations"] = "1000",
             ["Sync:BackupIntervalHours"] = "0",
             ["Sync:SetupSecret"] = SetupSecret
         };
-        _service = new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
-        {
-            foreach (var (key, value) in settings) builder.UseSetting(key, value);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
-        });
+        _service = BuildService();
 
         // Outside As(), GlobalConfig points at an empty folder of its own: an engine that read it would find nothing (§11.1).
         _elsewhere = GlobalConfig.UseDataFolder(Path.Combine(Root, "elsewhere"));
         GlobalConfig.currentUser = null;
+    }
+
+    private WebApplicationFactory<global::Program> BuildService() =>
+        new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in _settings) builder.UseSetting(key, value);
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
+        });
+
+    /// <summary>
+    /// Stops the service and starts it again on the same data folder (§16.4 fault injection: a restart between a push and a
+    /// pull). Each installation gets a new connection; its refresh token is still good, as on a real restart.
+    /// </summary>
+    public void RestartService()
+    {
+        var old = _service;
+        _service = BuildService();
+        old.Dispose();
+        SqliteConnection.ClearAllPools();
+        foreach (var installation in _installations)
+        {
+            installation.Context.Http.Dispose();
+            installation.Interceptor = new Interceptor();
+            installation.Context = installation.Context with { Http = CreateClient(installation.Interceptor) };
+        }
     }
 
     private bool _bootstrapped;
@@ -282,8 +304,18 @@ public sealed class Interceptor : DelegatingHandler
     public Func<Task>? BeforePush { get; set; }
     public Func<HttpRequestMessage, HttpResponseMessage, Task>? AfterResponse { get; set; }
 
+    /// <summary>
+    /// Fault injection (§16.4): asked for each request with its running number; <see cref="Fault.BeforeSend"/> drops the
+    /// connection before the service sees the request, <see cref="Fault.AfterResponse"/> after it answered (a lost answer).
+    /// </summary>
+    public Func<HttpRequestMessage, int, Fault>? Faults { get; set; }
+
+    private int _requests;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        var fault = Faults?.Invoke(request, ++_requests) ?? Fault.None;
+        if (fault == Fault.BeforeSend) throw new HttpRequestException("connection dropped before the request");
         if (BeforePush is { } before && request.RequestUri?.AbsolutePath == "/sync/push")
         {
             BeforePush = null;
@@ -291,7 +323,20 @@ public sealed class Interceptor : DelegatingHandler
         }
 
         var response = await base.SendAsync(request, cancellationToken);
+        if (fault == Fault.AfterResponse)
+        {
+            response.Dispose();
+            throw new HttpRequestException("connection dropped before the answer");
+        }
+
         if (AfterResponse is { } after) await after(request, response);
         return response;
     }
+}
+
+public enum Fault
+{
+    None,
+    BeforeSend,
+    AfterResponse
 }
