@@ -35,8 +35,13 @@ logs, user data → §6.
   - **Iterate:** `dotnet build Olympus_2.sln -nologo -v q "-clp:ErrorsOnly;Summary"`, then
     `dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~Name"`
   - **Final check, once per task:**
-    `dotnet build Olympus_2.sln -nologo -v q --no-incremental -warnaserror`, then the same
-    `dotnet test` without `--filter`. 0 errors, 0 warnings, every test passing.
+    `dotnet build Olympus_2.sln -c Release -nologo -v q --no-incremental -warnaserror`, then
+    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/Run-Tests.ps1` (about 2 min: every
+    test project, `Olympus_2.Tests` split over several processes, on the Release build).
+    0 errors, 0 warnings, every test passing. Plain `dotnet test` without `--filter` still runs
+    everything, one test at a time on Debug (about 16 min); use it only when the script can't run.
+  - After adding many tests, or when the script's summary shows one process finishing well after
+    the others: run it once with `-UpdateTimings` and commit `Tests/test-timings.json`.
   - A change to `.md` files only needs no build or test run.
 - **Commit** when the final check is green; on a long task also at milestones where the
   build and the touched area's filtered tests are green. Never commit a red build.

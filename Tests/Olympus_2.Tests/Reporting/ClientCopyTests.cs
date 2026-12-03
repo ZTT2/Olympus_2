@@ -48,7 +48,7 @@ public sealed class ClientCopyTests
         Assert.True(UnitTestingViewModel.RenderOptionsFor(null, true).ClientCopy);
     }
 
-    [Theory]
+    [AvaloniaTheory]   // builds the unit's testing view model, whose row selection belongs to the UI thread
     [InlineData(AccessLevels.Client, false)]
     [InlineData(AccessLevels.Physicist, true)]
     [InlineData(AccessLevels.Administrator, true)]
