@@ -66,7 +66,7 @@ public sealed record ImageSeries
     public bool FilesMissing { get; init; }
 
     /// <summary>
-    /// The series came from the sync service and its files are fetched when it is first opened (D200): shown as
+    /// The series came from the sync service and its files are fetched when it is first opened (D201): shown as
     /// <i>Not downloaded yet</i>, not as missing (set when read).
     /// </summary>
     public bool NotDownloaded { get; init; }

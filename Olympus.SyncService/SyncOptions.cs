@@ -30,7 +30,7 @@ public sealed class SyncOptions
 
     /// <summary>
     /// Days a stored file must go unnamed by any live record before the daily clean-up removes it (design §9 item 5,
-    /// D202); 0 turns the clean-up off. Key: <c>Sync:UnreferencedFileDays</c>.
+    /// D203); 0 turns the clean-up off. Key: <c>Sync:UnreferencedFileDays</c>.
     /// </summary>
     public int UnreferencedFileDays { get; set; } = 90;
 

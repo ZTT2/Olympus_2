@@ -488,7 +488,7 @@ public static class SyncEngine
             }
 
             var offset = hello.ServerTime - context.Time.GetUtcNow();
-            // Every file first, hashed to the end (a run hashes a batch at a time), so no record waits for its files (D199).
+            // Every file first, hashed to the end (a run hashes a batch at a time), so no record waits for its files (D200).
             HashFiles(context, cancel, all: true);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
             // The founding upload sends the whole database as its founder, whoever made each change (D192).
