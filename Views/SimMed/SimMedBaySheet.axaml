@@ -33,7 +33,7 @@
             <Grid Grid.Column="1" RowDefinitions="Auto,*">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding BayItemTitle}" />
-                    <Button Grid.Column="1" Classes="Ghost" Content="Close" Command="{Binding ToggleBayCommand}" />
+                    <Button Grid.Column="1" Classes="Ghost" Content="Close" Command="{Binding ToggleBayCommand}" IsVisible="{Binding !IsBayOut}" />
                 </Grid>
                 <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" MaxHeight="320">
                     <Panel Margin="{DynamicResource ScrollGutterMargin}">

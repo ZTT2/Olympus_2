@@ -245,6 +245,23 @@ public class SimMedWorkspaceTests
         vm.ToggleRailCommand.Execute(null);
         vm.ToggleScoreCommand.Execute(null);
         Shot("collapsed");
+        vm.TogglePhaseBarCommand.Execute(null);
+        vm.ToggleRailCommand.Execute(null);
+        vm.ToggleScoreCommand.Execute(null);
+        var saved = Olympus_2.Services.UiScaleService.Settings.SimMedPanels.ToList();
+        vm.Workspace = SimMedWorkspace.Treat;
+        vm.PopOutCommand.Execute(Olympus_2.Models.SimMed.SimMedPanel.Treat);
+        Shot("treat-popped");
+        var panelWindow = ((SimMedView)window.Content!).PanelWindows[Olympus_2.Models.SimMed.SimMedPanel.Treat];
+        panelWindow.Width = 1280;
+        panelWindow.Height = 860;
+        panelWindow.RequestedThemeVariant = window.RequestedThemeVariant;
+        for (var i = 0; i < 4; i++) Dispatcher.UIThread.RunJobs();
+        using (var frame = panelWindow.CaptureRenderedFrame())
+            frame!.Save(Path.Combine(folder, $"simmed-treat-window-{themeName}.png"), new PngBitmapEncoderOptions());
+        vm.BringBackCommand.Execute(Olympus_2.Models.SimMed.SimMedPanel.Treat);
+        Olympus_2.Services.UiScaleService.Settings.SimMedPanels.Clear();
+        Olympus_2.Services.UiScaleService.Settings.SimMedPanels.AddRange(saved);
         window.Close();
     }
 }

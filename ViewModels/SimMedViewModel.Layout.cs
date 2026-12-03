@@ -60,7 +60,10 @@ public sealed partial class SimMedViewModel
         OnPropertyChanged(nameof(IsTreat));
         OnPropertyChanged(nameof(IsAssess));
         OnPropertyChanged(nameof(IsPlan));
+        WorkspaceShownChanged();
     }
+
+    partial void OnIsBayOpenChanged(bool value) => WorkspaceShownChanged();
 
     partial void OnPlanViewChanged(SimMedPlanView value)
     {
@@ -80,13 +83,18 @@ public sealed partial class SimMedViewModel
     }
 
     [RelayCommand]
-    private void ToggleBay() => IsBayOpen = !IsBayOpen;
+    private void ToggleBay()
+    {
+        if (IsBayOut) PopOut(SimMedPanel.Bay);   // its window to the front
+        else IsBayOpen = !IsBayOpen;
+    }
 
     [RelayCommand]
     private void ShowBayItem(ResusBayItem item)
     {
         BayItem = item;
-        IsBayOpen = true;
+        if (IsBayOut) PopOut(SimMedPanel.Bay);
+        else IsBayOpen = true;
     }
 
     [RelayCommand]

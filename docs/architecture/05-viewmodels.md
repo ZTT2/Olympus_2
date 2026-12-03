@@ -11,7 +11,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [ViewModels](#viewmodels) (139 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
-- [ViewModels/Reporting](#viewmodelsreporting) (12 files)
+- [ViewModels/Reporting](#viewmodelsreporting) (13 files)
 - [ViewModels/Simulation](#viewmodelssimulation) (39 files)
 - [ViewModels/Simulation/Workspaces](#viewmodelssimulationworkspaces) (11 files)
 - [ViewModels (Sim Med console)](#viewmodels-sim-med-console) (7 files)
@@ -6318,6 +6318,7 @@ The Sim Med console (D151): `SimMedViewModel` in five partial files, plus `ViewM
 | SimMedViewModel.Treat.cs | The order bar (`OrderText`, `OrderPreview`, `OrderWarning`, `RunOrder`), the drug cart (`DoseCalcText`, `IsDoseHigh`, `GiveDose`), pumps, intervention groups, bleeds and transfusion, imaging, rhythm. |
 | SimMedViewModel.Assess.cs | ABCDE finding groups (and the rail's), complications, the comorbidity library (built-in groups, then Saved), team decisions, the patient form (`ApplyPatient`). |
 | SimMedViewModel.Plan.cs | Scenarios (`StartScenario`), the phase bar, scheduled steps (`AddScheduledStep`), the event log and review lists, the trend, `DrawVersion`, `Tick` (called by the view's clock). |
+| SimMedViewModel.Panels.cs | Pop-out panels (D153): `PopOut` (opens or brings forward a panel's window through `PanelWindowRequested`), `BringBack`, `PanelWindowClosed` (from the view), the `Is…Out` and `Show…Here` flags the console binds, `WorkspaceOut` with its placeholder (`ShowWorkspaceWindow`, `BringBackWorkspace`), `PoppedOutText`. With the bay out, the Resus bay button brings its window forward. |
 | SimMedViewModel.Prepare.cs | Prepare (D152): `ScenarioItems` (built-in and saved, with `CanEdit`/`CanDelete` for the account), `PrepareMode` (viewer, editor, library), `NewScenario`, `EditScenario` (a copy when built in or not the account's), `CopyScenario`, `SaveScenario` (refuses a scenario with problems), `DeleteScenario` (asks first); the library (`LibraryRows`, `NewDrug`, `NewComorbidity`, `EditLibraryRow`, `SaveLibraryEntry`, `DeleteLibraryRow`); a library change reloads the drug lists, pumps and comorbidity chips. Starting a saved scenario links the run to it. |
 | SimMed/ScenarioEditor.cs | The scenario editor: `ScenarioEditor` (name, brief, patient with `EditorChip` comorbidities, `VitalsEditor` resting vitals with `SuggestBaseline`, phases; `Build`, `ProblemText`), `PhaseEditor` (on-entry vitals left blank for no change, rhythm, complications, `BleedEditor`s; move up/down keeps triggers pointing at the same phases), `TriggerEditor`, `ExpectedEditor`, `Choice<T>`. |
 | SimMed/LibraryEditors.cs | `DrugEditor` (name, class, units, reference dose, strength, half-life, onset, effect at the reference dose, bolus/infusion, thrombolytic, bleeding factor; `Problem`), `ComorbidityEditor` (name, short name, group, effect text, seven response modifiers), `UnitChoice`, `LibraryRow`. |

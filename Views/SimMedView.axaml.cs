@@ -1,15 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Olympus_2.Models.SimMed;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
+using Olympus_2.Views.SimMed;
 
 namespace Olympus_2.Views;
 
 /// <summary>
 /// The Sim Med page (instructor console). Opens the patient monitor window when the page appears, brings it back on
-/// Show Monitor, and closes it when the page leaves the screen or is disposed (architecture D37).
+/// Show Monitor, and closes it when the page leaves the screen or is disposed (architecture D37). Opens, places and closes
+/// the pop-out panel windows (D153): a panel goes full screen on a free screen (or the one it was on last time), and the
+/// panels that were out when the page closed come back with it (the installation's display settings remember them).
 /// </summary>
 public partial class SimMedView : UserControl
 {
@@ -37,14 +44,23 @@ public partial class SimMedView : UserControl
         {
             _watchedVm.MonitorWindowRequested -= OnMonitorWindowRequested;
             _watchedVm.MonitorWindowCloseRequested -= OnMonitorWindowCloseRequested;
+            _watchedVm.PanelWindowRequested -= OnPanelWindowRequested;
+            _watchedVm.PanelWindowCloseRequested -= OnPanelWindowCloseRequested;
+            CloseAllPanels(remember: true);
         }
         _watchedVm = Vm;
         if (_watchedVm is not null)
         {
             _watchedVm.MonitorWindowRequested += OnMonitorWindowRequested;
             _watchedVm.MonitorWindowCloseRequested += OnMonitorWindowCloseRequested;
+            _watchedVm.PanelWindowRequested += OnPanelWindowRequested;
+            _watchedVm.PanelWindowCloseRequested += OnPanelWindowCloseRequested;
         }
-        if (VisualRoot is not null) OpenMonitorWindow(activate: false);   // shown before its view model arrived
+        if (VisualRoot is not null)
+        {
+            OpenMonitorWindow(activate: false);   // shown before its view model arrived
+            RestorePanels();
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -53,11 +69,13 @@ public partial class SimMedView : UserControl
         _stopwatch.Restart();
         _clock.Start();
         OpenMonitorWindow(activate: false);   // the monitor is the point of the page: it opens with it
+        RestorePanels();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _clock.Stop();
+        CloseAllPanels(remember: true);
         MonitorWindow?.Close();
         base.OnDetachedFromVisualTree(e);
     }
@@ -99,5 +117,97 @@ public partial class SimMedView : UserControl
         window.Closed -= OnMonitorWindowClosed;
         if (ReferenceEquals(MonitorWindow, window)) MonitorWindow = null;
         if (Vm is { IsDisposed: false } vm) vm.IsMonitorOpen = false;
+    }
+
+    // ------------------------------------------------------------------ pop-out panels (D153)
+
+    private readonly Dictionary<SimMedPanel, SimMedPanelWindow> _panelWindows = [];
+
+    /// <summary>The pop-out panel windows that are open.</summary>
+    internal IReadOnlyDictionary<SimMedPanel, SimMedPanelWindow> PanelWindows => _panelWindows;
+
+    // True while the page closes its windows itself: they stay remembered, to come back with the page.
+    private bool _closingForPage;
+
+    private void OnPanelWindowRequested(object? sender, SimMedPanel panel)
+    {
+        if (_panelWindows.TryGetValue(panel, out var open)) open.Activate();
+        else OpenPanel(panel);
+    }
+
+    private void OnPanelWindowCloseRequested(object? sender, SimMedPanel panel)
+    {
+        if (_panelWindows.TryGetValue(panel, out var open)) open.Close();
+    }
+
+    private void OpenPanel(SimMedPanel panel)
+    {
+        if (_panelWindows.ContainsKey(panel) || Vm is not { IsDisposed: false } vm) return;
+        if (TopLevel.GetTopLevel(this) is not Window owner) return;
+        var screens = owner.Screens.All.Select(s => s.Bounds).ToList();
+        var taken = new List<PixelRect>();
+        if (owner.Screens.ScreenFromWindow(owner) is { } own) taken.Add(own.Bounds);
+        if (MonitorWindow is { } monitor && monitor.Screens.ScreenFromWindow(monitor) is { } ms) taken.Add(ms.Bounds);
+        foreach (var w in _panelWindows.Values)
+            if (w.Screens.ScreenFromWindow(w) is { } ps) taken.Add(ps.Bounds);
+        var remembered = UiScaleService.Settings.SimMedPanels.FirstOrDefault(p => p.Panel == panel);
+        var screen = SimMedPanelWindow.ChooseScreen(screens, taken, remembered is null ? null : new PixelPoint(remembered.ScreenX, remembered.ScreenY));
+        var window = SimMedPanelWindow.Show(owner, vm, panel, screen, fullScreen: remembered?.FullScreen ?? true, cascade: _panelWindows.Count);
+        window.Closing += OnPanelWindowClosing;
+        window.Closed += OnPanelWindowClosed;
+        _panelWindows[panel] = window;
+        Remember(window, fullScreen: screen is not null && (remembered?.FullScreen ?? true));
+    }
+
+    /// <summary>Opens the panels that were out when the page last closed.</summary>
+    private void RestorePanels()
+    {
+        if (Vm is not { IsDisposed: false } vm) return;
+        foreach (var placement in UiScaleService.Settings.SimMedPanels.ToList())
+            if (!vm.IsPoppedOut(placement.Panel)) vm.PopOutCommand.Execute(placement.Panel);
+    }
+
+    private void CloseAllPanels(bool remember)
+    {
+        _closingForPage = remember;
+        try
+        {
+            foreach (var window in _panelWindows.Values.ToList()) window.Close();
+        }
+        finally
+        {
+            _closingForPage = false;
+        }
+    }
+
+    private void OnPanelWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (sender is SimMedPanelWindow window && _closingForPage) Remember(window, window.IsFullScreen);
+    }
+
+    private void OnPanelWindowClosed(object? sender, EventArgs e)
+    {
+        if (sender is not SimMedPanelWindow window) return;
+        window.Closing -= OnPanelWindowClosing;
+        window.Closed -= OnPanelWindowClosed;
+        if (_panelWindows.TryGetValue(window.Panel, out var known) && ReferenceEquals(known, window)) _panelWindows.Remove(window.Panel);
+        // Closed by the instructor: the panel is back in the console for good. Closed with the page: it comes back with it.
+        if (!_closingForPage) Forget(window.Panel);
+        Vm?.PanelWindowClosed(window.Panel);
+    }
+
+    /// <summary>Records which screen the window is on and whether it fills it, and saves the display settings.</summary>
+    private static void Remember(SimMedPanelWindow window, bool fullScreen)
+    {
+        var screen = window.Screens.ScreenFromWindow(window)?.Bounds;
+        var placements = UiScaleService.Settings.SimMedPanels;
+        placements.RemoveAll(p => p.Panel == window.Panel);
+        placements.Add(new SimMedPanelPlacement(window.Panel, screen?.X ?? 0, screen?.Y ?? 0, fullScreen));
+        UiScaleService.Save();
+    }
+
+    private static void Forget(SimMedPanel panel)
+    {
+        if (UiScaleService.Settings.SimMedPanels.RemoveAll(p => p.Panel == panel) > 0) UiScaleService.Save();
     }
 }

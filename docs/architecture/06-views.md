@@ -17,7 +17,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Views/Simulation/Panels](#viewssimulationpanels) (43 files)
 - [Views/Simulation/Workspaces](#viewssimulationworkspaces) (12 files)
 - [Views/Simulation/Workspaces/Notebook](#viewssimulationworkspacesnotebook) (2 files)
-- [Views (Sim Med console)](#views-sim-med-console) (13 files)
+- [Views (Sim Med console)](#views-sim-med-console) (16 files)
 
 ## Views
 
@@ -4973,8 +4973,10 @@ The Sim Med console (D151, layout: `docs/design/sim-med/console-final-shortlist.
 
 | File | What it shows |
 |---|---|
-| SimMedView.axaml | The page: header (workspace segments Prepare, Run, Treat, Assess, Plan; Resus bay button; the order bar, Enter runs it; a disabled microphone for voice later; rhythm badge; Cycle NIBP; Show Monitor), the phase bar, the ABCDE rail beside the workspace, the Resus bay sheet over it, and the score strip. Phase bar, rail and score strip collapse. |
-| SimMedView.axaml.cs | Opens and closes `PatientMonitorWindow` and runs the console's clock (`Tick`). |
+| SimMedView.axaml | The page: header (workspace segments Prepare, Run, Treat, Assess, Plan; Resus bay button; the order bar, Enter runs it; a disabled microphone for voice later; rhythm badge; Cycle NIBP; Show Monitor), the phase bar, the ABCDE rail beside the workspace, the Resus bay sheet over it, and the score strip. Phase bar, rail and score strip collapse. A Pop out menu puts Run, Treat, Assess, Plan, the rail, the bay or the score in a window of its own (the count of windows beside it); a workspace that is out shows "Show its window" and "Bring back" in its place. |
+| SimMedView.axaml.cs | Opens and closes `PatientMonitorWindow`, runs the console's clock (`Tick`), and opens, places, remembers and closes the pop-out panel windows (D153): the panels that were out when the page closed come back with it. |
+| SimMed/SimMedPanelWindow.axaml | A pop-out panel in its own window (D153): the panel's view (`ContentFor`) on the page's view model, scaled like the main window, full screen with F11; `ChooseScreen` picks its screen and `Show` places it. |
+| SimMed/SimMedScoreStrip.axaml | The score strip (the conductor's score drawn thin, the next scheduled step, collapse), at the foot of the console or in a window. |
 | SimMed/SimMedPhaseBar.axaml | Scenario name, phase, what comes next and the expected actions as chips. |
 | SimMed/SimMedRail.axaml | ABCDE findings with an Assessed button each, and a quick team decision. |
 | SimMed/SimMedRunView.axaml | Monitor values now, the vitals with presets and transition, rhythm (and lead V1), a quick dose and the common interventions. |

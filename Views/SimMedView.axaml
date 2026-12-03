@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:simMed="clr-namespace:Olympus_2.Views.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1536" d:DesignHeight="864"
              x:DataType="vm:SimMedViewModel"
@@ -52,6 +53,20 @@
                     <Button AutomationProperties.Name="Cycle NIBP" Classes="Outline" Command="{Binding CycleNibpCommand}" ToolTip.Tip="Take a cuff reading now">
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Cycle NIBP" /></StackPanel>
                     </Button>
+                    <Button AutomationProperties.Name="Pop out" Classes="Outline" ToolTip.Tip="Put a panel in its own window: one per touchscreen or screen. Close the window to bring it back.">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="AppWindow" /><TextBlock Text="{Binding PoppedOutText}" IsVisible="{Binding HasPoppedOut}" /></StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="Run" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Run}" />
+                                <MenuItem Header="Treat" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Treat}" />
+                                <MenuItem Header="Assess" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Assess}" />
+                                <MenuItem Header="Plan" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Plan}" />
+                                <MenuItem Header="ABCDE rail" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Rail}" />
+                                <MenuItem Header="Resus bay" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Bay}" />
+                                <MenuItem Header="Score" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Score}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button AutomationProperties.Name="Show monitor" Classes="Outline" Command="{Binding ShowMonitorCommand}" ToolTip.Tip="{Binding MonitorStatus}">
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
                     </Button>
@@ -69,36 +84,28 @@
         <simMed:SimMedPhaseBar Grid.Row="1" />
 
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
-            <simMed:SimMedRail Grid.Column="0" />
+            <simMed:SimMedRail Grid.Column="0" IsVisible="{Binding ShowRailHere}" />
             <Panel Grid.Column="1">
                 <simMed:SimMedPrepareView IsVisible="{Binding IsPrepare}" />
-                <simMed:SimMedRunView IsVisible="{Binding IsRun}" />
-                <simMed:SimMedTreatView IsVisible="{Binding IsTreat}" />
-                <simMed:SimMedAssessView IsVisible="{Binding IsAssess}" />
-                <simMed:SimMedPlanView IsVisible="{Binding IsPlan}" />
-                <simMed:SimMedBaySheet IsVisible="{Binding IsBayOpen}" VerticalAlignment="Top" />
+                <simMed:SimMedRunView IsVisible="{Binding ShowRunHere}" />
+                <simMed:SimMedTreatView IsVisible="{Binding ShowTreatHere}" />
+                <simMed:SimMedAssessView IsVisible="{Binding ShowAssessHere}" />
+                <simMed:SimMedPlanView IsVisible="{Binding ShowPlanHere}" />
+                <!-- The workspace on screen is in its own window (D153) -->
+                <Border Classes="Panel" IsVisible="{Binding IsWorkspaceOut}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="{DynamicResource SectionPadding}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Center">
+                        <LucideIcon Kind="AppWindow" HorizontalAlignment="Center" />
+                        <TextBlock Classes="PanelTitle" HorizontalAlignment="Center" Text="{Binding WorkspaceOutText}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Center">
+                            <Button Classes="Outline" Content="Show its window" Command="{Binding ShowWorkspaceWindowCommand}" />
+                            <Button Classes="Primary" Content="Bring back" Command="{Binding BringBackWorkspaceCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <simMed:SimMedBaySheet IsVisible="{Binding ShowBayHere}" VerticalAlignment="Top" />
             </Panel>
         </Grid>
 
-        <Border Grid.Row="3" Classes="SimScoreStrip">
-            <Grid RowDefinitions="Auto,Auto">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Score" />
-                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding NextStepText}" />
-                    <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding ToggleScoreCommand}"
-                            AutomationProperties.Name="Show or hide the score" ToolTip.Tip="Show or hide the score">
-                        <Panel>
-                            <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsScoreCollapsed}" />
-                            <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsScoreCollapsed}" />
-                        </Panel>
-                    </Button>
-                </Grid>
-                <controls:SimScoreView Grid.Row="1" Height="150" Compact="True" IsVisible="{Binding !IsScoreCollapsed}"
-                                       Physiology="{Binding Physiology}" Version="{Binding DrawVersion}"
-                                       LaneBrush="{DynamicResource SurfaceInsetColor}" TextBrush="{DynamicResource MutedColor}"
-                                       AccentBrush="{DynamicResource AccentColor}" WarningBrush="{DynamicResource PatientMonitorTempColor}"
-                                       DangerBrush="{DynamicResource PatientMonitorArtColor}" />
-            </Grid>
-        </Border>
+        <simMed:SimMedScoreStrip Grid.Row="3" IsVisible="{Binding ShowScoreHere}" />
     </Grid>
 </UserControl>

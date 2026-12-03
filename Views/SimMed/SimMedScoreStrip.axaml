@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedScoreStrip">
+
+    <!-- The score strip: the conductor's score drawn thin, with the next scheduled step. Collapses to its title line;
+         at the bottom of the console, or in a window of its own (D153). -->
+    <Border Classes="SimScoreStrip">
+        <Grid RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Score" />
+                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding NextStepText}" />
+                <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding ToggleScoreCommand}"
+                        AutomationProperties.Name="Show or hide the score" ToolTip.Tip="Show or hide the score">
+                    <Panel>
+                        <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsScoreCollapsed}" />
+                        <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsScoreCollapsed}" />
+                    </Panel>
+                </Button>
+            </Grid>
+            <controls:SimScoreView Grid.Row="1" Height="150" Compact="True" IsVisible="{Binding !IsScoreCollapsed}"
+                                   Physiology="{Binding Physiology}" Version="{Binding DrawVersion}"
+                                   LaneBrush="{DynamicResource SurfaceInsetColor}" TextBrush="{DynamicResource MutedColor}"
+                                   AccentBrush="{DynamicResource AccentColor}" WarningBrush="{DynamicResource PatientMonitorTempColor}"
+                                   DangerBrush="{DynamicResource PatientMonitorArtColor}" />
+        </Grid>
+    </Border>
+</UserControl>
