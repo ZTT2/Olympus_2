@@ -8,7 +8,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Imaging workspace (D183): the imaging orders beside one embedded, read-only DICOM viewer. Open images (Treat, the
+/// The Imaging workspace (D184): the imaging orders beside one embedded, read-only DICOM viewer. Open images (Treat, the
 /// Resus bay's door to CT, or Show here) puts the order's simulated series in that viewer and brings Imaging on screen.
 /// </summary>
 public sealed partial class SimMedViewModel

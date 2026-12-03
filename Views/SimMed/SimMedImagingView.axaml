@@ -7,7 +7,7 @@
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMed.SimMedImagingView">
 
-    <!-- Imaging (D183): the orders on the left (send a study, see where each one is, Show its images), the embedded read-only
+    <!-- Imaging (D184): the orders on the left (send a study, see where each one is, Show its images), the embedded read-only
          DICOM viewer on the right under its own toolbar (tabs, Measurements), as in the Simulation workspaces. The code-behind moves the page's one viewer view into ViewerSlot. -->
     <Grid ColumnDefinitions="460,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">

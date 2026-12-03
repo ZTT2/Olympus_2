@@ -11,7 +11,7 @@ using Olympus_2.Views.SimMed;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>The Imaging workspace (D183): orders beside one embedded read-only viewer, in the console or its own window.</summary>
+/// <summary>The Imaging workspace (D184): orders beside one embedded read-only viewer, in the console or its own window.</summary>
 public class SimMedImagingWorkspaceTests
 {
     private static SimMedViewModel Console()

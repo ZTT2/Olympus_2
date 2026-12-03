@@ -8,7 +8,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Pop-out panels (D153, D183): Run, Treat, Imaging, Assess, Plan, the ABCDE rail, the Resus bay and the score can each go to a window
+/// Pop-out panels (D153, D184): Run, Treat, Imaging, Assess, Plan, the ABCDE rail, the Resus bay and the score can each go to a window
 /// of their own (one per touchscreen station); the console shows "Bring back" in its place. The page's view opens and
 /// closes the windows, places them, and tells the page when one closes (<see cref="PanelWindowClosed"/>).
 /// </summary>

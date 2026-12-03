@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views.SimMed;
 
 /// <summary>
-/// The Imaging workspace (D183). The console and the Imaging pop-out window each have one of these views, but the page
+/// The Imaging workspace (D184). The console and the Imaging pop-out window each have one of these views, but the page
 /// has only one <see cref="DicomViewerView"/> (it subscribes to its view model in code-behind, so it is never made
 /// twice, as on the Simulation study screen): whichever Imaging view is on screen takes it into its <c>ViewerSlot</c>,
 /// taking it out of the other one first.

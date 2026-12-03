@@ -51,7 +51,7 @@ public sealed class SimMedImagingRowsTests : IDisposable
         row.OpenImages!.Execute(null);
         await Task.Yield();
         Assert.Equal([_folder], opened);
-        Assert.Equal(SimMedWorkspace.Imaging, vm.Workspace);   // Open images lands in the Imaging workspace (D183)
+        Assert.Equal(SimMedWorkspace.Imaging, vm.Workspace);   // Open images lands in the Imaging workspace (D184)
         Assert.Equal(ImagingStudies.Find("ct-head")!.Name, vm.ShownImagesTitle);
     }
 

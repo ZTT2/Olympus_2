@@ -249,7 +249,7 @@ public sealed partial class SimMedViewModel
         EcgFindingsText = ecg.Count == 0 ? "No ST or T changes" : string.Join("; ", ecg);
     }
 
-    /// <summary>The console row of <paramref name="o"/>: Open images (to the Imaging workspace, D183) only while its series folder is there (D162).</summary>
+    /// <summary>The console row of <paramref name="o"/>: Open images (to the Imaging workspace, D184) only while its series folder is there (D162).</summary>
     private ImagingOrderRow OrderRow(ImagingOrder o)
     {
         string? folder = o.Status == ImagingOrderStatus.ImagesReady && o.ImagesReference is { } f && Directory.Exists(f) ? f : null;
