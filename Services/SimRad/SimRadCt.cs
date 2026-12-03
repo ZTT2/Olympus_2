@@ -84,7 +84,7 @@ public sealed class SimRadCt : ISimRadModality
         string side = bleed.Side == BleedSide.Left ? "left" : "right";
         string kind = bleed.Kind == BleedKind.Epidural ? "epidural (extradural)" : "subdural";
         return "Simulated CT of a real adult head with this patient's brain bleed shown as an acute " + side + " " + kind + " haematoma, up to "
-            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick (no mass effect yet). "
+            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick, with mass effect (midline shift to the other side). "
             + "Other injuries, contrast and head size are not shown yet.";
     }
 

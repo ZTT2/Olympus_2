@@ -25,8 +25,8 @@ public class CtHeadBleedContractTests
         Assert.Equal(SimRadCt.HeadBleed, SimRadCt.HeadBleedFor(Order(null)));
         Assert.Equal(SimRadCt.HeadBleed, SimRadCt.HeadBleedFor(Order(new SimImagingNeuro(9, SimBodySide.Right, null, null))));
         Assert.Equal(new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0), SimRadCt.HeadBleed);
-        Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute left subdural haematoma, up to 12 mm thick " +
-            "(no mass effect yet). Other injuries, contrast and head size are not shown yet.", SimRadCt.VoxelHeadBleedNoteStart);
+        Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute left subdural haematoma, up to 12 mm thick" +
+            ", with mass effect (midline shift to the other side). Other injuries, contrast and head size are not shown yet.", SimRadCt.VoxelHeadBleedNoteStart);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class CtHeadBleedContractTests
     public void The_findings_describe_the_bleed_that_was_painted()
     {
         Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute right epidural (extradural) haematoma, " +
-            "up to 16.5 mm thick (no mass effect yet). Other injuries, contrast and head size are not shown yet.",
+            "up to 16.5 mm thick, with mass effect (midline shift to the other side). Other injuries, contrast and head size are not shown yet.",
             SimRadCt.BleedNote(new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 16.5)));
         Assert.Contains("acute left subdural haematoma, up to 14.5 mm", SimRadCt.BleedNote(SimRadCt.HeadBleedFor(Order(Grown(9)))!), StringComparison.Ordinal);
     }

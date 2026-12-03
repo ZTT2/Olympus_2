@@ -12,7 +12,8 @@ namespace Olympus_2.Tests.SimRad;
 /// Bleeds painted into the real voxel head and simulated with Sim Med's head recipe (explicit: needs the downloaded phantom, OLYMPUS_OVOX
 /// or the app's data folder). Writes float32 HU slices (row-major, 512 x 512, display rows top = anterior) per bleed set to
 /// OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32 and the painted volume and thickness per bleed to OLYMPUS_MONTAGE_DIR/tag/bleeds.txt.
-/// OLYMPUS_BLEEDS: "tag|kind|side|thicknessMm|azimuthDeg|elevationDeg[;…]" (several bleeds of one tag paint together).
+/// OLYMPUS_BLEEDS: "tag|kind|side|thicknessMm|azimuthDeg|elevationDeg[;…]" (several bleeds of one tag paint together); OLYMPUS_MASS_EFFECT=0
+/// paints without mass effect (D188).
 /// </summary>
 public class CtHeadBleedTests
 {
@@ -66,7 +67,7 @@ public class CtHeadBleedTests
             var bleeds = set.Select(p => new IntracranialBleed(Enum.Parse<BleedKind>(p[1]), Enum.Parse<BleedSide>(p[2]),
                 double.Parse(p[3], CultureInfo.InvariantCulture), double.Parse(p[4], CultureInfo.InvariantCulture), double.Parse(p[5], CultureInfo.InvariantCulture))).ToList();
             var clock = Stopwatch.StartNew();
-            PaintedHead painted = CtLesions.Paint(head, bleeds);
+            PaintedHead painted = CtLesions.Paint(head, bleeds, massEffect: Environment.GetEnvironmentVariable("OLYMPUS_MASS_EFFECT") != "0");
             double paintSeconds = clock.Elapsed.TotalSeconds;
             clock.Restart();
             CtAcquisitionRequest request = SimRadCt.VoxelHeadAcquisition(painted.Volume, 1);
