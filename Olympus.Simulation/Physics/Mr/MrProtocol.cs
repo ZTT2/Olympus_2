@@ -98,24 +98,29 @@ public sealed record MrProtocol(string Name, double FieldTesla, IReadOnlyList<Mr
 /// The stroke protocols. 1.5 T: Vitali et al., Neuroradiology 2022;64(5):905-913, Table 1 (Siemens Symphony 1.5 T, 12-channel
 /// head coil; axial DWI, FLAIR, T2 TSE, T2* GRE, 40 × 4 mm slices). That paper gives no T1 SE, echo train, echo spacing, flip
 /// angle or b-value; DWI b = 1000 s/mm² and 2× parallel imaging follow Parikh et al., AJNR 2011;32:365-373 (1.5 T Siemens,
-/// b = 1000, acceleration 2). FLAIR and DWI fat suppression follow the OHSU stroke protocol (2023). Values with no source are
-/// listed in each series' <see cref="MrSeries.UnsourcedParameters"/>.
+/// b = 1000, acceleration 2). FLAIR and DWI fat suppression follow the OHSU stroke protocol (2023). The EPI echo spacing is the
+/// MGH Siemens Avanto 1.5 T diffusion protocol printout's (0.8 ms, nmr.mgh.harvard.edu/~andre/MGH_DTI_1500mT.pdf); the T2* GRE
+/// flip angle and the 3 T SWI are Nandigam et al., AJNR 2009;30:338-343, Table 1 (Siemens Avanto 1.5 T and Trio 3 T); the T1 SE
+/// TR/TE are Srivastava et al., J Med Phys 2008;33:162-170, Methods (Siemens Vision 1.5 T). Values with no source are listed in
+/// each series' <see cref="MrSeries.UnsourcedParameters"/>.
 /// </summary>
 public static class MrProtocols
 {
     private const string Vitali = "Vitali et al., Neuroradiology 2022;64:905-913, Table 1 (1.5 T Siemens Symphony)";
 
     /// <summary>
-    /// Fraction of fat signal left after spectral fat suppression. Unsourced default (no in-vivo SPAIR efficiency for the head
-    /// found yet).
+    /// Fraction of fat signal left after spectral fat saturation: 0.17–0.20 measured with a vendor fat-saturation pulse in vivo
+    /// (Xu et al., Magn Reson Imaging 2020;75:156-161, sec. 3.2 and Fig. 4; breast at 3 T, used as a proxy for the head; no brain
+    /// or DWI measurement found). The Siemens 1.5 T DWI protocol below uses spectral fat saturation, not SPAIR.
     /// </summary>
-    public const double FatSuppressionResidue = 0.05;
+    public const double FatSuppressionResidue = 0.18;
 
     /// <summary>
     /// White-matter SNR of the b = 0 image of the 1.5 T reference DWI: the minimum b = 0 SNR for unbiased diffusion measures
-    /// (≥ 20) used as the reference level. Source: "DTI parameter optimisation for acquisition at 1.5T: SNR
-    /// analysis and clinical application", Comput Intell Neurosci 2010 (PMC2804108), Introduction. Other series scale from it by
-    /// voxel volume, √(phase-encode lines × averages × readout samples) and B0.
+    /// (≥ 20) used as the reference level. Source: Laganà M et al., "DTI parameter optimisation for acquisition at 1.5T: SNR
+    /// analysis and clinical application", 2010, doi:10.1155/2010/254032 (PMC2804108), Introduction — a recommended floor, not a
+    /// measurement; no measured white-matter SNR with full scaling parameters was found. Other series scale from it by voxel
+    /// volume, √(phase-encode lines × averages × readout samples) and B0.
     /// </summary>
     public const double ReferenceWhiteMatterSnr = 20;
 
@@ -124,8 +129,8 @@ public static class MrProtocols
     [
         new MrSeries("DWI", MrSequenceKind.DiffusionEpi, 1.5, 9000, 106, 180, 180, 250, 280, PhaseEncodeAxis.AnteriorPosterior, 40, 4, Vitali + "; b = 1000 and R = 2 from Parikh 2011")
         {
-            BValues = [0, 1000], Acceleration = 2, EchoSpacingMs = 0.9, FatSuppression = true,
-            UnsourcedParameters = ["echo spacing 0.9 ms", "readout/phase FOV assignment"],
+            BValues = [0, 1000], Acceleration = 2, EchoSpacingMs = 0.8, FatSuppression = true,
+            UnsourcedParameters = ["readout/phase FOV assignment"],
         },
         new MrSeries("FLAIR", MrSequenceKind.InversionRecoveryTse, 1.5, 6530, 108, 320, 272, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali + "; fat suppression from the OHSU stroke protocol")
         {
@@ -137,22 +142,26 @@ public static class MrProtocols
             EchoTrainLength = 15, EchoSpacingMs = 10.2,
             UnsourcedParameters = ["echo train length 15", "echo spacing 10.2 ms", "readout/phase FOV assignment"],
         },
-        new MrSeries("T2* GRE", MrSequenceKind.GradientEcho, 1.5, 1260, 25, 512, 384, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali)
+        new MrSeries("T2* GRE", MrSequenceKind.GradientEcho, 1.5, 1260, 25, 512, 384, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali + "; flip 30° from Nandigam 2009 Table 1")
         {
-            FlipDeg = 20,
-            UnsourcedParameters = ["flip angle 20°", "readout/phase FOV assignment"],
+            FlipDeg = 30,
+            UnsourcedParameters = ["readout/phase FOV assignment"],
         },
-        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 500, 15, 256, 192, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, "Unsourced (not in Vitali 2022); slice set matched to it")
+        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 665, 14, 256, 192, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, "TR/TE from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022")
         {
-            UnsourcedParameters = ["TR 500 ms", "TE 15 ms", "matrix 256 × 192", "readout/phase FOV assignment"],
+            UnsourcedParameters = ["matrix 256 × 192", "readout/phase FOV assignment"],
         },
     ]);
 
-    /// <summary>The 3 T susceptibility-weighted series (a 3D gradient echo, as in Haacke et al. 2004).</summary>
-    public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 29, 20, 448, 336, 280, 210, PhaseEncodeAxis.LeftRight, 40, 2,
-        "Unsourced 3 T SWI defaults (Haacke et al. 2004 method; parameters to cite)")
+    /// <summary>
+    /// The 3 T susceptibility-weighted series, a 3D gradient echo (Haacke et al. 2004): Nandigam et al., AJNR 2009;30:338-343,
+    /// Table 1 (Siemens Trio 3 T: TR 27 ms, TE 21 ms, flip 15°, 448 × 299, 1.2 mm, FOV 224 × 150 mm), within Haacke et al.,
+    /// AJNR 2009;30:19-30, Table 2 (3 T: TR 25–35, TE 20, flip 12–17°).
+    /// </summary>
+    public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 27, 21, 448, 299, 224, 150, PhaseEncodeAxis.LeftRight, 64, 1.2,
+        "Nandigam et al., AJNR 2009, Table 1 (Siemens Trio 3 T)")
     {
         FlipDeg = 15, ThreeDimensional = true,
-        UnsourcedParameters = ["TR 29 ms", "TE 20 ms", "flip 15°", "matrix 448 × 336", "2 mm slices"],
+        UnsourcedParameters = ["64 partitions (slab coverage)", "readout/phase axis assignment"],
     };
 }

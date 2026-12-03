@@ -94,11 +94,13 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
         var lesion = AddInfarct(model, probe.CentreMm);
         output.WriteLine($"brain centre {probe.CentreMm}, infarct centre {lesion}");
 
-        // Hyperacute: diffusion restricted (ADC about half of normal), T2 and FLAIR still normal.
+        // Hyperacute: ADC 0.59 of normal (Srivastava et al., J Med Phys 2008;33:162-170, Table 1: rADC 0.59 ± 0.11, 1.5 T, < 12 h),
+        // T2 and FLAIR still normal (Petkova et al., Radiology 2010;257:782-792: FLAIR change ~4 % in the first 3 h).
+        const double RelativeAdc = 0.59;
         var overrides = new Dictionary<string, TissueOverride>
         {
-            ["brain-grey#infarct"] = new("brain-grey", "demo hyperacute infarct") { AdcMm2PerS = 0.00045 },
-            ["brain-white#infarct"] = new("brain-white", "demo hyperacute infarct") { AdcMm2PerS = 0.00035 },
+            ["brain-grey#infarct"] = new("brain-grey", "demo hyperacute infarct") { AdcMm2PerS = RelativeAdc * 0.00089 },
+            ["brain-white#infarct"] = new("brain-white", "demo hyperacute infarct") { AdcMm2PerS = RelativeAdc * 0.00070 },
         };
         var series = MrProtocols.Stroke1p5T.Series.Append(MrProtocols.Swi3T).ToList();
         var steps = new StringBuilder();
