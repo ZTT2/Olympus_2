@@ -45,8 +45,8 @@ public class VerificationPhotoBackupTests
             Assert.True(backup.HasAssets);
             Assert.EndsWith(" assets.zip", backup.AssetsPath);
             using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
-                Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png" },
-                    zip.Entries.Select(e => e.FullName).OrderBy(n => n));
+                Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png", "olympus-assets.manifest" },
+                    zip.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal));
             Assert.Single(BackupService.GetBackups());                                    // the ZIP isn't listed as a backup
         }
         finally
@@ -68,11 +68,52 @@ public class VerificationPhotoBackupTests
 
             AddPhoto(1, "a.jpg");
             var old = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 2));
+            AddPhoto(2, "b.jpg");                                                        // changed photos: the newest gets a ZIP of its own
             var newest = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 3));
             Assert.True(old.HasAssets);
             BackupService.Prune();
             Assert.False(File.Exists(old.AssetsPath));
             Assert.True(newest.HasAssets);
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Backups_with_unchanged_photos_share_one_zip_that_outlives_the_backup_that_wrote_it()
+    {
+        using var db = TestDatabase.Create();
+        Reset();
+        try
+        {
+            BackupService.Settings.KeepCount = 1;
+            var photo = AddPhoto(1, "a.jpg");
+            var first = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 2));
+            var second = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 3));
+
+            Assert.Equal(first.AssetsPath, second.AssetsPath);                             // one ZIP, referenced
+            Assert.True(File.Exists(BackupService.AssetsReferencePathFor(second.Path)));
+            Assert.False(File.Exists(BackupService.AssetsPathFor(second.Path)));
+
+            BackupService.Prune();                                                        // the first backup goes, its ZIP stays
+            Assert.False(File.Exists(first.Path));
+            Assert.True(second.HasAssets);
+
+            File.Delete(photo);
+            BackupService.Restore(second.Path, DateTime.Now);
+            Assert.True(File.Exists(photo));
+
+            // The restore's safety copy still references the shared ZIP; once it is gone too, so is the ZIP.
+            foreach (var safety in BackupService.GetBackups().Where(x => x.IsBeforeRestore)) File.Delete(safety.Path);
+            File.WriteAllBytes(photo, new byte[] { 7 });                                  // changed: a new ZIP of its own
+            var third = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 4));
+            BackupService.Prune();
+            Assert.Equal(BackupService.AssetsPathFor(third.Path), third.AssetsPath);
+            Assert.Equal(new[] { Path.GetFileName(third.AssetsPath) },
+                Directory.GetFiles(BackupService.Folder, "*" + BackupService.AssetsSuffix).Select(Path.GetFileName));
+            Assert.Empty(Directory.GetFiles(BackupService.Folder, "*" + BackupService.AssetsReferenceSuffix));
         }
         finally
         {

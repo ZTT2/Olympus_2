@@ -39,11 +39,7 @@ public static class ExportService
     };
 
     /// <summary>Short unit label for file names: "Make Model", falling back to the modality.</summary>
-    public static string UnitLabel(Units unit)
-    {
-        var name = string.Join(" ", new[] { unit.Make, unit.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        return string.IsNullOrWhiteSpace(name) ? unit.Modality ?? "Unit" : name;
-    }
+    public static string UnitLabel(Units unit) => Units.MakeModelLabel(unit);
 
     /// <summary>
     /// e.g. "Prov Test_Siemens Mobilette Elara_Floorplan_Rev 1_2026-11-05.png" (each part made safe for

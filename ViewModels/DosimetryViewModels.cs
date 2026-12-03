@@ -245,27 +245,20 @@ public partial class DosimetryViewModel : PageViewModel
     private async Task ExportPdf(Control? anchor)
     {
         if (Selected is not { } d) return;
-        await ExportDoseReport(anchor, d, (m, success) => NotifyUser("Dosimetry", m, success));
+        await TryAsync("Dosimetry", async () =>
+        {
+            if (await SaveDoseReportAsync(anchor, d) is { } saved) NotifyUser("Dosimetry", $"Report saved to {saved}");
+        }, failure: "Could not export the report.");
     }
 
-    internal static async Task ExportDoseReport(Control? anchor, DoseReportDisplay d, Action<string, bool> notify)
-    {
-        try
-        {
-            var saved = await ExportService.SaveAsync(anchor, "Export dose report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
-                () => Task.Run(() =>
-                {
-                    d.Letterhead = PracticeBrandManager.LoadLetterhead();
-                    return DoseReportService.GeneratePdf(d);
-                }));
-            if (saved is not null) notify($"Report saved to {saved}", true);
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Could not export the dose report", e);
-            notify($"Could not export the report: {e.Message}", false);
-        }
-    }
+    /// <summary>Asks where to save the dose report PDF and writes it; the saved path, or null when the user cancelled. Throws on failure (callers use <see cref="ViewModelBase.TryAsync"/>).</summary>
+    internal static Task<string?> SaveDoseReportAsync(Control? anchor, DoseReportDisplay d) =>
+        ExportService.SaveAsync(anchor, "Export dose report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
+            () => Task.Run(() =>
+            {
+                d.Letterhead = PracticeBrandManager.LoadLetterhead();
+                return DoseReportService.GeneratePdf(d);
+            }));
 }
 
 /// <summary>One value of a dose worksheet in the editor.</summary>

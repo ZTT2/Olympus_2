@@ -93,18 +93,15 @@ public partial class MainViewModel : PageViewModel
     public void RefreshCurrentUser()
     {
         if (CurrentUser?.UserId is not { } id) return;
-        try
+        // A failed read keeps the account as it was (logged).
+        Attempt(() =>
         {
             if (UserManager.GetUser(id) is { } fresh)
             {
                 GlobalConfig.currentUser = fresh;
                 CurrentUser = fresh;
             }
-        }
-        catch (Exception e)
-        {
-            Services.LogService.Error("Could not reload the signed-in account", e);
-        }
+        }, "Could not reload the signed-in account.");
     }
 
     [RelayCommand]

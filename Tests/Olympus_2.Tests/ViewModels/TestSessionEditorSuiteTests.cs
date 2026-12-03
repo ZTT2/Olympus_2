@@ -89,8 +89,8 @@ public class TestSessionEditorSuiteTests
             Assert.Equal(TestStatus.Pass, Entry(editor, "a").Status);
             Assert.Equal(6, Entry(editor, "b").SuiteResult!.StoredValue);
             Assert.Equal(7, Entry(editor, "c").SuiteResult!.StoredValue);
-            Assert.Equal(3, editor.PassCount);
-            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+            Assert.Equal(3, editor.Summary.PassCount);
+            Assert.Equal(TestStatus.Pass, editor.Summary.OverallResult);
 
             Entry(editor, "a").Inputs[0].Value = "12";
 
@@ -98,7 +98,7 @@ public class TestSessionEditorSuiteTests
             Assert.Equal(24, Entry(editor, "b").SuiteResult!.StoredValue);
             Assert.Equal(TestStatus.Fail, Entry(editor, "b").Status);
             Assert.Equal(25, Entry(editor, "c").SuiteResult!.StoredValue);
-            Assert.Equal(TestStatus.Fail, editor.OverallResult);
+            Assert.Equal(TestStatus.Fail, editor.Summary.OverallResult);
         }
     }
 
@@ -119,7 +119,7 @@ public class TestSessionEditorSuiteTests
             Assert.True(c.IsPropagatedNotPerformed);
             Assert.False(c.NotPerformed);
             Assert.Equal("Not performed: needs \"New a\", which was not performed", c.NotPerformedReason);
-            Assert.Equal(3, editor.NotPerformedCount);
+            Assert.Equal(3, editor.Summary.NotPerformedCount);
 
             a.NotPerformed = false;
             a.Inputs[0].Value = "3";
@@ -289,7 +289,7 @@ public class TestSessionEditorSuiteTests
             Entry(editor, "a").Inputs[0].Value = "3";
             Assert.Equal(TestStatus.Pass, Entry(editor, "a").Status);
             Assert.Equal(5.5, Entry(editor, "b").ToResult().ResultValue);
-            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+            Assert.Equal(TestStatus.Pass, editor.Summary.OverallResult);
 
             var built = editor.BuildSession(TestSession.Draft);
             TestManager.SaveSession(built);
@@ -341,7 +341,7 @@ public class TestSessionEditorSuiteTests
             var editor = Open(site, unit, assignment, retest);
             Assert.Equal(retest.StartNotice, editor.StartNotice);
             Entry(editor, "a").Inputs[0].Value = "3";
-            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+            Assert.Equal(TestStatus.Pass, editor.Summary.OverallResult);
             Assert.Equal("a", Assert.Single(editor.BuildSession(TestSession.Complete).Results).TestId);
 
             var onlyGone = SaveCompleted(unit, 30, Row("gone", TestStatus.Fail, 7, ("x", "7")));

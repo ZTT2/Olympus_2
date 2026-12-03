@@ -416,7 +416,7 @@ public class TestingViewModelTests
         var dialog = new DialogManager();
         var editor = new TestSessionEditorViewModel(dialog, site, unit, resolved, TestingTestData.NewSession(unit, assignment));
         Assert.Equal(resolved.TestList.Count, editor.Tests.Count);
-        Assert.Equal(resolved.TestList.Count, editor.IncompleteCount);
+        Assert.Equal(resolved.TestList.Count, editor.Summary.IncompleteCount);
         Assert.True(editor.Tests[0].IsFirstInSection);
 
         var hvl = editor.Tests.Single(t => t.Definition.Id == "hvl");
@@ -438,8 +438,8 @@ public class TestingViewModelTests
         foreach (var input in checklist.Inputs) input.Value = TestStatus.ItemPass;
         Assert.Equal(TestStatus.Pass, checklist.Status);
         editor.Tests.Single(t => t.Definition.Id == "timerAccuracy").NotPerformed = true;
-        Assert.Equal(3, editor.PassCount);
-        Assert.Equal(1, editor.NotPerformedCount);
+        Assert.Equal(3, editor.Summary.PassCount);
+        Assert.Equal(1, editor.Summary.NotPerformedCount);
 
         // The walkthrough link jumps to the test's walkthrough.
         (int Tab, int Index)? scrolled = null;

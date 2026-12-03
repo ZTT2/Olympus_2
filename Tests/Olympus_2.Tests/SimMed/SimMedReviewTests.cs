@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>Review of a saved run (D151): expectations scored from stored events, the CSV, the PDF debrief, and scenario files.</summary>
+/// <summary>Review of a saved run (D152): expectations scored from stored events, the CSV, the PDF debrief, and scenario files.</summary>
 public class SimMedReviewTests
 {
     private static readonly VitalsSnapshot V = new(110, 100, 60, 96, 22);

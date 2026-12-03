@@ -264,8 +264,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     private string? Validate(out int? revision, out double? patients, out double? workload)
     {
         revision = null;
-        patients = PatientsPerWeek;
-        workload = WorkloadPerPatient;
+        patients = Workload.PatientsPerWeek;
+        workload = Workload.WorkloadPerPatient;
 
         if (string.IsNullOrWhiteSpace(Name))
             return "Required: Design Name";
@@ -277,11 +277,11 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             revision = r;
         }
 
-        if (!string.IsNullOrWhiteSpace(PatientsPerWeekText) && patients is null or < 0)
+        if (!string.IsNullOrWhiteSpace(Workload.PatientsPerWeekText) && patients is null or < 0)
             return "Patients per week must be a non-negative number.";
-        if (!string.IsNullOrWhiteSpace(WorkloadPerPatientText) && workload is null or < 0)
+        if (!string.IsNullOrWhiteSpace(Workload.WorkloadPerPatientText) && workload is null or < 0)
             return "Workload per patient must be a non-negative number.";
-        if (!string.IsNullOrWhiteSpace(TubeOutputText) && TubeOutput is null or < 0)
+        if (!string.IsNullOrWhiteSpace(Workload.TubeOutputText) && Workload.TubeOutput is null or < 0)
             return "Tube output must be a non-negative number.";
         // The ranges are checked on the numbers that are saved (untouched = stored), not on the rounded text (A17-07).
         foreach (var (text, value, label) in new[]
@@ -340,16 +340,6 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, row.Occupancy,
             row.DesignGoal, MethodInputs.NmHourlyCheck));
     }
-
-    private UntouchedNumbers? _untouched;
-
-    /// <summary>The stored numbers behind the design's own number boxes while their text is untouched (A17-07).</summary>
-    private UntouchedNumbers Numbers => _untouched ??= new UntouchedNumbers();
-
-    /// <summary>The numbers the workload boxes stand for: stored bit for bit while untouched, else the text as typed.</summary>
-    internal double? PatientsPerWeek => Numbers.Value(nameof(PatientsPerWeekText), PatientsPerWeekText, ParseNumber);
-    internal double? WorkloadPerPatient => Numbers.Value(nameof(WorkloadPerPatientText), WorkloadPerPatientText, ParseNumber);
-    internal double? TubeOutput => Numbers.Value(nameof(TubeOutputText), TubeOutputText, ParseNumber);
 
     internal static double? ParseNumber(string? text)
     {

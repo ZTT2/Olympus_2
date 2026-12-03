@@ -145,7 +145,7 @@ public class HomeSidebarTests
         home.GoToCbtCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
 
-        // Sim Med is for every signed-in account, clients too (D151).
+        // Sim Med is for every signed-in account, clients too (D152).
         home.GoToSimMedCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
     }

@@ -262,7 +262,7 @@ public sealed partial class ComorbidityChip : ObservableObject
     public ComorbidityChip(ComorbidityInfo info, Action<Comorbidity, bool> set)
         : this(info.ShortName, $"{info.Name}: {info.Effect}", info.Group, on => set(info.Kind, on), p => p.Has(info.Kind)) => Info = info;
 
-    /// <summary>A saved comorbidity (D151), in the "Saved" group.</summary>
+    /// <summary>A saved comorbidity (D152), in the "Saved" group.</summary>
     public ComorbidityChip(CustomComorbidity custom, Action<CustomComorbidity, bool> set)
         : this(custom.ShortName, string.IsNullOrWhiteSpace(custom.Effect) ? custom.Name : $"{custom.Name}: {custom.Effect}", SavedGroup,
             on => set(custom, on), p => p.Has(custom))

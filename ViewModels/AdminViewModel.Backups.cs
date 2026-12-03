@@ -86,7 +86,7 @@ public partial class AdminViewModel
         {
             _loadingBackupSettings = false;
         }
-        LoadAssetBackup();
+        AssetBackup.Load();
 
         _ = Loading.Run("the backups", () => BackupService.GetBackups(), backups =>
         {

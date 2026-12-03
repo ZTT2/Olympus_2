@@ -18,7 +18,7 @@ public sealed record UnitChoice(DoseUnit Unit)
 }
 
 /// <summary>
-/// Prepare › My drugs: one saved drug being edited (D151). The effect is what the reference dose does at its peak; other
+/// Prepare › My drugs: one saved drug being edited (D152). The effect is what the reference dose does at its peak; other
 /// doses scale it. Teaching values, to be reviewed by the site's clinical educator.
 /// </summary>
 public sealed partial class DrugEditor : ObservableObject

@@ -413,8 +413,8 @@ public sealed class TestSessionEditorFormulaRulesTests
 
             editor.AmendmentReason = "Re-checked the readings";
             editor.CompleteCommand.Execute(null);
-            Assert.Equal(TestStatus.Pass, next!.OverallResult);
-            Assert.Equal(0, next.FailCount);
+            Assert.Equal(TestStatus.Pass, next!.Summary.OverallResult);
+            Assert.Equal(0, next.Summary.FailCount);
             next.CompleteCommand.Execute(null);
 
             Assert.False(next.HasValidationMessage, next.ValidationMessage);

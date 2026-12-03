@@ -431,9 +431,9 @@ public class TestingDialogTests
                 Reading(editor).Value = "5";
                 Dispatcher.UIThread.RunJobs();
 
-                Assert.Equal(editor.DoneCount, (int)bar.Value);
+                Assert.Equal(editor.Summary.DoneCount, (int)bar.Value);
                 Assert.Equal(1, bar.Value);
-                Assert.Equal("1 of 1 tests done", editor.ProgressText);
+                Assert.Equal("1 of 1 tests done", editor.Summary.ProgressText);
 
                 var footer = Named<Grid>(view, "FooterRow");
                 var keys = VisibleTexts(Named<StackPanel>(footer, "KeyHints"));

@@ -8,7 +8,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>An instrument in the testing dialog's Test Equipment tab (ticked when it was used).</summary>
 public sealed partial class InstrumentChoiceViewModel : ObservableObject
 {
-    private readonly TestSessionEditorViewModel _owner;
+    private readonly SessionEquipmentViewModel _owner;
 
     /// <summary>The current instrument (null when it has since been deleted).</summary>
     private readonly TestInstrument? _instrument;
@@ -18,7 +18,7 @@ public sealed partial class InstrumentChoiceViewModel : ObservableObject
 
     private readonly bool _keepRecorded;
 
-    public InstrumentChoiceViewModel(TestSessionEditorViewModel owner, TestInstrument? instrument, SessionInstrument? recorded,
+    public InstrumentChoiceViewModel(SessionEquipmentViewModel owner, TestInstrument? instrument, SessionInstrument? recorded,
         DateTime testDate, bool keepRecorded)
     {
         _owner = owner;

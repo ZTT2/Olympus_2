@@ -22,7 +22,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// Administration (access level 0 only): user accounts and the local database.
 /// </summary>
-public partial class AdminViewModel : PageViewModel
+public partial class AdminViewModel : PageViewModel, IDisposable
 {
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
@@ -31,6 +31,18 @@ public partial class AdminViewModel : PageViewModel
 
     /// <summary>The test-suite upgrade banner (failure, postponed or fallback) with Try Again.</summary>
     public SuiteSeedBannerViewModel SeedBanner { get; } = new();
+
+    /// <summary>Admin › Backups › Asset backup.</summary>
+    public AssetBackupViewModel AssetBackup { get; }
+
+    /// <summary>Admin › Practice Brand (child view model).</summary>
+    public PracticeBrandViewModel PracticeBrand { get; }
+
+    public void Dispose()
+    {
+        PracticeBrand.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     public AdminViewModel()
     {
@@ -41,6 +53,8 @@ public partial class AdminViewModel : PageViewModel
         Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
         Dialog.Register<AuditLogView, AuditLogViewModel>();
         Toast = new ToastManager();
+        AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
+        PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
 
         UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -56,7 +70,7 @@ public partial class AdminViewModel : PageViewModel
         if (IsAuthorised)
         {
             Refresh();
-            LoadPracticeBrand();
+            PracticeBrand.Load();
         }
     }
 

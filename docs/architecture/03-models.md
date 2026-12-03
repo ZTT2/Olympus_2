@@ -35,7 +35,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [EquipmentManager.cs](#equipmentmanagercs) | 326 |
 | [Floorplan.cs](#floorplancs) | 650 |
 | [FloorplanItems.cs](#floorplanitemscs) | 242 |
-| [GlobalSearch.cs](#globalsearchcs) | 113 |
+| [GlobalSearch.cs](#globalsearchcs) | 112 |
 | [NumberText.cs](#numbertextcs) | 149 |
 | [PerformanceAverages.cs](#performanceaveragescs) | 82 |
 | [PracticeBrand.cs](#practicebrandcs) | 273 |
@@ -55,7 +55,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
 | [TextTools.cs](#texttoolscs) | 52 |
-| [Units.cs](#unitscs) | 62 |
+| [Units.cs](#unitscs) | 71 |
 | [User.cs](#usercs) | 115 |
 | [UserAuthentication.cs](#userauthenticationcs) | 110 |
 | [UserManager.cs](#usermanagercs) | 424 |
@@ -383,7 +383,7 @@ Annotation items on a floorplan and the catalogue of insertable symbols. `Floorp
 
 ### GlobalSearch.cs
 
-`Models/GlobalSearch.cs` · 113 lines
+`Models/GlobalSearch.cs` · 112 lines
 
 The Ctrl+K global search over sites, units and test sessions. `BuildIndex` reads everything the signed-in account may see once (sites, units, then all test sessions of visible units) into an in-memory `SearchIndex`; `Find` then filters that index per keystroke. Clients see only matches at their assigned sites (via `ClientAccess.VisibleSiteIds`) and only Complete test sessions. Used by `HomeViewModel` (through `Loading.Run`).
 
@@ -809,7 +809,7 @@ The small text helpers that managers and view models used to copy privately (WP-
 
 ### Units.cs
 
-`Models/Units.cs` · 62 lines
+`Models/Units.cs` · 71 lines
 
 Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`.
 
@@ -817,6 +817,7 @@ Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`
 |---|---|---|---|
 | `Units` (class) | - | - | Auto-properties only. |
 | `Units.Clone` / `CopyFrom` | `other` (Units) for `CopyFrom` | Units / void | As `Sites.Clone` / `CopyFrom`, for the unit editor (reflection test covers every property). |
+| `Units.MakeModelLabel` (static) | `unit` (Units) | string | "Make Model" without blanks, else the modality, else "Unit". Used for file names, search hits and the test schedule; `ExportService.UnitLabel` calls it. |
 
 ### User.cs
 
@@ -2029,7 +2030,7 @@ The floor plan a verification was surveyed on (D127), stored as JSON in `Shieldi
 
 ## Models/SimMed
 
-The Sim Med engine and its catalogues (D149, D150). Overview per file; the patient monitor's older files (`PatientVitals.cs`, `PatientPresets.cs`, `PatientWaveforms.cs`, `SweepBuffer.cs`) are not described here yet.
+The Sim Med engine and its catalogues (D150, D151). Overview per file; the patient monitor's older files (`PatientVitals.cs`, `PatientPresets.cs`, `PatientWaveforms.cs`, `SweepBuffer.cs`) are not described here yet.
 
 | File | What it holds |
 |---|---|
@@ -2049,13 +2050,13 @@ The Sim Med engine and its catalogues (D149, D150). Overview per file; the patie
 | ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
 | SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |
 | SimEvent.cs | `SimEvent` (seconds, text, kind, lane, vitals snapshot, action key), `SimEventKind`, `SimEventLane`, `VitalsSnapshot`. |
-| SimMedAccess.cs | Who may do what (D151): `CanOpen` (any signed-in account), `CanEdit` (staff any row, others their own), `CanDelete` (owner or administrator), `CanSee` (a run: staff, its owner, its trainees), `OwnerForNewRow`. |
+| SimMedAccess.cs | Who may do what (D152): `CanOpen` (any signed-in account), `CanEdit` (staff any row, others their own), `CanDelete` (owner or administrator), `CanSee` (a run: staff, its owner, its trainees), `OwnerForNewRow`. |
 | SimMedJson.cs | The JSON of Sim Med storage (`Options`, `Write`, `Read`; enums by name, computed properties left out) and scenario files (`WriteFile` with the saved drugs and comorbidities used, `ReadFile` refusing a newer format). |
 | SimMedRecords.cs | Stored rows: `SimMedOwned` (id, Uid, owner, dates), `SavedScenario`, `SavedDrug`, `SavedComorbidity`, `SimRunRecord`, `SimRunTrainee` and `SimTrend` (the 1 s vitals with the rhythm, one list per value). |
-| SimMedSchema.cs | `CreateTables`: `SimMedScenarios`, `SimMedDrugs`, `SimMedComorbidities`, `SimMedRuns`, `SimMedRunTrainees` (D151). |
+| SimMedSchema.cs | `CreateTables`: `SimMedScenarios`, `SimMedDrugs`, `SimMedComorbidities`, `SimMedRuns`, `SimMedRunTrainees` (D152). |
 | SimMedStore.cs | Owner of the `SimMed*` tables: list, save and delete scenarios, saved drugs and comorbidities (`LoadLibraries` puts them in the libraries) and runs (`Runs` without events and trend, `Run` in full; a saved run changes only its team label, notes and trainees). Every write checks `SimMedAccess` and audits; a row this version can't read is left out. |
 | SimRunReview.cs | The review of a saved run: `Expectations` (scored from the stored phase entries and action keys, as the console scores them), `TeamEvents`, `VitalsRange`, `FileName`, and the CSV (`CsvHeaders`, `CsvRows`: one row per event and per trend sample, by time). |
-| SimRunRecorder.cs | Records a sim run (D151): `Start` (at the engine's time now; the patient as it is), `Sample` (one trend point a second with the rhythm), `Events` (timed from the start), `Duration`, `Finish` (the `SimRunRecord` to save, with the scenario started during the run as its snapshot). |
+| SimRunRecorder.cs | Records a sim run (D152): `Start` (at the engine's time now; the patient as it is), `Sample` (one trend point a second with the rhythm), `Events` (timed from the start), `Duration`, `Finish` (the `SimRunRecord` to save, with the scenario started during the run as its snapshot). |
 | SimOrderParser.cs | The order bar's language: `SimOrderParser.Parse` turns a typed order (a drug and dose, a pump rate, a rhythm, vitals with "over …", assess, decide, tourniquet, bleed, imaging, interventions, complications, cycle nibp; "in N s/min" schedules it) into a `SimOrder` (label, run, warning) against an `ISimOrderTarget`. |
 | SimPatient.cs | `SimPatient` (demographics, comorbidities, `Modifiers`, `SuggestedBaseline`) and `PatientSex`. |
 | VitalsRamp.cs | `VitalsRamp` and `VitalsTransition` (Instant to 10 min, `Custom`, `Label`). |
@@ -2374,7 +2375,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [TestManager.cs](#testmanagercs) | 634 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
-| [TestSchedule.cs](#testschedulecs) | 252 |
+| [TestSchedule.cs](#testschedulecs) | 264 |
 | [TestSession.cs](#testsessioncs) | 207 |
 | [TestSessionFactory.cs](#testsessionfactorycs) | 398 |
 | [TestStatistics.cs](#teststatisticscs) | 159 |
@@ -2602,7 +2603,7 @@ Loads and caches the per-modality protocol JSON files from `GlobalConfig.appFold
 
 ### TestSchedule.cs
 
-`Models/Testing/TestSchedule.cs` · 252 lines
+`Models/Testing/TestSchedule.cs` · 264 lines
 
 Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` and the static `TestSchedule`, which owns table `TestIntervals (Modality NOCASE PRIMARY KEY, IntervalMonths)` and the `Units.TestIntervalMonths` column (added with `Db.EnsureColumns`). A unit's own interval overrides its modality's standard (default 12 months; 0 or null means not scheduled). Due is last completed test plus the interval; never tested means due now; "due soon" is within 30 days.
 

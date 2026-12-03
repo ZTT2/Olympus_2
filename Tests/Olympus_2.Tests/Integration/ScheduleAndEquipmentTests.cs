@@ -381,9 +381,9 @@ public class TestEquipmentTests
         AddInstrument("Stale chamber", DateTime.Today.AddDays(-1), "S-1");
 
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol);
-        Assert.Equal(2, editor.Instruments.Count);
-        var meter = editor.Instruments.Single(i => i.Name == "Good meter");
-        var chamber = editor.Instruments.Single(i => i.Name == "Stale chamber");
+        Assert.Equal(2, editor.SessionEquipment.Instruments.Count);
+        var meter = editor.SessionEquipment.Instruments.Single(i => i.Name == "Good meter");
+        var chamber = editor.SessionEquipment.Instruments.Single(i => i.Name == "Stale chamber");
         Assert.True(meter.CanSelect);
         Assert.False(chamber.CanSelect);                                   // expired by the test date
         Assert.True(chamber.IsExpired);
@@ -392,7 +392,7 @@ public class TestEquipmentTests
         Assert.True(chamber.CanSelect);                                    // still calibrated a week ago
 
         meter.IsSelected = true;
-        Assert.Equal("1 instrument used", editor.InstrumentsSummary);
+        Assert.Equal("1 instrument used", editor.SessionEquipment.InstrumentsSummary);
         editor.CompleteCommand.Execute(null);
         Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
 
@@ -401,8 +401,8 @@ public class TestEquipmentTests
 
         // Reopened read-only (as a client sees it), only the instrument used is listed.
         var viewer = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol, saved, readOnly: true);
-        Assert.Equal("Good meter", Assert.Single(viewer.Instruments).Name);
-        Assert.True(Assert.Single(viewer.Instruments).IsSelected);
+        Assert.Equal("Good meter", Assert.Single(viewer.SessionEquipment.Instruments).Name);
+        Assert.True(Assert.Single(viewer.SessionEquipment.Instruments).IsSelected);
 
         var pdf = await TestReportService.GeneratePdfAsync(site, unit, saved, new Olympus_2.Services.Reporting.RenderOptions(), CancellationToken.None);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));

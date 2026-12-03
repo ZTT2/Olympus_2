@@ -5,7 +5,7 @@ using Olympus_2.Data;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// Who may do what in Sim Med (D151). Every signed-in account opens Sim Med; client accounts too. Physicists and
+/// Who may do what in Sim Med (D152). Every signed-in account opens Sim Med; client accounts too. Physicists and
 /// administrators change any scenario or saved library entry; a client account only its own (others' are read-only to it,
 /// and it can copy them). Only the owner or an administrator deletes. Runs: physicists and administrators see every run;
 /// a client account sees the runs it owns and those it is a trainee on. Nobody signed in means start-up or the test suite,

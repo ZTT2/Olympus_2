@@ -14,7 +14,7 @@ namespace Olympus_2.ViewModels;
 /// of a medical simulation. Workspaces Prepare, Run, Treat, Assess and Plan around one simulated patient, with the phase
 /// bar, ABCDE rail and score strip (each collapsible) and the Resus bay sheet. The patient monitor window (opened by the
 /// page's view, ideally on a second screen) shows the patient to the students. Runs, scenarios and saved drugs and comorbidities
-/// are stored by <see cref="SimMedStore"/> (D151). Every signed-in account opens it, client accounts too. Disposing the page
+/// are stored by <see cref="SimMedStore"/> (D152). Every signed-in account opens it, client accounts too. Disposing the page
 /// asks the view to close the patient monitor window.
 /// </summary>
 public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOrderTarget

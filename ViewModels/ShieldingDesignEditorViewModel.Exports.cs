@@ -100,7 +100,7 @@ public partial class ShieldingDesignEditorViewModel
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate
         };
-        ApplyTo(snapshot, Name.TextOr("Untitled design"), CurrentRevision, PatientsPerWeek, WorkloadPerPatient);
+        ApplyTo(snapshot, Name.TextOr("Untitled design"), CurrentRevision, Workload.PatientsPerWeek, Workload.WorkloadPerPatient);
         return snapshot;
     }
 
@@ -117,11 +117,11 @@ public partial class ShieldingDesignEditorViewModel
         target.CalculationMethod = CalculationMethod;
         target.Status = Status;
         target.Designer = Designer?.Trim();
-        target.WorkloadDistribution = WorkloadDistribution;
+        target.WorkloadDistribution = Workload.WorkloadDistribution;
         target.PatientsPerWeek = patients;
         target.WorkloadPerPatient = workload;
-        target.BeamKvp = BeamKvp;
-        target.TubeOutput = TubeOutput;
+        target.BeamKvp = Workload.BeamKvp;
+        target.TubeOutput = Workload.TubeOutput;
         target.HeadProceduresPerWeek = MethodInputs.HeadProcedures;
         target.BodyProceduresPerWeek = MethodInputs.BodyProcedures;
         target.HeadDlp = MethodInputs.HeadDlp;

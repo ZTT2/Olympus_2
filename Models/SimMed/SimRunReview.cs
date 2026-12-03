@@ -8,7 +8,7 @@ using Olympus_2.Data;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// The review of a saved sim run (D151): its expected actions scored from the stored events (phase entries and the
+/// The review of a saved sim run (D152): its expected actions scored from the stored events (phase entries and the
 /// action keys of what the team did), the team's events, the range of its vitals, and the rows of its CSV. Pure.
 /// </summary>
 public static partial class SimRunReview

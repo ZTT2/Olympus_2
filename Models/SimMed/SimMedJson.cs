@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// The JSON of Sim Med storage (D151): scenarios, saved drugs and comorbidities, the patient, the event log and the trend.
+/// The JSON of Sim Med storage (D152): scenarios, saved drugs and comorbidities, the patient, the event log and the trend.
 /// Enums are written by name and computed properties are left out, so a stored value reads back the same after the code
 /// grows. <see cref="Version"/> is written in a scenario file so an import can refuse one from a newer Olympus.
 /// </summary>

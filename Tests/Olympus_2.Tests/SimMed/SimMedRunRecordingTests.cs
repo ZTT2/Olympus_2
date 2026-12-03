@@ -7,7 +7,7 @@ using Olympus_2.ViewModels.SimMed;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>Recording a sim run (D151): a sample a second with the rhythm, events timed from the run's start, saving from Plan › Runs.</summary>
+/// <summary>Recording a sim run (D152): a sample a second with the rhythm, events timed from the run's start, saving from Plan › Runs.</summary>
 public class SimMedRunRecordingTests
 {
     private static void Advance(SimMedViewModel vm, double seconds)

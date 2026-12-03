@@ -1212,7 +1212,7 @@ A small decorative `Control` that draws the outline layout of a simulation works
 
 ## Controls (Sim Med)
 
-The Sim Med console's two drawn controls (D150). Overview per file.
+The Sim Med console's two drawn controls (D151). Overview per file.
 
 | File | What it holds |
 |---|---|

@@ -11,7 +11,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Plan › Runs (D151): the run being recorded (team label, trainees, notes; Save run, New run) and the saved runs the
+/// Plan › Runs (D152): the run being recorded (team label, trainees, notes; Save run, New run) and the saved runs the
 /// signed-in account may see (<see cref="SimMedAccess.CanSee"/>): every run for physicists and administrators, a client
 /// account's own runs and the runs it took part in ("My sim runs").
 /// </summary>

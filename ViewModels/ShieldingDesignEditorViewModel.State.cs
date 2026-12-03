@@ -103,6 +103,8 @@ public partial class ShieldingDesignEditorViewModel
         // the editor's own (the outside designer's record fields do not).
         MethodInputs = new ShieldingMethodInputsViewModel();
         MethodInputs.Changed += (_, _) => Recalculate();
+        Workload = new RadiographicWorkloadViewModel();
+        Workload.Changed += (_, _) => Recalculate();
         DrawingImport = new DrawingImportViewModel(
             isReadOnly: () => IsReadOnly,
             underlayWidth: () => Floorplan.UnderlayWidth,
@@ -126,7 +128,7 @@ public partial class ShieldingDesignEditorViewModel
             DesignType = ShieldingOptions.DesignTypes[0];
             Designer = string.Join(" ", new[] { GlobalConfig.currentUser?.FirstName, GlobalConfig.currentUser?.LastName }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
-            WorkloadDistribution = DefaultDistributionFor(unit.Modality);
+            Workload.WorkloadDistribution = DefaultDistributionFor(unit.Modality);
             CalculationMethod = ShieldingOptions.DefaultCalculationMethodFor(unit.Modality);
         }
         else
@@ -137,15 +139,9 @@ public partial class ShieldingDesignEditorViewModel
             CalculationMethod = design.EffectiveCalculationMethod;
             Status = design.Status;
             Designer = design.Designer;
-            WorkloadDistribution = design.WorkloadDistribution;
             // Shown rounded; the stored numbers stay as they are until their text changes (A17-07).
-            Numbers.Show(nameof(PatientsPerWeekText), design.PatientsPerWeek, Format(design.PatientsPerWeek), t => PatientsPerWeekText = t);
-            Numbers.Show(nameof(WorkloadPerPatientText), design.WorkloadPerPatient, Format(design.WorkloadPerPatient), t => WorkloadPerPatientText = t);
+            Workload.ShowStored(design);
             Notes = design.Notes;
-            BeamKvpChoice = design.BeamKvp is { } kvp && NcrpTableA1.KvpValues.Contains(kvp)
-                ? KvpLabel(kvp)
-                : UseDistributionFits;
-            Numbers.Show(nameof(TubeOutputText), design.TubeOutput, design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture), t => TubeOutputText = t);
             MethodInputs.ShowStored(design);
             MethodInputs.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
             MethodInputs.NmHourlyCheck = design.NmHourlyCheck ?? true;
@@ -268,7 +264,6 @@ public partial class ShieldingDesignEditorViewModel
     /// <summary>The method picker only appears once there is more than one method to choose from.</summary>
     public bool ShowCalculationMethod => ShieldingOptions.CalculationMethods.Length > 1;
     public string[] StatusOptions => ShieldingOptions.Statuses;
-    public string[] WorkloadDistributionOptions => ShieldingOptions.WorkloadDistributions;
     public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
     public string[] MaterialOptions => ShieldingOptions.Materials;
     public string[] AreaTypeOptions { get; } = { "Controlled", "Uncontrolled" };
@@ -301,16 +296,4 @@ public partial class ShieldingDesignEditorViewModel
     /// <summary>The footer's Cancel button: "Close" in View mode, where there is nothing to cancel.</summary>
     public string CancelButtonText => IsViewMode ? "Close" : "Cancel";
 
-    /// <summary>Total weekly workload, recalculated as the inputs change.</summary>
-    public string TotalWorkloadDisplay
-    {
-        get
-        {
-            var n = PatientsPerWeek;
-            var w = WorkloadPerPatient;
-            return n is { } a && w is { } b
-                ? (a * b).ToString("0.##", CultureInfo.CurrentCulture) + " mA·min/wk"
-                : "—";
-        }
-    }
 }

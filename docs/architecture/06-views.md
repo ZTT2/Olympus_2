@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 | File | Lines |
 |---|---|
-| [AdminView.axaml](#adminviewaxaml) | 477 |
+| [AdminView.axaml](#adminviewaxaml) | 496 |
 | [AdminView.axaml.cs](#adminviewaxamlcs) | 11 |
 | [AuditLogView.axaml](#auditlogviewaxaml) | 65 |
 | [AuditLogView.axaml.cs](#auditlogviewaxamlcs) | 11 |
@@ -137,7 +137,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestEntryCard.axaml.cs](#testentrycardaxamlcs) | 15 |
 | [TestEquipmentView.axaml](#testequipmentviewaxaml) | 174 |
 | [TestEquipmentView.axaml.cs](#testequipmentviewaxamlcs) | 11 |
-| [TestSessionEditorView.axaml](#testsessioneditorviewaxaml) | 616 |
+| [TestSessionEditorView.axaml](#testsessioneditorviewaxaml) | 679 |
 | [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 279 |
 | [TestSuitesView.axaml](#testsuitesviewaxaml) | 97 |
 | [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 97 |
@@ -175,7 +175,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ### AdminView.axaml
 
-`Views/AdminView.axaml` · 477 lines
+`Views/AdminView.axaml` · 496 lines
 
 The Administration page (x:DataType `AdminViewModel`). A banner stack (LoadErrorBanner bound to `Loading`, SuiteSeedBanner bound to `SeedBanner`) sits above a centred "administrator accounts only" lock message (shown when `!IsAuthorised`) and a `SubTabs` TabControl (shown when `IsAuthorised`) with four tabs: Accounts, Backups, Practice, Data. A DialogHost and ToastHost overlay both rows. The access gate here is visual only; the actual page gate is `HomeViewModel.CanOpenAdmin`.
 
@@ -190,7 +190,7 @@ The Administration page (x:DataType `AdminViewModel`). A banner stack (LoadError
 | Backups: automatic panel | `HasIntegrityWarning`, `IntegrityWarning`, `BackupSummary`, `BackupNowCommand`, `AutomaticBackups`, `BackupOnExit`, `IntervalOptions`/`IntervalHours`, `KeepCountOptions`/`KeepCount` | Integrity warning callout, Back Up Now, start/exit backup toggles, interval and keep-count combos |
 | Backups: export / restore rows | `BackupDatabaseCommand`, `RestoreFromFileCommand` (parameter `$self`) | Export a database copy to a chosen file; restore from a chosen file (the button is passed so the VM can find the window) |
 | Backups folder panel | `Backups`, `SelectedBackup`, `HasBackups`, `OpenBackupFolderCommand`, `RestoreSelectedBackupCommand`, `HasSelectedBackup` | ListBox of `BackupInfo` (created, file name, kind, size); open folder; restore selected |
-| Asset Backup panel | `AssetBackupFolderText`, `AssetBackupFolder`, `ChooseAssetBackupFolderCommand`, `AssetBackupAfterAutomatic`, `HasAssetBackupFolder`, `AssetBackupSummary`, `AssetStorageText`, `IsAssetBackupRunning`, `AssetBackupProgress`, `AssetBackupProgressText`, `BackUpAssetsNowCommand` | Incremental copy of the asset folder to a chosen folder, with progress bar |
+| Asset Backup panel | `AssetBackup.AssetBackupFolderText`, `AssetBackup.AssetBackupFolder`, `AssetBackup.ChooseAssetBackupFolderCommand`, `AssetBackup.AssetBackupAfterAutomatic`, `AssetBackup.HasAssetBackupFolder`, `AssetBackup.AssetBackupSummary`, `AssetBackup.AssetStorageText`, `AssetBackup.IsAssetBackupRunning`, `AssetBackup.AssetBackupProgress`, `AssetBackup.AssetBackupProgressText`, `AssetBackup.BackUpAssetsNowCommand` (all on the child `AssetBackupViewModel`) | Incremental copy of the asset folder to a chosen folder, with progress bar |
 | Practice Brand panel | `BrandName`, `BrandLine1..3`, `SavePracticeBrandCommand`, `ChooseLogoCommand`, `RemoveLogoCommand`, `HasPreview`, `HasLogo`, `BrandLogo`, `PreviewName`, `PreviewContact`, `HasPreviewContact` | Letterhead name and three contact lines, logo choose/remove, a literal white-paper letterhead preview |
 | Test Intervals panel | `Intervals` (`ModalityIntervalRow`: `Modality`, `Options`, `Choice`, `IsCustom`, `CustomMonths`, `ApplyCustomCommand`, `HasCustomProblem`, `CustomProblem`) | Per-modality test interval combo with a custom-months entry and Apply |
 | Data: Database panel | `AppStateLabel`, `DatabasePath`, `DatabaseSize`, `Counts` (`SystemCount`: `Label`, `Value`), `ShowAuditTrailCommand`, `AddDemoDataCommand`, `CanChangeDemoData` | Database facts, row counts, Audit Trail dialog, add demo data |
@@ -698,7 +698,7 @@ Code-behind for FollowUpsView; only `InitializeComponent`.
 
 `Views/HomeView.axaml` · 337 lines
 
-The application shell shown after sign-in (x:DataType `HomeViewModel`). Column 0 is a ShadUI `Sidebar` (expanded state bound to the header `Toggler` ToggleButton) with the Olympus logo header, a flat list of `SidebarItem` routes grouped under section labels, an account button in the footer with a flyout menu, and gated by bindings to the window's `MainViewModel`. Physicist/administrator items (Dashboard, Boards; PHYSICS TESTING: Equipment Manager, QC, Follow-ups, Test Equipment; RADIATION SAFETY: Shielding, Dosimetry; PHYSICS TOOLS: DICOM Viewer, Simulation, Resources, and administrator-only Test Suites and Report Templates) sit in a stack visible when `CanUsePhysicistApplications`; CLIENT APPLICATIONS holds Client Report Viewer for everyone, and Sim Med for client accounts (physicists and administrators have it under Education and training; D151). Column 1 has a header row (sidebar toggler, divider, page title, simulation jobs indicator with a jobs flyout, and a search box with a results popup), a banner row (LoadErrorBanner and SuiteSeedBanner) and a ContentControl showing `CurrentView`.
+The application shell shown after sign-in (x:DataType `HomeViewModel`). Column 0 is a ShadUI `Sidebar` (expanded state bound to the header `Toggler` ToggleButton) with the Olympus logo header, a flat list of `SidebarItem` routes grouped under section labels, an account button in the footer with a flyout menu, and gated by bindings to the window's `MainViewModel`. Physicist/administrator items (Dashboard, Boards; PHYSICS TESTING: Equipment Manager, QC, Follow-ups, Test Equipment; RADIATION SAFETY: Shielding, Dosimetry; PHYSICS TOOLS: DICOM Viewer, Simulation, Resources, and administrator-only Test Suites and Report Templates) sit in a stack visible when `CanUsePhysicistApplications`; CLIENT APPLICATIONS holds Client Report Viewer for everyone, and Sim Med for client accounts (physicists and administrators have it under Education and training; D152). Column 1 has a header row (sidebar toggler, divider, page title, simulation jobs indicator with a jobs flyout, and a search box with a results popup), a banner row (LoadErrorBanner and SuiteSeedBanner) and a ContentControl showing `CurrentView`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -1844,7 +1844,7 @@ Empty code-behind.
 
 ### TestSessionEditorView.axaml
 
-`Views/TestSessionEditorView.axaml` · 616 lines
+`Views/TestSessionEditorView.axaml` · 679 lines
 
 The testing dialog (DataContext `TestSessionEditorViewModel`): enter, review, save, complete and amend a test session of a unit. Ctrl+S runs `SaveDraftCommand`, Esc runs `CancelCommand`, Ctrl+Enter runs `CompleteCommand`; plain Enter moves to the next reading (code-behind) and never completes or saves. The card (`EditorCard`) is sized to the window by code-behind. Layout (own border, not a ShadUI card, so the tab body can be a fixed height): header with title, protocol line and a protocol-problem warning; a row with Test date, Test type and Physicist; a notices block (start notice, suite notices callout, retest text, carried results, signed text, previous text, info message); a TabControl bound to `SelectedTabIndex` with tabs Tests, Walkthrough, Summary, Test equipment and Images; a footer. Tests tab: group chips (`GroupTabs`, each with done/failed icon and progress), a jump-to-test combo, a Data menu (copy previous readings, import meter file, export input pages, plus three Add image series items added in code-behind), then a scroll viewer with page conflicts, the `TestsList` of `TestEntryCard`s (shared-size scope) and archived page data. Walkthrough tab: protocol description, equipment, notes and a `WalkthroughEntryView` per step. Summary tab: five count cards (Passed, Failed, Recorded, Still to do, Not performed), a table of all tests with result, previous, limits and status chip, and session notes. Test equipment tab: instruments with checkbox and calibration status chip. Images tab: an Add image series menu button, linked series (Open, Unlink) and key images (Show in report). Footer: amendment-reason box for signed tests, then overall result chip and progress text, progress bar, key hints, Export PDF, the `DialogFooter` (validation message, Close), Save Draft and the one primary Complete button. An inner DialogHost shows Add image series dialogs.
 
@@ -1859,10 +1859,10 @@ The testing dialog (DataContext `TestSessionEditorViewModel`): enter, review, sa
 | `DataMenuButton` | `CanEdit`, `HasInputPages`, `CanFillFromPrevious`, `FillFromPreviousCommand`, `ImportMeterFileCommand` (`ImportMeterFileItem`), `ExportInputPagesCommand`, `CanLinkImages` (`ImageSeriesSeparator`) | Data actions |
 | `TestsScroll`, `TestsList` | `PageConflicts`, `HasPageConflicts`, `VisibleTests`, `ArchivedPageData` | Test cards and conflicts |
 | Walkthrough tab (`WalkthroughScroll`, `WalkthroughList`) | `ProtocolDescription`, `HasEquipment`, `Equipment`, `HasGeneralNotes`, `GeneralNotes`, `Walkthrough` | Protocol walkthrough |
-| Summary tab | `PassCount`, `FailCount`, `RecordedCount`, `IncompleteCount`, `NotPerformedCount`, `Tests`, `SessionNotes` | Counts and result table |
-| Test equipment tab | `InstrumentsSummary`, `HasInstruments`, `Instruments` (`InstrumentChoiceViewModel`) | Tick instruments used |
+| Summary tab | `Summary.PassCount`, `Summary.FailCount`, `Summary.RecordedCount`, `Summary.IncompleteCount`, `Summary.NotPerformedCount`, `Tests`, `SessionNotes` | Counts and result table |
+| Test equipment tab | `SessionEquipment.InstrumentsSummary`, `SessionEquipment.HasInstruments`, `SessionEquipment.Instruments` (`InstrumentChoiceViewModel`) | Tick instruments used |
 | Images tab (`AddImageSeriesButton`) | `CanLinkImages`, `NeedsAmendmentReason`, `HasLinkedSeries`, `LinkedSeries`, `OpenSeriesCommand`, `UnlinkCommand`, `HasKeyImages`, `KeyImages` (`KeyImageRow`) | Linked image series |
-| Footer (`FooterRow`, `SessionResult`, `SessionProgress`, `KeyHints`, `Footer`, `CompleteButton`) | `NeedsAmendmentReason`, `AmendmentReason`, `OverallIsPass/IsFail/IsIncomplete`, `OverallResult`, `ProgressText`, `TotalCount`, `DoneCount`, `ShowSessionActions`, `ExportPdfCommand`, `ValidationMessage`, `ShowSaveDraft`, `SaveDraftCommand`, `ShowComplete`, `CompleteCommand`, `CompleteText` | Result, progress and actions |
+| Footer (`FooterRow`, `SessionResult`, `SessionProgress`, `KeyHints`, `Footer`, `CompleteButton`) | `NeedsAmendmentReason`, `AmendmentReason`, `Summary.OverallIsPass/IsFail/IsIncomplete`, `Summary.OverallResult`, `Summary.ProgressText`, `Summary.TotalCount`, `Summary.DoneCount`, `ShowSessionActions`, `ExportPdfCommand`, `ValidationMessage`, `ShowSaveDraft`, `SaveDraftCommand`, `ShowComplete`, `CompleteCommand`, `CompleteText` | Result, progress and actions |
 | `InnerDialog` host | `InnerDialog` | Image series dialogs |
 
 ### TestSessionEditorView.axaml.cs
@@ -4969,7 +4969,7 @@ The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we sc
 
 ## Views (Sim Med console)
 
-The Sim Med console (D150, layout: `docs/design/sim-med/console-final-shortlist.html` option 5). Each `.axaml.cs` only calls `InitializeComponent`, except `SimMedView.axaml.cs`. Overview per file.
+The Sim Med console (D151, layout: `docs/design/sim-med/console-final-shortlist.html` option 5). Each `.axaml.cs` only calls `InitializeComponent`, except `SimMedView.axaml.cs`. Overview per file.
 
 | File | What it shows |
 |---|---|

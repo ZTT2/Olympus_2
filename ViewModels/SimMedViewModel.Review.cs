@@ -17,7 +17,7 @@ using Olympus_2.ViewModels.SimMed;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Plan › Review of a saved run (D151): its expected actions and team events from the stored events, its team label and
+/// Plan › Review of a saved run (D152): its expected actions and team events from the stored events, its team label and
 /// notes (changeable by its owner or staff), the PDF debrief and the CSV of its events and trend. Prepare › scenario files:
 /// export the chosen scenario, import one (with the saved drugs and comorbidities it carries).
 /// </summary>

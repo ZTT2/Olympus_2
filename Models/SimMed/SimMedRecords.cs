@@ -44,7 +44,7 @@ public sealed record SimRunTrainee(int? UserId, string? Name, string? Role)
 }
 
 /// <summary>
-/// The vitals every second of a run, with the rhythm (D151): one list per value, so a 30 minute run is a few tens of KB.
+/// The vitals every second of a run, with the rhythm (D152): one list per value, so a 30 minute run is a few tens of KB.
 /// Written by <see cref="Add"/> while the run goes; read back for the review and the CSV.
 /// </summary>
 public sealed class SimTrend

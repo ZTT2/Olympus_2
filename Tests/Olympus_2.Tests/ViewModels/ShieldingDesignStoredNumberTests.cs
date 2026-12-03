@@ -23,10 +23,10 @@ public class ShieldingDesignStoredNumberTests
     {
         var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, site, unit, null, new DialogManager());
         vm.Name = "Awkward numbers";
-        vm.PatientsPerWeekText = "100";
-        vm.WorkloadPerPatientText = "1";
-        vm.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
-        vm.TubeOutputText = "0.05";
+        vm.Workload.PatientsPerWeekText = "100";
+        vm.Workload.WorkloadPerPatientText = "1";
+        vm.Workload.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
+        vm.Workload.TubeOutputText = "0.05";
         var wall = new FloorplanWall { X1 = 0, Y1 = 0, X2 = 4, Y2 = 0, Name = "North", BarrierType = "Primary", Thickness = "1 mm" };
         vm.Floorplan.Walls.Add(wall);
         vm.Floorplan.Zones.Add(new FloorplanZone { X = 0, Y = -3, Width = 4, Height = 3, Name = "Office", Occupancy = 0.0625 });
@@ -110,14 +110,14 @@ public class ShieldingDesignStoredNumberTests
             var editor = Open(site, unit, id);
             var row = editor.Barriers.Single(b => b.Name == "East (by hand)");
             Assert.Equal("2.438", row.DistanceText);   // the display is unchanged
-            Assert.Equal("33.333", editor.PatientsPerWeekText);
+            Assert.Equal("33.333", editor.Workload.PatientsPerWeekText);
             row.DistanceText = "2.4385";
             row.DistanceText = "2.438";                // an edit undone: the box reads as shown again and keeps the stored number
-            editor.WorkloadPerPatientText = "";
-            editor.WorkloadPerPatientText = "1.235";
+            editor.Workload.WorkloadPerPatientText = "";
+            editor.Workload.WorkloadPerPatientText = "1.235";
             row.OccupancyText = "0.25";
             row.DesignGoalText = "0.03";               // typed: stored as typed
-            editor.PatientsPerWeekText = "40.125";
+            editor.Workload.PatientsPerWeekText = "40.125";
             Save(editor);
 
             var saved = ShieldingManager.GetDesign(id)!;

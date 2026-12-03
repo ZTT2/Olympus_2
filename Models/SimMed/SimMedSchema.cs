@@ -3,7 +3,7 @@ using Olympus_2.Data;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// The tables of Sim Med storage (D151), created by <see cref="DatabaseSchema.EnsureCreated(bool)"/> before the sync schema
+/// The tables of Sim Med storage (D152), created by <see cref="DatabaseSchema.EnsureCreated(bool)"/> before the sync schema
 /// step. Additive and idempotent (architecture §5.3). Every table gets its <c>Uid</c> from <c>SyncStore</c>. All are read
 /// and written only by <see cref="SimMedStore"/>. <c>OwnerUserID</c> is the account that made the row: it decides who may
 /// delete it and, for a client account, which rows it may change and push (§10.2).

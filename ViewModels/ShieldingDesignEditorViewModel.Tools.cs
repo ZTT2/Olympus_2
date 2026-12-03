@@ -188,28 +188,6 @@ public partial class ShieldingDesignEditorViewModel
 
     partial void OnModeChanged(ShieldingEditorMode value) => UpdateRowLocks();
 
-    // Any input that feeds the NCRP 147 calculation triggers a recalculation of every barrier.
-    partial void OnWorkloadDistributionChanged(string? value) => Recalculate();
-    partial void OnPatientsPerWeekTextChanged(string? value) => Recalculate();
-    partial void OnWorkloadPerPatientTextChanged(string? value) => Recalculate();
-    partial void OnBeamKvpChoiceChanged(string? value) => Recalculate();
-    partial void OnTubeOutputTextChanged(string? value)
-    {
-        OnPropertyChanged(nameof(TubeOutputHint));
-        Recalculate();
-    }
-
-    /// <summary>Below this the tube output (mGy/mA·min at 1 m) is far under the typical 3 to 6 and is most likely a value in mGy/mAs.</summary>
-    public const double LowTubeOutput = 0.5;
-
-    /// <summary>
-    /// Soft warning under the tube-output box when the typed value is above 0 and below <see cref="LowTubeOutput"/>;
-    /// null otherwise. It never blocks saving.
-    /// </summary>
-    public string? TubeOutputHint => TubeOutput is > 0 and < LowTubeOutput
-        ? "Low for mGy/mA·min at 1 m (typical 3 to 6). A value in mGy/mAs is multiplied by 60."
-        : null;
-
     /// <summary>Summary under the barrier table (e.g. which constants are missing).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCalculationStatus))]
     private string? _calculationStatus;
@@ -264,8 +242,8 @@ public partial class ShieldingDesignEditorViewModel
         _recalculating = true;
         try
         {
-            var n = PatientsPerWeek;
-            var w = WorkloadPerPatient;
+            var n = Workload.PatientsPerWeek;
+            var w = Workload.WorkloadPerPatient;
             var problems = 0;
             string? firstProblem = null;
 
@@ -299,7 +277,7 @@ public partial class ShieldingDesignEditorViewModel
 
     private BarrierResult CalculateArcher(BarrierRowViewModel row, FloorplanWall? wall, double? n, double? w) =>
         ArcherCalculator.Calculate(new BarrierInputs(
-            WorkloadDistribution, n, w,
+            Workload.WorkloadDistribution, n, w,
             IsPrimary: row.IsPrimary,
             Material: row.Material,
             Distance: row.Distance,
@@ -308,8 +286,8 @@ public partial class ShieldingDesignEditorViewModel
             DesignGoal: row.DesignGoal,
             Preshielding: row.Preshielding,
             CustomPreshielding: row.PreshieldingCustom,
-            Kvp: BeamKvp,
-            TubeOutput: TubeOutput,
+            Kvp: Workload.BeamKvp,
+            TubeOutput: Workload.TubeOutput,
             SecondaryComponent: row.SecondaryKerma,
             Sources: Floorplan.CombinedSourcesFor(wall, n, w)));
 

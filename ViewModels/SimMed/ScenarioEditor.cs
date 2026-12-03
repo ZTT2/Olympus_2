@@ -15,7 +15,7 @@ public sealed record Choice<T>(string Name, T Value)
 }
 
 /// <summary>
-/// Prepare › scenario editor (D151): the scenario's name and brief, the patient (with built-in and saved comorbidities),
+/// Prepare › scenario editor (D152): the scenario's name and brief, the patient (with built-in and saved comorbidities),
 /// the resting vitals, and its phases (what each does on entry, how it moves on, what is expected of the team).
 /// <see cref="Build"/> makes the <see cref="Scenario"/>; <see cref="Problems"/> says what stops it from being saved.
 /// No reference to the page (D52): the page saves what <see cref="Build"/> returns.

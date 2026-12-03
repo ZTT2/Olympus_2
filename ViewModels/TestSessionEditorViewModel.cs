@@ -59,6 +59,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public TestSessionEditorViewModel(DialogManager dialog, Sites site, Units unit, TestProtocol protocol,
         TestSession? existing = null, bool readOnly = false, TestSession? retestOf = null)
     {
+        SessionEquipment = new SessionEquipmentViewModel(() => CanEdit);
         _dialog = dialog;
         _existing = existing;
         _stamp = existing;
@@ -131,6 +132,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public TestSessionEditorViewModel(DialogManager dialog, Sites site, Units unit, ResolvedSuite resolved, TestSession session,
         bool readOnly = false, SessionMode mode = SessionMode.Normal)
     {
+        SessionEquipment = new SessionEquipmentViewModel(() => CanEdit);
         Mode = mode;
         _dialog = dialog;
         _existing = session.Id is null ? null : session;
@@ -350,7 +352,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         }
         catch (SqliteException e)
         {
-            Console.WriteLine($"[Olympus] Could not read the original test: {e.Message}");
+            LogService.Warn("Could not read the original test.", e);
             return new List<TestResult>();
         }
     }
@@ -455,22 +457,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     public bool HasInfoMessage => !string.IsNullOrWhiteSpace(InfoMessage);
 
-    // ------------------------------------------------------------------ keyboard entry
-
-    /// <summary>Every reading box in the order they are shown, skipping tests marked Not performed.</summary>
-    private List<ReadingViewModel> ActiveReadings() =>
-        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).SelectMany(i => i.Readings).ToList();
-
-    /// <summary>
-    /// The reading box after this one, in the order they are shown: the next reading of the same input, then the first
-    /// reading of the next input, skipping tests marked Not performed. Null after the last one. Enter in a reading moves here.
-    /// </summary>
-    public ReadingViewModel? NextReading(ReadingViewModel current)
-    {
-        var all = ActiveReadings();
-        var index = all.IndexOf(current);
-        return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
-    }
+    // ------------------------------------------------------------------ header: site, unit, protocol, date and type
 
     public string Subtitle =>
         $"{Site.Name} · {Unit.Modality} · {ExportService.UnitLabel(Unit)}" +
@@ -517,54 +504,16 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ test equipment
 
-    /// <summary>Active instruments to choose from, plus any this session recorded (as they were then).</summary>
-    public ObservableCollection<InstrumentChoiceViewModel> Instruments { get; } = new();
+    /// <summary>The Test Equipment tab: the instruments to choose from and which were used.</summary>
+    public SessionEquipmentViewModel SessionEquipment { get; }
 
-    public bool HasInstruments => Instruments.Count > 0;
-    public string InstrumentsSummary => Instruments.Count(i => i.IsSelected) switch
-    {
-        0 => "No test equipment recorded for this test",
-        1 => "1 instrument used",
-        var n => $"{n} instruments used"
-    };
-
-    private void LoadInstruments(TestSession? existing)
-    {
-        var used = existing?.Instruments ?? new List<SessionInstrument>();
-        List<TestInstrument> active;
-        try
-        {
-            active = InstrumentManager.GetInstruments();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load the test equipment: {e.Message}");
-            active = new List<TestInstrument>();
-        }
-
-        var day = TestDate ?? DateTime.Today;
-        // A completed test keeps the calibration it was tested with; a draft picks up a recalibration made since.
-        var keepRecorded = existing?.IsComplete == true;
-        foreach (var instrument in active)
-        {
-            var record = used.FirstOrDefault(u => u.InstrumentId == instrument.Id);
-            if (IsReadOnly && record is null) continue;   // viewing: only what was used
-            Instruments.Add(new InstrumentChoiceViewModel(this, instrument, record, day, keepRecorded));
-        }
-
-        // Instruments used then but since retired or deleted: shown as recorded.
-        foreach (var record in used.Where(u => active.All(a => a.Id != u.InstrumentId)))
-            Instruments.Add(new InstrumentChoiceViewModel(this, null, record, day, keepRecorded: true));
-    }
+    private void LoadInstruments(TestSession? existing) => SessionEquipment.Load(existing, IsReadOnly, TestDate ?? DateTime.Today);
 
     partial void OnTestDateTextChanged(string? value)
     {
         OnPropertyChanged(nameof(TestDate));
-        var day = TestDate ?? DateTime.Today;
-        foreach (var instrument in Instruments) instrument.Evaluate(day);
+        SessionEquipment.Evaluate(TestDate ?? DateTime.Today);
     }
-
-    internal void InstrumentsChanged() => OnPropertyChanged(nameof(InstrumentsSummary));
 
     public string? ProtocolDescription => Protocol.Description;
     public IReadOnlyList<string> Equipment => Protocol.Equipment;
@@ -579,118 +528,13 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ summary
 
-    [ObservableProperty] private int _passCount;
-    [ObservableProperty] private int _failCount;
-    [ObservableProperty] private int _incompleteCount;
-    [ObservableProperty] private int _notPerformedCount;
-
-    /// <summary>How many tests have a value and no pass/fail judgement (Informational tests): not counted as passed or failed.</summary>
-    [ObservableProperty] private int _recordedCount;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallIsPass), nameof(OverallIsFail), nameof(OverallIsIncomplete))]
-    private string _overallResult = TestStatus.Incomplete;
-
-    public bool OverallIsPass => OverallResult == TestStatus.Pass;
-    public bool OverallIsFail => OverallResult == TestStatus.Fail;
-    public bool OverallIsIncomplete => !OverallIsPass && !OverallIsFail;
-
-    public string ProgressText => $"{DoneCount} of {TotalCount} tests done";
-
-    /// <summary>Tests with a result or marked Not performed: the footer's progress bar value (of <see cref="TotalCount" />).</summary>
-    public int DoneCount => Tests.Count - IncompleteCount;
-
-    public int TotalCount => Tests.Count;
+    /// <summary>The result counts, overall result and progress (Summary tab, footer).</summary>
+    public SessionSummaryViewModel Summary { get; } = new();
 
     internal void UpdateSummary()
     {
-        PassCount = Tests.Count(t => t.Status == TestStatus.Pass);
-        FailCount = Tests.Count(t => t.Status == TestStatus.Fail);
-        IncompleteCount = Tests.Count(t => t.Status == TestStatus.Incomplete);
-        NotPerformedCount = Tests.Count(t => t.Status == TestStatus.NotPerformed);
-        RecordedCount = Tests.Count(t => t.Status == TestStatus.Recorded);
-        OverallResult = TestStatus.Overall(Tests.Select(t => t.Status));
-        OnPropertyChanged(nameof(ProgressText));
-        OnPropertyChanged(nameof(DoneCount));
-        OnPropertyChanged(nameof(TotalCount));
+        Summary.Update(Tests.Select(t => t.Status).ToList());
         RefreshGroups();
-    }
-
-    // ------------------------------------------------------------------ walkthrough step images
-
-    /// <summary>The Assets subfolder that holds step images.</summary>
-    internal const string StepImageFolder = "TestSuites/images";
-
-    private bool _walkthroughImagesRequested;
-
-    /// <summary>
-    /// Where the walkthrough's step images are read from. Tests point it at a store in a throw-away folder; it is read each time
-    /// pictures are loaded.
-    /// </summary>
-    internal ContentImageStore StepImageStore { get; set; } = new(StepImageFolder);
-
-    /// <summary>The load that the first showing of the Testing Walkthrough tab started (completed when none has started).</summary>
-    internal Task WalkthroughImagesLoad { get; private set; } = Task.CompletedTask;
-
-    /// <summary>Lets a step image open full size in the document viewer, over this dialog.</summary>
-    private void RegisterDocumentViewer() => InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
-
-    /// <summary>The first time the Testing Walkthrough tab is shown, its step images are loaded (later showings reuse them).</summary>
-    partial void OnSelectedTabIndexChanged(int value)
-    {
-        if (value != WalkthroughTab || _walkthroughImagesRequested) return;
-        _walkthroughImagesRequested = true;
-        WalkthroughImagesLoad = LoadWalkthroughImagesAsync();
-    }
-
-    /// <summary>Loads the step images of every test's walkthrough (a missing picture shows "Image missing"); a second call replaces one still running.</summary>
-    public Task LoadWalkthroughImagesAsync() => Task.WhenAll(Walkthrough.Select(entry => entry.LoadImagesAsync()));
-
-    /// <summary>Lets go of every loaded step image (the dialog has closed).</summary>
-    private void ReleaseWalkthroughImages()
-    {
-        foreach (var entry in Walkthrough) entry.ReleaseImages();
-    }
-
-    /// <summary>What every way of closing the dialog does first: stops the page timer, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
-    private void FinishClosing()
-    {
-        Closing?.Invoke();
-        StopPageTimer();
-        CrashHandler.UnregisterDraftSaver(this);
-        IsClosed = true;
-        ReleaseWalkthroughImages();
-    }
-
-    /// <summary>Raised as the dialog closes (every way of closing), before it leaves the screen.</summary>
-    public event Action? Closing;
-
-    /// <summary>Opens a step image full size in the document viewer, over the testing dialog.</summary>
-    internal void OpenStepImage(string title, string file)
-    {
-        var viewer = new DocumentViewerViewModel(InnerDialog, title, file);
-        InnerDialog.CreateDialog(viewer).Dismissible().Show();
-        _ = viewer.LoadAsync();
-    }
-
-    // ------------------------------------------------------------------ navigation
-
-    /// <summary>Raised to ask the view to scroll a tab to an entry (the tab and the entry's index).</summary>
-    public event Action<int, int>? ScrollRequested;
-
-    internal void ShowWalkthrough(int index)
-    {
-        SelectedTabIndex = WalkthroughTab;
-        ScrollRequested?.Invoke(WalkthroughTab, index);
-    }
-
-    /// <summary>Shows a test card on the Tests tab: selects its group tab, then scrolls to it (the index is in <see cref="Tests"/>).</summary>
-    internal void ShowTest(int index)
-    {
-        SelectedTabIndex = TestsTab;
-        if (index < 0 || index >= Tests.Count) return;
-        var entry = Tests[index];
-        SelectGroupOf(entry);   // also leaves the Data Entry tab
-        var shown = VisibleTests.ToList().IndexOf(entry);
-        if (shown >= 0) ScrollRequested?.Invoke(TestsTab, shown);
     }
 
     // ------------------------------------------------------------------ saving and exporting
@@ -731,7 +575,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         };
         session.Results.AddRange(Tests.Select(t => t.ToResult()));
         session.Results.AddRange(_archived);
-        session.Instruments = Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList();
+        session.Instruments = SessionEquipment.Selected();
         session.OverallResult = TestStatus.Overall(session.CountedResults.Select(r => r.Status));   // as the summary: not the rows kept for left-out tests
         return session;
     }
@@ -822,7 +666,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private async Task ExportPdf(Control? anchor)
     {
         if (IsTrial) return;
-        try
+        var failed = await AttemptAsync(async () =>
         {
             var session = BuildSession(_existing?.Status ?? TestSession.Draft);
             // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
@@ -830,11 +674,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
                 () => CreateExportPdfAsync(session));
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = $"Could not create the report: {e.Message}";
-        }
+        }, "Could not create the report.");
+        if (failed is not null) ValidationMessage = failed;
     }
 
     /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>
@@ -944,7 +785,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 Notes = Text(t.Notes),
                 t.NotPerformed
             }).ToList(),
-            Instruments = Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList()
+            Instruments = SessionEquipment.Selected()
         });
     }
 }

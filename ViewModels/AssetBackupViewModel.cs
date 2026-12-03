@@ -15,9 +15,25 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-// Admin › Backups › Asset backup: folder, *Back up assets now*, run after automatic backups, last run, storage used.
-public partial class AdminViewModel
+/// <summary>
+/// Admin › Backups › Asset backup: folder, *Back up assets now*, run after automatic backups, last run, storage used.
+/// It holds no reference to the page: its toasts go through <c>notify</c> and its reads report on the page's load banner.
+/// </summary>
+public sealed partial class AssetBackupViewModel : ViewModelBase
 {
+    private readonly Action<string, string, bool> _notify;
+    private readonly LoadState _pageLoading;
+
+    /// <param name="notify">Shows a toast on the page (title, message, success).</param>
+    /// <param name="pageLoading">The page's load state: a failed storage read shows on the page's banner, with Retry.</param>
+    public AssetBackupViewModel(Action<string, string, bool> notify, LoadState pageLoading)
+    {
+        _notify = notify;
+        _pageLoading = pageLoading;
+    }
+
+    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
+
     private bool _loadingAssetBackup;
     private string? _lastAssetProblem;
 
@@ -70,7 +86,7 @@ public partial class AdminViewModel
     }
 
     /// <summary>Called with the other backup settings when the page loads.</summary>
-    private void LoadAssetBackup()
+    internal void Load()
     {
         _loadingAssetBackup = true;
         try
@@ -98,7 +114,7 @@ public partial class AdminViewModel
         var store = Services.Simulation.SimulationStore.Default;
         var (assets, reconstructions, cache) = await Task.Run(() =>
             (FolderSize(GlobalConfig.assetsRoot), FolderSize(store.StudiesRoot), FolderSize(store.CacheRoot)));
-        await Loading.Run("the image storage used", () => ImageSeriesManager.TotalSizeBytes(),
+        await _pageLoading.Run("the image storage used", () => ImageSeriesManager.TotalSizeBytes(),
             images => AssetStorageText = $"Image series {ImageSeries.FormatSize(images)} · Simulation {ImageSeries.FormatSize(reconstructions)} " +
                                          $"(cache {ImageSeries.FormatSize(cache)}, not backed up) · asset folder {ImageSeries.FormatSize(assets)}");
     }

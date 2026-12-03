@@ -58,7 +58,7 @@ public class ShieldingDesignFormMappingTests
             var (editor, loaded) = OpenStored(site, unit);
             editor.Name = "   ";                      // the snapshot names it "Untitled design"; Save would refuse
             editor.RevisionText = "abc";              // the snapshot keeps the stored revision
-            editor.PatientsPerWeekText = "many";      // not a number: the snapshot holds null
+            editor.Workload.PatientsPerWeekText = "many";      // not a number: the snapshot holds null
             editor.Designer = "  Dr B  ";
             editor.MethodInputs.OutsideCompany = "  Acme  ";
             editor.Notes = " kept as typed ";
@@ -99,7 +99,7 @@ public class ShieldingDesignFormMappingTests
             editor.Notes = "Some notes";
             Assert.False(editor.HasUnsavedChanges);
 
-            editor.PatientsPerWeekText = "50";
+            editor.Workload.PatientsPerWeekText = "50";
             Assert.True(editor.HasUnsavedChanges);
         }
         finally { GlobalConfig.currentUser = null; }

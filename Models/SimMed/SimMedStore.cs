@@ -11,7 +11,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// Sim Med storage (D151), owner of the <c>SimMed*</c> tables: saved scenarios, saved drugs and comorbidities, and finished
+/// Sim Med storage (D152), owner of the <c>SimMed*</c> tables: saved scenarios, saved drugs and comorbidities, and finished
 /// sim runs with their trainees. Every write checks <see cref="SimMedAccess"/> and audits in the same transaction. A row
 /// whose JSON this version can't read (from a newer Olympus) is left out of the lists, never changed.
 /// </summary>

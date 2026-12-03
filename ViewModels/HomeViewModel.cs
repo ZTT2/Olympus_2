@@ -244,7 +244,7 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.Simulation, "Sim Rad", opened);
     }
 
-    /// <summary>Sim Med: medical simulation for education and training. Every signed-in account, client accounts too (D151).</summary>
+    /// <summary>Sim Med: medical simulation for education and training. Every signed-in account, client accounts too (D152).</summary>
     [RelayCommand]
     private void GoToSimMed()
     {

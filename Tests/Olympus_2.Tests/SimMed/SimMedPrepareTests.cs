@@ -7,7 +7,7 @@ using Olympus_2.ViewModels.SimMed;
 
 namespace Olympus_2.Tests.SimMed;
 
-/// <summary>Prepare (D151): the scenario editor, saving, copying and deleting scenarios, and the saved drug and comorbidity library.</summary>
+/// <summary>Prepare (D152): the scenario editor, saving, copying and deleting scenarios, and the saved drug and comorbidity library.</summary>
 public class SimMedPrepareTests
 {
     private static SimMedViewModel Console()

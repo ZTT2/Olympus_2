@@ -30,16 +30,16 @@ public class AdminAssetBackupAndBrandFailureTests
             var page = new AdminViewModel();
 
             Assert.True(page.Loading.HasError);
-            Assert.Equal(string.Empty, page.BrandName);
+            Assert.Equal(string.Empty, page.PracticeBrand.BrandName);
 
             db.RenameTable("PracticeBrand_x", "PracticeBrand");
-            page.SavePracticeBrandCommand.Execute(null);   // a blank form after a failed read must not overwrite the stored brand
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);   // a blank form after a failed read must not overwrite the stored brand
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
             page.Loading.RetryCommand.Execute(null);
 
             Assert.False(page.Loading.HasError);
-            Assert.Equal("Provident Physics", page.BrandName);
-            Assert.Equal("123 Main St", page.BrandLine1);
+            Assert.Equal("Provident Physics", page.PracticeBrand.BrandName);
+            Assert.Equal("123 Main St", page.PracticeBrand.BrandLine1);
         }
         finally
         {
@@ -55,25 +55,25 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
-            await page.AssetStorageRefresh;   // the refresh the page started on its own finishes first
-            await page.RefreshAssetStorageAsync();
+            await page.AssetBackup.AssetStorageRefresh;   // the refresh the page started on its own finishes first
+            await page.AssetBackup.RefreshAssetStorageAsync();
             Assert.False(page.Loading.HasError);
-            Assert.Contains("Image series", page.AssetStorageText);
-            Assert.Contains("Simulation ", page.AssetStorageText);   // shown separately, its cache marked not backed up (6.10b)
-            Assert.Contains("not backed up", page.AssetStorageText);
-            var shown = page.AssetStorageText;
+            Assert.Contains("Image series", page.AssetBackup.AssetStorageText);
+            Assert.Contains("Simulation ", page.AssetBackup.AssetStorageText);   // shown separately, its cache marked not backed up (6.10b)
+            Assert.Contains("not backed up", page.AssetBackup.AssetStorageText);
+            var shown = page.AssetBackup.AssetStorageText;
 
             db.RenameTable("ImageSeries", "ImageSeries_x");
-            await page.RefreshAssetStorageAsync();
+            await page.AssetBackup.RefreshAssetStorageAsync();
 
             Assert.True(page.Loading.HasError);
-            Assert.Equal(shown, page.AssetStorageText);
+            Assert.Equal(shown, page.AssetBackup.AssetStorageText);
 
             db.RenameTable("ImageSeries_x", "ImageSeries");
             await page.Loading.RetryCommand.ExecuteAsync(null);
 
             Assert.False(page.Loading.HasError);
-            Assert.Contains("Image series", page.AssetStorageText);
+            Assert.Contains("Image series", page.AssetBackup.AssetStorageText);
         }
         finally
         {
@@ -90,10 +90,10 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
-            page.BrandName = "Changed by a physicist";
+            page.PracticeBrand.BrandName = "Changed by a physicist";
 
             GlobalConfig.currentUser = AddPhysicist();
-            page.SavePracticeBrandCommand.Execute(null);
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);
 
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
         }
@@ -112,9 +112,9 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
-            page.BrandName = new string('x', PracticeBrandManager.MaxNameLength + 1);
+            page.PracticeBrand.BrandName = new string('x', PracticeBrandManager.MaxNameLength + 1);
 
-            page.SavePracticeBrandCommand.Execute(null);
+            page.PracticeBrand.SavePracticeBrandCommand.Execute(null);
 
             Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
         }
@@ -133,16 +133,16 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
-            page.AssetBackupFolder = dest.Path;
+            page.AssetBackup.AssetBackupFolder = dest.Path;
             var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.assets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
             GlobalConfig.currentUser = client;
             var refusal = Assert.Throws<UnauthorizedAccessException>(ClientAccess.EnsureCanEdit).Message;
 
-            await page.BackUpAssetsNowCommand.ExecuteAsync(null);
+            await page.AssetBackup.BackUpAssetsNowCommand.ExecuteAsync(null);
 
-            Assert.False(page.IsAssetBackupRunning);
-            Assert.Equal(string.Empty, page.AssetBackupProgressText);
-            Assert.Contains(refusal, page.AssetBackupSummary);
+            Assert.False(page.AssetBackup.IsAssetBackupRunning);
+            Assert.Equal(string.Empty, page.AssetBackup.AssetBackupProgressText);
+            Assert.Contains(refusal, page.AssetBackup.AssetBackupSummary);
         }
         finally
         {

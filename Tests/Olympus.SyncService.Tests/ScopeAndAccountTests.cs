@@ -291,7 +291,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         Assert.Equal(ClientOwned(tableName), AccessRules.CanDelete(Level(AccessLevel.Client), table, null));
     }
 
-    // The tables a client account writes its own rows of: its DICOM Viewer presets and its Sim Med rows (D151).
+    // The tables a client account writes its own rows of: its DICOM Viewer presets and its Sim Med rows (D152).
     private static bool ClientOwned(string table) =>
         table is "WindowLevelPresets" or "SimMedScenarios" or "SimMedDrugs" or "SimMedComorbidities" or "SimMedRuns";
 

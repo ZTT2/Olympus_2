@@ -107,13 +107,7 @@ public class UiDensityServiceTests
         {
             var window = new Window { Width = 1920, Height = 1080, Content = content };
             window.Show();
-            for (var i = 0; i < 6; i++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                Thread.Sleep(120);
-            }
-
-            Dispatcher.UIThread.RunJobs();
+            HeadlessSettle.Window(window);
             var visuals = window.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible).ToList();
             var cut = visuals.OfType<TextBlock>().Count(t => t.Bounds.Height > 0 && t.DesiredSize.Height > t.Bounds.Height + t.Margin.Top + t.Margin.Bottom + 0.5);
             // A scrollbar's or a number box's own repeat buttons are parts of another control, not something to hit on their own.

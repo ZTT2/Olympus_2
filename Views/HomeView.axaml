@@ -203,7 +203,7 @@
                         </Viewbox>
                     </shadUi:SidebarItem.Icon>
                 </shadUi:SidebarItem>
-                <!-- Clients run Sim Med too (D151); physicists and administrators have it under Education and training -->
+                <!-- Clients run Sim Med too (D152); physicists and administrators have it under Education and training -->
                 <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"
                                     IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
                                     ToolTip.Tip="Sim Med" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">

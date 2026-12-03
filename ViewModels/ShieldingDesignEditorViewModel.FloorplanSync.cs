@@ -101,12 +101,7 @@ public partial class ShieldingDesignEditorViewModel
 
         // One source: its workload is the design's (as before the source list). Several: each keeps its own.
         if (Floorplan.Sources.Count == 1 && Floorplan.Sources[0] is { } src)
-        {
-            if (src.PatientsPerWeek > 0)
-                Numbers.Sync(nameof(PatientsPerWeekText), src.PatientsPerWeek, Format(src.PatientsPerWeek), PatientsPerWeekText, t => PatientsPerWeekText = t);
-            if (src.WorkloadPerPatient > 0)
-                Numbers.Sync(nameof(WorkloadPerPatientText), src.WorkloadPerPatient, Format(src.WorkloadPerPatient), WorkloadPerPatientText, t => WorkloadPerPatientText = t);
-        }
+            Workload.FillFromSource(src.PatientsPerWeek, src.WorkloadPerPatient);
 
         UpdateRowLocks();
         Recalculate();
@@ -135,18 +130,11 @@ public partial class ShieldingDesignEditorViewModel
     /// <summary>Updates the image shown in the Floorplan section of the Design tab.</summary>
     private void RefreshPreview()
     {
-        try
-        {
-            if (!Floorplan.IsEmpty)
-                FloorplanPreview = FloorplanRenderer.RenderToBitmap(Floorplan, UnderlayImage);
-            else
-                FloorplanPreview = UnderlayImage ?? _storedImage;
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Could not render floorplan", e);
+        // A drawing that cannot be rendered shows the underlay (or the stored image) instead (logged).
+        if (Attempt(() => FloorplanPreview = Floorplan.IsEmpty
+                ? UnderlayImage ?? _storedImage
+                : FloorplanRenderer.RenderToBitmap(Floorplan, UnderlayImage), "Could not render the floorplan.") is not null)
             FloorplanPreview = UnderlayImage ?? _storedImage;
-        }
     }
 
     /// <summary>A floorplan file a save wrote: where, and what an existing file there held before (null = it did not exist).</summary>

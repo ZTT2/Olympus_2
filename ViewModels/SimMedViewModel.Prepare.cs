@@ -21,7 +21,7 @@ public sealed record ScenarioItem(Scenario Scenario, SavedScenario? Saved, bool 
 }
 
 /// <summary>
-/// Prepare (D151): the scenario list (built-in and saved), the scenario editor (new, edit, copy, delete), and the library of
+/// Prepare (D152): the scenario list (built-in and saved), the scenario editor (new, edit, copy, delete), and the library of
 /// saved drugs and comorbidities. Built-in scenarios and rows a client account may not change open as copies.
 /// </summary>
 public sealed partial class SimMedViewModel

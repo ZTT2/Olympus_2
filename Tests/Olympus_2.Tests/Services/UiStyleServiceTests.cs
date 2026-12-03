@@ -291,24 +291,33 @@ public class UiStyleServiceTests
         var failures = new List<string>();
         try
         {
-            foreach (var (name, page) in RedesignScreenshotTests.Pages())
+            // Every page in Modern first, then each style over every page: a style is applied once, not once per page
+            // (applying one takes about 75 ms, and there are 24 pages).
+            var pages = RedesignScreenshotTests.Pages().ToList();
+            UiStyleService.Apply("Modern");
+            var modern = new List<List<string>>();
+            foreach (var (_, page) in pages)
             {
-                UiStyleService.Apply("Modern");
                 // Once to load the unit and site photos (decoded in the background): every style then shows the same, cached photos.
                 Layout(page());
                 for (var wait = 0; wait < 250 && PhotoLoader.InFlight > 0; wait++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(20); }
-                var modern = Layout(page());
-                foreach (var style in UiStyleService.Options.Skip(1))
+                modern.Add(Layout(page()));
+            }
+
+            foreach (var style in UiStyleService.Options.Skip(1))
+            {
+                UiStyleService.Apply(style);
+                for (var i = 0; i < pages.Count; i++)
                 {
-                    UiStyleService.Apply(style);
+                    var (name, page) = pages[i];
                     var styled = Layout(page());
-                    if (styled.Count != modern.Count)
+                    if (styled.Count != modern[i].Count)
                     {
-                        failures.Add($"{style} · {name}: {styled.Count} controls, Modern has {modern.Count}");
+                        failures.Add($"{style} · {name}: {styled.Count} controls, Modern has {modern[i].Count}");
                         continue;
                     }
 
-                    var moved = modern.Zip(styled).Where(p => p.First != p.Second).Take(3).Select(p => $"{p.First} → {p.Second}").ToList();
+                    var moved = modern[i].Zip(styled).Where(p => p.First != p.Second).Take(3).Select(p => $"{p.First} → {p.Second}").ToList();
                     if (moved.Count > 0) failures.Add($"{style} · {name}: {string.Join(" | ", moved)}");
                 }
             }
@@ -324,14 +333,7 @@ public class UiStyleServiceTests
         {
             var window = new Window { Width = 1920, Height = 1080, Content = content };
             window.Show();
-            for (var i = 0; i < 6; i++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                PinClock(window);
-                Thread.Sleep(120);
-            }
-
-            Dispatcher.UIThread.RunJobs();
+            HeadlessSettle.Window(window, () => PinClock(window));
             PinClock(window);
             Dispatcher.UIThread.RunJobs();
             var layout = window.GetVisualDescendants().OfType<Control>()

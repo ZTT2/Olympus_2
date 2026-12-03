@@ -964,42 +964,42 @@
                                           PlaceholderText="Select a distribution"
                                           shadUi:ControlAssist.Label="Workload Distribution (NCRP 147)"
                                           IsEnabled="{Binding IsEditable}"
-                                          ItemsSource="{Binding WorkloadDistributionOptions}"
-                                          SelectedItem="{Binding WorkloadDistribution}" />
+                                          ItemsSource="{Binding Workload.WorkloadDistributionOptions}"
+                                          SelectedItem="{Binding Workload.WorkloadDistribution}" />
                                 <TextBox Grid.Column="1"
                                          PlaceholderText="e.g. 125"
                                          shadUi:ControlAssist.Label="Patients per Week"
                                          IsReadOnly="{Binding IsReadOnly}"
-                                         Text="{Binding PatientsPerWeekText}" />
+                                         Text="{Binding Workload.PatientsPerWeekText}" />
                                 <TextBox Grid.Column="2"
                                          PlaceholderText="e.g. 2.5"
                                          shadUi:ControlAssist.Label="Workload per Patient (mA·min/patient)"
                                          IsReadOnly="{Binding IsReadOnly}"
-                                         Text="{Binding WorkloadPerPatientText}" />
+                                         Text="{Binding Workload.WorkloadPerPatientText}" />
                             </Grid>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <ComboBox Grid.Column="0"
                                           HorizontalAlignment="Stretch"
                                           shadUi:ControlAssist.Label="Beam kVp (NCRP 147 Table A.1)"
                                           IsEnabled="{Binding IsEditable}"
-                                          ItemsSource="{Binding BeamKvpOptions}"
-                                          SelectedItem="{Binding BeamKvpChoice}" />
+                                          ItemsSource="{Binding Workload.BeamKvpOptions}"
+                                          SelectedItem="{Binding Workload.BeamKvpChoice}" />
                                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                     <TextBox PlaceholderText="Optional, e.g. 5"
                                              shadUi:ControlAssist.Label="Tube Output at 1 m (mGy/mA·min)"
                                              IsReadOnly="{Binding IsReadOnly}"
-                                             Text="{Binding TubeOutputText}"
+                                             Text="{Binding Workload.TubeOutputText}"
                                              ToolTip.Tip="Primary-barrier kerma K¹ = output × workload per patient. Typical values are 3 to 6 mGy/mA·min; a value in mGy/mAs is multiplied by 60. Leave blank to use NCRP 147 K_P¹." />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               IsVisible="{Binding TubeOutputHint, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                               Text="{Binding TubeOutputHint}" />
+                                               IsVisible="{Binding Workload.TubeOutputHint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               Text="{Binding Workload.TubeOutputHint}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="{DynamicResource SpaceXs}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <TextBlock Classes="FieldLabel" Text="Total weekly workload" />
-                                        <TextBlock Classes="FieldValue" Text="{Binding TotalWorkloadDisplay}" />
+                                        <TextBlock Classes="FieldValue" Text="{Binding Workload.TotalWorkloadDisplay}" />
                                     </StackPanel>
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TransmissionSourceHint}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Workload.TransmissionSourceHint}" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

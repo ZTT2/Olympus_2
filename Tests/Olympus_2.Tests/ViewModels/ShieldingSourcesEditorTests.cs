@@ -16,10 +16,10 @@ public class ShieldingSourcesEditorTests
     private static ShieldingDesignEditorViewModel NewEditor()
     {
         var vm = ShieldingEditorTestHelper.NewEditor(Site, Unit);
-        vm.PatientsPerWeekText = "100";
-        vm.WorkloadPerPatientText = "1";
-        vm.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
-        vm.TubeOutputText = "0.05";
+        vm.Workload.PatientsPerWeekText = "100";
+        vm.Workload.WorkloadPerPatientText = "1";
+        vm.Workload.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);
+        vm.Workload.TubeOutputText = "0.05";
         return vm;
     }
 
@@ -77,12 +77,12 @@ public class ShieldingSourcesEditorTests
     {
         var (vm, _, _) = Room();
         vm.Floorplan.Sources[0].PatientsPerWeek = 80;
-        Assert.Equal("80", vm.PatientsPerWeekText);
+        Assert.Equal("80", vm.Workload.PatientsPerWeekText);
         Assert.False(vm.HasSeveralSources);
 
         vm.Floorplan.Sources.Add(new FloorplanSource { X = 5, Y = 2.7, PatientsPerWeek = 30 });
         Assert.True(vm.HasSeveralSources);
-        Assert.Equal("80", vm.PatientsPerWeekText);       // no longer copied from a source
+        Assert.Equal("80", vm.Workload.PatientsPerWeekText);       // no longer copied from a source
     }
 
     [AvaloniaFact]

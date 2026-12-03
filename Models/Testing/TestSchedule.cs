@@ -5,7 +5,6 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
-using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing;
 
@@ -30,7 +29,7 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
 {
     private static CultureInfo C => CultureInfo.CurrentCulture;
 
-    public string UnitLabel => ExportService.UnitLabel(Unit);
+    public string UnitLabel => Units.MakeModelLabel(Unit);
 
     public string Detail => string.Join(" · ", new[]
     {

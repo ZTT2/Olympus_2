@@ -5,7 +5,7 @@ using System.Linq;
 namespace Olympus_2.Models.SimMed;
 
 /// <summary>
-/// Records a sim run while it goes (D151): from <see cref="Start"/> it samples the patient's vitals and rhythm once a second
+/// Records a sim run while it goes (D152): from <see cref="Start"/> it samples the patient's vitals and rhythm once a second
 /// (<see cref="Sample"/>), and <see cref="Finish"/> makes the <see cref="SimRunRecord"/> to save: the events since the start
 /// with their times counted from it, the trend, the patient as it was at the start and the scenario started during the run
 /// (a snapshot). The engine's clock keeps going across runs; a run is a window on it.

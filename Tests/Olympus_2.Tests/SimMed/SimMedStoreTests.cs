@@ -7,7 +7,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.SimMed;
 
 /// <summary>
-/// Sim Med storage (D151): scenarios, saved drugs and comorbidities, and runs read back as saved; the owner and
+/// Sim Med storage (D152): scenarios, saved drugs and comorbidities, and runs read back as saved; the owner and
 /// administrator rules of <see cref="SimMedAccess"/>; a client account sees its own runs and those it took part in.
 /// </summary>
 public class SimMedStoreTests
