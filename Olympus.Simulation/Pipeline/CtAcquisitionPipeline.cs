@@ -95,18 +95,29 @@ public sealed partial class CtAcquisitionPipeline
         var run = new RunContext(request, this, progress, cancellationToken);
 
         // rasterise
-        string rasterKey = new StageKey("rasterise").Add("phantom", PhantomHash(request.Phantom)).Add("placement", PlacementText(request.Placement)).Hash();
+        var rasterKeyParts = new StageKey("rasterise").Add("phantom", PhantomHash(request.Phantom)).Add("placement", PlacementText(request.Placement));
+        if (request.VoxelBase is { } voxelBase)
+        {
+            if (request.Recipe.Scatter != ScatterModel.Off)
+                throw new NotSupportedException("Scatter is not modelled for voxel phantoms yet: run them with scatter off (the Preview recipe).");
+            rasterKeyParts.Add("voxel", $"{voxelBase.KeyAtVersion}:{voxelBase.ContentHash}");
+        }
+        string rasterKey = rasterKeyParts.Hash();
         bool analytic = IsAllAnalytic(request.Phantom);
         if (!analytic) throw new NotSupportedException("Non-analytic phantoms need the rasterise stage, which arrives with voxel phantoms.");
         run.Skip(0, rasterKey);
 
         // primary (no mAs, noise or reconstruction settings)
-        string primaryKey = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request.Materials, PhantomMaterialKeys(request.Phantom)))
+        IEnumerable<string> primaryMaterials = request.VoxelBase is null ? PhantomMaterialKeys(request.Phantom)
+            : PhantomMaterialKeys(request.Phantom).Concat(VoxelProjector.AnchorMaterials);
+        var primaryKeyParts = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request.Materials, primaryMaterials))
             .Add("unit", UnitHash(request.Unit)).Add("kv", request.Kv).Add("bowtie", run.BowtieName).Add("views", request.Recipe.Views)
             .Add("detectorSubRays", request.Recipe.DetectorSubRays).Add("focalSubRays", request.Recipe.FocalSpotSubRays)
             .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("basis", request.Recipe.UseBasisLookup ? "water-bone" : "none")
             .Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
-            .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
+            .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector));
+        if (request.VoxelBase is not null) primaryKeyParts.Add("voxelProjector", VoxelProjector.KeyText); // analytic keys unchanged
+        string primaryKey = primaryKeyParts.Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 
         // calibrate scatter correction: the kernel tables of every rotation (Kernel model or the correction), loaded or generated here

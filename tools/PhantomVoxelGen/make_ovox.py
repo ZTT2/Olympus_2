@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Turn one axial CT DICOM series into an Olympus voxel phantom (.ovox, see Olympus.Simulation/Phantoms/Voxel/OvoxFormat.cs).
+
+Phantom frame: +x the display right for head-first supine (= DICOM LPS +x), +y anterior (= -LPS y), +z towards the head (= LPS z).
+In-plane the reconstruction centre becomes the phantom origin, so the default placement puts the source scan's isocentre on the
+simulated one; z keeps the source's table coordinates (the like-for-like check simulates the source's own slice positions).
+Padding and anything below -1000 HU become air (-1000); the grid is cropped to what is not air (body, head holder and table), plus a margin.
+
+Needs: pydicom, numpy, brotli (pylibjpeg for compressed series).
+"""
+import argparse, glob, hashlib, json, os, struct, sys
+
+import brotli
+import numpy as np
+import pydicom
+
+AIR = -1000
+
+
+def load_series(folder):
+    files = [f for f in glob.glob(os.path.join(folder, "*")) if os.path.isfile(f)]
+    ds = [pydicom.dcmread(f) for f in files]
+    ds = [d for d in ds if "PixelData" in d]
+    if not ds:
+        sys.exit(f"no images in {folder}")
+    iop = np.array([float(v) for v in ds[0].ImageOrientationPatient])
+    if not np.allclose(iop, [1, 0, 0, 0, 1, 0], atol=1e-3):
+        sys.exit(f"only plain axial series are supported (orientation {iop})")  # tilted or oblique: would need resampling
+    if float(ds[0].get("GantryDetectorTilt", 0) or 0) != 0:
+        sys.exit("gantry tilt is not supported")
+    ds.sort(key=lambda d: float(d.ImagePositionPatient[2]))
+    z = np.array([float(d.ImagePositionPatient[2]) for d in ds])
+    dz = np.diff(z)
+    if len(ds) > 1 and (dz.min() <= 0 or dz.max() - dz.min() > 1e-3):
+        sys.exit(f"slices are not evenly spaced (steps {np.unique(np.round(dz, 3))})")
+    px = [float(v) for v in ds[0].PixelSpacing]  # row spacing (y), column spacing (x)
+    vol = np.empty((len(ds), ds[0].Rows, ds[0].Columns), dtype=np.float32)
+    for k, d in enumerate(ds):
+        a = d.pixel_array.astype(np.float32)
+        pad = d.get("PixelPaddingValue")
+        hu = a * float(d.RescaleSlope) + float(d.RescaleIntercept)
+        if pad is not None:
+            hu[a == pad] = AIR
+        vol[k] = hu
+    return ds, vol, px, (float(dz[0]) if len(ds) > 1 else float(ds[0].SliceThickness))
+
+
+def deblur(vol, dx, dy, sigma, lam):
+    """Wiener deconvolution of a Gaussian in-plane blur, slice by slice; G(0) = 1, so mean CT numbers are kept. Air stays air."""
+    ny, nx = vol.shape[1:]
+    fy, fx = np.fft.fftfreq(ny, dy), np.fft.rfftfreq(nx, dx)
+    h = np.exp(-2 * np.pi ** 2 * sigma ** 2 * (fy[:, None] ** 2 + fx[None, :] ** 2))
+    g = (h / (h * h + lam * (1 - h * h))).astype(np.float32)
+    out = np.empty_like(vol)
+    for k in range(vol.shape[0]):
+        out[k] = np.fft.irfft2(np.fft.rfft2(vol[k]) * g, s=(ny, nx))
+    out[vol <= AIR + 0.5] = AIR  # padding and outside air: no ringing into the field edge
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("series", help="folder holding one DICOM series")
+    p.add_argument("out", help=".ovox file to write")
+    p.add_argument("--key", required=True)
+    p.add_argument("--version", type=int, default=1)
+    p.add_argument("--source", required=True, help="where the scan came from (dataset, case, series)")
+    p.add_argument("--licence", required=True)
+    p.add_argument("--margin-mm", type=float, default=5.0)
+    p.add_argument("--deblur-sigma-mm", type=float, default=0.0,
+                   help="in-plane Gaussian blur of the source scanner to deconvolve (the simulation adds its own): 0.55 for a GE STANDARD head "
+                        "kernel, measured on CQ500-CT-98 (the real 5 mm series against the simulation of its thin series)")
+    p.add_argument("--deblur-lambda", type=float, default=0.01, help="Wiener regularisation of the deblur")
+    a = p.parse_args()
+
+    ds, vol, (dy, dx), dz = load_series(a.series)
+    if a.deblur_sigma_mm > 0:
+        vol = deblur(vol, dx, dy, a.deblur_sigma_mm, a.deblur_lambda)
+    vol = np.clip(np.rint(vol), AIR, 32767).astype(np.int16)
+    d0 = ds[0]
+    nz, ny, nx = vol.shape
+    ipp = [float(v) for v in d0.ImagePositionPatient]
+    cx, cy = ipp[0] + (nx - 1) / 2 * dx, ipp[1] + (ny - 1) / 2 * dy  # reconstruction centre (LPS)
+
+    # crop to what is not air
+    body = vol > -900
+    if not body.any():
+        sys.exit("the series is all air")
+    ks, js, is_ = (np.where(body.any(axis=ax))[0] for ax in ((1, 2), (0, 2), (0, 1)))
+    mj, mi = int(np.ceil(a.margin_mm / dy)), int(np.ceil(a.margin_mm / dx))
+    j0, j1 = max(js[0] - mj, 0), min(js[-1] + mj, ny - 1)
+    i0, i1 = max(is_[0] - mi, 0), min(is_[-1] + mi, nx - 1)
+    vol = vol[:, j0:j1 + 1, i0:i1 + 1]
+
+    # to the phantom frame: rows run posterior in LPS (+y), the phantom's j runs anterior: flip rows
+    vol = vol[:, ::-1, :]
+    nz, ny, nx = vol.shape
+    ox = ipp[0] + i0 * dx - cx
+    y_last_lps = ipp[1] + j1 * dy  # the most posterior kept row becomes j = 0
+    oy = -(y_last_lps - cy)
+    oz = float(d0.ImagePositionPatient[2])
+
+    raw = np.ascontiguousarray(vol).astype("<i2").tobytes()
+    header = {
+        "Key": a.key, "Version": a.version, "Nx": nx, "Ny": ny, "Nz": nz, "Dx": dx, "Dy": dy, "Dz": dz,
+        "Ox": ox, "Oy": oy, "Oz": oz, "SourceKv": float(d0.KVP),
+        "Source": a.source + (f"; deblurred σ {a.deblur_sigma_mm} mm λ {a.deblur_lambda}" if a.deblur_sigma_mm > 0 else ""), "Licence": a.licence, "Sha256": hashlib.sha256(raw).hexdigest().upper(),
+    }
+    hj = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    with open(a.out, "wb") as f:
+        f.write(b"OVOX" + struct.pack("<Hi", 1, len(hj)) + hj)
+        f.write(brotli.compress(raw, quality=9, lgwin=24))
+    print(json.dumps({k: header[k] for k in ("Key", "Nx", "Ny", "Nz", "Dx", "Dz", "Ox", "Oy", "Oz", "SourceKv")}),
+          f"{os.path.getsize(a.out) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

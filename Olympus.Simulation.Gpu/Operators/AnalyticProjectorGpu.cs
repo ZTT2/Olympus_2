@@ -48,7 +48,7 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
     {
         ArgumentNullException.ThrowIfNull(request);
         Func<Sinogram> onCpu = () => Cpu.Project(request, progress, cancellationToken);
-        RayCastScene? scene = request.Options.UseBasisLookup ? null : sceneOf(request.Phantom);
+        RayCastScene? scene = request.Options.UseBasisLookup || request.Voxel is not null ? null : sceneOf(request.Phantom); // voxel phantoms: CPU
         Tables? tables = scene is null ? null : BuildTables(scene, request);
         return tables is null || RowsPerSlab(request) < 1 ? OnCpu(onCpu) : Run(progress, p => OnGpu(request, tables, p, cancellationToken), p => Cpu.Project(request, p, cancellationToken));
     }
