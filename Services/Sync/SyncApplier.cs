@@ -126,7 +126,7 @@ internal sealed class SyncApplier(SyncContext context)
 
         if (change.Op == SyncOp.Delete)
         {
-            DeleteLocal(transaction, translator, table, change.Uid);
+            DeleteLocal(transaction, translator, table, change.Uid, touched);
             touched.Add(table.Name, change.Uid);
             Applied++;
             return;
@@ -203,26 +203,87 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     /// <summary>
-    /// A pulled delete (§6.3 step 1). The record's children go with it; its descendant records with pending changes, and
-    /// the §8.4 group rules, come with delete handling after the 3a checkpoint.
+    /// A pulled delete (§6.3 step 1, §8.4). The record goes with its children and its local descendants (the records whose
+    /// parent link leads to it), deepest first. While any descendant has a change waiting to be pushed (pending or blocked),
+    /// nothing is deleted: the record and its chain stay, the push of that change restores the group on the server, and a
+    /// <c>kept</c> conflict names the descendant.
     /// </summary>
-    private static void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid)
+    private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, Touched touched)
     {
         if (translator.LocalId(table, uid) is { } localId)
         {
-            foreach (var child in SyncSchema.ChildrenOf(table.Name))
-                if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
-                    Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
-            Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+            var descendants = Descendants(transaction, translator, table, localId);
+            if (descendants.FirstOrDefault(d => HasPendingChange(transaction, d.Table.Name, d.Uid)) is { Table: not null } held)
+            {
+                Db.Execute(transaction, """
+                                        INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, OtherUid, CreatedAt)
+                                        VALUES ($id, $t, $u, 'kept', $r, $o, $at)
+                                        """,
+                    ("$id", SyncUid.New()), ("$t", table.Name), ("$u", uid), ("$r", "deleted elsewhere; kept for an unsent change of " + held.Table.Name),
+                    ("$o", held.Uid), ("$at", context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+                return;
+            }
+
+            for (var i = descendants.Count - 1; i >= 0; i--)
+            {
+                var d = descendants[i];
+                RemoveRow(transaction, translator, d.Table, d.Uid, d.LocalId);
+                touched.Add(d.Table.Name, d.Uid);
+            }
+
+            RemoveRow(transaction, translator, table, uid, localId);
         }
 
-        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
+        Forget(transaction, table.Name, uid);
+    }
+
+    /// <summary>The live records under a record (parents before children), through each table's parent link (§8.4).</summary>
+    private static List<(TableDef Table, string Uid, object LocalId)> Descendants(SqliteTransaction transaction, SyncTranslator translator, TableDef table,
+        object localId)
+    {
+        var result = new List<(TableDef Table, string Uid, object LocalId)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<(TableDef Table, object LocalId)>([(table, localId)]);
+        while (queue.TryDequeue(out var at))
+            foreach (var child in SyncSchema.Tables.Where(t => t.IsRecord && t.ParentLink is { } link
+                                                               && string.Equals(link.Target, at.Table.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (!translator.Exists(child.Name)) continue;
+                var key = SyncTranslator.KeyColumn(child);
+                var rows = Db.Query(transaction, $"SELECT {SyncSchema.UidColumn}, {key} FROM {child.Name} WHERE {child.ParentLink!.Name} = $id AND {SyncSchema.UidColumn} IS NOT NULL",
+                    r => (Uid: r.GetString(0), Id: r.GetValue(1)), ("$id", at.LocalId));
+                foreach (var (rowUid, rowId) in rows)
+                {
+                    if (!seen.Add(rowUid)) continue;
+                    result.Add((child, rowUid, rowId));
+                    queue.Enqueue((child, rowId));
+                }
+            }
+
+        return result;
+    }
+
+    private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
+    {
+        foreach (var child in SyncSchema.ChildrenOf(table.Name))
+            if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
+                Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
+        Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+        Forget(transaction, table.Name, uid);
+    }
+
+    /// <summary>Drops the installation's bookkeeping for a record that is gone (its files stay until Stage 4's clean-up).</summary>
+    private static void Forget(SqliteTransaction transaction, string table, string uid)
+    {
+        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncUnresolvedLinks WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
     }
 
     // ------------------------------------------------------------------ inbox (§6.3 step 3)
 
-    private static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
+    internal static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
         Db.Execute(transaction, """
                                 INSERT INTO SyncInbox (TableName, RowUid, Seq, Payload, Reason, ReceivedAt) VALUES ($t, $u, $s, $p, $r, $at)
                                 ON CONFLICT (TableName, RowUid) DO UPDATE SET Seq = excluded.Seq, Payload = excluded.Payload, Reason = excluded.Reason

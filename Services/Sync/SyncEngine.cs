@@ -165,12 +165,33 @@ public static class SyncEngine
         var lost = 0;
         var progress = false;
         var packed = batch.Changes.ToDictionary(c => (c.Table, c.Uid));
+        var deletes = (batch.Deletes ?? []).ToDictionary(d => d.Uid, StringComparer.Ordinal);
         var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
             foreach (var result in response.Results)
             {
+                if (deletes.TryGetValue(result.Uid, out var marker))
+                {
+                    if (result.Status != ChangeStatus.Retry) progress = true;
+                    Db.Execute(transaction, "SAVEPOINT push_result");
+                    try
+                    {
+                        HandleDelete(result, marker);
+                        Db.Execute(transaction, "RELEASE push_result");
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException)
+                    {
+                        Db.Execute(transaction, "ROLLBACK TO push_result");
+                        Db.Execute(transaction, "RELEASE push_result");
+                        translator.Unresolved.Clear();
+                        context.Log.Warn($"Skipped a delete answer that could not be read: {marker.Table} {result.Uid}", e);
+                    }
+
+                    continue;
+                }
+
                 if (!tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;
                 var table = SyncSchema.Find(tableName)!;
                 var version = Db.Query(transaction, "SELECT LocalVersion FROM SyncOutbox WHERE TableName = $t AND RowUid = $u",
@@ -195,6 +216,40 @@ public static class SyncEngine
             }
 
             SyncStore.SetState(transaction, PendingBatchKey, null);
+
+            // §8.4 on the deleting installation: an accepted delete keeps its marker until the pull passes it; a refused group
+            // comes back at once from the answer (its old Seq values can be below the pull cursor) and is listed as a conflict.
+            void HandleDelete(ChangeResult result, PackedDelete marker)
+            {
+                switch (result.Status)
+                {
+                    case ChangeStatus.Accepted:
+                        accepted++;
+                        if (result.Seq is { } seq)
+                            Db.Execute(transaction, "UPDATE SyncDeleteMarkers SET PushedSeq = $s WHERE TableName = $t AND RowUid = $u",
+                                ("$s", seq), ("$t", marker.Table), ("$u", marker.Uid));
+                        else   // the service never held it: nothing to confirm
+                            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
+                        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
+                        break;
+
+                    case ChangeStatus.Rejected:
+                        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
+                        if (result.Uid != marker.Top) break;
+                        lost++;
+                        AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
+                        foreach (var back in result.Restored ?? [])
+                        {
+                            if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
+                            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", back.Uid));
+                            if (applier.Upsert(transaction, translator, table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back.ChangedAt,
+                                    back.ChangedBy) == WriteOutcome.MissingParent)
+                                SyncApplier.ToInbox(transaction, back, translator.MissingUid);
+                        }
+
+                        break;
+                }
+            }
 
             void Handle(ChangeResult result, string tableName, TableDef table, PackedChange sent, bool moved)
             {

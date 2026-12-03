@@ -1,0 +1,158 @@
+using Olympus.Sync.Contracts;
+using Olympus.Sync.Tests.Harness;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using static Olympus.Sync.Tests.Harness.Fixtures;
+
+namespace Olympus.Sync.Tests;
+
+/// <summary>
+/// Deletes by group (design OLY-19 §8.4): a record and every record under it go as one group, judged whole by the service;
+/// an edit beats a delete on both sides; a refused delete comes back to the deleter at once.
+/// </summary>
+public sealed class DeleteTests
+{
+    private static readonly string[] Tree = ["Sites", "Units", "TestSessions"];
+
+    private static void DeleteUnit(SyncHarness h, Installation at, string serial) => h.As(at, () => EquipmentManager.DeleteUnit(h.UnitId(at, serial)));
+
+    private static long Units(Installation at, string serial) => Count(at, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $s", ("$s", serial));
+
+    [Fact]
+    public async Task A_unit_deleted_on_A_goes_with_its_sessions_everywhere()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+        var unitUid = Uid(a, "Units", unit);
+
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAllAsync();
+
+        Assert.Equal(0, Units(b, "SN-1"));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM TestResults"));
+        var store = h.Service<Olympus.SyncService.Data.IRowStore>();
+        Assert.True(store.Find(unitUid)!.Deleted);
+        Assert.True(store.Find(session)!.Deleted);
+        // The pull passed the deletes: A's markers are gone and nothing is pending on either side.
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers") + Count(a, "SELECT COUNT(*) FROM SyncOutbox"));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox"));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_unit_deleted_while_another_installation_added_a_session_comes_back_to_the_deleter_and_a_later_delete_works()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        h.AddSiteAndUnit(a);
+        await h.SyncAllAsync();
+
+        var added = Uid(b, "TestSessions", h.AddSession(b, h.UnitId(b, "SN-1"), "added on B", TestSession.Draft, "kvp"));
+        await h.SyncAsync(b);
+        DeleteUnit(h, a, "SN-1");   // A has not seen B's session
+        await h.SyncAsync(a);
+
+        // Refused as a stale delete (§8.4): no half-deleted unit; A has the unit back at once, with B's session.
+        Assert.Equal(1, Units(a, "SN-1"));
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM TestSessions WHERE Uid = $u", ("$u", added)));
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM SyncConflicts WHERE TableName = 'Units' AND Reason = $r", ("$r", ChangeReason.StaleDelete)));
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers"));
+        await h.SyncAllAsync();
+        Projection.AssertConverged(a, b, Tree);
+
+        // Now A has seen everything: the same delete goes through.
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAllAsync();
+        Assert.Equal(0, Units(a, "SN-1") + Units(b, "SN-1"));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_session_edited_on_B_after_its_unit_was_deleted_on_A_restores_the_unit_everywhere()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAsync(a);   // accepted: the unit and its session are deleted on the service
+        h.EditSession(b, session, s => s.Notes = "edited on B, offline");
+        await h.SyncAsync(b);   // an edit beats a delete: the group comes back (§8.4)
+        await h.SyncAllAsync();
+
+        Assert.Equal(1, Units(a, "SN-1"));
+        Assert.Equal("edited on B, offline", Scalar(a, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.False(h.Service<Olympus.SyncService.Data.IRowStore>().Find(session)!.Deleted);
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_pulled_delete_over_a_session_with_an_unsent_change_keeps_the_unit_and_names_the_session()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Complete, "kvp"));
+        await h.SyncAllAsync();
+
+        h.SignSession(b, session, "Dr B");
+        // B's signed session can't go out yet (held as blocked, as a duplicate would be), so B pulls A's delete over it.
+        using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET State = 'Blocked', BlockReason = 'test' WHERE RowUid = $u", ("$u", session));
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+
+        Assert.Equal(1, Units(b, "SN-1"));
+        Assert.Equal("Dr B", Scalar(b, "SELECT SignedBy FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(1, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND TableName = 'Units' AND OtherUid = $u", ("$u", session)));
+
+        // Once it can go, its push restores the group on the service and A gets the unit and the signed session back.
+        using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE RowUid = $u", ("$u", session));
+        await h.SyncAllAsync();
+        Assert.Equal(1, Units(a, "SN-1"));
+        Assert.Equal("Dr B", Scalar(a, "SELECT SignedBy FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_delete_group_larger_than_a_batch_of_upserts_goes_in_one_batch()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var unit = h.AddSiteAndUnit(a);
+        var checks = SyncSchema.Find("QcChecks")!;
+        using (var c = a.Open())
+            for (var i = 0; i < PushRequest.MaxUpserts + 50; i++)
+                SyncRows.Insert(c, checks, new Dictionary<string, object?> { ["UnitID"] = unit, ["Name"] = $"Check {i}" });
+        await h.SyncAllAsync(rounds: 3);
+        Assert.Equal(PushRequest.MaxUpserts + 50, Count(b, "SELECT COUNT(*) FROM QcChecks"));
+
+        DeleteUnit(h, a, "SN-1");
+        var deletesPerPush = new List<int>();
+        a.Interceptor.AfterResponse = async (request, _) =>
+        {
+            if (request.RequestUri?.AbsolutePath != "/sync/push") return;
+            var body = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            deletesPerPush.Add(System.Text.RegularExpressions.Regex.Matches(body, "\"op\":\"delete\"").Count);
+        };
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+
+        // The unit and its 250 checks: one group, never split, though the audit entries of the delete take two upsert batches.
+        Assert.Equal([PushRequest.MaxUpserts + 51], deletesPerPush.Where(n => n > 0));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM QcChecks") + Units(b, "SN-1"));
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE PushedSeq IS NULL"));
+    }
+}

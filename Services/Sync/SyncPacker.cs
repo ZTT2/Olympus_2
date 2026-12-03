@@ -12,14 +12,18 @@ namespace Olympus_2.Services.Sync;
 /// <summary>One packed upsert: what was sent, and the outbox <c>LocalVersion</c> it was packed at (§6.2).</summary>
 public sealed record PackedChange(string Table, string Uid, long LocalVersion, string Hash, JsonObject Payload);
 
+/// <summary>One packed delete marker (§8.4): the record and the top of its delete group.</summary>
+public sealed record PackedDelete(string Table, string Uid, string Top);
+
 /// <summary>A push batch and what each change was packed from; kept in <c>SyncState</c> until its answer is handled.</summary>
-public sealed record PackedBatch(PushRequest Request, IReadOnlyList<PackedChange> Changes);
+public sealed record PackedBatch(PushRequest Request, IReadOnlyList<PackedChange> Changes, IReadOnlyList<PackedDelete>? Deletes = null);
 
 /// <summary>
 /// Turns the outbox into push batches (design OLY-19 §6.2): pending records only (not <c>Blocked</c>), parents before
 /// children, at most <see cref="PushRequest.MaxUpserts"/> upserts, each with its <c>BaseSeq</c> and its change time on the
 /// server's clock. A record whose payload hashes to its <c>AcceptedHash</c> is dropped from the outbox unsent (the no-op
-/// filter: a save that changed nothing, or a pulled value saved again).
+/// filter: a save that changed nothing, or a pulled value saved again). Delete markers go after the upserts, a whole delete
+/// group at a time (§8.4): the markers whose <c>ParentUid</c> chain leads to the same top record, never split across batches.
 /// </summary>
 internal static class SyncPacker
 {
@@ -69,7 +73,51 @@ internal static class SyncPacker
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
         }
 
-        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed);
+        var deletes = PackDeletes(transaction, changes, clockOffset);
+        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed, deletes);
+    }
+
+    /// <summary>
+    /// Adds whole delete groups to <paramref name="changes"/> while they fit under <see cref="PushRequest.MaxDeleteMarkers"/>
+    /// (the first group always goes, however large: a group is never split).
+    /// </summary>
+    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset)
+    {
+        var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
+                r => (Table: r.GetString(0), Uid: r.GetString(1), Parent: r.IsDBNull(2) ? null : r.GetString(2),
+                    BaseSeq: r.IsDBNull(3) ? (long?)null : r.GetInt64(3), DeletedAt: r.GetString(4)))
+            .Where(m => SyncSchema.Find(m.Table) is { IsRecord: true })
+            .ToDictionary(m => m.Uid, StringComparer.Ordinal);
+        var result = new List<PackedDelete>();
+        if (markers.Count == 0) return result;
+
+        string Top(string uid)
+        {
+            var at = uid;
+            var seen = new HashSet<string>(StringComparer.Ordinal) { at };
+            while (markers[at].Parent is { } parent && markers.ContainsKey(parent) && seen.Add(parent)) at = parent;
+            return at;
+        }
+
+        var groups = markers.Values.GroupBy(m => Top(m.Uid), StringComparer.Ordinal)
+            .OrderBy(g => g.Min(m => m.DeletedAt), StringComparer.Ordinal).ThenBy(g => g.Key, StringComparer.Ordinal);
+        var sent = 0;
+        foreach (var group in groups)
+        {
+            var members = group.ToList();
+            if (sent > 0 && sent + members.Count > PushRequest.MaxDeleteMarkers) break;
+            // Top first, then by depth, so the service reads the group the way it was deleted.
+            foreach (var m in members.OrderBy(m => m.Uid == group.Key ? 0 : 1).ThenBy(m => m.DeletedAt, StringComparer.Ordinal))
+            {
+                var deletedAt = DateTimeOffset.Parse(m.DeletedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
+                changes.Add(new PushChange(m.Table, m.Uid, SyncOp.Delete, m.BaseSeq, deletedAt, ParentUid: m.Parent));
+                result.Add(new PackedDelete(m.Table, m.Uid, group.Key));
+            }
+
+            sent += members.Count;
+        }
+
+        return result;
     }
 
     private static bool HasUnhashedFiles(SqliteTransaction transaction, string uid) =>
