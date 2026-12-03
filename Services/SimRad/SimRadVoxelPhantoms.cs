@@ -25,12 +25,12 @@ public sealed record SimRadPhantomFile(string Key, int Version, string FileName,
 public sealed class SimRadVoxelPhantoms
 {
     /// <summary>
-    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D179), its own noise removed (@5, D180).
+    /// CQ500-CT-98's head (0.625 mm, GE, 120 kV), deblurred with the measured GE head MTF (D171), head holder stripped (D179), its own noise removed above the sulcal band (@6, D180, D182).
     /// The file name carries the version, so a newer one never overwrites an older file a test or validation still uses.
     /// </summary>
-    public static readonly SimRadPhantomFile Head = new("cq500-ct-98-head", 5, "cq500-ct-98-head-5.ovox",
-        "d179abc9933ccf48afe12fbe4c5811c39644acfb9d88cc0a3d49c1735e171e83", 23_341_814,
-        new Uri("https://github.com/ZTT2/Olympus_2/releases/download/phantoms/cq500-ct-98-head-5.ovox"),
+    public static readonly SimRadPhantomFile Head = new("cq500-ct-98-head", 6, "cq500-ct-98-head-6.ovox",
+        "0a7c2ba435a340dd8d156246849e3f8bc95ba000a6154e35baddbb3def5770c0", 24_373_645,
+        new Uri("https://github.com/ZTT2/Olympus_2/releases/download/phantoms/cq500-ct-98-head-6.ovox"),
         "CQ500 (qure.ai) scan CT-98, CC BY-NC-SA 4.0");
 
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);

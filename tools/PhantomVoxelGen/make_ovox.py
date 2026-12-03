@@ -121,18 +121,25 @@ def noise_sigma(vol):
     return ndimage.median_filter(sig, 9, mode="nearest"), (c1, c2)
 
 
-def denoise_nlm(vol, h_factor=0.8, patch=5, distance=6):
+def denoise_nlm(vol, h_factor=0.8, patch=5, distance=6, keep_below_px=0.0):
     """Removes the source scan's own noise (it would otherwise add to the simulated noise): 2.5-D non-local means, each slice
     denoised with its two neighbours in the patch comparison (helical thin slices share noise along z), h = h_factor x the slice's
     noise sigma (`noise_sigma`). h 0.8: what it removes looks like noise; from 1.0 sulci and the falx start to show in what it
-    removes (CQ500-CT-98, D180). Air stays air. Returns the volume and the per-slice sigmas. Needs scipy, scikit-image."""
+    removes (CQ500-CT-98, D180). NLM alone also averages away low-contrast sulci (1-3 lp/cm kept only 0.70 of the real total at
+    5 mm), so with `keep_below_px` > 0 the band below a Gaussian of that sigma (px) is kept from the source and only the band
+    above it is taken from the NLM (1.3 px: 0.91, as without any denoise; D182). Air stays air. Returns the volume and the
+    per-slice sigmas. Needs scipy, scikit-image."""
+    from scipy import ndimage
     from skimage.restoration import denoise_nl_means
     sig, _ = noise_sigma(vol)
     out = vol.copy()
     for k in range(vol.shape[0]):
         stack = np.stack([vol[max(k - 1, 0)], vol[k], vol[min(k + 1, vol.shape[0] - 1)]], axis=-1)
-        out[k] = denoise_nl_means(stack, patch_size=patch, patch_distance=distance, h=h_factor * sig[k], sigma=sig[k],
-                                  fast_mode=True, channel_axis=-1, preserve_range=True)[..., 1]
+        d = denoise_nl_means(stack, patch_size=patch, patch_distance=distance, h=h_factor * sig[k], sigma=sig[k],
+                             fast_mode=True, channel_axis=-1, preserve_range=True)[..., 1]
+        if keep_below_px > 0:
+            d = ndimage.gaussian_filter(vol[k], keep_below_px) + d - ndimage.gaussian_filter(d, keep_below_px)
+        out[k] = d
     out[vol <= AIR + 0.5] = AIR
     return out, sig
 
@@ -160,6 +167,8 @@ def main():
     p.add_argument("--denoise-nlm", type=float, default=0.0,
                    help="remove the source's noise (2.5-D non-local means, h = this x the noise sigma; 0.8 for CQ500-CT-98), after the strip, "
                         "before the deblur")
+    p.add_argument("--denoise-keep-below-px", type=float, default=0.0,
+                   help="keep the source below a Gaussian of this sigma (px) and denoise only above it, so sulci keep their contrast (1.3, D182)")
     a = p.parse_args()
 
     ds, vol, (dy, dx), dz = load_series(a.series)
@@ -168,7 +177,7 @@ def main():
         vol, stripped = strip_supports(vol, dx, dy, a.strip_threshold_hu, a.strip_erode_mm)
         print(f"supports stripped: {stripped} voxels set to air")
     if a.denoise_nlm > 0:
-        vol, sig = denoise_nlm(vol, a.denoise_nlm)
+        vol, sig = denoise_nlm(vol, a.denoise_nlm, keep_below_px=a.denoise_keep_below_px)
         print(f"denoised: source noise sigma {np.median(sig):.1f} HU (median of slices, {sig.min():.1f}-{sig.max():.1f})")
     mtf = tuple(float(v) for v in a.deblur_mtf.split(",")) if a.deblur_mtf else None
     if mtf or a.deblur_sigma_mm > 0:
@@ -204,7 +213,7 @@ def main():
         "Source": a.source + (f"; deblurred MTF {a.deblur_mtf} λ {a.deblur_lambda}" if a.deblur_mtf
                               else f"; deblurred σ {a.deblur_sigma_mm} mm λ {a.deblur_lambda}" if a.deblur_sigma_mm > 0 else "")
                   + ("; supports stripped" if a.strip_supports else "")
-                  + (f"; denoised NLM h {a.denoise_nlm}" if a.denoise_nlm > 0 else ""), "Licence": a.licence, "Sha256": hashlib.sha256(raw).hexdigest().upper(),
+                  + (f"; denoised NLM h {a.denoise_nlm}" + (f" above {a.denoise_keep_below_px} px" if a.denoise_keep_below_px > 0 else "") if a.denoise_nlm > 0 else ""), "Licence": a.licence, "Sha256": hashlib.sha256(raw).hexdigest().upper(),
     }
     hj = json.dumps(header, separators=(",", ":")).encode("utf-8")
     with open(a.out, "wb") as f:
