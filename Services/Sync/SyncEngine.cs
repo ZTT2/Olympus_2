@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services.Sync;
 
@@ -72,7 +73,12 @@ public static class SyncEngine
             SetState(context, ClockOffsetKey, ((long)offset.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
 
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
-            await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
+            // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
+            // installation holds everything and never removes records for it.
+            if (hello.ScopeResetRequired && context.LocalAccessLevel == AccessLevels.Client)
+                await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
+            else
+                await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
 
             SetState(context, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
             SetState(context, LastErrorKey, null);
@@ -320,13 +326,31 @@ public static class SyncEngine
 
     // ------------------------------------------------------------------ pull (§6.3)
 
-    private static async Task PullAllAsync(SyncContext context, SyncClient client, SyncApplier applier, CancellationToken cancel)
+    /// <summary>
+    /// A client account's scope reset (§6.5): pull the whole scope from <c>after=0</c>, then remove every local record the
+    /// pull did not name (its children and files' registry entries with it), under <c>SyncApplying</c>. Records with an
+    /// unsent change, local-only rows and the signed-in account's own row stay.
+    /// </summary>
+    private static async Task ScopeResetAsync(SyncContext context, SyncClient client, SyncApplier applier, string? ownUserUid, CancellationToken cancel)
     {
-        var after = long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
+        context.Log.Info("Scope reset: pulling this account's whole scope");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        await PullAllAsync(context, client, applier, cancel, from: 0, seen).ConfigureAwait(false);
+        cancel.ThrowIfCancellationRequested();
+        var removed = applier.RemoveOutsideScope(seen, ownUserUid);
+        context.Log.Info($"Scope reset: {removed} records outside the scope removed");
+    }
+
+    private static async Task PullAllAsync(SyncContext context, SyncClient client, SyncApplier applier, CancellationToken cancel, long? from = null,
+        HashSet<string>? seen = null)
+    {
+        var after = from ?? long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
         while (true)
         {
             cancel.ThrowIfCancellationRequested();
             var page = await client.PullAsync(after, context.PullPageSize, cancel).ConfigureAwait(false);
+            if (seen is not null)
+                foreach (var change in page.Changes.Where(c => c.Op == SyncOp.Upsert)) seen.Add(change.Uid);
             if (page.Changes.Count > 0) await applier.ApplyAsync(page.Changes, cancel).ConfigureAwait(false);
             if (page.LastSeq > after)
             {

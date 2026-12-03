@@ -138,7 +138,8 @@ public sealed class SyncHarness : IDisposable
     /// A new installation with a fresh database (the tests' template, encrypted with the test key), signed in to the
     /// service as the administrator. <paramref name="encrypted"/> false says the database is plain at sign-in.
     /// </summary>
-    public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername)
+    public async Task<Installation> AddAsync(string name, bool encrypted = true, bool signIn = true, string username = AdminUsername,
+        int accessLevel = AccessLevels.Administrator)
     {
         await BootstrapAsync();
         var folder = Path.Combine(Root, name);
@@ -161,7 +162,7 @@ public sealed class SyncHarness : IDisposable
             CreateClient(interceptor),
             new MemoryTokenStore(),
             encrypted,
-            AccessLevels.Administrator,
+            accessLevel,
             "99.0.0",
             new RecordingNotifier(),
             Time,
@@ -171,6 +172,24 @@ public sealed class SyncHarness : IDisposable
         _installations.Add(installation);
         if (signIn) await SignInAsync(installation, username);
         return installation;
+    }
+
+    /// <summary>
+    /// A client installation (§10.2): <paramref name="admin"/> makes the client's <c>Users</c> record with its assigned sites
+    /// through the app and syncs it (the service makes the account), the account gets the harness password (the temporary
+    /// password flow has its own service tests), and a new installation signs in as the client.
+    /// </summary>
+    public async Task<Installation> AddClientAsync(Installation admin, string name, string username, params int[] siteIdsOnAdmin)
+    {
+        var userId = As(admin, () => UserManager.SaveAccount(
+            new User { Username = username, FirstName = "Client", LastName = username, AccessLevel = AccessLevels.Client },
+            "local-password-1", siteIdsOnAdmin, null, false));
+        await SyncAsync(admin);
+        var userUid = Fixtures.Scalar(admin, "SELECT Uid FROM Users WHERE ID = $id", ("$id", userId))!;
+        var accounts = Service<Olympus.SyncService.Accounts.AccountStore>();
+        var account = accounts.FindByUserUid(userUid) ?? throw new InvalidOperationException("The service made no account for " + username);
+        accounts.SetPassword(account.AccountUid, Olympus.Sync.Contracts.PasswordHasher.Hash(ServicePassword, 1000));
+        return await AddAsync(name, username: username, accessLevel: AccessLevels.Client);
     }
 
     public Task SignInAsync(Installation installation, string username, string password = ServicePassword) =>

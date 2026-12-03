@@ -281,6 +281,37 @@ internal sealed class SyncApplier(SyncContext context)
         Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
     }
 
+    /// <summary>
+    /// The end of a scope reset (§6.5): removes every local record that the full pull did not name, children first, except
+    /// records with an unsent change, local-only rows and <paramref name="ownUserUid"/>'s account. Returns how many went.
+    /// </summary>
+    public int RemoveOutsideScope(IReadOnlySet<string> seen, string? ownUserUid)
+    {
+        var removed = 0;
+        var touched = new Touched();
+        Run(transaction =>
+        {
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            foreach (var table in SyncPacker.PushOrder.Reverse())
+            {
+                if (!translator.Exists(table.Name)) continue;
+                var localOnly = table.LocalOnlyRows is { } rows ? $" AND NOT ({rows})" : "";
+                var candidates = Db.Query(transaction,
+                    $"SELECT {SyncSchema.UidColumn}, {SyncTranslator.KeyColumn(table)} FROM {table.Name} WHERE {SyncSchema.UidColumn} IS NOT NULL{localOnly}",
+                    r => (Uid: r.GetString(0), Id: r.GetValue(1)));
+                foreach (var (uid, id) in candidates)
+                {
+                    if (seen.Contains(uid) || uid == ownUserUid || HasPendingChange(transaction, table.Name, uid)) continue;
+                    RemoveRow(transaction, translator, table, uid, id);
+                    touched.Add(table.Name, uid);
+                    removed++;
+                }
+            }
+        });
+        Notify(touched);
+        return removed;
+    }
+
     // ------------------------------------------------------------------ inbox (§6.3 step 3)
 
     internal static void ToInbox(SqliteTransaction transaction, PulledChange change, string? missingUid) =>
