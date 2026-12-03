@@ -8,10 +8,10 @@
              x:DataType="vm:MultiUserSyncViewModel"
              x:Class="Olympus_2.Views.MultiUserSyncView">
 
-    <!-- Admin › Multi-user Sync (OLY-19 §15). One column of cards, like Backups: connect (or set up a new service) while not
-         connected; the next step while connected but not yet founded or joined; status, Sync Now and devices once syncing. -->
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
-        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+    <!-- Admin › Multi-user Sync and, for physicists, Settings › Multi-user sync (OLY-19 §15; 3b W4b). One column of cards, like
+         Backups: connect (or, administrators, set up a new service) while not connected; the next step while connected but not
+         yet founded or joined (an administrator's); status, Sync Now and devices once syncing. The page around it scrolls. -->
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
 
             <!-- ============ Not connected: Connect, or Set Up Server ============ -->
             <Border Classes="Panel FormCard" IsVisible="{Binding IsNotConnected}">
@@ -38,6 +38,8 @@
                             </StackPanel>
                         </Button>
 
+                        <!-- Administrators only: a new, empty service -->
+                        <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsAdministrator}">
                         <Rectangle Classes="HDivider" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -55,6 +57,7 @@
                                 <TextBlock Text="Set Up Server" />
                             </StackPanel>
                         </Button>
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -176,5 +179,4 @@
                 </Grid>
             </Border>
         </StackPanel>
-    </ScrollViewer>
 </UserControl>

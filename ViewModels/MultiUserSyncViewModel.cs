@@ -102,6 +102,12 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>The account that will sync (the signed-in one).</summary>
     public string AccountName => _user()?.Username ?? "nobody";
 
+    /// <summary>
+    /// Set Up Server and the first sync are an administrator's (Admin › Multi-user Sync); a physicist connects, syncs and
+    /// disconnects their own account from Settings › Multi-user sync (3b W4b).
+    /// </summary>
+    public bool IsAdministrator => _user()?.IsAdministrator == true;
+
     public ObservableCollection<SyncDeviceRow> Devices { get; } = new();
 
     [ObservableProperty] private string _devicesProblem = string.Empty;
@@ -119,6 +125,8 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
             ? $"Connected to {address!.AbsoluteUri.TrimEnd('/')} as {AccountName}. This computer is called {DeviceName} there."
             : string.Empty;
         OnPropertyChanged(nameof(AccountName));
+        OnPropertyChanged(nameof(IsAdministrator));
+        SetUpServerCommand.NotifyCanExecuteChanged();
         UpdateStatus(AppSync.Scheduler.LastResult);
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
         CheckServiceAfterLoad();
@@ -201,7 +209,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         NotifyUser(Title, $"Connected to {address.Host}.");
     });
 
-    private bool CanSetUpServer => !IsBusy && Password.Length > 0 && SetupSecret.Length > 0;
+    private bool CanSetUpServer => IsAdministrator && !IsBusy && Password.Length > 0 && SetupSecret.Length > 0;
 
     /// <summary>
     /// *Set Up Server*: makes the signed-in account the first administrator of a new, empty service (§10.4, with the setup secret

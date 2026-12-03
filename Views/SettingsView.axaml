@@ -13,7 +13,7 @@
     <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
 
                     <!-- Appearance: Mode (segments), Colours (swatch cards) and one Text size slider -->
@@ -418,6 +418,12 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+
+                    <!-- Multi-user sync (physicists; administrators use Administration › Multi-user Sync, 3b W4b): connect this
+                         account, its status, Sync Now, its devices, Disconnect -->
+                    <Panel Grid.Row="3" Grid.Column="0" VerticalAlignment="Top" IsVisible="{Binding CanUseMultiUserSync}">
+                        <views:MultiUserSyncView x:Name="MultiUserSyncSection" DataContext="{Binding MultiUserSync}" />
+                    </Panel>
             </Grid>
         </ScrollViewer>
 

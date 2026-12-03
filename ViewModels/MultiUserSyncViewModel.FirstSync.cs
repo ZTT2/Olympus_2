@@ -30,11 +30,14 @@ public sealed partial class MultiUserSyncViewModel
     /// <summary>"Uploading…", "Joining…" while the first sync runs.</summary>
     [ObservableProperty] private string _progressText = string.Empty;
 
-    public bool CanFound => NeedsFirstSync && ServiceHasRecords == false;
+    // The first sync replaces or uploads the whole database: an administrator's step (Settings › Multi-user sync shows physicists why).
+    public bool CanFound => IsAdministrator && NeedsFirstSync && ServiceHasRecords == false;
 
-    public bool CanJoin => NeedsFirstSync && ServiceHasRecords == true;
+    public bool CanJoin => IsAdministrator && NeedsFirstSync && ServiceHasRecords == true;
 
-    public string FirstSyncText => ServiceHasRecords switch
+    public string FirstSyncText => !IsAdministrator
+        ? "An administrator uploads this computer's records to the sync service or joins it first, in Administration › Multi-user Sync."
+        : ServiceHasRecords switch
     {
         false => "The sync service is empty. Upload this computer's records to it; they become everyone's shared records.",
         true => "The sync service already has records. Join it: this computer's database is replaced by the service's records. " +
@@ -60,7 +63,7 @@ public sealed partial class MultiUserSyncViewModel
     private void CheckServiceAfterLoad()
     {
         ServiceHasRecords = null;
-        if (NeedsFirstSync) FirstSyncCheck = CheckServiceAsync();
+        if (NeedsFirstSync && IsAdministrator) FirstSyncCheck = CheckServiceAsync();
     }
 
     private async Task CheckServiceAsync()

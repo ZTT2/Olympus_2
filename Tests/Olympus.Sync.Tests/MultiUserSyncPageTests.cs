@@ -46,6 +46,23 @@ public sealed class MultiUserSyncPageTests
     }
 
     [Fact]
+    public async Task A_physicist_connects_but_never_sets_up_a_service_or_makes_the_first_sync()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A", signIn: false);
+        using var page = new Page(a, new User { UserId = 2, Username = "dana", AccessLevel = AccessLevels.Physicist });
+
+        page.Model.Password = "a password";
+        page.Model.SetupSecret = "a secret";
+        Assert.False(page.Model.IsAdministrator);
+        Assert.True(page.Model.ConnectCommand.CanExecute(null));
+        Assert.False(page.Model.SetUpServerCommand.CanExecute(null));
+        Assert.False(page.Model.CanFound);
+        Assert.False(page.Model.CanJoin);
+        Assert.StartsWith("An administrator uploads", page.Model.FirstSyncText);
+    }
+
+    [Fact]
     public async Task A_new_installation_shows_the_connect_form_and_a_wrong_password_says_so()
     {
         using var h = new SyncHarness();

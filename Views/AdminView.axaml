@@ -402,7 +402,9 @@
 
             <!-- ================= Multi-user Sync: connect, status, devices (its own view and child view model, 3b) ================= -->
             <TabItem Header="Multi-user Sync">
-                <views:MultiUserSyncView DataContext="{Binding MultiUserSync}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
+                    <views:MultiUserSyncView Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding MultiUserSync}" />
+                </ScrollViewer>
             </TabItem>
 
             <!-- ================= Data: database facts, Audit Trail, Add Demonstration Data; then the extras ================= -->

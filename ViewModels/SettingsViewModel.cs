@@ -45,6 +45,7 @@ public partial class SettingsViewModel : PageViewModel
         RebuildStyleChoices();
         LoadProfile();
         LoadSimulationSettings();
+        LoadMultiUserSync();
     }
 
     // ------------------------------------------------------------- appearance
