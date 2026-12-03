@@ -14,8 +14,8 @@ namespace Olympus.Simulation.Gpu.Operators;
 /// </summary>
 public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport cpu) : GpuOperator<IPhotonTransport>(gpu, cpu), IPhotonTransport
 {
-    /// <summary>Most materials in a transport grid (the shader's per-thread arrays).</summary>
-    public const int MaxMaterials = 16;
+    /// <summary>Most materials in a transport grid (the shader's per-thread arrays; anatomy grids carry about 40).</summary>
+    public const int MaxMaterials = 64;
 
     /// <summary>Most forced-detection bins per collision drawn by partial shuffle (the shader's sparse permutation holds 2k entries); all bins always work.</summary>
     public const int MaxForcedBins = 16;

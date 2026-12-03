@@ -37,7 +37,7 @@ const MIXED : u32 = 0x80000000u;
 @group(0) @binding(3) var<storage, read_write> T : array<atomic<u32>>;  // [(job * nBins + bin) * 2 + lo/hi], then collisions per job, then diagnostics
 @group(0) @binding(4) var<storage, read> J : array<u32>;                // per job: view, batch
 
-const MAXM : u32 = 16u;             // materials per grid (TransportGpu checks)
+const MAXM : u32 = 64u;             // materials per grid (TransportGpu checks; anatomy grids carry ~40)
 const SLOTS : u32 = 4u;             // (material, density) pairs per voxel (TransportGrid.SlotsPerVoxel)
 const MAXK : u32 = 16u;             // forced-detection bins per collision with a partial shuffle (TransportGpu checks)
 const BLOCK : u32 = 8u;             // TransportGrid.BlockVoxels
@@ -132,7 +132,7 @@ fn response(keV : f32) -> f32 {
 
 fn mat_base(m : u32) -> u32 { return P.oTables + m * P.matStride; }
 
-fn set_energy(att : ptr<function, array<f32, 16>>, keV : f32) {
+fn set_energy(att : ptr<function, array<f32, 64>>, keV : f32) {
   for (var m = 0u; m < P.nMat; m++) { (*att)[m] = elerp(mat_base(m) + T_TOTAL, keV); }
 }
 
@@ -160,7 +160,7 @@ fn face(p : f32, u : f32, lo : f32, hi : f32) -> f32 {
   return FAR;
 }
 
-fn voxel_mu(v : u32, att : ptr<function, array<f32, 16>>) -> f32 {
+fn voxel_mu(v : u32, att : ptr<function, array<f32, 64>>) -> f32 {
   let w = U[v];
   if (w == VACUUM) { return 0.0; }
   if (w < MIXED) { return F[P.oVoxDen + v] * (*att)[w] * CM_PER_MM; }
@@ -172,7 +172,7 @@ fn voxel_mu(v : u32, att : ptr<function, array<f32, 16>>) -> f32 {
 }
 
 // Woodcock tracking from p (in the grid or on its surface) along u: the voxel of the next real collision, or -1 when the photon leaves.
-fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<f32, 16>>, rng : ptr<function, Rng>) -> i32 {
+fn track(p : ptr<function, vec3<f32>>, u : vec3<f32>, att : ptr<function, array<f32, 64>>, rng : ptr<function, Rng>) -> i32 {
   let h = P.voxelMm;
   let n = vec3<i32>(i32(P.nx), i32(P.ny), i32(P.nz));
   let b = i32(BLOCK);
@@ -239,7 +239,7 @@ fn slab(p : f32, u : f32, hi : f32, t : ptr<function, vec2<f32>>) -> bool {
 }
 
 // The attenuation exponents at the two energies (att at E, att2 at E') along a -> d (Amanatides-Woo voxel march; ArealDensity).
-fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 16>>, att2 : ptr<function, array<f32, 16>>) -> vec2<f32> {
+fn exponents(a : vec3<f32>, d : vec3<f32>, att : ptr<function, array<f32, 64>>, att2 : ptr<function, array<f32, 64>>) -> vec2<f32> {
   let dv = d - a;
   let len = length(dv);
   if (!(len > 0.0)) { return vec2<f32>(0.0); }
@@ -482,8 +482,8 @@ fn score_one(tallyBase : u32, vb : u32, c : u32, bin : u32, k : u32) {
     sumR = sumR + cohs[j] * (1.0 + cs * cs) * xlerp(base + T_F2, x) / elerp(base + T_COHNORM, e);
   }
   let e2 = e * q;
-  var att : array<f32, 16>;
-  var att2 : array<f32, 16>;
+  var att : array<f32, 64>;
+  var att2 : array<f32, 64>;
   for (var m = 0u; m < P.nMat; m++) {
     att[m] = elerp(mat_base(m) + T_TOTAL, e);
     att2[m] = elerp(mat_base(m) + T_TOTAL, e2);
@@ -512,7 +512,7 @@ struct History {
 };
 
 // Starts history h of the job's batch at the source (ScatterSource sampling); false when it misses the grid.
-fn start_history(hs : ptr<function, History>, vb : u32, view : u32, batch : u32, h : u32, att : ptr<function, array<f32, 16>>) -> bool {
+fn start_history(hs : ptr<function, History>, vb : u32, view : u32, batch : u32, h : u32, att : ptr<function, array<f32, 64>>) -> bool {
   (*hs).rng.block = 0u;
   (*hs).rng.history = h;
   (*hs).rng.batch = batch;
@@ -556,7 +556,7 @@ fn start_history(hs : ptr<function, History>, vb : u32, view : u32, batch : u32,
 }
 
 // The interaction of the posted collision: survival weight already applied; process and material, angle, azimuth, cut-off, roulette.
-fn interact(hs : ptr<function, History>, att : ptr<function, array<f32, 16>>) {
+fn interact(hs : ptr<function, History>, att : ptr<function, array<f32, 64>>) {
   let pick = rnd(&(*hs).rng) * ((*hs).cohSum + (*hs).incSum);
   let compton = pick < (*hs).incSum;
   var accum = 0.0;
@@ -598,7 +598,7 @@ fn main(@builtin(workgroup_id) wg : vec3<u32>, @builtin(num_workgroups) nwg : ve
   let hEnd = select(0u, min((part + 1u) * HISTORIES_PER_WG, P.histPerBatch), inRange);
   var hs : History;
   hs.live = false;
-  var att : array<f32, 16>;
+  var att : array<f32, 64>;
   for (var round = 0u; round < COLLISION_GUARD * 8u; round++) {
     // phase A: this thread's next collision, posted
     recN[lid] = 0u;
