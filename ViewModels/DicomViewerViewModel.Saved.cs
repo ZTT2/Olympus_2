@@ -105,6 +105,12 @@ public sealed partial class DicomViewerViewModel
 
     public bool CanEdit => !Options.ReadOnly;
 
+    /// <summary>
+    /// *Save series…* is offered: the viewer can edit and the signed-in account may change unit data. A trainee imports and views
+    /// images but saves none to a unit (D163); nobody signed in (the test suite) may.
+    /// </summary>
+    public bool CanSaveToUnit => CanEdit && (GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user));
+
     /// <summary>The viewer's ribbon row (and its status line) is shown: the Full chrome, unless its host carries the ribbon tabs itself.</summary>
     public bool ShowsRibbon => Options.Chrome == ViewerChrome.Full && !IsRibbonHostedOutside;
 

@@ -23,7 +23,7 @@ public static partial class SimulationManager
         SimulationReconstruction reconstruction, User? by)
     {
         ArgumentNullException.ThrowIfNull(reconstruction);
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         reconstruction.StudyId = id;
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
@@ -46,7 +46,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone or not Complete.</exception>
     public static StudyCompletion AcquireAgain(int id, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         RequireState(tx, id, CannotAcquireAgainMessage, SimulatedStudyState.Complete);
@@ -73,7 +73,7 @@ public static partial class SimulationManager
     public static void UndoAcquireAgain(int id, StudyCompletion completion, int? reconstructionId, User? by)
     {
         ArgumentNullException.ThrowIfNull(completion);
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var state = RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running, SimulatedStudyState.Complete);
@@ -100,7 +100,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static void UndoReconstruction(int reconstructionId, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeReconstruction(reconstructionId, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND IsDefault = 0", ("$r", reconstructionId));
@@ -114,7 +114,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static void UndoCompletion(int id, int reconstructionId, string error, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Complete);
@@ -135,7 +135,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone or not Running.</exception>
     public static void ReturnToDraft(int id, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);

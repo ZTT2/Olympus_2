@@ -26,7 +26,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone.</exception>
     public static int Duplicate(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         var source = Get(id) ?? throw new InvalidOperationException(NotFoundMessage);
         var name = source.Name.Length + DuplicateSuffix.Length <= MaxNameLength
             ? source.Name + DuplicateSuffix
@@ -63,7 +63,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone.</exception>
     public static void SaveNotes(int id, string? notes)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeStudy(id);
         if (notes is { Length: > MaxNotesLength }) throw new ArgumentException(LongNotesMessage);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
@@ -82,7 +82,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone or Running.</exception>
     public static long DeleteRawData(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         string uid;
         long bytes;
         using (var c = Db.Open())

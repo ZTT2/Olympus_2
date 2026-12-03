@@ -299,7 +299,7 @@
                                 </Button>
                             </StackPanel>
                             <Button Classes="Outline RibbonTile" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
-                                    IsVisible="{Binding !IsHosted}">
+                                    IsVisible="{Binding !IsHosted}" IsEnabled="{Binding CanSaveToUnit}">
                                 <StackPanel Classes="RibbonTileContent">
                                     <LucideIcon Kind="Save" />
                                     <TextBlock Text="Save series…" />

@@ -339,13 +339,14 @@ A record `ModalityGroup(Name, Modalities)` groups unit modalities into the nine 
 
 `User` holds the account fields (`UserId`, `Username`, names, contact details, `AccessLevel`, `LastLogin`, `PasswordResetRequired`) with helpers `IsAdministrator`, `CanUsePhysicistApplications`, `DisplayName`, `AccessLevelName`, `Clone()`.
 
-`AccessLevels`: `Administrator = 0`, `Physicist = 1`, `Client = 2` (`Default = Physicist`), with `Name`, `Names`, `FromName` and `CanUsePhysicistApplications(level)`.
+`AccessLevels`: `Administrator = 0`, `Physicist = 1`, `Client = 2`, `Trainee = 3` (`Default = Physicist`), with `Name`, `Names`, `FromName`, `CanUsePhysicistApplications(level)` and `CanUseEducationApplications(level)`; `User.IsTrainee`, `User.CanUseEducationApplications` (architecture.md D163).
 
 | Level | Can use |
 |---|---|
 | 0 Administrator | Everything, including the Admin page. |
 | 1 Physicist | Physicist applications (Dashboard, Equipment Manager, Shielding, Resources) and client applications. |
 | 2 Client | Client Report Viewer and their own Settings only. |
+| 3 Trainee | Education pages only: Sim Rad and Sim Physics, Sim Med, CBT, Resources (read-only) and the DICOM Viewer (no Save series). No sites, no site search; starts on Sim Med. Changes only its own Sim Rad work (`Models/Simulation/SimRadAccess.cs`) and, in Sim Med, has a client's rights. |
 
 ### 5.2 `Olympus.Sync.Contracts/PasswordHasher.cs`
 
@@ -371,9 +372,9 @@ Access: `AddUser`, `SetPassword` and `DeleteUser` are administrator-only (`Clien
 | Member | Purpose |
 |---|---|
 | `GetSiteIds(userId)`, `SetSites(userId, siteIds)`, `CountSitesByUser()` | Read and replace a client's site assignments (`ClientSites`). |
-| `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients. |
+| `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients; empty for trainees. |
 | `CanEdit(user)` | True for administrators and physicists. |
-| `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client is signed in. Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
+| `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client or trainee is signed in (`ClientMessage`, `TraineeMessage`). Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
 | `EnsureAdministrator(message)` | Throws `UnauthorizedAccessException` when a non-administrator is signed in. Used for account management and `SetSites`. |
 | `ForgetSite`, `ForgetUser` | Clean-up when a site or account is deleted. |
 
@@ -1200,7 +1201,7 @@ flowchart LR
 
 ### 12.4 Access control
 
-`GlobalConfig.currentUser` is set at sign-in. Pages read it for visibility (`HomeViewModel.CanOpenPhysicistApplications`, `ClientAccess.VisibleSiteIds`), view models for read-only state (`IsReadOnly`, `CanEdit`), and every manager write method calls `ClientAccess.EnsureCanEdit()` as the final guard.
+`GlobalConfig.currentUser` is set at sign-in. Pages read it for visibility (`HomeViewModel.CanOpenPhysicistApplications`, `CanOpenEducationApplications`, `ClientAccess.VisibleSiteIds`), view models for read-only state (`IsReadOnly`, `CanEdit`), and every manager write method calls `ClientAccess.EnsureCanEdit()` as the final guard (Sim Rad writes call `SimRadAccess`, which also lets a trainee change its own work).
 
 ---
 

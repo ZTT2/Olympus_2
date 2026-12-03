@@ -34,7 +34,7 @@ public static class PhantomManager
     public static int Save(Phantom phantom)
     {
         ArgumentNullException.ThrowIfNull(phantom);
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangePhantom(phantom.Id);
         var name = SimulationText.Name(phantom.Name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         if (string.IsNullOrWhiteSpace(phantom.DefinitionJson)) throw new ArgumentException(EmptyDefinitionMessage);
         var description = phantom.Description.NullIfBlank();
@@ -83,7 +83,7 @@ public static class PhantomManager
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     public static void Delete(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangePhantom(id);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var name = Db.Query(tx, "SELECT Name FROM Phantoms WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();

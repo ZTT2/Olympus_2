@@ -57,7 +57,7 @@ public static partial class SimulationJobs
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(spec);
         var by = GlobalConfig.currentUser;
-        ClientAccess.EnsureCanEdit(by);
+        Olympus_2.Models.Simulation.SimRadAccess.EnsureCanChangeStudy(study.Id, by);
         var store = SimulationStore.Default;
         if (SimulationManager.Get(study.Id) is not { State: SimulatedStudyState.Complete } current) throw new InvalidOperationException(NotCompleteMessage);
         if (store.RawDataNotOnThisComputer(study.Uid)) throw new InvalidOperationException(NoRawDataMessage);

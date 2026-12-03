@@ -81,12 +81,14 @@ public static class ClientAccess
 
     /// <summary>
     /// The sites an account may see: null means every site (administrators and physicists); for a
-    /// client, the assigned sites. Unknown access levels are treated like clients.
+    /// client, the assigned sites. A trainee sees no site (D163), even if rows were once assigned. Unknown access levels are
+    /// treated like clients.
     /// </summary>
     public static IReadOnlySet<int>? VisibleSiteIds(User? user)
     {
         if (user is null) return new HashSet<int>();
         if (user.CanUsePhysicistApplications) return null;
+        if (user.IsTrainee) return new HashSet<int>();
         try
         {
             return ClientAccess.GetSiteIds(user.UserId);
@@ -114,8 +116,13 @@ public static class ClientAccess
     public static void EnsureCanEdit(User? user)
     {
         if (user is not null && !CanEdit(user))
-            throw new UnauthorizedAccessException("Client accounts can view sites and units but can't change them.");
+            throw new UnauthorizedAccessException(user.IsTrainee ? TraineeMessage : ClientMessage);
     }
+
+    public const string ClientMessage = "Client accounts can view sites and units but can't change them.";
+
+    /// <summary>The refusal for a trainee account (D163): it changes only its own education and training work.</summary>
+    public const string TraineeMessage = "Trainee accounts can't change this. They can change only their own Sim Rad and Sim Med work.";
 
     /// <summary>
     /// Stops anyone but an administrator from managing accounts. Nobody being signed in means start-up,

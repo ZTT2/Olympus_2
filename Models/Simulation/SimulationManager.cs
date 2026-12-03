@@ -38,7 +38,7 @@ public static partial class SimulationManager
     public const string NotDraftMessage = "This study has been acquired, so its set-up can't change. Copy it to change the set-up.";
     public const string CannotAcquireMessage = "Only a Draft study, or one whose acquisition failed or was interrupted, can be acquired.";
     public const string NotRunningMessage = "This study's acquisition is not running.";
-    public const string DeleteOwnMessage = "Physicists can delete only the studies they made. Ask an administrator to delete this one.";
+    public const string DeleteOwnMessage = "You can delete only the studies you made. Ask an administrator to delete this one.";
     public const string DeleteRunningMessage = "Cancel the simulation first.";
     public const string NoSnapshotMessage =
         "This study has no saved copy of its synthetic phantom or simulated unit, so it can't be acquired. Make a new study.";
@@ -64,14 +64,14 @@ public static partial class SimulationManager
 
     /// <summary>
     /// True when <paramref name="user"/> may delete a study made by <paramref name="createdBy"/> (Q6): an administrator any,
-    /// a physicist only their own (by user name, ignoring case), a client account none. Nobody signed in (start-up, the
-    /// test suite) may.
+    /// a physicist or trainee (D163) only their own (by user name, ignoring case), a client account none. Nobody signed in
+    /// (start-up, the test suite) may.
     /// </summary>
     public static bool CanDelete(User? user, string? createdBy) => user switch
     {
         null => true,
         { IsAdministrator: true } => true,
-        { CanUsePhysicistApplications: true } => string.Equals(user.Username?.Trim(), createdBy?.Trim(), StringComparison.OrdinalIgnoreCase),
+        { CanUseEducationApplications: true } => string.Equals(user.Username?.Trim(), createdBy?.Trim(), StringComparison.OrdinalIgnoreCase),
         _ => false
     };
 
@@ -86,12 +86,12 @@ public static partial class SimulationManager
     public static int CreateStudy(SimulatedStudy study)
     {
         ArgumentNullException.ThrowIfNull(study);
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         var name = SimulationText.Name(study.Name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         CheckSources(study);
         var now = DateTime.UtcNow;
         var uid = string.IsNullOrWhiteSpace(study.Uid) ? SyncUid.New() : study.Uid.Trim();
-        var by = string.IsNullOrWhiteSpace(study.CreatedBy) ? AuditTrail.CurrentUserName : study.CreatedBy.Trim();
+        var by = SimRadAccess.OwnerForNewRow(study.CreatedBy);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         CheckLinks(tx, study);
@@ -131,7 +131,7 @@ public static partial class SimulationManager
     public static void SaveDraft(SimulatedStudy study)
     {
         ArgumentNullException.ThrowIfNull(study);
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeStudy(study.Id);
         CheckAtMostOneSource(study);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
@@ -152,7 +152,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     public static void Rename(int id, string? name)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanChangeStudy(id);
         var trimmed = SimulationText.Name(name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
@@ -173,7 +173,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is gone, not Draft, Failed or Interrupted, or has an empty snapshot.</exception>
     public static void Acquire(int id, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var before = RequireState(tx, id, CannotAcquireMessage, SimulatedStudyState.Draft, SimulatedStudyState.Failed, SimulatedStudyState.Interrupted);
@@ -190,7 +190,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         CompleteIn(tx, id, rawBytes, fingerprintJson, durationSeconds);
@@ -201,7 +201,7 @@ public static partial class SimulationManager
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static void Fail(int id, string error, User? by)
     {
-        ClientAccess.EnsureCanEdit(by);
+        SimRadAccess.EnsureCanChangeStudy(id, by);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
@@ -230,7 +230,7 @@ public static partial class SimulationManager
     /// <exception cref="InvalidOperationException">The study is Running (<see cref="DeleteRunningMessage"/>).</exception>
     public static void Delete(int id)
     {
-        ClientAccess.EnsureCanEdit();
+        SimRadAccess.EnsureCanWrite();
         List<string> reconstructionUids;
         string studyUid;
         using (var c = Db.Open())

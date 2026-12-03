@@ -34,10 +34,12 @@ public class UserModelTests
         Assert.Equal("Administrator", AccessLevels.Name(0));
         Assert.Equal("Physicist", AccessLevels.Name(1));
         Assert.Equal("Client", AccessLevels.Name(2));
-        Assert.Equal(new[] { "Administrator", "Physicist", "Client" }, AccessLevels.Names);
+        Assert.Equal("Trainee", AccessLevels.Name(3));
+        Assert.Equal(new[] { "Administrator", "Physicist", "Client", "Trainee" }, AccessLevels.Names);
         Assert.True(new User { AccessLevel = 0 }.CanUsePhysicistApplications);
         Assert.True(new User { AccessLevel = 1 }.CanUsePhysicistApplications);
         Assert.False(new User { AccessLevel = 2 }.CanUsePhysicistApplications);
+        Assert.False(new User { AccessLevel = 3 }.CanUsePhysicistApplications);
         Assert.False(new User { AccessLevel = 7 }.CanUsePhysicistApplications);   // unknown: least access
         Assert.False(new User().CanUsePhysicistApplications);
         Assert.Equal(AccessLevels.Client, AccessLevels.FromName("client"));

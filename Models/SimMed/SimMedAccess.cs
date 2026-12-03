@@ -7,8 +7,9 @@ namespace Olympus_2.Models.SimMed;
 /// <summary>
 /// Who may do what in Sim Med (D152). Every signed-in account opens Sim Med; client accounts too. Physicists and
 /// administrators change any scenario or saved library entry; a client account only its own (others' are read-only to it,
-/// and it can copy them). Only the owner or an administrator deletes. Runs: physicists and administrators see every run;
-/// a client account sees the runs it owns and those it is a trainee on. Nobody signed in means start-up or the test suite,
+/// and it can copy them). A Trainee account (access level, D163) has the same rights as a client account here. Only the owner
+/// or an administrator deletes. Runs: physicists and administrators see every run; a client or Trainee account sees the runs
+/// it owns and those it is a trainee on. Nobody signed in means start-up or the test suite,
 /// which may do anything. The sync service applies the same owner rule to what a client account pushes (§10.2).
 /// </summary>
 public static class SimMedAccess
