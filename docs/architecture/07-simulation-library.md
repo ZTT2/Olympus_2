@@ -122,6 +122,8 @@ Operator contracts and request/result records shared by the CPU and GPU implemen
 | `ScatterModel` | n/a | enum | `Off`, `Kernel`, `MonteCarlo`. |
 | `ScatterRequest` | phantom, materials, geometry, rows, row width, spectrum function, response, acceptance, model, options, voxel size, seed, table; init `SliceThicknessMm`, `AcceptanceGrid` | record | Input of the scatter estimate. |
 | `IPhotonTransport.Estimate`, `.KernelTable` | request/spec, progress, token | `CtScatterResult`, `ScatterKernelTable` | Scatter estimate and kernel generation. |
+| `PlanarScatterRequest(scatter, seed, batches)` | init `AcceptanceGrid` (`FocusedGridAcceptance?`) | record | A radiograph's Monte Carlo scatter: batches 0 … n − 1 of one `MonteCarloScatter` (view 0); `RunOnCpu(ct)` is `MonteCarloScatter.Run` (D181). |
+| `IPhotonTransport.Planar` | request, token | `ScatterTally` | The summed tally of a radiograph's scatter batches; default method runs `RunOnCpu`, the GPU twin overrides it (D181). |
 | `DetectorRequest`, `DetectedSinogram` | beam, geometry, detector, grid; mean, quanta | records | Detector input and output. |
 | `IDetectorResponse.Apply` | sinogram, request, token | `DetectedSinogram` | Applies the detector response. |
 | `INoiseOperator.Apply` | detected sinogram, settings, token | `Sinogram` | Adds quantum and electronic noise. |
@@ -2217,6 +2219,18 @@ Indirect flat panel: Gaussian quantum noise with variance from the second energy
 | `Read(cols, rows, mean, secondMoment, noise, seed, maxDop, ct)` | energy per pixel and its second moment | `float[]` µGy | Noise, blur, calibration (`SignalPerMicroGray`, RQA5). |
 | `Mtf(f)` | cycles/mm | `double` | The model's MTF (pixel sinc × LSF). |
 
+### FocusedGridAcceptance.cs
+
+`Olympus.Simulation/Physics/Radiography/FocusedGridAcceptance.cs` · 54 lines
+
+A focused linear grid's acceptance on a radiograph's scatter detector, tabulated at one energy (D181): per bin the centre's offset along U, the panel's U and normal, the focus and the transmission table over tan Δ. The CPU transport calls `At`; the GPU twin evaluates the same function from the data.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FocusedGridAcceptance(grid, detector, g, keV, maxTan, points)` | | instance | Offsets from the detector's bin centres; table from `FocusedLinearGrid.TransmissionTable`. |
+| `At(bin, direction)` | | `double` | A `ScatterAcceptance`: `Interpolate(Table, MaxTan, TanDelta(direction, offset, U, Normal))`. |
+| `U`, `Normal`, `FocusMm`, `MaxTan`, `OffsetsMm`, `Table` | | properties | What the GPU twin reads. |
+
 ### FocusedLinearGrid.cs
 
 `Olympus.Simulation/Physics/Radiography/FocusedLinearGrid.cs` · 107 lines
@@ -2226,6 +2240,7 @@ A focused linear anti-scatter grid: transmission through lead strips and alumini
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `FocusedLinearGrid(ratio, linesPerCm, stripMm, focusMm)` | | instance | Geometry from the cited ratio, frequency, strip and focus. |
+| `TransmissionTable(keV, maxTan, points)`, static `Interpolate(table, maxTan, tanDelta)` | | `double[]`, `double` | The table and its lookup (linear, end value beyond the range, 0 when tan Δ is not finite), shared by `Tabulated` and `FocusedGridAcceptance`. |
 | `Transmission(tanDelta, keV)`, `Tabulated(keV, maxTan, points)` | | `double`, `Func` | Transmission; a lookup table over tan Δ. |
 | `TanDelta(direction, uMm, u, normal)`, `TableGrid` | | `double`, instance | Drift of a ray against the local strip; the table bucky's grid. |
 
@@ -2276,7 +2291,7 @@ Monte Carlo scatter and dose for a radiograph on the transport grid, using the s
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Scatter(grid, g, beam, receptor, antiScatter, binMm, histories, seed, maxDop, ct, field)` | | `ScatterImage` | Planar forced detection (8 bins), grid acceptance tabulated at the beam's mean energy, 12 mm Gaussian smoothing, resampled to the panel. |
+| `Scatter(grid, g, beam, receptor, antiScatter, binMm, histories, seed, maxDop, ct, field, transport)` | | `ScatterImage` | Planar forced detection (8 bins), grid acceptance (`FocusedGridAcceptance`) tabulated at the beam's mean energy, the batches on `transport.Planar` when given (the GPU twin, D181) or directly on the CPU, 12 mm Gaussian smoothing, resampled to the panel. |
 | `Dose(grid, g, beam, voxelClass, classes, cavity, histories, seed, maxDop, ct, field)` | | `ClassDoseResult` | Energy per tissue class and kerma in an entrance cavity. |
 | `SourceFor(g, beam, field)` | | `ScatterSource` | The collimated cone. |
 
@@ -2921,7 +2936,7 @@ Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place 
 | `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
 | `RadiographRequest(anatomy, view)` | mesh anatomy or init `Voxels`; init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
 | `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
-| `RadiographPipeline(materials).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. |
+| `RadiographPipeline(materials, transport).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. `transport` (the operator set's `IPhotonTransport`; null: the CPU directly) runs the scatter Monte Carlo (D181); the dose run stays on the CPU. |
 | `DefaultMode(view)` | | `ExposureMode` | Manual for the portable chest, AEC otherwise (D11). |
 
 ### SimulationFingerprint.cs
