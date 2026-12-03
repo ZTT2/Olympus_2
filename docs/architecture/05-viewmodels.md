@@ -72,6 +72,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [LoginViewModel.cs](#loginviewmodelcs) | 129 |
 | [MainViewModel.cs](#mainviewmodelcs) | 344 |
 | [MeterImportPreviewViewModel.cs](#meterimportpreviewviewmodelcs) | 116 |
+| [MeterReadingFill.cs](#meterreadingfillcs) | 93 |
 | [PageCellViewModel.cs](#pagecellviewmodelcs) | 81 |
 | [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageNavigation.cs](#pagenavigationcs) | 52 |
@@ -150,7 +151,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestSessionEditorViewModel.FormulaRules.cs](#testsessioneditorviewmodelformularulescs) | 211 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
-| [TestSessionEditorViewModel.MeterImport.cs](#testsessioneditorviewmodelmeterimportcs) | 117 |
+| [TestSessionEditorViewModel.MeterImport.cs](#testsessioneditorviewmodelmeterimportcs) | 46 |
 | [TestSessionEditorViewModel.Navigation.cs](#testsessioneditorviewmodelnavigationcs) | 124 |
 | [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
 | [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
@@ -1300,6 +1301,18 @@ Dialog view model that previews importing a meter file (CSV-like text) into one 
 | `SortByColumn` (command) | - | void | Reorders `Changes` by column label then row. |
 | `Apply` (command) | - | void | `MeterImport.Apply(plan, ticked indices)` -> sets `Result` and `LeftUnticked`, closes the dialog with Success. |
 | `Cancel` (command) | - | void | Clears `Result`, closes the dialog with Success = false. |
+
+### MeterReadingFill.cs
+
+`ViewModels/MeterReadingFill.cs` · 93 lines
+
+Static helper for the testing dialog's meter file import (Data menu › Import meter file…): matches a meter file's readings to the test entries it is given and fills them (moved out of the dialog's view model, which keeps the file picker). Declares `MeterFill`. Units are compared by `MeasurementUnits`: a reading converts within one prefix family (2.01 mGy into a µGy field is 2010) or, for a different quantity, another unit system or a unit not recognised (both sides having a unit), is refused, leaving the field unchanged, and listed in `InfoMessage` with the reason.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MeterFill` (record) | Filled (int), Unmatched, Refused (IReadOnlyList<string>) | - | What a fill did; also deconstructs into (filled, unmatched). |
+| `Message` (static) | `tests` (IReadOnlyCollection<TestEntryViewModel>), `text`, `fileName` (string) | string | Parses with `MeterImport.Parse`, fills via `Apply`, returns "Filled n readings from file." plus the file's warnings, "Not matched: …" and each refusal ("Dose: file mGy/s, field mGy/min, not filled.") |
+| `Apply` (static) | `tests` (IReadOnlyCollection<TestEntryViewModel>), `readings` (IEnumerable<MeterReading>) | `MeterFill` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; compares the reading's unit with the input's; refuses a different quantity; writes into the first empty reading (or the only reading): converted values as decimal text, others as before (current-culture text) |
 
 ### PageCellViewModel.cs
 
@@ -2910,16 +2923,15 @@ Partial of the testing dialog for the Images tab: image series linked to this te
 
 ### TestSessionEditorViewModel.MeterImport.cs
 
-`ViewModels/TestSessionEditorViewModel.MeterImport.cs` · 117 lines
+`ViewModels/TestSessionEditorViewModel.MeterImport.cs` · 46 lines
 
-The testing dialog's meter file import (Data menu › Import meter file…), moved out of `TestSessionEditorViewModel.cs` in WP-07m. Declares `MeterFill`. Units are compared by `MeasurementUnits`: a reading converts within one prefix family (2.01 mGy into a µGy field is 2010) or, for a different quantity, another unit system or a unit not recognised (both sides having a unit), is refused, leaving the field unchanged, and listed in `InfoMessage` with the reason.
+The testing dialog's meter file import command (Data menu › Import meter file…). The matching and filling are `MeterReadingFill`; the dialog keeps the file picker and two forwarders the tests call.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MeterFill` (record) | Filled (int), Unmatched, Refused (IReadOnlyList<string>) | - | What a fill did; also deconstructs into (filled, unmatched). |
 | `ImportMeterFile` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Opens a CSV file picker, reads the file and sets `InfoMessage` from `MeterImportMessage`; IO errors set `ValidationMessage` |
-| `MeterImportMessage` | `text`, `fileName` (string) | string | Parses with `MeterImport.Parse`, fills via `ApplyReadings`, returns "Filled n readings from file." plus the file's warnings, "Not matched: …" and each refusal ("Dose: file mGy/s, field mGy/min, not filled.") |
-| `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `MeterFill` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; compares the reading's unit with the input's; refuses a different quantity; writes into the first empty reading (or the only reading): converted values as decimal text, others as before (current-culture text) |
+| `MeterImportMessage` | `text`, `fileName` (string) | string | `MeterReadingFill.Message(Tests, text, fileName)`. |
+| `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `MeterFill` | `MeterReadingFill.Apply(Tests, readings)`. |
 
 ### TestSessionEditorViewModel.Navigation.cs
 
