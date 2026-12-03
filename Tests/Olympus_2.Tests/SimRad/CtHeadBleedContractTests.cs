@@ -1,0 +1,94 @@
+using Olympus.Simulation.Phantoms.Voxel;
+using Olympus_2.Models.SimMed;
+using Olympus_2.Services.SimRad;
+
+namespace Olympus_2.Tests.SimRad;
+
+/// <summary>The Sim Rad contract v2: the brain bleed's type, side and size follow Sim Med's patient.</summary>
+public class CtHeadBleedContractTests
+{
+    private static SimImagingRequest Order(SimImagingNeuro? neuro, int age = 45, bool lytic = false, params BleedSite[] bleeds) =>
+        SimRadImagingTests.Request("ct-head") with
+        {
+            Patient = SimPatient.Default with { AgeYears = age },
+            Complications = [ComplicationKind.IntracranialHaemorrhage],
+            Bleeds = bleeds.Select(s => new SimImagingBleed(s, 50, BleedControl.None)).ToList(),
+            LyticGiven = lytic,
+            Neuro = neuro,
+        };
+
+    private static SimImagingNeuro Grown(int gcs, SimBodySide? pupil = SimBodySide.Left, SimBodySide? weak = null) => new(gcs, pupil, weak, 600);
+
+    [Fact]
+    public void An_order_without_a_neuro_picture_keeps_the_left_12_mm_subdural()
+    {
+        Assert.Equal(SimRadCt.HeadBleed, SimRadCt.HeadBleedFor(Order(null)));
+        Assert.Equal(SimRadCt.HeadBleed, SimRadCt.HeadBleedFor(Order(new SimImagingNeuro(9, SimBodySide.Right, null, null))));
+        Assert.Equal(new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0), SimRadCt.HeadBleed);
+        Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute left subdural haematoma, up to 12 mm thick " +
+            "(no mass effect yet). Other injuries, contrast and head size are not shown yet.", SimRadCt.VoxelHeadBleedNoteStart);
+    }
+
+    [Fact]
+    public void No_brain_bleed_paints_nothing()
+    {
+        SimImagingRequest plain = SimRadImagingTests.Request("ct-head") with { Neuro = Grown(15) };
+        Assert.Null(SimRadCt.HeadBleedFor(plain));
+        Assert.Empty(SimRadCt.BleedsFor(plain));
+    }
+
+    [Fact]
+    public void A_lower_GCS_means_a_thicker_bleed_within_CQ500_s_range()
+    {
+        double[] mm = [.. new[] { 15, 13, 9, 3 }.Select(g => SimRadCt.HeadBleedFor(Order(Grown(g)))!.ThicknessMm)];
+        Assert.Equal(new[] { 7.0, 9.5, 14.5, 22.0 }, mm);
+    }
+
+    [Fact]
+    public void A_new_bleed_is_thinner_and_grows_over_the_complication_s_onset()
+    {
+        double At(double seconds) => SimRadCt.HeadBleedFor(Order(new SimImagingNeuro(3, SimBodySide.Left, null, seconds)))!.ThicknessMm;
+        Assert.Equal(16.0, At(0));
+        Assert.True(At(60) is > 16.0 and < 22.0);
+        Assert.Equal(22.0, At(120));
+        Assert.Equal(22.0, At(3600));
+    }
+
+    [Fact]
+    public void The_bleed_follows_the_blown_pupil_else_lies_opposite_the_weakness()
+    {
+        Assert.Equal(BleedSide.Right, SimRadCt.HeadBleedFor(Order(Grown(9, SimBodySide.Right)))!.Side);
+        Assert.Equal(BleedSide.Right, SimRadCt.HeadBleedFor(Order(Grown(9, SimBodySide.Right, SimBodySide.Right)))!.Side);
+        Assert.Equal(BleedSide.Left, SimRadCt.HeadBleedFor(Order(Grown(9, null, SimBodySide.Right)))!.Side);
+        Assert.Equal(BleedSide.Right, SimRadCt.HeadBleedFor(Order(Grown(9, null, SimBodySide.Left)))!.Side);
+        Assert.Equal(BleedSide.Left, SimRadCt.HeadBleedFor(Order(Grown(9, null, null)))!.Side);
+    }
+
+    [Fact]
+    public void A_young_head_injury_bleeds_epidurally_an_older_or_lysed_one_subdurally()
+    {
+        IntracranialBleed young = SimRadCt.HeadBleedFor(Order(Grown(3, SimBodySide.Right), 34, false, BleedSite.Scalp))!;
+        Assert.Equal(new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 25.0, SimRadCt.EpiduralAzimuthDeg, SimRadCt.EpiduralElevationDeg), young);
+        Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 72, false, BleedSite.Scalp))!.Kind);
+        Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 34, true, BleedSite.Scalp))!.Kind);
+        Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.LeftThigh))!.Kind);
+        Assert.Equal(16.5, SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.Scalp))!.ThicknessMm);
+    }
+
+    [Fact]
+    public void The_findings_describe_the_bleed_that_was_painted()
+    {
+        Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute right epidural (extradural) haematoma, " +
+            "up to 16.5 mm thick (no mass effect yet). Other injuries, contrast and head size are not shown yet.",
+            SimRadCt.BleedNote(new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 16.5)));
+        Assert.Contains("acute left subdural haematoma, up to 14.5 mm", SimRadCt.BleedNote(SimRadCt.HeadBleedFor(Order(Grown(9)))!), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_same_order_always_gives_the_same_bleed()
+    {
+        SimImagingRequest order = Order(new SimImagingNeuro(10, SimBodySide.Right, SimBodySide.Left, 47.3), 50, false, BleedSite.Scalp);
+        Assert.Equal(SimRadCt.HeadBleedFor(order), SimRadCt.HeadBleedFor(order with { }));
+        Assert.Equal(SimRadCt.BleedsFor(order), SimRadCt.BleedsFor(order));
+    }
+}
