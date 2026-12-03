@@ -51,6 +51,21 @@ public sealed class SimRadCt : ISimRadModality
     public static string VoxelHeadNote(SimRadPhantomFile file) => VoxelHeadNoteStart + " Anatomy: " + file.Source + ".";
 
     /// <summary>
+    /// The bleed Sim Med's intracranial haemorrhage puts in the real head (D186): an acute left subdural haematoma over the frontoparietal
+    /// convexity, 12 mm at its thickest (contract v1 gives no type, side or size; v2 will).
+    /// </summary>
+    public static readonly IntracranialBleed HeadBleed = new(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, AzimuthDeg: 85.0, ElevationDeg: 15.0);
+
+    /// <summary>The findings of a real head with <see cref="HeadBleed"/> painted in.</summary>
+    public const string VoxelHeadBleedNoteStart =
+        "Simulated CT of a real adult head with this patient's brain bleed shown as an acute left subdural haematoma, up to 12 mm thick " +
+        "(no mass effect yet). Other injuries, contrast and head size are not shown yet.";
+
+    /// <summary>The bleeds to paint into the real head for <paramref name="order"/>: <see cref="HeadBleed"/> with an intracranial haemorrhage.</summary>
+    public static IReadOnlyList<IntracranialBleed> BleedsFor(SimImagingRequest order) =>
+        order.Complications.Contains(ComplicationKind.IntracranialHaemorrhage) ? [HeadBleed] : [];
+
+    /// <summary>
     /// Views per rotation: with one sub-ray, 360 views leave moiré across the brain (1 mm pixels against the skull) and over the
     /// liver; 720 (head) and 540 (body, 2 mm pixels) clear it, measured on the anatomy (D162).
     /// </summary>
@@ -105,7 +120,9 @@ public sealed class SimRadCt : ISimRadModality
             ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + anatomy,
         };
         SimulationDicomResult written = await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
-        return new SimImagingResult(written.Folder, head is null ? BaselineNote : VoxelHeadNote(SimRadVoxelPhantoms.Head));
+        return new SimImagingResult(written.Folder, head is null ? BaselineNote
+            : BleedsFor(job.Request).Count > 0 ? VoxelHeadBleedNoteStart + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
+            : VoxelHeadNote(SimRadVoxelPhantoms.Head));
     }
 
     /// <summary>
@@ -117,7 +134,7 @@ public sealed class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         SimImagingRequest r = job.Request;
         bool head = r.Region == SimImagingRegion.Head;
-        if (head && voxelHead is not null) return VoxelHeadAcquisition(voxelHead, r.OrderId);
+        if (head && voxelHead is not null) return VoxelHeadAcquisition(CtLesions.Paint(voxelHead, BleedsFor(r)).Volume, r.OrderId); // D186
         (double z0, double z1) = SimRadRegions.ZRange(job.Anatomy, r.Region);
         PhantomDefinition phantom = AnatomicalPhantoms.ToPhantomDefinition(job.Anatomy, z0, z1);
         return new CtAcquisitionRequest
