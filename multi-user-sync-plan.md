@@ -117,7 +117,7 @@ About 14–16 engineer-weeks to the pilot and 17–20 including the portal. 3a i
 
 ## 7. Kick-off messages
 
-One chat per stage. Use an **Opus-class lead** with both folders connected (`C:\Users\ztth2\Documents\Projects\Developer\Olympus_2` and `C:\Users\ztth2\AppData\Roaming\Olympus\Olympus2`). Paste the **common preamble**, then the stage brief.
+One chat per stage. Use an **Opus-class lead** with both folders connected (`D:\Olympus\Olympus_2` and `C:\Users\ztth2\AppData\Roaming\Olympus\Olympus2`). Paste the **common preamble**, then the stage brief.
 
 ### Common preamble
 

@@ -51,7 +51,7 @@ Find the main checkout from any worktree:
 Split-Path (git rev-parse --path-format=absolute --git-common-dir)
 ```
 
-On this PC that is `C:\Users\ztth2\Documents\Projects\Developer\Olympus_2`. Writing
+On this PC that is `D:\Olympus\Olympus_2`. Writing
 `.agent-claims.md` there is the one allowed exception to "never work in the main
 checkout" (AGENTS.md §0a). Create the file with the header below if it does not exist.
 
