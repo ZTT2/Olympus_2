@@ -171,4 +171,21 @@ public sealed class VoxelProjectorTests
 
         Assert.Throws<NotSupportedException>(() => pipeline.Run(VoxelRequest(Cylinder(120), ScatterModel.MonteCarlo), null, ct));
     }
+
+    [Fact]
+    public void A_slice_profile_on_the_basis_images_is_exact_for_one_row_and_for_an_object_that_does_not_change_with_z()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CtVoxelVolume v = Cylinder(120, 1200);
+        FanBeamGeometry g = UnitGeometry(24);
+        var proj = new VoxelProjector(v, PhantomPlacement.Default.ToTransform(), g, ProjectorSpectrum.Monoenergetic(60.0, g.Channels), PhantomMaterialLibrary.BuiltIn);
+        Sinogram plain = proj.Project([0.0], ct);
+
+        Sinogram oneTap = proj.Project([0.0], ct, new VoxelRowProfile([0.0], [1.0]));
+        Sinogram spread = proj.Project([0.0], ct, new VoxelRowProfile([-0.4, 0.0, 0.4], [0.25, 0.5, 0.25])); // within the uniform slices
+
+        Assert.Equal(plain.Values, oneTap.Values);
+        for (int i = 0; i < plain.Values.Length; i++) Assert.Equal(plain.Values[i], spread.Values[i], 4);
+        Assert.Throws<ArgumentException>(() => proj.Project([0.0], ct, new VoxelRowProfile([0.0, 1.0], [1.0])));
+    }
 }

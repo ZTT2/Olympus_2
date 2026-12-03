@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.Anatomy;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
@@ -18,6 +20,7 @@ namespace Olympus_2.Services.SimRad;
 /// CT for Sim Med (D162): the study's region of the anatomy as an axial series, 5 mm slices, 120 kV, on the generic 64-slice
 /// unit, with a fast recipe (Preview with every slice reconstructed, one sub-ray, more views) so a whole-body trauma scan stays
 /// well inside Sim Med's CT wait (5 minutes). Written as simulated DICOM (the "SIMULATED" band) into the job's folder.
+/// Head studies image a real patient's head (the voxel phantom, D178) when its file is here, else the mesh anatomy.
 /// </summary>
 public sealed class SimRadCt : ISimRadModality
 {
@@ -28,10 +31,23 @@ public sealed class SimRadCt : ISimRadModality
     public const double HeadFovMm = 250.0, BodyFovMm = 500.0;
 
     /// <summary>
+    /// The voxel head's mAs (D180): the generic unit at 425 mAs has the quantum noise of CQ500-CT-98's own 5 mm series (2.3 HU in the
+    /// brain, GE at 126 effective mAs; the generic unit is noisier per mAs), now that the phantom no longer carries the source's noise.
+    /// </summary>
+    public const double VoxelHeadMas = 425.0;
+
+    /// <summary>
     /// What the findings say until patient state is imaged. Honest about the gap so nobody reads a normal scan as this patient's.
     /// </summary>
     public const string BaselineNote =
         "Simulated CT of the baseline adult male phantom. This patient's injuries, bleeding, contrast and body size are not shown yet.";
+
+    /// <summary>The findings of a head imaged on the voxel phantom (<see cref="VoxelHeadNote"/> adds the source).</summary>
+    public const string VoxelHeadNoteStart =
+        "Simulated CT of a real adult head (normal scan). This patient's injuries, bleeding, contrast and head size are not shown yet.";
+
+    /// <summary>The findings for a head imaged on <paramref name="file"/>.</summary>
+    public static string VoxelHeadNote(SimRadPhantomFile file) => VoxelHeadNoteStart + " Anatomy: " + file.Source + ".";
 
     /// <summary>
     /// Views per rotation: with one sub-ray, 360 views leave moiré across the brain (1 mm pixels against the skull) and over the
@@ -46,37 +62,61 @@ public sealed class SimRadCt : ISimRadModality
         Views = region == SimImagingRegion.Head ? HeadViews : BodyViews,
     };
 
-    private readonly Func<ComputeOptions> _compute;
+    /// <summary>
+    /// The voxel head's recipe (D178): the head recipe with the scanner's slice profile, thin rows combined after the log with a
+    /// Gaussian of FWHM 1.05 x 5 mm (D170), because a real patient changes from row to row and one centre row per slice reads like a
+    /// thin slice (noisy bone edges, no partial volume). Scatter stays off (voxel runs refuse it).
+    /// </summary>
+    public static SimulationRecipe VoxelHeadRecipe { get; } = RecipeFor(SimImagingRegion.Head) with
+    {
+        Name = "Sim Med (real head)", Matrix = 512, SliceProfileSamples = null, SliceProfile = SliceProfileShape.Gaussian, SliceProfileInBasis = true,
+    };
 
-    /// <summary>A CT modality using this computer's compute choice (<paramref name="compute"/>: tests pass their own).</summary>
-    public SimRadCt(Func<ComputeOptions>? compute = null) => _compute = compute ?? ComputeSetup.Options;
+    private readonly Func<ComputeOptions> _compute;
+    private readonly Func<CtVoxelVolume?> _voxelHead;
+
+    /// <summary>
+    /// A CT modality using this computer's compute choice (<paramref name="compute"/>) and the voxel head (<paramref name="voxelHead"/>:
+    /// null when not here yet); tests pass their own.
+    /// </summary>
+    public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null)
+    {
+        _compute = compute ?? ComputeSetup.Options;
+        _voxelHead = voxelHead ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Head));
+    }
 
     public string Modality => "CT";
 
     public async Task<SimImagingResult?> MakeAsync(SimRadJob job, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
-        CtAcquisitionRequest request = Acquisition(job);
+        CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
+        CtAcquisitionRequest request = Acquisition(job, head);
         var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
         CtAcquisitionResult result = await Task.Run(() => pipeline.Run(request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
         ImagingStudy study = job.Request.Study;
+        string anatomy = head is null ? "baseline phantom" : "real head " + head.KeyAtVersion;
         var dicom = new SimulationDicomRequest(result.Volume, request.Unit.Name, request.Kv, request.MAs, result.Volume.Kernel, "HFS",
             study.Name, study.Name + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), job.OutputFolder)
         {
-            ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": baseline phantom",
+            ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + anatomy,
         };
         SimulationDicomResult written = await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
-        return new SimImagingResult(written.Folder, BaselineNote);
+        return new SimImagingResult(written.Folder, head is null ? BaselineNote : VoxelHeadNote(SimRadVoxelPhantoms.Head));
     }
 
-    /// <summary>The acquisition for <paramref name="job"/>: the region's crop, slice centres every 5 mm across it, head or body technique.</summary>
-    public static CtAcquisitionRequest Acquisition(SimRadJob job)
+    /// <summary>
+    /// The acquisition for <paramref name="job"/>: the region's crop, slice centres every 5 mm across it, head or body technique; a head
+    /// on <paramref name="voxelHead"/> when given (D178).
+    /// </summary>
+    public static CtAcquisitionRequest Acquisition(SimRadJob job, CtVoxelVolume? voxelHead = null)
     {
         ArgumentNullException.ThrowIfNull(job);
         SimImagingRequest r = job.Request;
+        bool head = r.Region == SimImagingRegion.Head;
+        if (head && voxelHead is not null) return VoxelHeadAcquisition(voxelHead, r.OrderId);
         (double z0, double z1) = SimRadRegions.ZRange(job.Anatomy, r.Region);
         PhantomDefinition phantom = AnatomicalPhantoms.ToPhantomDefinition(job.Anatomy, z0, z1);
-        bool head = r.Region == SimImagingRegion.Head;
         return new CtAcquisitionRequest
         {
             Phantom = phantom,
@@ -89,6 +129,31 @@ public sealed class SimRadCt : ISimRadModality
             FieldOfViewMm = head ? HeadFovMm : BodyFovMm,
             Kernel = head ? FbpKernel.HeadStandard : FbpKernel.Standard, // D171: heads read with a head kernel, as scanners do
             Seed = (ulong)Math.Max(1, r.OrderId),
+        };
+    }
+
+    /// <summary>
+    /// A head study on the voxel phantom (D178): 5 mm slices across the scanned head (a half-slice in from each end, so the end slices'
+    /// profiles stay inside the scan), head technique, HeadStandard kernel, the slice-profile recipe.
+    /// </summary>
+    public static CtAcquisitionRequest VoxelHeadAcquisition(CtVoxelVolume head, int orderId)
+    {
+        ArgumentNullException.ThrowIfNull(head);
+        double z0 = head.Bounds.Min.Z + SliceMm / 2, z1 = head.Bounds.Max.Z - SliceMm / 2;
+        double middle = (z0 + z1) / 2;
+        return new CtAcquisitionRequest
+        {
+            Phantom = new PhantomDefinition(1, head.Key, head.Version, "Real head (" + head.KeyAtVersion + ")", "", [new PhantomModule("patient", [])]),
+            VoxelBase = head,
+            Unit = BuiltInDefinitions.Units.Get(UnitKey),
+            Kv = Kv,
+            MAs = VoxelHeadMas,
+            Recipe = VoxelHeadRecipe,
+            SliceZMm = SliceCentres(z1 - z0).Select(z => z + middle).ToArray(),
+            SliceThicknessMm = SliceMm,
+            FieldOfViewMm = HeadFovMm,
+            Kernel = FbpKernel.HeadStandard,
+            Seed = (ulong)Math.Max(1, orderId),
         };
     }
 

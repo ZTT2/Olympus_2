@@ -47,7 +47,17 @@ public sealed record ForwardProjectionRequest(CompiledPhantom Phantom, PhantomMa
 }
 
 /// <summary>A voxel phantom (<see cref="Phantoms.Voxel.CtVoxelVolume"/>) and where it sits in the scanner.</summary>
-public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Transform3 PhantomToScanner);
+public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Transform3 PhantomToScanner)
+{
+    /// <summary>
+    /// The slice profile to weight on the basis images (D178): each requested row is then a slice centre, and its basis images are the
+    /// weighted sum of the rows at its offsets before the one projection. Null: each row is projected as it is.
+    /// </summary>
+    public VoxelRowProfile? Profile { get; init; }
+}
+
+/// <summary>Row offsets from a slice centre (mm) and their weights (summing to 1).</summary>
+public sealed record VoxelRowProfile(IReadOnlyList<double> OffsetsMm, IReadOnlyList<double> Weights);
 
 /// <summary>Noise-free primary projections (line integrals).</summary>
 public interface IForwardProjector : IComputeOperator
