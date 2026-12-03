@@ -87,10 +87,17 @@ public sealed class VoxelProjector
     }
 
     /// <summary>Line integrals (−ln of the relative transmission) of every view and channel for detector rows at scanner z <paramref name="rowZMm"/>.</summary>
-    public Sinogram Project(IReadOnlyList<double> rowZMm, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// With <paramref name="profile"/> (D173) each entry of <paramref name="rowZMm"/> is a slice centre whose basis images are the
+    /// profile-weighted sum of the rows at its offsets, projected once (the projection is linear in the basis images).
+    /// </remarks>
+    public Sinogram Project(IReadOnlyList<double> rowZMm, CancellationToken cancellationToken = default, Compute.VoxelRowProfile? profile = null)
     {
         ArgumentNullException.ThrowIfNull(rowZMm);
         if (rowZMm.Count == 0) throw new ArgumentException("At least one detector row is needed.", nameof(rowZMm));
+        if (profile is not null && (profile.OffsetsMm.Count == 0 || profile.OffsetsMm.Count != profile.Weights.Count))
+            throw new ArgumentException("A row profile needs one weight per offset.", nameof(profile));
+        double[] offsets = profile?.OffsetsMm.ToArray() ?? [0.0], weights = profile?.Weights.ToArray() ?? [1.0];
         ReconstructionGrid grid = SamplingGrid();
         int m = grid.Matrix;
         var a = new float[(long)rowZMm.Count * m * m];
@@ -99,15 +106,21 @@ public sealed class VoxelProjector
         Parallel.For(0, rowZMm.Count * m, po, sr =>
         {
             int s = sr / m, row = sr % m;
-            double y = grid.Y(row), z = rowZMm[s];
+            double y = grid.Y(row);
             long o = ((long)s * m + row) * m;
             for (int col = 0; col < m; col++)
             {
-                double hu = _volume.Sample(_scannerToPhantom.TransformPoint(new Vec3(grid.X(col), y, z)));
-                if (hu <= CtVoxelVolume.AirHu + 0.5) continue;
-                (double ba, double bb) = Basis(hu);
-                a[o + col] = (float)ba;
-                b[o + col] = (float)bb;
+                double wa = 0.0, wb = 0.0;
+                for (int k = 0; k < offsets.Length; k++)
+                {
+                    double hu = _volume.Sample(_scannerToPhantom.TransformPoint(new Vec3(grid.X(col), y, rowZMm[s] + offsets[k])));
+                    if (hu <= CtVoxelVolume.AirHu + 0.5) continue;
+                    (double ba, double bb) = Basis(hu);
+                    wa += weights[k] * ba;
+                    wb += weights[k] * bb;
+                }
+                a[o + col] = (float)wa;
+                b[o + col] = (float)wb;
             }
         });
         Sinogram sa = ImageForwardProjector.Project(a, grid, _geometry, rowZMm, _maxThreads, cancellationToken);

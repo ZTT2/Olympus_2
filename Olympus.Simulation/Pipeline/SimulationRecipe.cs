@@ -57,6 +57,14 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public double GaussianSliceFwhmRatio { get; init; } = 1.05;
 
     /// <summary>
+    /// Voxel phantoms with the Gaussian profile only (D173): weight the profile's rows on the water and bone basis images and project
+    /// once per slice (the projection is linear), instead of projecting every row and combining their line integrals. One projection
+    /// per slice instead of ~23, for Sim Med's CT wait; the polyenergetic step then sees the profile-weighted path, so beam hardening
+    /// across the rows is averaged before it, not after (measured on CQ500-CT-98: architecture D173). False (the default): every row.
+    /// </summary>
+    public bool SliceProfileInBasis { get; init; }
+
+    /// <summary>
     /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
     /// one; it needs <see cref="WaterBeamHardeningCorrection"/>. False is the teaching case (bone reads low, streaks between dense objects).
     /// </summary>

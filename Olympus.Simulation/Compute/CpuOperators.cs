@@ -42,7 +42,7 @@ public sealed class CpuForwardProjector(int maxThreads) : CpuOperator, IForwardP
         if (request.Voxel is { } voxel)
         {
             Sinogram s = new VoxelProjector(voxel.Volume, voxel.PhantomToScanner, request.Geometry, request.Spectrum, request.Materials, maxThreads)
-                .Project(request.RowZMm, cancellationToken);
+                .Project(request.RowZMm, cancellationToken, voxel.Profile);
             progress?.Report(1.0);
             return s;
         }

@@ -59,6 +59,12 @@ public sealed partial class CtAcquisitionPipeline
         double t = run.SliceThicknessMm;
         (double[] offsets, double[]? weights) = SliceProfileTaps(run.Request.Recipe, samples, t, run.RowWidthMm);
         int taps = offsets.Length;
+        if (UsesProfileInBasis(run)) // D173: the rows weighted on the basis images, one projection per slice
+        {
+            ForwardProjectionRequest perSlice = run.PrimaryRequest(run.SlicesZMm);
+            return _operators.ForwardProjector.Project(perSlice with { Voxel = perSlice.Voxel! with { Profile = new VoxelRowProfile(offsets, weights!) } },
+                progress, run.CancellationToken);
+        }
         double[] rows = run.SlicesZMm.SelectMany(z => offsets.Select(o => z + o)).ToArray();
         Sinogram fine = ProjectSharingZInvariantRows(run, rows, progress);
         var result = new Sinogram(run.SlicesZMm, fine.Views, fine.Channels);
@@ -137,9 +143,14 @@ public sealed partial class CtAcquisitionPipeline
         return EffectiveSliceProfileSamples(request.Recipe, outputMm / subSlices, rowWidthMm);
     }
 
+    /// <summary>True when the run weights its Gaussian profile on the voxel basis images (<see cref="SimulationRecipe.SliceProfileInBasis"/>).</summary>
+    private static bool UsesProfileInBasis(RunContext run) => run.Request.VoxelBase is not null && run.Request.Recipe.SliceProfileInBasis
+        && run.Request.Recipe.SliceProfile == SliceProfileShape.Gaussian && SliceProfileSamples(run) > 1;
+
     private static string SliceProfileText(RunContext run) => SliceProfileSamples(run) <= 1 ? "centre-row"
         : run.Request.Recipe.SliceProfile == SliceProfileShape.Gaussian
             ? FormattableString.Invariant($"gauss{run.Request.Recipe.GaussianSliceFwhmRatio:R}x{run.SliceThicknessMm:R}@{run.RowWidthMm:R}/{SliceProfileSamples(run)}")
+              + (UsesProfileInBasis(run) ? "/basis" : "")
             : FormattableString.Invariant($"{SliceProfileSamples(run)}x{run.SliceThicknessMm:R}");
 
     /// <summary>
