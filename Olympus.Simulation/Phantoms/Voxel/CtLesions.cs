@@ -19,6 +19,12 @@ public enum BleedKind
 
     /// <summary>Intraventricular haemorrhage: blood layered dependently in the ventricles (thickness = the layer's depth, mm; CtLesions.Csf.cs).</summary>
     Intraventricular,
+
+    /// <summary>Intraparenchymal haemorrhage: a lobulated clot inside the brain with a low-density oedema rim (<see cref="IntracranialBleed.Intraparenchymal"/>).</summary>
+    Intraparenchymal,
+
+    /// <summary>Cortical contusion: patchy small haemorrhages in oedematous cortex at a coup or contrecoup site (<see cref="IntracranialBleed.Contusion"/>).</summary>
+    Contusion,
 }
 
 /// <summary>The patient's side of a lesion (left is +x in the phantom frame: display right, head-first supine).</summary>
@@ -30,14 +36,17 @@ public enum BleedSide { Left, Right }
 /// above the axial plane through the head's centre, degrees), the blood's mean CT number (HU; acute blood) and the SD of its texture
 /// at the voxel scale (HU), and the texture's seed.
 /// </summary>
-public sealed record IntracranialBleed(BleedKind Kind, BleedSide Side, double ThicknessMm, double AzimuthDeg = 90.0, double ElevationDeg = 25.0,
+public sealed partial record IntracranialBleed(BleedKind Kind, BleedSide Side, double ThicknessMm, double AzimuthDeg = 90.0, double ElevationDeg = 25.0,
     double BloodHu = CtLesions.AcuteBloodHu, double TextureSdHu = CtLesions.BloodTextureSdHu, int Seed = 1)
 {
     /// <summary>Half-width of the bleed's extent over the vault (angle from its centre where its thickness reaches zero), degrees.</summary>
     public double ExtentDeg => Kind == BleedKind.AcuteSubdural ? CtLesions.SubduralExtentDeg : CtLesions.EpiduralExtentDeg;
 }
 
-/// <summary>What <see cref="CtLesions.Paint"/> did: the painted volume and each bleed's volume (mL) and measured greatest thickness (mm).</summary>
+/// <summary>
+/// What <see cref="CtLesions.Paint"/> did: the painted volume and each bleed's volume (mL) and measured greatest thickness (mm; for a
+/// bleed inside the brain, the diameter of a sphere of its painted volume).
+/// </summary>
 public sealed record PaintedHead(CtVoxelVolume Volume, IReadOnlyList<double> VolumesMl, IReadOnlyList<double> MaxThicknessMm);
 
 /// <summary>
@@ -45,10 +54,12 @@ public sealed record PaintedHead(CtVoxelVolume Volume, IReadOnlyList<double> Vol
 /// volume, beam hardening, noise and blur. The inner table is found by rays from the head's centre (the vault is star-shaped from there):
 /// a voxel is blood when it lies within the bleed's thickness profile below the inner table along its ray. Subdural: a wide crescent
 /// (thickness T·√(1 − (α/A)⁴), A = <see cref="SubduralExtentDeg"/>), stopped at the falx (the midline plane) and above the tentorium;
-/// epidural: a lens (T·(1 − (α/A)²), A = <see cref="EpiduralExtentDeg"/>). Edges are blended over one voxel (partial volume); the blood
-/// carries a correlated texture (value noise on a lattice of <see cref="TextureLatticeMm"/>). Appearance from CQ500's unanimous acute
-/// subdural and epidural cases (BHX boxes): median 57–73 HU, interquartile range about 10 HU at 5 mm. Before the blood goes in, the
-/// brain is pushed away from it (mass effect, <see cref="Displace"/>, D188): midline shift, a squeezed near ventricle, effaced sulci.
+/// epidural: a biconvex lens whose inner margin is a sphere (<see cref="EpiduralLensMm"/>: smooth and rounded, tapering to the table at
+/// its rim; within A = <see cref="EpiduralExtentDeg"/>). Edges are blended over one voxel (partial volume); the blood carries a
+/// correlated texture (value noise on a lattice of <see cref="TextureLatticeMm"/>). Appearance from CQ500's unanimous acute subdural and
+/// epidural cases (BHX boxes): median 57–73 HU, interquartile range about 10 HU at 5 mm. Before the blood goes in, the brain is pushed
+/// away from it (mass effect, <see cref="Displace"/>, D188): midline shift, a squeezed near ventricle, effaced sulci. Bleeds inside the
+/// brain (intraparenchymal, contusion) are painted by <c>CtLesions.Parenchymal.cs</c> with their own oedema and push.
 /// </summary>
 public static partial class CtLesions
 {
@@ -61,7 +72,8 @@ public static partial class CtLesions
     /// <summary>Lattice spacing of the blood texture, mm.</summary>
     public const double TextureLatticeMm = 4.0;
 
-    public const double SubduralExtentDeg = 70.0, EpiduralExtentDeg = 32.0;
+    /// <summary>Half-widths of the bleeds' extent over the vault, degrees (the epidural's 27°, was 32° before its rounded lens, keeps D188's volume and shift per thickness).</summary>
+    public const double SubduralExtentDeg = 70.0, EpiduralExtentDeg = 27.0;
 
     /// <summary>CT number above which a voxel is the skull's bone, HU.</summary>
     public const short BoneHu = 300;
@@ -90,28 +102,38 @@ public static partial class CtLesions
         Vec3 centre = HeadCentre(head);
         float[] table = InnerTable(head, centre);
         double voxelMl = head.DxMm * head.DyMm * head.DzMm / 1000.0, edge = Math.Max(head.DxMm, Math.Max(head.DyMm, head.DzMm));
-        var hu = massEffect ? Displace(head, bleeds.Where(b => !IsCsfKind(b.Kind)).ToList(), centre, table, edge) : (short[])head.Hu.Clone();
+        var underTable = bleeds.Where(b => IsUnderTable(b.Kind)).ToList(); // CSF kinds never push; parenchymal ones push radially below
+        var hu = massEffect && underTable.Count > 0 ? Displace(head, underTable, centre, table, edge) : (short[])head.Hu.Clone();
+        if (massEffect)
+            foreach (IntracranialBleed bleed in bleeds)
+                if (IsParenchymal(bleed.Kind)) PushFromParenchymal(head, hu, bleed, centre, table);
         foreach (IntracranialBleed bleed in bleeds)
         {
             if (IsCsfKind(bleed.Kind)) { PaintCsf(head, hu, bleed, centre, table, volumes, thick); continue; }
             Vec3 dir = Direction(bleed);
-            var paint = new float[hu.Length]; // blood fraction per voxel
-            System.Threading.Tasks.Parallel.For(0, head.Nz, k =>
+            double lensTable = TableUnder(bleed, table);
+            float[] paint;
+            if (IsParenchymal(bleed.Kind)) paint = PaintParenchymal(head, hu, bleed, centre, table, edge); // also lays down its oedema
+            else
             {
-                double z = head.OriginMm.Z + k * head.DzMm - centre.Z;
-                for (int j = 0; j < head.Ny; j++)
+                paint = new float[hu.Length]; // blood fraction per voxel
+                System.Threading.Tasks.Parallel.For(0, head.Nz, k =>
                 {
-                    double y = head.OriginMm.Y + j * head.DyMm - centre.Y;
-                    for (int i = 0; i < head.Nx; i++)
+                    double z = head.OriginMm.Z + k * head.DzMm - centre.Z;
+                    for (int j = 0; j < head.Ny; j++)
                     {
-                        double f = Fraction(bleed, dir, head.OriginMm.X + i * head.DxMm - centre.X, y, z, table, edge);
-                        if (f <= 0) continue;
-                        long idx = ((long)k * head.Ny + j) * head.Nx + i;
-                        if (hu[idx] >= BoneHu) continue;
-                        paint[idx] = (float)f;
+                        double y = head.OriginMm.Y + j * head.DyMm - centre.Y;
+                        for (int i = 0; i < head.Nx; i++)
+                        {
+                            double f = Fraction(bleed, dir, head.OriginMm.X + i * head.DxMm - centre.X, y, z, table, edge, lensTable);
+                            if (f <= 0) continue;
+                            long idx = ((long)k * head.Ny + j) * head.Nx + i;
+                            if (hu[idx] >= BoneHu) continue;
+                            paint[idx] = (float)f;
+                        }
                     }
-                }
-            });
+                });
+            }
             // Blend in the blood with its texture; measure the volume and the greatest radial thickness actually painted.
             double ml = 0, sd = Texture(head, paint, bleed.Seed, out float[] tex);
             for (long idx = 0; idx < hu.Length; idx++)
@@ -123,7 +145,7 @@ public static partial class CtLesions
                 ml += f * voxelMl;
             }
             volumes.Add(ml);
-            thick.Add(MeasureThickness(head, paint, centre, dir));
+            thick.Add(IsParenchymal(bleed.Kind) ? EquivalentDiameterMm(ml) : MeasureThickness(head, paint, centre, dir));
         }
         var painted = new CtVoxelVolume(head.Key, head.Version, head.Nx, head.Ny, head.Nz, head.DxMm, head.DyMm, head.DzMm, head.OriginMm, head.SourceKv, hu);
         return new PaintedHead(painted, volumes, thick);
@@ -141,7 +163,7 @@ public static partial class CtLesions
     /// The blood fraction of <paramref name="bleed"/> at (x, y, z) from the head's centre (mm): within the bleed's thickness profile below
     /// the inner table along the ray from the centre, edges blended over <paramref name="edge"/> mm, on the bleed's side of the falx.
     /// </summary>
-    private static double Fraction(IntracranialBleed bleed, Vec3 dir, double x, double y, double z, float[] table, double edge)
+    private static double Fraction(IntracranialBleed bleed, Vec3 dir, double x, double y, double z, float[] table, double edge, double lensTable)
     {
         double side = bleed.Side == BleedSide.Left ? 1.0 : -1.0;
         if (side * x < 1.0) return 0; // the falx: the bleed stays on its side of the midline
@@ -153,17 +175,45 @@ public static partial class CtLesions
         double elevation = Math.Asin(Math.Clamp(z / r, -1.0, 1.0)) * 180.0 / Math.PI;
         double rIn = TableAt(table, Math.Atan2(x, y), elevation);
         if (double.IsNaN(rIn) || r > rIn + edge) return 0;
-        double t = Profile(bleed, alpha / extent, elevation);
+        double t = Profile(bleed, alpha / extent, elevation, lensTable);
         if (t <= 0) return 0;
         return Math.Clamp((r - (rIn - t)) / edge + 0.5, 0, 1) * Math.Clamp((rIn - r) / edge + 0.5, 0, 1);
     }
 
     /// <summary>The bleed's thickness (mm) at fraction <paramref name="u"/> of its extent from its centre, at <paramref name="elevationDeg"/>.</summary>
-    private static double Profile(IntracranialBleed bleed, double u, double elevationDeg)
+    private static double Profile(IntracranialBleed bleed, double u, double elevationDeg, double tableMm)
     {
         if (u >= 1) return 0;
-        double t = bleed.Kind == BleedKind.AcuteSubdural ? bleed.ThicknessMm * Math.Sqrt(1 - u * u * u * u) : bleed.ThicknessMm * (1 - u * u);
+        double t = bleed.Kind == BleedKind.AcuteSubdural ? bleed.ThicknessMm * Math.Sqrt(1 - u * u * u * u)
+            : EpiduralLensMm(bleed.ThicknessMm, u * EpiduralExtentDeg * Math.PI / 180.0, tableMm);
         return t * SmoothStep(-12.0, 2.0, elevationDeg); // above the tentorium and skull base
+    }
+
+    /// <summary>Inner-table radius (mm) used where the table under a bleed's centre is not found.</summary>
+    public const double LensTableRadiusMm = 70.0;
+
+    /// <summary>The inner-table radius (mm) under <paramref name="bleed"/>'s centre (<see cref="LensTableRadiusMm"/> where not found).</summary>
+    private static double TableUnder(IntracranialBleed bleed, float[] table)
+    {
+        Vec3 d = Direction(bleed);
+        double r = TableAt(table, Math.Atan2(d.X, d.Y), Math.Asin(Math.Clamp(d.Z, -1, 1)) * 180.0 / Math.PI);
+        return double.IsNaN(r) ? LensTableRadiusMm : r;
+    }
+
+    /// <summary>
+    /// Thickness (mm, along the ray from the head's centre) of an epidural lens of greatest thickness <paramref name="thicknessMm"/> at
+    /// angle <paramref name="alphaRad"/> from its centre, under a table <paramref name="tableMm"/> from the head's centre: the outer margin
+    /// is the inner table, the inner margin a sphere through the point T deep on the axis whose radius gives a flat lens of half-length
+    /// L = R·A the circular profile (L² + T²)/(2T). The inner margin is smooth and rounded (no apex, D197) and meets the table at an acute
+    /// angle; a thin lens is shorter than <see cref="EpiduralExtentDeg"/>, a thick one fills it.
+    /// </summary>
+    public static double EpiduralLensMm(double thicknessMm, double alphaRad, double tableMm = LensTableRadiusMm)
+    {
+        double r0 = tableMm, t = Math.Min(thicknessMm, 0.8 * r0), half = r0 * EpiduralExtentDeg * Math.PI / 180.0;
+        double rc = (half * half + t * t) / (2 * t), d = r0 - t + rc, s = Math.Sin(alphaRad);
+        double disc = rc * rc - d * d * s * s;
+        if (disc <= 0) return 0;
+        return Math.Max(0, r0 - (d * Math.Cos(alphaRad) - Math.Sqrt(disc)));
     }
 
     /// <summary>
@@ -211,6 +261,7 @@ public static partial class CtLesions
         var push = new float[2 * ny * nz]; // [0]: from the +x (left) table, [1]: from the −x (right) table
         Array.Fill(walls, -1);
         Vec3[] dirs = bleeds.Select(Direction).ToArray();
+        double[] lensTables = bleeds.Select(b => TableUnder(b, table)).ToArray();
         System.Threading.Tasks.Parallel.For(0, nz, k =>
         {
             double z = head.OriginMm.Z + k * head.DzMm - centre.Z;
@@ -235,7 +286,7 @@ public static partial class CtLesions
                     {
                         if ((bleeds[b].Side == BleedSide.Left) != (s == 0)) continue;
                         double alpha = Math.Acos(Math.Clamp((x * dirs[b].X + y * dirs[b].Y + z * dirs[b].Z) / rr, -1.0, 1.0));
-                        sum += Profile(bleeds[b], alpha / (bleeds[b].ExtentDeg * Math.PI / 180.0), elevation);
+                        sum += Profile(bleeds[b], alpha / (bleeds[b].ExtentDeg * Math.PI / 180.0), elevation, lensTables[b]);
                     }
                     if (sum <= 0) continue;
                     // the blood actually painted along this row (its chord): the brain is never pushed past the blood's inner surface
@@ -245,7 +296,7 @@ public static partial class CtLesions
                     {
                         double xi = head.OriginMm.X + i * head.DxMm - centre.X, f = 0;
                         for (int b = 0; b < bleeds.Count; b++)
-                            if ((bleeds[b].Side == BleedSide.Left) == (s == 0)) f = Math.Max(f, Fraction(bleeds[b], dirs[b], xi, y, z, table, edge));
+                            if ((bleeds[b].Side == BleedSide.Left) == (s == 0)) f = Math.Max(f, Fraction(bleeds[b], dirs[b], xi, y, z, table, edge, lensTables[b]));
                         if (f > 0) started = true;
                         else if (started) break;
                         chord += f * head.DxMm;
@@ -268,6 +319,11 @@ public static partial class CtLesions
             }
         });
         float[] smooth = SmoothRows(push, ny, nz, PushSmoothingMm / head.DyMm, PushSmoothingMm / head.DzMm);
+        // 1. Each row's backward map: the source position (voxels from the row's inner wall) of every output voxel, and whether it lies
+        //    in the gap the brain left under the bleed.
+        var shift = new float[ny * nz][];
+        var gap = new float[ny * nz][];
+        var sides = new byte[ny * nz]; // 1: pushed from the left table, 2: from the right
         System.Threading.Tasks.Parallel.For(0, nz, () => new RowBuffers(nx), (k, _, buf) =>
         {
             double z = head.OriginMm.Z + k * head.DzMm - centre.Z;
@@ -278,11 +334,12 @@ public static partial class CtLesions
                 int r = k * ny + j, lo = walls[2 * r], hi = walls[2 * r + 1];
                 if (lo < 0) continue;
                 double pl = push[2 * r], pr = push[2 * r + 1], sl = smooth[2 * r] * hold, sr = smooth[2 * r + 1] * hold;
+                bool left = pl + sl > 0, right = pr + sr > 0;
+                sides[r] = (byte)((left ? 1 : 0) | (right ? 2 : 0));
                 if (pl + pr + sl + sr < 0.05) continue;
                 long row = ((long)k * ny + j) * nx;
                 int n = hi - lo + 1;
                 Array.Copy(head.Hu, row + lo, buf.Src, 0, n);
-                bool left = pl + sl > 0, right = pr + sr > 0;
                 if (left) RowPush(buf, n, dx, pl, sl, fromHigh: true, buf.ULeft);
                 if (right) RowPush(buf, n, dx, pr, sr, fromHigh: false, buf.URight);
                 double[] phi = buf.Phi;
@@ -291,28 +348,126 @@ public static partial class CtLesions
                     phi[m] = m + ((right ? buf.URight[m] : 0) - (left ? buf.ULeft[n - 1 - m] : 0)) / dx;
                     if (m > 0 && phi[m] < phi[m - 1] + 0.05) phi[m] = phi[m - 1] + 0.05;
                 }
+                var d = new float[n];
+                var g = new float[n];
                 int p = 0;
                 for (int t = 0; t < n; t++)
                 {
-                    double v, squeeze, src;
-                    if (t < phi[0] || t > phi[n - 1]) { v = ParenchymaHu; squeeze = 1; src = t < phi[0] ? 0 : n - 1; } // under the bleed: painted over
+                    double src;
+                    if (t < phi[0] || t > phi[n - 1]) { src = t < phi[0] ? 0 : n - 1; g[t] = 1; } // under the bleed: painted over
                     else
                     {
                         while (phi[p + 1] < t) p++;
-                        double step = phi[p + 1] - phi[p], f = (t - phi[p]) / step;
-                        v = (1 - f) * buf.Src[p] + f * buf.Src[p + 1];
-                        squeeze = Math.Clamp(1 - step, 0, 1);
-                        src = p + f;
+                        src = p + (t - phi[p]) / (phi[p + 1] - phi[p]);
                     }
+                    d[t] = (float)(src - t);
+                }
+                shift[r] = d;
+                gap[r] = g;
+            }
+            return buf;
+        }, _ => { });
+        // 2. The maps smoothed over neighbouring rows and slices (rows are pushed one by one; the brain moves as a whole), each
+        //    neighbour weighted where its own brain segment covers the voxel.
+        (float[]?[] smoothShift, float[]?[] smoothGap) = SmoothMaps(shift, gap, walls, ny, nz, DisplaceSmoothingMm / head.DyMm, DisplaceSmoothingMm / head.DzMm);
+        // 3. Resample each row through its smoothed (monotone) map; sulcal effacement where the cortex is compressed.
+        System.Threading.Tasks.Parallel.For(0, nz, () => new RowBuffers(nx), (k, _, buf) =>
+        {
+            double dx = head.DxMm;
+            for (int j = 0; j < ny; j++)
+            {
+                int r = k * ny + j, lo = walls[2 * r], hi = walls[2 * r + 1];
+                float[]? d = smoothShift[r], g = smoothGap[r];
+                if (lo < 0 || d is null || g is null) continue;
+                long row = ((long)k * ny + j) * nx;
+                int n = hi - lo + 1;
+                Array.Copy(head.Hu, row + lo, buf.Src, 0, n);
+                double[] s = buf.Phi;
+                for (int t = 0; t < n; t++)
+                {
+                    s[t] = Math.Clamp(t + d[t], 0, n - 1);
+                    if (t > 0 && s[t] < s[t - 1]) s[t] = s[t - 1];
+                }
+                bool left = (sides[r] & 1) != 0, right = (sides[r] & 2) != 0;
+                for (int t = 0; t < n; t++)
+                {
+                    int p = Math.Min((int)s[t], n - 2);
+                    double f = s[t] - p, v = n > 1 ? (1 - f) * buf.Src[p] + f * buf.Src[p + 1] : buf.Src[0];
+                    double ds = n < 3 ? 1 : t == 0 ? s[1] - s[0] : t == n - 1 ? s[n - 1] - s[n - 2] : 0.5 * (s[t + 1] - s[t - 1]);
+                    double squeeze = Math.Max(ds > 1 ? 1 - 1 / ds : 0, g[t]);
                     // sulcal effacement: CSF left in compressed cortex (within ~2 cm of the pushed surface) is pulled towards cortex
-                    double depth = Math.Min(left ? (n - 1 - src) * dx : double.MaxValue, right ? src * dx : double.MaxValue);
+                    double depth = Math.Min(left ? (n - 1 - s[t]) * dx : double.MaxValue, right ? s[t] * dx : double.MaxValue);
                     if (v > -50 && v < 20) v += Math.Clamp(squeeze / 0.5, 0, 1) * (1 - SmoothStep(15.0, 30.0, depth)) * (ParenchymaHu - v);
+                    v = (1 - g[t]) * v + g[t] * ParenchymaHu;
                     hu[row + lo + t] = (short)Math.Round(v);
                 }
             }
             return buf;
         }, _ => { });
         return hu;
+    }
+
+    /// <summary>
+    /// SD (mm) of the smoothing of <see cref="Displace"/>'s row maps across neighbouring rows and slices: rows pushed one by one carry
+    /// their own sulci and rim, which left row-direction streaks in the pushed brain (D197).
+    /// </summary>
+    public const double DisplaceSmoothingMm = 2.0;
+
+    /// <summary>
+    /// Gaussian smoothing (SDs in rows along y and z) of the per-row maps (<paramref name="shift"/>, <paramref name="gap"/>; indexed from
+    /// each row's inner wall, null for an unmoved row) over neighbouring rows, in absolute x: a neighbour counts where its own brain
+    /// segment (<paramref name="walls"/>) covers the voxel, an unmoved neighbour with zeros. Rows with no moved row within the kernel
+    /// stay null (untouched).
+    /// </summary>
+    private static (float[]?[] Shift, float[]?[] Gap) SmoothMaps(float[]?[] shift, float[]?[] gap, int[] walls, int ny, int nz, double sdJ, double sdK)
+    {
+        static double[] Kernel(double sd)
+        {
+            int h = Math.Max(1, (int)Math.Ceiling(3 * sd));
+            var w = new double[2 * h + 1];
+            for (int i = -h; i <= h; i++) w[i + h] = Math.Exp(-0.5 * i * i / (sd * sd));
+            return w;
+        }
+        // one separable pass along rows (step 1: j) or slices (step ny: k)
+        static (float[]?[], float[]?[]) Pass(float[]?[] a, float[]?[] b, int[] walls, int ny, int nz, double[] kern, bool alongK)
+        {
+            int h = kern.Length / 2, count = ny * nz;
+            var outA = new float[count][];
+            var outB = new float[count][];
+            System.Threading.Tasks.Parallel.For(0, count, r =>
+            {
+                int lo = walls[2 * r], hi = walls[2 * r + 1];
+                if (lo < 0) return;
+                int j = r % ny, k = r / ny, pos = alongK ? k : j, len = alongK ? nz : ny, stride = alongK ? ny : 1;
+                bool any = false;
+                for (int dd = -h; dd <= h && !any; dd++)
+                    if ((uint)(pos + dd) < (uint)len && a[r + dd * stride] is not null) any = true;
+                if (!any) return;
+                int n = hi - lo + 1;
+                var sa = new float[n];
+                var sb = new float[n];
+                for (int t = 0; t < n; t++)
+                {
+                    int i = lo + t;
+                    double na = 0, nb = 0, den = 0;
+                    for (int dd = -h; dd <= h; dd++)
+                    {
+                        if ((uint)(pos + dd) >= (uint)len) continue;
+                        int q = r + dd * stride, qlo = walls[2 * q], qhi = walls[2 * q + 1];
+                        if (qlo < 0 || i < qlo || i > qhi) continue;
+                        double w = kern[dd + h];
+                        den += w;
+                        if (a[q] is { } qa) { na += w * qa[i - qlo]; nb += w * b[q]![i - qlo]; }
+                    }
+                    if (den > 0) { sa[t] = (float)(na / den); sb[t] = (float)(nb / den); }
+                }
+                outA[r] = sa;
+                outB[r] = sb;
+            });
+            return (outA, outB);
+        }
+        (float[]?[] sj, float[]?[] gj) = Pass(shift, gap, walls, ny, nz, Kernel(sdJ), alongK: false);
+        return Pass(sj, gj, walls, ny, nz, Kernel(sdK), alongK: true);
     }
 
     /// <summary>Per-thread row buffers for <see cref="Displace"/>.</summary>
@@ -375,9 +530,23 @@ public static partial class CtLesions
     private static double Push(double atTable, double smoothed, double depthMm, double widthMm)
     {
         if (atTable <= 0 && smoothed <= 0) return 0;
-        double e = Math.Exp(-depthMm / (CompressionDepthMm + atTable));
-        return atTable * e + ShiftGain * smoothed * (1 - Math.Pow(Math.Clamp(depthMm / widthMm, 0, 1), ShiftExponent)) * (1 - e);
+        double near = CompressionDepthMm + CompressionPerMm * atTable;
+        double e = Math.Exp(-depthMm / near);
+        double ramp = 1 - Math.Exp(-depthMm / Math.Max(near, ShiftRampFraction * widthMm));
+        return atTable * e + ShiftGain * smoothed * (1 - Math.Pow(Math.Clamp(depthMm / widthMm, 0, 1), ShiftExponent)) * ramp;
     }
+
+    /// <summary>
+    /// Depth over which the deep push builds up, as a fraction of the row's width (at least the compression depth): built up over the
+    /// compression depth alone, a deep push above the table's stretched the brain under the bleed along the row (streaks, D197).
+    /// </summary>
+    public const double ShiftRampFraction = 0.3;
+
+    /// <summary>
+    /// Millimetres of compression depth per millimetre of push at the table: the brain under a thick bleed gives way over a deeper
+    /// layer (D188 used 1; the cortex of a 25 mm epidural was squeezed to a third and its texture combed into streaks).
+    /// </summary>
+    public const double CompressionPerMm = 2.0;
 
     /// <summary>
     /// The last voxel inside the inner table (the radius <see cref="InnerTable"/> found, the same surface the blood is painted under)

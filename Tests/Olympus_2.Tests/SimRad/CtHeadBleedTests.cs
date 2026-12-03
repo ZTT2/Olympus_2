@@ -12,7 +12,8 @@ namespace Olympus_2.Tests.SimRad;
 /// Bleeds painted into the real voxel head and simulated with Sim Med's head recipe (explicit: needs the downloaded phantom, OLYMPUS_OVOX
 /// or the app's data folder). Writes float32 HU slices (row-major, 512 x 512, display rows top = anterior) per bleed set to
 /// OLYMPUS_MONTAGE_DIR/tag/slice_+0.0.f32 and the painted volume and thickness per bleed to OLYMPUS_MONTAGE_DIR/tag/bleeds.txt.
-/// OLYMPUS_BLEEDS: "tag|kind|side|thicknessMm|azimuthDeg|elevationDeg[;…]" (several bleeds of one tag paint together); OLYMPUS_MASS_EFFECT=0
+/// OLYMPUS_BLEEDS: "tag|kind|side|thicknessMm|azimuthDeg|elevationDeg[;…]", or "tag|Intraparenchymal|side|volumeMl|site[|ageHours]" and
+/// "tag|Contusion|side|volumeMl|site[|ageHours]" (several bleeds of one tag paint together); OLYMPUS_MASS_EFFECT=0
 /// paints without mass effect (D188). OLYMPUS_FRACTURES: "tag|side|azimuthDeg|elevationDeg|lengthMm|widthMm|orientationDeg|depressionMm[;…]"
 /// cuts skull fractures into the set of that tag (CSF kinds: Subarachnoid, SubarachnoidBasal, Intraventricular).
 /// </summary>
@@ -65,8 +66,7 @@ public class CtHeadBleedTests
         using (FileStream f = File.OpenRead(ovox)) head = OvoxFormat.Read(f).Volume;
         foreach (IGrouping<string, string[]> set in spec.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Split('|')).GroupBy(p => p[0]))
         {
-            var bleeds = set.Select(p => new IntracranialBleed(Enum.Parse<BleedKind>(p[1]), Enum.Parse<BleedSide>(p[2]),
-                double.Parse(p[3], CultureInfo.InvariantCulture), double.Parse(p[4], CultureInfo.InvariantCulture), double.Parse(p[5], CultureInfo.InvariantCulture))).ToList();
+            var bleeds = set.Select(Parse).ToList();
             var fractures = (Environment.GetEnvironmentVariable("OLYMPUS_FRACTURES") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Split('|')).Where(p => p[0] == set.Key).Select(p => new SkullFracture(Enum.Parse<BleedSide>(p[1]),
                     double.Parse(p[2], CultureInfo.InvariantCulture), double.Parse(p[3], CultureInfo.InvariantCulture), double.Parse(p[4], CultureInfo.InvariantCulture),
@@ -101,5 +101,23 @@ public class CtHeadBleedTests
                 $"{b.Kind} {b.Side} asked {b.ThicknessMm} mm: painted {painted.MaxThicknessMm[i]:F1} mm, {painted.VolumesMl[i]:F0} mL; paint {paintSeconds:F1} s, simulate {clock.Elapsed.TotalSeconds:F1} s")));
             Assert.All(painted.VolumesMl, ml => Assert.True(ml > 1.0));
         }
+    }
+
+    /// <summary>
+    /// One OLYMPUS_BLEEDS entry: "tag|kind|side|thicknessMm|azimuthDeg|elevationDeg" under the table, or
+    /// "tag|Intraparenchymal|side|volumeMl|site[|ageHours]" and "tag|Contusion|side|volumeMl|site[|ageHours]" inside the brain
+    /// (site a <see cref="ParenchymalSite"/>).
+    /// </summary>
+    private static IntracranialBleed Parse(string[] p)
+    {
+        double D(int i) => double.Parse(p[i], CultureInfo.InvariantCulture);
+        BleedKind kind = Enum.Parse<BleedKind>(p[1]);
+        BleedSide side = Enum.Parse<BleedSide>(p[2]);
+        return kind switch
+        {
+            BleedKind.Intraparenchymal => IntracranialBleed.Intraparenchymal(side, D(3), Enum.Parse<ParenchymalSite>(p[4]), p.Length > 5 ? D(5) : 12.0),
+            BleedKind.Contusion => IntracranialBleed.Contusion(side, D(3), Enum.Parse<ParenchymalSite>(p[4]), p.Length > 5 ? D(5) : 24.0),
+            _ => new IntracranialBleed(kind, side, D(3), D(4), D(5)),
+        };
     }
 }
