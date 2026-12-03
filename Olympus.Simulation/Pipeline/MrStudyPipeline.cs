@@ -133,7 +133,11 @@ public static class MrStudyPipeline
 
     private static bool IsBrain(string key) => key.StartsWith("brain-grey", StringComparison.Ordinal) || key.StartsWith("brain-white", StringComparison.Ordinal);
 
-    private static (double X, double Y, double Z) BrainCentroid(MrHeadModel model)
+    /// <summary>
+    /// The fraction-weighted centroid of grey and white matter (lesion maps of them included) in LPS mm: where the slice stack is
+    /// centred unless the request says otherwise; the grid's centre when the model has no brain.
+    /// </summary>
+    public static (double X, double Y, double Z) BrainCentroid(MrHeadModel model)
     {
         double sx = 0, sy = 0, sz = 0, total = 0;
         for (int t = 0; t < model.TissueKeys.Count; t++)

@@ -65,18 +65,34 @@ public sealed class SimRadDx : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         IReadOnlyList<RadiographView> views = ViewsFor(job.Request.Study);
         if (views.Count == 0) return null;
-        var pipeline = new RadiographPipeline(transport: ComputeResolver.Resolve(_compute()).PhotonTransport);
+        IPhotonTransport transport = ComputeResolver.Resolve(_compute()).PhotonTransport;
+        long histories = ScatterHistoriesFor(transport);
+        var pipeline = new RadiographPipeline(transport: transport);
         var cache = new InMemoryStageCache(); // the views of one study share the anatomy's voxelisation
         string studyKey = "simmed-dx-" + Path.GetFileName(job.OutputFolder);
         for (int i = 0; i < views.Count; i++)
         {
-            RadiographRequest request = Request(job, views[i], i, cache);
+            RadiographRequest request = Request(job, views[i], i, cache) with { ScatterHistories = histories };
             RadiographResult result = await Task.Run(() => pipeline.Run(request, cancellationToken), cancellationToken).ConfigureAwait(false);
             string folder = Path.Combine(job.OutputFolder, FolderFor(views[i], i));
             var dicom = new DxDicomRequest(result, UnitFor(views[i]), job.Request.Study.Name, folder) { StudyKey = studyKey, FirstSeriesNumber = 1 + 3 * i };
             await DicomDxWriter.WriteAsync(dicom, cancellationToken).ConfigureAwait(false);
         }
         return new SimImagingResult(job.OutputFolder, BaselineNote);
+    }
+
+    /// <summary>
+    /// Scatter histories on the CPU: half the pipeline's 600k, so a PA and lateral (46-51 s a PA chest on 16 cores, 28 s of it scatter)
+    /// stays inside the 3 min DX wait on slower computers. The scatter's mottle in the lungs at 1 cm is 0.35 % at 300k against 0.25 %
+    /// at 600k (explicit DxScatterHistoriesPhysicsTests, noise-free PA chests that differ only in the Monte Carlo seed).
+    /// </summary>
+    public const long CpuScatterHistories = 300_000;
+
+    /// <summary>The scatter histories for <paramref name="transport"/>: the pipeline's default on the GPU, <see cref="CpuScatterHistories"/> on the CPU.</summary>
+    public static long ScatterHistoriesFor(IPhotonTransport transport)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        return transport.Backend == ComputeBackend.Gpu ? new RadiographRequest(null, RadiographView.ChestPa).ScatterHistories : CpuScatterHistories;
     }
 
     /// <summary>View <paramref name="index"/> of the job: its anatomy and view, a seed of its own from the order.</summary>

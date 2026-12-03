@@ -2048,7 +2048,8 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 |---|---|
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
-| [MrHeadModel.cs](#mrheadmodelcs) | 152 |
+| [MrHeadModel.cs](#mrheadmodelcs) | 155 |
+| [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
 | [MrProtocol.cs](#mrprotocolcs) | 167 |
 | [MrSignal.cs](#mrsignalcs) | 113 |
@@ -2083,7 +2084,7 @@ One 2D slice acquired on a Cartesian k-space grid from a finer object and recons
 
 ### MrHeadModel.cs
 
-`Olympus.Simulation/Physics/Mr/MrHeadModel.cs` · 152 lines
+`Olympus.Simulation/Physics/Mr/MrHeadModel.cs` · 155 lines
 
 The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255) on a regular LPS grid with B0 along +z. Fits fuzzy BrainWeb maps and crisp labelled grids. A key with a `#` suffix (`brain-grey#infarct`) is a lesion map of the library tissue before the `#`.
 
@@ -2093,6 +2094,18 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 | `Fractions(t)`, `Index(x, y, z)`, `FractionAt(t, x, y, z)` | tissue index, voxel or LPS point | span, index, fraction | Raw map, linear index, trilinear fraction (0 outside). |
 | `AccumulateFractions(x, y, z, weight, sums)` | LPS point, weight, one sum per tissue | void | Adds every tissue's trilinear fraction × weight (weights computed once per point). |
 | `Downsampled(factor)` | block size | `MrHeadModel` | Block-averaged copy (for the field map). |
+| `SharedFractions(t)` (internal) | tissue index | `byte[]` | The map itself, so a derived model (`MrLesions`) shares the maps it does not change; never written. |
+
+### MrLesions.cs
+
+`Olympus.Simulation/Physics/Mr/MrLesions.cs` · 93 lines
+
+Lesions painted into an `MrHeadModel` (D23): the lesion's tissue moves into its own map (`brain-grey#infarct`) so a `TissueOverride` changes it alone; the model passed in is not changed and untouched maps are shared. Used by Sim Rad MR for a Sim Med patient with an ischaemic stroke.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WithLeftMcaInfarct(model, brainCentre)` | model, brain centroid (LPS mm) | new model, infarct centre | Moves grey and white matter inside an ellipsoid (offset (42, -5, 12) mm, semi-axes 18, 28, 22 mm; +x is the patient's left; an approximation of the territory, not an atlas) into `brain-grey#infarct` and `brain-white#infarct`, adding them when missing. |
+| `HyperacuteInfarct(field)` | field (T) | overrides by key | ADC at 0.59 of grey and white matter's library values (Srivastava 2008, Table 1, < 12 h); T1, T2 and FLAIR unchanged (Petkova 2010). |
 
 ### MrNoise.cs
 
@@ -2716,7 +2729,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Reconstruction.cs](#ctacquisitionpipelinereconstructioncs) | 37 |
 | [CtAcquisitionPipeline.Run.cs](#ctacquisitionpipelineruncs) | 220 |
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
-| [MrStudyPipeline.cs](#mrstudypipelinecs) | 413 |
+| [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
 | [RadiographPipeline.cs](#radiographpipelinecs) | 542 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
@@ -2913,7 +2926,7 @@ Partial of the pipeline for the primary projection and scatter stages: primary p
 
 ### MrStudyPipeline.cs
 
-`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 413 lines
+`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 417 lines
 
 Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions averaged through a rectangular slice profile; per series, water and fat signals per tissue from `MrSignal` (b-weighted for DWI), weighted by fraction; `MrAcquisition` with the series' line timing, signal-weighted relaxation rate and the field map's off-resonance (EPI and gradient echoes); fat suppressed to the residue and shifted −3.4 ppm in EPI and gradient echoes; noise scaled from the reference white-matter SNR by voxel volume, √(samples × averages, × partitions for 3D) and B0. DWI gives trace images per b and an ADC map; SWI gives the processed and the magnitude series.
 
@@ -2921,6 +2934,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 |---|---|---|---|
 | `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `MaxDop`, `StepDone` | record | The study to simulate. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
+| `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study. |
 
 ### PhysicsDataVersion.cs
