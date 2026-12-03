@@ -87,7 +87,7 @@ public sealed class SimRadCt : ISimRadModality
             SliceZMm = SliceCentres(z1 - z0),
             SliceThicknessMm = SliceMm,
             FieldOfViewMm = head ? HeadFovMm : BodyFovMm,
-            Kernel = FbpKernel.Standard,
+            Kernel = head ? FbpKernel.HeadStandard : FbpKernel.Standard, // D171: heads read with a head kernel, as scanners do
             Seed = (ulong)Math.Max(1, r.OrderId),
         };
     }

@@ -15,7 +15,7 @@ namespace Olympus.Simulation.Tests;
 /// at the scanner's own 5 mm head protocol (120 kV, 5 mm, 247 mm field, standard kernel; noise and scatter off), so the result can be set
 /// beside the scanner's real 5 mm images of the same person. Explicit: it needs the downloaded phantom (OLYMPUS_OVOX, or the data drive).
 /// Writes each slice as float32 HU (row-major, display rows top = anterior) plus a JSON index to %LOCALAPPDATA%\Temp\olympus-voxel-ll.
-/// Diagnostics (D170): OLYMPUS_LL_NOBONE=1 turns the bone correction off (…-nobone), OLYMPUS_LL_THIN=1 simulates 0.625 mm slices (…-thin).
+/// Diagnostics (D170): OLYMPUS_LL_NOBONE=1 turns the bone correction off (…-nobone), OLYMPUS_LL_THIN=1 simulates 0.625 mm slices (…-thin); OLYMPUS_LL_KERNEL=<name> another kernel (default HeadStandard, D171).
 /// </summary>
 public class VoxelHeadLikeForLikeTests
 {
@@ -43,7 +43,7 @@ public class VoxelHeadLikeForLikeTests
             SliceZMm = SliceZMm,
             SliceThicknessMm = Environment.GetEnvironmentVariable("OLYMPUS_LL_THIN") == "1" ? 0.625 : 5.0,
             FieldOfViewMm = 247.0,
-            Kernel = FbpKernel.Standard,
+            Kernel = Environment.GetEnvironmentVariable("OLYMPUS_LL_KERNEL") is { Length: > 0 } kn ? FbpKernel.ByName(kn) : FbpKernel.HeadStandard,
             Recipe = SimulationRecipe.Realistic with { Scatter = ScatterModel.Off, QuantumNoise = false, CentralSliceOnly = false, SliceProfile = SliceProfileShape.Gaussian,
                 BoneBeamHardeningCorrection = Environment.GetEnvironmentVariable("OLYMPUS_LL_NOBONE") != "1" },
         };

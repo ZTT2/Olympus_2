@@ -45,11 +45,17 @@ def load_series(folder):
     return ds, vol, px, (float(dz[0]) if len(ds) > 1 else float(ds[0].SliceThickness))
 
 
-def deblur(vol, dx, dy, sigma, lam):
-    """Wiener deconvolution of a Gaussian in-plane blur, slice by slice; G(0) = 1, so mean CT numbers are kept. Air stays air."""
+def deblur(vol, dx, dy, sigma, lam, mtf=None):
+    """Wiener deconvolution of the source's in-plane blur (a Gaussian of sigma mm, or a generalised-Gaussian MTF (f50 lp/cm, a)),
+    slice by slice; G(0) = 1, so mean CT numbers are kept. Air stays air."""
     ny, nx = vol.shape[1:]
     fy, fx = np.fft.fftfreq(ny, dy), np.fft.rfftfreq(nx, dx)
-    h = np.exp(-2 * np.pi ** 2 * sigma ** 2 * (fy[:, None] ** 2 + fx[None, :] ** 2))
+    f2 = fy[:, None] ** 2 + fx[None, :] ** 2
+    if mtf:
+        f50, a = mtf
+        h = np.exp(-np.log(2) * (np.sqrt(f2) * 10 / f50) ** a)  # cycles/mm -> lp/cm
+    else:
+        h = np.exp(-2 * np.pi ** 2 * sigma ** 2 * f2)
     g = (h / (h * h + lam * (1 - h * h))).astype(np.float32)
     out = np.empty_like(vol)
     for k in range(vol.shape[0]):
@@ -70,12 +76,16 @@ def main():
     p.add_argument("--deblur-sigma-mm", type=float, default=0.0,
                    help="in-plane Gaussian blur of the source scanner to deconvolve (the simulation adds its own): 0.55 for a GE STANDARD head "
                         "kernel, measured on CQ500-CT-98 (the real 5 mm series against the simulation of its thin series)")
+    p.add_argument("--deblur-mtf", default="",
+                   help="the source scanner's in-plane MTF to deconvolve, as a generalised Gaussian 'f50,a' (lp/cm): "
+                        "exp(-ln2 (f/f50)^a). GE STANDARD head: 3.906,2.475 (CQ500-CT-98 skin-air edges, D171). Overrides --deblur-sigma-mm")
     p.add_argument("--deblur-lambda", type=float, default=0.01, help="Wiener regularisation of the deblur")
     a = p.parse_args()
 
     ds, vol, (dy, dx), dz = load_series(a.series)
-    if a.deblur_sigma_mm > 0:
-        vol = deblur(vol, dx, dy, a.deblur_sigma_mm, a.deblur_lambda)
+    mtf = tuple(float(v) for v in a.deblur_mtf.split(",")) if a.deblur_mtf else None
+    if mtf or a.deblur_sigma_mm > 0:
+        vol = deblur(vol, dx, dy, a.deblur_sigma_mm, a.deblur_lambda, mtf)
     vol = np.clip(np.rint(vol), AIR, 32767).astype(np.int16)
     d0 = ds[0]
     nz, ny, nx = vol.shape
@@ -104,7 +114,8 @@ def main():
     header = {
         "Key": a.key, "Version": a.version, "Nx": nx, "Ny": ny, "Nz": nz, "Dx": dx, "Dy": dy, "Dz": dz,
         "Ox": ox, "Oy": oy, "Oz": oz, "SourceKv": float(d0.KVP),
-        "Source": a.source + (f"; deblurred σ {a.deblur_sigma_mm} mm λ {a.deblur_lambda}" if a.deblur_sigma_mm > 0 else ""), "Licence": a.licence, "Sha256": hashlib.sha256(raw).hexdigest().upper(),
+        "Source": a.source + (f"; deblurred MTF {a.deblur_mtf} λ {a.deblur_lambda}" if a.deblur_mtf
+                              else f"; deblurred σ {a.deblur_sigma_mm} mm λ {a.deblur_lambda}" if a.deblur_sigma_mm > 0 else ""), "Licence": a.licence, "Sha256": hashlib.sha256(raw).hexdigest().upper(),
     }
     hj = json.dumps(header, separators=(",", ":")).encode("utf-8")
     with open(a.out, "wb") as f:
