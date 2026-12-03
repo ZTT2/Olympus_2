@@ -173,6 +173,14 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Sim Physics" Route="SimPhysics" Command="{Binding GoToSimPhysicsCommand}"
+                                        ToolTip.Tip="Sim Physics" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Wrench" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"
                                         ToolTip.Tip="Sim Med" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>

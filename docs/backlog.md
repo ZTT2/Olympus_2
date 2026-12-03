@@ -548,6 +548,22 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends:
 - Notes: ASK: when start to end is not a whole number of slices, round the count up (cover the whole range) or down? Pairs well with ADD-012's alignment views.
 
+### ADD-017 · Sim Physics: simulated machine faults and the image artifacts they cause
+- Kind: ADD
+- Status: open
+- Priority: P3 polish
+- Area: Simulation
+- Where: sidebar › EDUCATION AND TRAINING › Sim Physics (placeholder page added on branch claude/sim-rad-dx-mr)
+- Observed: Sim Rad images a correctly working machine only; there is no way to show what a fault does to the images.
+- Expected: A Sim Physics page that simulates image artifacts and ties each to the machine issue that causes it (for example a
+  failing detector region, a grid misalignment, a miscalibrated tube or a gain-map error), to train physicists to recognise them.
+  User's note (2026-12-02): not simulating machine issues yet; add this as a reminder, with a blank page in the sidebar.
+- Repro: always
+- Evidence: user request in chat, 2026-12-02 (Sim Rad DX/MR session)
+- Acceptance: ASK: which modalities and faults first, and how a trainee works through a case.
+- Size: large
+- Depends: Sim Rad DX/MR engines (branch claude/sim-rad-dx-mr)
+
 ## Parked / won't do
 
 One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.

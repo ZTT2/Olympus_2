@@ -18,6 +18,7 @@ public static class ImagingStudies
         new("ctpa", "CT pulmonary angiogram", "CT", "Chest", SimImagingRegion.Chest, true),
         new("ct-abdomen", "CT abdomen and pelvis with contrast", "CT", "Abdomen and pelvis", SimImagingRegion.AbdomenAndPelvis, true),
         new("cxr", "Chest X-ray, portable", "DX", "Chest", SimImagingRegion.Chest),
+        new("cxr-pa-lat", "Chest X-ray, PA and lateral", "DX", "Chest", SimImagingRegion.Chest),
         new("pelvis-xr", "Pelvis X-ray", "DX", "Pelvis", SimImagingRegion.Pelvis),
         new("mri-stroke", "MRI brain, stroke protocol", "MR", "Head", SimImagingRegion.Head),
         new("fast", "FAST ultrasound", "US", "Abdomen", SimImagingRegion.AbdomenAndPelvis),

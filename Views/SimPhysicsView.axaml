@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:SimPhysicsViewModel"
+             x:Class="Olympus_2.Views.SimPhysicsView">
+
+    <!-- The Sim Physics page: a header (title and lead) and an empty state until the page is built (backlog ADD-017). -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="PageTitle" Text="Sim Physics" />
+                <TextBlock Classes="ScreenLead" Text="{x:Static vm:SimPhysicsViewModel.Lead}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="1" Classes="EmptyState">
+            <LucideIcon Kind="Wrench" />
+            <TextBlock Text="Sim Physics is on its way." />
+            <TextBlock Text="Machine faults, the artifacts they leave in the images, and how to find them will live here." />
+        </StackPanel>
+    </Grid>
+</UserControl>

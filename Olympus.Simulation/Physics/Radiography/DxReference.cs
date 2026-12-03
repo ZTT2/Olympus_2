@@ -91,8 +91,9 @@ public static class DxReference
     // ---- Techniques and targets ----
 
     /// <summary>Source-to-image distance of the portable AP chest, mm.</summary>
-    public static CitedValue ChestSidMm { get; } = new(1270, Hoerner2022, "Methods: SID 127 cm for chest, 100 cm for abdomen; chest without a grid", "measured",
-        "Within the ACR-SPR-STR portable chest practice parameter's 40-72 in (IV.C).");
+    public static CitedValue ChestSidMm { get; } = new(1828.8, "The user's practice (instruction 2026-12-02: chest SID 72 in); ACR-SPR-STR Practice Parameter for Portable (Mobile Unit) Chest Radiography (rev. 2022)",
+        "Practice parameter IV.C: source-image distance of 40 to 72 inches; 72 in = 182.88 cm, the upper end", "reference",
+        "Hoerner 2022 used 127 cm at its institution; the user's 72 in is used instead.");
 
     /// <summary>Tube voltage of the portable AP chest, kV.</summary>
     public static CitedValue ChestKvp { get; } = new(90, Hoerner2022, "Methods: AP chest 70-95 kVp, raised with tissue thickness", "measured",
@@ -102,7 +103,9 @@ public static class DxReference
     public static CitedValue PelvisKvp { get; } = new(80, Hoerner2022, "Methods: AP abdomen 75-85 kVp", "proxy", "The AP abdomen range stands in for the AP pelvis.");
 
     /// <summary>Source-to-image distance of the AP pelvis, mm (the table grid's focus).</summary>
-    public static CitedValue PelvisSidMm { get; } = new(1100, EvolutionPlusSpec, "Table grids: 110 cm (43 in) focus", "proxy", "The grid's focal distance is used as the SID so the focused grid does not cut off.");
+    public static CitedValue PelvisSidMm { get; } = new(1016, "The user's practice (instruction 2026-12-02: abdomen and extremities typically 40 in, some extremities 24 in)",
+        "40 in = 101.6 cm", "reference",
+        "The room's table grid is focused at 110 cm (43 in); at 40 in the grid works slightly below its focus, which the grid model includes (off-focus loss towards the edges).");
 
     /// <summary>Target exposure index for the torso (IEC 62494-1 EI_T).</summary>
     public static CitedValue TorsoTargetEi { get; } = new(300, Hoerner2022, "Methods: the target EI for portables of the torso at our institution is 300", "measured",

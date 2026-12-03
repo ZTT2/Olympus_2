@@ -35,7 +35,7 @@ public class HomeSidebarTests
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
         ("ReportTemplates", "Report Templates"),
-        ("Simulation", "Sim Rad"), ("SimMed", "Sim Med"), ("Cbt", "CBT"),
+        ("Simulation", "Sim Rad"), ("SimPhysics", "Sim Physics"), ("SimMed", "Sim Med"), ("Cbt", "CBT"),
         ("ClientReportViewer", "Client Report Viewer"),
     ];
 
@@ -83,6 +83,7 @@ public class HomeSidebarTests
             (home.GoToDicomViewerCommand, ApplicationPageNames.DicomViewer, "DICOM Viewer"),
             (home.GoToSimulationCommand, ApplicationPageNames.Simulation, "Sim Rad"),
             (home.GoToSimMedCommand, ApplicationPageNames.SimMed, "Sim Med"),
+            (home.GoToSimPhysicsCommand, ApplicationPageNames.SimPhysics, "Sim Physics"),
             (home.GoToCbtCommand, ApplicationPageNames.Cbt, "CBT"),
             (home.GoToResourcesCommand, ApplicationPageNames.Resource, "Resources"),
             (home.GoToTestSuitesCommand, ApplicationPageNames.TestSuites, "Test Suites"),
@@ -142,6 +143,7 @@ public class HomeSidebarTests
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
         home.GoToSimulationCommand.Execute(null);
+        home.GoToSimPhysicsCommand.Execute(null);
         home.GoToCbtCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
 
@@ -270,7 +272,7 @@ public class HomeSidebarTests
         Assert.Equal(new[]
         {
             "Dashboard", "Boards", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
-            "DICOM Viewer", "Resources", "Sim Rad", "Sim Med", "CBT", "Client Report Viewer",
+            "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);
