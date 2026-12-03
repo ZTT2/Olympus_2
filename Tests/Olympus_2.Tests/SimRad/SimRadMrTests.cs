@@ -170,6 +170,43 @@ public sealed class SimRadMrTests : IDisposable
     }
 
     [Fact]
+    public void A_bleed_into_the_brain_after_lytics_is_cts_lobar_clot_on_mr()
+    {
+        SimImagingRequest order = Order(8, ComplicationKind.IschaemicStroke, ComplicationKind.IntracranialHaemorrhage) with
+        {
+            LyticGiven = true,
+            Neuro = new SimImagingNeuro(9, null, SimBodySide.Left, 3600) { BleedType = SimBrainBleedType.Intraparenchymal, BleedSide = SimBodySide.Right },
+        };
+
+        IntracranialBleed? bleed = SimRadMr.BleedFor(order);
+        MrStudyRequest request = SimRadMr.Request(BallHead(), order);
+
+        Assert.NotNull(bleed);
+        Assert.Equal(SimRadCt.HeadBleedFor(order), bleed);
+        Assert.Equal(BleedKind.Intraparenchymal, bleed.Kind);
+        Assert.Contains(MrLesions.ClotCore, request.Model.TissueKeys);
+        string findings = SimRadMr.Findings(order);
+        Assert.Contains("acute right intracerebral (intraparenchymal) haematoma, about "
+            + bleed.VolumeMl.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " mL", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SimBrainBleedType.Contusion)]
+    [InlineData(SimBrainBleedType.Subarachnoid)]
+    [InlineData(SimBrainBleedType.Intraventricular)]
+    public void Bleeds_mr_does_not_draw_yet_are_said_to_be_missing(SimBrainBleedType type)
+    {
+        SimImagingRequest order = Order(9, ComplicationKind.IntracranialHaemorrhage) with
+        {
+            Neuro = new SimImagingNeuro(9, null, null, 3600) { BleedType = type },
+        };
+
+        Assert.Null(SimRadMr.BleedFor(order));
+        Assert.Contains("brain bleed, injuries and head size are not shown yet", SimRadMr.Findings(order), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_stroke_and_a_bleed_together_keep_both_lesions()
     {
         SimImagingRequest order = Order(7, ComplicationKind.IschaemicStroke, ComplicationKind.IntracranialHaemorrhage);

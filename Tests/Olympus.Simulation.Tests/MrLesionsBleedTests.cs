@@ -78,7 +78,49 @@ public class MrLesionsBleedTests
             return Thickness(painted, Math.Sin(a) * Math.Cos(el), -Math.Cos(a) * Math.Cos(el), Math.Sin(el));
         }
         Assert.True(Spread(BleedKind.AcuteSubdural) > 6.0); // subdural extent 70°: 10·√(1 − (40/70)⁴) ≈ 9.4 mm
-        Assert.True(Spread(BleedKind.Epidural) < 0.5);       // epidural extent 32°: none at 40°
+        Assert.True(Spread(BleedKind.Epidural) < 0.5);       // epidural extent 27°: none at 40°
+    }
+
+    [Fact]
+    public void An_epidural_has_cts_lens_shape()
+    {
+        var (painted, _) = MrLesions.WithBleed(Ball(), (0, 0, 0), new IntracranialBleed(BleedKind.Epidural, BleedSide.Left, 14.0, 90, 15));
+
+        double off = 15.0, a = (90 - off) * Math.PI / 180, el = 15 * Math.PI / 180; // 15° in front of the centre, same elevation
+        double expected = CtLesions.EpiduralLensMm(14.0, off * Math.PI / 180, TableMm);
+        Assert.InRange(Thickness(painted, Math.Sin(a) * Math.Cos(el), -Math.Cos(a) * Math.Cos(el), Math.Sin(el)), expected - 1.5, expected + 1.5);
+    }
+
+    [Fact]
+    public void An_intraparenchymal_bleed_is_cts_clot_inside_the_brain_on_its_side()
+    {
+        var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Right, 30.0); // lobar: azimuth 40, elevation 20, 27 mm deep
+
+        var (painted, ml) = MrLesions.WithBleed(Ball(), (0, 0, 0), bleed);
+
+        Assert.InRange(ml, 27.0, 33.0);
+        double d = TableMm - 27, az = 40 * Math.PI / 180, el = 20 * Math.PI / 180;
+        var c = (X: -d * Math.Sin(az) * Math.Cos(el), Y: -d * Math.Cos(az) * Math.Cos(el), Z: d * Math.Sin(el)); // right, anterior (LPS)
+        Assert.True(Blood(painted, c.X, c.Y, c.Z) > 0.95, "no blood at the clot's centre");
+        Assert.True(Blood(painted, -c.X, c.Y, c.Z) < 0.01, "blood on the other side");
+        var keys = painted.TissueKeys.ToList();
+        Assert.True(painted.FractionAt(keys.IndexOf(MrLesions.ClotCore), c.X, c.Y, c.Z) > 0.95); // the core is oxygenated
+        Assert.True(painted.Fractions(keys.IndexOf("csf")).SequenceEqual(Ball().Fractions(keys.IndexOf("csf"))), "the CSF under the table was reached");
+        // the rim is the clot's outer shell
+        double radius = 0.5 * CtLesions.EquivalentDiameterMm(30.0);
+        ReadOnlySpan<byte> rim = painted.Fractions(keys.IndexOf(MrLesions.ClotRim));
+        double o = -(N - 1) * Spacing / 2, nearest = double.MaxValue;
+        int rimVoxels = 0;
+        for (int i = 0; i < rim.Length; i++)
+        {
+            if (rim[i] == 0) continue;
+            rimVoxels++;
+            int x = i % N, y = i / N % N, z = i / (N * N);
+            double r = Math.Sqrt(Math.Pow(o + x * Spacing - c.X, 2) + Math.Pow(o + y * Spacing - c.Y, 2) + Math.Pow(o + z * Spacing - c.Z, 2));
+            nearest = Math.Min(nearest, r);
+        }
+        Assert.True(rimVoxels > 100, "no rim");
+        Assert.True(nearest > radius * 0.85 - Spacing, $"rim {nearest:0.0} mm from the centre of a {radius:0.0} mm clot");
     }
 
     [Fact]

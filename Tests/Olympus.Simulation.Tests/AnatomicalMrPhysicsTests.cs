@@ -72,18 +72,22 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The brain bleed on BrainWeb (stand-in values, explicit, about a minute): CT's default 12 mm left subdural under the inner table.
-    /// Against the other hemisphere's grey matter, the clot's core (away from its rim) must look like a haematoma of a few hours: ADC near
+    /// The brain bleed on BrainWeb (stand-in values, explicit, about a minute): CT's default 12 mm left subdural under the inner table, and a
+    /// 30 mL left lobar intraparenchymal clot. Against the other hemisphere's grey matter, the clot's core (away from its rim) must look like a haematoma of a few hours: ADC near
     /// Silvera 2005's 695 × 10⁻⁶ mm²/s, bright on T2 TSE, FLAIR and DWI b 1000 (Silvera 2005), near isointense on T1 SE; its deoxygenated
     /// rim darker than the core on T2* GRE (Atlas and Thulborn 1998).
     /// </summary>
-    [Fact(Explicit = true)]
-    public void A_subdural_on_brainweb_looks_like_a_hyperacute_haematoma()
+    [Theory(Explicit = true)]
+    [InlineData(BleedKind.AcuteSubdural)]
+    [InlineData(BleedKind.Intraparenchymal)]
+    public void A_brain_bleed_on_brainweb_looks_like_a_hyperacute_haematoma(BleedKind kind)
     {
         string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
         MrHeadModel normal = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
         var centre = MrStudyPipeline.BrainCentroid(normal);
-        var (model, ml) = MrLesions.WithBleed(normal, centre, new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0));
+        var (model, ml) = MrLesions.WithBleed(normal, centre, kind == BleedKind.Intraparenchymal
+            ? IntracranialBleed.Intraparenchymal(BleedSide.Left, 30.0) // CT's lobar clot after lytics, 30 mL
+            : new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0));
         output.WriteLine($"bleed volume {ml:F1} mL");
         MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series)
         {

@@ -79,15 +79,15 @@ public sealed class SimRadMr : ISimRadModality
 
     /// <summary>
     /// The brain bleed to show on MR for <paramref name="order"/>: the CT head's (<see cref="SimRadCt.HeadBleedFor"/>: type, side, size),
-    /// when it is a kind the MR painter draws (subdural or epidural), else null.
+    /// when it is a kind the MR painter draws (<see cref="MrLesions.Draws"/>: subdural, epidural, intraparenchymal), else null.
     /// </summary>
     public static IntracranialBleed? BleedFor(SimImagingRequest order) =>
-        SimRadCt.HeadBleedFor(order) is { Kind: BleedKind.AcuteSubdural or BleedKind.Epidural } bleed ? bleed : null;
+        SimRadCt.HeadBleedFor(order) is { } bleed && MrLesions.Draws(bleed.Kind) ? bleed : null;
 
     /// <summary>
     /// The study for <paramref name="order"/>: the stroke protocol on <paramref name="head"/>, noise seeded by the order; with an ischaemic
     /// stroke, the hyperacute MCA infarct painted in on the side <see cref="InfarctOnLeft"/> gives; with a brain bleed, the CT head's bleed
-    /// (<see cref="BleedFor"/>) under the inner table with stand-in hyperacute values (<see cref="MrLesions.WithBleed"/>). Slices stay
+    /// (<see cref="BleedFor"/>) where CT has it, with stand-in hyperacute values (<see cref="MrLesions.WithBleed"/>). Slices stay
     /// centred on the brain as without the lesions.
     /// </summary>
     public static MrStudyRequest Request(MrHeadModel head, SimImagingRequest order)
@@ -119,9 +119,16 @@ public sealed class SimRadMr : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(bleed);
         string side = bleed.Side == BleedSide.Left ? "left" : "right";
-        string kind = bleed.Kind == BleedKind.Epidural ? "epidural (extradural)" : "subdural";
-        return "Shows this patient's brain bleed as on CT: an acute " + side + " " + kind + " haematoma, up to "
-            + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick. Its MR appearance is a stand-in for a bleed of a few"
+        string size = bleed.Kind == BleedKind.Intraparenchymal
+            ? "about " + bleed.VolumeMl.ToString("0", CultureInfo.InvariantCulture) + " mL"
+            : "up to " + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick";
+        string what = bleed.Kind switch
+        {
+            BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma",
+            BleedKind.Intraparenchymal => "an acute " + side + " intracerebral (intraparenchymal) haematoma",
+            _ => "an acute " + side + " subdural haematoma",
+        };
+        return "Shows this patient's brain bleed as on CT: " + what + ", " + size + ". Its MR appearance is a stand-in for a bleed of a few"
             + " hours (bright on T2, FLAIR and DWI with a dark rim); the brain is not pushed aside on MR (no midline shift).";
     }
 

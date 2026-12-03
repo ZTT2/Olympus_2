@@ -4,10 +4,11 @@ using Olympus.Simulation.Phantoms.Voxel;
 namespace Olympus.Simulation.Physics.Mr;
 
 /// <summary>
-/// The extra-axial brain bleed on an MR head model (stand-in values, user OK 2026-12-03): the same bleed the CT head shows
-/// (<see cref="IntracranialBleed"/>: kind, side, greatest thickness, centre on the vault), painted under the inner table with CT's
-/// shapes (<see cref="CtLesions"/>: subdural crescent T·√(1 − u⁴) over <see cref="CtLesions.SubduralExtentDeg"/>, epidural lens
-/// T·(1 − u²) over <see cref="CtLesions.EpiduralExtentDeg"/>, stopped at the falx and faded out below the tentorium). Hyperacute blood:
+/// The brain bleed on an MR head model (stand-in values, user OK 2026-12-03): the same bleed the CT head shows
+/// (<see cref="IntracranialBleed"/>: kind, side, size, centre). Subdural and epidural are painted under the inner table with CT's own
+/// profile (<see cref="CtLesions.Profile"/>: the subdural crescent over <see cref="CtLesions.SubduralExtentDeg"/>, the epidural lens of
+/// <see cref="CtLesions.EpiduralLensMm"/> over <see cref="CtLesions.EpiduralExtentDeg"/>, stopped at the falx and faded out below the
+/// tentorium); an intraparenchymal haemorrhage is CT's clot (site, depth, volume, stretches) as a smooth ellipsoid. Hyperacute blood:
 /// the core is oxygenated blood with Silvera's ADC, and a thin rim against the brain is deoxygenated (the T2-dark rim of hyperacute
 /// haematomas: Atlas and Thulborn, AJNR 1998;19:1471-1477). The brain is replaced, not pushed: no mass effect on MR yet.
 /// </summary>
@@ -39,17 +40,18 @@ public static partial class MrLesions
     private const double ElevationMinDeg = -30.0;
 
     /// <summary>
-    /// <paramref name="model"/> with <paramref name="bleed"/> painted under the inner table, the vault seen from
+    /// <paramref name="model"/> with <paramref name="bleed"/> painted (under the inner table, or inside the brain for an intraparenchymal
+    /// one), the vault seen from
     /// <paramref name="headCentreMm"/> (LPS mm: +x the patient's left, +y posterior, +z superior; the bleed's azimuth 0 is anterior, 90
     /// lateral). Where blood goes, every non-bone tissue gives up that fraction to <see cref="ClotCore"/> or, within
     /// <see cref="ClotRimMm"/> of the blood's inner surface, <see cref="ClotRim"/>. Returns the new model (untouched maps shared) and the
-    /// blood's volume, mL. Kinds other than subdural and epidural are not painted (volume 0, the model itself back).
+    /// blood's volume, mL. Kinds <see cref="Draws"/> rejects are not painted (volume 0, the model itself back).
     /// </summary>
     public static (MrHeadModel Model, double VolumeMl) WithBleed(MrHeadModel model, (double X, double Y, double Z) headCentreMm, IntracranialBleed bleed)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(bleed);
-        if (bleed.Kind is not (BleedKind.AcuteSubdural or BleedKind.Epidural) || !(bleed.ThicknessMm > 0)) return (model, 0);
+        if (!Draws(bleed.Kind) || !(bleed.ThicknessMm > 0)) return (model, 0);
         var keys = model.TissueKeys.ToList();
         int bone = keys.IndexOf("bone-cortical");
         if (bone < 0) throw new ArgumentException("The model has no bone-cortical map: the inner table cannot be found.", nameof(model));
@@ -57,40 +59,11 @@ public static partial class MrLesions
         foreach (string key in new[] { ClotCore, ClotRim })
             if (!keys.Contains(key)) keys.Add(key);
         int core = keys.IndexOf(ClotCore), rim = keys.IndexOf(ClotRim);
-        double side = bleed.Side == BleedSide.Left ? 1.0 : -1.0;
-        double az0 = bleed.AzimuthDeg * Math.PI / 180, el0 = bleed.ElevationDeg * Math.PI / 180;
-        var dir = (X: side * Math.Sin(az0) * Math.Cos(el0), Y: -Math.Cos(az0) * Math.Cos(el0), Z: Math.Sin(el0)); // LPS: anterior is −y
-        double extent = bleed.ExtentDeg * Math.PI / 180, edge = model.SpacingMm;
 
         // Pass 1: where the blood goes (voxel, fraction, rim or core), per z-slice; the model is only read.
-        var found = new List<(long Idx, float F, bool Rim)>[model.Nz];
-        Parallel.For(0, model.Nz, k =>
-        {
-            var list = new List<(long, float, bool)>();
-            double z = model.OriginMm.Z + k * model.SpacingMm - headCentreMm.Z;
-            for (int j = 0; j < model.Ny; j++)
-            {
-                double y = model.OriginMm.Y + j * model.SpacingMm - headCentreMm.Y;
-                for (int i = 0; i < model.Nx; i++)
-                {
-                    double x = model.OriginMm.X + i * model.SpacingMm - headCentreMm.X;
-                    if (side * x < 1.0) continue; // the falx
-                    double r = Math.Sqrt(x * x + y * y + z * z);
-                    if (r < RayStartMm || r > RayEndMm) continue;
-                    double alpha = Math.Acos(Math.Clamp((x * dir.X + y * dir.Y + z * dir.Z) / r, -1, 1));
-                    if (alpha >= extent) continue;
-                    double elevation = Math.Asin(Math.Clamp(z / r, -1, 1)) * 180 / Math.PI;
-                    double rIn = TableAt(table, Math.Atan2(Math.Abs(x), -y), elevation, side);
-                    if (double.IsNaN(rIn) || r > rIn + edge) continue;
-                    double thick = Profile(bleed, alpha / extent, elevation);
-                    if (thick <= 0) continue;
-                    double inner = rIn - thick;
-                    double f = Math.Clamp((r - inner) / edge + 0.5, 0, 1) * Math.Clamp((rIn - r) / edge + 0.5, 0, 1);
-                    if (f > 0) list.Add((model.Index(i, j, k), (float)f, r - inner < ClotRimMm));
-                }
-            }
-            found[k] = list;
-        });
+        var found = bleed.Kind == BleedKind.Intraparenchymal
+            ? FindParenchymal(model, headCentreMm, bleed, table)
+            : FindUnderTable(model, headCentreMm, bleed, table);
 
         // Pass 2: copy the maps the blood takes from (the rest stay shared), then move each voxel's share into the clot maps.
         long voxels = (long)model.Nx * model.Ny * model.Nz;
@@ -145,13 +118,113 @@ public static partial class MrLesions
         };
     }
 
-    /// <summary>CT's thickness profile (<see cref="CtLesions"/>): subdural T·√(1 − u⁴), epidural T·(1 − u²), faded out below the tentorium.</summary>
-    private static double Profile(IntracranialBleed bleed, double u, double elevationDeg)
+    /// <summary>The kinds <see cref="WithBleed"/> draws: subdural and epidural under the table, intraparenchymal inside the brain.</summary>
+    public static bool Draws(BleedKind kind) => kind is BleedKind.AcuteSubdural or BleedKind.Epidural or BleedKind.Intraparenchymal;
+
+    /// <summary>Unit vector from the head's centre towards <paramref name="bleed"/>'s centre (LPS: anterior is −y; CT's frame has it +y).</summary>
+    private static (double X, double Y, double Z) Direction(IntracranialBleed bleed)
     {
-        if (u >= 1) return 0;
-        double t = bleed.Kind == BleedKind.AcuteSubdural ? bleed.ThicknessMm * Math.Sqrt(1 - u * u * u * u) : bleed.ThicknessMm * (1 - u * u);
-        double s = Math.Clamp((elevationDeg + 12.0) / 14.0, 0, 1);
-        return t * s * s * (3 - 2 * s);
+        double side = bleed.Side == BleedSide.Left ? 1.0 : -1.0;
+        double az = bleed.AzimuthDeg * Math.PI / 180, el = bleed.ElevationDeg * Math.PI / 180;
+        return (side * Math.Sin(az) * Math.Cos(el), -Math.Cos(az) * Math.Cos(el), Math.Sin(el));
+    }
+
+    /// <summary>The table's distance along <paramref name="d"/> (LPS unit vector), or NaN.</summary>
+    private static double TableAlong(float[] table, (double X, double Y, double Z) d) =>
+        TableAt(table, Math.Atan2(Math.Abs(d.X), -d.Y), Math.Asin(Math.Clamp(d.Z, -1, 1)) * 180 / Math.PI, d.X >= 0 ? 1.0 : -1.0);
+
+    /// <summary>
+    /// A subdural or epidural: blood within CT's thickness profile (<see cref="CtLesions.Profile"/>, with the epidural lens under the table
+    /// at the bleed's centre) below the inner table, on the bleed's side of the falx; the rim is the blood within <see cref="ClotRimMm"/> of
+    /// its inner surface.
+    /// </summary>
+    private static List<(long Idx, float F, bool Rim)>[] FindUnderTable(MrHeadModel model, (double X, double Y, double Z) c, IntracranialBleed bleed, float[] table)
+    {
+        double side = bleed.Side == BleedSide.Left ? 1.0 : -1.0;
+        var dir = Direction(bleed);
+        double lensTable = TableAlong(table, dir);
+        if (double.IsNaN(lensTable)) lensTable = CtLesions.LensTableRadiusMm;
+        double extent = bleed.ExtentDeg * Math.PI / 180, edge = model.SpacingMm;
+        var found = new List<(long, float, bool)>[model.Nz];
+        Parallel.For(0, model.Nz, k =>
+        {
+            var list = new List<(long, float, bool)>();
+            double z = model.OriginMm.Z + k * model.SpacingMm - c.Z;
+            for (int j = 0; j < model.Ny; j++)
+            {
+                double y = model.OriginMm.Y + j * model.SpacingMm - c.Y;
+                for (int i = 0; i < model.Nx; i++)
+                {
+                    double x = model.OriginMm.X + i * model.SpacingMm - c.X;
+                    if (side * x < 1.0) continue; // the falx
+                    double r = Math.Sqrt(x * x + y * y + z * z);
+                    if (r < RayStartMm || r > RayEndMm) continue;
+                    double alpha = Math.Acos(Math.Clamp((x * dir.X + y * dir.Y + z * dir.Z) / r, -1, 1));
+                    if (alpha >= extent) continue;
+                    double elevation = Math.Asin(Math.Clamp(z / r, -1, 1)) * 180 / Math.PI;
+                    double rIn = TableAt(table, Math.Atan2(Math.Abs(x), -y), elevation, side);
+                    if (double.IsNaN(rIn) || r > rIn + edge) continue;
+                    double thick = CtLesions.Profile(bleed, alpha / extent, elevation, lensTable);
+                    if (thick <= 0) continue;
+                    double inner = rIn - thick;
+                    double f = Math.Clamp((r - inner) / edge + 0.5, 0, 1) * Math.Clamp((rIn - r) / edge + 0.5, 0, 1);
+                    if (f > 0) list.Add((model.Index(i, j, k), (float)f, r - inner < ClotRimMm));
+                }
+            }
+            found[k] = list;
+        });
+        return found;
+    }
+
+    /// <summary>CT's stretches of an intraparenchymal clot along left–right, front–back and up–down (<see cref="CtLesions"/>' Clot).</summary>
+    private const double IphStretchX = 0.97, IphStretchY = 1.08, IphStretchZ = 0.95;
+
+    /// <summary>
+    /// An intraparenchymal haemorrhage: CT's clot (its site's direction, its depth below the inner table, its volume, CT's stretches) as a
+    /// smooth ellipsoid (CT's lobulation is not drawn), inside the skull only; the rim is the clot's outer <see cref="ClotRimMm"/>.
+    /// </summary>
+    private static List<(long Idx, float F, bool Rim)>[] FindParenchymal(MrHeadModel model, (double X, double Y, double Z) c, IntracranialBleed bleed, float[] table)
+    {
+        var dir = Direction(bleed);
+        double rIn = TableAlong(table, dir);
+        if (double.IsNaN(rIn)) rIn = CtLesions.LensTableRadiusMm;
+        double d = Math.Max(5.0, rIn - bleed.DepthMm);
+        var centre = (X: c.X + d * dir.X, Y: c.Y + d * dir.Y, Z: c.Z + d * dir.Z);
+        double scale = Math.Cbrt(IphStretchX * IphStretchY * IphStretchZ);
+        double radius = CtLesions.EquivalentDiameterMm(bleed.VolumeMl) / 2 / scale; // the ellipsoid holds the sphere's volume
+        double reach = radius * IphStretchY + 2 * model.SpacingMm, edge = model.SpacingMm;
+        int I(double v, double o) => (int)Math.Floor((v - o) / model.SpacingMm);
+        int i0 = Math.Max(0, I(centre.X - reach, model.OriginMm.X)), i1 = Math.Min(model.Nx - 1, I(centre.X + reach, model.OriginMm.X) + 1);
+        int j0 = Math.Max(0, I(centre.Y - reach, model.OriginMm.Y)), j1 = Math.Min(model.Ny - 1, I(centre.Y + reach, model.OriginMm.Y) + 1);
+        int k0 = Math.Max(0, I(centre.Z - reach, model.OriginMm.Z)), k1 = Math.Min(model.Nz - 1, I(centre.Z + reach, model.OriginMm.Z) + 1);
+        var found = new List<(long, float, bool)>[model.Nz];
+        for (int k = 0; k < model.Nz; k++) found[k] = [];
+        if (k0 > k1) return found;
+        Parallel.For(k0, k1 + 1, k =>
+        {
+            var list = found[k];
+            double z = model.OriginMm.Z + k * model.SpacingMm;
+            for (int j = j0; j <= j1; j++)
+            {
+                double y = model.OriginMm.Y + j * model.SpacingMm;
+                for (int i = i0; i <= i1; i++)
+                {
+                    double x = model.OriginMm.X + i * model.SpacingMm;
+                    double ux = (x - centre.X) / IphStretchX, uy = (y - centre.Y) / IphStretchY, uz = (z - centre.Z) / IphStretchZ;
+                    double dist = (Math.Sqrt(ux * ux + uy * uy + uz * uz) - radius) * scale; // ≈ mm from the surface, negative inside
+                    double f = Math.Clamp(-dist / edge + 0.5, 0, 1);
+                    if (f <= 0) continue;
+                    double rx = x - c.X, ry = y - c.Y, rz = z - c.Z, rr = Math.Sqrt(rx * rx + ry * ry + rz * rz);
+                    if (rr >= 1)
+                    {
+                        double under = TableAlong(table, (rx / rr, ry / rr, rz / rr));
+                        if (double.IsNaN(under) || rr > under - 0.5) continue; // inside the skull only
+                    }
+                    list.Add((model.Index(i, j, k), (float)f, -dist < ClotRimMm));
+                }
+            }
+        });
+        return found;
     }
 
     /// <summary>

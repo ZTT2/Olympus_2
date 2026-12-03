@@ -180,8 +180,12 @@ public static partial class CtLesions
         return Math.Clamp((r - (rIn - t)) / edge + 0.5, 0, 1) * Math.Clamp((rIn - r) / edge + 0.5, 0, 1);
     }
 
-    /// <summary>The bleed's thickness (mm) at fraction <paramref name="u"/> of its extent from its centre, at <paramref name="elevationDeg"/>.</summary>
-    private static double Profile(IntracranialBleed bleed, double u, double elevationDeg, double tableMm)
+    /// <summary>
+    /// The bleed's thickness (mm) at fraction <paramref name="u"/> of its extent from its centre, at <paramref name="elevationDeg"/>, under a
+    /// table <paramref name="tableMm"/> from the head's centre at the bleed's centre (the epidural lens). Internal: the MR head paints the same
+    /// shape (<c>MrLesions.WithBleed</c>).
+    /// </summary>
+    internal static double Profile(IntracranialBleed bleed, double u, double elevationDeg, double tableMm)
     {
         if (u >= 1) return 0;
         double t = bleed.Kind == BleedKind.AcuteSubdural ? bleed.ThicknessMm * Math.Sqrt(1 - u * u * u * u)

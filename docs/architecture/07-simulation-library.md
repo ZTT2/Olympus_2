@@ -2099,13 +2099,14 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 
 ### MrLesions.Bleed.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 191 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 264 lines
 
-The brain bleed on an MR head (D196, stand-in values): CT's `IntracranialBleed` painted under the inner table with CT's shapes, the brain replaced (no mass effect), a deoxygenated rim against the brain.
+The brain bleed on an MR head (D196, D199; stand-in values): CT's `IntracranialBleed` painted with CT's shapes (subdural and epidural under the inner table with `CtLesions.Profile`, intraparenchymal as CT's clot inside the brain), the brain replaced (no mass effect), a deoxygenated rim against the brain.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `WithBleed(model, headCentre, bleed)` | model (needs bone-cortical), centre (LPS mm), bleed | new model, volume (mL) | Finds the inner table by rays on a 1° grid; blood within the profile below it on the bleed's side of the falx goes to `blood-arterial#clot` (core) or, within 1.5 mm of its inner surface, `blood-venous#clot-rim`. Kinds other than subdural and epidural: the model back, 0 mL. Copies only the maps it takes from. |
+| `WithBleed(model, headCentre, bleed)` | model (needs bone-cortical), centre (LPS mm), bleed | new model, volume (mL) | Finds the inner table by rays on a 1° grid. Subdural or epidural: blood within `CtLesions.Profile` (epidural lens on the table under its centre) below the table on the bleed's side of the falx; rim = within 1.5 mm of its inner surface. Intraparenchymal: an ellipsoid (CT's stretches 0.97 × 1.08 × 0.95, `VolumeMl`) centred `DepthMm` below the table along the site's direction, inside the skull; rim = its outer 1.5 mm. Core goes to `blood-arterial#clot`, rim to `blood-venous#clot-rim`. Kinds `Draws` rejects: the model back, 0 mL. Copies only the maps it takes from. |
+| `Draws(kind)` | bleed kind | bool | Subdural, epidural or intraparenchymal. |
 | `HyperacuteClot(field)` | field | overrides | Core ADC 695 × 10⁻⁶ mm²/s (Silvera 2005); rim same ADC, T2 = T2* 62.4 ms (stand-in). |
 
 ### MrLesions.cs
