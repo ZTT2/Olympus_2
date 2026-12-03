@@ -16,3 +16,4 @@
 *.sqlite binary
 *.dll binary
 *.bin binary
+*.oana binary

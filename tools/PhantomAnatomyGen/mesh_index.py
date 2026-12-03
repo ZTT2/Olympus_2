@@ -41,8 +41,8 @@ for path in sorted(glob.glob(os.path.join(SRC, 'isa_BP3D_4.0_obj_99', '*.obj')))
     nv = nf = 0
     with open(path, encoding='utf-8', errors='replace') as f:
         for line in f:
-            if line.startswith('# ') and ' : ' in line:
-                k, v = line[2:].split(' : ', 1); meta[k.strip()] = v.strip()
+            if line.startswith('# ') and ':' in line and not line.startswith('# http'):
+                k, v = line[2:].split(':', 1); meta[k.strip()] = v.strip()
             elif line.startswith('v '): nv += 1
             elif line.startswith('f '): nf += 1
     cid = meta.get('Concept ID', ''); name = meta.get('English name', '')
@@ -53,7 +53,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'isa_BP3D_4.0_obj_99', '*.obj')))
     chain = [name] + [names.get(a, '') for a in ancestors(cid)]
     tissue, why = C.classify(chain, COMPILED)
     rows.append(dict(file=os.path.basename(path), concept=cid, name=name, tissue=tissue, matched_on=why,
-                     bounds=meta.get('Bounds(mm)', ''), vertices=nv, faces=nf, ancestors=' > '.join(chain[1:6])))
+                     bounds=meta.get('Bounds(mm)', ''), volume_cm3=meta.get('Volume(cm3)', ''), vertices=nv, faces=nf, ancestors=' > '.join(chain[1:6])))
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mesh_map.csv'), 'w', newline='', encoding='utf-8') as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 c = collections.Counter(r['tissue'] for r in rows)

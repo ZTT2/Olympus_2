@@ -35,6 +35,8 @@
         <EmbeddedResource Include="Resources\criteria\*.json" LogicalName="Olympus.Simulation.Resources.criteria.%(Filename)%(Extension)" />
         <None Remove="Resources\tissues\*.json" />
         <EmbeddedResource Include="Resources\tissues\*.json" LogicalName="Olympus.Simulation.Resources.tissues.%(Filename)%(Extension)" />
+        <None Remove="Resources\anatomy\*.oana" />
+        <EmbeddedResource Include="Resources\anatomy\*.oana" LogicalName="Olympus.Simulation.Resources.anatomy.%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

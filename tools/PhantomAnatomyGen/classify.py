@@ -25,6 +25,8 @@ OVERRIDES = [
     (r"^urethra$", "smooth-muscle"),
     (r"choroid plexus", "brain-grey"),
     (r"^pancreatic duct$", "pancreas"),
+    (r"mesocolon|mesoappendix|mesentery|omentum", "adipose"),   # peritoneal folds: fat-carrying, not hollow bowel
+    (r"taenia (mesocolica|omentalis|libera)", "smooth-muscle"),  # the colon's longitudinal muscle bands
     (r"set of .*arter|intercostal arter", "blood-arterial"),
     (r"set of .*vein", "blood-venous"),
     (r"corona ciliaris", "eye-sclera"),

@@ -1,0 +1,527 @@
+{
+  "sources": [
+    {
+      "key": "radiopaediaBowel",
+      "citation": "Radiopaedia. Bowel wall thickening (article).",
+      "url": "https://radiopaedia.org/articles/bowel-wall-thickening",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "radiopaediaStomach",
+      "citation": "Radiopaedia. Stomach (article 5637).",
+      "url": "https://radiopaedia.org/articles/5637",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "pickhardt2003",
+      "citation": "Pickhardt PJ, Asher DB. Wall thickening of the gastric antrum as a normal finding: multidetector CT with cadaveric comparison. AJR 2003;181:973-979.",
+      "url": "https://ctisus.com/learning/journalclub/251987",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "ecr2013C1824",
+      "citation": "ECR 2013 educational poster C-1824, CT image of normal bowel wall (European Society of Radiology EPOS).",
+      "url": "https://epos.myesr.org/poster/esr/ecr2013/C-1824/Imaging%20findings%20OR%20Procedure",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "wiesner2002",
+      "citation": "Wiesner W, Mortele KJ, Ji H, Ros PR. Normal colonic wall thickness at CT and its relation to colonic distension (100 asymptomatic patients); summary via CTisus journal club.",
+      "url": "https://ctisus.com/learning/journalclub/232143",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "reinig1983",
+      "citation": "Reinig JW, Stanley JH, Schabel SI. CT evaluation of thickened esophageal walls. AJR 1983;140(5):931-934. (abstract)",
+      "url": "https://www.osti.gov/biblio/5430880",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "radiopaediaBladder",
+      "citation": "Radiopaedia. Urinary bladder wall thickening (article).",
+      "url": "https://radiopaedia.org/articles/bladder-wall-thickening",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "hakenberg2000",
+      "citation": "Hakenberg OW et al. Bladder wall thickness in normal adults and men with mild lower urinary tract symptoms and benign prostatic enlargement. Neurourol Urodyn 2000;19(5):585-593. (abstract, n=488)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11002301",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "radiopaediaGB",
+      "citation": "Radiopaedia. Gallbladder wall thickening (article).",
+      "url": "https://radiopaedia.org/articles/gallbladder-wall-thickening",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "glodny2009",
+      "citation": "Glodny B, Unterholzner V, Taferner B, et al. Normal kidney size and its influencing factors: a 64-slice MDCT study of 1,040 asymptomatic patients. BMC Urol 2009;9:19.",
+      "url": "https://link.springer.com/content/pdf/10.1186/1471-2490-9-19.pdf",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "elreshaid2014",
+      "citation": "El-Reshaid W, Abdul-Fattah H. Sonographic assessment of renal size in healthy adults. Med Princ Pract 2014;23(5):432-436.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5586921",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "yadav2025",
+      "citation": "Yadav M, Srivastava S, Dighe M, Moller K, Jenssen C, Dietrich CF. Sonographic anatomy and normal measurements of the human kidneys: a comprehensive review. Diagnostics 2025;15(24):3208.",
+      "url": "https://www.mdpi.com/2075-4418/15/24/3208",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "roux2010",
+      "citation": "Roux JP, Wegrzyn J, Arlot ME, et al. Contribution of trabecular and cortical components to biomechanical behavior of human vertebrae: an ex vivo study. J Bone Miner Res 2010;25(2):356-361.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6956704",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "hostetler2019",
+      "citation": "Hostetler ZS, Stitzel JD, Weaver AA. Comparing rib cortical thickness measurements from CT and micro-CT. Comput Biol Med 2019;111:103330.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6785990",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "alexander2017",
+      "citation": "Alexander SL, Rafaels K, Gunnarsson CA, Weerasooriya T. Morphological characterization of the frontal and parietal bones of the human skull. US Army Research Laboratory ARL-TR-7962, 2017.",
+      "url": "https://apps.dtic.mil/sti/pdfs/AD1029208.pdf",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "lillie2015",
+      "citation": "Lillie EM, Urban JE, Weaver AA, Powers AK, Stitzel JD. Estimation of skull table thickness with clinical CT and validation with microCT. J Anat 2015;226(1):73-80.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4313900",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "lynnerup2005",
+      "citation": "Lynnerup N, Astrup JG, Sejrsen B. Thickness of the human cranial diploe in relation to age, sex and general body build. Head Face Med 2005;1:13.",
+      "url": "https://link.springer.com/doi/10.1186/1746-160x-1-13",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "rowbotham2023",
+      "citation": "Rowbotham SK, Mole CG, Tieppo D, et al. Average thickness of the bones of the human neurocranium. Int J Legal Med 2023;137(1):195-213. (abstract, n=604 PMCT)",
+      "url": "https://link.springer.com/article/10.1007/s00414-022-02824-y",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "thiesen2022",
+      "citation": "Thiesen DM, Ntalos D, Korthaus A, et al. A comparison between Asians and Caucasians in the dimensions of the femoral isthmus based on a 3D-CT analysis of 1189 adult femurs. Eur J Trauma Emerg Surg 2022;48:2379-2386.",
+      "url": "https://link.springer.com/content/pdf/10.1007/s00068-021-01740-x.pdf",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "munozguarinos2024",
+      "citation": "Munoz-Guarinos J, Rodriguez L, Carretero JM, Garcia-Gonzalez R. Exploring developmental changes in femoral midneck cross-sectional properties. Anat Rec 2025;308(8):2212-2233 (epub 2024).",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12239709",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "maeda2020",
+      "citation": "Maeda K, Mochizuki T, Kobayashi K, et al. Cortical thickness of the tibial diaphysis reveals age- and sex-related characteristics between non-obese healthy young and elderly subjects. J Exp Orthop 2020;7:78.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7538524",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "christensen2022",
+      "citation": "Christensen G, Ishikawa H, Henninger H, et al., Chalmers PN. Can magnetic resonance imaging accurately and reliably measure humeral cortical thickness? JSES Int 2022.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8888169",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "johannesdottir2013",
+      "citation": "Johannesdottir F, Aspelund T, Reeve J, et al. Similarities and differences between sexes in regional loss of cortical and trabecular bone in the mid-femoral neck: AGES-Reykjavik. J Bone Miner Res 2013;28(10):2165-2176.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3779495",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "vedi2011",
+      "citation": "Vedi S, Kaptoge S, Compston JE. Age-related changes in iliac crest cortical width and porosity: a histomorphometric study. J Anat 2011;218(5):510-516.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3089747",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "kiswanjaya2025",
+      "citation": "Kiswanjaya B, Taufiq SR, Syahraini SI, Yoshihara A. Influence of age, sex and mandibular morphometric parameters on cortical bone width and erosion: a panoramic radiography study. Front Dent Med 2025;6:1558372.",
+      "url": "https://www.frontiersin.org/articles/10.3389/fdmed.2025.1558372/full",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "feehan2013",
+      "citation": "Feehan L, Buie H, Li L, McKay H. A customized protocol to assess bone quality in the metacarpal head, metacarpal shaft and distal radius: an HR-pQCT precision study. BMC Musculoskelet Disord 2013;14:367.",
+      "url": "https://link.springer.com/content/pdf/10.1186/1471-2474-14-367.pdf",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "lawrence2014",
+      "citation": "Lawrence DA, Branson B, Oliva I, Rubinowitz A. MDCT of the central airways: anatomy and pathology. Applied Radiology, Nov 2014 (via CTisus).",
+      "url": "https://ctisus.com/learning/journalclub/309612",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "im2016",
+      "citation": "Im WH, Jin GY, Han YM, Kim EY. CT quantification of central airway in tracheobronchomalacia. J Korean Soc Radiol 2016;74(5):299-307.",
+      "url": "https://synapse.koreamed.org/articles/1087655",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "dudurych2022",
+      "citation": "Dudurych I, Muiser S, McVeigh N, et al. Bronchial wall parameters on CT in healthy never-smoking, smoking, COPD, and asthma populations: a systematic review and meta-analysis. Eur Radiol 2022;32(8):5308-5318.",
+      "url": "https://link.springer.com/article/10.1007/s00330-022-08600-1",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "wang2025",
+      "citation": "Wang Y, Tian M, Guo R, Du F, Qiu L, Tang Y. Quantification of normal skin thickness using very high-frequency ultrasound: a clinical study in Chinese adults. Quant Imaging Med Surg 2025;15(6):5218-5231.",
+      "url": "https://qims.amegroups.org/article/view/137923/html",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "meng2022",
+      "citation": "Meng Y, Feng L, Shan J, Yuan Z, Jin L. Application of high-frequency ultrasound to assess facial skin thickness in association with gender, age, and BMI in healthy adults. BMC Med Imaging 2022;22:113.",
+      "url": "https://link.springer.com/article/10.1186/s12880-022-00839-w",
+      "retrieved": "2026-12-02"
+    },
+    {
+      "key": "lang2006",
+      "citation": "Lang RM, Bierig M, Devereux RB, et al. Recommendations for chamber quantification. Eur J Echocardiogr 2006;7:79-108 (ASE/EAE).",
+      "url": "https://www.escardio.org/static-file/Escardio/Subspecialty/EACVI/position-papers/eae-lang-chamber-quantification.pdf",
+      "retrieved": "2026-12-02"
+    }
+  ],
+  "parameters": {
+    "stomachWallMm": {
+      "valueMm": 2.0,
+      "range": [
+        2.0,
+        7.0
+      ],
+      "source": "pickhardt2003",
+      "where": "Results (gastric body anterior wall 2.0 +/- 0.4 mm); range from radiopaediaStomach (body 2-3, antrum 5-7 mm well distended)",
+      "basis": "measured",
+      "note": "Distended stomach, gastric BODY wall on MDCT. Antrum is normally much thicker - see stomachAntrumWallMm."
+    },
+    "stomachAntrumWallMm": {
+      "valueMm": 5.1,
+      "range": [
+        4.0,
+        6.9
+      ],
+      "source": "pickhardt2003",
+      "where": "Results: antral wall 5.1 +/- 1.6 mm overall; 6.9 (least) to 4.0 mm (most distended)",
+      "basis": "measured",
+      "note": "Normal antral thickening is a known pitfall; radiopaediaStomach gives 5-7 mm well distended."
+    },
+    "smallBowelWallMm": {
+      "valueMm": 1.5,
+      "range": [
+        1.5,
+        3.0
+      ],
+      "source": "ecr2013C1824",
+      "where": "Imaging findings text: distended small bowel wall not >1.5 mm",
+      "basis": "reference",
+      "note": "Distended. Upper bound 3 = radiopaediaBowel '>2-3 mm' thickening cut-off. Collapsed loops look thicker."
+    },
+    "colonWallMm": {
+      "valueMm": 2.0,
+      "range": [
+        0.0,
+        3.0
+      ],
+      "source": "wiesner2002",
+      "where": "Results: lumen 4-6 cm -> 0-2 mm; 3-4 cm -> 0.2-2.5 mm",
+      "basis": "measured",
+      "note": "Distended colon. ecr2013C1824 gives 2-3 mm distended. Collapsed (<1 cm lumen) up to 6 mm proximal / 8 mm distal colon (wiesner2002)."
+    },
+    "oesophagusWallMm": {
+      "valueMm": 3.0,
+      "range": null,
+      "source": "reinig1983",
+      "where": "Abstract: thickened oesophageal wall defined as >3 mm",
+      "basis": "reference",
+      "note": "Upper limit of normal on CT (distended/air-filled), not a measured mean; no open-access measured mean found. Use <=3 mm."
+    },
+    "bladderWallDistendedMm": {
+      "valueMm": 3.0,
+      "range": [
+        3.0,
+        3.3
+      ],
+      "source": "hakenberg2000",
+      "where": "Abstract: healthy women 3.0 +/- 1.0 mm, men 3.3 +/- 1.1 mm (suprapubic US)",
+      "basis": "measured",
+      "note": "Full bladder. radiopaediaBladder: thickened if >3 mm when distended (>25% expected volume). Hakenberg found only a small decrease with volume."
+    },
+    "bladderWallEmptyMm": {
+      "valueMm": 5.0,
+      "range": null,
+      "source": "radiopaediaBladder",
+      "where": "Text: thickened if >5 mm when non-distended (<10% expected volume)",
+      "basis": "reference",
+      "note": "Upper limit of normal for empty/collapsed bladder; collapse causes artefactual thickening."
+    },
+    "gallbladderWallMm": {
+      "valueMm": 3.0,
+      "range": null,
+      "source": "radiopaediaGB",
+      "where": "Text: upper limit of normal 3 mm (US/CT/MRI); older studies 3.5 mm",
+      "basis": "reference",
+      "note": "Fasting, distended gallbladder; this is the UPPER LIMIT, typical normal is thinner (no measured mean opened). Contracted postprandial GB looks thicker."
+    },
+    "renalCortexThicknessMm": {
+      "valueMm": 6.6,
+      "range": [
+        6.2,
+        7.0
+      ],
+      "source": "glodny2009",
+      "where": "Table 1: cortical width R 6.6 +/- 1.9, L 6.6 +/- 2.0 mm; Table 2 sex means 6.2 (F) - 7.0 (M)",
+      "basis": "measured",
+      "note": "CT arterial phase, n=1040. US with cortex measured to outer border of pyramid gives ~10-11 mm (elreshaid2014 Table 1, mean 11 mm, range 6-16) - definition differs."
+    },
+    "renalParenchymaThicknessMm": {
+      "valueMm": 15.6,
+      "range": [
+        14.5,
+        16.5
+      ],
+      "source": "glodny2009",
+      "where": "Table 1: parenchymal width R 15.4 +/- 2.8, L 15.8 +/- 2.7 mm; Table 2 sex means 14.5-16.5",
+      "basis": "measured",
+      "note": "yadav2025 Sect. 8.2: normal adult parenchyma roughly >15-16 mm on US; <10 mm suggests severe damage."
+    },
+    "vertebralBodyCorticalShellMm": {
+      "valueMm": 0.64,
+      "range": [
+        0.21,
+        1.98
+      ],
+      "source": "roux2010",
+      "where": "Results: L3 anterior Ct.Th 641 +/- 400 um (range 206-1983 um), microCT 35 um, n=31",
+      "basis": "measured",
+      "note": "Ex vivo, elderly donors. Thinner than clinical CT voxel; a mesh shell will be partial-volumed."
+    },
+    "ribCorticalMm": {
+      "valueMm": 1.1,
+      "range": [
+        0.84,
+        1.36
+      ],
+      "source": "hostetler2019",
+      "where": "Table summary/Appendix A1,B1: microCT mean anterior 1.00 +/- 0.38, lateral 1.14 +/- 0.46 mm; specimen range 0.84-1.36",
+      "basis": "measured",
+      "note": "6 male PMHS aged 42-81, ribs 4-7. Pleural aspect thickest (Holcombe & Derstine 2022 J Anat, abstract only)."
+    },
+    "skullOuterTableMm": {
+      "valueMm": 1.6,
+      "range": [
+        1.0,
+        2.3
+      ],
+      "source": "alexander2017",
+      "where": "Table C-2: outer table frontal 1.8 +/- 0.4, parietal 1.3 +/- 0.4 mm; per-skull range 1.0-2.3",
+      "basis": "measured",
+      "note": "4 male donors aged 76-86. lillie2015 Table 3 microCT: frontal 2.26, parietal 1.24, temporal 2.83, occipital 1.31 mm."
+    },
+    "skullInnerTableMm": {
+      "valueMm": 1.7,
+      "range": [
+        0.7,
+        3.0
+      ],
+      "source": "alexander2017",
+      "where": "Table C-2: inner table frontal 2.5 +/- 0.9, parietal 1.0 +/- 0.3 mm; per-skull range 0.7-3.0",
+      "basis": "measured",
+      "note": "lillie2015 Table 1 inner table 0.55-3.02 mm across sites (2 cadavers)."
+    },
+    "skullDiploeMm": {
+      "valueMm": 4.0,
+      "range": [
+        1.5,
+        5.9
+      ],
+      "source": "alexander2017",
+      "where": "Table C-2: diploe frontal 3.7 +/- 1.3, parietal 4.4 +/- 1.3 mm",
+      "basis": "measured",
+      "note": "lynnerup2005 Table 1 (biopsies, n=64): diploe 1.5-3.6 mm by site/sex - thinner than ARL data."
+    },
+    "skullThicknessTotalMm": {
+      "valueMm": 7.3,
+      "range": [
+        5.5,
+        9.6
+      ],
+      "source": "alexander2017",
+      "where": "Table 4/C-2: total frontal 7.9 +/- 1.5, parietal 6.7 +/- 1.3 mm; per-skull range 5.5-9.6",
+      "basis": "measured",
+      "note": "Vault only. rowbotham2023 abstract (604 PMCT): mean thickness 2.11 mm (temporal squama) to 19.19 mm (petrous)."
+    },
+    "femoralShaftCorticalMm": {
+      "valueMm": 6.7,
+      "range": [
+        5.0,
+        8.5
+      ],
+      "source": "munozguarinos2024",
+      "where": "Table 4: adult midshaft cortical area 365.5 +/- 82.7 mm2 (n=29); combined with thiesen2022 Table 2 isthmus canal 10.6 mm",
+      "basis": "derived:annulus(area,canal)",
+      "note": "Computed t = (sqrt(4A/pi + d^2) - d)/2 with A=365.5, d=10.6 -> 6.7 mm; range from A +/- 1 SD. Archaeological adult femora. No open-access direct mm value found (Someya 2020 J Bone Miner Metab paywalled; trends only: posterior > anterior, men > women)."
+    },
+    "longBoneMedullaryCavityDiameterMm": {
+      "valueMm": 10.6,
+      "range": [
+        8.3,
+        12.9
+      ],
+      "source": "thiesen2022",
+      "where": "Table 2: femoral isthmus diameter, all Caucasians 10.6 +/- 2.3 mm (n=818); Asians 11.1 +/- 2.1",
+      "basis": "measured",
+      "note": "3D-CT, 1189 femurs. Isthmus = narrowest canal, near mid-shaft. Range = mean +/- 1 SD."
+    },
+    "tibialShaftCorticalMm": {
+      "valueMm": 7.0,
+      "range": [
+        5.1,
+        11.3
+      ],
+      "source": "maeda2020",
+      "where": "Table 1: central diaphysis young men medial 5.9, lateral 6.6, anterior 11.3, posterior 6.7; young women 5.3, 5.1, 9.3, 6.2 mm",
+      "basis": "measured",
+      "note": "Value = rounded mean of the 8 regional means (men 7.6, women 6.5). Anterior crest much thicker."
+    },
+    "humeralShaftCorticalMm": {
+      "valueMm": 4.2,
+      "range": [
+        3.3,
+        4.7
+      ],
+      "source": "christensen2022",
+      "where": "Results: CT mean cortical thickness 10 cm below head 3.6 (95% CI 3.3-3.9), 15 cm 4.2 (3.7-4.7) mm",
+      "basis": "measured",
+      "note": "9 cadaver shoulders, mean age 69. 15 cm is approx. mid-diaphysis; 5 cm (metaphysis) 2.3 mm."
+    },
+    "femoralNeckCorticalMm": {
+      "valueMm": 2.0,
+      "range": [
+        0.93,
+        2.97
+      ],
+      "source": "johannesdottir2013",
+      "where": "Table 1 baseline: superior 1.21 (M) / 0.93 (F), inferior 2.97 (M) / 2.88 (F) mm, QCT",
+      "basis": "measured",
+      "note": "Elderly (mean ~74 y). Value = mean of superior+inferior (men). Strongly asymmetric: thin superior, thick inferior."
+    },
+    "iliacCorticalMm": {
+      "valueMm": 1.07,
+      "range": [
+        0.94,
+        1.16
+      ],
+      "source": "vedi2011",
+      "where": "Results table: Ct.Wi total 1065 +/- 505 um (M 935, F 1162), n=54 healthy, 18-90 y",
+      "basis": "measured",
+      "note": "Transiliac biopsy (histomorphometry), both cortices averaged; decreases ~9 um/yr."
+    },
+    "mandibleCorticalMm": {
+      "valueMm": 3.3,
+      "range": [
+        1.6,
+        4.7
+      ],
+      "source": "kiswanjaya2025",
+      "where": "Table (age): mandibular inferior cortical width age 45-64 3.3 +/- 0.5 mm, min-max 1.6-4.7",
+      "basis": "measured",
+      "note": "Panoramic radiograph, below mental foramen, inferior border only (n=300, 45-85 y). Normal-cortex class mean 3.4. Buccal/lingual plates not covered."
+    },
+    "smallBoneTubularCorticalMm": {
+      "valueMm": 2.0,
+      "range": [
+        1.66,
+        2.34
+      ],
+      "source": "feehan2013",
+      "where": "Table 4: 2nd metacarpal shaft Ct.Th 2.0 (SD 0.34) mm, HR-pQCT",
+      "basis": "measured",
+      "note": "Metacarpal shaft; use for metacarpals/metatarsals/phalanges. Range = +/- 1 SD. n=10. No phalanx data found."
+    },
+    "smallBoneCarpalTarsalCorticalMm": {
+      "valueMm": 0.39,
+      "range": [
+        0.33,
+        0.45
+      ],
+      "source": "feehan2013",
+      "where": "Table 3: 2nd metacarpal head Ct.Th 0.39 (SD 0.06) mm",
+      "basis": "proxy:metacarpal head",
+      "note": "No carpal/tarsal measurement found; metacarpal head (epiphyseal shell) used as proxy for short-bone cortex."
+    },
+    "trachealWallMm": {
+      "valueMm": 2.38,
+      "range": [
+        1.0,
+        3.0
+      ],
+      "source": "im2016",
+      "where": "Table 2: normal subjects (n=38) trachea WT 2.38 +/- 0.36 mm inspiration",
+      "basis": "measured",
+      "note": "lawrence2014: normal tracheal wall 1-3 mm on CT."
+    },
+    "mainBronchusWallMm": {
+      "valueMm": 1.95,
+      "range": [
+        1.76,
+        2.13
+      ],
+      "source": "im2016",
+      "where": "Table 2: right main bronchus 2.13 +/- 0.40, left 1.76 +/- 0.20 mm inspiration",
+      "basis": "measured",
+      "note": "Value = mean of R and L."
+    },
+    "segmentalBronchusWallMm": {
+      "valueMm": 2.39,
+      "range": [
+        1.56,
+        3.22
+      ],
+      "source": "dudurych2022",
+      "where": "Results (pooled), Fig 5d: 3rd-generation WT never-smokers 2.39 +/- 0.83 mm (n=460)",
+      "basis": "measured",
+      "note": "Authors flag this as unexpectedly high (method heterogeneity); COPDGene never-smoker Pi10 1.69 mm. Range = +/- 1 SD. Consider ~1.5-2 mm."
+    },
+    "skinThicknessMm": {
+      "valueMm": 1.9,
+      "range": [
+        1.25,
+        3.04
+      ],
+      "source": "wang2025",
+      "where": "Table 3: full-thickness skin, 14 body sites, longitudinal means 1.25 (foot dorsum) - 3.04 (back) mm",
+      "basis": "measured",
+      "note": "Value = unweighted mean of 14 site means (1.91). Very-high-frequency US, n=74 Chinese adults. Face ~1.2 mm (meng2022 Table 2). Epidermis+dermis, excludes subcutis."
+    },
+    "leftVentricularWallMm": {
+      "valueMm": 8.0,
+      "range": [
+        6.0,
+        10.0
+      ],
+      "source": "lang2006",
+      "where": "Table 4: septal/posterior wall diastole reference 0.6-1.0 cm men, 0.6-0.9 cm women",
+      "basis": "reference",
+      "note": "End-diastole. Value = midpoint of reference range."
+    },
+    "rightVentricularWallMm": {
+      "valueMm": 5.0,
+      "range": null,
+      "source": "lang2006",
+      "where": "Text, RV quantification section: RV free wall normally <0.5 cm",
+      "basis": "reference",
+      "note": "Upper limit of normal at end-diastole, not a mean; true normal is somewhat thinner."
+    }
+  }
+}

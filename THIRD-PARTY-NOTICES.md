@@ -496,3 +496,9 @@ Full license text of these licenses is available at:
   * Apache-2.0: https://opensource.org/licenses/Apache-2.0
   * MIT: https://opensource.org/licenses/MIT
 ```
+
+## BodyParts3D (anatomical phantom meshes)
+
+The anatomy of the built-in anatomical phantom (Olympus.Simulation/Resources/anatomy/bp3d-adult-male.oana, built by tools/PhantomAnatomyGen) is derived from BodyParts3D version 4.0 (isa tree, 99 % polygon OBJ files), https://dbarchive.biosciencedbc.jp/en/bodyparts3d/, retrieved 2026-12-02. Changes: seam vertices merged, a few meshes remeshed to close them, meshes simplified, and generated structures added (lungs, body fat, bone cores, hollow-organ contents, kidney medulla, airway walls); exterior hair left out.
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
