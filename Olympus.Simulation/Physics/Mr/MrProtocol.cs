@@ -101,12 +101,18 @@ public sealed record MrProtocol(string Name, double FieldTesla, IReadOnlyList<Mr
 /// b = 1000, acceleration 2). FLAIR and DWI fat suppression follow the OHSU stroke protocol (2023). The EPI echo spacing is the
 /// MGH Siemens Avanto 1.5 T diffusion protocol printout's (0.8 ms, nmr.mgh.harvard.edu/~andre/MGH_DTI_1500mT.pdf); the T2* GRE
 /// flip angle and the 3 T SWI are Nandigam et al., AJNR 2009;30:338-343, Table 1 (Siemens Avanto 1.5 T and Trio 3 T); the T1 SE
-/// TR/TE are Srivastava et al., J Med Phys 2008;33:162-170, Methods (Siemens Vision 1.5 T). Values with no source are listed in
-/// each series' <see cref="MrSeries.UnsourcedParameters"/>.
+/// TR/TE and matrix (256 × 198 for a 240 × 210 mm FOV) are Srivastava et al., J Med Phys 2008;33:162-170, Methods (Siemens Vision
+/// 1.5 T). Turbo factors, echo spacings and phase-encode directions follow the Siemens MAGNETOM Avanto 1.5 T (syngo MR B17) protocol
+/// printouts of the UCSF QUEST protocol v1.0 (memory.ucsf.edu, UCSFQuest_Protocol_v1.0.pdf, Siemens 1.5 T section: Ax T2star p. 5,
+/// Ax FLAIR pp. 7–8, Ax T2 TSE pp. 9–10, DIFFUSION AX p. 11). Which of a series' two FOVs is the readout: the larger, since a Siemens
+/// printout states the phase FoV as a percentage of the read FoV and every one of those printouts has it at 87.5 % or 100 %. Values
+/// with no source are listed in each series' <see cref="MrSeries.UnsourcedParameters"/>.
 /// </summary>
 public static class MrProtocols
 {
     private const string Vitali = "Vitali et al., Neuroradiology 2022;64:905-913, Table 1 (1.5 T Siemens Symphony)";
+
+    private const string Avanto = "UCSF QUEST protocol v1.0, Siemens Avanto 1.5 T printouts";
 
     /// <summary>
     /// Fraction of fat signal left after spectral fat saturation: 0.17–0.20 measured with a vendor fat-saturation pulse in vivo
@@ -127,41 +133,44 @@ public static class MrProtocols
     /// <summary>The 1.5 T stroke protocol.</summary>
     public static MrProtocol Stroke1p5T { get; } = new("Stroke, 1.5 T", 1.5,
     [
-        new MrSeries("DWI", MrSequenceKind.DiffusionEpi, 1.5, 9000, 106, 180, 180, 250, 280, PhaseEncodeAxis.AnteriorPosterior, 40, 4, Vitali + "; b = 1000 and R = 2 from Parikh 2011")
+        new MrSeries("DWI", MrSequenceKind.DiffusionEpi, 1.5, 9000, 106, 180, 180, 280, 250, PhaseEncodeAxis.AnteriorPosterior, 40, 4,
+            Vitali + "; b = 1000 and R = 2 from Parikh 2011; phase A>>P from " + Avanto + " p. 11")
         {
             BValues = [0, 1000], Acceleration = 2, EchoSpacingMs = 0.8, FatSuppression = true,
-            UnsourcedParameters = ["readout/phase FOV assignment"],
         },
-        new MrSeries("FLAIR", MrSequenceKind.InversionRecoveryTse, 1.5, 6530, 108, 320, 272, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali + "; fat suppression from the OHSU stroke protocol")
+        new MrSeries("FLAIR", MrSequenceKind.InversionRecoveryTse, 1.5, 6530, 108, 320, 272, 280, 250, PhaseEncodeAxis.AnteriorPosterior, 40, 4,
+            Vitali + "; fat suppression from the OHSU stroke protocol; turbo factor 16, echo spacing 13 ms and phase A>>P from " + Avanto + " pp. 7-8")
         {
-            TiMs = 2127, EchoTrainLength = 16, EchoSpacingMs = 9, FatSuppression = true,
-            UnsourcedParameters = ["echo train length 16", "echo spacing 9 ms", "readout/phase FOV assignment"],
+            TiMs = 2127, EchoTrainLength = 16, EchoSpacingMs = 13, FatSuppression = true,
         },
-        new MrSeries("T2 TSE", MrSequenceKind.TurboSpinEcho, 1.5, 6950, 102, 320, 256, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali)
+        new MrSeries("T2 TSE", MrSequenceKind.TurboSpinEcho, 1.5, 6950, 102, 320, 256, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4,
+            Vitali + "; turbo factor 16, echo spacing 10.2 ms and phase R>>L from " + Avanto + " pp. 9-10")
         {
-            EchoTrainLength = 15, EchoSpacingMs = 10.2,
-            UnsourcedParameters = ["echo train length 15", "echo spacing 10.2 ms", "readout/phase FOV assignment"],
+            EchoTrainLength = 16, EchoSpacingMs = 10.2,
         },
-        new MrSeries("T2* GRE", MrSequenceKind.GradientEcho, 1.5, 1260, 25, 512, 384, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, Vitali + "; flip 30° from Nandigam 2009 Table 1")
+        new MrSeries("T2* GRE", MrSequenceKind.GradientEcho, 1.5, 1260, 25, 512, 384, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4,
+            Vitali + "; flip 30° from Nandigam 2009 Table 1; phase R>>L from " + Avanto + " p. 5")
         {
             FlipDeg = 30,
-            UnsourcedParameters = ["readout/phase FOV assignment"],
         },
-        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 665, 14, 256, 192, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4, "TR/TE from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022")
+        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 665, 14, 256, 198, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4,
+            "TR/TE and matrix 256 × 198 from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022")
         {
-            UnsourcedParameters = ["matrix 256 × 192", "readout/phase FOV assignment"],
+            UnsourcedParameters = ["phase-encode direction (left-right)"],
         },
     ]);
 
     /// <summary>
     /// The 3 T susceptibility-weighted series, a 3D gradient echo (Haacke et al. 2004): Nandigam et al., AJNR 2009;30:338-343,
     /// Table 1 (Siemens Trio 3 T: TR 27 ms, TE 21 ms, flip 15°, 448 × 299, 1.2 mm, FOV 224 × 150 mm), within Haacke et al.,
-    /// AJNR 2009;30:19-30, Table 2 (3 T: TR 25–35, TE 20, flip 12–17°).
+    /// AJNR 2009;30:19-30, Table 2 (3 T: TR 25–35, TE 20, flip 12–17°). Partitions: computed from the same table's acquisition time,
+    /// 9 min ÷ (TR 27 ms × 299 phase lines × 1 average) = 66.9, so 67 (80 mm of slab; 63–71 if the 9 min is rounded to the minute), with
+    /// no parallel imaging or partial Fourier, which the table does not state. Readout along the larger FOV (224 mm), as above.
     /// </summary>
-    public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 27, 21, 448, 299, 224, 150, PhaseEncodeAxis.LeftRight, 64, 1.2,
-        "Nandigam et al., AJNR 2009, Table 1 (Siemens Trio 3 T)")
+    public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 27, 21, 448, 299, 224, 150, PhaseEncodeAxis.LeftRight, 67, 1.2,
+        "Nandigam et al., AJNR 2009, Table 1 (Siemens Trio 3 T); 67 partitions computed from its 9 min acquisition time")
     {
         FlipDeg = 15, ThreeDimensional = true,
-        UnsourcedParameters = ["64 partitions (slab coverage)", "readout/phase axis assignment"],
+        UnsourcedParameters = ["phase-encode direction (left-right)"],
     };
 }

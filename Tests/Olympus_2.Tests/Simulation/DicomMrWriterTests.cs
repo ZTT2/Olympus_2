@@ -56,9 +56,11 @@ public class DicomMrWriterTests
 
     private static string NewFolder() => Path.Combine(Path.GetTempPath(), "olympus-mr-writer-" + Guid.NewGuid().ToString("N"));
 
-    private static async Task<(MrDicomResult Result, List<List<DicomDataset>> Series)> Write(string folder)
+    private static Task<(MrDicomResult Result, List<List<DicomDataset>> Series)> Write(string folder) => Write(folder, Study());
+
+    private static async Task<(MrDicomResult Result, List<List<DicomDataset>> Series)> Write(string folder, MrStudyResult study)
     {
-        MrDicomResult r = await DicomMrWriter.WriteAsync(new MrDicomRequest(Study(), "Room MR", "MR head, stroke", folder) { StudyKey = "k1", FirstSeriesNumber = 3 },
+        MrDicomResult r = await DicomMrWriter.WriteAsync(new MrDicomRequest(study, "Room MR", "MR head, stroke", folder) { StudyKey = "k1", FirstSeriesNumber = 3 },
             TestContext.Current.CancellationToken);
         var series = new List<List<DicomDataset>>();
         foreach (MrDicomSeriesFiles s in r.Series)
@@ -166,6 +168,32 @@ public class DicomMrWriterTests
             Assert.Equal(5, D(flair[1], DicomTag.SliceLocation) - D(flair[0], DicomTag.SliceLocation), 4);
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    /// <summary>
+    /// A 3D series (SWI: its slices are partitions of one slab) is tagged MR Acquisition Type 3D (PS3.3 C.8.3.1) with a 3D sequence
+    /// name, where every series used to be 2D.
+    /// </summary>
+    [Fact]
+    public async Task A_three_dimensional_series_is_tagged_3D()
+    {
+        MrSeries swi = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 27, 21, 20, 16, 240, 200, PhaseEncodeAxis.LeftRight, 2, 1.2, "test")
+        {
+            FlipDeg = 15, ThreeDimensional = true,
+        };
+        var study = new MrStudyResult([new MrSeriesResult(swi, "SWI", Images(swi, (k, i) => 100 + i), null, false, 1)], 1.0, PitchDeg, Centre, (0, Sin, Cos));
+        string folder = NewFolder();
+        try
+        {
+            var (_, series) = await Write(folder, study);
+            DicomDataset first = series[0][0];
+            Assert.Equal("3D", first.GetString(DicomTag.MRAcquisitionType));
+            Assert.StartsWith("*swi3d", first.GetString(DicomTag.SequenceName), StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
     }
 
     [Fact]

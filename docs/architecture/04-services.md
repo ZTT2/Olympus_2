@@ -1408,7 +1408,7 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 | [DicomHeader.cs](#dicomheadercs) | 101 |
 | [DicomHeaderSummary.cs](#dicomheadersummarycs) | 173 |
 | [DicomImportWarmUp.cs](#dicomimportwarmupcs) | 64 |
-| [DicomMrWriter.cs](#dicommrwritercs) | 335 |
+| [DicomMrWriter.cs](#dicommrwritercs) | 340 |
 | [DicomPixelLoader.cs](#dicompixelloadercs) | 162 |
 | [DicomSeriesLoader.cs](#dicomseriesloadercs) | 216 |
 | [DicomSetup.cs](#dicomsetupcs) | 49 |
@@ -1568,9 +1568,9 @@ Runs the import pipeline once on a small synthetic CT series in the background t
 
 ### DicomMrWriter.cs
 
-`Services/Dicom/DicomMrWriter.cs` · 335 lines
+`Services/Dicom/DicomMrWriter.cs` · 340 lines
 
-Writes a Sim Rad MR study (`MrStudyResult`) as MR Image Storage, one file per slice per series in `<folder>/<series 3 digits>/<instance 4 digits>.dcm`, one study and frame of reference. Magnitudes are scaled so each series' 99.9th percentile is 4000 (12 bits, clipped at 4095, no rescale); the ADC map is stored in 10⁻⁶ mm²/s. Geometry follows the pipeline's slice plane (tilted by the pitch). Technique tags per kind (scanning sequence and variant, TR/TE/TI, flip, echo train, field and frequency, acquisition matrix, phase-encode direction COL for AP and ROW for LR, parallel factor); DWI carries b-value and directionality (NONE at b = 0, ISOTROPIC for trace), ADC and processed SWI are DERIVED. Image Comments hold the scale note, the series' source and its unsourced parameters. Simulation markers and band as for DX.
+Writes a Sim Rad MR study (`MrStudyResult`) as MR Image Storage, one file per slice per series in `<folder>/<series 3 digits>/<instance 4 digits>.dcm`, one study and frame of reference. Magnitudes are scaled so each series' 99.9th percentile is 4000 (12 bits, clipped at 4095, no rescale); the ADC map is stored in 10⁻⁶ mm²/s. Geometry follows the pipeline's slice plane (tilted by the pitch). Technique tags per kind (scanning sequence and variant, TR/TE/TI, flip, echo train, field and frequency, acquisition matrix, phase-encode direction COL for AP and ROW for LR, parallel factor); DWI carries b-value and directionality (NONE at b = 0, ISOTROPIC for trace), ADC and processed SWI are DERIVED. Image Comments hold the scale note, the series' source and its unsourced parameters. Simulation markers and band as for DX. MR Acquisition Type is 3D for a 3D series (the SWI slab; sequence name `*swi3d1`), 2D otherwise. In-plane Phase Encoding Direction is COL for anterior–posterior and ROW for left–right phase, with Acquisition Matrix `freq\0\0\phase` and `0\freq\phase\0`: checked against dcm2niix's reading and real Siemens headers (2026-12-03).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

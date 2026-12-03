@@ -229,7 +229,7 @@ public static class DicomMrWriter
             MrSequenceKind.TurboSpinEcho => (new[] { "SE" }, new[] { "SK" }, FormattableString.Invariant($"*tse2d1_{p.EchoTrainLength}")),
             MrSequenceKind.InversionRecoveryTse => (new[] { "IR", "SE" }, new[] { "SK", "MP" }, FormattableString.Invariant($"*tir2d1_{p.EchoTrainLength}")),
             MrSequenceKind.GradientEcho => (new[] { "GR" }, new[] { "SP" }, "*fl2d1"),
-            MrSequenceKind.SusceptibilityWeighted => (new[] { "GR" }, new[] { "SP" }, "*swi2d1"),
+            MrSequenceKind.SusceptibilityWeighted => (new[] { "GR" }, new[] { "SP" }, p.ThreeDimensional ? "*swi3d1" : "*swi2d1"),
             MrSequenceKind.DiffusionEpi => (new[] { "EP", "SE" }, new[] { "NONE" }, kind == Kind.Adc || s.BValue is null ? "*ep_adc" : FormattableString.Invariant($"*ep_b{s.BValue:0}t")),
             _ => (new[] { "RM" }, new[] { "NONE" }, "*sim"),
         };
@@ -237,7 +237,8 @@ public static class DicomMrWriter
         ds.AddOrUpdate(DicomTag.SequenceVariant, variant);
         if (p.FatSuppression) ds.AddOrUpdate(DicomTag.ScanOptions, "FS");
         else ds.AddOrUpdate(DicomTag.ScanOptions, string.Empty);
-        ds.AddOrUpdate(DicomTag.MRAcquisitionType, "2D");
+        // a 3D series' slices are partitions of one slab (SWI), not separately excited sections (PS3.3 C.8.3.1: 2D or 3D)
+        ds.AddOrUpdate(DicomTag.MRAcquisitionType, p.ThreeDimensional ? "3D" : "2D");
         ds.AddOrUpdate(DicomTag.SequenceName, name.Length <= 16 ? name : name[..16]);
         ds.AddOrUpdate(DicomTag.AngioFlag, "N");
         ds.AddOrUpdate(DicomTag.RepetitionTime, Ds(p.TrMs));
@@ -260,6 +261,10 @@ public static class DicomMrWriter
         // and LR phase is ROW (a Siemens axial head A>P reads COL the same way). Acquisition Matrix is frequency rows \ frequency
         // columns \ phase rows \ phase columns with only two non-zero: for COL the frequency samples run along a row and the phase
         // lines down a column (freq \ 0 \ 0 \ phase); for ROW the other way round (0 \ freq \ phase \ 0), as scanners write it.
+        // Checked 2026-12-03: dcm2niix (nii_dicom.cpp) maps ROW to the NIfTI phase dimension i (across a row) and COL to j (down a
+        // column), and reads the phase lines from whichever of the matrix's values 3 and 4 is non-zero; Siemens headers pair COL with
+        // 104\0\0\104 (an EPI series in the University of Washington ResearchWorks archive) and ROW with 0\320\224\0 (a TSE example in
+        // the RadiAnt viewer forum, "Number of phase encoding steps", 2019). IXI cannot check it: its NIfTI files leave dim_info at 0.
         ds.AddOrUpdate(DicomTag.InPlanePhaseEncodingDirection, lr ? "ROW" : "COL");
         ushort f = (ushort)p.ReadoutMatrix, ph = (ushort)p.PhaseMatrix;
         ds.AddOrUpdate(DicomTag.AcquisitionMatrix, lr ? new[] { (ushort)0, f, ph, (ushort)0 } : new[] { f, (ushort)0, (ushort)0, ph });
