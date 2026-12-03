@@ -57,7 +57,7 @@ internal sealed class SyncApplier(SyncContext context)
         var index = start;
         Run(transaction =>
         {
-            var translator = new SyncTranslator(transaction);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
             for (; index < changes.Count && index - start < MaxChangesPerTransaction; index++)
             {
                 if (index > start && clock.Elapsed >= MaxTransactionTime) break;
@@ -184,6 +184,9 @@ internal sealed class SyncApplier(SyncContext context)
             column = link.Name;   // the catalogue's name, never the stored text, goes into the SQL
             if (link.Kind == ColumnKind.Link)
                 Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = $id WHERE {SyncSchema.UidColumn} = $u", ("$id", localId), ("$u", rowUid));
+            else if (SyncTranslator.EmbeddedPattern.Parse(link.Rule) is { InValue: false, Table: not null })
+                Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = $id WHERE {SyncSchema.UidColumn} = $u",
+                    ("$id", Convert.ToString(localId, CultureInfo.InvariantCulture)), ("$u", rowUid));   // a keyed value (DefaultReleaseID)
             else if (SyncTranslator.EmbeddedPrefix(link) is { } prefix)
                 Db.Execute(transaction, $"UPDATE {owner.Name} SET {column} = replace({column}, $from, $to) WHERE {SyncSchema.UidColumn} = $u",
                     ("$from", prefix + uid), ("$to", prefix + Convert.ToString(localId, CultureInfo.InvariantCulture)), ("$u", rowUid));
@@ -240,7 +243,7 @@ internal sealed class SyncApplier(SyncContext context)
         var touched = new Touched();
         Run(transaction =>
         {
-            var translator = new SyncTranslator(transaction);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
             for (var progress = true; progress;)
             {
                 progress = false;

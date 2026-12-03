@@ -144,7 +144,7 @@ public static class SyncEngine
         // A random id, never a counter: a restored backup would roll a counter back, and the service answers a repeated id
         // from its record, so an edit would be marked accepted without reaching it (security review of 3 Dec). A lost
         // answer is retried with the same id, from PendingBatch.
-        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset);
+        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot);
         if (batch is not null) SyncStore.SetState(transaction, PendingBatchKey, JsonSerializer.Serialize(batch, Json));
 
         transaction.Commit();
@@ -168,7 +168,7 @@ public static class SyncEngine
         var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
         applier.Run(transaction =>
         {
-            var translator = new SyncTranslator(transaction);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
             foreach (var result in response.Results)
             {
                 if (!tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;

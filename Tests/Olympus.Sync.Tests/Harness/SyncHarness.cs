@@ -202,6 +202,12 @@ public sealed class SyncHarness : IDisposable
     /// <summary>One run of the real engine as <paramref name="installation"/>; fails the test if it stopped with an error, unless asked not to.</summary>
     public async Task<SyncRunResult> SyncAsync(Installation installation, bool expectSuccess = true)
     {
+        // The file registry's background pass runs inline here (§16.4: no scheduler, the hasher runs inline).
+        As(installation, () =>
+        {
+            using var connection = installation.Open();
+            Olympus_2.Services.SyncAttachmentHasher.RunPass(connection, GlobalConfig.assetsRoot);
+        });
         var result = await SyncEngine.RunAsync(installation.Context, TestContext.Current.CancellationToken);
         if (expectSuccess && !result.Succeeded)
             throw new Xunit.Sdk.XunitException($"{installation.Name}: sync stopped ({result.ErrorCode}): {result.Error}\n" +

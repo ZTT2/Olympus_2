@@ -32,7 +32,7 @@ internal static class SyncPacker
     public static int RankOf(string table) => Rank.GetValueOrDefault(table, int.MaxValue);
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
-    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset)
+    public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot)
     {
         var pending = Db.Query(transaction, "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
@@ -40,12 +40,14 @@ internal static class SyncPacker
             .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
-        var translator = new SyncTranslator(transaction);
+        var translator = new SyncTranslator(transaction, assetsRoot);
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
         foreach (var p in pending)
         {
             if (changes.Count >= PushRequest.MaxUpserts) break;
+            // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D162).
+            if (HasUnhashedFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
             {
                 // The record is gone (its delete left a marker, or it was never synced) or its table is not ours: nothing to send.
@@ -69,6 +71,10 @@ internal static class SyncPacker
 
         return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, SyncSchema.Version, changes), packed);
     }
+
+    private static bool HasUnhashedFiles(SqliteTransaction transaction, string uid) =>
+        Db.ScalarLong(transaction, "SELECT EXISTS (SELECT 1 FROM SyncAttachments WHERE OwnerUid = $u AND State = 'Present' AND Sha256 IS NULL)",
+            ("$u", uid)) != 0;
 
     private static string? AcceptedHash(SqliteTransaction transaction, string table, string uid) =>
         Db.Query(transaction, "SELECT AcceptedHash FROM SyncRowState WHERE TableName = $t AND RowUid = $u",

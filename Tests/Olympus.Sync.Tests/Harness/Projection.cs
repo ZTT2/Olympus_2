@@ -17,7 +17,7 @@ public static class Projection
         var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
         using var connection = installation.Open();
         using var transaction = Db.BeginWrite(connection);
-        var translator = new SyncTranslator(transaction);
+        var translator = new SyncTranslator(transaction, installation.Context.AssetsRoot);
         foreach (var name in tables)
         {
             var table = SyncSchema.Find(name)!;
