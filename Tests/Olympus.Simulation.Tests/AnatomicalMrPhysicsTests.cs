@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using Olympus.Simulation.Physics.Mr;
 using Olympus.Simulation.Pipeline;
@@ -13,45 +12,8 @@ namespace Olympus.Simulation.Tests;
 /// </summary>
 public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
 {
-    // BrainWeb fuzzy classes → tissue-library keys (classes sharing a key are summed).
-    private static readonly (string File, string Key)[] Classes =
-    [
-        ("csf", "csf"), ("gry", "brain-grey"), ("wht", "brain-white"), ("fat", "adipose"), ("fat2", "adipose"),
-        ("mus", "muscle-skeletal"), ("m-s", "muscle-skeletal"), ("skl", "bone-cortical"), ("ves", "blood-venous"),
-        ("dura", "tendon"), ("mrw", "marrow-yellow"),
-    ];
-
-    private const int Bx = 362, By = 434, Bz = 362; // BrainWeb 20-subject grid, x fastest, 0.5 mm, RAS (ICBM)
-    private const double Spacing = 0.5;
-
-    internal static MrHeadModel LoadBrainWeb(string folder, string subject)
-    {
-        string[] keys = Classes.Select(c => c.Key).Distinct().Concat(["brain-grey#infarct", "brain-white#infarct"]).ToArray();
-        var maps = keys.Select(_ => new byte[(long)Bx * By * Bz]).ToArray();
-        Parallel.ForEach(Classes.GroupBy(c => c.Key), group =>
-        {
-            byte[] dst = maps[Array.IndexOf(keys, group.Key)];
-            var sum = new int[dst.Length];
-            foreach (var (file, _) in group)
-            {
-                using var gz = new GZipStream(File.OpenRead(Path.Combine(folder, $"subject{subject}_{file}.rawb.gz")), CompressionMode.Decompress);
-                var raw = new byte[(long)Bx * By * Bz * 2];
-                gz.ReadExactly(raw);
-                // RAS → LPS: flip x and y; z (inferior → superior) is kept.
-                for (int z = 0; z < Bz; z++)
-                    for (int y = 0; y < By; y++)
-                        for (int x = 0; x < Bx; x++)
-                        {
-                            long src = ((long)z * By + y) * Bx + x;
-                            long lps = ((long)z * By + (By - 1 - y)) * Bx + (Bx - 1 - x);
-                            sum[lps] += raw[2 * src] | (raw[2 * src + 1] << 8); // little-endian 12-bit (0–4095)
-                        }
-            }
-            for (long i = 0; i < dst.LongLength; i++) dst[i] = (byte)Math.Min(255, (sum[i] * 255 + 2047) / 4095);
-        });
-        var origin = (-(Bx - 1) * Spacing / 2, -(By - 1) * Spacing / 2, -(Bz - 1) * Spacing / 2);
-        return new MrHeadModel(Bx, By, Bz, Spacing, origin, keys, maps);
-    }
+    internal static MrHeadModel LoadBrainWeb(string folder, string subject) =>
+        BrainWebModel.Load(folder, subject, ["brain-grey#infarct", "brain-white#infarct"]);
 
     /// <summary>
     /// Moves grey and white matter inside an ellipsoid into the infarct maps: a demo lesion in the left MCA territory
