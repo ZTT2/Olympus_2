@@ -1,4 +1,7 @@
+using Olympus.Simulation.Compute;
 using Olympus.Simulation.Phantoms.Anatomy;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
@@ -64,6 +67,26 @@ public sealed class SimRadDxTests : IDisposable
 
         Assert.Null(await new SimRadDx().MakeAsync(job, TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(job.OutputFolder));
+    }
+
+    /// <summary>A GPU-labelled transport that is never run (only its back end is read).</summary>
+    private sealed class GpuTransport : IPhotonTransport
+    {
+        public string Name => "fake-gpu";
+        public string Version => "test";
+        public ComputeBackend Backend => ComputeBackend.Gpu;
+        public string Api => "fake";
+        public bool IsPlaceholder => false;
+        public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void The_cpu_runs_half_the_scatter_histories_so_a_pa_and_lateral_fits_the_wait()
+    {
+        Assert.Equal(SimRadDx.CpuScatterHistories, SimRadDx.ScatterHistoriesFor(ComputeResolver.Resolve(ComputeOptions.Default).PhotonTransport));
+        Assert.Equal(new RadiographRequest(null, RadiographView.ChestPa).ScatterHistories, SimRadDx.ScatterHistoriesFor(new GpuTransport()));
+        Assert.True(SimRadDx.CpuScatterHistories * 2 == new RadiographRequest(null, RadiographView.ChestPa).ScatterHistories);
     }
 
     [Fact]
