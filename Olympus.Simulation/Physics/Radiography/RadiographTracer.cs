@@ -10,7 +10,7 @@ namespace Olympus.Simulation.Physics.Radiography;
 /// order and each keeps only the part of its intervals not already covered. To keep the cost per ray down, each region's bounding box is
 /// projected onto the panel once and the panel is cut into square tiles; a pixel only tests the regions whose shadow covers its tile.
 /// </summary>
-public sealed class RadiographTracer
+public sealed class RadiographTracer : IRadiographTracer
 {
     /// <summary>Edge of a culling tile, pixels.</summary>
     public const int TilePixels = 32;

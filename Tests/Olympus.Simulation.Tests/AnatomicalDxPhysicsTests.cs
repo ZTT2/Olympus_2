@@ -60,4 +60,45 @@ public class AnatomicalDxPhysicsTests
     }
 
     private static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The PA chest from the mesh anatomy and from the same anatomy voxelised at 1 mm through the voxel-anatomy path (decision D27):
+    /// the voxel path must reproduce the mesh path's exposure and doses within a few per cent (only the primary's sub-millimetre
+    /// boundaries differ). Writes both reports to %TEMP%/olympus-dx-voxel-report.txt.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Voxel_anatomy_matches_the_mesh_anatomy_on_the_pa_chest()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        AnatomicalPhantom anatomy = AnatomicalPhantom.AdultMale;
+        double lo = double.PositiveInfinity, hi = double.NegativeInfinity;
+        foreach (AnatomyStructure s in anatomy.Structures.Where(s => s.TissueKey == "lung")) { lo = Math.Min(lo, s.Bounds.Min.Z); hi = Math.Max(hi, s.Bounds.Max.Z); }
+        var crop = AnatomicalPhantoms.ToPhantomDefinition(anatomy, lo - 250, hi + 250);
+        var compiled = Olympus.Simulation.Raster.CompiledPhantom.Compile(crop, Olympus.Simulation.Phantoms.PhantomPlacement.Default);
+        var body = Olympus.Simulation.Geometry.Box3.Empty;
+        foreach (var r in compiled.ByPriority) if (!r.Bounds.IsEmpty) body = body.Union(r.Bounds);
+        var vg = Olympus.Simulation.Raster.VoxelGridGeometry.Covering(body, 1.0);
+        var grid = new Olympus.Simulation.Raster.AnatomyVoxeliser(compiled, vg).Build(0, ct);
+        var lungs = new HashSet<ushort>();
+        for (int l = 1; l < grid.LabelTable.Count; l++)
+        {
+            string id = grid.LabelTable[l].RegionId;
+            if (anatomy.Structures[int.Parse(id[1..], CultureInfo.InvariantCulture)].TissueKey == "lung") lungs.Add((ushort)l);
+        }
+
+        RadiographResult mesh = new RadiographPipeline().Run(new RadiographRequest(anatomy, RadiographView.ChestPa) { Noise = false }, ct);
+        RadiographResult voxel = new RadiographPipeline().Run(new RadiographRequest(null, RadiographView.ChestPa)
+        {
+            Voxels = new VoxelAnatomy(grid, lungs, new HashSet<ushort>()), Noise = false,
+        }, ct);
+        string Line(string name, RadiographResult r) => Inv($"{name}: {r.Mas:F2} mAs, EI {r.ExposureIndex:F0}, incident {r.IncidentAirKermaMGy:F3} mGy, DAP {r.DapGyCm2:F3}, E {r.OrganDoses.EffectiveDoseMSv:F4} mSv, field {r.FieldWidthMm:F0}x{r.FieldHeightMm:F0}; ")
+            + string.Join(", ", r.Seconds.Select(kv => Inv($"{kv.Key} {kv.Value:F1}")));
+        File.WriteAllLines(Path.Combine(Path.GetTempPath(), "olympus-dx-voxel-report.txt"), [Line("mesh", mesh), Line("voxel", voxel)]);
+
+        Assert.Equal(mesh.FieldWidthMm, voxel.FieldWidthMm, 2.0);
+        Assert.Equal(mesh.FieldHeightMm, voxel.FieldHeightMm, 2.0);
+        Assert.InRange(voxel.Mas / mesh.Mas, 0.95, 1.05);
+        Assert.InRange(voxel.IncidentAirKermaMGy / mesh.IncidentAirKermaMGy, 0.95, 1.05);
+        Assert.InRange(voxel.OrganDoses.EffectiveDoseMSv / mesh.OrganDoses.EffectiveDoseMSv, 0.9, 1.1);
+    }
 }

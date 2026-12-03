@@ -107,6 +107,64 @@ public sealed class VoxelGrid
         return sum * Geometry.VoxelVolumeMm3;
     }
 
+    /// <summary>
+    /// A crisp labelled grid (no mixed voxels), e.g. a segmented real CT. <paramref name="labelTable"/>[l] describes label l (0 =
+    /// world); <paramref name="densityScale"/> (optional) is a per-voxel density scale relative to each label's material.
+    /// </summary>
+    public static VoxelGrid FromLabels(VoxelGridGeometry geometry, IReadOnlyList<RasterLabel> labelTable, ushort[] labels, float[]? densityScale = null)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+        ArgumentNullException.ThrowIfNull(labelTable);
+        ArgumentNullException.ThrowIfNull(labels);
+        geometry.Validate();
+        if (labels.LongLength != geometry.VoxelCount) throw new ArgumentException("One label per voxel.", nameof(labels));
+        if (densityScale is not null && densityScale.LongLength != geometry.VoxelCount) throw new ArgumentException("One density scale per voxel.", nameof(densityScale));
+        if (labelTable.Count == 0) throw new ArgumentException("The label table needs the world label 0.", nameof(labelTable));
+        for (int l = 0; l < labelTable.Count; l++)
+            if (labelTable[l].Label != l) throw new ArgumentException($"Label table entry {l} has label {labelTable[l].Label}.", nameof(labelTable));
+        foreach (ushort l in labels)
+            if (l >= labelTable.Count) throw new ArgumentException($"Label {l} is not in the label table.", nameof(labels));
+        return new VoxelGrid(geometry, labelTable, labels, densityScale, [], []);
+    }
+
+    /// <summary>
+    /// This grid resampled onto <paramref name="target"/> by nearest neighbour (dominant labels; mixed voxels become crisp).
+    /// Target voxels outside this grid get the world label.
+    /// </summary>
+    public VoxelGrid Resampled(VoxelGridGeometry target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        target.Validate();
+        VoxelGridGeometry g = Geometry;
+        var labels = new ushort[target.VoxelCount];
+        float[]? density = _density is null ? null : new float[target.VoxelCount];
+        Parallel.For(0, target.Nz, k =>
+        {
+            for (int j = 0; j < target.Ny; j++)
+                for (int i = 0; i < target.Nx; i++)
+                {
+                    Vec3 c = target.VoxelCentre(i, j, k);
+                    int si = (int)Math.Round((c.X - g.OriginMm.X) / g.SpacingMm.X), sj = (int)Math.Round((c.Y - g.OriginMm.Y) / g.SpacingMm.Y),
+                        sk = (int)Math.Round((c.Z - g.OriginMm.Z) / g.SpacingMm.Z);
+                    int t = target.Index(i, j, k);
+                    if (si < 0 || sj < 0 || sk < 0 || si >= g.Nx || sj >= g.Ny || sk >= g.Nz) { if (density is not null) density[t] = 1f; continue; }
+                    int src = g.Index(si, sj, sk);
+                    labels[t] = _labels[src];
+                    if (density is not null) density[t] = _density![src];
+                }
+        });
+        return new VoxelGrid(target, LabelTable, labels, density, [], []);
+    }
+
+    /// <summary>A crisp copy of this grid with every voxel whose (dominant) label is in <paramref name="cleared"/> set to the world label.</summary>
+    public VoxelGrid WithLabelsCleared(IReadOnlySet<ushort> cleared)
+    {
+        ArgumentNullException.ThrowIfNull(cleared);
+        var labels = (ushort[])_labels.Clone();
+        for (int i = 0; i < labels.Length; i++) if (cleared.Contains(labels[i])) labels[i] = 0;
+        return new VoxelGrid(Geometry, LabelTable, labels, _density is null ? null : (float[])_density.Clone(), [], []);
+    }
+
     /// <summary>Writes the grid in a fixed little-endian binary layout (same grid → same bytes).</summary>
     public void WriteTo(Stream stream)
     {
