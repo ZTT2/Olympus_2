@@ -2103,7 +2103,7 @@ Series records and the stroke protocols. Every parameter names its source; the o
 | `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
 | `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
 | `MrProtocol(name, field, series)` | — | record | A named set of series. |
-| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008; MGH EPI printout) and the 3 T SWI (Nandigam 2009). |
+| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Unsourced: the T1 SE's and the SWI's phase-encode direction. |
 | `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
 
 ### MrSignal.cs
