@@ -68,6 +68,10 @@ public sealed record RadiographResult
     public required double Mas { get; init; }
     public required bool Grid { get; init; }
     public required int Columns { get; init; }
+
+    /// <summary>Collimated field at the image receptor, mm (width along the stored columns, height along the rows).</summary>
+    public required double FieldWidthMm { get; init; }
+    public required double FieldHeightMm { get; init; }
     public required int Rows { get; init; }
 
     /// <summary>For-processing pixels (16-bit, 1 unit = 10 nGy RQA5 receptor kerma), stored orientation.</summary>
@@ -283,13 +287,16 @@ public sealed class RadiographPipeline
         bool mirror = setup.MirrorColumns;
         float[] stored = mirror ? Mirror(kerma, cols, rows) : kerma;
         bool[] anatomyMask = AnatomyMask(primary, cols, rows, mirror);
+        bool[] storedField = mirror ? MirrorMask(inField, cols, rows) : inField;
+        for (int i = 0; i < anatomyMask.Length; i++) anatomyMask[i] &= storedField[i];
         ushort[] presentation = RadiographProcessing.ForPresentation(stored, cols, rows, pitch, ProcessingSettings.Default, anatomyMask, maxDop, cancellationToken);
+        for (int i = 0; i < presentation.Length; i++) if (!storedField[i]) presentation[i] = 0; // shuttered outside the collimated field
         Lap("processing");
 
         return new RadiographResult
         {
             View = view, Geometry = g, PatientOrientation = setup.PatientOrientation, Technique = technique, Mode = mode, Mas = mas, Grid = grid is not null,
-            Columns = cols, Rows = rows, ForProcessing = RadiographProcessing.ForProcessing(stored), ForPresentation = presentation,
+            Columns = cols, Rows = rows, FieldWidthMm = field.WidthMm, FieldHeightMm = field.HeightMm, ForProcessing = RadiographProcessing.ForProcessing(stored), ForPresentation = presentation,
             ExposureIndex = ei, TargetExposureIndex = targetEi, DeviationIndex = ExposureControl.DeviationIndex(ei, targetEi),
             IncidentAirKermaMGy = incident, EntranceSurfaceAirKermaMGy = esak, DapGyCm2 = dap, SourceToSkinMm = sourceToSkin, OrganDoses = organs,
             ScatterToPrimary = sumP > 0 ? sumS / sumP : 0, Histories = scatter.Histories + dose.Histories, Seconds = seconds,
@@ -324,6 +331,13 @@ public sealed class RadiographPipeline
             for (int c = 0; c < cols; c++)
                 m[r * cols + (mirror ? cols - 1 - c : c)] = p.EnergyKeVPerMas[r * cols + c] < 0.5f * max;
         return m;
+    }
+
+    private static bool[] MirrorMask(bool[] a, int cols, int rows)
+    {
+        var o = new bool[a.Length];
+        for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) o[r * cols + c] = a[r * cols + cols - 1 - c];
+        return o;
     }
 
     private static float[] Mirror(float[] a, int cols, int rows)

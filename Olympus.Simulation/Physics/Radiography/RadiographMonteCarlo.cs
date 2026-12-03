@@ -63,6 +63,9 @@ internal sealed class ClassEnergyTally(int[] voxelClass, int classes, AirCavity?
 /// </summary>
 public static class RadiographMonteCarlo
 {
+    /// <summary>σ of the smoothing of the scatter image, mm (generic: well below the several-cm width of scatter point-spread functions).</summary>
+    public const double ScatterSmoothingMm = 12.0;
+
     /// <summary>mm² per steradian at 1 m.</summary>
     private const double Mm2PerSrAt1m = 1.0e6;
 
@@ -109,7 +112,11 @@ public static class RadiographMonteCarlo
 
         double scale = PhotonsPerSteradianPerMas(perMasAt1m) * g.PitchMm * g.PitchMm; // per mm² → per pixel
         double[] mean = tally.MeanScatter();
-        double[] smooth = Smooth(mean, n1, n2);
+        // Scatter is a broad, low-frequency signal: a Gaussian of ScatterSmoothingMm removes the Monte Carlo's bin-to-bin noise without
+        // touching its shape (scatter point-spread functions are several centimetres wide).
+        float[] smoothed = RadiographProcessing.GaussianBlur(mean.Select(x => (float)x).ToArray(), n1, n2, ScatterSmoothingMm / Math.Sqrt(p1 * p2),
+            Compute.ParallelLimits.Options(maxDegreeOfParallelism, cancellationToken));
+        double[] smooth = smoothed.Select(x => (double)x).ToArray();
         var pixels = new float[g.PixelCount];
         for (int row = 0; row < g.Rows; row++)
             for (int col = 0; col < g.Columns; col++)
