@@ -167,6 +167,7 @@ public sealed partial class CtAcquisitionPipeline
         // A11-01: the iterative methods' noise map uses mAs, the (sub-)slice thickness and the electronic noise (not the seed) even with
         // noise off, when the noise key holds none of them; only then are they keyed here, so every other reconstruct key is unchanged
         if (IsIterative(request.Recipe) && !request.Recipe.QuantumNoise) reconKeyParts.Add("irNoiseMap", IrNoiseMapText(noiseSettings));
+        if (Fbp183Text(request.Recipe).Length > 0) reconKeyParts.Add("fbp", Fbp183Text(request.Recipe)); // D185: other keys unchanged
         string reconKey = reconKeyParts.Hash();
         HuCalibration? calibration = null;
         CtImageVolume volume = run.Stage(6, ReconstructionOperator(request.Recipe), reconKey, p =>
@@ -279,7 +280,8 @@ public sealed partial class CtAcquisitionPipeline
             .Add("basis", r.Recipe.UseBasisLookup ? "water-bone" : "none").Add("detector", run.DetectorText)
             .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", ReconKernelKey(run)).Add("method", CalibrationMethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
-            .Add("backprojector", OperatorText(ReconstructionOperator(r.Recipe))).Hash(); // FBP keys unchanged; OS-SART names its own operator
+            .Add("backprojector", OperatorText(ReconstructionOperator(r.Recipe))).Hash() // FBP keys unchanged; OS-SART names its own operator
+            + Fbp183Text(r.Recipe); // D185: the water cylinder reconstructed as the image is
     }
 
     private static double CalibrationFieldOfViewMm(CtAcquisitionRequest r) => Math.Max(r.FieldOfViewMm, 2.0 * HuCalibration.AirRoiOuterMm + 10.0);

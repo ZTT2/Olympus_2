@@ -39,6 +39,65 @@ public class FbpTests
         Assert.True(rms < 4e-3, $"rms error {rms:E3} (peak value about 4)");
     }
 
+    /// <summary>
+    /// D185: Keys cubic rebinning against the same closed-form sinogram: away from edges its error is a small fraction of the linear
+    /// rebinning's (cubic interpolation's error is fourth order), and it keeps the layout.
+    /// </summary>
+    [Fact]
+    public void Cubic_rebinning_is_closer_to_the_analytic_parallel_sinogram_than_linear()
+    {
+        FanBeamGeometry g = UnitGeometry(720);
+        Disc[] discs = [new(0, 0, 100, MuWater60), new(44.3, -44.3, 12.5, MuWater60), new(-60, 20, 8, 2 * MuWater60)];
+        Sinogram fan = FanSinogram(g, discs);
+        ParallelSinogram linear = FanToParallelRebinning.Rebin(fan, g, 0, Ct);
+        ParallelSinogram cubic = FanToParallelRebinning.Rebin(fan, g, 0, Ct, RebinInterpolation.Cubic);
+        Assert.Equal(linear.Bins, cubic.Bins);
+        Assert.Equal(linear.Views, cubic.Views);
+        Assert.Equal(linear.BinSpacingMm, cubic.BinSpacingMm, 12);
+        double worstLinear = 0.0, worstCubic = 0.0;
+        for (int j = 0; j < cubic.Views; j++)
+            for (int i = 0; i < cubic.Bins; i++)
+            {
+                double theta = cubic.AngleRad(j), s = cubic.FirstBinMm + i * cubic.BinSpacingMm;
+                if (DistanceToEdges(theta, s, discs) <= 3.0) continue;
+                double exact = ParallelValue(theta, s, discs);
+                worstLinear = Math.Max(worstLinear, Math.Abs(linear[0, j, i] - exact));
+                worstCubic = Math.Max(worstCubic, Math.Abs(cubic[0, j, i] - exact));
+            }
+        Assert.True(worstCubic < worstLinear / 4, $"away from edges: cubic {worstCubic:E3}, linear {worstLinear:E3}");
+    }
+
+    /// <summary>D185: the upsampled filter keeps every original filtered sample and the first bin, on bins 4 times finer.</summary>
+    [Fact]
+    public void Upsampled_filtering_passes_through_the_original_filtered_samples()
+    {
+        FanBeamGeometry g = UnitGeometry(720);
+        Disc[] discs = [new(0, 0, 100, MuWater60), new(44.3, -44.3, 12.5, MuWater60), new(-60, 20, 8, 2 * MuWater60)];
+        ParallelSinogram par = FanToParallelRebinning.Rebin(FanSinogram(g, discs), g, 0, Ct);
+        ParallelSinogram plain = RampFilter.Apply(par, FbpKernel.Standard, 0, Ct);
+        ParallelSinogram fine = RampFilter.Apply(par, FbpKernel.Standard, 0, Ct, upsampling: 4);
+        Assert.Equal((plain.Bins - 1) * 4 + 1, fine.Bins);
+        Assert.Equal(plain.FirstBinMm, fine.FirstBinMm, 12);
+        Assert.Equal(plain.BinSpacingMm / 4, fine.BinSpacingMm, 12);
+        double worst = 0.0, peak = plain.Values.Max(v => Math.Abs(v));
+        for (int j = 0; j < plain.Views; j += 7)
+            for (int i = 0; i < plain.Bins; i++) worst = Math.Max(worst, Math.Abs(plain[0, j, i] - fine[0, j, 4 * i]));
+        Assert.True(worst < 1e-4 * peak, $"worst {worst:E3} against a peak of {peak:E3}");
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.25)]
+    [InlineData(0.5)]
+    [InlineData(0.9)]
+    public void Keys_weights_sum_to_one_and_reproduce_a_straight_line(double f)
+    {
+        double[] w = FanToParallelRebinning.Keys(f);
+        Assert.Equal(1.0, w.Sum(), 12);
+        Assert.Equal(f, -w[0] + w[2] + 2 * w[3], 12); // samples of x at -1, 0, 1, 2
+        if (f == 0.0) Assert.Equal([0.0, 1.0, 0.0, 0.0], w);
+    }
+
     [Fact]
     public void Ramp_filter_has_the_exact_band_limited_response()
     {
