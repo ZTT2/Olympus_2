@@ -2964,3 +2964,11 @@ The colour vocabulary of a recipe.
 | SimMedRemotePage.cs | The one HTML page the bedside remote serves (pair, then vitals, buttons and an order box; polls `/api/state` every second). |
 | SimMedVoice.cs | Voice orders (D158): `SimMedVoice` (model path, `DownloadModelAsync` with SHA-1 check, the drug-name prompt, factories), `IVoiceRecorder` / `WinMmVoiceRecorder` (NAudio WinMM, 16 kHz mono), `ISpeechToText` / `WhisperSpeechToText` (Whisper.net). |
 | SimMedDebriefService.cs | `GeneratePdf(run, letterhead)`: the debrief of a saved sim run (D152) with QuestPDF, laid out like the dose report: team and trainees, the patient, expected actions (met, late, missed), the range of the vitals, the phases, assessments and decisions with the vitals at each, the notes, and every event. |
+
+## Services/SimRad (DX and MR)
+
+| File | What it holds |
+|---|---|
+| SimRadDx.cs | `SimRadDx` (D183): `ViewsFor(study)` (cxr: portable AP; cxr-pa-lat: PA and lateral; pelvis-xr: AP; else the region's view or none), `UnitFor(view)` (mobile or room), `Request(job, view, index, cache)` (the job's anatomy, a seed per view from the order), `FolderFor(view, index)`; `MakeAsync` runs each view through `RadiographPipeline` with the compute choice's photon transport and writes it with `DicomDxWriter` into its own sub-folder, one study. |
+| SimRadMr.cs | `SimRadMr` (D183): heads only; `MakeAsync` loads the brain (`SimRadBrainWeb` by default; null means no images yet), runs `Request(head, orderId)` (`MrProtocols.Stroke1p5T`, noise seeded by the order) through `MrStudyPipeline` and writes it with `DicomMrWriter`; `BaselineNote` says whose brain it is. |
+| SimRadBrainWeb.cs | `SimRadBrainWeb` (D183): BrainWeb subject 04's eleven class files in `<data folder>/RealAnatomy/brain` (`SubjectFiles`: name, size, SHA-256, BrainWeb URL from `UrlOf`); `Missing()`, `LoadOrStartDownload(ct)` (`BrainWebModel.Load` when all are intact, else starts the download), `StartDownload()` (one at a time per folder), `DownloadAsync(ct)` (each missing file through `SimRadVoxelPhantoms.DownloadAsync`'s checked download). |
