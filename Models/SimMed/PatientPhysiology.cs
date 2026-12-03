@@ -381,8 +381,10 @@ public sealed partial class PatientPhysiology
     public void SetFinding(string key, string value)
     {
         Findings.Set(key, value);
-        // The instructor describing the bleed: only while nothing else could have lowered the GCS (D193).
-        if (key == "gcs" && BrainBleedActive && !SomethingElseLowersGcs() && SimImagingNeuro.ParseGcs(value) is { } gcs) BrainBleedGcs = gcs;
+        // The instructor describing the bleed: only while nothing else could have lowered the GCS (D193), and only downwards: a bleed
+        // does not shrink in minutes, so a better GCS later leaves its size where it was (D194).
+        if (key == "gcs" && BrainBleedActive && !SomethingElseLowersGcs() && SimImagingNeuro.ParseGcs(value) is { } gcs)
+            BrainBleedGcs = BrainBleedGcs is { } was ? Math.Min(was, gcs) : gcs;
         var f = AbcdeFindings.Find(key)!;
         Log($"Finding set: {f.Label} {value}", SimEventKind.Note, SimEventLanes.Of(f.Letter));
     }

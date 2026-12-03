@@ -79,6 +79,17 @@ public class SimMedBrainBleedTests
     }
 
     [Fact]
+    public void A_better_GCS_later_does_not_shrink_the_bleed()
+    {
+        SimImagingRequest worse = Scan(p => p.SetFinding("gcs", "5"));
+        SimImagingRequest recovered = Scan(p => { p.SetFinding("gcs", "5"); p.SetFinding("gcs", "13"); });
+
+        Assert.Equal(13, recovered.Neuro!.Gcs);
+        Assert.Equal(5, recovered.Neuro.BleedGcs);
+        Assert.Equal(Thickness(worse), Thickness(recovered));
+    }
+
+    [Fact]
     public void With_nothing_else_to_explain_it_the_instructor_s_GCS_is_the_bleed_s_and_sizes_it_as_before()
     {
         SimImagingRequest r = Scan(p => p.SetFinding("gcs", "5"));
