@@ -163,7 +163,11 @@ public class SimMedBrainBleedTests
     public void The_editor_offers_Auto_and_the_painted_kinds_and_builds_the_choice()
     {
         var editor = new ScenarioEditor(BuiltInScenarios.StrokeOnAnticoagulant, 0, true);
-        Assert.Equal(new SimBrainBleedType?[] { null, SimBrainBleedType.AcuteSubdural, SimBrainBleedType.Epidural }, editor.BleedTypes.Select(c => c.Value));
+        Assert.Equal(new SimBrainBleedType?[]
+        {
+            null, SimBrainBleedType.AcuteSubdural, SimBrainBleedType.Epidural, SimBrainBleedType.Intraparenchymal, SimBrainBleedType.Contusion,
+            SimBrainBleedType.Subarachnoid, SimBrainBleedType.Intraventricular,
+        }, editor.BleedTypes.Select(c => c.Value));
         Assert.Null(editor.BleedType.Value);
         Assert.Null(editor.BleedSide.Value);
         Assert.Null(editor.BleedGcs);

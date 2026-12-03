@@ -89,7 +89,7 @@ public sealed partial class ScenarioEditor : ObservableObject
 
     // ---- brain bleed (D193): used when this scenario's patient has an intracranial haemorrhage ----
 
-    private static readonly Choice<SimBrainBleedType?> AutoBleedType = new("Auto (by age and head injury)", null);
+    private static readonly Choice<SimBrainBleedType?> AutoBleedType = new("Auto (by injury, age and lytics)", null);
 
     /// <summary>Brain bleed type: Auto (Sim Rad's rule), then the kinds Sim Rad paints.</summary>
     public IReadOnlyList<Choice<SimBrainBleedType?>> BleedTypes { get; }

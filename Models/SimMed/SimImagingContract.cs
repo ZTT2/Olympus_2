@@ -58,8 +58,12 @@ public enum SimBrainBleedType { AcuteSubdural, Epidural, Intraparenchymal, Contu
 
 public static class SimBrainBleedTypes
 {
-    /// <summary>The kinds the scenario editor offers: the ones Sim Rad paints today.</summary>
-    public static readonly IReadOnlyList<SimBrainBleedType> Offered = [SimBrainBleedType.AcuteSubdural, SimBrainBleedType.Epidural];
+    /// <summary>The kinds the scenario editor offers: the ones Sim Rad paints today (all of them since D198).</summary>
+    public static readonly IReadOnlyList<SimBrainBleedType> Offered =
+    [
+        SimBrainBleedType.AcuteSubdural, SimBrainBleedType.Epidural, SimBrainBleedType.Intraparenchymal, SimBrainBleedType.Contusion,
+        SimBrainBleedType.Subarachnoid, SimBrainBleedType.Intraventricular,
+    ];
 
     public static string Name(SimBrainBleedType type) => type switch
     {

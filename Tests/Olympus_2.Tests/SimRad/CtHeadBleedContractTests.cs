@@ -70,7 +70,7 @@ public class CtHeadBleedContractTests
         IntracranialBleed young = SimRadCt.HeadBleedFor(Order(Grown(3, SimBodySide.Right), 34, false, BleedSite.Scalp))!;
         Assert.Equal(new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 25.0, SimRadCt.EpiduralAzimuthDeg, SimRadCt.EpiduralElevationDeg), young);
         Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 72, false, BleedSite.Scalp))!.Kind);
-        Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 34, true, BleedSite.Scalp))!.Kind);
+        Assert.Equal(BleedKind.Intraparenchymal, SimRadCt.HeadBleedFor(Order(Grown(9), 34, true, BleedSite.Scalp))!.Kind); // D198
         Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.LeftThigh))!.Kind);
         Assert.Equal(16.5, SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.Scalp))!.ThicknessMm);
     }
@@ -79,9 +79,43 @@ public class CtHeadBleedContractTests
     public void The_findings_describe_the_bleed_that_was_painted()
     {
         Assert.Equal("Simulated CT of a real adult head with this patient's brain bleed shown as an acute right epidural (extradural) haematoma, " +
-            "up to 16.5 mm thick, with mass effect (midline shift to the other side). Other injuries, contrast and head size are not shown yet.",
+            "up to 16.5 mm thick, under a right skull fracture, with mass effect (midline shift to the other side). Other injuries, contrast and head size are not shown yet.",
             SimRadCt.BleedNote(new IntracranialBleed(BleedKind.Epidural, BleedSide.Right, 16.5)));
         Assert.Contains("acute left subdural haematoma, up to 14.5 mm", SimRadCt.BleedNote(SimRadCt.HeadBleedFor(Order(Grown(9)))!), StringComparison.Ordinal);
+    }
+
+    private static IntracranialBleed Chosen(SimBrainBleedType type, int gcs = 9, bool lytic = false, params BleedSite[] bleeds) =>
+        SimRadCt.HeadBleedFor(Order(Grown(gcs) with { BleedType = type }, 45, lytic, bleeds))!;
+
+    [Fact]
+    public void Every_bleed_type_the_scenario_can_choose_is_painted_as_that_type() // D198
+    {
+        Assert.Equal(SimBrainBleedTypes.Offered.Count, Enum.GetValues<SimBrainBleedType>().Length);
+        Assert.Equal(BleedKind.Intraparenchymal, Chosen(SimBrainBleedType.Intraparenchymal).Kind);
+        Assert.Equal(BleedKind.Contusion, Chosen(SimBrainBleedType.Contusion).Kind);
+        Assert.Equal(BleedKind.Intraventricular, Chosen(SimBrainBleedType.Intraventricular).Kind);
+        Assert.Equal(BleedKind.Subarachnoid, Chosen(SimBrainBleedType.Subarachnoid, bleeds: BleedSite.Scalp).Kind);
+        Assert.Equal(BleedKind.SubarachnoidBasal, Chosen(SimBrainBleedType.Subarachnoid).Kind); // no head injury: a burst aneurysm
+    }
+
+    [Fact]
+    public void A_lower_bleed_GCS_makes_every_type_bigger()
+    {
+        foreach (SimBrainBleedType type in SimBrainBleedTypes.Offered)
+            Assert.True(Chosen(type, 3).ThicknessMm > Chosen(type, 14).ThicknessMm, type.ToString());
+        Assert.Equal(SimRadCt.IphMaxMl, Chosen(SimBrainBleedType.Intraparenchymal, 3).VolumeMl, 1e-6);
+    }
+
+    [Fact]
+    public void A_bleed_after_lytics_is_a_lobar_intraparenchymal_haematoma_and_an_epidural_has_a_fracture_over_it()
+    {
+        IntracranialBleed lytic = Chosen(SimBrainBleedType.Intraparenchymal, lytic: true);
+        Assert.Equal(IntracranialBleed.Intraparenchymal(BleedSide.Left, lytic.VolumeMl, ParenchymalSite.Lobar), lytic);
+        Assert.Contains("intraparenchymal haematoma of about", SimRadCt.BleedNote(lytic), StringComparison.Ordinal);
+
+        SimImagingRequest epidural = Order(Grown(9) with { BleedType = SimBrainBleedType.Epidural }, 45, false);
+        Assert.Equal(new[] { SkullFracture.Over(SimRadCt.HeadBleedFor(epidural)!) }, SimRadCt.FracturesFor(epidural));
+        Assert.Empty(SimRadCt.FracturesFor(Order(Grown(9))));
     }
 
     [Fact]
@@ -102,17 +136,6 @@ public class CtHeadBleedContractTests
             SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = SimBrainBleedType.AcuteSubdural }, 34, false, BleedSite.Scalp))!.Kind);
         Assert.Equal(BleedKind.Epidural, SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = SimBrainBleedType.Epidural }, 50, true))!.Kind);
         Assert.Equal(BleedSide.Right, SimRadCt.HeadBleedFor(Order(Grown(9, SimBodySide.Left) with { BleedSide = SimBodySide.Right }))!.Side);
-    }
-
-    [Fact]
-    public void A_kind_Sim_Rad_does_not_paint_yet_falls_back_to_the_rule()
-    {
-        foreach (var later in new[] { SimBrainBleedType.Intraparenchymal, SimBrainBleedType.Contusion, SimBrainBleedType.Subarachnoid, SimBrainBleedType.Intraventricular })
-        {
-            Assert.Equal(SimRadCt.HeadBleedFor(Order(Grown(9), 34, false, BleedSite.Scalp)),
-                SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = later }, 34, false, BleedSite.Scalp)));
-            Assert.Equal(BleedKind.AcuteSubdural, SimRadCt.HeadBleedFor(Order(Grown(9) with { BleedType = later }, 34, true))!.Kind);
-        }
     }
 
     [Fact]

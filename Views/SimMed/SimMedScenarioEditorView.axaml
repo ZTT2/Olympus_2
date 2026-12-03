@@ -57,7 +57,7 @@
 
         <TextBlock Classes="PanelTitle" Text="Brain bleed" />
         <TextBlock Classes="Hint" TextWrapping="Wrap"
-                   Text="Used when the patient has an intracranial haemorrhage (a phase, lytics or the instructor starts it). Its size on CT follows the GCS the bleed causes, not sedation or other complications. Auto: epidural after a head injury under 60, else subdural, on the blown pupil's side." />
+                   Text="Used when the patient has an intracranial haemorrhage (a phase, lytics or the instructor starts it). Its size on CT follows the GCS the bleed causes, not sedation or other complications. Auto: epidural (with a skull fracture) after a head injury under 60, a bleed inside the brain after lytics, else subdural, on the blown pupil's side." />
         <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
             <StackPanel Classes="StackSm">
                 <TextBlock Classes="FieldLabel" Text="Type" />
