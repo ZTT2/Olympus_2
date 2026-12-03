@@ -4,6 +4,7 @@
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedTreatView">
 
     <!-- Treat: the drug cart and the pumps (left), interventions A to E (middle), bleeding with the blood rig's valves and
@@ -13,20 +14,8 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="PanelTitle" Text="Drug cart" />
-                        <ComboBox AutomationProperties.Name="Drug" ItemsSource="{Binding Drugs}" SelectedItem="{Binding SelectedDrug}" HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="model:SimDrug">
-                                    <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding DrugClass}" /></TextBlock>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <NumericUpDown Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
-                        </Grid>
-                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DoseCalcText}" Classes.SimWarning="{Binding IsDoseHigh}" />
-                        <Button Classes="Primary" HorizontalAlignment="Left" Content="Push bolus" Command="{Binding GiveDoseCommand}" />
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Drug cart" /><TextBlock Grid.Column="1" Classes="Hint" Text="Drawers by effect" /></Grid>
+                        <views:SimMedDrugCart />
                     </StackPanel>
                 </Border>
                 <Border Classes="Panel">

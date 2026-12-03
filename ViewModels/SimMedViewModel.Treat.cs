@@ -69,6 +69,51 @@ public sealed partial class SimMedViewModel
         DoseAmount = (decimal)value.ReferenceBolus;
         OnPropertyChanged(nameof(DoseUnitText));
         OnPropertyChanged(nameof(DoseCalcText));
+        OnPropertyChanged(nameof(SelectedDrugText));
+        ShowSelectedInCart();
+    }
+
+    // ---- the drug cart: drawers by effect ----
+
+    /// <summary>The drawers that hold a bolus drug, top to bottom; one is open at a time.</summary>
+    public IReadOnlyList<DrugCartDrawer> CartDrawers { get; private set; } = [];
+
+    /// <summary>"Ketamine, from drawer 3 (Intubation)" above the dose.</summary>
+    public string SelectedDrugText
+    {
+        get
+        {
+            var drawer = DrugDrawers.Info(DrugDrawers.Of(SelectedDrug));
+            return $"{SelectedDrug.Name}, from drawer {drawer.Number} ({drawer.Name})";
+        }
+    }
+
+    /// <summary>Fills the drawers from <see cref="Drugs"/> (at start and when the library changes).</summary>
+    private void BuildDrugCart()
+    {
+        CartDrawers = DrugDrawers.Sort(Drugs)
+            .Select(d => new DrugCartDrawer(d.Drawer, d.Drugs.Select(x => new DrugCartItem(x, drug => SelectedDrug = drug)).ToList(), OpenDrawer))
+            .ToList();
+        OnPropertyChanged(nameof(CartDrawers));
+        ShowSelectedInCart();
+    }
+
+    private void OpenDrawer(DrugCartDrawer drawer)
+    {
+        foreach (var d in CartDrawers) d.IsOpen = d == drawer;
+    }
+
+    /// <summary>Marks the chosen drug and opens its drawer.</summary>
+    private void ShowSelectedInCart()
+    {
+        DrugCartDrawer? holding = null;
+        foreach (var d in CartDrawers)
+        foreach (var item in d.Items)
+        {
+            item.IsSelected = item.Drug.Key == SelectedDrug.Key;
+            if (item.IsSelected) holding = d;
+        }
+        if (holding is { IsOpen: false }) OpenDrawer(holding);
     }
 
     partial void OnDoseAmountChanged(decimal? value)
@@ -122,6 +167,7 @@ public sealed partial class SimMedViewModel
 
     private void BuildTreat()
     {
+        BuildDrugCart();
         Pumps = InfusionPump.Channels.Select(c => new PumpRow(c,
             (ch, d, r) => { Physiology.SetInfusion(ch, d, r); Tick(); },
             ch => { Physiology.StopInfusion(ch); Tick(); })).ToList();

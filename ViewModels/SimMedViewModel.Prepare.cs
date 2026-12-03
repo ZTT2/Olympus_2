@@ -311,6 +311,7 @@ public sealed partial class SimMedViewModel
         SimMedStore.LoadLibrariesIfAny();
         Drugs = SimDrugs.Everything.Where(d => d.CanBolus).ToList();
         OnPropertyChanged(nameof(Drugs));
+        BuildDrugCart();
         foreach (var pump in Pumps) pump.RefreshDrugs();
         BuildComorbidityChips();
         RefreshAssess();
