@@ -297,7 +297,7 @@ public static class SyncStore
     }
 
     /// <summary>
-    /// True while a joining database waits for its first full pull (<c>SyncState.JoinPending</c>, design §14.2, D163): no
+    /// True while a joining database waits for its first full pull (<c>SyncState.JoinPending</c>, design §14.2, D166): no
     /// seeder runs, so nothing the server is about to send is made here first. The engine clears it when a pull completes.
     /// </summary>
     public static bool IsJoinPending(SqliteConnection connection) =>

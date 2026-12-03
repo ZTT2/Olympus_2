@@ -323,7 +323,7 @@ public static class SyncEngine
                         if (moved)
                         {
                             // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2), with any
-                            // shared input page the winner had at a higher revision merged in (P5, D165).
+                            // shared input page the winner had at a higher revision merged in (P5, D168).
                             Rebase(transaction, tableName, result.Uid, seq);
                             if (translator.Read(table, result.Uid) is { } local && SharedPages.Merge(table, local, winner) is { } merged)
                                 translator.Write(table, result.Uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
@@ -425,7 +425,7 @@ public static class SyncEngine
 
         if (pulledWith != context.CatalogueVersion) SetState(context, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));
 
-        // A joining database's first full pull is done (§14.2, D163): from now on its seeders may run, and what they make
+        // A joining database's first full pull is done (§14.2, D166): from now on its seeders may run, and what they make
         // already has the Uids the server sent.
         if (GetState(context, JoinPendingKey) == "1")
         {
@@ -437,7 +437,7 @@ public static class SyncEngine
     // ------------------------------------------------------------------ founding upload (§14.1)
 
     /// <summary>
-    /// The founding upload (design OLY-19 §14.1, D163): the installation with the real data puts every syncable record into
+    /// The founding upload (design OLY-19 §14.1, D166): the installation with the real data puts every syncable record into
     /// its outbox (a snapshot in catalogue order, not just its unsent changes) and pushes until the outbox is empty. Batch ids
     /// make it safe to repeat: an interrupted upload is simply run again, and it carries on. Then the pull cursor moves to the
     /// server's <c>Seq</c>, so nothing comes back, and the database counts as joined (it never seeds <c>Admin</c> again).

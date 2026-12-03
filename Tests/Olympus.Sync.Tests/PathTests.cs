@@ -11,7 +11,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// File paths, the paths inside JSON columns and keyed settings rows on the wire (design OLY-19 §7, F3, F12; D162). Each
+/// File paths, the paths inside JSON columns and keyed settings rows on the wire (design OLY-19 §7, F3, F12; D165). Each
 /// installation rebuilds a file's folder from its own row values; bytes move in Stage 4, so a pulled file is registered as
 /// Missing with its hash.
 /// </summary>

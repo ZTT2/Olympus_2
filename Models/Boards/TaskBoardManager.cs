@@ -83,7 +83,7 @@ public static class TaskBoardManager
     {
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE IsDefault = 1") > 0) return;
         // A joining database gets the server's default board (same Uid) with its first pull; a seed made here first would
-        // be pushed before that pull and win over the server's board, renamed or not (D163).
+        // be pushed before that pull and win over the server's board, renamed or not (D166).
         if (SyncStore.IsJoinPending(transaction)) return;
 
         var connection = transaction.Connection!;

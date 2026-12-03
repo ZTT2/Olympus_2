@@ -27,7 +27,7 @@ public enum WriteOutcome
 /// <para>
 /// Column transforms (<c>ExamDate^year</c>) go through <see cref="SyncTransform"/>: the year is sent, and an installation keeps
 /// its own date while the year agrees (D-1 option A). File paths and the paths inside JSON columns go through
-/// <see cref="SyncPaths"/>: a tail under the folder each installation builds from its own values, with the file's hash (D162).
+/// <see cref="SyncPaths"/>: a tail under the folder each installation builds from its own values, with the file's hash (D165).
 /// Keyed settings rows (<c>AppSettings</c>) are found by key from their deterministic Uid, and a value that is a row ID under
 /// its key (<c>DefaultReleaseID</c>) travels as a Uid.
 /// </para>
@@ -156,7 +156,7 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         return result;
     }
 
-    // ------------------------------------------------------------------ paths (§7, D162)
+    // ------------------------------------------------------------------ paths (§7, D165)
 
     /// <summary>The folder a path column's rule gives for this row: its own values, then its root's; <c>{ID}</c> and <c>{Uid}</c> are the root's.</summary>
     private string? FolderFor(ColumnDef column, IReadOnlyDictionary<string, object?> values, RootContext root) =>

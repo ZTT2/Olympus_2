@@ -7,7 +7,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// Rev. 2 P5, the acceptance test of the shared input pages rule on the sync client (design OLY-19 §8.7, D71; D165): the
+/// Rev. 2 P5, the acceptance test of the shared input pages rule on the sync client (design OLY-19 §8.7, D71; D168): the
 /// highest page revision wins whichever save is later, and a different page at the same revision is shown as a page conflict
 /// on every installation. No per-cell merge.
 /// </summary>

@@ -8,7 +8,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// The founding upload and joining from empty (design OLY-19 §14.1, §14.2; D163): one installation uploads its whole
+/// The founding upload and joining from empty (design OLY-19 §14.1, §14.2; D166): one installation uploads its whole
 /// database; every other one starts empty, seeds nothing until its first full pull, and converges.
 /// </summary>
 public sealed class FoundingTests

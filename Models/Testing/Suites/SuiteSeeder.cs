@@ -212,7 +212,7 @@ public static class SuiteSeeder
         {
             using var connection = Db.Open();
             CreateSuiteSchema(connection);
-            // A joining database seeds nothing until its first full pull (D163): the server's suites, templates and
+            // A joining database seeds nothing until its first full pull (D166): the server's suites, templates and
             // practice defaults arrive with their Uids, and a seed made here first would be a second copy of them.
             if (SyncStore.IsJoinPending(connection)) return new SeedResult(SeedOutcome.Postponed, "Waiting for the first sync of a joining database.");
             if (AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null)

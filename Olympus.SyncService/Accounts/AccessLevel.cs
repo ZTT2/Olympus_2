@@ -3,7 +3,7 @@ namespace Olympus.SyncService.Accounts;
 /// <summary>
 /// Account access levels, by the names the desktop app shows (<c>AccessLevels.Names</c>). The app stores the level as a number
 /// (<c>Users.AccessLevel</c>: 0 administrator, 1 physicist, 2 client), and that number is what a pushed <c>Users</c> record
-/// carries; <see cref="FromPayload"/> reads either form (D161).
+/// carries; <see cref="FromPayload"/> reads either form (D164).
 /// </summary>
 public static class AccessLevel
 {

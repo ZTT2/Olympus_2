@@ -10,7 +10,7 @@ using Olympus_2.Models.Testing.Suites;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// The draft rule for shared input pages on the sync client (design OLY-19 §8.7, D71, rev. 2 P5; D165). A page's values are
+/// The draft rule for shared input pages on the sync client (design OLY-19 §8.7, D71, rev. 2 P5; D168). A page's values are
 /// copied into every <c>TestResults.InputData</c> that reads it, with its revision under <c>@page#rev</c>. Whole-record last
 /// write wins would drop a page another installation saved at a higher revision, so wherever a version of a draft session
 /// meets the local one, the pages are merged: the higher revision wins, and a different page at the same revision is kept

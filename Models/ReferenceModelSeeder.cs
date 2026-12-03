@@ -150,7 +150,7 @@ public static class ReferenceModelSeeder
             using var connection = Db.Open();
             if (!Db.TableExists(connection, "AppSettings") || !Db.TableExists(connection, "ReferenceUnitModels")
                 || !Db.HasColumn(connection, "ReferenceUnitModels", "Uid") || SyncStore.IsJoinPending(connection))
-                return 0;   // a joining database waits for its first full pull (D163)
+                return 0;   // a joining database waits for its first full pull (D166)
 
             var catalogue = Load();
             var stored = AppSettings.Get(connection, SeedVersionKey);

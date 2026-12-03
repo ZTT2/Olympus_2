@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// The app's one <see cref="SyncScheduler"/> and its hooks (design OLY-19 §11.1, D164): started with the background work,
+/// The app's one <see cref="SyncScheduler"/> and its hooks (design OLY-19 §11.1, D167): started with the background work,
 /// cancelled on sign-out and before a database restore, given a final run on exit. Idle until Stage 3b: no sync service is
 /// set up yet, so <see cref="ContextFactory"/> answers null and nothing runs. 3b sets the factory from Admin › Multi-user sync
 /// (the signed-in account, the device token store, the database's connection string and <c>DatabaseEncryption.IsEncrypted</c>).

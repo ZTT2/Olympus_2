@@ -173,7 +173,7 @@ public sealed class SyncHarness : IDisposable
             var target = GlobalConfig.dbLocation_test;
             if (join)
             {
-                // Joining (§14.2, D163): a new, empty database marked before the app builds its schema, so nothing is seeded.
+                // Joining (§14.2, D166): a new, empty database marked before the app builds its schema, so nothing is seeded.
                 using (var connection = Db.Open(Db.ConnectionStringFor(target, TestEnvironment.TestKey))) SyncStore.PrepareForJoining(connection);
                 SqliteConnection.ClearAllPools();
                 DatabaseSchema.EnsureCreated(includeSuites: true);

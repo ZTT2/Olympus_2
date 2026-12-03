@@ -7,7 +7,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// When the engine runs and how it stops (design OLY-19 §11.1, §16.4 cancellation; D164): one run at a time, back-off after
+/// When the engine runs and how it stops (design OLY-19 §11.1, §16.4 cancellation; D167): one run at a time, back-off after
 /// failures, and a cancelled run (sign-out, restore, a change of data folder, exit) leaves no partial batch, so the next run
 /// completes.
 /// </summary>

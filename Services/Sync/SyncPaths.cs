@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// File paths on the wire (design OLY-19 §7 "paths are local too", F3, F12; D162). A catalogue folder rule
+/// File paths on the wire (design OLY-19 §7 "paths are local too", F3, F12; D165). A catalogue folder rule
 /// (<c>Reports/{UnitID}</c>, <c>Images/{UnitID}/{Uid}</c>, <c>Sites/{SiteName}_{State}[_{hex8}]</c>) has a <b>folder</b>: its
 /// leading segments that are plain text or a single <c>{Column}</c>; the rest is a name pattern. An installation sends a
 /// stored path as its <b>tail</b> after the folder it builds from its own row values, with the file's SHA-256 and size, and

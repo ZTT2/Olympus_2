@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// When the engine runs (design OLY-19 §11.1, D164): one run at a time on the thread pool, after sign-in (<see cref="Start"/>),
+/// When the engine runs (design OLY-19 §11.1, D167): one run at a time on the thread pool, after sign-in (<see cref="Start"/>),
 /// every <see cref="Interval"/> while signed in, on <see cref="RequestRun"/> (<i>Sync now</i>) and once on exit
 /// (<see cref="StopAsync"/>, at most <see cref="ExitBudget"/>). A run that ends offline or with an error waits twice as long
 /// each time, up to <see cref="MaxBackOff"/>. Sign-out, a database restore, a change of data folder and exit cancel the run

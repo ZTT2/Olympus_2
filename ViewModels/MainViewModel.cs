@@ -174,7 +174,7 @@ public partial class MainViewModel : PageViewModel
     {
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
-        // A sync run belongs to the account that signs out: it stops before the next account signs in (D164).
+        // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).
         Services.Sync.AppSync.CancelRun();
         // Viewer windows belong to the account that opened them: close them (saving their measurements) while it is
         // still signed in, so none stays open, or writable, for the next account.

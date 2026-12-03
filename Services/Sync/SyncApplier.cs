@@ -157,7 +157,7 @@ internal sealed class SyncApplier(SyncContext context)
     public WriteOutcome Upsert(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, JsonObject row,
         JsonObject? children, long seq, DateTimeOffset changedAt, string? changedBy)
     {
-        // The local version before the write, for the shared input pages of a draft session (P5, D165).
+        // The local version before the write, for the shared input pages of a draft session (P5, D168).
         var before = table.Name == "TestSessions" ? translator.Read(table, uid) : null;
         var outcome = translator.Write(table, uid, row, children, out var localId);
         if (outcome == WriteOutcome.MissingParent) return outcome;

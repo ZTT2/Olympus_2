@@ -56,7 +56,7 @@ internal static class SyncPacker
                 cut = true;
                 break;
             }
-            // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D162).
+            // A file the hasher has not read yet holds its record back: it would go without its hash (§9, D165).
             if (HasUnhashedFiles(transaction, p.Uid)) continue;
             if (SyncSchema.Find(p.Table) is not { IsRecord: true } table || translator.Read(table, p.Uid) is not { } payload)
             {
