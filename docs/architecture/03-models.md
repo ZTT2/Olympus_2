@@ -2054,6 +2054,7 @@ The Sim Med engine and its catalogues (D150, D151). Overview per file; the patie
 | RhythmGenerator.cs | `RhythmGenerator.Next` (II and V1 for every rhythm; beat clock `BeatTime`, `BeatSeconds`, `Perfusing`), `EcgLead`. |
 | Scenario.cs | `Scenario` (with `Problems()`), `ScenarioPhase`, `PhaseEntry`, `VitalsPatch`, `PhaseTrigger`, `ExpectedAction`, `BuiltInScenarios`, `ExpectationResult` and `SimActions` (action key names). |
 | ScenarioRun.cs | `ScenarioRun` (current phase, visits, `NextTimedTrigger`, `Expectations`), `ScheduledStep`, `VitalsRequest`. |
+| DrugDrawers.cs | The drug cart's drawers by effect: `DrugDrawer`, `DrugDrawerInfo`, `DrugDrawers.All` (number, name, effect), `Of` (a drug's drawer from its class, synonyms included; lytics always in Bleeding), `Sort`. |
 | SimDrug.cs | `DoseUnit` / `DoseUnits`, `DrugConcentration`, `VitalsEffect`, `SimDrug`, the drug library `SimDrugs.All`, and `DoseMath` (total dose, mL, pump mL/h, multiple of the reference dose). |
 | SimEvent.cs | `SimEvent` (seconds, text, kind, lane, vitals snapshot, action key), `SimEventKind`, `SimEventLane`, `VitalsSnapshot`. |
 | SimMedAccess.cs | Who may do what (D152): `CanOpen` (any signed-in account), `CanEdit` (staff any row, others their own), `CanDelete` (owner or administrator), `CanSee` (a run: staff, its owner, its trainees), `OwnerForNewRow`. |

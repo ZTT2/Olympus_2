@@ -4,6 +4,7 @@
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedBaySheet">
 
     <!-- The Resus bay sheet: a drop-down over any workspace with a plan of the bay (left) and the controls of the item
@@ -83,17 +84,7 @@
                             </ItemsControl>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ValveControllerText}" />
                         </StackPanel>
-                        <StackPanel IsVisible="{Binding IsBayCrashCart}" Spacing="{DynamicResource SpaceSm}">
-                            <Grid ColumnDefinitions="*,120,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <ComboBox AutomationProperties.Name="Drug" ItemsSource="{Binding Drugs}" SelectedItem="{Binding SelectedDrug}" HorizontalAlignment="Stretch">
-                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="model:SimDrug"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <NumericUpDown Grid.Column="1" Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
-                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
-                                <Button Grid.Column="3" Classes="Primary" Content="Push" Command="{Binding GiveDoseCommand}" />
-                            </Grid>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseCalcText}" />
-                        </StackPanel>
+                        <views:SimMedDrugCart IsVisible="{Binding IsBayCrashCart}" />
                         <ItemsControl IsVisible="{Binding IsBayAirwayTrolley}" ItemsSource="{Binding AirwayInterventions}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>

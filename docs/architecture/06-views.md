@@ -4981,7 +4981,8 @@ The Sim Med console (D151, layout: `docs/design/sim-med/console-final-shortlist.
 | SimMed/SimMedPhaseBar.axaml | Scenario name, phase, what comes next and the expected actions as chips. |
 | SimMed/SimMedRail.axaml | ABCDE findings with an Assessed button each, and a quick team decision. |
 | SimMed/SimMedRunView.axaml | Monitor values now, the vitals with presets and transition, rhythm (and lead V1), a quick dose and the common interventions. |
-| SimMed/SimMedTreatView.axaml | Drug cart with the dose sum, pumps, interventions by letter, bleeding and valves (bleed controls, new bleed, blood loss), imaging. |
+| SimMed/SimMedDrugCart.axaml | The drug cart: numbered drawers by effect (one open at a time, the whole front is the button), the chosen drug, dose and Push bolus, the dose sum. Used by Treat and by the Resus bay's crash cart. |
+| SimMed/SimMedTreatView.axaml | Drug cart (`SimMedDrugCart`) with the dose sum, pumps, interventions by letter, bleeding and valves (bleed controls, new bleed, blood loss), imaging. |
 | SimMed/SimMedAssessView.axaml | ABCDE findings in full, team decisions, complications, the patient form and the comorbidity library. |
 | SimMed/SimMedPlanView.axaml | Timeline (trend), conductor's score with next steps, review (expected actions, team events; for a saved run a header with its title, Debrief PDF, Events and trend CSV, Back to the live run, and its team label and notes), and Runs (this run: Save run, New run, team, trainees, notes; the saved runs, with Review, and Delete for their owner or an administrator). |
 | SimMed/SimMedPrepareView.axaml | The scenario list (built-in and saved, with who made each; New, Edit, Copy, Delete, Export, Import; My drugs and comorbidities) and, on the right, the chosen scenario's phases with Start scenario, the scenario editor with Cancel and Save scenario, or the library (full width). |

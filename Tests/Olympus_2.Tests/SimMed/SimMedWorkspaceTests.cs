@@ -240,6 +240,8 @@ public class SimMedWorkspaceTests
         vm.Workspace = SimMedWorkspace.Run;
         vm.ShowBayItemCommand.Execute(ResusBayItem.BloodValves);
         Shot("bay");
+        vm.ShowBayItemCommand.Execute(ResusBayItem.CrashCart);
+        Shot("bay-cart");
         vm.IsBayOpen = false;
         vm.TogglePhaseBarCommand.Execute(null);
         vm.ToggleRailCommand.Execute(null);

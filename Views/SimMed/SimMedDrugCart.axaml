@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedDrugCart">
+
+    <!-- The drug cart: drawers by effect, top to bottom; open one, choose a drug, set the dose, push.
+         Used by Treat › Drug cart and by the Resus bay's crash cart. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <ItemsControl ItemsSource="{Binding CartDrawers}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:DrugCartDrawer">
+                    <Border Classes="SimDrawer" Classes.Open="{Binding IsOpen}">
+                        <StackPanel>
+                            <!-- The drawer front: the whole row is one button (behind), the labels sit on top so long text wraps -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Button Grid.ColumnSpan="3" Classes="Ghost SimDrawerFront" Height="NaN" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Drawer: {0}'}"
+                                        ToolTip.Tip="{Binding CountText}" />
+                                <Border Classes="SimDrawerNumber" Margin="12,12,0,12" IsHitTestVisible="False"><TextBlock Text="{Binding NumberText}" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,10" IsHitTestVisible="False">
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Effect}" />
+                                </StackPanel>
+                                <Panel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False">
+                                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsOpen}" />
+                                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsOpen}" />
+                                </Panel>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsOpen}" Margin="12,0,12,12">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:DrugCartItem">
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsSelected}" Content="{Binding Name}"
+                                                ToolTip.Tip="{Binding Tip}" Command="{Binding ChooseCommand}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="FieldLabel" TextWrapping="Wrap" Text="{Binding SelectedDrugText}" />
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <NumericUpDown Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
+            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
+            <Button Grid.Column="2" Classes="Primary" Content="Push bolus" Command="{Binding GiveDoseCommand}" />
+        </Grid>
+        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DoseCalcText}" Classes.SimWarning="{Binding IsDoseHigh}" />
+    </StackPanel>
+</UserControl>
