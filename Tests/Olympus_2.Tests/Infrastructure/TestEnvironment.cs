@@ -16,6 +16,9 @@ using Olympus_2.Tests.Infrastructure;
 // Headless Avalonia app used by [AvaloniaFact] tests: the real App (themes, XAML, start-up) with
 // Skia rendering, so views and bitmaps behave as they do in the running program.
 [assembly: Avalonia.Headless.AvaloniaTestApplication(typeof(TestAppBuilder))]
+// One app per test process, not a fresh platform and App before every [AvaloniaFact] (Avalonia's default): that start-up
+// ran ~2,000 times a run and, under load, could fail a test's clean-up. So a test touching an Avalonia object is an [AvaloniaFact].
+[assembly: Avalonia.Headless.AvaloniaTestIsolation(Avalonia.Headless.AvaloniaTestIsolationLevel.PerAssembly)]
 
 namespace Olympus_2.Tests.Infrastructure;
 
