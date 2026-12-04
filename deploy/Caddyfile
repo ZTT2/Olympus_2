@@ -1,4 +1,4 @@
-# Caddy in front of the Olympus sync service (Stage 5, D207). Certificates come from Let's Encrypt automatically for
+# Caddy in front of the Olympus sync service (Stage 5, D212). Certificates come from Let's Encrypt automatically for
 # SYNC_DOMAIN; plain HTTP only redirects to HTTPS (and answers the certificate challenge). TLS 1.2 and 1.3 only.
 {
 	email {$ACME_EMAIL}

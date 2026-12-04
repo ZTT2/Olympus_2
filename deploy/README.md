@@ -1,6 +1,6 @@
 # Olympus sync service: deployment runbook
 
-How to run the Olympus multi-user sync service on one Linux VM (OLY-19 §13 option 2, decision D143; deployment D207).
+How to run the Olympus multi-user sync service on one Linux VM (OLY-19 §13 option 2, decision D143; deployment D212).
 For whoever looks after the server. The app side (connecting computers, joining, conflicts) is in
 `docs/user-guide/multi-user-sync.md`.
 
@@ -56,7 +56,7 @@ docker compose logs --since 24h litestream | tail
 ```
 
 A warning like `Account … had 2 change(s) refused as forbidden in Units` means an account tried to change something it
-may not (D206). One now and then is a client app out of step; many from one account are worth asking about. The same
+may not (D211). One now and then is a client app out of step; many from one account are worth asking about. The same
 attempts are counted in the access log (`AccessLog.Refused`).
 
 ## Backups
@@ -86,7 +86,7 @@ docker compose up -d
 
 Point the DNS name at the new VM if its address changed, then run `check-tls.sh`.
 
-**What happens after a restore (D210).** A restore loses the files uploaded since the last nightly file copy and the
+**What happens after a restore (D213).** A restore loses the files uploaded since the last nightly file copy and the
 records accepted in Litestream's last ~10 s. The service notices at start-up: its `restore-marker` file (beside
 `rows.db`, never backed up) is missing on a new volume, or says it had committed more than the restored `rows.db` holds.
 It then makes a new marker, and `/sync/hello` tells every computer. Each computer sends again the records and deletes

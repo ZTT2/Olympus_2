@@ -22,7 +22,7 @@ public static class RequestContext
 
     private const string RefusedKey = "olympus.log-refused";
 
-    /// <summary>How many changes of a push were refused because the account may not make them (D206).</summary>
+    /// <summary>How many changes of a push were refused because the account may not make them (D211).</summary>
     public static void SetLogRefused(this HttpContext context, int refused) => context.Items[RefusedKey] = refused;
 
     public static int? LogRefused(this HttpContext context) =>

@@ -21,7 +21,7 @@ public sealed class SyncOptions
     public long MaxBlobBytes { get; set; } = 512L * 1024 * 1024;
 
     /// <summary>
-    /// Largest accepted <c>/sync/push</c> body (Stage 5, D206). The app packs batches under
+    /// Largest accepted <c>/sync/push</c> body (Stage 5, D211). The app packs batches under
     /// <see cref="Olympus.Sync.Contracts.PushRequest.MaxBatchBytes"/>; keep this above it. Key: <c>Sync:MaxPushBytes</c>.
     /// </summary>
     public long MaxPushBytes { get; set; } = 32L * 1024 * 1024;

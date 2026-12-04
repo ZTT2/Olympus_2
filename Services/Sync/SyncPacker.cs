@@ -84,7 +84,7 @@ internal static class SyncPacker
                 continue;
             }
 
-            // A batch stays under the service's body limit: the record that would take it over waits for the next batch (D206).
+            // A batch stays under the service's body limit: the record that would take it over waits for the next batch (D211).
             // One record bigger than a whole batch (a task with several large attachments) could never go: it waits, listed once.
             var size = payload.ToJsonString().Length;
             if (size > PushRequest.MaxBatchBytes)

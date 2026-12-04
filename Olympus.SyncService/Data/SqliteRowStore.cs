@@ -19,7 +19,7 @@ public sealed class SqliteRowStore : IRowStore
     private readonly SemaphoreSlim _writer = new(1, 1);
     private readonly Action<long>? _committed;
 
-    /// <param name="committed">Called inside the writer after a commit that numbered changes, with the highest <c>Seq</c> (the restore marker, D210).</param>
+    /// <param name="committed">Called inside the writer after a commit that numbered changes, with the highest <c>Seq</c> (the restore marker, D213).</param>
     public SqliteRowStore(SqliteDatabase db, Action<long>? committed = null)
     {
         _db = db;

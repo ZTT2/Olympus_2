@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rehearsal drill (Stage 5, D207). Run from the deploy folder (bash on Linux or Git Bash on Windows) after:
+# Rehearsal drill (Stage 5, D212). Run from the deploy folder (bash on Linux or Git Bash on Windows) after:
 #   docker compose -f docker-compose.yml -f rehearsal/compose.rehearsal.yml --env-file rehearsal/rehearsal.env up -d --build
 # Checks TLS in front of the service, puts a record and a file in, backs them up, deletes the data volume, restores it
 # the way deploy/README.md "Disaster recovery" says, and checks both came back. Throwaway rehearsal data only: it
@@ -60,6 +60,6 @@ token=$(field accessToken <<<"$login")
 check '[[ "$(api GET "/sync/pull?after=0" "$token")" == *"$site"* ]]' 'the site record is back'
 back=$(mktemp); curl -sk "$base/files/$sha" -H "Authorization: Bearer $token" -o "$back"
 check 'cmp -s "$file" "$back"' 'the stored file is back, byte for byte'
-check '[[ -n "$marker" && "$(field restoreId <<<"$(api GET /sync/hello "$token")")" != "$marker" ]]' 'hello carries a new restore marker (D210)'
+check '[[ -n "$marker" && "$(field restoreId <<<"$(api GET /sync/hello "$token")")" != "$marker" ]]' 'hello carries a new restore marker (D213)'
 rm -f "$file" "$back"
 echo 'DRILL PASSED'

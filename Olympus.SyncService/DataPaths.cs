@@ -21,6 +21,6 @@ public sealed class DataPaths
     /// <summary>File holding the secret for refresh-token chains.</summary>
     public string RefreshKey { get; }
 
-    /// <summary>The restore marker file (<see cref="Data.ServiceMarker"/>, D210): not in any backup, on purpose.</summary>
+    /// <summary>The restore marker file (<see cref="Data.ServiceMarker"/>, D213): not in any backup, on purpose.</summary>
     public string RestoreMarker { get; }
 }

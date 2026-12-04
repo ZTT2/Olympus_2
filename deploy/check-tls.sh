@@ -1,5 +1,5 @@
 #!/bin/bash
-# TLS-only check of a deployed sync service (OLY-19 §16 Stage 5; D207). Run from any computer outside the server:
+# TLS-only check of a deployed sync service (OLY-19 §16 Stage 5; D212). Run from any computer outside the server:
 #   bash deploy/check-tls.sh sync.example-practice.com
 # Read-only: it signs in to nothing and changes nothing. Exit 0 when every check passes.
 set -uo pipefail

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nightly copy of the sync service's stored files and its nightly row-store copies to object storage (Stage 5, D207).
+# Nightly copy of the sync service's stored files and its nightly row-store copies to object storage (Stage 5, D212).
 # Stored files never change once written (content-addressed), so "copy --immutable" only adds new ones and refuses to
 # overwrite; the service's 90-day clean-up never deletes anything here. Settings come from .env through docker-compose.yml.
 set -eu

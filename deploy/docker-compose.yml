@@ -1,4 +1,4 @@
-# Olympus sync service on one Linux VM (OLY-19 §13 option 2, D143; Stage 5, D207).
+# Olympus sync service on one Linux VM (OLY-19 §13 option 2, D143; Stage 5, D212).
 #   caddy      - the only container with open ports: TLS for SYNC_DOMAIN, HTTP only to redirect and for certificates
 #   sync       - the service, reachable only inside the "internal" network
 #   litestream - copies every change to the row store to object storage as it happens

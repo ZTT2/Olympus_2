@@ -8,7 +8,7 @@ using static Olympus.SyncService.Tests.SyncDriver;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>
-/// The restore marker (D210, architecture §12): <c>/sync/hello</c> returns an id the backups don't carry and the <c>Seq</c>
+/// The restore marker (D213, architecture §12): <c>/sync/hello</c> returns an id the backups don't carry and the <c>Seq</c>
 /// it started at; a new or lost volume, or a row store rolled back below what the service had committed, makes a new one.
 /// </summary>
 public sealed class RestoreMarkerTests : IDisposable

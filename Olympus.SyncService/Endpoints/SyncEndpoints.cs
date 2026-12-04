@@ -162,7 +162,7 @@ public static class SyncEndpoints
                 scopeResetRequired = client && account.ScopeResetRequired,
                 pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),
                 seq = store.CurrentSeq(),
-                // D210: a different id than last time means the service was restored to restoredSeq.
+                // D213: a different id than last time means the service was restored to restoredSeq.
                 restoreId = marker.RestoreId,
                 restoredSeq = marker.RestoredSeq
             });
@@ -177,7 +177,7 @@ public static class SyncEndpoints
             if (outcome.Response is not { } response) return Error(400, outcome.Error ?? "invalid_request");
             context.SetLogDetail(request.Changes?.Select(c => c.Table ?? "?"), request.Changes?.Count ?? 0);
 
-            // A change the account may not make is refused inside a successful answer; record the attempt (D206).
+            // A change the account may not make is refused inside a successful answer; record the attempt (D211).
             var refused = response.Results.Where(r => r.Status == ChangeStatus.Rejected && r.Reason == ChangeReason.Forbidden).ToList();
             if (refused.Count > 0)
             {

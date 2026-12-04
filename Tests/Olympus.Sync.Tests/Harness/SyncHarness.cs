@@ -126,7 +126,7 @@ public sealed class SyncHarness : IDisposable
     }
 
     /// <summary>
-    /// A copy of the service's backups at this moment (D210 tests): the row store (as Litestream would restore it) and the
+    /// A copy of the service's backups at this moment (D213 tests): the row store (as Litestream would restore it) and the
     /// stored files (as the nightly copy holds them). Returns the folder for <see cref="RestoreService"/>.
     /// </summary>
     public string SnapshotService()

@@ -9,7 +9,7 @@ using static Olympus.SyncService.Tests.SyncDriver;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>
-/// Stage 5 abuse tests (OLY-19 §16, Stage 5; D206): the cases the earlier suites leave open. Already covered elsewhere and
+/// Stage 5 abuse tests (OLY-19 §16, Stage 5; D211): the cases the earlier suites leave open. Already covered elsewhere and
 /// not repeated: expired, revoked and unknown tokens and refresh-token reuse (<see cref="AuthTests"/>), another device's
 /// batch id (<see cref="PushPullTests"/>), client scope for pull and download (<see cref="ScopeAndAccountTests"/>), oversized
 /// and malformed file uploads and checks (<see cref="FileTests"/>), sign-in throttling (<see cref="ThrottleTests"/>).

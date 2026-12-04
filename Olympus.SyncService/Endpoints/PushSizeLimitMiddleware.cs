@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace Olympus.SyncService.Endpoints;
 
 /// <summary>
-/// Guards the body of <c>POST /sync/push</c> before the binder reads it (Stage 5, D206). A caller that is not signed in is
+/// Guards the body of <c>POST /sync/push</c> before the binder reads it (Stage 5, D211). A caller that is not signed in is
 /// answered 401 at once: minimal APIs bind the body before endpoint filters run, so without this anyone could make the
 /// service read and parse a large body. A declared length over <see cref="SyncOptions.MaxPushBytes"/> is answered 413
 /// <c>{"error":"too_large"}</c>, and the server's own limit stops an undeclared (chunked) body at the same size. The app

@@ -1,4 +1,4 @@
-# Olympus sync service image (multi-user sync Stage 5, D207). Build from the repository root:
+# Olympus sync service image (multi-user sync Stage 5, D212). Build from the repository root:
 #   docker build -f deploy/Dockerfile -t olympus-sync .
 # Only the service, the contracts and the build props go into the build (deploy/Dockerfile.dockerignore).
 

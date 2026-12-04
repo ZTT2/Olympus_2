@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Olympus.SyncService.Data;
 
 /// <summary>
-/// The restore marker (D210): an id the backups don't carry, so the computers can tell that the service was restored.
+/// The restore marker (D213): an id the backups don't carry, so the computers can tell that the service was restored.
 /// It is a small JSON file beside the row store (<c>restore-marker</c>), never inside it: Litestream copies only
 /// <c>rows.db</c> and the nightly rclone copy only <c>blobs/</c> and <c>backups/</c>. At start-up a new id is made when the
 /// file is missing (a new or lost volume) or when the row store's <c>Seq</c> is below the highest <c>Seq</c> the file has

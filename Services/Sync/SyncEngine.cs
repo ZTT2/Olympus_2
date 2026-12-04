@@ -51,7 +51,7 @@ public static class SyncEngine
     public const string JoinPendingKey = "JoinPending";
     public const string CatalogueVersionKey = "CatalogueVersion";
 
-    /// <summary>The service's restore marker last seen in <c>hello</c> (D210).</summary>
+    /// <summary>The service's restore marker last seen in <c>hello</c> (D213).</summary>
     public const string RestoreIdKey = "ServiceRestoreId";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -151,10 +151,10 @@ public static class SyncEngine
         return new SyncRunResult(pushed, pulled, conflicts, message, code);
     }
 
-    // ------------------------------------------------------------------ restore marker (D210)
+    // ------------------------------------------------------------------ restore marker (D213)
 
     /// <summary>
-    /// The service was restored when its <c>hello</c> carries another restore marker than the one stored here (D210,
+    /// The service was restored when its <c>hello</c> carries another restore marker than the one stored here (D213,
     /// architecture §12). Everything the service numbered above <see cref="SyncHello.RestoredSeq"/> is gone from it, so in one
     /// transaction this installation: puts back in the outbox each record whose version here it sent itself above that point
     /// (under the account that sent it, with its change time, on no base: last write wins against a newer edit); sends again
@@ -166,7 +166,7 @@ public static class SyncEngine
     /// </summary>
     private static void CheckRestoreMarker(SyncContext context, SyncHello hello, TimeSpan offset)
     {
-        if (string.IsNullOrEmpty(hello.RestoreId)) return;   // a service from before D210
+        if (string.IsNullOrEmpty(hello.RestoreId)) return;   // a service from before D213
         var known = GetState(context, RestoreIdKey);
         if (known == hello.RestoreId) return;
 
@@ -406,7 +406,7 @@ public static class SyncEngine
                         if (moved) Rebase(transaction, tableName, result.Uid, result.Seq!.Value);
                         else Drop(transaction, tableName, result.Uid);
                         SyncApplier.SetRowState(transaction, tableName, result.Uid, result.Seq!.Value, null, null, sent.Hash);
-                        // Sent from here (D210): its change time on the service's clock and the run's account, to send it again
+                        // Sent from here (D213): its change time on the service's clock and the run's account, to send it again
                         // if the service is restored to a point before this Seq.
                         Db.Execute(transaction,
                             "UPDATE SyncRowState SET SentHere = 1, SentAccount = $a, UpdatedAt = $at WHERE TableName = $t AND RowUid = $u",

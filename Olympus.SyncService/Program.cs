@@ -60,7 +60,7 @@ var app = builder.Build();
 // Create the row store file and tables at start-up, not on the first request.
 app.Services.GetRequiredService<SqliteDatabase>();
 
-// The restore marker is checked against the row store now (D210), before any request can number a change.
+// The restore marker is checked against the row store now (D213), before any request can number a change.
 app.Services.GetRequiredService<ServiceMarker>();
 
 // The key for refresh-token chains is created or loaded now, not on the first refresh.

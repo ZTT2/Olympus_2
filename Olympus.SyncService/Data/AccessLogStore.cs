@@ -4,7 +4,7 @@ namespace Olympus.SyncService.Data;
 /// One line of the access log (design §10.2): who asked for what, and the answer. Never holds patient values.
 /// <see cref="Refused"/> counts the changes of a push refused because the account may not make them (a client pushing
 /// another site's record, a physicist changing an access level): the request itself succeeds, so without it the attempt
-/// would leave no trace (Stage 5, D206).
+/// would leave no trace (Stage 5, D211).
 /// </summary>
 public sealed record AccessLogEntry(
     DateTimeOffset At,

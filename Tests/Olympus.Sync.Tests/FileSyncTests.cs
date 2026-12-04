@@ -282,7 +282,7 @@ public sealed class FileSyncTests
         };
         await h.SyncAsync(a);
 
-        Assert.True(pushes >= 3, $"{pushes} pushes");   // ~10.7 MB of JSON each: one per batch under the 20 MB budget (D206)
+        Assert.True(pushes >= 3, $"{pushes} pushes");   // ~10.7 MB of JSON each: one per batch under the 20 MB budget (D211)
         Assert.All(uids, uid => Assert.NotNull(h.Service<Olympus.SyncService.Data.IRowStore>().Find(uid)));
     }
 

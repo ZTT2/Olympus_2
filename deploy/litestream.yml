@@ -1,4 +1,4 @@
-# Litestream: every change to the row store (/data/rows.db) goes to object storage within seconds (Stage 5, D207).
+# Litestream: every change to the row store (/data/rows.db) goes to object storage within seconds (Stage 5, D212).
 # LITESTREAM_REPLICA_URL picks the store (set in .env):
 #   s3://<bucket>/olympus-sync/rows           AWS S3 (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
 #   abs://<account>@<container>/olympus-sync/rows   Azure Blob Storage (LITESTREAM_AZURE_ACCOUNT_KEY)

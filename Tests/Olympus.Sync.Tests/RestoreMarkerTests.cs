@@ -7,7 +7,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// A restored sync service (D210, architecture §12): <c>/sync/hello</c> carries a restore marker the backups don't carry.
+/// A restored sync service (D213, architecture §12): <c>/sync/hello</c> carries a restore marker the backups don't carry.
 /// When it changes, each installation sends again what it had sent above the restored point, re-checks its files and pulls
 /// from 0, so nothing accepted after the backup is lost and no change numbered after the restore is skipped.
 /// </summary>

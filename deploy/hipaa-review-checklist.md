@@ -1,6 +1,6 @@
 # HIPAA review checklist: Olympus sync service
 
-For the human reviewer before the sync service holds real patient data (OLY-19 §16 Stage 5, rev. 2 U4; D207). Each line
+For the human reviewer before the sync service holds real patient data (OLY-19 §16 Stage 5, rev. 2 U4; D212). Each line
 says what to confirm and where the evidence is. Tick it, or write what is missing in *Notes*. This list helps a review;
 it is not legal advice and does not replace the practice's own risk analysis.
 
@@ -28,7 +28,7 @@ it is not legal advice and does not replace the practice's own risk analysis.
 | 8 | Access control: clients see only their own sites; physicists can't change access levels | `ScopeAndAccountTests`, `AbuseTests` (passing test run, dated) | ☐ | |
 | 9 | Sign-in protection: throttling, tokens expire (15 min access, 30-day sliding refresh), reuse of a refresh token revokes the device | `ThrottleTests`, `AuthTests` | ☐ | |
 | 10 | A lost device can be revoked and stops at once | runbook *A lost or stolen computer*; `AuthTests.Administrator_CanRevokeAnyDevice…` | ☐ | |
-| 11 | Audit: every request is logged with account, device, path, status, tables and row counts, never values; refused changes are counted | `AccessLog` (design §10.2, D206); `OperationsTests`, `AbuseTests` | ☐ | |
+| 11 | Audit: every request is logged with account, device, path, status, tables and row counts, never values; refused changes are counted | `AccessLog` (design §10.2, D211); `OperationsTests`, `AbuseTests` | ☐ | |
 | 12 | The audit log can't be skipped: a request whose log row can't be written is refused | `AccessLogFailureTests` | ☐ | |
 | 13 | Retention of the access log is decided (HIPAA documentation: 6 years) | *open: the service keeps every row; no export or archive yet* | ☐ | |
 | 14 | Logs on the VM hold no patient values and no tokens | `docker compose logs` sample; Caddy omits the Authorization header | ☐ | |
@@ -46,9 +46,9 @@ it is not legal advice and does not replace the practice's own risk analysis.
   it. Decide the retention and whether an export is needed.
 - **Automatic sign-out** (row 19): not checked as part of the sync work.
 - **Service identity at join** is not pinned to a service-side id (3b security review, Later).
-- **A server restore** is now noticed by the computers, which send again what the service lost (D210; runbook
+- **A server restore** is now noticed by the computers, which send again what the service lost (D213; runbook
   *Disaster recovery*). Left: computers that synced just before the restored point must sign in again, and a delete in
-  Litestream's last seconds can come back (architecture §12, D210).
+  Litestream's last seconds can come back (architecture §12, D213).
 
 **Decision:** ☐ approved for real patient data  ☐ approved with conditions (below)  ☐ not approved
 

@@ -1,4 +1,4 @@
-# Rehearsal on one computer (Stage 5, D207): the real deploy/docker-compose.yml with a local MinIO in place of S3 and
+# Rehearsal on one computer (Stage 5, D212): the real deploy/docker-compose.yml with a local MinIO in place of S3 and
 # Caddy's own certificate for "localhost" on port 8443. Nothing leaves the computer. From the deploy folder:
 #   docker compose -f docker-compose.yml -f rehearsal/compose.rehearsal.yml --env-file rehearsal/rehearsal.env up -d --build
 # then run rehearsal/drill.ps1 for the checks and the restore drill. Throwaway data only.
