@@ -4,9 +4,9 @@ using Olympus.Simulation.Phantoms.Voxel;
 namespace Olympus.Simulation.Physics.Mr;
 
 /// <summary>
-/// Perihaematomal oedema on an MR head (D205): the rim CT lays round an intraparenchymal clot (<see cref="CtLesions.OedemaRimMm"/>, CT's
-/// age curve), its grey and white matter moved into <see cref="GreyOedema"/> / <see cref="WhiteOedema"/> in proportion to CT's fade, and
-/// given the values of brain mixed with plasma-derived water (<see cref="PerihaematomalOedema"/>).
+/// Perihaematomal oedema on an MR head (D205): CT's oedema round a parenchymal clot, painted with it by <see cref="WithParenchymal"/>
+/// (D211) into <see cref="GreyOedema"/> / <see cref="WhiteOedema"/>, valued as brain mixed with plasma-derived water
+/// (<see cref="PerihaematomalOedema"/>).
 /// </summary>
 public static partial class MrLesions
 {
@@ -70,69 +70,5 @@ public static partial class MrLesions
             return MixWater(t, csf, OedemaWaterFraction(t.AdcMm2PerS, csf.AdcMm2PerS, ageHours), reason);
         }
         return new Dictionary<string, TissueOverride> { [GreyOedema] = Oedema("brain-grey"), [WhiteOedema] = Oedema("brain-white") };
-    }
-
-    /// <summary>
-    /// <paramref name="model"/> with the oedema round <paramref name="bleed"/>'s clot (intraparenchymal only; others: the model back): in
-    /// CT's rim (<see cref="CtLesions.OedemaRimMm"/> of the clot's equivalent radius at its age) outside the clot, on the bleed's side of
-    /// the falx, a share 1 − smoothstep(0, rim, distance) of each voxel's grey and white matter moves into the oedema maps, as CT fades its
-    /// oedema. Call it on the model the clot was painted into (<see cref="WithBleed"/>), around the same <paramref name="headCentreMm"/>.
-    /// </summary>
-    public static MrHeadModel WithOedema(MrHeadModel model, (double X, double Y, double Z) headCentreMm, IntracranialBleed bleed)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        ArgumentNullException.ThrowIfNull(bleed);
-        if (bleed.Kind != BleedKind.Intraparenchymal || !(bleed.ThicknessMm > 0) || !model.TissueKeys.Contains("brain-grey")) return model;
-        var keys = model.TissueKeys.ToList();
-        int bone = keys.IndexOf("bone-cortical");
-        if (bone < 0) throw new ArgumentException("The model has no bone-cortical map: the inner table cannot be found.", nameof(model));
-        float[] table = InnerTable(model, headCentreMm, bone);
-        var (centre, radius) = IphClot(headCentreMm, bleed, table);
-        double rim = CtLesions.OedemaRimMm(CtLesions.EquivalentDiameterMm(bleed.VolumeMl) / 2, bleed.AgeHours);
-        double scale = Math.Cbrt(IphStretchX * IphStretchY * IphStretchZ), side = bleed.Side == BleedSide.Left ? 1.0 : -1.0;
-        foreach (string key in new[] { GreyOedema, WhiteOedema })
-            if (!keys.Contains(key)) keys.Add(key);
-        int grey = keys.IndexOf("brain-grey"), white = keys.IndexOf("brain-white");
-        int greyTo = keys.IndexOf(GreyOedema), whiteTo = keys.IndexOf(WhiteOedema);
-        long voxels = (long)model.Nx * model.Ny * model.Nz;
-        var maps = new byte[keys.Count][];
-        for (int t = 0; t < keys.Count; t++)
-            maps[t] = t >= model.TissueKeys.Count ? new byte[voxels]
-                : t == grey || t == white || t == greyTo || t == whiteTo ? model.SharedFractions(t).ToArray()
-                : model.SharedFractions(t);
-        double reach = radius * IphStretchY + rim + model.SpacingMm;
-        int I(double v, double o, int n) => Math.Clamp((int)Math.Floor((v - o) / model.SpacingMm), 0, n - 1);
-        int i0 = I(centre.X - reach, model.OriginMm.X, model.Nx), i1 = I(centre.X + reach, model.OriginMm.X, model.Nx);
-        int j0 = I(centre.Y - reach, model.OriginMm.Y, model.Ny), j1 = I(centre.Y + reach, model.OriginMm.Y, model.Ny);
-        int k0 = I(centre.Z - reach, model.OriginMm.Z, model.Nz), k1 = I(centre.Z + reach, model.OriginMm.Z, model.Nz);
-        Parallel.For(k0, k1 + 1, k =>
-        {
-            double z = model.OriginMm.Z + k * model.SpacingMm;
-            for (int j = j0; j <= j1; j++)
-            {
-                double y = model.OriginMm.Y + j * model.SpacingMm;
-                for (int i = i0; i <= i1; i++)
-                {
-                    double x = model.OriginMm.X + i * model.SpacingMm;
-                    if (side * (x - headCentreMm.X) < 1.0) continue; // the falx
-                    double ux = (x - centre.X) / IphStretchX, uy = (y - centre.Y) / IphStretchY, uz = (z - centre.Z) / IphStretchZ;
-                    double dist = (Math.Sqrt(ux * ux + uy * uy + uz * uz) - radius) * scale; // ≈ mm outside the clot
-                    if (dist < 0 || dist >= rim) continue;
-                    double s = dist / rim, w = 1 - s * s * (3 - 2 * s);
-                    long idx = model.Index(i, j, k);
-                    Shift(maps[grey], maps[greyTo], idx, w);
-                    if (white >= 0) Shift(maps[white], maps[whiteTo], idx, w);
-                }
-            }
-        });
-        return new MrHeadModel(model.Nx, model.Ny, model.Nz, model.SpacingMm, model.OriginMm, keys, maps);
-
-        static void Shift(byte[] from, byte[] to, long idx, double w)
-        {
-            int moved = (int)Math.Round(from[idx] * w);
-            if (moved <= 0) return;
-            from[idx] -= (byte)moved;
-            to[idx] = (byte)Math.Min(255, to[idx] + moved);
-        }
     }
 }

@@ -113,11 +113,8 @@ public sealed class SimRadMr : ISimRadModality
             foreach (var (key, value) in MrLesions.HyperacuteClot(field)) overrides[key] = value;
             if (CtLesions.IsCsfKind(bleed.Kind))
                 foreach (var (key, value) in MrLesions.BloodyCsfOverride(field, bleed)) overrides[key] = value; // blood in the CSF (D206)
-            if (bleed.Kind is BleedKind.Intraparenchymal or BleedKind.Contusion)
-            {
-                model = MrLesions.WithOedema(model, centre, bleed); // CT's rim round the clot (D205); a contusion's comes with it (D210)
+            if (bleed.Kind is BleedKind.Intraparenchymal or BleedKind.Contusion) // painted with its clot by CT's painter (D211)
                 foreach (var (key, value) in MrLesions.PerihaematomalOedema(field, bleed.AgeHours)) overrides[key] = value;
-            }
         }
         return request with { Model = model, CentreMm = centre, Overrides = overrides };
     }
