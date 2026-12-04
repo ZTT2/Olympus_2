@@ -43,7 +43,7 @@ public sealed class VoxelProjector
     /// <paramref name="geometry"/> with the detected <paramref name="spectrum"/>; <paramref name="materials"/> resolves the anchors.
     /// </summary>
     public VoxelProjector(CtVoxelVolume volume, Transform3 phantomToScanner, FanBeamGeometry geometry, ProjectorSpectrum spectrum,
-        PhantomMaterialLibrary materials, int maxThreads = 0)
+        PhantomMaterialLibrary materials, int maxThreads = 0, double anchorHardeningWaterMm = CtNumberReference.HardeningWaterMm)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(geometry);
@@ -59,7 +59,7 @@ public sealed class VoxelProjector
         PhantomMaterial water = BuiltInMaterials.Water, bone = BuiltInMaterials.CorticalBone;
         _muWater = Enumerable.Range(0, spectrum.Channels).Select(c => MuPerMm(water, spectrum.ChannelEnergiesKeV(c).ToArray())).ToArray();
         _muBone = Enumerable.Range(0, spectrum.Channels).Select(c => MuPerMm(bone, spectrum.ChannelEnergiesKeV(c).ToArray())).ToArray();
-        Anchors = BuildAnchors(materials, volume.SourceKv);
+        Anchors = BuildAnchors(materials, volume.SourceKv, anchorHardeningWaterMm);
         (_lutA, _lutB) = BuildLut(Anchors);
         _na = (int)Math.Round((AMaxMm - AMinMm) / AStepMm) + 1;
         _nb = (int)Math.Round((BMaxMm - BMinMm) / BStepMm) + 1;
@@ -179,8 +179,11 @@ public sealed class VoxelProjector
         return -Math.Log(sum / total);
     }
 
-    private IReadOnlyList<(string, double, double, double)> BuildAnchors(PhantomMaterialLibrary materials, double sourceKv)
+    private IReadOnlyList<(string, double, double, double)> BuildAnchors(PhantomMaterialLibrary materials, double sourceKv, double hardeningWaterMm)
     {
+        // D208: the anchors' CT numbers under a beam hardened by an object of the source's size (100 mm water, head-sized, unless set)
+        Xray.XraySpectrum reference = hardeningWaterMm == CtNumberReference.HardeningWaterMm ? CtNumberReference.Spectrum(sourceKv)
+            : CtNumberReference.Spectrum(sourceKv, hardeningWaterMm);
         int centre = _spectrum.Channels / 2;
         double[] e0 = _spectrum.ChannelEnergiesKeV(centre).ToArray(), w0 = _spectrum.Weights(centre).ToArray();
         double[] water0 = _muWater[centre], bone0 = _muBone[centre];
@@ -203,7 +206,7 @@ public sealed class VoxelProjector
         {
             PhantomMaterial m = materials.Resolve(key);
             (double a, double b) = Fit(MuPerMm(m, e0));
-            return (key, CtNumberReference.Hu(m, sourceKv), a, b);
+            return (key, CtNumberReference.Hu(m, reference), a, b);
         }).ToList();
         (_, _, double airA, double airB) = anchors[0];
         return anchors.Select(t => (t.key, t.Item2, t.a - airA, t.b - airB)).OrderBy(t => t.Item2).ToArray();

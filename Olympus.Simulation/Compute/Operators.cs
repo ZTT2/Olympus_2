@@ -55,6 +55,9 @@ public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Tra
     /// weighted sum of the rows at its offsets before the one projection. Null: each row is projected as it is.
     /// </summary>
     public VoxelRowProfile? Profile { get; init; }
+
+    /// <summary>The water path hardening the anchor tissues' spectrum (<see cref="Physics.Ct.VoxelProjector"/>, D208); 100 mm unless set.</summary>
+    public double AnchorHardeningWaterMm { get; init; } = Physics.Ct.CtNumberReference.HardeningWaterMm;
 }
 
 /// <summary>Row offsets from a slice centre (mm) and their weights (summing to 1).</summary>

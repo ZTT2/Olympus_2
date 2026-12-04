@@ -33,6 +33,18 @@ public sealed class SimRadVoxelPhantoms
         new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/cq500-ct-98-head-6.ovox"),
         "CQ500 (qure.ai) scan CT-98, CC BY-NC-SA 4.0");
 
+    /// <summary>
+    /// RSNA 2023 Abdominal Trauma (RATIC) patient 12358, series 11810 (41 M, 120 kV, portal-venous contrast, 0.8 mm; lower chest to upper
+    /// thighs, arms up; no injury in RATIC's labels): supports stripped, NLM h 0.8 above 1.3 px, no deblur (@1, D208). At the hips the body
+    /// reaches the source's field of view, so the flanks there are cut flat.
+    /// </summary>
+    // TODO(D208): upload ratic-12358-body-1.ovox to the ZTT2/olympus-data "phantoms" release (with its README row: source, RSNA
+    // non-commercial research licence). Until then this URL answers 404 and the file is copied into <data folder>/RealAnatomy/phantoms by hand.
+    public static readonly SimRadPhantomFile Body = new("ratic-12358-body", 1, "ratic-12358-body-1.ovox",
+        "33a0ecfd58699cc6398bd1237989bab9a421228715b8ba72addb04a3eff8e852", 111_060_001,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/ratic-12358-body-1.ovox"),
+        "RSNA 2023 Abdominal Trauma Detection (RATIC) patient 12358, RSNA research agreement, non-commercial use");
+
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<string?>> Downloads = new(StringComparer.OrdinalIgnoreCase); // locked on itself
 

@@ -182,6 +182,14 @@ public sealed record CtAcquisitionRequest
     /// </summary>
     public Phantoms.Voxel.CtVoxelVolume? VoxelBase { get; init; }
 
+    /// <summary>
+    /// The water path (mm) that hardens the spectrum at which the voxel phantom's anchor tissues get their CT numbers
+    /// (<see cref="Physics.Ct.VoxelProjector"/>, D208). Null (the default, every earlier result and cache key) is
+    /// <see cref="Physics.Ct.CtNumberReference.HardeningWaterMm"/> (100 mm, a head-sized object); a body-sized source needs a longer path,
+    /// or the simulated beam, hardened by the whole body, reads every CT number closer to water than the source did.
+    /// </summary>
+    public double? VoxelAnchorHardeningWaterMm { get; init; }
+
     /// <summary>The phantom's placement in the scanner.</summary>
     public PhantomPlacement Placement { get; init; } = PhantomPlacement.Default;
 

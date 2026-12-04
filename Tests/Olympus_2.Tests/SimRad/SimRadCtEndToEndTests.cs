@@ -33,7 +33,7 @@ public sealed class SimRadCtEndToEndTests
             SimImagingResult? result = await provider.MakeImagesAsync(SimRadImagingTests.Request(study.Key), TestContext.Current.CancellationToken);
             sw.Stop();
             Assert.NotNull(result);
-            int files = Directory.GetFiles(result.SeriesReference, "*.dcm").Length;
+            int files = Directory.GetFiles(result.SeriesReference, "*.dcm", SearchOption.AllDirectories).Length; // a trauma study on the real body has two series (D208)
             string line = $"{study.Key}: {files} slices in {sw.Elapsed.TotalSeconds:F1} s -> {result.SeriesReference}";
             lines.Add(line);
             if (sw.Elapsed >= TargetPerStudy) slow.Add(line);
@@ -74,5 +74,43 @@ public sealed class SimRadCtEndToEndTests
         Assert.StartsWith(SimRadCt.VoxelHeadNoteStart, result.Findings, StringComparison.Ordinal);
         Assert.True(files > 20, line);
         Assert.True(sw.Elapsed < TargetPerStudy, line);
+    }
+
+    /// <summary>
+    /// The contrast abdomen and pelvis and the trauma CT on the real body (D208; explicit: needs the phantom, OLYMPUS_BODY_OVOX or the data
+    /// drive): timings to olympus-simrad-ct-body.txt and the series to olympus-simrad-ct-body in the user's temp folder.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public async Task Ct_body_orders_on_the_real_body_are_ready_inside_sim_meds_wait()
+    {
+        string path = Environment.GetEnvironmentVariable("OLYMPUS_BODY_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-1.ovox";
+        Assert.True(File.Exists(path), $"no phantom at {path}");
+        var load = Stopwatch.StartNew();
+        CtVoxelVolume body;
+        using (FileStream f = File.OpenRead(path)) body = OvoxFormat.Read(f).Volume;
+        load.Stop();
+        string userTemp = OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")
+            : Path.GetTempPath();
+        string root = Path.Combine(userTemp, "olympus-simrad-ct-body");
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var provider = new SimRadImaging(root, [new SimRadCt(() => ComputeOptions.Default, () => null, () => body)]);
+        var lines = new List<string> { $"load {body.KeyAtVersion}: {load.Elapsed.TotalSeconds:F1} s" };
+        var slow = new List<string>();
+        foreach (string key in new[] { "ct-abdomen", "ct-trauma" })
+        {
+            var sw = Stopwatch.StartNew();
+            SimImagingResult? result = await provider.MakeImagesAsync(SimRadImagingTests.Request(key), TestContext.Current.CancellationToken);
+            sw.Stop();
+            Assert.NotNull(result);
+            int files = Directory.GetFiles(result.SeriesReference, "*.dcm", SearchOption.AllDirectories).Length;
+            string line = $"{key}: {files} slices in {sw.Elapsed.TotalSeconds:F1} s -> {result.SeriesReference}";
+            lines.Add(line);
+            if (sw.Elapsed >= TargetPerStudy) slow.Add(line);
+            Assert.StartsWith(SimRadCt.VoxelBodyNoteStart, result.Findings, StringComparison.Ordinal);
+            Assert.True(files > 100, line);
+        }
+        File.WriteAllLines(Path.Combine(userTemp, "olympus-simrad-ct-body.txt"), lines);
+        Assert.True(slow.Count == 0, "Over the 90 s budget per study: " + string.Join("; ", slow));
     }
 }
