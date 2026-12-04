@@ -321,11 +321,11 @@ public static partial class SimOrderParser
         ? unit
         : string.Join('/', unit.Split('/').Select(part => part switch
         {
-            "mgs" or "milligram" or "milligrams" or "migs" => "mg",
-            "mcgs" or "ug" or "microgram" or "micrograms" or "mic" or "mics" => "mcg",
+            "mgs" or "milligram" or "milligrams" or "mig" or "migs" => "mg",
+            "mcgs" or "ug" or "microgram" or "micrograms" or "mic" or "mics" or "mike" or "mikes" => "mcg",
             "gm" or "gms" or "gram" or "grams" => "g",
-            "mls" or "cc" or "ccs" or "millilitre" or "milliliter" or "millilitres" or "milliliters" => "ml",
-            "kilo" or "kilos" or "kgs" or "kilogram" or "kilograms" => "kg",
+            "mls" or "mil" or "mils" or "cc" or "ccs" or "millilitre" or "milliliter" or "millilitres" or "milliliters" => "ml",
+            "kilo" or "kilos" or "kgs" or "kig" or "kigs" or "kilogram" or "kilograms" => "kg",
             "minute" or "minutes" or "mins" => "min",
             "hr" or "hour" or "hours" => "h",
             _ => part,

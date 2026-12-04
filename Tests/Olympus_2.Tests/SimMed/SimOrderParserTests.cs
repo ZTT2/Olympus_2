@@ -67,6 +67,8 @@ public class SimOrderParserTests
     [InlineData("txa 1 g", "txa", 1000)]
     [InlineData("6 mg adenosine stat", "adenosine", 6)]
     [InlineData("Zero point five milligrams atropine.", "atropine", 0.5)]
+    [InlineData("Rocuronium 1.2 em gee per kay gee", "rocuronium", 1.2)]
+    [InlineData("Push 100 mikes fentanyl", "fentanyl", 100.0 / 92)]
     public void A_bolus_is_understood_the_way_people_say_it(string said, string key, double dose)
     {
         var t = new Target();

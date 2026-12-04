@@ -25,6 +25,11 @@ public static partial class VoiceOrderText
         return Spaces().Replace(t, " ").Trim();
     }
 
+    /// <summary>
+    /// Units are read in two passes: first every way a unit is said becomes its symbol ("mig", "em gee", "milligrams"
+    /// are mg; "mikes", "mics" mcg; "kig", "kay gee", "kilo" kg; "mils", "cc" ml), then the symbols join up ("mg per
+    /// kg" mg/kg, "mcg per kg per min" mcg/kg/min, "ml an hour" ml/h).
+    /// </summary>
     private static readonly (string Pattern, string Replacement)[] Rules =
     [
         (@"\bblood pressure\b", "bp"),
@@ -32,16 +37,20 @@ public static partial class VoiceOrderText
         (@"\brespiratory rate\b", "rr"),
         (@"\bsats\b|\bsaturations?\b|\bsp ?o2\b", "spo2"),
         (@"\bbp (\d+) (?:over|/) ?(\d+)\b", "bp $1/$2"),
-        (@"\bmicrograms? per (?:kilo(?:gram)?s?|kg) per minute\b", "mcg/kg/min"),
-        (@"\bmilligrams? per (?:kilo(?:gram)?s?|kg)\b", "mg/kg"),
-        (@"\bmicrograms?\b|\bmcgs?\b|\bmics\b", "mcg"),
-        (@"\bmilligrams?\b|\bmgs\b|\bmigs?\b", "mg"),
-        (@"\bgrams?\b", "g"),
-        (@"\bmillilit(?:re|er)s?\b|\bmls\b", "ml"),
-        (@"\bmls? per hour\b", "ml/h"),
-        (@"\bper kilo(?:gram)?s?\b", "/kg"),
-        (@"\bminutes?\b|\bmins\b", "min"),
+
+        (@"\bmicro ?grams?\b|\bmcgs?\b|(?<=\d )(?:mics?|mikes?|em see gee|ugs?)\b", "mcg"),
+        (@"\bmilligrams?\b|\bmgs?\b|(?<=\d )(?:migs?|em gees?|emgees?)\b", "mg"),
+        (@"\bmillilit(?:re|er)s?\b|\bmls?\b|\bccs?\b|(?<=\d )(?:mils?|mills|cee cees?)\b", "ml"),
+        (@"\bkilo(?:gram)?s?\b|\bkgs?\b|\bkigs?\b|\bkay gees?\b", "kg"),
+        (@"\bgrams?\b|(?<=\d )gees?\b", "g"),
+        (@"\bminutes?\b|\bmins?\b", "min"),
+        (@"\bhours?\b|\bhrs\b", "h"),
         (@"\bseconds?\b|\bsecs?\b", "s"),
+
+        (@"\b(mcg|mg|ml|g) (?:per|a|an|/) ?kg (?:per|a|an|every|/) ?(min|h)\b", "$1/kg/$2"),
+        (@"\b(mcg|mg|ml|g) (?:per|a|an|/) ?kg\b", "$1/kg"),
+        (@"\b(mcg|mg|ml|g) (?:per|a|an|every|/) ?(min|h)\b", "$1/$2"),
+        (@"\b(?:per|a) kg\b", "/kg"),
         (@"(\d) (mg|mcg|g|ml)/", "$1 $2/"),
         (@" /kg\b", "/kg"),
     ];
