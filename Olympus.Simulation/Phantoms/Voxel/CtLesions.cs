@@ -724,7 +724,8 @@ public static partial class CtLesions
         return Math.Sqrt(Math.Max(0.0, s2 / n - mean * mean));
     }
 
-    private static double ValueNoise(double x, double y, double z, int seed)
+    /// <summary>Value noise at (x, y, z) in lattice units (iid lattice values of SD 1, trilinear between them: SD about 0.54); deterministic. Internal: <see cref="BodyLesions"/> textures with it too.</summary>
+    internal static double ValueNoise(double x, double y, double z, int seed)
     {
         int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y), z0 = (int)Math.Floor(z);
         double fx = x - x0, fy = y - y0, fz = z - z0, sum = 0;
