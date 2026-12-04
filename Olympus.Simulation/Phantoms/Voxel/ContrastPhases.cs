@@ -39,17 +39,36 @@ public static partial class ContrastPhases
     /// phase is a new volume (even portal venous: its iodine's CT numbers are restated on the reference beam). Paint injuries into the
     /// source first: their CT numbers are then decomposed with the organ they sit in.
     /// </summary>
-    public static ContrastPhantom At(CtVoxelVolume volume, BodyLabels labels, ContrastPhase phase, double anchorHardeningWaterMm)
+    public static ContrastPhantom At(CtVoxelVolume volume, BodyLabels labels, ContrastPhase phase, double anchorHardeningWaterMm) =>
+        At(volume, [], labels, phase, anchorHardeningWaterMm);
+
+    /// <summary>
+    /// <paramref name="painted"/> (a portal-venous source with injuries painted in) at <paramref name="phase"/> (D219): as
+    /// <see cref="At(CtVoxelVolume, BodyLabels, ContrastPhase, double)"/>, so painted blood decomposes with the organ it sits in (blood is
+    /// below every organ's unenhanced CT number, so it carries no iodine but a partial-volume edge keeps the organ's share), except the
+    /// contrast blush (<see cref="PaintedBody.Blush"/>), whose iodine is the extravasated contrast's rather than the organ's: none at the
+    /// non-contrast phase (blood, <see cref="BodyLesions.HaematomaHu"/>), as painted at the arterial and portal-venous phases, and pooled at
+    /// the delayed phase (<see cref="DelayedPoolShare"/> of it over the blush grown by <see cref="BodyLesions.BlushPoolGrowth"/>).
+    /// </summary>
+    public static ContrastPhantom At(PaintedBody painted, BodyLabels labels, ContrastPhase phase, double anchorHardeningWaterMm)
+    {
+        ArgumentNullException.ThrowIfNull(painted);
+        return At(painted.Volume, painted.Blush, labels, phase, anchorHardeningWaterMm);
+    }
+
+    private static ContrastPhantom At(CtVoxelVolume volume, IReadOnlyList<BlushVoxel> blush, BodyLabels labels, ContrastPhase phase,
+        double anchorHardeningWaterMm)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(labels);
-        string key = FormattableString.Invariant($"{volume.KeyAtVersion}:{volume.ContentHash}|{LabelsHash(labels)}|{phase}|{anchorHardeningWaterMm:R}|{KeyText}");
+        string key = FormattableString.Invariant($"{volume.KeyAtVersion}:{volume.ContentHash}|{LabelsHash(labels)}|{phase}|{anchorHardeningWaterMm:R}|{KeyText}")
+            + (blush.Count == 0 ? "" : "|blush:" + BlushHash(blush));
         lock (Recent)
         {
             foreach ((string k, ContrastPhantom p) in Recent)
                 if (k == key) return p;
         }
-        ContrastPhantom result = Build(volume, labels, phase, anchorHardeningWaterMm);
+        ContrastPhantom result = Build(volume, labels, phase, anchorHardeningWaterMm, blush);
         lock (Recent)
         {
             Recent.Insert(0, (key, result));
@@ -117,7 +136,8 @@ public static partial class ContrastPhases
         return [.. Rows.Select((r, i) => (r.Name, median[i], median[i] - r.UnenhancedHu))];
     }
 
-    private static ContrastPhantom Build(CtVoxelVolume volume, BodyLabels labels, ContrastPhase phase, double anchorHardeningWaterMm)
+    private static ContrastPhantom Build(CtVoxelVolume volume, BodyLabels labels, ContrastPhase phase, double anchorHardeningWaterMm,
+        IReadOnlyList<BlushVoxel>? blush = null)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(labels);
@@ -139,7 +159,7 @@ public static partial class ContrastPhases
         capHu[n] = capHu[arteries];
         reading[n] = OtherVessels.IodineReading;
         double[] scale = Scales(phase, [.. median.Select((m, r) => m - refHu[r])]);
-        bool keep = phase == ContrastPhase.PortalVenous && reading.All(f => f == 1.0);
+        bool keep = phase == ContrastPhase.PortalVenous && reading.All(f => f == 1.0) && (blush is null || blush.Count == 0);
 
         int[] ia = AxisMap(volume.Nx, volume.DxMm, labels.DxMm), jb = AxisMap(volume.Ny, volume.DyMm, labels.DyMm), kc = AxisMap(volume.Nz, volume.DzMm, labels.DzMm);
         short[] src = volume.Hu;
@@ -174,6 +194,35 @@ public static partial class ContrastPhases
                 }
             }
         });
+        if (blush is { Count: > 0 })
+        {
+            // D219: a blush voxel is the part under the blush (decomposed with its own row, as above) plus the blush: blood
+            // (HaematomaHu) and the extravasated contrast's iodine, which follows the phase, not the organ (BlushScales).
+            (double coreScale, double poolScale) = BlushScales(phase);
+            double blushReading = Rows[Rows.IndexOf(r => r.Name == "liver")].IodineReading;
+            long plane = (long)volume.Nx * volume.Ny;
+            foreach (BlushVoxel b in blush)
+            {
+                if (b.Index < 0 || b.Index >= src.LongLength || src[b.Index] != b.PaintedHu) continue;   // painted over later: decomposed as it is
+                int kz = (int)(b.Index / plane), j = (int)(b.Index % plane / volume.Nx), i = (int)(b.Index % volume.Nx);
+                byte row = Row(grown, labels, ia[i], jb[j], kc[kz]);
+                double under = b.UnderHu, tissue = under, c = 0.0;
+                if (row != None)
+                {
+                    int r = row - 1;
+                    double iodineHu = Math.Clamp(under - refHu[r], 0.0, capHu[r]);
+                    if (r == n) iodineHu *= Ramp(under);
+                    tissue = under - iodineHu;
+                    c = iodineHu / (k * reading[r]) * scale[r];
+                }
+                double f = b.Core, g = Math.Max(0.0, b.Pooled - b.Core);
+                double blushIodine = Math.Max(0.0, b.BlushHu - BodyLesions.HaematomaHu) / (k * blushReading);
+                tissue = (1 - f) * tissue + f * BodyLesions.HaematomaHu;
+                c = (1 - f) * c + (f * coreScale + g * poolScale) * blushIodine;
+                hu[b.Index] = (short)Math.Clamp(Math.Round(tissue + k * c), short.MinValue, short.MaxValue);
+                steps[b.Index] = (ushort)Math.Clamp(Math.Round(c / IodineMap.StepMgPerMl), 0, ushort.MaxValue);
+            }
+        }
         var phased = keep ? volume : new CtVoxelVolume(volume.Key, volume.Version, volume.Nx, volume.Ny, volume.Nz, volume.DxMm, volume.DyMm,
             volume.DzMm, volume.OriginMm, volume.SourceKv, hu);
         return new ContrastPhantom(phase, phased, new IodineMap(volume.Nx, volume.Ny, volume.Nz, k, steps));

@@ -253,8 +253,59 @@ public sealed class SimRadCt : ISimRadModality
     /// <summary>What a trauma series adds: the part above the real body is the baseline phantom.</summary>
     public const string TraumaUpperNote = " Head, neck and chest: simulated CT of the baseline adult male phantom (a separate series).";
 
-    /// <summary>The findings for a body imaged on <paramref name="file"/>.</summary>
+    /// <summary>The findings for a body imaged on <paramref name="file"/> as acquired (portal venous phase).</summary>
     public static string VoxelBodyNote(SimRadPhantomFile file) => VoxelBodyNoteStart + " Anatomy: " + file.Source + ".";
+
+    /// <summary>The findings for a body imaged on <paramref name="file"/> at <paramref name="phase"/> (D219): <see cref="VoxelBodyNote(SimRadPhantomFile)"/> naming the phase.</summary>
+    public static string VoxelBodyNote(SimRadPhantomFile file, ContrastPhase phase)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return InPhase(VoxelBodyNoteStart, phase) + MadeFromSource(phase) + " Anatomy: " + file.Source + ".";
+    }
+
+    /// <summary>How the findings name the source's own phase; <see cref="InPhase"/> swaps it for another.</summary>
+    private const string PortalVenousScan = "contrast-enhanced CT (portal venous phase)";
+
+    /// <summary><paramref name="text"/> (written for the portal venous phase) naming <paramref name="phase"/> instead.</summary>
+    private static string InPhase(string text, ContrastPhase phase) => phase == ContrastPhase.PortalVenous ? text
+        : text.Replace(PortalVenousScan, phase == ContrastPhase.NonContrast ? "non-contrast CT" : "contrast-enhanced CT (" + SimRadContrastPhases.Words(phase) + ")",
+            StringComparison.Ordinal);
+
+    /// <summary>What a phase other than the source's adds: how it was made (D217).</summary>
+    private static string MadeFromSource(ContrastPhase phase) => phase switch
+    {
+        ContrastPhase.PortalVenous => "",
+        ContrastPhase.NonContrast => " The contrast was taken out of the source's portal venous scan (each organ and vessel set to its published unenhanced CT number).",
+        _ => " The " + SimRadContrastPhases.Words(phase) + " was made from the source's portal venous scan (each organ's and vessel's iodine scaled to published values).",
+    };
+
+    /// <summary>The contrast phase <paramref name="order"/> is imaged in on the voxel body (<see cref="SimRadContrastPhases"/>, D219).</summary>
+    public static ContrastPhase PhaseFor(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return SimRadContrastPhases.For(order.Study);
+    }
+
+    /// <summary>
+    /// True when <paramref name="order"/> is imaged on the voxel body here (D208, D219): it covers the order's region
+    /// (<see cref="UsesVoxelBody"/>), the body is here, and either its organ labels are (any phase) or the order is portal venous (the
+    /// source as acquired, before the labels arrive). A non-contrast body order waits for the labels on the mesh.
+    /// </summary>
+    public static bool ImagesVoxelBody(SimImagingRequest order, CtVoxelVolume? body, BodyLabels? labels) =>
+        body is not null && UsesVoxelBody(order) && (labels is not null || PhaseFor(order) == ContrastPhase.PortalVenous);
+
+    /// <summary>
+    /// The voxel body for <paramref name="order"/> (D219): its liver injuries painted into the source first (<see cref="PaintedBodyFor"/>:
+    /// the painter's CT numbers are calibrated on portal-venous injuries), then the whole body taken to the order's phase
+    /// (<see cref="ContrastPhases.At(PaintedBody, BodyLabels, ContrastPhase, double)"/>): painted blood carries no iodine at any phase, a
+    /// contrast blush follows the phase. Even portal venous is a new volume (its iodine as iodine, D217).
+    /// </summary>
+    public static ContrastPhantom PhasedBody(CtVoxelVolume body, BodyLabels labels, SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(labels);
+        return ContrastPhases.At(PaintedBodyFor(body, labels, order), labels, PhaseFor(order), VoxelBodyAnchorWaterMm);
+    }
 
     /// <summary>The liver injuries of <paramref name="order"/> (contract v4, D207); none on a v1-v3 order.</summary>
     public static IReadOnlyList<SimImagingInjury> LiverInjuriesOf(SimImagingRequest order)
@@ -289,8 +340,19 @@ public sealed class SimRadCt : ISimRadModality
     public static CtVoxelVolume PaintBody(CtVoxelVolume body, BodyLabels? labels, SimImagingRequest order)
     {
         ArgumentNullException.ThrowIfNull(body);
+        return labels is null ? body : PaintedBodyFor(body, labels, order).Volume;
+    }
+
+    /// <summary>
+    /// <paramref name="body"/> with <paramref name="order"/>'s liver injuries painted in and any contrast blush listed (D219); the body
+    /// itself and no blush without injuries.
+    /// </summary>
+    public static PaintedBody PaintedBodyFor(CtVoxelVolume body, BodyLabels labels, SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(labels);
         IReadOnlyList<BodyInjury> injuries = BodyInjuriesFor(order);
-        return labels is null || injuries.Count == 0 ? body : BodyLesions.Paint(body, labels, injuries).Volume;
+        return injuries.Count == 0 ? new PaintedBody(body, []) : BodyLesions.Paint(body, labels, injuries);
     }
 
     private static string Roman(int grade) => Math.Clamp(grade, 1, 5) switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", _ => "V" };
@@ -310,17 +372,35 @@ public sealed class SimRadCt : ISimRadModality
     }
 
     /// <summary>The findings of a real body with <paramref name="order"/>'s liver injuries painted in (<see cref="VoxelBodyInjuryNoteStart"/> first).</summary>
-    public static string VoxelBodyInjuryNote(SimImagingRequest order, SimRadPhantomFile file)
+    public static string VoxelBodyInjuryNote(SimImagingRequest order, SimRadPhantomFile file) =>
+        VoxelBodyInjuryNote(order, file, ContrastPhase.PortalVenous);
+
+    /// <summary>
+    /// <see cref="VoxelBodyInjuryNote(SimImagingRequest, SimRadPhantomFile)"/> at <paramref name="phase"/> (D219): the phase named, and
+    /// active bleeding as that phase shows it (no blush without contrast, a pooled blush on a delayed phase).
+    /// </summary>
+    public static string VoxelBodyInjuryNote(SimImagingRequest order, SimRadPhantomFile file, ContrastPhase phase)
     {
         ArgumentNullException.ThrowIfNull(file);
         IReadOnlyList<SimImagingInjury> liver = LiverInjuriesOf(order);
         double blood = liver.Sum(i => Math.Max(0, i.BloodLostMl));
+        string bleeding = !liver.Any(i => i.ActivelyBleeding) ? ", no active extravasation"
+            : phase switch
+            {
+                ContrastPhase.NonContrast => ", and active bleeding, which shows no blush without contrast",
+                ContrastPhase.Delayed => ", and active contrast extravasation (a blush that has pooled into the haematoma by this delayed phase: it is still bleeding)",
+                _ => ", and active contrast extravasation (a blush: it is still bleeding)",
+            };
         string shown = string.Join(" and ", liver.Select(i => "an AAST grade " + Roman(i.Grade) + " laceration of the right lobe of the liver"))
             + (blood >= 1 ? ", haemoperitoneum of about " + AboutMl(blood) + " (perihepatic space and Morison's pouch first, then the right gutter and pelvis)" : "")
-            + (liver.Any(i => i.ActivelyBleeding) ? ", and active contrast extravasation (a blush: it is still bleeding)" : ", no active extravasation");
-        return VoxelBodyInjuryNoteStart + shown + ". The source patient's fatty liver was brightened to a typical enhancing liver (about 98 HU) "
-            + "so the injury shows as it would. Other injuries and body size are not shown yet; the hips' outer edges are cut flat where the source scan's field of view ended. "
-            + "Anatomy: " + file.Source + ".";
+            + bleeding;
+        string liverWords = phase == ContrastPhase.NonContrast
+            ? ". The source patient's fatty liver was brightened to a typical liver so the injury shows as it would; without contrast a fresh laceration "
+                + "is hard to tell from the liver around it. "
+            : ". The source patient's fatty liver was brightened to a typical enhancing liver (about 98 HU) so the injury shows as it would. ";
+        return InPhase(VoxelBodyInjuryNoteStart, phase) + shown + liverWords
+            + "Other injuries and body size are not shown yet; the hips' outer edges are cut flat where the source scan's field of view ended."
+            + MadeFromSource(phase) + " Anatomy: " + file.Source + ".";
     }
 
     /// <summary>How <see cref="VoxelBodyInjuryNote"/> starts.</summary>
@@ -338,18 +418,23 @@ public sealed class SimRadCt : ISimRadModality
         if (LiverInjuriesOf(order).Count == 0 || order.Region is SimImagingRegion.Head or SimImagingRegion.HeadAndNeck) return "";
         return " This patient's liver injury (" + LiverInjuryWords(order) + ") is not shown on this scan: "
             + (realBody ? "the real body's organ labels are still being downloaded."
-                : "injuries are painted only into the real body, which contrast abdomen-and-pelvis and trauma CTs use.");
+                : "injuries are painted only into the real body, which abdomen-and-pelvis and trauma CTs use.");
     }
 
+    /// <summary>What a non-contrast body order on the mesh says while the real body's organ labels are downloaded (D219).</summary>
+    public const string BodyWaitsForLabelsNote =
+        " The real body is used for this non-contrast scan once its organ labels have downloaded (they take its contrast out).";
+
     /// <summary>
-    /// True when <paramref name="order"/> images the real body (D208, user 2026-12-03): contrast studies of the abdomen and pelvis and
-    /// trauma CTs, because the source is a contrast scan; non-contrast body orders keep the mesh until the body can be de-enhanced, and
-    /// chest-only orders keep it because the source stops below the lung apices.
+    /// True when the voxel body covers <paramref name="order"/>'s region (D208, D219): studies of the abdomen and pelvis and trauma CTs,
+    /// with or without contrast (the phase comes from <see cref="PhaseFor"/>; user 2026-12-03: non-contrast orders kept the mesh until the
+    /// body could be de-enhanced, which D217 added). Chest-only, head and head-and-neck orders keep the mesh or the head: the source stops
+    /// below the lung apices. Whether the body is actually used also depends on what is here (<see cref="ImagesVoxelBody"/>).
     /// </summary>
     public static bool UsesVoxelBody(SimImagingRequest order)
     {
         ArgumentNullException.ThrowIfNull(order);
-        return order.WithContrast && order.Region is SimImagingRegion.AbdomenAndPelvis or SimImagingRegion.WholeBody;
+        return order.Region is SimImagingRegion.AbdomenAndPelvis or SimImagingRegion.WholeBody;
     }
 
     private readonly Func<ComputeOptions> _compute;
@@ -378,21 +463,22 @@ public sealed class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
         CtVoxelVolume? body = UsesVoxelBody(job.Request) ? _voxelBody() : null;
-        // Labels only when there is something to paint, so an order without injuries never waits on (or downloads) them.
-        BodyLabels? labels = body is not null && LiverInjuriesOf(job.Request).Count > 0 ? _bodyLabels() : null;
-        // Painting takes seconds (D209, D215): it runs in the background while a trauma CT's first (mesh) series is made, and the body's
-        // series takes the painted volume (same key, version and extent, so the same acquisition as Series would give).
-        Task<CtVoxelVolume>? painting = body is not null && labels is not null && UsesVoxelBody(job.Request)
-            ? Task.Run(() => PaintBody(body, labels, job.Request), cancellationToken) : null;
-        IReadOnlyList<SimRadCtSeries> series = Series(job, head, body);
+        // Every body order needs the labels now (D219: they take the body to its phase); asking starts their download when missing.
+        BodyLabels? labels = body is not null ? _bodyLabels() : null;
+        bool onBody = ImagesVoxelBody(job.Request, body, labels);
+        // Painting and phasing take seconds (D215, D219): they run in the background while a trauma CT's first (mesh) series is made, and
+        // the body's series takes the phased volume and its iodine (same key, version and extent, so the same acquisition as Series gives).
+        Task<ContrastPhantom>? phasing = onBody && labels is not null
+            ? Task.Run(() => PhasedBody(body!, labels, job.Request), cancellationToken) : null;
+        IReadOnlyList<SimRadCtSeries> series = Plan(job, head, onBody ? body : null, labels);
         ImagingStudy study = job.Request.Study;
         string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
         var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
         for (int i = 0; i < series.Count; i++)
         {
             SimRadCtSeries s = series[i];
-            if (painting is not null && ReferenceEquals(s.Request.VoxelBase, body))
-                s = s with { Request = s.Request with { VoxelBase = await painting.ConfigureAwait(false) } };
+            if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
+                s = WithPhantom(s, await phasing.ConfigureAwait(false));
             CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
             // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
             string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
@@ -416,10 +502,15 @@ public sealed class SimRadCt : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(order);
         string trauma = order.Region == SimImagingRegion.WholeBody ? TraumaUpperNote : "";
-        if (body is not null && UsesVoxelBody(order))
-            return labels is not null && BodyInjuriesFor(order).Count > 0
-                ? VoxelBodyInjuryNote(order, SimRadVoxelPhantoms.Body) + trauma
-                : VoxelBodyNote(SimRadVoxelPhantoms.Body) + trauma + InjuryNotShownNote(order, realBody: true);
+        if (ImagesVoxelBody(order, body, labels))
+        {
+            if (labels is null) return VoxelBodyNote(SimRadVoxelPhantoms.Body) + trauma + InjuryNotShownNote(order, realBody: true);
+            ContrastPhase phase = PhaseFor(order);
+            return BodyInjuriesFor(order).Count > 0
+                ? VoxelBodyInjuryNote(order, SimRadVoxelPhantoms.Body, phase) + trauma
+                : VoxelBodyNote(SimRadVoxelPhantoms.Body, phase) + trauma;
+        }
+        if (body is not null && UsesVoxelBody(order)) return BaselineNote + BodyWaitsForLabelsNote + InjuryNotShownNote(order, realBody: true);
         if (head is null || order.Region != SimImagingRegion.Head) return BaselineNote + InjuryNotShownNote(order);
         return HeadBleedFor(order) is { } bleed ? BleedNote(bleed) + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
             : VoxelHeadNote(SimRadVoxelPhantoms.Head);
@@ -428,19 +519,38 @@ public sealed class SimRadCt : ISimRadModality
     /// <summary>
     /// The series of <paramref name="job"/>: one (<see cref="Acquisition"/>), unless the order images the real body (D208): then the voxel
     /// body, and for a trauma CT first the baseline phantom from the vertex down to below the lung bases (the part the real body lacks).
-    /// With the body's organ labels (<paramref name="bodyLabels"/>) the order's liver injuries are painted into the body first
-    /// (<see cref="PaintBody"/>, D215).
+    /// With the body's organ labels (<paramref name="bodyLabels"/>) the order's liver injuries are painted into the body first and the body
+    /// is taken to the order's contrast phase (<see cref="PhasedBody"/>, D215, D219); without them only a portal-venous order images the
+    /// body (as acquired, unpainted) and a non-contrast one keeps the mesh.
     /// </summary>
     public static IReadOnlyList<SimRadCtSeries> Series(SimRadJob job, CtVoxelVolume? voxelHead = null, CtVoxelVolume? voxelBody = null,
         BodyLabels? bodyLabels = null)
     {
         ArgumentNullException.ThrowIfNull(job);
+        IReadOnlyList<SimRadCtSeries> plan = Plan(job, voxelHead, voxelBody, bodyLabels);
+        if (bodyLabels is null || !ImagesVoxelBody(job.Request, voxelBody, bodyLabels)) return plan;
+        ContrastPhantom phased = PhasedBody(voxelBody!, bodyLabels, job.Request);
+        return [.. plan.Select(s => ReferenceEquals(s.Request.VoxelBase, voxelBody) ? WithPhantom(s, phased) : s)];
+    }
+
+    /// <summary>The body series of a plan with its phased volume and iodine in place of the unphased body (D219).</summary>
+    private static SimRadCtSeries WithPhantom(SimRadCtSeries series, ContrastPhantom phased) =>
+        series with { Request = series.Request with { VoxelBase = phased.Volume, VoxelIodine = phased.Iodine } };
+
+    /// <summary>
+    /// <see cref="Series"/> before the body is painted and phased: the body series holds <paramref name="voxelBody"/> itself (MakeAsync swaps
+    /// in the phased volume when the background work is done). Its phantom name and image comments name the phase when the labels are here.
+    /// </summary>
+    private static IReadOnlyList<SimRadCtSeries> Plan(SimRadJob job, CtVoxelVolume? voxelHead, CtVoxelVolume? voxelBody, BodyLabels? bodyLabels)
+    {
         SimImagingRequest r = job.Request;
         string name = r.Study.Name;
-        if (voxelBody is null || !UsesVoxelBody(r))
+        if (!ImagesVoxelBody(r, voxelBody, bodyLabels))
             return [new SimRadCtSeries(Acquisition(job, voxelHead), name,
                 voxelHead is not null && r.Region == SimImagingRegion.Head ? "real head " + voxelHead.KeyAtVersion : "baseline phantom", "1-Series")];
-        var body = new SimRadCtSeries(VoxelBodyAcquisition(PaintBody(voxelBody, bodyLabels, r), r.OrderId), "Chest, abdomen and pelvis", "real body " + voxelBody.KeyAtVersion, "2-Body");
+        ContrastPhase? phase = bodyLabels is null ? null : PhaseFor(r);
+        string anatomy = "real body " + voxelBody!.KeyAtVersion + (phase is { } p ? ", " + SimRadContrastPhases.Words(p) : "");
+        var body = new SimRadCtSeries(VoxelBodyAcquisition(voxelBody, r.OrderId, phase), "Chest, abdomen and pelvis", anatomy, "2-Body");
         if (r.Region != SimImagingRegion.WholeBody) return [body with { Description = name }];
         double top = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.WholeBody).ZMaxMm;
         double bottom = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.Chest).ZMinMm;
@@ -509,16 +619,18 @@ public sealed class SimRadCt : ISimRadModality
 
     /// <summary>
     /// A body study on the voxel body (D208): 5 mm slices across the scanned body (a half-slice in from each end), the voxel body's
-    /// technique, Standard kernel and field. <paramref name="body"/> may carry painted injuries.
+    /// technique, Standard kernel and field. <paramref name="body"/> may carry painted injuries. With <paramref name="phase"/> (D219: the
+    /// body was taken to that contrast phase) the phantom's name says so; the caller sets <c>VoxelIodine</c>.
     /// </summary>
-    public static CtAcquisitionRequest VoxelBodyAcquisition(CtVoxelVolume body, int orderId)
+    public static CtAcquisitionRequest VoxelBodyAcquisition(CtVoxelVolume body, int orderId, ContrastPhase? phase = null)
     {
         ArgumentNullException.ThrowIfNull(body);
         double z0 = body.Bounds.Min.Z + SliceMm / 2, z1 = body.Bounds.Max.Z - SliceMm / 2;
         double middle = (z0 + z1) / 2;
+        string name = "Real body (" + body.KeyAtVersion + (phase is { } p ? ", " + SimRadContrastPhases.Words(p) : "") + ")";
         return new CtAcquisitionRequest
         {
-            Phantom = new PhantomDefinition(1, body.Key, body.Version, "Real body (" + body.KeyAtVersion + ")", "", [new PhantomModule("patient", [])]),
+            Phantom = new PhantomDefinition(1, body.Key, body.Version, name, "", [new PhantomModule("patient", [])]),
             VoxelBase = body,
             VoxelAnchorHardeningWaterMm = VoxelBodyAnchorWaterMm,
             Unit = BuiltInDefinitions.Units.Get(UnitKey),

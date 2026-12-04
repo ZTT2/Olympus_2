@@ -23,6 +23,12 @@ public static partial class BodyLesions
     public const double ActiveBleedingHu = 220.0;
 
     /// <summary>
+    /// How much wider (radius) than the blush extravasated contrast has pooled into the surrounding blood by the delayed phase (D219; an
+    /// assumption: active extravasation grows between phases, Hamilton et al., RadioGraphics 2008;28:1603).
+    /// </summary>
+    public const double BlushPoolGrowth = 1.6;
+
+    /// <summary>
     /// The shapes of one AAST grade: subcapsular haematoma (share of the surface, greatest thickness mm), the deepest laceration below the
     /// capsule (mm), half its length along the capsule (mm), half its width at the capsule (mm), the number of clefts from the capsule, an
     /// intraparenchymal haematoma's diameter (mm, 0 none), the share of the right lobe disrupted, active bleeding, and a juxtahepatic venous
@@ -175,6 +181,7 @@ public static partial class BodyLesions
         short[] hu = ctx.Hu;
         double voxelMl = ctx.VoxelMl;
         object gate = new();
+        var blushVoxels = new System.Collections.Concurrent.ConcurrentQueue<BlushVoxel>();
         double volume = 0, maxDepth = 0, blushMl = 0, zoneSum = 0, lobeSum = 0;
         Parallel.For(k0, k1 + 1, () => new double[5], (k, _, acc) =>
         {
@@ -185,7 +192,7 @@ public static partial class BodyLesions
                     double s = Signed(p);
                     bool nearIvc = retro && Math.Abs(p.Z - ivcAxis.Z) < 45;
                     if (s > 2 * edge && !nearIvc) continue;
-                    double depth = -Outer(p), fl = Clamp01(-s / edge + 0.5), fL = 0, fH = 0, fB = 0;
+                    double depth = -Outer(p), fl = Clamp01(-s / edge + 0.5), fL = 0, fH = 0, fB = 0, fP = 0;
                     if (fl > 0)
                     {
                         foreach (Sheet sh in sheets)
@@ -224,10 +231,14 @@ public static partial class BodyLesions
                         foreach (var (c, r) in blush)
                         {
                             double dist = (p - c).Length;
+                            if (dist > r * BlushPoolGrowth * 1.5 + edge) continue;
+                            double wobble = 1 + 0.2 * Noise(p, 3, seed + 24);
+                            // where extravasated contrast has pooled by the delayed phase (D219): the same pool, grown
+                            fP = Math.Max(fP, Clamp01((r * BlushPoolGrowth * wobble - dist) / edge + 0.5));
                             if (dist > r * 1.5 + edge) continue;
-                            fB = Math.Max(fB, Clamp01((r * (1 + 0.2 * Noise(p, 3, seed + 24)) - dist) / edge + 0.5));
+                            fB = Math.Max(fB, Clamp01((r * wobble - dist) / edge + 0.5));
                         }
-                        fL *= fl; fH *= fl; fB *= fl;
+                        fL *= fl; fH *= fl; fB *= fl; fP *= fl;
                     }
                     if (nearIvc && fl < 1)
                     {
@@ -242,8 +253,18 @@ public static partial class BodyLesions
                     if (v >= 300) continue;
                     if (fL > 0) v = (1 - fL) * v + fL * (lacHu + 6 * Noise(p, 4, seed + 11));
                     if (fH > 0) v = (1 - fH) * v + fH * (haemHu + 4 * Noise(p, 4, seed + 13));
-                    if (fB > 0) v = (1 - fB) * v + fB * (ActiveBleedingHu + 25 * Noise(p, 3, seed + 17));
+                    double under = v, blushHu = ActiveBleedingHu;
+                    if (fB > 0)
+                    {
+                        blushHu = ActiveBleedingHu + 25 * Noise(p, 3, seed + 17);
+                        v = (1 - fB) * v + fB * blushHu;
+                    }
                     hu[idx] = (short)Math.Round(v);
+                    // the pool reaches only what is painted blood here (clefts and clot), never untouched liver
+                    double pooled = Math.Max(fB, fP * (1 - (1 - fL) * (1 - fH)));
+                    if (pooled > 0)
+                        blushVoxels.Enqueue(new BlushVoxel(idx, (float)fB, (float)pooled, (short)Math.Round(under),
+                            (short)Math.Clamp(Math.Round(blushHu), short.MinValue, short.MaxValue), hu[idx]));
                     acc[0] += Math.Max(fL, Math.Max(fH, fB)) * voxelMl;
                     if (fL >= 0.5) acc[1] = Math.Max(acc[1], depth);
                     acc[2] += fB * voxelMl;
@@ -253,6 +274,7 @@ public static partial class BodyLesions
         {
             lock (gate) { volume += acc[0]; maxDepth = Math.Max(maxDepth, acc[1]); blushMl += acc[2]; zoneSum += acc[3]; lobeSum += acc[4]; }
         });
+        ctx.Blush.AddRange(blushVoxels.OrderBy(b => b.Index));
         double cover = lensRadius > 0 ? Cover(surface, lensCentre!.Value, lensRadius, lensT) : 0;
         double length = sheets.Where(s => s.Top).Max(s => 2 * s.HalfH);
         return new BodyInjuryMeasure(volume, maxDepth, length, 100 * cover, lobeSum > 0 ? 100 * zoneSum / lobeSum : 0, blushMl, SiteMm: origin);

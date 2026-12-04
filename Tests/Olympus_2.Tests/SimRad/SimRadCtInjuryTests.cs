@@ -65,7 +65,7 @@ public sealed class SimRadCtInjuryTests
         return (body, new BodyLabels(lx, ly, lz, LabelVoxel, LabelVoxel, LabelVoxel, ids, Classes));
     }
 
-    private static readonly Lazy<(CtVoxelVolume Body, BodyLabels Labels)> Synthetic = new(Build);
+    internal static readonly Lazy<(CtVoxelVolume Body, BodyLabels Labels)> Synthetic = new(Build);
 
     internal static SimImagingInjury Liver(int grade, double bloodMl, bool bleeding) =>
         new(InternalInjuryKind.LiverLaceration, SimOrgan.Liver, null, grade, 600, bloodMl, bleeding);
@@ -94,12 +94,13 @@ public sealed class SimRadCtInjuryTests
         SimRadJob job = Job(Order("ct-abdomen", Liver(3, 400, true)));
 
         var request = Assert.Single(SimRadCt.Series(job, null, body, labels)).Request;
-        CtVoxelVolume painted = request.VoxelBase!;
-        // MakeAsync paints in the background and swaps the volume into the unpainted series: the same acquisition
-        var swapped = Assert.Single(SimRadCt.Series(job, null, body)).Request with { VoxelBase = painted };
-        Assert.Equal(request.SliceZMm, swapped.SliceZMm);
-        Assert.Equal(request.Phantom.Name, swapped.Phantom.Name);
-        Assert.Equal(request with { SliceZMm = swapped.SliceZMm, Phantom = swapped.Phantom }, swapped);
+        CtVoxelVolume painted = SimRadCt.PaintBody(body, labels, job.Request);
+        // D219: the series images the painted body taken to the order's phase (portal venous for a contrast abdomen)
+        ContrastPhantom phased = ContrastPhases.At(SimRadCt.PaintedBodyFor(body, labels, job.Request), labels, ContrastPhase.PortalVenous,
+            SimRadCt.VoxelBodyAnchorWaterMm);
+        Assert.Equal(phased.Volume.ContentHash, request.VoxelBase!.ContentHash);
+        Assert.Equal(phased.Iodine.ContentHash, request.VoxelIodine!.ContentHash);
+        Assert.Contains("portal venous phase", request.Phantom.Name, StringComparison.Ordinal);
 
         Assert.NotSame(body, painted);
         Assert.Equal(body.KeyAtVersion, painted.KeyAtVersion);
@@ -120,7 +121,8 @@ public sealed class SimRadCtInjuryTests
                 }
         Assert.True(inLiver > 100, $"{inLiver} liver voxels painted");
         Assert.True(outside > 100, $"{outside} voxels of free blood outside the organs");
-        Assert.Equal(painted.ContentHash, Assert.Single(SimRadCt.Series(job, null, body, labels)).Request.VoxelBase!.ContentHash); // deterministic
+        Assert.Equal(painted.ContentHash, SimRadCt.PaintBody(body, labels, job.Request).ContentHash); // deterministic
+        Assert.Equal(request.VoxelBase!.ContentHash, Assert.Single(SimRadCt.Series(job, null, body, labels)).Request.VoxelBase!.ContentHash);
     }
 
     private static bool NextToLiver(CtVoxelVolume body, BodyLabels labels, int i, int j, int k, int liverId)
@@ -134,12 +136,16 @@ public sealed class SimRadCtInjuryTests
     }
 
     [Fact]
-    public void An_order_without_injuries_or_without_the_labels_images_the_body_unchanged()
+    public void An_order_without_injuries_or_without_the_labels_images_the_body_unpainted()
     {
         (CtVoxelVolume body, BodyLabels labels) = Synthetic.Value;
+        CtVoxelVolume pv = ContrastPhases.At(body, labels, ContrastPhase.PortalVenous, SimRadCt.VoxelBodyAnchorWaterMm).Volume;
 
-        Assert.Same(body, Assert.Single(SimRadCt.Series(Job(Order("ct-abdomen")), null, body, labels)).Request.VoxelBase);
-        Assert.Same(body, Assert.Single(SimRadCt.Series(Job(SimRadImagingTests.Request("ct-abdomen", 3)), null, body, labels)).Request.VoxelBase);
+        Assert.Same(body, SimRadCt.PaintBody(body, labels, Order("ct-abdomen")));
+        Assert.Same(body, SimRadCt.PaintBody(body, labels, SimRadImagingTests.Request("ct-abdomen", 3)));
+        // with the labels: the unpainted body at the order's phase (D219); without them: the body as acquired, unpainted (D215)
+        Assert.Equal(pv.ContentHash, Assert.Single(SimRadCt.Series(Job(Order("ct-abdomen")), null, body, labels)).Request.VoxelBase!.ContentHash);
+        Assert.Equal(pv.ContentHash, Assert.Single(SimRadCt.Series(Job(SimRadImagingTests.Request("ct-abdomen", 3)), null, body, labels)).Request.VoxelBase!.ContentHash);
         Assert.Same(body, Assert.Single(SimRadCt.Series(Job(Order("ct-abdomen", Liver(3, 400, true))), null, body, null)).Request.VoxelBase);
         Assert.Equal(SimRadCt.VoxelBodyNote(SimRadVoxelPhantoms.Body), SimRadCt.Findings(Order("ct-abdomen"), null, body, labels));
         Assert.Equal(SimRadCt.BaselineNote, SimRadCt.Findings(Order("ctpa"), null, null, null));

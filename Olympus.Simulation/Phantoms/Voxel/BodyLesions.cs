@@ -29,8 +29,25 @@ public sealed record Haemoperitoneum(double VolumeMl, int Seed = 1) : BodyInjury
 public sealed record BodyInjuryMeasure(double VolumeMl, double DepthMm = 0, double LengthMm = 0, double SubcapsularSurfacePercent = 0,
     double DisruptedLobePercent = 0, double ActiveBleedingMl = 0, double ClotMl = 0, Vec3? SiteMm = null);
 
-/// <summary>The painted body and one <see cref="BodyInjuryMeasure"/> per injury, in the order given.</summary>
-public sealed record PaintedBody(CtVoxelVolume Volume, IReadOnlyList<BodyInjuryMeasure> Measures);
+/// <summary>
+/// The painted body and one <see cref="BodyInjuryMeasure"/> per injury, in the order given. <see cref="Blush"/> lists the voxels of any
+/// contrast blush (active bleeding), so <see cref="ContrastPhases.At(PaintedBody, BodyLabels, ContrastPhase, double)"/> can give the blush
+/// its own iodine at each phase instead of the organ's (D219).
+/// </summary>
+public sealed record PaintedBody(CtVoxelVolume Volume, IReadOnlyList<BodyInjuryMeasure> Measures)
+{
+    /// <summary>The contrast blush's voxels (sorted by index within each laceration, lacerations in painting order); empty without active bleeding.</summary>
+    public IReadOnlyList<BlushVoxel> Blush { get; init; } = [];
+}
+
+/// <summary>
+/// One voxel of a painted contrast blush (D219): its index in the body, the share of it that is the blush (<see cref="Core"/>) and the
+/// share that extravasated contrast pools into by the delayed phase (<see cref="Pooled"/>: the blush grown by
+/// <see cref="BodyLesions.BlushPoolGrowth"/>, only into painted blood; at least <see cref="Core"/>), its CT number before the blush was
+/// painted (<see cref="UnderHu"/>), the blush's own CT number there (<see cref="BlushHu"/>, the portal-venous blush with its texture) and
+/// the voxel's painted CT number (<see cref="PaintedHu"/>, to tell whether a later injury painted over it).
+/// </summary>
+public readonly record struct BlushVoxel(long Index, float Core, float Pooled, short UnderHu, short BlushHu, short PaintedHu);
 
 /// <summary>
 /// Paints abdominal injuries into a voxel body's CT numbers before it is simulated, as <see cref="CtLesions"/> does bleeds into the head:
@@ -76,7 +93,7 @@ public static partial class BodyLesions
         for (int n = 0; n < injuries.Count; n++)
             if (injuries[n] is Haemoperitoneum h) measures[n] = PaintHaemoperitoneum(ctx, h, source);
         var painted = new CtVoxelVolume(body.Key, body.Version, body.Nx, body.Ny, body.Nz, body.DxMm, body.DyMm, body.DzMm, body.OriginMm, body.SourceKv, ctx.Hu);
-        return new PaintedBody(painted, measures);
+        return new PaintedBody(painted, measures) { Blush = ctx.Blush };
     }
 
     /// <summary>
@@ -259,6 +276,9 @@ public static partial class BodyLesions
         public BodyLabels Labels { get; }
         public short[] Hu { get; }
         public int LiverId { get; }
+
+        /// <summary>The contrast blush's voxels painted so far, in painting order (<see cref="PaintedBody.Blush"/>, D219).</summary>
+        public List<BlushVoxel> Blush { get; } = [];
 
         public double VoxelMl => Body.DxMm * Body.DyMm * Body.DzMm / 1000.0;
         public double Edge => Math.Max(Body.DxMm, Math.Max(Body.DyMm, Body.DzMm));
