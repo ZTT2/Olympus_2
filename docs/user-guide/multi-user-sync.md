@@ -107,7 +107,7 @@ Click **Revoke** to stop a lost or unused device syncing. It must sign in again 
 
 ## Disconnect
 
-On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and every account's sign-in here, so each person connects again afterwards; anyone else's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
+On the **Sync Service** card, click **Disconnect**. An administrator's Disconnect signs this computer out of the sync service and forgets the address and every account's sign-in here (it remembers which service it joined: this database never syncs with another one), so each person connects again afterwards; anyone else's signs out only their own account, and everyone else on this computer keeps syncing. The records stay here, and nothing syncs until you connect again. Connecting again carries on where it stopped. If the service cannot be reached, the computer still disconnects and its device simply lapses there.
 
 ## Messages and problems
 
@@ -136,6 +136,7 @@ On the **Sync Service** card, click **Disconnect**. An administrator's Disconnec
 | The sync service refuses an installation whose database is not encrypted. | Ask an administrator. |
 | This installation is not signed in to the sync service. | Click **Connect**. |
 | It needs a newer Olympus on this computer to sync. | Update Olympus on this computer. |
+| This computer is connected to a different sync service than the one it joined. Disconnect and join again. | Nothing was sent or fetched. Check the **Server address** with whoever runs the service: a restored service keeps its identity, a new or another practice's service does not. If this computer must move to that service, an administrator disconnects it and joins that service, which replaces this computer's database (the old one is kept as a backup). |
 | The sync service refused the request (<code>). | Try again; if it repeats, ask an administrator and check the log. |
 | The sync settings could not be read. / The sync settings could not be saved. | Check that the data folder is writable. |
 | The conflict could not be removed from the list. | Try **Keep** again. |

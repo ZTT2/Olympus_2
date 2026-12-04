@@ -54,6 +54,14 @@ public static class SyncEngine
     /// <summary>The service's restore marker last seen in <c>hello</c> (D213).</summary>
     public const string RestoreIdKey = "ServiceRestoreId";
 
+    /// <summary>The service identity this installation joined (D227): stored by the founding upload, by joining, or by the first <c>hello</c> that carries one.</summary>
+    public const string ServiceIdKey = "ServiceId";
+
+    /// <summary>The error code of a run that met another service than the one this installation joined (D227).</summary>
+    public const string WrongServiceCode = "wrong_service";
+
+    public const string WrongServiceMessage = "This computer is connected to a different sync service than the one it joined. Disconnect and join again.";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Signs this installation in (Admin › Multi-user sync, 3b; the harness): keeps the refresh token in the context.</summary>
@@ -80,6 +88,7 @@ public static class SyncEngine
                 return Stop(context, "demo_data", "Remove the demonstration data first: it must never reach the sync service.");
 
             var hello = await client.HelloAsync(cancel).ConfigureAwait(false);
+            if (!ServiceIdentityMatches(context, hello)) return Stop(context, WrongServiceCode, WrongServiceMessage);
             if (IsBelow(context.AppVersion, hello.MinimumAppVersion))
                 return Stop(context, "upgrade_required", $"Update Olympus to {hello.MinimumAppVersion} or later to sync; work on this computer goes on.");
             var offset = hello.ServerTime - context.Time.GetUtcNow();
@@ -149,6 +158,35 @@ public static class SyncEngine
         }
 
         return new SyncRunResult(pushed, pulled, conflicts, message, code);
+    }
+
+    // ------------------------------------------------------------------ service identity (D227)
+
+    /// <summary>
+    /// False when the service answering at the address is not the one this installation joined: its <c>hello</c> carries another
+    /// service identity than the stored one. Then the run stops before anything is pushed or pulled. The first identity an
+    /// installation sees is stored when <paramref name="store"/> (trust on first use: installations connected before the pin);
+    /// once one is stored, a service that sends none is refused too. Changing the address does not clear it, so a new server
+    /// restored from the backups (same id) just works; joining (a new database) starts without one. It guards against a
+    /// configuration mistake (another service at the address), not a hostile server: TLS is that control.
+    /// </summary>
+    private static bool ServiceIdentityMatches(SyncContext context, SyncHello hello, bool store = true)
+    {
+        var known = GetState(context, ServiceIdKey);
+        if (known is null)
+        {
+            if (store && !string.IsNullOrEmpty(hello.ServiceId))
+            {
+                SetState(context, ServiceIdKey, hello.ServiceId);
+                context.Log.Info("stored the service identity");
+            }
+
+            return true;
+        }
+
+        if (string.Equals(known, hello.ServiceId, StringComparison.OrdinalIgnoreCase)) return true;
+        context.Log.Warn("the service at this address has another identity than the one this computer joined; nothing is sent or fetched");
+        return false;
     }
 
     // ------------------------------------------------------------------ restore marker (D213)
@@ -551,6 +589,7 @@ public static class SyncEngine
             if (DemonstrationDataPresent(context))
                 return Stop(context, "demo_data", "Remove the demonstration data first: it must never reach the sync service.");
             var hello = await client.HelloAsync(cancel).ConfigureAwait(false);
+            if (!ServiceIdentityMatches(context, hello, store: false)) return Stop(context, WrongServiceCode, WrongServiceMessage);
             if (IsBelow(context.AppVersion, hello.MinimumAppVersion))
                 return Stop(context, "upgrade_required", $"Update Olympus to {hello.MinimumAppVersion} or later to sync; work on this computer goes on.");
             if (GetState(context, FoundingKey) != "1")
@@ -579,11 +618,13 @@ public static class SyncEngine
                 return Stop(context, "founding_incomplete", "Some records could not be uploaded yet; run the founding upload again.", pushed, 0, conflicts);
 
             var done = await client.HelloAsync(cancel).ConfigureAwait(false);
+            if (!ServiceIdentityMatches(context, done, store: false)) return Stop(context, WrongServiceCode, WrongServiceMessage, pushed, 0, conflicts);
             using (var connection = Db.Open(context.ConnectionString))
             using (var transaction = Db.BeginWrite(connection))
             {
                 SyncStore.SetState(transaction, LastPulledSeqKey, done.Seq.ToString(CultureInfo.InvariantCulture));
                 if (!string.IsNullOrEmpty(done.RestoreId)) SyncStore.SetState(transaction, RestoreIdKey, done.RestoreId);
+                if (!string.IsNullOrEmpty(done.ServiceId)) SyncStore.SetState(transaction, ServiceIdKey, done.ServiceId);
                 SyncStore.SetState(transaction, FoundingKey, null);
                 SyncStore.SetState(transaction, JoinedKey, "1");
                 SyncStore.SetState(transaction, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));

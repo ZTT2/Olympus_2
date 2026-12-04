@@ -173,6 +173,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         LoadSystemInfo();
         LoadBackups();
         LoadIntervals();
+        LoadIdleLock();
     }
 
     private void LoadAccounts()

@@ -14,7 +14,7 @@ namespace Olympus_2.Views.SimMed;
 /// One Sim Med panel in its own window (D153), so a station's touchscreen shows only its part of the console. The page's
 /// view (<see cref="SimMedView"/>) opens it with <see cref="Show"/>, remembers where it was, and closes it with the page.
 /// </summary>
-public partial class SimMedPanelWindow : ShadUI.Window
+public partial class SimMedPanelWindow : ShadUI.Window, Services.IIdleLockExempt
 {
     /// <summary>Initial content size, at the 2560 × 1440 reference canvas, when there is no free screen to fill.</summary>
     public const double InitialWidth = 1280;

@@ -56,7 +56,11 @@ public static class SyncSettings
         transaction.Commit();
     }
 
-    /// <summary>Forgets the server address (Disconnect): sync stops on this installation; the device name stays.</summary>
+    /// <summary>
+    /// Forgets the server address (Disconnect): sync stops on this installation; the device name stays. The service identity it
+    /// joined stays (D227): this database holds that service's records, so it never syncs with another; joining another service
+    /// replaces the database.
+    /// </summary>
     public static void ClearServerAddress(string connectionString)
     {
         using var connection = Db.Open(connectionString);

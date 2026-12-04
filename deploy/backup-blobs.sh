@@ -1,7 +1,9 @@
 #!/bin/sh
 # Nightly copy of the sync service's stored files and its nightly row-store copies to object storage (Stage 5, D212).
 # Stored files never change once written (content-addressed), so "copy --immutable" only adds new ones and refuses to
-# overwrite; the service's 90-day clean-up never deletes anything here. Settings come from .env through docker-compose.yml.
+# overwrite; the service's 90-day clean-up never deletes anything here. The access-log exports (D226) go to access-log/ the
+# same way, and each one the bucket holds is stamped in /data/access-log/copied/ for the service. Settings come from .env
+# through docker-compose.yml.
 set -eu
 
 case "$BACKUP_KIND" in
@@ -28,6 +30,19 @@ run_once() {
   echo "$(date -u +%FT%TZ) backup: nightly row-store copies"
   if [ -d /data/backups ]; then   # absent until the service's first nightly copy
     rclone copy /data/backups "$target/row-store-copies" --exclude "*.tmp" --log-level NOTICE || failed=1
+  fi
+  echo "$(date -u +%FT%TZ) backup: access-log exports"
+  if [ -d /data/access-log ]; then   # absent until the service's first export (D226)
+    # Never overwritten once in the bucket (--immutable). Only after a copy that succeeded is each file the bucket now
+    # holds stamped in copied/: the service removes a month's rows from the row store only when its stamp is there.
+    if rclone copy /data/access-log "$target/access-log" --immutable --checksum --exclude "copied/**" --exclude "*.tmp" --log-level NOTICE; then
+      # Each stamp holds the MD5 the bucket reports for its object: the service trusts it only when it equals its own file's.
+      rclone lsf "$target/access-log" --files-only --include "access-log-*.jsonl.gz" --format "ph" --hash MD5 --separator ";" | while IFS=";" read -r name md5; do
+        if [ -n "$name" ]; then echo "$md5" > "/data/access-log/copied/$name"; fi
+      done || failed=1
+    else
+      failed=1
+    fi
   fi
   if [ "$failed" -ne 0 ]; then echo "$(date -u +%FT%TZ) backup: FAILED" >&2; return 1; fi
   echo "$(date -u +%FT%TZ) backup: done"

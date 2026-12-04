@@ -1,7 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
@@ -28,6 +33,109 @@ public partial class MainWindow : ShadUI.Window
         // Settings page changes (UI scale, full screen) apply straight away.
         UiScaleService.SettingsChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => UiScaleService.SettingsChanged -= OnDisplaySettingsChanged;
+
+        // The idle lock (D225): input in any Olympus window counts; a timer checks the idle time and watches a sign-out question.
+        IdleLockInput.Install();
+        _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _idleTimer.Tick += (_, _) => OnIdleTick();
+        Opened += (_, _) => _idleTimer.Start();
+        Closed += (_, _) => _idleTimer.Stop();
+    }
+
+    private readonly DispatcherTimer _idleTimer;
+    private IdleLockViewModel? _idleLock;
+    private int _quietTicks;
+    private int _dialogsBeforeSignOut;
+
+    /// <summary>The windows the lock hid, shown again when it lifts.</summary>
+    private readonly List<Window> _coveredWindows = new();
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_idleLock is not null)
+        {
+            _idleLock.Lock.LockChanged -= OnLockChanged;
+            _idleLock.PropertyChanged -= OnIdleLockPropertyChanged;
+        }
+
+        _idleLock = (DataContext as MainViewModel)?.IdleLock;
+        IdleLockInput.Target = _idleLock?.Lock;
+        if (_idleLock is not null)
+        {
+            _idleLock.Lock.LockChanged += OnLockChanged;
+            _idleLock.PropertyChanged += OnIdleLockPropertyChanged;
+        }
+    }
+
+    // Sign out instead pressed: the dialogs already open (an editor left open) are not the sign-out question.
+    private void OnIdleLockPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IdleLockViewModel.IsSigningOut) && _idleLock?.IsSigningOut == true)
+        {
+            _quietTicks = 0;
+            _dialogsBeforeSignOut = OpenDialogs(this);
+        }
+    }
+
+    private void OnIdleTick()
+    {
+        if (_idleLock is null) return;
+        _idleLock.Check();
+        if (!_idleLock.IsSigningOut)
+        {
+            _quietTicks = 0;
+            return;
+        }
+
+        // Sign out instead is waiting on a question (unsaved changes, a running simulation). Once no new dialog is open in
+        // this window for two ticks and no simulation is being stopped, the question was answered: still signed in, the
+        // lock screen comes back.
+        var busy = DataContext is MainViewModel { IsStoppingSimulation: true } || OpenDialogs(this) > _dialogsBeforeSignOut;
+        _quietTicks = busy ? 0 : _quietTicks + 1;
+        if (_quietTicks >= 2)
+        {
+            _quietTicks = 0;
+            _idleLock.SignOutQuestionClosed();
+        }
+    }
+
+    private static int OpenDialogs(Control root) =>
+        root.GetVisualDescendants().OfType<ShadUI.DialogHost>().Count(HasOpenDialog);
+
+    // ShadUI keeps its open-dialog flag internal; it is read through the property registry by its registered name.
+    internal static bool HasOpenDialog(ShadUI.DialogHost host) =>
+        (AvaloniaPropertyRegistry.Instance.FindRegistered(host, "HasOpenDialog") ?? AvaloniaPropertyRegistry.Instance.FindRegistered(host, "IsDialogOpen"))
+        is { } property && host.GetValue(property) is true;
+
+    /// <summary>Locked: the other windows that may show PHI are hidden; unlocked: they come back where they were.</summary>
+    private void OnLockChanged(object? sender, EventArgs e)
+    {
+        if (_idleLock?.IsLocked == true)
+        {
+            var desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+            foreach (var window in IdleLockInput.WindowsToCover(desktop?.Windows ?? [], this))
+            {
+                _coveredWindows.Add(window);
+                window.Closed += ForgetCovered;
+                window.Hide();
+            }
+
+            return;
+        }
+
+        var covered = _coveredWindows.ToList();
+        _coveredWindows.Clear();
+        foreach (var window in covered)
+        {
+            window.Closed -= ForgetCovered;
+            window.Show();
+        }
+    }
+
+    private void ForgetCovered(object? sender, EventArgs e)
+    {
+        if (sender is Window window) _coveredWindows.Remove(window);
     }
 
     /// <summary>

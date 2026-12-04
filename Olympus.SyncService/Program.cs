@@ -54,6 +54,8 @@ builder.Services.AddSingleton<BackupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BackupJob>());
 builder.Services.AddSingleton<BlobCleanupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BlobCleanupJob>());
+builder.Services.AddSingleton<AccessLogArchiveJob>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AccessLogArchiveJob>());
 
 var app = builder.Build();
 

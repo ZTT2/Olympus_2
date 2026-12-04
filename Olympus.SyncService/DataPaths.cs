@@ -11,6 +11,7 @@ public sealed class DataPaths
         Backups = Path.Combine(Root, "backups");
         RefreshKey = Path.Combine(Root, "refresh.key");
         RestoreMarker = Path.Combine(Root, "restore-marker");
+        AccessLog = Path.Combine(Root, "access-log");
     }
 
     public string Root { get; }
@@ -23,4 +24,7 @@ public sealed class DataPaths
 
     /// <summary>The restore marker file (<see cref="Data.ServiceMarker"/>, D213): not in any backup, on purpose.</summary>
     public string RestoreMarker { get; }
+
+    /// <summary>The access-log exports (D226), copied to the bucket by the backup sidecar, which stamps them in <c>copied/</c>.</summary>
+    public string AccessLog { get; }
 }

@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
+             x:Class="Olympus_2.Views.IdleLockView"
+             x:DataType="vm:IdleLockViewModel">
+
+    <!-- The idle lock screen (D225): opaque, over the page, its dialogs and toasts. Nothing behind it is closed or reset. -->
+    <Grid Background="{DynamicResource WindowBackdropBrush}">
+        <shadUi:Card Width="480" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <shadUi:Card.Header>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="Lock" Width="{DynamicResource IconSizeLg}" Height="{DynamicResource IconSizeLg}"
+                                HorizontalAlignment="Left" />
+                    <shadUi:CardTitle Content="Olympus is locked" />
+                    <shadUi:CardDescription>
+                        <TextBlock Text="{Binding AccountText}" TextWrapping="Wrap" />
+                    </shadUi:CardDescription>
+                </StackPanel>
+            </shadUi:Card.Header>
+
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGapSm}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Olympus locked after a time without use. Your open page and unsaved work are kept. Enter your password to go on." />
+                <TextBox x:Name="PasswordBox"
+                         PlaceholderText="Password"
+                         shadUi:ControlAssist.Label="Password"
+                         AutomationProperties.Name="Password"
+                         PasswordChar="•"
+                         Text="{Binding Password}" />
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap"
+                           Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+            </StackPanel>
+
+            <shadUi:Card.Footer>
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
+                    <Button Grid.Column="0" Classes="Outline" Command="{Binding SignOutInsteadCommand}"
+                            ToolTip.Tip="Sign out, so that another person can sign in. Olympus asks first about unsaved work.">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LogOut" />
+                            <TextBlock Text="Sign Out Instead" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding UnlockCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LockOpen" />
+                            <TextBlock Text="Unlock" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </shadUi:Card.Footer>
+        </shadUi:Card>
+    </Grid>
+</UserControl>

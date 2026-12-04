@@ -246,10 +246,44 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         }
     }
 
+    /// <summary>The consoles whose scenario is running (started and the page still open).</summary>
+    private static readonly HashSet<SimMedViewModel> RunningScenarios = [];
+
+    /// <summary>
+    /// A Sim Med scenario is running on an open Sim Med page: the idle lock's timer doesn't count (D225), so the instructor
+    /// console never locks mid-run. A scenario runs from Start Scenario until the page is closed.
+    /// </summary>
+    public static bool AnyScenarioRunning
+    {
+        get
+        {
+            lock (RunningScenarios) return RunningScenarios.Count > 0;
+        }
+    }
+
+    /// <summary>This console holds the idle lock: its scenario runs.</summary>
+    internal bool HoldsIdleLock
+    {
+        get
+        {
+            lock (RunningScenarios) return RunningScenarios.Contains(this);
+        }
+    }
+
+    private void MarkScenarioRunning(bool running)
+    {
+        lock (RunningScenarios)
+        {
+            if (running) RunningScenarios.Add(this);
+            else RunningScenarios.Remove(this);
+        }
+    }
+
     public void Dispose()
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        MarkScenarioRunning(false);
         CloseRigs();
         CloseRemote();
         CloseVoice();

@@ -59,11 +59,34 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
+        EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D227)
+        ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {
             index.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;";
             index.ExecuteNonQuery();
         }
+    }
+
+    /// <summary>
+    /// The service identity (D227): 32 hex characters made once and kept in <c>rows.db</c>, so a restore keeps it (a restored
+    /// service is the same service) and a different service has another. <c>/sync/hello</c> returns it; a computer refuses to
+    /// sync with a service whose id is not the one it joined. Null until <see cref="EnsureCreated"/> has run.
+    /// </summary>
+    public string? ServiceId { get; private set; }
+
+    private static string EnsureServiceId(SqliteConnection connection)
+    {
+        using (var fill = connection.CreateCommand())
+        {
+            fill.CommandText = "UPDATE ServerState SET ServiceId = $id WHERE Id = 1 AND ServiceId IS NULL";
+            fill.Parameters.AddWithValue("$id", Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)));
+            fill.ExecuteNonQuery();
+        }
+
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT ServiceId FROM ServerState WHERE Id = 1";
+        return (string)read.ExecuteScalar()!;
     }
 
     private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)

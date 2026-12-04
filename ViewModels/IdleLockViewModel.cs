@@ -1,0 +1,183 @@
+using System;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
+using Olympus_2.Services;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// The idle lock screen (D225) over the main window: "Olympus is locked", who is signed in, the password with Unlock, and
+/// Sign out instead. Owned by <see cref="MainViewModel"/>; holds no reference to it (D52): the account, the password check
+/// and the sign-out come in as delegates.
+/// </summary>
+public sealed partial class IdleLockViewModel : ObservableObject
+{
+    /// <summary>Wrong passwords in a row before the lock signs the account out.</summary>
+    public const int MaxAttempts = 5;
+
+    public const string Title = "Olympus is locked";
+    public const string WrongPasswordMessage = "Incorrect password.";
+    public const string UnavailableMessage = "Could not check the password right now. Wait a moment and try again.";
+
+    private readonly Func<User?> _user;
+    private readonly Func<User, string, bool?> _checkPassword;
+    private readonly Action _signOut;
+    private int _failures;
+
+    /// <param name="idleLock">The clock that locks.</param>
+    /// <param name="user">The signed-in account.</param>
+    /// <param name="signOut">The normal sign-out path (<see cref="MainViewModel"/>'s Logout, which asks about unsaved work).</param>
+    /// <param name="checkPassword">True when the password is the account's own, null when it could not be checked; the app's checks it as sign-in does.</param>
+    public IdleLockViewModel(IdleLock idleLock, Func<User?> user, Action signOut, Func<User, string, bool?>? checkPassword = null)
+    {
+        Lock = idleLock;
+        _user = user;
+        _signOut = signOut;
+        _checkPassword = checkPassword ?? IdleLock.IsOwnPassword;
+        Lock.LockChanged += (_, _) => OnLockChanged();
+    }
+
+    public IdleLock Lock { get; }
+
+    /// <summary>The app is locked (also while a sign-out question is answered).</summary>
+    public bool IsLocked => Lock.IsLocked;
+
+    /// <summary>The lock screen shows: locked, and no sign-out question is waiting for an answer.</summary>
+    public bool IsShown => IsLocked && !IsSigningOut;
+
+    /// <summary>Sign out instead was pressed and the page or a simulation is asking about it: the lock screen steps aside.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsShown))]
+    private bool _isSigningOut;
+
+    [ObservableProperty] private string _password = string.Empty;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMessage))]
+    private string? _message;
+
+    public bool HasMessage => !string.IsNullOrEmpty(Message);
+
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(UnlockCommand))]
+    private bool _isCheckingPassword;
+
+    /// <summary>"Signed in as Jane Doe (jdoe)".</summary>
+    public string AccountText => _user() is { } u ? $"Signed in as {u.DisplayName} ({u.Username})" : string.Empty;
+
+    /// <summary>Raised when the lock screen appears, so the view puts the cursor in the password box.</summary>
+    public event EventHandler? Shown;
+
+    /// <summary>Checks the input timer (the app's timer calls it every second).</summary>
+    public void Check() => Lock.Check();
+
+    private void OnLockChanged()
+    {
+        if (!Lock.IsLocked)
+        {
+            IsSigningOut = false;
+            IsCheckingPassword = false;
+        }
+
+        Password = string.Empty;
+        Message = null;
+        _failures = 0;
+        OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(IsShown));
+        OnPropertyChanged(nameof(AccountText));
+        if (Lock.IsLocked) Shown?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool CanUnlock() => !IsCheckingPassword;
+
+    /// <summary>Unlock (button or Enter): the locking account's own password lifts the lock; five wrong ones sign it out.</summary>
+    [RelayCommand(CanExecute = nameof(CanUnlock))]
+    private async Task Unlock()
+    {
+        if (!IsLocked || IsSigningOut) return;
+        if (_user() is not { } account)
+        {
+            Lock.Unlock();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(Password))
+        {
+            Message = "Enter your password.";
+            return;
+        }
+
+        var password = Password;
+        IsCheckingPassword = true;
+        bool? right;
+        try
+        {
+            // The check (600,000 hash rounds) runs on the pool in the app, as sign-in's does.
+            right = await Loader.Heavy(() => _checkPassword(account, password));
+        }
+        finally
+        {
+            IsCheckingPassword = false;
+        }
+
+        if (!IsLocked) return;   // signed out meanwhile
+        switch (right)
+        {
+            case true:
+                LogService.Info($"Idle lock: unlocked by {account.Username}");
+                Lock.Unlock();
+                return;
+            case null:
+                Message = UnavailableMessage;
+                return;
+        }
+
+        Password = string.Empty;
+        _failures++;
+        if (_failures >= MaxAttempts)
+        {
+            LogService.Warn($"Idle lock: {MaxAttempts} wrong passwords for {account.Username}; signing out");
+            Message = $"{MaxAttempts} incorrect passwords. Signing out.";
+            SignOutInstead();
+            return;
+        }
+
+        var left = MaxAttempts - _failures;
+        Message = $"{WrongPasswordMessage} {left} {(left == 1 ? "attempt" : "attempts")} left before Olympus signs you out.";
+    }
+
+    /// <summary>
+    /// Sign out instead: the normal sign-out path. Signed out, the lock lifts (<see cref="UserChanged"/>). When the page or a
+    /// simulation asks first, the lock screen steps aside for the question; if the user stays signed in, the view calls
+    /// <see cref="SignOutQuestionClosed"/> and the lock screen comes back.
+    /// </summary>
+    [RelayCommand]
+    private void SignOutInstead()
+    {
+        if (!IsLocked) return;
+        IsSigningOut = true;
+        _signOut();
+        if (_user() is null) Lock.Unlock();
+    }
+
+    /// <summary>The sign-out question was answered and the account is still signed in: the lock screen shows again.</summary>
+    public void SignOutQuestionClosed()
+    {
+        if (!IsSigningOut) return;
+        if (_user() is null)
+        {
+            Lock.Unlock();
+            return;
+        }
+
+        IsSigningOut = false;
+        Message = "You are still signed in. Unlock with your password, or sign out.";
+        Shown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The signed-in account changed: nobody signed in means nothing to lock.</summary>
+    public void UserChanged()
+    {
+        if (_user() is null) Lock.Unlock();
+        OnPropertyChanged(nameof(AccountText));
+    }
+}
