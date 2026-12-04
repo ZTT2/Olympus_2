@@ -168,8 +168,7 @@ public sealed class VoxelProjectorTests
         Assert.True(Math.Abs(water) < 10, report);
         Assert.True(Math.Abs(air + 1000) < 30, report);
         Assert.True(Math.Abs(bone - boneHu) < 0.03 * boneHu, report);
-
-        Assert.Throws<NotSupportedException>(() => pipeline.Run(VoxelRequest(Cylinder(120), ScatterModel.MonteCarlo), null, ct));
+        // (scatter on a voxel phantom: VoxelScatterTests, D218)
     }
 
     [Fact]

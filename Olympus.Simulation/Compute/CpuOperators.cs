@@ -69,7 +69,7 @@ public sealed class CpuPhotonTransport(int maxThreads, IScatterKernelCache kerne
     public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, maxThreads, cancellationToken);
+        TransportGrid grid = request.Grid ?? TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, maxThreads, cancellationToken);
         CtScatterOptions o = request.Options with { Transport = request.Options.Transport with { MaxDegreeOfParallelism = maxThreads } };
         return request.Model switch
         {

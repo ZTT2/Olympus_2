@@ -96,12 +96,7 @@ public sealed partial class CtAcquisitionPipeline
 
         // rasterise
         var rasterKeyParts = new StageKey("rasterise").Add("phantom", PhantomHash(request.Phantom)).Add("placement", PlacementText(request.Placement));
-        if (request.VoxelBase is { } voxelBase)
-        {
-            if (request.Recipe.Scatter != ScatterModel.Off)
-                throw new NotSupportedException("Scatter is not modelled for voxel phantoms yet: run them with scatter off (the Preview recipe).");
-            rasterKeyParts.Add("voxel", $"{voxelBase.KeyAtVersion}:{voxelBase.ContentHash}");
-        }
+        if (request.VoxelBase is { } voxelBase) rasterKeyParts.Add("voxel", $"{voxelBase.KeyAtVersion}:{voxelBase.ContentHash}"); // D218: scatter too
         string rasterKey = rasterKeyParts.Hash();
         bool analytic = IsAllAnalytic(request.Phantom);
         if (!analytic) throw new NotSupportedException("Non-analytic phantoms need the rasterise stage, which arrives with voxel phantoms.");
