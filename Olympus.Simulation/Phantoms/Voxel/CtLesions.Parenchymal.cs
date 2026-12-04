@@ -318,6 +318,34 @@ public static partial class CtLesions
     /// </summary>
     private static void PushFromParenchymal(CtVoxelVolume head, short[] hu, IntracranialBleed bleed, Vec3 centre, float[] table)
     {
+        var src = (short[])hu.Clone();
+        int nx = head.Nx, ny = head.Ny;
+        ParenchymalPush(head, src, bleed, centre, table, (idx, sx, sy, sz, efface) =>
+        {
+            int i0 = (int)Math.Floor(sx), j0 = (int)Math.Floor(sy), k0 = (int)Math.Floor(sz);
+            double fx = sx - i0, fy = sy - j0, fz = sz - k0, v = 0;
+            for (int c = 0; c < 8; c++)
+            {
+                int di = c & 1, dj = (c >> 1) & 1, dk = c >> 2;
+                short s = src[((long)(k0 + dk) * ny + j0 + dj) * nx + i0 + di];
+                if (s >= BoneHu || s < -200) return;
+                v += (di == 0 ? 1 - fx : fx) * (dj == 0 ? 1 - fy : fy) * (dk == 0 ? 1 - fz : fz) * s;
+            }
+            if (v > -50 && v < 20) v += efface * (ParenchymaHu - v);
+            hu[idx] = (short)Math.Round(v);
+        });
+    }
+
+    /// <summary>One voxel the parenchymal push moves: its index, its source (fractional voxel indices, all eight neighbours inside the grid) and its sulcal-effacement weight (0–1).</summary>
+    internal delegate void ParenchymalSource(long idx, double sx, double sy, double sz, double efface);
+
+    /// <summary>
+    /// The push of <see cref="PushFromParenchymal"/> as a field: for every voxel of <paramref name="src"/> it moves (not bone or air),
+    /// where its content comes from and how strongly CSF there is effaced, handed to <paramref name="take"/> (from several threads, one
+    /// voxel each). The MR head is pushed through the same field (D204).
+    /// </summary>
+    internal static void ParenchymalPush(CtVoxelVolume head, short[] src, IntracranialBleed bleed, Vec3 centre, float[] table, ParenchymalSource take)
+    {
         List<Clot> clots = Clots(head, bleed, centre, table);
         double w = clots.Sum(c => c.R0 * c.R0 * c.R0);
         double cx = clots.Sum(c => c.Cx * c.R0 * c.R0 * c.R0) / w, cy = clots.Sum(c => c.Cy * c.R0 * c.R0 * c.R0) / w, cz = clots.Sum(c => c.Cz * c.R0 * c.R0 * c.R0) / w;
@@ -326,7 +354,6 @@ public static partial class CtLesions
         if (mn < 5) { mx = bleed.Side == BleedSide.Left ? -1 : 1; my = 0; mz = 0; mn = 1; }
         mx /= mn; my /= mn; mz /= mn;
         double outer0 = r0 + 60.0, outer1 = r0 + 100.0, effaceMm = 8.0 + 12.0 * Math.Cbrt(ml / 30.0);
-        var src = (short[])hu.Clone();
         int nx = head.Nx, ny = head.Ny, nz = head.Nz;
         System.Threading.Tasks.Parallel.For(0, nz, k =>
         {
@@ -354,18 +381,7 @@ public static partial class CtLesions
                     double sx = (cx + vx * f - head.OriginMm.X) / head.DxMm, sy = (cy + vy * f - head.OriginMm.Y) / head.DyMm, sz = (cz + vz * f - head.OriginMm.Z) / head.DzMm;
                     int i0 = (int)Math.Floor(sx), j0 = (int)Math.Floor(sy), k0 = (int)Math.Floor(sz);
                     if (i0 < 0 || j0 < 0 || k0 < 0 || i0 + 1 >= nx || j0 + 1 >= ny || k0 + 1 >= nz) continue;
-                    double fx = sx - i0, fy = sy - j0, fz = sz - k0, v = 0;
-                    bool hard = false;
-                    for (int c = 0; c < 8 && !hard; c++)
-                    {
-                        int di = c & 1, dj = (c >> 1) & 1, dk = c >> 2;
-                        short s = src[((long)(k0 + dk) * ny + j0 + dj) * nx + i0 + di];
-                        if (s >= BoneHu || s < -200) hard = true;
-                        v += (di == 0 ? 1 - fx : fx) * (dj == 0 ? 1 - fy : fy) * (dk == 0 ? 1 - fz : fz) * s;
-                    }
-                    if (hard) continue;
-                    if (v > -50 && v < 20) v += (1 - SmoothStep(r0 + 0.4 * effaceMm, r0 + effaceMm, r)) * hold * (ParenchymaHu - v);
-                    hu[idx] = (short)Math.Round(v);
+                    take(idx, sx, sy, sz, (1 - SmoothStep(r0 + 0.4 * effaceMm, r0 + effaceMm, r)) * hold);
                 }
             }
         });

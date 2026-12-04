@@ -131,6 +131,106 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
         Assert.InRange(t1, 0.75, 1.25);
         Assert.True(rimToCore < 0.8, $"GRE rim/core {rimToCore:F2}");
     }
+
+    /// <summary>
+    /// Mass effect on BrainWeb (D204, explicit): a 12 mm left subdural pushes the lateral ventricles to the right as CT's own push does on
+    /// the same head (its stand-in CT); CQ500's subdurals with a shift show about 0.7 × the thickness at the septum (D188).
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_subdural_on_brainweb_shifts_the_ventricles_as_on_ct()
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel head = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var c = MrStudyPipeline.BrainCentroid(head);
+        var bleed = new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 12.0, 85.0, 15.0);
+        var (shift, ctShift, seconds) = VentricleShift(head, c, bleed);
+        output.WriteLine($"12 mm left subdural: ventricles shift MR {shift:F1} mm, CT {ctShift:F1} mm; push {seconds:F1} s");
+        Assert.InRange(shift, -0.95 * 12, -0.35 * 12); // towards the patient's right, about 0.7 × thickness
+        Assert.InRange(shift - ctShift, -1.0, 1.0);
+    }
+
+    /// <summary>
+    /// Mass effect on BrainWeb (D204, explicit): a 30 mL right lobar intraparenchymal bleed (CT's post-lytic bleed) pushes the
+    /// lateral ventricles to the left as CT's radial push does on the same head (CQ500's lobar 29.5 mL case: septum shift 4.3 mm, D197).
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_lobar_bleed_on_brainweb_shifts_the_ventricles_as_on_ct()
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel head = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var c = MrStudyPipeline.BrainCentroid(head);
+        var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Right, 30.0);
+        var (shift, ctShift, seconds) = VentricleShift(head, c, bleed);
+        output.WriteLine($"30 mL right lobar IPH: ventricles shift MR {shift:F1} mm, CT {ctShift:F1} mm; push {seconds:F1} s");
+        Assert.InRange(shift, 1.0, 8.0); // towards the patient's left
+        Assert.InRange(shift - ctShift, -1.0, 1.0);
+    }
+
+    /// <summary>
+    /// How far the lateral ventricles (CSF within 25 mm of the midline, 30 mm front to back, 5-25 mm above the brain's centroid) move
+    /// along x when <paramref name="bleed"/> pushes the MR head, and when CT's own push moves the same head's stand-in CT; and the MR push's time.
+    /// </summary>
+    private static (double Mr, double Ct, double Seconds) VentricleShift(MrHeadModel head, (double X, double Y, double Z) c, IntracranialBleed bleed)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        MrHeadModel pushed = MrLesions.WithMassEffect(head, c, bleed);
+        double seconds = clock.Elapsed.TotalSeconds;
+        int csf = head.TissueKeys.ToList().IndexOf("csf");
+        double Centre(Func<int, int, int, double> weight)
+        {
+            double sum = 0, wx = 0;
+            for (int k = 0; k < head.Nz; k++)
+            {
+                double z = head.OriginMm.Z + k * head.SpacingMm - c.Z;
+                if (z < 5 || z > 25) continue;
+                for (int j = 0; j < head.Ny; j++)
+                {
+                    double y = head.OriginMm.Y + j * head.SpacingMm - c.Y;
+                    if (Math.Abs(y) > 30) continue;
+                    for (int i = 0; i < head.Nx; i++)
+                    {
+                        double x = head.OriginMm.X + i * head.SpacingMm - c.X;
+                        if (Math.Abs(x) > 25) continue;
+                        double w = weight(i, j, k);
+                        sum += w;
+                        wx += w * x;
+                    }
+                }
+            }
+            return wx / sum;
+        }
+        double before = Centre((i, j, k) => head.Fractions(csf)[(int)head.Index(i, j, k)]);
+        double after = Centre((i, j, k) => pushed.Fractions(csf)[(int)head.Index(i, j, k)]);
+        CtVoxelVolume ct = MrLesions.StandInCt(head);
+        var centre = new Olympus.Simulation.Geometry.Vec3(c.X, -c.Y, c.Z);
+        float[] table = CtLesions.InnerTable(ct, centre);
+        short[] hu;
+        if (bleed.Kind == BleedKind.Intraparenchymal)
+        {
+            hu = (short[])ct.Hu.Clone();
+            int nx = ct.Nx, ny = ct.Ny;
+            CtLesions.ParenchymalPush(ct, ct.Hu, bleed, centre, table, (idx, sx, sy, sz, efface) =>
+            {
+                int i0 = (int)Math.Floor(sx), j0 = (int)Math.Floor(sy), k0 = (int)Math.Floor(sz);
+                double fx = sx - i0, fy = sy - j0, fz = sz - k0, v = 0;
+                for (int q = 0; q < 8; q++)
+                {
+                    int di = q & 1, dj = (q >> 1) & 1, dk = q >> 2;
+                    short s = ct.Hu[((long)(k0 + dk) * ny + j0 + dj) * nx + i0 + di];
+                    if (s >= CtLesions.BoneHu || s < -200) return;
+                    v += (di == 0 ? 1 - fx : fx) * (dj == 0 ? 1 - fy : fy) * (dk == 0 ? 1 - fz : fz) * s;
+                }
+                if (v > -50 && v < 20) v += efface * (CtLesions.ParenchymaHu - v);
+                hu[idx] = (short)Math.Round(v);
+            });
+        }
+        else hu = CtLesions.Displace(ct, [bleed], centre, table, head.SpacingMm);
+        double Csf(short v) => v > -50 && v < 20 ? 1 : 0;
+        double ctAfter = Centre((i, j, k) => Csf(hu[(int)head.Index(i, head.Ny - 1 - j, k)]));
+        double ctBefore = Centre((i, j, k) => Csf(ct.Hu[(int)head.Index(i, head.Ny - 1 - j, k)]));
+        return (after - before, ctAfter - ctBefore, seconds);
+    }
+
     /// <summary>Mean over the slice nearest <paramref name="p"/> (LPS mm) of the pixels within 8 mm of it, in-plane, that <paramref name="keep"/> accepts.</summary>
     private static double Roi(MrSeriesResult s, (double X, double Y, double Z) p, Func<double, double, double, bool> keep)
     {
