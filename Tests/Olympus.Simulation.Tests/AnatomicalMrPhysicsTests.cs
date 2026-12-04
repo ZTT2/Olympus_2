@@ -216,6 +216,57 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Blood in the CSF on BrainWeb (D206, explicit, about a minute each): aneurysmal subarachnoid bleeds (a 0.5 mm layer, diluted to 35 %
+    /// blood, and a 2 mm one, whole blood) and an intraventricular one (whole blood), placed by CT's painter on the stand-in CT. On FLAIR
+    /// the bloody CSF must be brighter than CSF (Noguchi et al., Radiology 1995;196:773-777), and brighter than cortex exactly when it
+    /// holds enough blood: blood–CSF mixtures at 37 °C on turbo-FLAIR passed cortex above a haematocrit of 22.4 % (half blood, whole blood
+    /// at 45 %) at effective TE over 120 ms, a little more at shorter TE (ours is 108 ms) (Noguchi et al., AJNR 2000;21:923-927).
+    /// </summary>
+    [Theory(Explicit = true)]
+    [InlineData(BleedKind.SubarachnoidBasal, 0.5, false)]
+    [InlineData(BleedKind.SubarachnoidBasal, 2.0, true)]
+    [InlineData(BleedKind.Intraventricular, 15.0, true)]
+    public void Blood_in_the_csf_on_brainweb_is_bright_on_flair(BleedKind kind, double thicknessMm, bool brighterThanCortex)
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel normal = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var c = MrStudyPipeline.BrainCentroid(normal);
+        var bleed = new IntracranialBleed(kind, BleedSide.Left, thicknessMm);
+        var (model, ml) = MrLesions.WithCsfBleed(normal, c, bleed);
+        MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series)
+        {
+            Overrides = MrLesions.BloodyCsfOverride(1.5, bleed), CentreMm = c,
+        }, TestContext.Current.CancellationToken);
+        var keys = model.TissueKeys.ToList();
+        int blood = keys.IndexOf(MrLesions.BloodyCsf), csf = keys.IndexOf("csf"), grey = keys.IndexOf("brain-grey");
+        bool Mostly(int t, double x, double y, double z) => model.FractionAt(t, x, y, z) > 0.8;
+        MrSeriesResult flair = study.Series.First(s => s.Series.Name == "FLAIR");
+        double Mean(Func<double, double, double, bool> keep)
+        {
+            double sum = 0;
+            long n = 0;
+            foreach (MrImage image in flair.Images)
+                for (int r = 0; r < image.Rows; r++)
+                    for (int col = 0; col < image.Columns; col++)
+                    {
+                        double x = image.CentreMm.X + (col - image.Columns / 2) * image.ColumnSpacingMm;
+                        double y = image.CentreMm.Y + (r - image.Rows / 2) * image.RowSpacingMm;
+                        if (!keep(x, y, image.CentreMm.Z)) continue;
+                        sum += image.Pixels[r * image.Columns + col];
+                        n++;
+                    }
+            Assert.True(n > 20, $"only {n} pixels");
+            return sum / n;
+        }
+        double inBlood = Mean((x, y, z) => model.FractionAt(blood, x, y, z) > 0.5);
+        double inCsf = Mean((x, y, z) => Mostly(csf, x, y, z)), inGrey = Mean((x, y, z) => Mostly(grey, x, y, z));
+        output.WriteLine($"{kind} {thicknessMm} mm: {ml:F1} mL; FLAIR bloody CSF / CSF {inBlood / inCsf:F2}, / grey matter {inBlood / inGrey:F2}");
+        Assert.True(ml > 0.5, $"{ml:F2} mL");
+        Assert.True(inBlood > 1.5 * inCsf, "not brighter than CSF on FLAIR");
+        Assert.Equal(brighterThanCortex, inBlood > inGrey);
+    }
+
+    /// <summary>
     /// How far the lateral ventricles (CSF within 25 mm of the midline, 30 mm front to back, 5-25 mm above the brain's centroid) move
     /// along x when <paramref name="bleed"/> pushes the MR head, and when CT's own push moves the same head's stand-in CT; and the MR push's time.
     /// </summary>

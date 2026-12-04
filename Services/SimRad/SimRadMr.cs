@@ -111,6 +111,8 @@ public sealed class SimRadMr : ISimRadModality
             model = MrLesions.WithMassEffect(model, centre, bleed); // the brain pushed aside first, as on CT
             (model, _) = MrLesions.WithBleed(model, centre, bleed);
             foreach (var (key, value) in MrLesions.HyperacuteClot(field)) overrides[key] = value;
+            if (CtLesions.IsCsfKind(bleed.Kind))
+                foreach (var (key, value) in MrLesions.BloodyCsfOverride(field, bleed)) overrides[key] = value; // blood in the CSF (D206)
             if (bleed.Kind == BleedKind.Intraparenchymal)
             {
                 model = MrLesions.WithOedema(model, centre, bleed); // CT's rim round the clot (D205)
@@ -120,24 +122,32 @@ public sealed class SimRadMr : ISimRadModality
         return request with { Model = model, CentreMm = centre, Overrides = overrides };
     }
 
-    /// <summary>What the findings say for a bleed shown on MR: as on CT, pushed aside as on CT (D204), an intraparenchymal clot with its oedema (D205), the MR appearance a stand-in.</summary>
+    /// <summary>
+    /// What the findings say for a bleed shown on MR: as on CT; a haematoma pushed aside as on CT (D204), an intraparenchymal clot with its
+    /// oedema (D205), blood in the CSF bright on FLAIR (D206); the MR appearance a stand-in.
+    /// </summary>
     public static string BleedNote(IntracranialBleed bleed)
     {
         ArgumentNullException.ThrowIfNull(bleed);
         string side = bleed.Side == BleedSide.Left ? "left" : "right";
-        string size = bleed.Kind == BleedKind.Intraparenchymal
-            ? "about " + bleed.VolumeMl.ToString("0", CultureInfo.InvariantCulture) + " mL"
-            : "up to " + bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm thick";
+        string mm = bleed.ThicknessMm.ToString("0.#", CultureInfo.InvariantCulture);
         string what = bleed.Kind switch
         {
-            BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma",
-            BleedKind.Intraparenchymal => "an acute " + side + " intracerebral (intraparenchymal) haematoma",
-            _ => "an acute " + side + " subdural haematoma",
+            BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma, up to " + mm + " mm thick",
+            BleedKind.Intraparenchymal => "an acute " + side + " intracerebral (intraparenchymal) haematoma, about "
+                + bleed.VolumeMl.ToString("0", CultureInfo.InvariantCulture) + " mL",
+            BleedKind.Subarachnoid => "traumatic subarachnoid haemorrhage in the " + side + " convexity sulci",
+            BleedKind.SubarachnoidBasal => "subarachnoid haemorrhage in the basal cisterns and Sylvian fissures, fuller on the " + side
+                + " (the pattern of a burst aneurysm)",
+            BleedKind.Intraventricular => "intraventricular haemorrhage layering in the occipital horns, " + mm + " mm deep",
+            _ => "an acute " + side + " subdural haematoma, up to " + mm + " mm thick",
         };
-        return "Shows this patient's brain bleed as on CT: " + what + ", " + size + ". Its MR appearance is a stand-in for a bleed of a few"
-            + " hours (bright on T2, FLAIR and DWI with a dark rim). The brain is pushed aside as on CT ("
-            + (bleed.Kind == BleedKind.Intraparenchymal ? "mass effect; the oedema round the clot as CT has it, with MR values from a water-mixing model" : "midline shift to the other side")
-            + ").";
+        string look = CtLesions.IsCsfKind(bleed.Kind)
+            ? " Its MR appearance is a stand-in for blood of a few hours mixed into the CSF: bright on FLAIR, where CSF is dark. No mass effect."
+            : " Its MR appearance is a stand-in for a bleed of a few hours (bright on T2, FLAIR and DWI with a dark rim). The brain is pushed aside as on CT ("
+              + (bleed.Kind == BleedKind.Intraparenchymal ? "mass effect; the oedema round the clot as CT has it, with MR values from a water-mixing model" : "midline shift to the other side")
+              + ").";
+        return "Shows this patient's brain bleed as on CT: " + what + "." + look;
     }
 
     /// <summary>The findings: whose brain, what of this patient is shown, what is not.</summary>
