@@ -35,7 +35,7 @@ public class SimImagingNeuroTests
         Run(p, 181);
 
         SimImagingRequest r = Assert.Single(simRad.Requests);
-        Assert.Equal(3, SimImagingContract.Version);
+        Assert.True(SimImagingContract.Version >= 3); // v4 (D207) adds injuries; the neuro picture is unchanged
         SimImagingNeuro neuro = Assert.IsType<SimImagingNeuro>(r.Neuro);
         Assert.Equal(9, neuro.Gcs);
         Assert.Equal(SimBodySide.Left, neuro.BlownPupil);

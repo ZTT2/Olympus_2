@@ -373,6 +373,8 @@ public static class SimMedText
         if (e.Rhythm is { } r) entry.Add(CardiacRhythms.Info(r).Name);
         entry.AddRange((e.Complications ?? []).Select(c => Complications.Info(c).Name));
         entry.AddRange((e.Bleeds ?? []).Select(b => $"{BleedSites.Name(b.Site)} {b.RateMlPerMin:0} mL/min"));
+        entry.AddRange((e.Injuries ?? []).Select(i => InternalInjuries.Name(i.Kind, i.Grade)
+            + $" ({(i.RateMlPerMin ?? InternalInjuries.DefaultRate(i.Kind, i.Grade)).ToString("0.#", CultureInfo.CurrentCulture)} mL/min)"));
         var triggers = p.Triggers.Select(t => (t.Kind == PhaseTriggerKind.AfterSeconds
             ? $"after {Clock(t.Seconds)}" : $"when {SimActions.Name(t.ActionKey!).ToLowerInvariant()} is done") + " → " + scenario.Phases[t.GoTo].Name);
         var expected = p.Expected.Select(x => $"{SimActions.Name(x.ActionKey)} by {Clock(x.BySeconds)}");

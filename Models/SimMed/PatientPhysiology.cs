@@ -21,6 +21,7 @@ public sealed partial class PatientPhysiology
     private readonly List<DrugOnBoard> _boluses = [];
     private readonly List<InfusionPump> _pumps = InfusionPump.Channels.Select(c => new InfusionPump(c)).ToList();
     private readonly List<Bleed> _bleeds = [];
+    private readonly List<InternalInjury> _injuries = [];
     private readonly List<ActiveComplication> _complications = [];
     private readonly Dictionary<InterventionKind, double> _running = new();
     private readonly Dictionary<InterventionKind, double> _done = new();
@@ -56,6 +57,7 @@ public sealed partial class PatientPhysiology
     public IReadOnlyList<DrugOnBoard> Boluses => _boluses;
     public IReadOnlyList<InfusionPump> Pumps => _pumps;
     public IReadOnlyList<Bleed> Bleeds => _bleeds;
+    public IReadOnlyList<InternalInjury> Injuries => _injuries;
     public IReadOnlyList<ActiveComplication> ComplicationsUnderWay => _complications;
     public IReadOnlyList<SimEvent> Events => _events;
     public IReadOnlyList<ImagingOrder> ImagingOrders => _orders;
@@ -262,7 +264,7 @@ public sealed partial class PatientPhysiology
         var valve = BleedSites.IsExternal(site) ? BloodLoss.FreeValve(_bleeds, _valves.ValveCount) : null;
         var bleed = new Bleed(_bleeds.Count + 1, site, rateMlPerMin, valve);
         _bleeds.Add(bleed);
-        if (site is not BleedSite.IvSite and not BleedSite.Pelvis) Findings.Set("wounds", BleedSites.Name(site));
+        if (site is not BleedSite.IvSite && BleedSites.IsExternal(site)) Findings.Set("wounds", BleedSites.Name(site));
         Log($"Bleeding: {BleedSites.Name(site)} {rateMlPerMin.ToString("0", CultureInfo.CurrentCulture)} mL/min" +
             (valve is { } v ? $" on valve V{v}" : ""), SimEventKind.Danger, SimEventLane.Bleeding);
         return bleed;
@@ -293,6 +295,54 @@ public sealed partial class PatientPhysiology
     {
         var haemophiliaPressure = b.Control == BleedControl.DirectPressure && Patient.Has(Comorbidity.Haemophilia) ? 2 : 1;
         return b.RateMlPerMin * BleedSites.Factor(b.Control) * Patient.Modifiers.Bleeding * _clottingFactor * haemophiliaPressure;
+    }
+
+    // ---- internal injuries (D207) ----
+
+    /// <summary>True while the abdomen finding is the engine's own (an injury set it); the instructor setting it stops that.</summary>
+    private bool _abdomenByEngine;
+
+    /// <summary>
+    /// Starts an internal injury: its own bleed (no valve: the blood stays inside) at <paramref name="rateMlPerMin"/> or the grade's
+    /// default, and the abdomen finding the injury sets. Laparotomy or embolisation stops the bleed; tranexamic acid, lytics and the
+    /// patient's coagulation change it as they change every bleed.
+    /// </summary>
+    public InternalInjury StartInjury(InternalInjuryKind kind, int grade, double? rateMlPerMin = null)
+    {
+        grade = InternalInjuries.ClampGrade(grade);
+        var info = InternalInjuries.Info(kind);
+        var rate = rateMlPerMin is { } r && double.IsFinite(r) ? Math.Max(0, r) : InternalInjuries.DefaultRate(kind, grade);
+        Log("Injury: " + InternalInjuries.Name(kind, grade), SimEventKind.Danger, SimEventLane.Bleeding);
+        var injury = new InternalInjury(_injuries.Count + 1, kind, grade, Seconds, StartBleed(info.Site, rate));
+        _injuries.Add(injury);
+        if (info.Intraperitoneal && (_abdomenByEngine || Findings["abdomen"] == AbcdeFindings.Find("abdomen")!.Normal))
+        {
+            Findings.Set("abdomen", info.AbdomenFinding);
+            _abdomenByEngine = true;
+        }
+        return injury;
+    }
+
+    /// <summary>Blood in the peritoneum so far, mL: what the intraperitoneal injuries have lost (FAST and CT see it).</summary>
+    public double HaemoperitoneumMl => _injuries.Where(i => i.Info.Intraperitoneal).Sum(i => i.Bleed.LostMl);
+
+    /// <summary>A large haemoperitoneum distends the abdomen, while the abdomen finding is still the engine's.</summary>
+    private void TrackAbdomen()
+    {
+        if (_abdomenByEngine && HaemoperitoneumMl >= InternalInjuries.DistendedMl && Findings["abdomen"] != DistendedAbdomen)
+            Findings.Set("abdomen", DistendedAbdomen);
+    }
+
+    private const string DistendedAbdomen = "Distended, tender";
+
+    /// <summary>What a FAST shows now: free fluid once the haemoperitoneum passes <see cref="InternalInjuries.FastPositiveMl"/>.</summary>
+    public string FastFinding()
+    {
+        var ml = HaemoperitoneumMl;
+        if (ml < InternalInjuries.FastPositiveMl) return "FAST negative: no free fluid seen.";
+        return ml >= InternalInjuries.DistendedMl
+            ? "FAST positive: large volume of free fluid (Morison's pouch, splenorenal space and pelvis)."
+            : "FAST positive: free fluid in Morison's pouch.";
     }
 
     // ---- complications, rhythm, findings ----
@@ -381,6 +431,7 @@ public sealed partial class PatientPhysiology
     public void SetFinding(string key, string value)
     {
         Findings.Set(key, value);
+        if (key == "abdomen") _abdomenByEngine = false;
         // The instructor describing the bleed: only while nothing else could have lowered the GCS (D193), and only downwards: a bleed
         // does not shrink in minutes, so a better GCS later leaves its size where it was (D194).
         if (key == "gcs" && BrainBleedActive && !SomethingElseLowersGcs() && SimImagingNeuro.ParseGcs(value) is { } gcs)
@@ -459,6 +510,7 @@ public sealed partial class PatientPhysiology
         if (entry.Rhythm is { } r) SetRhythm(r);
         foreach (var c in entry.Complications ?? []) StartComplication(c);
         foreach (var b in entry.Bleeds ?? []) StartBleed(b.Site, b.RateMlPerMin);
+        foreach (var i in entry.Injuries ?? []) StartInjury(i.Kind, i.Grade, i.RateMlPerMin);
     }
 
     public IReadOnlyList<ExpectationResult> Expectations() =>

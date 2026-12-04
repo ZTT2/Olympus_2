@@ -4,11 +4,14 @@ using System.Linq;
 
 namespace Olympus_2.Models.SimMed;
 
-/// <summary>Where a simulated patient bleeds from.</summary>
-public enum BleedSite { LeftThigh, RightForearm, Scalp, Pelvis, RightGroin, IvSite }
+/// <summary>
+/// Where a simulated patient bleeds from. Stored by name, so new sites go at the end. A solid organ (<see cref="Liver"/>) bleeds only
+/// through its internal injury (<see cref="InternalInjury"/>), so the "start a bleed" pickers leave it out (<see cref="BleedSites.Startable"/>).
+/// </summary>
+public enum BleedSite { LeftThigh, RightForearm, Scalp, Pelvis, RightGroin, IvSite, Liver }
 
-/// <summary>What has been done to a bleed (Treat › Bleeding and valves).</summary>
-public enum BleedControl { None, DirectPressure, Packing, Tourniquet, PelvicBinder, Sutured }
+/// <summary>What has been done to a bleed (Treat › Bleeding and valves). Stored by name, so new controls go at the end.</summary>
+public enum BleedControl { None, DirectPressure, Packing, Tourniquet, PelvicBinder, Sutured, Laparotomy, Embolisation }
 
 public static class BleedSites
 {
@@ -20,14 +23,21 @@ public static class BleedSites
         BleedSite.Pelvis => "Pelvic fracture (internal)",
         BleedSite.RightGroin => "Right groin (junctional)",
         BleedSite.IvSite => "IV site ooze",
+        BleedSite.Liver => "Liver laceration",
         _ => site.ToString(),
     };
+
+    /// <summary>True for a solid organ, which bleeds through an internal injury and is stopped by surgery or embolisation.</summary>
+    public static bool IsSolidOrgan(BleedSite site) => site is BleedSite.Liver;
+
+    /// <summary>The sites a bleed can be started at on its own (a solid organ bleeds only through its internal injury).</summary>
+    public static IReadOnlyList<BleedSite> Startable { get; } = Enum.GetValues<BleedSite>().Where(s => !IsSolidOrgan(s)).ToList();
 
     /// <summary>True for a limb, where a tourniquet works.</summary>
     public static bool IsLimb(BleedSite site) => site is BleedSite.LeftThigh or BleedSite.RightForearm;
 
     /// <summary>True for blood that leaves the body (and so can run through a valve of the blood rig).</summary>
-    public static bool IsExternal(BleedSite site) => site is not BleedSite.Pelvis;
+    public static bool IsExternal(BleedSite site) => site is not BleedSite.Pelvis && !IsSolidOrgan(site);
 
     public static string Name(BleedControl control) => control switch
     {
@@ -37,6 +47,8 @@ public static class BleedSites
         BleedControl.Tourniquet => "Tourniquet",
         BleedControl.PelvicBinder => "Pelvic binder",
         BleedControl.Sutured => "Sutured",
+        BleedControl.Laparotomy => "Damage-control laparotomy",
+        BleedControl.Embolisation => "Angioembolisation",
         _ => control.ToString(),
     };
 
@@ -48,10 +60,15 @@ public static class BleedSites
         BleedControl.Tourniquet => "tourniquet",
         BleedControl.PelvicBinder => "binder",
         BleedControl.Sutured => "suture",
+        BleedControl.Laparotomy => "laparotomy",
+        BleedControl.Embolisation => "embolise",
         _ => "none",
     };
 
-    /// <summary>The fraction of the bleed that still flows under a control (a tourniquet stops a limb bleed).</summary>
+    /// <summary>
+    /// The fraction of the bleed that still flows under a control: a tourniquet stops a limb bleed, surgery or embolisation a solid
+    /// organ's (teaching values, like the rest).
+    /// </summary>
     public static double Factor(BleedControl control) => control switch
     {
         BleedControl.DirectPressure => 0.35,
@@ -59,6 +76,7 @@ public static class BleedSites
         BleedControl.Tourniquet => 0,
         BleedControl.PelvicBinder => 0.35,
         BleedControl.Sutured => 0.05,
+        BleedControl.Laparotomy or BleedControl.Embolisation => 0,
         _ => 1,
     };
 
@@ -67,6 +85,8 @@ public static class BleedSites
     {
         BleedControl.Tourniquet => IsLimb(site),
         BleedControl.PelvicBinder => site == BleedSite.Pelvis,
+        BleedControl.Laparotomy => IsSolidOrgan(site),
+        BleedControl.Embolisation => IsSolidOrgan(site) || site == BleedSite.Pelvis,
         BleedControl.DirectPressure or BleedControl.Packing or BleedControl.Sutured => IsExternal(site),
         _ => true,
     };
@@ -83,6 +103,9 @@ public sealed class Bleed(int id, BleedSite site, double rateMlPerMin, int? valv
     public double RateMlPerMin { get; internal set; } = Math.Max(0, rateMlPerMin);
     public BleedControl Control { get; internal set; } = BleedControl.None;
     public int? Valve { get; } = valve;
+
+    /// <summary>Blood lost through this bleed so far, mL (an intra-abdominal organ's is its haemoperitoneum).</summary>
+    public double LostMl { get; internal set; }
 }
 
 /// <summary>An order to set one valve of the blood rig: <see cref="Fraction"/> open, 0 (closed) to 1 (fully open).</summary>

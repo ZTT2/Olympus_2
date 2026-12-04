@@ -128,6 +128,26 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <!-- Internal injuries (D207): kind, AAST grade, internal bleed rate (empty = the grade's default). -->
+                            <ItemsControl ItemsSource="{Binding Injuries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:InjuryEditor">
+                                        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" Margin="0,0,0,4">
+                                            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Injury" />
+                                            <ComboBox AutomationProperties.Name="Injury" Width="220" ItemsSource="{x:Static simMed:InjuryEditor.Kinds}" SelectedItem="{Binding Kind}">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ComboBox AutomationProperties.Name="AAST grade" Width="160" ItemsSource="{x:Static simMed:InjuryEditor.Grades}" SelectedItem="{Binding Grade}" ToolTip.Tip="AAST organ injury scale (2018)">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <NumericUpDown AutomationProperties.Name="Internal bleed rate, mL/min" Width="200" Value="{Binding Rate}" Minimum="0" Maximum="600" Increment="5" FormatString="0.#"
+                                                           PlaceholderText="{Binding RatePlaceholder}" ToolTip.Tip="Empty: the grade's default rate" />
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="mL/min inside" />
+                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove injury" />
+                                        </WrapPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <TextBlock Classes="FieldLabel" Text="Moves on" />
                             <ItemsControl ItemsSource="{Binding Triggers}">
@@ -170,6 +190,7 @@
 
                             <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Outline" Content="Add bleed" Command="{Binding AddBleedCommand}" />
+                                <Button Classes="Outline" Content="Add injury" Command="{Binding AddInjuryCommand}" ToolTip.Tip="An internal injury, such as a liver laceration, with its own internal bleed. One present on arrival goes in the first phase." />
                                 <Button Classes="Outline" Content="Add trigger" Command="{Binding AddTriggerCommand}" />
                                 <Button Classes="Outline" Content="Add expected action" Command="{Binding AddExpectedCommand}" />
                             </WrapPanel>

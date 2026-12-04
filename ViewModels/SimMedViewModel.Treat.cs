@@ -146,7 +146,7 @@ public sealed partial class SimMedViewModel
     public IReadOnlyList<PumpRow> Pumps { get; private set; } = [];
     public IReadOnlyList<InterventionGroup> InterventionGroups { get; private set; } = [];
     public BulkObservableCollection<BleedRow> Bleeds { get; } = [];
-    public IReadOnlyList<BleedSite> BleedSiteChoices { get; } = Enum.GetValues<BleedSite>();
+    public IReadOnlyList<BleedSite> BleedSiteChoices { get; } = BleedSites.Startable;
     [ObservableProperty] private BleedSite _newBleedSite = BleedSite.LeftThigh;
     [ObservableProperty] private decimal? _newBleedRate = 150;
     [ObservableProperty] private string _bloodLossText = "0 mL";

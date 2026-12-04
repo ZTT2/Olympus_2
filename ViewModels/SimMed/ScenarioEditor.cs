@@ -253,6 +253,7 @@ public sealed partial class PhaseEditor : ObservableObject
             .Select(c => new EditorChip(c.Name, c.Name, owner.Changed) { IsOn = phase.OnEntry.Complications?.Contains(c.Kind) == true, ComplicationKind = c.Kind })
             .ToList();
         foreach (var b in phase.OnEntry.Bleeds ?? []) Bleeds.Add(new BleedEditor(b.Site, b.RateMlPerMin, Bleeds.Remove, owner.Changed));
+        foreach (var i in phase.OnEntry.Injuries ?? []) Injuries.Add(new InjuryEditor(i, Injuries.Remove, owner.Changed));
         foreach (var e in phase.Expected) Expected.Add(new ExpectedEditor(this, e.ActionKey, e.BySeconds));
     }
 
@@ -268,9 +269,12 @@ public sealed partial class PhaseEditor : ObservableObject
     public static IReadOnlyList<Choice<CardiacRhythm?>> Rhythms { get; } =
         [new("No change", null), .. CardiacRhythms.All.Select(r => new Choice<CardiacRhythm?>(r.Name, r.Rhythm))];
 
-    public IReadOnlyList<BleedSite> Sites { get; } = Enum.GetValues<BleedSite>();
+    public IReadOnlyList<BleedSite> Sites { get; } = BleedSites.Startable;
     public List<EditorChip> Complications { get; }
     public ObservableCollection<BleedEditor> Bleeds { get; } = [];
+
+    /// <summary>The internal injuries this phase starts (D207); one present on arrival goes in the first phase.</summary>
+    public ObservableCollection<InjuryEditor> Injuries { get; } = [];
     public ObservableCollection<TriggerEditor> Triggers { get; } = [];
     public ObservableCollection<ExpectedEditor> Expected { get; } = [];
     public ScenarioEditor Owner => _owner;
@@ -288,6 +292,13 @@ public sealed partial class PhaseEditor : ObservableObject
 
     [RelayCommand]
     private void AddBleed() => Bleeds.Add(new BleedEditor(BleedSite.LeftThigh, 120, Bleeds.Remove, _owner.Changed));
+
+    [RelayCommand]
+    private void AddInjury()
+    {
+        Injuries.Add(new InjuryEditor(new InjuryStart(InternalInjuryKind.LiverLaceration, 3), Injuries.Remove, _owner.Changed));
+        _owner.Changed();
+    }
 
     [RelayCommand]
     private void AddTrigger()
@@ -335,7 +346,9 @@ public sealed partial class PhaseEditor : ObservableObject
         var hasVitals = vitals != new VitalsPatch();
         var complications = Complications.Where(c => c.IsOn).Select(c => c.ComplicationKind!.Value).ToList();
         var bleeds = Bleeds.Select(b => new BleedStart(b.Site, (double)(b.Rate ?? 0))).Where(b => b.RateMlPerMin > 0).ToList();
-        var entry = new PhaseEntry(hasVitals ? vitals : null, Rhythm.Value, complications.Count == 0 ? null : complications, bleeds.Count == 0 ? null : bleeds);
+        var injuries = Injuries.Select(i => i.Build()).ToList();
+        var entry = new PhaseEntry(hasVitals ? vitals : null, Rhythm.Value, complications.Count == 0 ? null : complications, bleeds.Count == 0 ? null : bleeds,
+            injuries.Count == 0 ? null : injuries);
         return new ScenarioPhase((Name ?? string.Empty).Trim(), entry, Triggers.Select(t => t.Build()).ToList(),
             Expected.Select(e => new ExpectedAction(e.Action?.Value ?? string.Empty, (double)(e.BySeconds ?? 0))).ToList());
     }
@@ -355,6 +368,71 @@ public sealed partial class BleedEditor(BleedSite site, double rate, Func<BleedE
         remove(this);
         changed();
     }
+}
+
+/// <summary>
+/// An internal injury a phase starts, in the editor (D207): its kind, AAST grade and bleed rate; an empty rate is the grade's default,
+/// shown as the placeholder.
+/// </summary>
+public sealed partial class InjuryEditor : ObservableObject
+{
+    private readonly Func<InjuryEditor, bool> _remove;
+    private readonly Action _changed;
+
+    public InjuryEditor(InjuryStart injury, Func<InjuryEditor, bool> remove, Action changed)
+    {
+        _remove = remove;
+        _changed = changed;
+        _kind = Kinds.First(k => k.Value == injury.Kind);
+        // A grade outside I-V (a hand-edited file) is kept, so the scenario's problem says so instead of the editor hiding it.
+        _grade = Grades.FirstOrDefault(g => g.Value == injury.Grade) ?? new Choice<int>(injury.Grade.ToString(System.Globalization.CultureInfo.InvariantCulture), injury.Grade);
+        _rate = injury.RateMlPerMin is { } r ? (decimal)r : null;
+    }
+
+    public static IReadOnlyList<Choice<InternalInjuryKind>> Kinds { get; } =
+        InternalInjuries.All.Select(i => new Choice<InternalInjuryKind>(i.Name, i.Kind)).ToList();
+
+    public static IReadOnlyList<Choice<int>> Grades { get; } =
+        Enumerable.Range(InternalInjuries.MinGrade, InternalInjuries.MaxGrade - InternalInjuries.MinGrade + 1)
+            .Select(g => new Choice<int>("Grade " + InternalInjuries.GradeName(g), g)).ToList();
+
+    [ObservableProperty] private Choice<InternalInjuryKind> _kind;
+    [ObservableProperty] private Choice<int> _grade;
+
+    /// <summary>The internal bleed rate, mL/min; empty for the grade's default.</summary>
+    [ObservableProperty] private decimal? _rate;
+
+    /// <summary>"Auto: 10" (the grade's default, mL/min), shown while the rate is empty.</summary>
+    public string RatePlaceholder => "Auto: " + DefaultRate.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+
+    // A ComboBox may clear its selection while it is built: fall back to the first kind and grade III.
+    private InternalInjuryKind KindNow => Kind?.Value ?? Kinds[0].Value;
+    private int GradeNow => Grade?.Value ?? 3;
+
+    private double DefaultRate => InternalInjuries.DefaultRate(KindNow, GradeNow);
+
+    partial void OnKindChanged(Choice<InternalInjuryKind> value)
+    {
+        OnPropertyChanged(nameof(RatePlaceholder));
+        _changed();
+    }
+
+    partial void OnGradeChanged(Choice<int> value)
+    {
+        OnPropertyChanged(nameof(RatePlaceholder));
+        _changed();
+    }
+
+    partial void OnRateChanged(decimal? value) => _changed();
+
+    [RelayCommand]
+    private void Remove()
+    {
+        _remove(this);
+        _changed();
+    }
+
+    public InjuryStart Build() => new(KindNow, GradeNow, Rate is { } r ? (double)r : null);
 }
 
 /// <summary>How a phase moves on, in the editor: after a time or when an action is done, to a phase.</summary>
