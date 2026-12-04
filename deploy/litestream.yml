@@ -1,0 +1,13 @@
+# Litestream: every change to the row store (/data/rows.db) goes to object storage within seconds (Stage 5, D212).
+# LITESTREAM_REPLICA_URL picks the store (set in .env):
+#   s3://<bucket>/olympus-sync/rows           AWS S3 (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
+#   abs://<account>@<container>/olympus-sync/rows   Azure Blob Storage (LITESTREAM_AZURE_ACCOUNT_KEY)
+# The bucket or container must have encryption at rest (both providers' default) and no public access.
+# Restore: deploy/README.md, "Restore drill".
+dbs:
+  - path: /data/rows.db
+    replicas:
+      - url: ${LITESTREAM_REPLICA_URL}
+        sync-interval: 10s
+        snapshot-interval: 24h
+        retention: 720h   # 30 days of point-in-time restore

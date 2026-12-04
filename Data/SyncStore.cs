@@ -79,6 +79,12 @@ public static class SyncStore
         // Stage 4 (D200): the hash this file has on the sync service; a record waits in the outbox until its files are there.
         if (!Db.HasColumn(connection, "SyncAttachments", "UploadedSha256"))
             Db.Execute(connection, "ALTER TABLE SyncAttachments ADD COLUMN UploadedSha256 TEXT");
+        // D213: the version held here was sent from here (and by which account; NULL: the founding upload), so this
+        // installation sends it again when the service was restored to a point before it.
+        if (!Db.HasColumn(connection, "SyncRowState", "SentHere"))
+            Db.Execute(connection, "ALTER TABLE SyncRowState ADD COLUMN SentHere INTEGER NOT NULL DEFAULT 0");
+        if (!Db.HasColumn(connection, "SyncRowState", "SentAccount"))
+            Db.Execute(connection, "ALTER TABLE SyncRowState ADD COLUMN SentAccount TEXT");
         Db.Execute(connection, "DELETE FROM SyncApplying");
         Db.Execute(connection, "DELETE FROM SyncSession");   // nobody is signed in at start-up (a crash left the last one)
         SyncTriggers.Install(connection);

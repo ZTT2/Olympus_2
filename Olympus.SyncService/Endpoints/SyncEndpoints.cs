@@ -142,7 +142,8 @@ public static class SyncEndpoints
 
     private static void MapSync(WebApplication app)
     {
-        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time) =>
+        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time,
+            ServiceMarker marker) =>
         {
             var auth = context.Auth()!;
             var account = auth.Account;
@@ -160,17 +161,32 @@ public static class SyncEndpoints
                 assignedSiteUids = client ? scopes.AssignedSites(account) : Array.Empty<string>(),
                 scopeResetRequired = client && account.ScopeResetRequired,
                 pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),
-                seq = store.CurrentSeq()
+                seq = store.CurrentSeq(),
+                // D213: a different id than last time means the service was restored to restoredSeq.
+                restoreId = marker.RestoreId,
+                restoredSeq = marker.RestoredSeq
             });
         }).AddEndpointFilter(SignedIn);
 
         // The body is optional to the binder so a signed-out request is answered 401 by the filter, never 400 by the binder.
-        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push) =>
+        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push, ILogger<PushService> log) =>
         {
             if (request is null) return Error(400, "invalid_request");
-            var outcome = push.Push(context.Auth()!, request);
+            var auth = context.Auth()!;
+            var outcome = push.Push(auth, request);
             if (outcome.Response is not { } response) return Error(400, outcome.Error ?? "invalid_request");
             context.SetLogDetail(request.Changes?.Select(c => c.Table ?? "?"), request.Changes?.Count ?? 0);
+
+            // A change the account may not make is refused inside a successful answer; record the attempt (D211).
+            var refused = response.Results.Where(r => r.Status == ChangeStatus.Rejected && r.Reason == ChangeReason.Forbidden).ToList();
+            if (refused.Count > 0)
+            {
+                context.SetLogRefused(refused.Count);
+                var tables = request.Changes!.Where(c => refused.Any(r => r.Uid == c.Uid)).Select(c => c.Table).Distinct().Order();
+                log.LogWarning("Account {Account} (device {Device}) had {Count} change(s) refused as forbidden in {Tables}.",
+                    auth.Account.AccountUid, auth.DeviceUid, refused.Count, string.Join(",", tables));
+            }
+
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);
 

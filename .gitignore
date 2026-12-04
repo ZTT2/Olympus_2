@@ -24,3 +24,6 @@ Data/*.db
 
 # Scratch test-run logs at the repo root (_fulltest.log and the like)
 /_*.log
+
+# Sync service deployment secrets (deploy/.env.example is the template)
+deploy/.env
