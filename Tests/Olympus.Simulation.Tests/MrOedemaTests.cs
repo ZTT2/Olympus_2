@@ -5,8 +5,8 @@ using Olympus.Simulation.Phantoms.Voxel;
 namespace Olympus.Simulation.Tests;
 
 /// <summary>
-/// Perihaematomal oedema on an MR head (D205): brain mixed with plasma-derived water in fast exchange, sized by Butcher's ADC, in CT's
-/// rim round the clot.
+/// Perihaematomal oedema values on an MR head (D205): brain mixed with plasma-derived water in fast exchange, sized by Butcher's ADC.
+/// Where it goes is CT's (MrParenchymalTests).
 /// </summary>
 public class MrOedemaTests(ITestOutputHelper output)
 {
@@ -57,53 +57,5 @@ public class MrOedemaTests(ITestOutputHelper output)
             Assert.True(oedema.ProtonDensity > normal.ProtonDensity && oedema.AdcMm2PerS > normal.AdcMm2PerS, $"{map}: not wetter");
             Assert.True(oedema.T2StarMs <= oedema.T2Ms);
         }
-    }
-
-    private const int N = 100;
-    private const double Spacing = 2.0, TableMm = 80.0;
-    private static readonly string[] Keys = ["brain-grey", "brain-white", "csf", "bone-cortical"];
-
-    /// <summary>White matter to 40 mm, grey to 78 mm, CSF to 80 mm, skull to 86 mm.</summary>
-    private static MrHeadModel Ball()
-    {
-        var maps = Keys.Select(_ => new byte[N * N * N]).ToArray();
-        double o = -(N - 1) * Spacing / 2;
-        for (int z = 0; z < N; z++)
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    double r = Math.Sqrt(Math.Pow(o + x * Spacing, 2) + Math.Pow(o + y * Spacing, 2) + Math.Pow(o + z * Spacing, 2));
-                    int key = r switch { < 40 => 1, < 78 => 0, < TableMm => 2, < 86 => 3, _ => -1 };
-                    if (key >= 0) maps[key][(z * N + y) * N + x] = 255;
-                }
-        return new MrHeadModel(N, N, N, Spacing, (o, o, o), Keys, maps);
-    }
-
-    [Fact]
-    public void The_oedema_is_cts_rim_round_the_clot_on_its_side()
-    {
-        MrHeadModel head = Ball();
-        var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Left, 30.0, ParenchymalSite.Lobar, ageHours: 12.0);
-
-        MrHeadModel withOedema = MrLesions.WithOedema(head, (0, 0, 0), bleed);
-
-        var keys = withOedema.TissueKeys.ToList();
-        int grey = keys.IndexOf(MrLesions.GreyOedema), white = keys.IndexOf(MrLesions.WhiteOedema);
-        double radius = CtLesions.EquivalentDiameterMm(30.0) / 2, rim = CtLesions.OedemaRimMm(radius, 12.0);
-        // the clot's centre: lobar, 27 mm under the table, azimuth 40°, elevation 20°, on the left (+x), anterior (−y)
-        double d = TableMm - 27, az = 40 * Math.PI / 180, el = 20 * Math.PI / 180;
-        var c = (X: d * Math.Sin(az) * Math.Cos(el), Y: -d * Math.Cos(az) * Math.Cos(el), Z: d * Math.Sin(el));
-        double Oedema(double r, double sign) => withOedema.FractionAt(grey, c.X, c.Y, c.Z + sign * r) + withOedema.FractionAt(white, c.X, c.Y, c.Z + sign * r);
-        Assert.True(Oedema(radius * 0.95 + 1.0, +1) > 0.5, "no oedema just outside the clot");
-        Assert.True(Oedema(radius * 0.95 + rim + 2.0, +1) < 0.01, "oedema beyond CT's rim");
-        Assert.True(Oedema(radius * 0.5, +1) < 0.01, "oedema inside the clot");
-        double across = 0;
-        for (int i = 0; i < N * N * N; i++)
-        {
-            int x = i % N;
-            if (-(N - 1) * Spacing / 2 + x * Spacing < 0) across += withOedema.Fractions(grey)[i] + withOedema.Fractions(white)[i];
-        }
-        Assert.Equal(0, across); // the falx
-        Assert.Same(head, MrLesions.WithOedema(head, (0, 0, 0), new IntracranialBleed(BleedKind.AcuteSubdural, BleedSide.Left, 10.0)));
     }
 }

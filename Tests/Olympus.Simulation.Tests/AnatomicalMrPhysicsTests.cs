@@ -179,7 +179,6 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
         var c = MrStudyPipeline.BrainCentroid(normal);
         var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Left, 30.0, ParenchymalSite.Lobar, ageHours: 12.0);
         var (model, _) = MrLesions.WithBleed(normal, c, bleed);
-        model = MrLesions.WithOedema(model, c, bleed);
         var overrides = MrLesions.HyperacuteClot(1.5).Concat(MrLesions.PerihaematomalOedema(1.5, 12.0)).ToDictionary(p => p.Key, p => p.Value);
         MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series) { Overrides = overrides, CentreMm = c },
             TestContext.Current.CancellationToken);
@@ -279,7 +278,7 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
         var c = MrStudyPipeline.BrainCentroid(normal);
         IntracranialBleed bleed = IntracranialBleed.Contusion(BleedSide.Right, 15.0);
         MrHeadModel pushed = MrLesions.WithMassEffect(normal, c, bleed);
-        var (model, ml) = MrLesions.WithContusion(pushed, c, bleed);
+        var (model, ml) = MrLesions.WithParenchymal(pushed, c, bleed);
         var overrides = MrLesions.HyperacuteClot(1.5).Concat(MrLesions.PerihaematomalOedema(1.5, bleed.AgeHours)).ToDictionary(p => p.Key, p => p.Value);
         MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series) { Overrides = overrides, CentreMm = c },
             TestContext.Current.CancellationToken);

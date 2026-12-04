@@ -2049,11 +2049,11 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
-| [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 280 |
-| [MrLesions.Contusion.cs](#mrlesionscontusioncs) | 86 |
+| [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
 | [MrLesions.MassEffect.cs](#mrlesionsmasseffectcs) | 205 |
-| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 138 |
+| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 74 |
+| [MrLesions.Parenchymal.cs](#mrlesionsparenchymalcs) | 124 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
 | [MrProtocol.cs](#mrprotocolcs) | 167 |
@@ -2103,25 +2103,15 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 
 ### MrLesions.Bleed.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 280 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 219 lines
 
-The brain bleed on an MR head (D196, D199; stand-in values): CT's `IntracranialBleed` painted with CT's shapes (subdural and epidural under the inner table with `CtLesions.Profile`, intraparenchymal as CT's clot inside the brain), the brain replaced (no mass effect), a deoxygenated rim against the brain.
+The brain bleed on an MR head (D196, D199, D214; stand-in values): CT's `IntracranialBleed` painted with CT's shapes (subdural and epidural under the inner table with `CtLesions.Profile`; intraparenchymal and contusion handed to `WithParenchymal`, CT's own painter), the brain replaced, a deoxygenated rim against the brain.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `WithBleed(model, headCentre, bleed)` | model (needs bone-cortical), centre (LPS mm), bleed | new model, volume (mL) | Finds the inner table by rays on a 1° grid. Subdural or epidural: blood within `CtLesions.Profile` (epidural lens on the table under its centre) below the table on the bleed's side of the falx; rim = within 1.5 mm of its inner surface. Intraparenchymal: an ellipsoid (CT's stretches 0.97 × 1.08 × 0.95, `VolumeMl`) centred `DepthMm` below the table along the site's direction, inside the skull; rim = its outer 1.5 mm. Core goes to `blood-arterial#clot`, rim to `blood-venous#clot-rim`. Kinds `Draws` rejects: the model back, 0 mL. Copies only the maps it takes from. |
-| `Draws(kind)` | bleed kind | bool | Subdural, epidural or intraparenchymal. |
+| `WithBleed(model, headCentre, bleed)` | model (needs bone-cortical), centre (LPS mm), bleed | new model, volume (mL) | Intraparenchymal and contusion: `WithParenchymal`. Subdural or epidural: finds the inner table by rays on a 1° grid; blood within `CtLesions.Profile` (epidural lens on the table under its centre) below the table on the bleed's side of the falx; rim = within 1.5 mm of its inner surface. Core goes to `blood-arterial#clot`, rim to `blood-venous#clot-rim`. Kinds `Draws` rejects: the model back, 0 mL. Copies only the maps it takes from. |
+| `Draws(kind)` | bleed kind | bool | Every kind CT paints (D210). |
 | `HyperacuteClot(field)` | field | overrides | Core ADC 695 × 10⁻⁶ mm²/s (Silvera 2005); rim same ADC, T2 = T2* 62.4 ms (stand-in). |
-
-### MrLesions.Contusion.cs
-
-`Olympus.Simulation/Physics/Mr/MrLesions.Contusion.cs` · 86 lines
-
-Contusions on an MR head (D210): CT's clusters (`CtLesions.PaintParenchymal` on the stand-in CT) as hyperacute clot, with CT's oedema.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `WithContusion(model, headCentre, bleed)` | model, centre (LPS mm), contusion | new model, blood mL | Blood share of each voxel's soft tissue to `blood-arterial#clot`; min(1, CT's oedema weight) of grey and white matter to `brain-grey#oedema` / `brain-white#oedema`. Other kinds: the model back, 0 mL. |
 
 ### MrLesions.CsfBleed.cs
 
@@ -2148,16 +2138,26 @@ Mass effect of a brain bleed on an MR head (D204): the brain pushed through CT's
 
 ### MrLesions.Oedema.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 138 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 74 lines
 
-Perihaematomal oedema on an MR head (D205): CT's rim round an intraparenchymal clot, valued as brain mixed with plasma-derived water.
+Perihaematomal oedema values on an MR head (D205): brain mixed with plasma-derived water. Where it lies is CT's painter's oedema weight, painted with its clot by `WithParenchymal` (D214).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `WithOedema(model, headCentre, bleed)` | model with the clot painted, centre (LPS mm), bleed | new model | Intraparenchymal only: in CT's rim outside the clot, on its side of the falx, moves 1 − smoothstep(0, rim, distance) of grey and white matter into `brain-grey#oedema` / `brain-white#oedema`. |
 | `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed with the library CSF at `OedemaWaterFraction`. |
 | `MixWater(tissue, fluid, water, reason)` | two tissues, fraction | override | Fast exchange: PD and ADC volume-weighted; 1/T1, 1/T2, 1/T2* volume-weighted. |
 | `OedemaWaterFraction(tissueAdc, fluidAdc, ageHours)` | ADCs, age | fraction | 0.29 · ADC / (ADC_fluid − ADC) at 21 h (Butcher 2004), scaled by `CtLesions.OedemaAge`. |
+
+### MrLesions.Parenchymal.cs
+
+`Olympus.Simulation/Physics/Mr/MrLesions.Parenchymal.cs` · 124 lines
+
+Bleeds inside the brain on an MR head (D210, D214): CT's painter (`CtLesions.PaintParenchymal` on the stand-in CT) gives the clot (intraparenchymal: one lobulated clot; contusion: clusters) and its oedema, so MR's clot is CT's in volume, place and shape.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WithParenchymal(model, headCentre, bleed)` | model, centre (LPS mm), intraparenchymal or contusion | new model, blood mL | Blood share of each voxel's soft tissue to `blood-arterial#clot`, or for an intraparenchymal clot's edge (`RimOf`) to `blood-venous#clot-rim`; min(1, CT's oedema weight) of grey and white matter to `brain-grey#oedema` / `brain-white#oedema`. Other kinds: the model back, 0 mL. |
+| `RimOf(blood, nx, ny, nz, spacing)` (private) | CT blood shares, grid | `bool[]` | Blood voxels under half blood, or within 1.5 mm of one: the deoxygenated rim (Atlas & Thulborn 1998). |
 
 ### MrLesions.cs
 

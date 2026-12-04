@@ -92,38 +92,6 @@ public class MrLesionsBleedTests
     }
 
     [Fact]
-    public void An_intraparenchymal_bleed_is_cts_clot_inside_the_brain_on_its_side()
-    {
-        var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Right, 30.0); // lobar: azimuth 40, elevation 20, 27 mm deep
-
-        var (painted, ml) = MrLesions.WithBleed(Ball(), (0, 0, 0), bleed);
-
-        Assert.InRange(ml, 27.0, 33.0);
-        double d = TableMm - 27, az = 40 * Math.PI / 180, el = 20 * Math.PI / 180;
-        var c = (X: -d * Math.Sin(az) * Math.Cos(el), Y: -d * Math.Cos(az) * Math.Cos(el), Z: d * Math.Sin(el)); // right, anterior (LPS)
-        Assert.True(Blood(painted, c.X, c.Y, c.Z) > 0.95, "no blood at the clot's centre");
-        Assert.True(Blood(painted, -c.X, c.Y, c.Z) < 0.01, "blood on the other side");
-        var keys = painted.TissueKeys.ToList();
-        Assert.True(painted.FractionAt(keys.IndexOf(MrLesions.ClotCore), c.X, c.Y, c.Z) > 0.95); // the core is oxygenated
-        Assert.True(painted.Fractions(keys.IndexOf("csf")).SequenceEqual(Ball().Fractions(keys.IndexOf("csf"))), "the CSF under the table was reached");
-        // the rim is the clot's outer shell
-        double radius = 0.5 * CtLesions.EquivalentDiameterMm(30.0);
-        ReadOnlySpan<byte> rim = painted.Fractions(keys.IndexOf(MrLesions.ClotRim));
-        double o = -(N - 1) * Spacing / 2, nearest = double.MaxValue;
-        int rimVoxels = 0;
-        for (int i = 0; i < rim.Length; i++)
-        {
-            if (rim[i] == 0) continue;
-            rimVoxels++;
-            int x = i % N, y = i / N % N, z = i / (N * N);
-            double r = Math.Sqrt(Math.Pow(o + x * Spacing - c.X, 2) + Math.Pow(o + y * Spacing - c.Y, 2) + Math.Pow(o + z * Spacing - c.Z, 2));
-            nearest = Math.Min(nearest, r);
-        }
-        Assert.True(rimVoxels > 100, "no rim");
-        Assert.True(nearest > radius * 0.85 - Spacing, $"rim {nearest:0.0} mm from the centre of a {radius:0.0} mm clot");
-    }
-
-    [Fact]
     public void The_head_model_is_not_changed_and_maps_the_blood_misses_stay_shared()
     {
         MrHeadModel head = Ball();
