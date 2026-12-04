@@ -31,6 +31,10 @@ All of this is on the **Backups** tab.
 3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive. Olympus refuses to write over the database it is using, over a database that is open, or over a file that is not a database; an earlier copy with the same name is replaced only once the new copy is complete.
 4. To restore, select a backup in the list and choose **Restore Selected**, or choose **Restore From File…** (under **Restore**) for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards. If the backup was made on another computer, Olympus first asks for that computer's recovery key (see below).
 
+### Pilot copy
+
+For the multi-user sync pilot (`deploy/pilot.md`), **Save Pilot Copy…** (under **Pilot copy**) saves a copy of the database like **Export Database Copy…**, but with every dose report and every artifact image series taken out, with their audit entries, and the file rebuilt so nothing of them is left in it. This database is not changed. Restore the copy on the pilot computer with **Restore From File…** and the recovery key. Olympus refuses it while this database is connected to a sync service.
+
 ### Recovery key
 
 The database is encrypted with a key that Olympus keeps on this computer. The **recovery key** is that same key written out as 55 letters and digits in 11 groups of five. Backups and database copies you export are encrypted with it too, so the recovery key is how you open them on another computer.
@@ -109,6 +113,8 @@ The **Multi-user Sync** tab connects this computer to a sync service so several 
 | Could not save the account: ... | The account could not be saved. | Read the reason and correct it. |
 | Could not load accounts: ... | The list failed to load. | Click the reload button; check the log. |
 | Database backed up to <file> / Database backed up (<file>) | A backup was made. | Nothing. |
+| Saved <file> without its N dose reports (and M artifact series). Restore it on the pilot computer with the recovery key. | The pilot copy was made. | Restore it on the pilot computer (`deploy/pilot.md`). |
+| This database is connected to a sync service. Make the pilot copy from a database that has never synced. | The pilot copy is refused once the database syncs. | Make it from the computer that holds the real records before it syncs. |
 | Backup failed: ... | The copy could not be written. | Check the destination has space and is writable. |
 | This file can't be restored. ... | The chosen file failed the check. | Choose another backup. |
 | Restore failed: ... | Restoring stopped. | Check the log; the safety copy is in the Backups folder. |

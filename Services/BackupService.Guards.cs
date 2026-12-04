@@ -66,7 +66,7 @@ public static partial class BackupService
     /// earlier backup may be replaced.
     /// </summary>
     /// <exception cref="InvalidOperationException">With a sentence for the user.</exception>
-    private static void EnsureTargetCanBeReplaced(string path)
+    internal static void EnsureTargetCanBeReplaced(string path)
     {
         if (IsLiveDatabaseFile(path))
             throw new InvalidOperationException("That is the database Olympus is using now. Choose another file name or folder.");

@@ -121,6 +121,23 @@
                             </Button>
                         </Grid>
 
+                        <!-- Sync check (D236): the pilot's evidence, one file per computer -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsSyncing}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="FieldValue" Text="Sync check" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Saves a list of every record that syncs here, with a fingerprint of each. Computers that are in step save the same list; compare them to check (deploy/pilot.md)." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding SaveSyncCheckCommand}"
+                                    CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Save this computer's sync check to a file you choose">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ListChecks" />
+                                    <TextBlock Text="Save Sync Check…" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
                         <Rectangle Classes="HDivider" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">

@@ -181,8 +181,10 @@ everything. Only changes it had not yet sent are lost. Revoke its old device.
 | `Dockerfile`, `Dockerfile.dockerignore`, `healthcheck.sh` | the service image (non-root, read-only file system) |
 | `Caddyfile` | HTTPS, HSTS, request size limit, address forwarding |
 | `litestream.yml` | the row-store replica |
-| `backup-blobs.sh` | nightly copy and `--restore` of stored files |
+| `backup-blobs.sh` | nightly copy and `--restore` of stored files; access-log exports and their `copied/` stamps |
 | `.env.example` | every setting, with comments |
 | `check-tls.sh` | the TLS-only check, run from outside |
 | `hipaa-review-checklist.md` | for the human HIPAA review before real patient data |
+| `pilot.md` | the Stage 6 pilot: the pilot copy, set-up, the one-week checklist, the evidence and the rollout guide |
+| `compare-sync-checks.ps1` | compares sync check files (the service's `evidence` command and each computer's *Save Sync Check…*, D236) |
 | `rehearsal/` | the whole stack on one computer with a local bucket stand-in, and the restore drill |
