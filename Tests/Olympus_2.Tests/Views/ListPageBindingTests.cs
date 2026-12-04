@@ -184,19 +184,33 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Resources_follows_the_list_page_pattern_and_every_action_is_still_bound()
+    public void Resources_has_a_View_switch_a_pushed_detail_pane_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
         try
         {
-            var page = new ResourceViewModel();
+            ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Siemens", Model = "Ysio Max" });
+            var page = new ResourceViewModel { IsSimpleView = true };
             var view = new ResourceView { DataContext = page };
             var window = Host(view);
             try
             {
-                AssertListPagePattern(view, "Resources");
+                var texts = view.GetVisualDescendants().OfType<TextBlock>().ToList();
+                Assert.DoesNotContain(texts, t => t.Classes.Contains("PageTitle") && t.IsEffectivelyVisible);
+                Assert.Single(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("ViewSwitch"));
+
+                // The detail pane is pushed in only with a selection (the detail-pane rule).
                 var tab = page.SelectedTab!;
+                Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("DetailPane") && b.IsEffectivelyVisible);
+                tab.ModelSource.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(0);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("DetailPane") && b.IsEffectivelyVisible);
+                AssertFooterButton(view, "Fill Missing Fields");
+                AssertBound(BoundCommands(view), ("Open in Library", page.ShowInLibraryCommand), ("Close", tab.ClearSelectionCommand));
+
+                tab.SelectedView = ResourceViewModel.ResourcesView;
+                Dispatcher.UIThread.RunJobs();
                 AssertBound(BoundCommands(view),
                     ("Add", tab.CreateCommand), ("Edit", tab.EditCommand), ("Delete", tab.DeleteCommand),
                     ("Reload", page.ReloadCommand), ("Clear Filter", tab.ClearFilterCommand),

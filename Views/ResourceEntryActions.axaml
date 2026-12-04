@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:ModalityResourcesViewModel"
+             x:Class="Olympus_2.Views.ResourceEntryActions">
+
+    <!-- The selected entry's actions, the same in the Library's reading view and the Simple view's detail pane.
+         Main action first: Fill Missing Fields / Edit for a model or catalogue entry, View for a document; Delete last.
+         Edit and Delete are hidden from a trainee (D163). -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+        <!-- Reference model or catalogue entry -->
+        <Button Classes="Primary" Command="{Binding EditCommand}" ToolTip.Tip="{Binding EditTip}">
+            <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="CanChange" />
+                    <Binding Path="!IsResourcesView" />
+                </MultiBinding>
+            </Button.IsVisible>
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Pencil" />
+                <TextBlock Text="{Binding Article.EditLabel, FallbackValue=Edit}" />
+            </StackPanel>
+        </Button>
+
+        <!-- Document -->
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsResourcesView}">
+            <Button Classes="Primary" IsEnabled="{Binding CanView}"
+                    ToolTip.Tip="View the document here (PDF, Word, images and text)"
+                    Command="{Binding ViewCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock Text="View" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsEnabled="{Binding CanOpenFile}"
+                    ToolTip.Tip="Open the file in its default application"
+                    Command="{Binding OpenFileCommand}" CommandParameter="{Binding $self}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FileText" />
+                    <TextBlock Text="Open" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenFile}" ToolTip.Tip="Show the file in its folder"
+                    Command="{Binding OpenFolderCommand}" CommandParameter="{Binding $self}">
+                <LucideIcon Kind="FolderOpen" />
+            </Button>
+            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenUrl}" ToolTip.Tip="Open the web address"
+                    Command="{Binding OpenUrlCommand}" CommandParameter="{Binding $self}">
+                <LucideIcon Kind="ExternalLink" />
+            </Button>
+            <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}" Command="{Binding EditCommand}"
+                    IsVisible="{Binding CanChange}">
+                <LucideIcon Kind="Pencil" />
+            </Button>
+        </StackPanel>
+
+        <Rectangle Classes="VDivider Toolbar" IsVisible="{Binding CanChange}" />
+        <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}" Command="{Binding DeleteCommand}"
+                IsVisible="{Binding CanChange}">
+            <LucideIcon Kind="Trash" />
+        </Button>
+    </StackPanel>
+</UserControl>

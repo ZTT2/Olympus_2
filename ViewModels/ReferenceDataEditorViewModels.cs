@@ -247,7 +247,7 @@ public partial class ResourceEditorViewModel : ViewModelBase
 
     public string Modality { get; }
     public bool IsNew => _existing is null;
-    public string DialogTitle => IsNew ? $"Add {Modality} Resource" : "Edit Resource";
+    public string DialogTitle => IsNew ? $"Add {Modality} Document" : "Edit Document";
 
     public string Subtitle =>
         "Choose a file (PDF, document, spreadsheet …) and/or a web address. Files are copied into the " +

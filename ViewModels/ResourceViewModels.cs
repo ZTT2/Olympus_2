@@ -14,21 +14,38 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Resources page: one tab per major modality. Each tab has a selector on the left (reference unit
-/// models or resources, chosen from a drop-down) and the selected entry's details on the right.
+/// Resources page: reference models, component catalogues and resources for each resource tab (a modality group or
+/// General), shown two ways by the page's View switch (the detail-pane rule): Library (search, a category tree and a reading view of
+/// the selected entry) and Simple (modality tabs, a table per category and a pushed detail pane). Both views share the
+/// tabs' lists and selection, so the selected entry carries over when the view changes.
 /// </summary>
 public partial class ResourceViewModel : PageViewModel
 {
     public const string ModelsView = "Reference Models";
-    public const string ResourcesView = "Resources";
+    public const string ComponentsView = "Components";
+    public const string ResourcesView = "Documents";
 
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
-    [ObservableProperty] private ModalityResourcesViewModel? _selectedTab;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Article), nameof(HeaderSummary))]
+    private ModalityResourcesViewModel? _selectedTab;
+
+    /// <summary>The View switch: Library (true, the default) or Simple.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSimpleView))]
+    private bool _isLibraryView = true;
 
     protected override ToastManager? Toasts => Toast;
 
     public ObservableCollection<ModalityResourcesViewModel> Tabs { get; } = new();
+
+    /// <summary>The Library view's search, tree and overview.</summary>
+    public ResourceLibraryViewModel Library { get; }
+
+    /// <summary>Which units use each reference model and how many have each catalogue entry fitted; read with the lists.</summary>
+    public ReferenceUsage Usage { get; private set; } = ReferenceUsage.Empty;
 
     public ResourceViewModel()
     {
@@ -41,23 +58,96 @@ public partial class ResourceViewModel : PageViewModel
 
         foreach (var group in ModalityGroup.ResourceTabs)
             Tabs.Add(new ModalityResourcesViewModel(group, this));
+        Library = new ResourceLibraryViewModel(this);
+        foreach (var tab in Tabs)
+            tab.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ModalityResourcesViewModel.CountsLine))
+                {
+                    if (ReferenceEquals(tab, SelectedTab)) OnPropertyChanged(nameof(HeaderSummary));
+                    return;
+                }
+                if (e.PropertyName != nameof(ModalityResourcesViewModel.Article)) return;
+                if (ReferenceEquals(tab, SelectedTab)) OnPropertyChanged(nameof(Article));
+                Library.OnSelectionChanged();
+            };
         SelectedTab = Tabs.FirstOrDefault();
         Reload();
+    }
+
+    /// <summary>The Simple view is shown (the other side of the View switch).</summary>
+    public bool IsSimpleView
+    {
+        get => !IsLibraryView;
+        set => IsLibraryView = !value;
+    }
+
+    /// <summary>The selected entry of the selected tab, as both views show it; null while nothing is selected.</summary>
+    public ResourceArticleViewModel? Article => SelectedTab?.Article;
+
+    /// <summary>The page header's count line: "X-Ray · 87 reference models · 2 components · 3 resources".</summary>
+    public string HeaderSummary => SelectedTab?.CountsLine ?? string.Empty;
+
+    partial void OnSelectedTabChanged(ModalityResourcesViewModel? value) => Library?.OnSelectedTabChanged();
+
+    partial void OnIsLibraryViewChanged(bool value)
+    {
+        // The Library's Performance averages section works the averages out on each selection only while it is shown.
+        if (!value)
+            foreach (var tab in Tabs) tab.IsPerformanceShown = false;
+        Library.OnSelectionChanged();
+    }
+
+    /// <summary>The account <see cref="Usage"/> was read for (its linked units are limited to that account's sites).</summary>
+    private int? _usageUserId;
+
+    /// <summary>
+    /// The page is a singleton: when it is shown for another account than the one its lists were read for, read them
+    /// again so linked units never show another account's sites.
+    /// </summary>
+    public void ReloadIfAccountChanged()
+    {
+        if (Data.GlobalConfig.currentUser?.UserId == _usageUserId) return;
+        Usage = ReferenceUsage.Empty;
+        foreach (var tab in Tabs) tab.RefreshArticle();
+        Reload();
+    }
+
+    /// <summary>Shows an entry in the current view: selects its tab, its category and its row (the filter is cleared if it hides the row).</summary>
+    public void Open(ModalityResourcesViewModel tab, object item)
+    {
+        SelectedTab = tab;
+        tab.SelectItem(item);
+    }
+
+    /// <summary>The detail pane's "Open in Library": the Library view, reading the selected entry.</summary>
+    [RelayCommand]
+    private void ShowInLibrary()
+    {
+        Library.SearchText = string.Empty;
+        IsLibraryView = true;
     }
 
     /// <summary>Reloads every tab from the database.</summary>
     [RelayCommand]
     public void Reload()
     {
+        var user = Data.GlobalConfig.currentUser;
+        _usageUserId = user?.UserId;
         _ = Loading.Run("the reference models and resources",
             () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources(),
-                Components: ReferenceComponents.GetComponents()),
+                Components: ReferenceComponents.GetComponents(),
+                // Nobody signed in is the test suite (as CanChange); in the app a page is only reached signed in.
+                Usage: ReferenceUsage.Load(user is null ? null : ClientAccess.VisibleSiteIds(user))),
             loaded =>
             {
+                Usage = loaded.Usage;
                 foreach (var tab in Tabs)
                     tab.Load(loaded.Models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
                         loaded.Resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
                         loaded.Components.Where(c => c.Kind == tab.ComponentKind));
+                OnPropertyChanged(nameof(HeaderSummary));
+                Library.Refresh();
             });
     }
 }
@@ -101,8 +191,6 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     public ModalityGroup Group { get; }
     public string Name => Group.Name;
-    public string ModelHeader => $"{Name.ToUpperInvariant()} REFERENCE MODEL";
-    public string ResourceHeader => $"{Name.ToUpperInvariant()} RESOURCE";
 
     /// <summary>The General tab only has resources (reference models belong to a modality).</summary>
     public bool IsGeneral => Group.IsGeneral;
@@ -114,24 +202,56 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(IsComponentsView), nameof(ListTitle), nameof(CreateTip),
-        nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
-        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary), nameof(DetailTitle))]
+        nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(HasSelection), nameof(EmptyListText), nameof(EmptyListHint),
+        nameof(ShowEmptyList), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary), nameof(DetailTitle),
+        nameof(IsModelsChecked), nameof(IsComponentsChecked), nameof(IsResourcesChecked))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
     public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView && !IsComponentsView;
     public bool IsResourcesView => !IsModelsView && !IsComponentsView;
 
-    /// <summary>How many entries the current list holds ("6 reference models"), shown in the page header row.</summary>
+    /// <summary>How many entries the current list holds ("6 reference models"), shown beside the category segments.</summary>
     public string Summary => IsModelsView
         ? ModelCount.Plural("reference model")
         : IsComponentsView
             ? $"{ComponentCount.Plural(ComponentLower)}"
-            : ResourceCount.Plural("resource");
+            : ResourceCount.Plural("document");
 
-    public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} resources";
-    public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a resource") + " (Ctrl+N)";
-    public string EditTip => (IsModelsView ? "Edit the selected reference model" : IsComponentsView ? "Edit the selected catalogue entry" : "Edit the selected resource") + " (F2)";
-    public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : IsComponentsView ? "Delete the selected catalogue entry" : "Delete the selected resource") + " (Delete)";
+    /// <summary>Every category of the tab in one line: "X-Ray · 87 reference models · 2 X-ray detectors · 3 documents".</summary>
+    public string CountsLine => string.Join(" · ", new[]
+    {
+        Name,
+        IsGeneral ? null : ModelCount.Plural("reference model"),
+        ComponentKind is { } kind ? ComponentCount.Plural(ReferenceComponents.Label(kind)) : null,
+        ResourceCount.Plural("document")
+    }.Where(s => s is not null));
+
+    public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} documents";
+    public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a document") + " (Ctrl+N)";
+    public string EditTip => (IsModelsView ? "Edit the selected reference model" : IsComponentsView ? "Edit the selected catalogue entry" : "Edit the selected document") + " (F2)";
+    public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : IsComponentsView ? "Delete the selected catalogue entry" : "Delete the selected document") + " (Delete)";
+
+    /// <summary>The category segments of the Simple view (two-way: checking one shows that list).</summary>
+    public bool IsModelsChecked
+    {
+        get => IsModelsView;
+        set { if (value) SelectedView = ResourceViewModel.ModelsView; }
+    }
+
+    public bool IsComponentsChecked
+    {
+        get => IsComponentsView;
+        set { if (value) SelectedView = ComponentsViewLabel; }
+    }
+
+    public bool IsResourcesChecked
+    {
+        get => IsResourcesView;
+        set { if (value) SelectedView = ResourceViewModel.ResourcesView; }
+    }
+
+    /// <summary>The tab has a component catalogue, so the Components segment is shown.</summary>
+    public bool HasComponents => ComponentKind is not null;
 
     /// <summary>Placeholder of the filter box: names the fields the current list is filtered by.</summary>
     public string FilterPlaceholder => IsModelsView
@@ -139,7 +259,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         : IsComponentsView
             ? "Filter by make, model or specification"
             : "Filter by title, publisher, year or type";
-    public string CreateText => IsModelsView ? "Create Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Resource";
+    public string CreateText => IsModelsView ? "Create Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Document";
 
     // ------------------------------------------------------------- lists
 
@@ -150,11 +270,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public FlatTreeDataGridSource<ResourceItem> ResourceSource { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(NoMatches), nameof(Summary), nameof(CountsLine))]
     private int _modelCount;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(NoMatches), nameof(Summary), nameof(CountsLine))]
     private int _resourceCount;
 
     /// <summary>The list has nothing at all (before any filter).</summary>
@@ -185,8 +305,15 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public string EmptyListText => IsModelsView
         ? $"No {Name} reference models yet"
         : IsComponentsView
-            ? $"No {ComponentLower}s yet."
-            : $"No {Name} resources yet";
+            ? $"No {ComponentLower}s yet"
+            : $"No {Name} documents yet";
+
+    /// <summary>The line under the empty list's title.</summary>
+    public string EmptyListHint => IsModelsView
+        ? "Reference models hold the make and model facts that new units copy."
+        : IsComponentsView
+            ? $"The catalogue lists the {ComponentLower}s that units can have fitted."
+            : "Documents are reports, standards and manuals, kept as a file or a web address.";
 
     /// <summary>Resource types for the type filter: "All types" first.</summary>
     public IReadOnlyList<string> SubTypeFilterOptions { get; }
@@ -258,26 +385,27 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     private FlatTreeDataGridSource<ReferenceModel> BuildModelSource() =>
         new FlatTreeDataGridSource<ReferenceModel>(Models)
-            .WithReadOnlyText("Make", m => m.Make)
-            .WithReadOnlyText("Model", m => m.Model)
-            .WithReadOnlyText("Type", m => m.UnitType)
+            .WithTrimmedText("Make and model", m => m.DisplayName, TrimmedGridColumns.Share(2))
+            .WithTrimmedText("Unit type", m => m.UnitType, TrimmedGridColumns.Share())
+            .WithReadOnlyText("Units", m => _page.Usage.CountOf(m))
             .WithReadOnlyText("Filled", m => m.Completeness);
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)
             .WithTrimmedText("Title", r => r.Title, TrimmedGridColumns.Share(2))
             .WithTrimmedText("Type", r => r.SubType, TrimmedGridColumns.Share())
+            .WithTrimmedText("Publisher", r => r.Publisher, TrimmedGridColumns.Share())
             .WithReadOnlyText("Year", r => r.Year)
             .WithReadOnlyText("File", r => r.FileType);
 
     // ------------------------------------------------------------- selection and details
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedModel), nameof(CanEdit), nameof(ShowNoSelection), nameof(DetailTitle))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedModel), nameof(CanEdit), nameof(HasSelection), nameof(DetailTitle))]
     private ReferenceModel? _selectedModel;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedResource), nameof(CanEdit), nameof(ShowNoSelection),
+    [NotifyPropertyChangedFor(nameof(HasSelectedResource), nameof(CanEdit), nameof(HasSelection),
         nameof(CanOpenFile), nameof(CanView), nameof(CanOpenUrl), nameof(FileStatus), nameof(DetailTitle))]
     private ResourceItem? _selectedResource;
 
@@ -290,26 +418,16 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public bool HasSelectedResource => SelectedResource is not null;
     public bool CanEdit => IsModelsView ? HasSelectedModel : IsComponentsView ? HasSelectedComponent : HasSelectedResource;
 
-    /// <summary>Show the "pick something" placeholder on the right while nothing is selected.</summary>
-    public bool ShowNoSelection => !CanEdit;
+    /// <summary>An entry of the current list is selected: the Simple view pushes its detail pane in (the detail-pane rule).</summary>
+    public bool HasSelection => CanEdit;
 
     /// <summary>What deleting a resource does to its file, for the confirmation message.</summary>
     public static string DeleteMessage(ResourceItem item) => item switch
     {
-        { HasFile: false } => "The resource will be permanently removed.",
+        { HasFile: false } => "The document will be permanently removed.",
         _ when ReferenceDataManager.IsInResourceLibrary(item.FilePath) =>
-            "The resource and its copy in the Olympus resources folder will be permanently removed.",
-        _ => "The resource will be removed from Olympus. The linked file itself is not deleted."
-    };
-
-    public string NoSelectionText => (IsModelsView ? 0 : IsComponentsView ? 1 : 2, ShowEmptyList) switch
-    {
-        (0, true) => "A reference model's details appear here once you create one",
-        (0, false) => "Select a reference model to see its details",
-        (1, true) => $"A {ComponentLower}'s details appear here once you add one",
-        (1, false) => $"Select a {ComponentLower} to see its details",
-        (_, true) => "A resource's details appear here once you add one",
-        _ => "Select a resource to see its details"
+            "The document and its copy in the Olympus resources folder will be permanently removed.",
+        _ => "The document will be removed from Olympus. The linked file itself is not deleted."
     };
 
     /// <summary>
@@ -364,10 +482,84 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         ModelSections = SelectedModel is null ? Array.Empty<DetailSection>() : BuildSections(SelectedModel);
         SelectedModelProtocols = IsCt && SelectedModel is { } model ? new CtProtocolsViewModel(model, editable: false) : null;
         SelectedModelPerformance = null;
-        if (DetailsTabIndex == PerformanceTab) EnsurePerformance();
+        if (DetailsTabIndex == PerformanceTab || IsPerformanceShown) EnsurePerformance();
+        RefreshArticle();
     }
 
-    private void UpdateSelectedResource() => SelectedResource = ResourceSource.RowSelection?.SelectedItem;
+    private void UpdateSelectedResource()
+    {
+        SelectedResource = ResourceSource.RowSelection?.SelectedItem;
+        RefreshArticle();
+    }
+
+    /// <summary>The selected entry of the current list, as the Library's reading view and the Simple view's detail pane show it.</summary>
+    [ObservableProperty] private ResourceArticleViewModel? _article;
+
+    /// <summary>The Library's "Performance averages" section is open: work them out for the selected model.</summary>
+    [ObservableProperty] private bool _isPerformanceShown;
+
+    partial void OnIsPerformanceShownChanged(bool value)
+    {
+        if (value) EnsurePerformance();
+    }
+
+    /// <summary>Builds <see cref="Article"/> again from the current list's selection (after a selection, a save or a reload).</summary>
+    internal void RefreshArticle()
+    {
+        Article = IsModelsView
+            ? SelectedModel is { } model ? ResourceArticleViewModel.ForModel(model, _page.Usage.UnitsOf(model)) : null
+            : IsComponentsView
+                ? SelectedComponent is { } component
+                    ? ResourceArticleViewModel.ForComponent(component, Name, _page.Usage.FittedCount(component))
+                    : null
+                : SelectedResource is { } item ? ResourceArticleViewModel.ForResource(item, FileStatus) : null;
+        OnPropertyChanged(nameof(SelectedItem));
+    }
+
+    /// <summary>Closes the detail pane: clears the current list's selection.</summary>
+    [RelayCommand]
+    private void ClearSelection()
+    {
+        if (IsModelsView) ModelSource.RowSelection?.Clear();
+        else if (IsComponentsView) ComponentSource.RowSelection?.Clear();
+        else ResourceSource.RowSelection?.Clear();
+    }
+
+    /// <summary>
+    /// Shows <paramref name="item"/> (a reference model, catalogue entry or resource of this tab): switches to its list,
+    /// clears a filter that hides it and selects its row. Returns false when the tab does not hold it.
+    /// </summary>
+    public bool SelectItem(object item)
+    {
+        var (view, found) = item switch
+        {
+            ReferenceModel m => (ResourceViewModel.ModelsView, Models.Contains(m)),
+            ReferenceComponent c => (ComponentsViewLabel, Components.Contains(c)),
+            ResourceItem r => (ResourceViewModel.ResourcesView, Resources.Contains(r)),
+            _ => (SelectedView, false)
+        };
+        if (!found || !ViewOptions.Contains(view)) return false;
+        SelectedView = view;
+        var selected = item switch
+        {
+            ReferenceModel m => SelectRow(ModelSource, m),
+            ReferenceComponent c => SelectRow(ComponentSource, c),
+            ResourceItem r => SelectRow(ResourceSource, r),
+            _ => false
+        };
+        if (selected) return true;
+        ClearFilter();
+        return item switch
+        {
+            ReferenceModel m => SelectRow(ModelSource, m),
+            ReferenceComponent c => SelectRow(ComponentSource, c),
+            ResourceItem r => SelectRow(ResourceSource, r),
+            _ => false
+        };
+    }
+
+    /// <summary>The selected item of the current list, or null.</summary>
+    public object? SelectedItem => IsModelsView ? SelectedModel : IsComponentsView ? SelectedComponent : SelectedResource;
 
     /// <summary>Details of a model grouped by schema section; values for fields no longer in the schema go under "Other".</summary>
     public static IReadOnlyList<DetailSection> BuildSections(ReferenceModel model)
@@ -417,7 +609,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     }
 
     private static DetailRow Row(string label, string? value) =>
-        string.IsNullOrWhiteSpace(value) ? new DetailRow(label, "—", true) : new DetailRow(label, value.Trim());
+        string.IsNullOrWhiteSpace(value) ? new DetailRow(label, ResourceArticleViewModel.NotFilled, true) : new DetailRow(label, value.Trim());
 
     // ------------------------------------------------------------- commands
 
@@ -470,7 +662,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         else if (IsResourcesView && SelectedResource is { } item)
             Confirm($"Delete \"{item.Title}\"?",
                 DeleteMessage(item),
-                "Resource deleted", "Could not delete the resource.",
+                "Document deleted", "Could not delete the document.",
                 () =>
                 {
                     ReferenceDataManager.DeleteResource(item);
@@ -559,7 +751,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 if (editor.Result is not { } saved) return;
                 ReplaceOrAdd(Models, existing, saved);
                 ModelCount = Models.Count;
-                Select(ModelSource, saved);
+                SelectItem(saved);
                 UpdateSelectedModel();
                 NotifyUser("Resources", existing is null ? "Reference model created" : "Reference model saved");
             })
@@ -576,9 +768,9 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 if (editor.Result is not { } saved) return;
                 ReplaceOrAdd(Resources, existing, saved);
                 ResourceCount = Resources.Count;
-                Select(ResourceSource, saved);
+                SelectItem(saved);
                 UpdateSelectedResource();
-                NotifyUser("Resources", existing is null ? "Resource added" : "Resource saved");
+                NotifyUser("Resources", existing is null ? "Document added" : "Document saved");
             })
             .Show();
     }
@@ -591,7 +783,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         else list.Add(saved);
     }
 
-    private static void Select<T>(FlatTreeDataGridSource<T> source, T item) where T : class
+    /// <summary>Selects the row of <paramref name="item"/>; false when no shown row holds it (a filter hides it).</summary>
+    private static bool SelectRow<T>(FlatTreeDataGridSource<T> source, T item) where T : class
     {
         try
         {
@@ -599,14 +792,20 @@ public partial class ModalityResourcesViewModel : ViewModelBase
             {
                 if (!ReferenceEquals(source.Rows[i].Model, item)) continue;
                 source.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(i);
-                return;
+                return true;
             }
         }
         catch (Exception e)
         {
-            LogService.Error("Could not select the saved entry", e);
+            LogService.Error("Could not select the entry", e);
         }
+        return false;
     }
 
-    partial void OnSelectedViewChanged(string value) => ApplyFilters();
+    partial void OnSelectedViewChanged(string value)
+    {
+        ApplyFilters();
+        OnPropertyChanged(nameof(SelectedItem));
+        RefreshArticle();
+    }
 }
