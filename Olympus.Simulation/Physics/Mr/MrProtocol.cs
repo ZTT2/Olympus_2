@@ -153,11 +153,8 @@ public static class MrProtocols
         {
             FlipDeg = 30,
         },
-        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 665, 14, 256, 198, 280, 250, PhaseEncodeAxis.LeftRight, 40, 4,
-            "TR/TE and matrix 256 × 198 from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022")
-        {
-            UnsourcedParameters = ["phase-encode direction (left-right)"],
-        },
+        new MrSeries("T1 SE", MrSequenceKind.SpinEcho, 1.5, 665, 14, 256, 198, 280, 250, PhaseEncodeAxis.AnteriorPosterior, 40, 4,
+            "TR/TE and matrix 256 × 198 from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022; phase A>>P, the usual choice for an axial (set on the scanner; the practice's physicist, 2026-12-04)"),
     ]);
 
     /// <summary>
@@ -165,12 +162,14 @@ public static class MrProtocols
     /// Table 1 (Siemens Trio 3 T: TR 27 ms, TE 21 ms, flip 15°, 448 × 299, 1.2 mm, FOV 224 × 150 mm), within Haacke et al.,
     /// AJNR 2009;30:19-30, Table 2 (3 T: TR 25–35, TE 20, flip 12–17°). Partitions: computed from the same table's acquisition time,
     /// 9 min ÷ (TR 27 ms × 299 phase lines × 1 average) = 66.9, so 67 (80 mm of slab; 63–71 if the 9 min is rounded to the minute), with
-    /// no parallel imaging or partial Fourier, which the table does not state. Readout along the larger FOV (224 mm), as above.
+    /// no parallel imaging or partial Fourier, which the table does not state. Readout along the larger FOV (224 mm), as above. Phase
+    /// left-right, inferred from the same FOV: a head is shorter across than front to back, so a 150 mm phase FOV folds it over least
+    /// running across (BrainWeb 04's brain slices, scalp included: 181 mm across, 217 mm front to back; explicit
+    /// <c>MrProtocolSourcesTests</c>).
     /// </summary>
     public static MrSeries Swi3T { get; } = new("SWI", MrSequenceKind.SusceptibilityWeighted, 3.0, 27, 21, 448, 299, 224, 150, PhaseEncodeAxis.LeftRight, 67, 1.2,
-        "Nandigam et al., AJNR 2009, Table 1 (Siemens Trio 3 T); 67 partitions computed from its 9 min acquisition time")
+        "Nandigam et al., AJNR 2009, Table 1 (Siemens Trio 3 T); 67 partitions computed from its 9 min acquisition time; phase R>>L inferred from its 150 mm phase FOV")
     {
         FlipDeg = 15, ThreeDimensional = true,
-        UnsourcedParameters = ["phase-encode direction (left-right)"],
     };
 }
