@@ -253,14 +253,63 @@ public static partial class CtLesions
     /// (<see cref="CsfCompliance"/>: sulci and the near ventricle are squeezed), and CSF left in compressed cortex within ~2 cm of the
     /// pushed surface is pulled towards <see cref="ParenchymaHu"/> (sulcal effacement). Resampled by inverting the monotone row map
     /// (linear interpolation); bone, the table's partial-volume rim, scalp and air never move. Deterministic; a few hundred ms on the
-    /// real head.
+    /// real head. The row maps are <see cref="DisplacementMaps"/> (the MR head is pushed through the same maps, D204).
     /// </summary>
     internal static short[] Displace(CtVoxelVolume head, IReadOnlyList<IntracranialBleed> bleeds, Vec3 centre, float[] table, double edge)
     {
         var hu = (short[])head.Hu.Clone();
+        if (DisplacementMaps(head, bleeds, centre, table, edge) is not { } maps) return hu;
+        int ny = head.Ny, nz = head.Nz;
+        int[] walls = maps.Walls;
+        byte[] sides = maps.Sides;
+        float[]?[] smoothShift = maps.Shift, smoothGap = maps.Gap;
+        // 3. Resample each row through its smoothed (monotone) map; sulcal effacement where the cortex is compressed.
+        System.Threading.Tasks.Parallel.For(0, nz, () => new RowBuffers(head.Nx), (k, _, buf) =>
+        {
+            double dx = head.DxMm;
+            for (int j = 0; j < ny; j++)
+            {
+                int r = k * ny + j, lo = walls[2 * r], hi = walls[2 * r + 1];
+                float[]? d = smoothShift[r], g = smoothGap[r];
+                if (lo < 0 || d is null || g is null) continue;
+                long row = ((long)k * ny + j) * head.Nx;
+                int n = hi - lo + 1;
+                Array.Copy(head.Hu, row + lo, buf.Src, 0, n);
+                double[] s = buf.Phi;
+                for (int t = 0; t < n; t++)
+                {
+                    s[t] = Math.Clamp(t + d[t], 0, n - 1);
+                    if (t > 0 && s[t] < s[t - 1]) s[t] = s[t - 1];
+                }
+                bool left = (sides[r] & 1) != 0, right = (sides[r] & 2) != 0;
+                for (int t = 0; t < n; t++)
+                {
+                    int p = Math.Min((int)s[t], n - 2);
+                    double f = s[t] - p, v = n > 1 ? (1 - f) * buf.Src[p] + f * buf.Src[p + 1] : buf.Src[0];
+                    double squeeze = Squeeze(s, n, t, g[t]);
+                    // sulcal effacement: CSF left in compressed cortex (within ~2 cm of the pushed surface) is pulled towards cortex
+                    if (v > -50 && v < 20) v += Effacement(squeeze, s[t], n, dx, left, right) * (ParenchymaHu - v);
+                    v = (1 - g[t]) * v + g[t] * ParenchymaHu;
+                    hu[row + lo + t] = (short)Math.Round(v);
+                }
+            }
+            return buf;
+        }, _ => { });
+        return hu;
+    }
+
+    /// <summary>
+    /// <see cref="Displace"/>'s row maps for <paramref name="head"/>: per row along x (index k·Ny + j) the moving brain segment
+    /// <see cref="RowDisplacement.Walls"/> [2r] … [2r + 1] (−1 where the row does not move), the smoothed backward map
+    /// <see cref="RowDisplacement.Shift"/> (source − output position, voxels, from the segment's start) and the gap the brain left under
+    /// the bleed <see cref="RowDisplacement.Gap"/> (0–1), null for untouched rows; <see cref="RowDisplacement.Sides"/> 1 pushed from the
+    /// left table, 2 from the right. Null when the head's centre is off the grid.
+    /// </summary>
+    internal static RowDisplacement? DisplacementMaps(CtVoxelVolume head, IReadOnlyList<IntracranialBleed> bleeds, Vec3 centre, float[] table, double edge)
+    {
         int nx = head.Nx, ny = head.Ny, nz = head.Nz;
         int ic = (int)Math.Round((centre.X - head.OriginMm.X) / head.DxMm);
-        if (ic < 1 || ic >= nx - 1) return hu;
+        if (ic < 1 || ic >= nx - 1) return null;
         var walls = new int[2 * ny * nz];
         var push = new float[2 * ny * nz]; // [0]: from the +x (left) table, [1]: from the −x (right) table
         Array.Fill(walls, -1);
@@ -374,41 +423,7 @@ public static partial class CtLesions
         // 2. The maps smoothed over neighbouring rows and slices (rows are pushed one by one; the brain moves as a whole), each
         //    neighbour weighted where its own brain segment covers the voxel.
         (float[]?[] smoothShift, float[]?[] smoothGap) = SmoothMaps(shift, gap, walls, ny, nz, DisplaceSmoothingMm / head.DyMm, DisplaceSmoothingMm / head.DzMm);
-        // 3. Resample each row through its smoothed (monotone) map; sulcal effacement where the cortex is compressed.
-        System.Threading.Tasks.Parallel.For(0, nz, () => new RowBuffers(nx), (k, _, buf) =>
-        {
-            double dx = head.DxMm;
-            for (int j = 0; j < ny; j++)
-            {
-                int r = k * ny + j, lo = walls[2 * r], hi = walls[2 * r + 1];
-                float[]? d = smoothShift[r], g = smoothGap[r];
-                if (lo < 0 || d is null || g is null) continue;
-                long row = ((long)k * ny + j) * nx;
-                int n = hi - lo + 1;
-                Array.Copy(head.Hu, row + lo, buf.Src, 0, n);
-                double[] s = buf.Phi;
-                for (int t = 0; t < n; t++)
-                {
-                    s[t] = Math.Clamp(t + d[t], 0, n - 1);
-                    if (t > 0 && s[t] < s[t - 1]) s[t] = s[t - 1];
-                }
-                bool left = (sides[r] & 1) != 0, right = (sides[r] & 2) != 0;
-                for (int t = 0; t < n; t++)
-                {
-                    int p = Math.Min((int)s[t], n - 2);
-                    double f = s[t] - p, v = n > 1 ? (1 - f) * buf.Src[p] + f * buf.Src[p + 1] : buf.Src[0];
-                    double ds = n < 3 ? 1 : t == 0 ? s[1] - s[0] : t == n - 1 ? s[n - 1] - s[n - 2] : 0.5 * (s[t + 1] - s[t - 1]);
-                    double squeeze = Math.Max(ds > 1 ? 1 - 1 / ds : 0, g[t]);
-                    // sulcal effacement: CSF left in compressed cortex (within ~2 cm of the pushed surface) is pulled towards cortex
-                    double depth = Math.Min(left ? (n - 1 - s[t]) * dx : double.MaxValue, right ? s[t] * dx : double.MaxValue);
-                    if (v > -50 && v < 20) v += Math.Clamp(squeeze / 0.5, 0, 1) * (1 - SmoothStep(15.0, 30.0, depth)) * (ParenchymaHu - v);
-                    v = (1 - g[t]) * v + g[t] * ParenchymaHu;
-                    hu[row + lo + t] = (short)Math.Round(v);
-                }
-            }
-            return buf;
-        }, _ => { });
-        return hu;
+        return new RowDisplacement(walls, smoothShift, smoothGap, sides);
     }
 
     /// <summary>

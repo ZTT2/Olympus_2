@@ -166,7 +166,12 @@ public sealed class SimRadMrTests : IDisposable
         string findings = SimRadMr.Findings(order);
         Assert.Contains("acute left subdural haematoma, up to 12 mm", findings, StringComparison.Ordinal);
         Assert.Contains("stand-in", findings, StringComparison.Ordinal);
+        Assert.Contains("pushed aside as on CT (midline shift to the other side)", findings, StringComparison.Ordinal);
         Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
+        // the brain was pushed before the blood went in: the request's grey matter differs from the bleed painted on the unpushed head
+        var (unpushed, _) = MrLesions.WithBleed(head, MrStudyPipeline.BrainCentroid(head), bleed!);
+        int grey = request.Model.TissueKeys.ToList().IndexOf("brain-grey");
+        Assert.False(request.Model.Fractions(grey).SequenceEqual(unpushed.Fractions(grey)), "the brain was not pushed");
     }
 
     [Fact]

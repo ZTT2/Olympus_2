@@ -108,13 +108,14 @@ public sealed class SimRadMr : ISimRadModality
         }
         if (bleed is not null)
         {
+            model = MrLesions.WithMassEffect(model, centre, bleed); // the brain pushed aside first, as on CT
             (model, _) = MrLesions.WithBleed(model, centre, bleed);
             foreach (var (key, value) in MrLesions.HyperacuteClot(field)) overrides[key] = value;
         }
         return request with { Model = model, CentreMm = centre, Overrides = overrides };
     }
 
-    /// <summary>What the findings say for a bleed shown on MR: as on CT, with the MR appearance a stand-in and no mass effect.</summary>
+    /// <summary>What the findings say for a bleed shown on MR: as on CT, pushed aside as on CT (D204), with the MR appearance a stand-in and no oedema.</summary>
     public static string BleedNote(IntracranialBleed bleed)
     {
         ArgumentNullException.ThrowIfNull(bleed);
@@ -129,7 +130,9 @@ public sealed class SimRadMr : ISimRadModality
             _ => "an acute " + side + " subdural haematoma",
         };
         return "Shows this patient's brain bleed as on CT: " + what + ", " + size + ". Its MR appearance is a stand-in for a bleed of a few"
-            + " hours (bright on T2, FLAIR and DWI with a dark rim); the brain is not pushed aside on MR (no midline shift).";
+            + " hours (bright on T2, FLAIR and DWI with a dark rim). The brain is pushed aside as on CT ("
+            + (bleed.Kind == BleedKind.Intraparenchymal ? "mass effect; the oedema round the clot is not shown on MR" : "midline shift to the other side")
+            + ").";
     }
 
     /// <summary>The findings: whose brain, what of this patient is shown, what is not.</summary>
