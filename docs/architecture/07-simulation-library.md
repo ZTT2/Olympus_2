@@ -2810,7 +2810,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
 | [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
-| [RadiographPipeline.cs](#radiographpipelinecs) | 581 |
+| [RadiographPipeline.cs](#radiographpipelinecs) | 590 |
 | [RadiographPipeline.CtVoxels.cs](#radiographpipelinectvoxelscs) | 102 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
@@ -3034,14 +3034,14 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 
 ### RadiographPipeline.cs
 
-`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 581 lines
+`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 590 lines
 
 Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place and collimate the field, the panel sits behind the exit surface, the primary is traced (mesh or voxel tracer) through the grid table, Monte Carlo scatter and dose run on a 1 mm grid of the beam's footprint plus a margin, exposure control sets the mAs, the detector reads out, doses are worked out (NCRP 172 incident kerma, DAP, MC organ doses, entrance kerma) and the image is processed and shuttered.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
-| `RadiographRequest(anatomy, view)` | mesh anatomy, or init `Voxels` or `CtVoxels` (exactly one); init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
+| `RadiographRequest(anatomy, view)` | mesh anatomy, or init `Voxels` or `CtVoxels` (exactly one); init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone`, `ChestLesions` | record | What to image. `ChestLesions` (D223, mesh only): `Phantoms.Anatomy.ChestLesions.Apply` paints them over the cropped definition's lungs after the lateral's arm removal (supine for the portable chest); the definition key gains their tags, so cached voxels never mix. |
 | `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
 | `CtVoxelAnatomy(volume, labels)` | `CtVoxelVolume`, `BodyLabels` | record | A real patient's CT (D220): landmarks from the labels; no organ doses, no arm removal. |
 | `RadiographPipeline(materials, transport).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. `transport` (the operator set's `IPhotonTransport`; null: the CPU directly) runs the scatter Monte Carlo (D181); the dose run stays on the CPU. |

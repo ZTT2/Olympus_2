@@ -59,6 +59,34 @@ public sealed class SimRadDxTests : IDisposable
     }
 
     [Fact]
+    public void Sim_meds_chest_complications_become_chest_lesions_on_the_sides_it_names()
+    {
+        SimImagingRequest order = SimRadImagingTests.Request("cxr-pa-lat") with
+        {
+            Complications = [ComplicationKind.Haemothorax, ComplicationKind.TensionPneumothorax, ComplicationKind.IschaemicStroke],
+        };
+
+        IReadOnlyList<ChestLesion> lesions = SimRadDx.ChestLesionsFor(order);
+
+        Assert.Equal([ChestLesion.Pneumothorax(patientLeft: false), ChestLesion.Haemothorax(patientLeft: true, ChestLesions.HaemothoraxVisibleMl)], lesions);
+        Assert.Empty(SimRadDx.ChestLesionsFor(SimRadImagingTests.Request("cxr-pa-lat")));
+    }
+
+    [Fact]
+    public void Chest_views_carry_the_lesions_and_the_pelvis_does_not()
+    {
+        SimImagingRequest chest = SimRadImagingTests.Request("cxr") with { Complications = [ComplicationKind.Haemothorax] };
+        SimImagingRequest pelvis = SimRadImagingTests.Request("pelvis-xr") with { Complications = [ComplicationKind.Haemothorax] };
+        var job = new SimRadJob(chest, AnatomicalPhantom.AdultMale, Path.Combine(_root, "job"));
+
+        Assert.Single(SimRadDx.Request(job, RadiographView.ChestApPortable, 0).ChestLesions);
+        Assert.Empty(SimRadDx.Request(job with { Request = pelvis }, RadiographView.PelvisAp, 0).ChestLesions);
+        Assert.Contains("left haemothorax (500 mL)", SimRadDx.Findings(chest), StringComparison.Ordinal);
+        Assert.Equal(SimRadDx.BaselineNote, SimRadDx.Findings(pelvis));
+        Assert.Equal(SimRadDx.BaselineNote, SimRadDx.Findings(SimRadImagingTests.Request("cxr")));
+    }
+
+    [Fact]
     public async Task A_dx_study_without_views_makes_nothing()
     {
         var study = new ImagingStudy("skull-xr", "Skull X-ray", "DX", "Head", SimImagingRegion.Head);
