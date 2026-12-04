@@ -24,6 +24,25 @@ public static class AnatomicalPhantoms
     };
 
     /// <summary>
+    /// The anatomy point (LPS) <see cref="ToPhantomDefinition"/> moves to the origin for a crop of [<paramref name="zMinMm"/>,
+    /// <paramref name="zMaxMm"/>]: the x, y centre of the structures it keeps and the mid z of the range clipped to them. A point p of the
+    /// anatomy is at p − this in the radiograph's frame (the placement's y flip undoes the mesh's mirror).
+    /// </summary>
+    public static Vec3 CropCentre(AnatomicalPhantom anatomy, double zMinMm = double.NegativeInfinity, double zMaxMm = double.PositiveInfinity)
+    {
+        ArgumentNullException.ThrowIfNull(anatomy);
+        Box3 all = Box3.Empty;
+        foreach (AnatomyStructure s in anatomy.Structures)
+        {
+            var (min, max) = s.Bounds;
+            if (max.Z >= zMinMm && min.Z <= zMaxMm) all = all.Union(new Box3(min, max));
+        }
+        if (all.IsEmpty) throw new ArgumentException($"No structure of {anatomy.KeyAtVersion} lies between z = {zMinMm} and {zMaxMm} mm.");
+        double z0 = Math.Max(zMinMm, all.Min.Z), z1 = Math.Min(zMaxMm, all.Max.Z);
+        return new Vec3((all.Min.X + all.Max.X) / 2, (all.Min.Y + all.Max.Y) / 2, (z0 + z1) / 2);
+    }
+
+    /// <summary>
     /// A synthetic-phantom definition of <paramref name="anatomy"/>: the structures whose z-extent overlaps [<paramref name="zMinMm"/>,
     /// <paramref name="zMaxMm"/>] (whole structures, not cut), translated so the crop's centre (x, y of the body, mid z) is at the
     /// origin. Structure priorities are spread so that, at equal anatomy priority, the smaller structure wins.

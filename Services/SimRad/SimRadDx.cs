@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.Dicom;
@@ -34,7 +35,7 @@ public sealed class SimRadDx : ISimRadModality
 
     /// <summary>What the findings say until patient state is imaged. Honest about the gap so nobody reads a normal film as this patient's.</summary>
     public const string BaselineNote =
-        "Simulated radiograph of the baseline adult male phantom. This patient's injuries, lines and tubes and body size are not shown yet.";
+        "Simulated radiograph of the baseline adult male phantom. This patient's injuries, IV lines and body size are not shown yet.";
 
     /// <summary>
     /// Body beyond the film's region (lung apices to bases, or the hip bones) at each end of the slab a real-CT film is traced through, mm:
@@ -102,16 +103,77 @@ public sealed class SimRadDx : ISimRadModality
             && SimRadVoxelRegions.HasLandmarks(labels)
             ? await Task.Run(() => PersonAnatomy(body, labels, job.Request, views[0]), cancellationToken).ConfigureAwait(false)
             : null;
+        // D237: the tubes and catheters Sim Med put in, on the chest films, placed on this anatomy's airway and ribs
+        IReadOnlyList<ChestDevice> devices = DevicesFor(job.Request);
+        IReadOnlyList<RadiographDevice> placed = devices.Count == 0 || views.All(v => v == RadiographView.PelvisAp) ? []
+            : await Task.Run(() => Place(devices, person is null ? Landmarks(job.Anatomy, ChestLesionsFor(job.Request))
+                : ChestDevices.FromCt(person.Anatomy.Volume, person.Anatomy.Labels)), cancellationToken).ConfigureAwait(false);
         for (int i = 0; i < views.Count; i++)
         {
             RadiographRequest request = (person is null ? Request(job, views[i], i, cache) : PersonRequest(job, views[i], i, person, cache))
-                with { ScatterHistories = histories };
+                with { ScatterHistories = histories, Devices = views[i] == RadiographView.PelvisAp ? [] : placed };
             RadiographResult result = await Task.Run(() => pipeline.Run(request, cancellationToken), cancellationToken).ConfigureAwait(false);
             string folder = Path.Combine(job.OutputFolder, FolderFor(views[i], i));
             var dicom = new DxDicomRequest(result, UnitFor(views[i]), job.Request.Study.Name, folder) { StudyKey = studyKey, FirstSeriesNumber = 1 + 3 * i };
             await DicomDxWriter.WriteAsync(dicom, cancellationToken).ConfigureAwait(false);
         }
         return new SimImagingResult(job.OutputFolder, person is null ? Findings(job.Request) : PersonFindings(job.Request, person));
+    }
+
+    /// <summary>
+    /// The tubes and catheters of <paramref name="order"/>'s interventions (contract v5, D237): intubation → an oral endotracheal tube
+    /// (inner diameter 7.0 mm for a woman, 8.0 for a man: the usual adult choices; a stand-in, Sim Med does not say); a surgical airway → a
+    /// 6.0 mm tube through the cricothyroid membrane; a chest tube → a drain on the side of Sim Med's haemothorax (left) when one is
+    /// active, else of its tension pneumothorax (right); a needle decompression → a catheter on the right (Sim Med's tension pneumothorax).
+    /// IV and IO lines, pacing pads and collars are not drawn.
+    /// </summary>
+    public static IReadOnlyList<ChestDevice> DevicesFor(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        var devices = new List<ChestDevice>();
+        if (order.Interventions is not { } done) return devices;
+        bool Did(InterventionKind k) => done.Any(d => d.Kind == k);
+        double ett = order.Patient.Sex == PatientSex.Female ? 7.0 : 8.0;
+        if (Did(InterventionKind.Intubation)) devices.Add(new ChestDevice(ChestDeviceKind.EndotrachealTube, TubeInnerDiameterMm: ett));
+        else if (Did(InterventionKind.SurgicalAirway)) devices.Add(new ChestDevice(ChestDeviceKind.CricothyroidotomyTube, TubeInnerDiameterMm: 6.0));
+        if (Did(InterventionKind.ChestTube))
+            devices.Add(new ChestDevice(ChestDeviceKind.ChestDrain, PatientLeft: order.Complications.Contains(ComplicationKind.Haemothorax)));
+        if (Did(InterventionKind.NeedleDecompression)) devices.Add(new ChestDevice(ChestDeviceKind.NeedleDecompression, PatientLeft: false));
+        return devices;
+    }
+
+    /// <summary>
+    /// The mesh anatomy's device landmarks (<see cref="ChestDevices.FromMesh"/>), with the trachea moved as the chest lesions move it: a
+    /// tension pneumothorax pushes the mediastinum, trachea included, <see cref="ChestLesions.MediastinalShiftMm"/> away from its side (D224).
+    /// </summary>
+    public static ChestLandmarks Landmarks(AnatomicalPhantom anatomy, IReadOnlyList<ChestLesion> lesions)
+    {
+        ArgumentNullException.ThrowIfNull(anatomy);
+        ArgumentNullException.ThrowIfNull(lesions);
+        ChestLandmarks m = ChestDevices.FromMesh(anatomy);
+        double shift = lesions.Where(l => l.Kind == ChestLesionKind.Pneumothorax).Sum(l => l.PatientLeft ? -ChestLesions.MediastinalShiftMm : ChestLesions.MediastinalShiftMm);
+        return shift == 0 ? m : m with { Trachea = m.Trachea.Select(p => p + new Olympus.Simulation.Geometry.Vec3(shift, 0, 0)).ToList() }; // LPS +x = patient's left
+    }
+
+    /// <summary>The <paramref name="devices"/> placed on <paramref name="landmarks"/> (<see cref="ChestDevices.Build"/>).</summary>
+    public static IReadOnlyList<RadiographDevice> Place(IReadOnlyList<ChestDevice> devices, ChestLandmarks landmarks) =>
+        devices.Select(d => ChestDevices.Build(d, landmarks)).ToList();
+
+    /// <summary>The words for the films' tubes and catheters: " It shows a … ." or "" when there are none.</summary>
+    public static string DeviceWords(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        if (ViewsFor(order.Study).All(v => v == RadiographView.PelvisAp)) return "";
+        var words = DevicesFor(order).Select(d => d.Kind switch
+        {
+            ChestDeviceKind.EndotrachealTube => string.Create(CultureInfo.InvariantCulture,
+                $"an endotracheal tube ({d.TubeInnerDiameterMm:0.0} mm, tip {ChestDevices.EndotrachealTipAboveCarinaMm / 10:0} cm above the carina)"),
+            ChestDeviceKind.CricothyroidotomyTube => "a cricothyroidotomy tube",
+            ChestDeviceKind.ChestDrain => string.Create(CultureInfo.InvariantCulture,
+                $"a {(d.PatientLeft ? "left" : "right")} chest drain ({ChestDevices.ChestDrainFrench:0} Fr, tip toward the apex)"),
+            _ => $"a {(d.PatientLeft ? "left" : "right")} needle decompression catheter (14 G, 5th intercostal space, anterior axillary line)",
+        }).ToList();
+        return words.Count == 0 ? "" : " It shows " + string.Join(" and ", words) + ".";
     }
 
     /// <summary>
@@ -173,7 +235,7 @@ public sealed class SimRadDx : ISimRadModality
             $"Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
         if (s.Capped) text.Append(string.Create(CultureInfo.InvariantCulture, $" She could only be sized to {s.ResultWedMm:0} mm."));
-        text.Append(" This patient's injuries and lines and tubes are not shown yet.");
+        text.Append(DeviceWords(order)).Append(" This patient's injuries and IV lines are not shown yet.");
         if (!ViewsFor(order.Study).All(v => v == RadiographView.PelvisAp))
             text.Append(" The head and neck and the body are two different people's, joined at the thoracic inlet.");
         text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
@@ -227,12 +289,15 @@ public sealed class SimRadDx : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(order);
         IReadOnlyList<ChestLesion> lesions = ViewsFor(order.Study).Contains(RadiographView.PelvisAp) ? [] : ChestLesionsFor(order);
-        if (lesions.Count == 0) return BaselineNote;
+        string tubes = DeviceWords(order);
+        if (lesions.Count == 0 && tubes.Length == 0) return BaselineNote;
+        if (lesions.Count == 0)
+            return "Simulated radiograph of the baseline adult male phantom." + tubes + " This patient's injuries, IV lines and body size are not shown yet.";
         var shown = lesions.Select(l => l.Kind == ChestLesionKind.Pneumothorax
             ? "a right tension pneumothorax (lung collapsed to the hilum, the mediastinum pushed 20 mm to the left)"
             : string.Create(CultureInfo.InvariantCulture, $"a left haemothorax ({l.VolumeMl:0} mL)"));
-        return "Simulated radiograph of the adult male phantom showing " + string.Join(" and ", shown)
-            + ". This patient's other injuries, lines and tubes and body size are not shown yet.";
+        return "Simulated radiograph of the adult male phantom showing " + string.Join(" and ", shown) + "." + tubes
+            + " This patient's other injuries, IV lines and body size are not shown yet.";
     }
 
     /// <summary>The sub-folder of view <paramref name="index"/>, e.g. "1-ChestPa".</summary>

@@ -3,6 +3,7 @@ using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Transport;
+using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
@@ -125,11 +126,48 @@ public sealed class SimRadDxTests : IDisposable
 
         Assert.StartsWith("Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient (110 kg, 165 cm: a water-equivalent diameter of 297 mm", text, StringComparison.Ordinal);
         Assert.Contains("25 mm of fat added round her", text, StringComparison.Ordinal);
-        Assert.Contains("lines and tubes are not shown yet", text, StringComparison.Ordinal);
+        Assert.Contains("injuries and IV lines are not shown yet", text, StringComparison.Ordinal);
         Assert.Contains(SimRadVoxelPhantoms.Person.Source, text, StringComparison.Ordinal);
         Assert.Contains("scaled to 0.81 of the source's width and depth", SimRadDx.PersonFindings(order, scaled), StringComparison.Ordinal);
         Assert.Contains("joined at the thoracic inlet", text, StringComparison.Ordinal);
         Assert.DoesNotContain("thoracic inlet", SimRadDx.PersonFindings(order with { Study = ImagingStudies.Find("pelvis-xr")! }, grown), StringComparison.Ordinal); // no head on a pelvis film
+    }
+
+    [Fact]
+    public void Sim_meds_interventions_become_tubes_and_catheters_on_the_chest_films()
+    {
+        static SimImagingIntervention Done(InterventionKind k) => new(k, 60);
+        SimImagingRequest order = SimRadImagingTests.Request("cxr") with
+        {
+            Interventions = [Done(InterventionKind.Intubation), Done(InterventionKind.ChestTube), Done(InterventionKind.NeedleDecompression), Done(InterventionKind.IvAccess)],
+        };
+
+        IReadOnlyList<Olympus.Simulation.Physics.Radiography.ChestDevice> devices = SimRadDx.DevicesFor(order);
+
+        Assert.Equal([Olympus.Simulation.Physics.Radiography.ChestDeviceKind.EndotrachealTube, Olympus.Simulation.Physics.Radiography.ChestDeviceKind.ChestDrain,
+            Olympus.Simulation.Physics.Radiography.ChestDeviceKind.NeedleDecompression], devices.Select(d => d.Kind));
+        Assert.Equal(8.0, devices[0].TubeInnerDiameterMm);                         // a man's tube
+        Assert.False(devices[1].PatientLeft);                                      // no haemothorax: the pneumothorax's side, right
+        Assert.True(SimRadDx.DevicesFor(order with { Complications = [ComplicationKind.Haemothorax] })[1].PatientLeft);
+        Assert.Equal(7.0, SimRadDx.DevicesFor(order with { Patient = SimPatient.Default with { Sex = PatientSex.Female } })[0].TubeInnerDiameterMm);
+        Assert.Empty(SimRadDx.DevicesFor(SimRadImagingTests.Request("cxr")));      // a v4 request: none
+        Assert.Equal(Olympus.Simulation.Physics.Radiography.ChestDeviceKind.CricothyroidotomyTube,
+            Assert.Single(SimRadDx.DevicesFor(order with { Interventions = [Done(InterventionKind.SurgicalAirway)] })).Kind);
+
+        string findings = SimRadDx.Findings(order);
+        Assert.Contains("an endotracheal tube (8.0 mm, tip 5 cm above the carina)", findings, StringComparison.Ordinal);
+        Assert.Contains("a right chest drain (28 Fr", findings, StringComparison.Ordinal);
+        Assert.Contains("a right needle decompression catheter", findings, StringComparison.Ordinal);
+        Assert.Equal("", SimRadDx.DeviceWords(order with { Study = ImagingStudies.Find("pelvis-xr")! })); // none on a pelvis film
+    }
+
+    [Fact]
+    public void A_tension_pneumothorax_moves_the_tube_with_the_trachea()
+    {
+        ChestLandmarks plain = SimRadDx.Landmarks(AnatomicalPhantom.AdultMale, []);
+        ChestLandmarks pushed = SimRadDx.Landmarks(AnatomicalPhantom.AdultMale, [ChestLesion.Pneumothorax(patientLeft: false)]);
+
+        Assert.Equal(ChestLesions.MediastinalShiftMm, pushed.Trachea[^1].X - plain.Trachea[^1].X, 9); // a right one pushes it to the patient's left (+x)
     }
 
     /// <summary>A GPU-labelled transport that is never run (only its back end is read).</summary>

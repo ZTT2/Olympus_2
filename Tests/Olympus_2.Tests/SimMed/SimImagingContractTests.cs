@@ -55,6 +55,26 @@ public class SimImagingContractTests
     }
 
     [Fact]
+    public void The_request_carries_the_interventions_done_once_with_how_long_ago()
+    {
+        var simRad = new FakeSimRad(_ => Task.FromResult<SimImagingResult?>(new("s", null)));
+        var p = Engine(simRad);
+        p.Perform(InterventionKind.Intubation);
+        Run(p, 30);
+        p.Perform(InterventionKind.ChestTube);
+        p.Perform(InterventionKind.Oxygen); // ongoing: not a device, not sent
+        p.OrderImaging(ImagingStudies.Find("cxr")!);
+
+        Run(p, 200);
+
+        SimImagingRequest r = Assert.Single(simRad.Requests);
+        Assert.Equal(5, SimImagingContract.Version);
+        IReadOnlyList<SimImagingIntervention> done = r.Interventions!;
+        Assert.Equal([InterventionKind.Intubation, InterventionKind.ChestTube], done.Select(i => i.Kind));
+        Assert.True(done[0].SecondsSinceDone > done[1].SecondsSinceDone && done[1].SecondsSinceDone > 0);
+    }
+
+    [Fact]
     public void The_patient_stays_on_the_table_until_Sim_Rad_finishes()
     {
         var done = new TaskCompletionSource<SimImagingResult?>();

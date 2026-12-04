@@ -230,6 +230,7 @@ public sealed partial class PatientPhysiology
         Neuro = NeuroNow(),
         Injuries = _injuries.Select(i => new SimImagingInjury(i.Kind, i.Info.Organ, i.Info.Side, i.Grade, Seconds - i.StartedAt,
             i.Bleed.LostMl, EffectiveRate(i.Bleed) >= InternalInjuries.ActiveBleedMlPerMin)).ToList(),
+        Interventions = _done.OrderBy(d => d.Value).Select(d => new SimImagingIntervention(d.Key, Seconds - d.Value)).ToList(),
     };
 
     /// <summary>
