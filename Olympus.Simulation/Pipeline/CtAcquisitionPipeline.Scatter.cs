@@ -195,12 +195,15 @@ public sealed partial class CtAcquisitionPipeline
             $"views={o.SparseViews};bins={o.ChannelsPerBin}x{o.RowsPerBin};target={o.TargetHu:R};n={o.MinHistoriesPerView}-{o.MaxHistoriesPerView};rounds={o.BatchesPerRound};central={o.CentralRadiusMm:R};avg={o.NoiseAveragingViews?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"};sigma={o.FixedSigmaBins?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "adaptive"};fd={t.ForcedDetectionBins};cut={t.CutoffKeV:R};batch={t.HistoriesPerBatch};rr={t.RouletteWeightFraction:R}/{t.RouletteSurvival:R};unc={t.TallyUncollided};ratio={o.RatioSmoothing};aspect={o.RowSmoothingAspect:R}");
     }
 
-    private ScatterStageResult ComputeScatter(RunContext run, Sinogram primary, IProgress<double> progress)
+    private ScatterStageResult ComputeScatter(RunContext run, Sinogram primary, IProgress<double> progress) =>
+        AddScatter(run, primary, EstimateScatter(run, progress, run.CancellationToken));
+
+    /// <summary>Every rotation's coarse estimate and its scatter-to-blank ratio at the rotation's slices, views and channels (no primary needed).</summary>
+    private List<(RotationScatter Rotation, float[] Ratio)> EstimateScatter(RunContext run, IProgress<double> progress, CancellationToken cancellationToken)
     {
         CtAcquisitionRequest r = run.Request;
         List<(double CentreZMm, int[] Rows)> groups = run.RotationGroups();
-        Sinogram result = primary.Clone();
-        var rotations = new List<RotationScatter>();
+        var rotations = new List<(RotationScatter, float[])>();
         for (int g = 0; g < groups.Count; g++)
         {
             (double centre, int[] rows) = groups[g];
@@ -214,12 +217,113 @@ public sealed partial class CtAcquisitionPipeline
                 Grid = r.VoxelBase is null ? null : run.VoxelGridAt(centre), // D218
             };
             CtScatterResult estimate = _operators.PhotonTransport.Estimate(request, new ScaledProgress(progress, (double)g / groups.Count, 1.0 / groups.Count),
-                run.CancellationToken);
+                cancellationToken);
             float[] s = estimate.InterpolateAt(run.Geometry, RelativeRows(run, rows, centre), run.RowWidthMm);
-            Combine(result, rows, (row, i, value) => (float)-Math.Log(Math.Exp(-primary.Values[i]) + Math.Max(0f, s[row])), run.CancellationToken);
-            rotations.Add(new RotationScatter(centre, rows, estimate));
+            rotations.Add((new RotationScatter(centre, rows, estimate), s));
         }
-        return new ScatterStageResult(result, rotations);
+        return rotations;
+    }
+
+    /// <summary>The primary with each rotation's scatter added in intensity, p' = −ln(e^(−p) + s) (rotations cover disjoint rows).</summary>
+    private static ScatterStageResult AddScatter(RunContext run, Sinogram primary, List<(RotationScatter Rotation, float[] Ratio)> rotations)
+    {
+        Sinogram result = primary.Clone();
+        foreach ((RotationScatter rotation, float[] s) in rotations)
+            Combine(result, rotation.Rows, (row, i, value) => (float)-Math.Log(Math.Exp(-primary.Values[i]) + Math.Max(0f, s[row])), run.CancellationToken);
+        return new ScatterStageResult(result, rotations.Select(x => x.Rotation).ToList());
+    }
+
+    /// <summary>
+    /// True when the scatter stage of <paramref name="run"/> will be computed (not cached) with a photon transport off the CPU (D222): its
+    /// estimate then runs beside the primary projection (<see cref="ScatterAhead"/>). A CPU transport would only share the cores the
+    /// projection uses, so it keeps its place after the primary.
+    /// </summary>
+    private bool ScatterRunsAhead(RunContext run, string scatterKey) => run.Request.Recipe.Scatter != ScatterModel.Off
+        && _operators.PhotonTransport.Backend != ComputeBackend.Cpu && !(_cache.TryGet(scatterKey, out object? cached) && cached is ScatterStageResult);
+
+    /// <summary>
+    /// The scatter stage's estimate started before the primary projection (D222) on a worker thread, in a compute-call log of its own that the
+    /// scatter stage then takes over (so the stage's fingerprint names where the transport ran). Its progress reaches the run once the scatter
+    /// stage has started. The run's shared state it reads (rotations, beam, response, transport grid) is made before it starts.
+    /// </summary>
+    private sealed class ScatterAhead : IDisposable
+    {
+        private readonly CancellationTokenSource _cancel;
+        private readonly LateProgress _progress = new();
+        private readonly Task<(List<(RotationScatter Rotation, float[] Ratio)> Rotations, ComputeCallLog Log)> _work;
+        private readonly RunContext _run;
+
+        private ScatterAhead(CtAcquisitionPipeline owner, RunContext run)
+        {
+            _run = run;
+            _cancel = CancellationTokenSource.CreateLinkedTokenSource(run.CancellationToken);
+            CancellationToken token = _cancel.Token;
+            _work = Task.Run(() =>
+            {
+                using ComputeCallLog log = ComputeCallLog.Begin();
+                return (owner.EstimateScatter(run, _progress, token), log);
+            }, token);
+        }
+
+        /// <summary>Makes the run's shared state on this thread, then starts the estimate.</summary>
+        public static ScatterAhead Start(CtAcquisitionPipeline owner, RunContext run)
+        {
+            foreach ((double centre, _) in run.RotationGroups()) _ = run.ExtentAt(centre);
+            _ = run.Beam;
+            _ = run.ScatterResponse;
+            if (run.Request.VoxelBase is not null) _ = run.VoxelTransportGrid();
+            return new ScatterAhead(owner, run);
+        }
+
+        /// <summary>The scatter stage's work: waits for the estimate, records its calls in the stage's log and adds it to <paramref name="primary"/>.</summary>
+        public ScatterStageResult Finish(Sinogram primary, IProgress<double> progress)
+        {
+            _progress.Forward(progress);
+            (List<(RotationScatter Rotation, float[] Ratio)> rotations, ComputeCallLog log) = _work.GetAwaiter().GetResult();
+            log.ReplayInCurrent();
+            return AddScatter(_run, primary, rotations);
+        }
+
+        /// <summary>Stops an estimate the run no longer needs (the primary failed or was cancelled) and waits for it.</summary>
+        public void Dispose()
+        {
+            if (!_work.IsCompleted) _cancel.Cancel();
+            try
+            {
+                _work.Wait();
+            }
+            catch (AggregateException)
+            {
+                // the run already failed or was cancelled; its own exception is the one that surfaces
+            }
+            _cancel.Dispose();
+        }
+    }
+
+    /// <summary>Progress dropped until <see cref="Forward"/> names where it goes, then passed on (the latest value first).</summary>
+    private sealed class LateProgress : IProgress<double>
+    {
+        private readonly Lock _gate = new();
+        private IProgress<double>? _target;
+        private double _latest;
+
+        public void Forward(IProgress<double> target)
+        {
+            lock (_gate)
+            {
+                _target = target;
+                target.Report(_latest);
+            }
+        }
+
+        public void Report(double value)
+        {
+            lock (_gate)
+            {
+                _latest = value;
+                _target?.Report(value);
+            }
+        }
     }
 
     private static double[] RelativeRows(RunContext run, IReadOnlyList<int> rows, double centre) => rows.Select(i => run.SlicesZMm[i] - centre).ToArray();

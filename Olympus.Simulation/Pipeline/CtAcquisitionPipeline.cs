@@ -120,19 +120,39 @@ public sealed partial class CtAcquisitionPipeline
             primaryKeyParts.Add("voxelIodine", iodine.ContentHash); // D217: only when set, so earlier voxel keys are unchanged
         }
         string primaryKey = primaryKeyParts.Hash();
-        Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
-
         // calibrate scatter correction: the kernel tables of every rotation (Kernel model or the correction), loaded or generated here
         string calibrationStageKey = new StageKey(ScatterCalibrationStage).Add("kernels", NeedsKernelTables(run) ? run.KernelKeysText() : "none")
             .Add("operator", OperatorText(_operators.PhotonTransport)).Hash();
-        if (NeedsKernelTables(run)) run.KernelCalibration = run.Stage(2, _operators.PhotonTransport, calibrationStageKey, p => CalibrateScatter(run, p));
-        else run.Skip(2, calibrationStageKey);
-
-        // scatter (no mAs, noise, kernel or reconstruction settings): added to the primary in intensity
+        void CalibrateScatterStage()
+        {
+            if (NeedsKernelTables(run)) run.KernelCalibration = run.Stage(2, _operators.PhotonTransport, calibrationStageKey, p => CalibrateScatter(run, p));
+            else run.Skip(2, calibrationStageKey);
+        }
         string scatterKey = ScatterKey(run, primaryKey);
+
+        // D222: a scatter transported on the GPU does not need the primary, so it runs beside the primary projection (the calibration
+        // stage first, as the transport may read its tables); the scatter stage then only adds it to the primary. Every value is unchanged.
+        ScatterAhead? ahead = null;
+        if (ScatterRunsAhead(run, scatterKey))
+        {
+            CalibrateScatterStage();
+            ahead = ScatterAhead.Start(this, run);
+        }
+        Sinogram primary;
         ScatterStageResult? scatter = null;
-        if (request.Recipe.Scatter == ScatterModel.Off) run.Skip(3, scatterKey);
-        else scatter = run.Stage(3, _operators.PhotonTransport, scatterKey, p => ComputeScatter(run, primary, p));
+        try
+        {
+            primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
+            if (ahead is null) CalibrateScatterStage();
+
+            // scatter (no mAs, noise, kernel or reconstruction settings): added to the primary in intensity
+            if (request.Recipe.Scatter == ScatterModel.Off) run.Skip(3, scatterKey);
+            else scatter = run.Stage(3, _operators.PhotonTransport, scatterKey, p => ahead is null ? ComputeScatter(run, primary, p) : ahead.Finish(primary, p));
+        }
+        finally
+        {
+            ahead?.Dispose();
+        }
         run.Scatter = scatter;
         Sinogram scattered = scatter?.Signal ?? primary;
 

@@ -92,7 +92,9 @@ public sealed class SimRadCtEndToEndTests
         string userTemp = OperatingSystem.IsWindows()
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")
             : Path.GetTempPath();
-        string root = Path.Combine(userTemp, "olympus-simrad-ct-body");
+        // OLYMPUS_SIMRAD_OUT: another folder for the series and the timings (e.g. on a data drive)
+        string outDir = Environment.GetEnvironmentVariable("OLYMPUS_SIMRAD_OUT") ?? userTemp;
+        string root = Path.Combine(outDir, "olympus-simrad-ct-body");
         if (Directory.Exists(root)) Directory.Delete(root, true);
         // D219: every body order takes the body to its phase with the organ labels that sit beside it
         BodyLabels labels = BodyLabels.Load(Path.Combine(Path.GetDirectoryName(path)!, SimRadVoxelPhantoms.BodyOrganLabels.FileName));
@@ -121,7 +123,7 @@ public sealed class SimRadCtEndToEndTests
             Assert.StartsWith(key == "ct-abdomen-nc" ? "Simulated non-contrast CT" : SimRadCt.VoxelBodyNoteStart, result.Findings, StringComparison.Ordinal);
             Assert.True(files > 100, line);
         }
-        File.WriteAllLines(Path.Combine(userTemp, "olympus-simrad-ct-body.txt"), lines);
+        File.WriteAllLines(Path.Combine(outDir, "olympus-simrad-ct-body.txt"), lines);
         Assert.True(slow.Count == 0, "Over the 90 s budget per study: " + string.Join("; ", slow));
     }
 }

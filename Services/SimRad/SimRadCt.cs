@@ -496,24 +496,38 @@ public sealed class SimRadCt : ISimRadModality
         IReadOnlyList<SimRadCtSeries> series = Plan(job, head, onBody ? body : null, labels);
         ImagingStudy study = job.Request.Study;
         string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
-        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
-        for (int i = 0; i < series.Count; i++)
+        OperatorSet operators = ComputeResolver.Resolve(_compute());
+        // D222: a trauma CT's series are made side by side (the mesh series mostly on the GPU while the body's primary is projected on
+        // the CPU), each with its own pipeline and cache, so each image is the one it would be alone; one failing cancels the other.
+        using var failed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        async Task MakeSeriesAsync(int i)
         {
-            SimRadCtSeries s = series[i];
-            if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
-                s = WithPhantom(s, await phasing.ConfigureAwait(false), labels!);
-            CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
-            // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
-            string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
-            var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
-                study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+            try
             {
-                ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
-                StudyKey = series.Count == 1 ? null : studyKey,
-                SeriesNumber = i + 1,
-            };
-            await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
+                SimRadCtSeries s = series[i];
+                if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
+                    s = WithPhantom(s, await phasing.ConfigureAwait(false), labels!);
+                var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
+                CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, failed.Token), failed.Token).ConfigureAwait(false);
+                // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
+                string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
+                var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
+                    study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+                {
+                    ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
+                    StudyKey = series.Count == 1 ? null : studyKey,
+                    SeriesNumber = i + 1,
+                };
+                await DicomSimulationWriter.WriteAsync(dicom, null, failed.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                await failed.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
         }
+        // a series cancelled because the other failed ends Canceled, so the failure is the exception that surfaces
+        await Task.WhenAll(Enumerable.Range(0, series.Count).Select(MakeSeriesAsync)).ConfigureAwait(false);
         return new SimImagingResult(job.OutputFolder, Findings(job.Request, head, body, labels));
     }
 
