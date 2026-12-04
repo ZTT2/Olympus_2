@@ -44,7 +44,7 @@ public static partial class MrLesions
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(bleed);
         bool rows = bleed.Kind is BleedKind.AcuteSubdural or BleedKind.Epidural;
-        if (!(rows || bleed.Kind == BleedKind.Intraparenchymal) || !(bleed.ThicknessMm > 0)) return model;
+        if (!(rows || bleed.Kind is BleedKind.Intraparenchymal or BleedKind.Contusion) || !(bleed.ThicknessMm > 0)) return model; // CT pushes these (D210: contusions too)
         int nx = model.Nx, ny = model.Ny, nz = model.Nz;
         double sp = model.SpacingMm;
         CtVoxelVolume ct = StandInCt(model);

@@ -137,7 +137,7 @@ public class MrMassEffectTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(BleedKind.Subarachnoid)]
-    [InlineData(BleedKind.Contusion)]
+    [InlineData(BleedKind.Intraventricular)] // CSF kinds never push (D195); contusions do, as on CT (D210)
     public void Kinds_without_a_push_on_mr_leave_the_head_alone(BleedKind kind)
     {
         MrHeadModel head = Ball();
