@@ -15,7 +15,7 @@ namespace Olympus_2.Tests.SimRad;
 /// </summary>
 public sealed class SimRadLiverInjuryMontageTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-1.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-2.ovox";
 
     [Fact(Explicit = true)]
     public void Painted_liver_injuries_through_the_ct_body_recipe()

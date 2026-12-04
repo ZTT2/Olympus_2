@@ -256,6 +256,91 @@ public sealed class SimRadCt : ISimRadModality
     /// <summary>The findings for a body imaged on <paramref name="file"/>.</summary>
     public static string VoxelBodyNote(SimRadPhantomFile file) => VoxelBodyNoteStart + " Anatomy: " + file.Source + ".";
 
+    /// <summary>The liver injuries of <paramref name="order"/> (contract v4, D207); none on a v1-v3 order.</summary>
+    public static IReadOnlyList<SimImagingInjury> LiverInjuriesOf(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.Injuries?.Where(i => i.Kind == InternalInjuryKind.LiverLaceration).ToList() ?? [];
+    }
+
+    /// <summary>
+    /// What to paint into the real body for <paramref name="order"/> (D209, D215): one <see cref="LiverLaceration"/> per liver injury
+    /// (its grade, a contrast blush while it actively bleeds) and one <see cref="Haemoperitoneum"/> of all the blood they have lost (from
+    /// 1 mL), as <see cref="BodyLesions.LiverInjury"/> gives for one injury. Seeded from the order id, so the same order paints the same
+    /// injury. The liver's bleed is also in the order's <c>Bleeds</c> (<see cref="BleedSite.Liver"/>); that one is not painted again.
+    /// </summary>
+    public static IReadOnlyList<BodyInjury> BodyInjuriesFor(SimImagingRequest order)
+    {
+        IReadOnlyList<SimImagingInjury> liver = LiverInjuriesOf(order);
+        if (liver.Count == 0) return [];
+        int seed = Math.Max(1, order.OrderId);
+        var injuries = new List<BodyInjury>();
+        for (int n = 0; n < liver.Count; n++)
+            injuries.Add(new LiverLaceration(Math.Clamp(liver[n].Grade, 1, 5), seed + n, liver[n].ActivelyBleeding));
+        double blood = liver.Sum(i => Math.Max(0, i.BloodLostMl));
+        if (blood >= 1 && double.IsFinite(blood)) injuries.Add(new Haemoperitoneum(blood, seed));
+        return injuries;
+    }
+
+    /// <summary>
+    /// <paramref name="body"/> with <paramref name="order"/>'s liver injuries painted in (<see cref="BodyInjuriesFor"/>); the body itself
+    /// when there are none or the organ labels are not here yet (so its cache keys are unchanged).
+    /// </summary>
+    public static CtVoxelVolume PaintBody(CtVoxelVolume body, BodyLabels? labels, SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        IReadOnlyList<BodyInjury> injuries = BodyInjuriesFor(order);
+        return labels is null || injuries.Count == 0 ? body : BodyLesions.Paint(body, labels, injuries).Volume;
+    }
+
+    private static string Roman(int grade) => Math.Clamp(grade, 1, 5) switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", _ => "V" };
+
+    /// <summary>About <paramref name="ml"/> mL, rounded to 10 mL below 100 and to 50 mL from it.</summary>
+    private static string AboutMl(double ml) =>
+        (ml < 100 ? Math.Round(ml / 10) * 10 : Math.Round(ml / 50) * 50).ToString("0", CultureInfo.InvariantCulture) + " mL";
+
+    /// <summary>The liver injuries in words: "an AAST grade III liver laceration, about 600 mL of free blood (haemoperitoneum), still bleeding".</summary>
+    private static string LiverInjuryWords(SimImagingRequest order)
+    {
+        IReadOnlyList<SimImagingInjury> liver = LiverInjuriesOf(order);
+        string grades = string.Join(" and ", liver.Select(i => "an AAST grade " + Roman(i.Grade) + " liver laceration"));
+        double blood = liver.Sum(i => Math.Max(0, i.BloodLostMl));
+        return grades + (blood >= 1 ? ", about " + AboutMl(blood) + " of free blood (haemoperitoneum)" : ", no free blood yet")
+            + (liver.Any(i => i.ActivelyBleeding) ? ", still bleeding" : "");
+    }
+
+    /// <summary>The findings of a real body with <paramref name="order"/>'s liver injuries painted in (<see cref="VoxelBodyInjuryNoteStart"/> first).</summary>
+    public static string VoxelBodyInjuryNote(SimImagingRequest order, SimRadPhantomFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        IReadOnlyList<SimImagingInjury> liver = LiverInjuriesOf(order);
+        double blood = liver.Sum(i => Math.Max(0, i.BloodLostMl));
+        string shown = string.Join(" and ", liver.Select(i => "an AAST grade " + Roman(i.Grade) + " laceration of the right lobe of the liver"))
+            + (blood >= 1 ? ", haemoperitoneum of about " + AboutMl(blood) + " (perihepatic space and Morison's pouch first, then the right gutter and pelvis)" : "")
+            + (liver.Any(i => i.ActivelyBleeding) ? ", and active contrast extravasation (a blush: it is still bleeding)" : ", no active extravasation");
+        return VoxelBodyInjuryNoteStart + shown + ". The source patient's fatty liver was brightened to a typical enhancing liver (about 98 HU) "
+            + "so the injury shows as it would. Other injuries and body size are not shown yet; the hips' outer edges are cut flat where the source scan's field of view ended. "
+            + "Anatomy: " + file.Source + ".";
+    }
+
+    /// <summary>How <see cref="VoxelBodyInjuryNote"/> starts.</summary>
+    public const string VoxelBodyInjuryNoteStart =
+        "Simulated contrast-enhanced CT (portal venous phase) of a real adult abdomen and pelvis, lower chest to upper thighs, with this patient's "
+        + "liver injury shown as ";
+
+    /// <summary>
+    /// What the findings add when <paramref name="order"/> has a liver injury the scan does not show (the mesh anatomy, or the real body
+    /// before its organ labels are here); empty without one or for a head study.
+    /// </summary>
+    public static string InjuryNotShownNote(SimImagingRequest order, bool realBody = false)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        if (LiverInjuriesOf(order).Count == 0 || order.Region is SimImagingRegion.Head or SimImagingRegion.HeadAndNeck) return "";
+        return " This patient's liver injury (" + LiverInjuryWords(order) + ") is not shown on this scan: "
+            + (realBody ? "the real body's organ labels are still being downloaded."
+                : "injuries are painted only into the real body, which contrast abdomen-and-pelvis and trauma CTs use.");
+    }
+
     /// <summary>
     /// True when <paramref name="order"/> images the real body (D208, user 2026-12-03): contrast studies of the abdomen and pelvis and
     /// trauma CTs, because the source is a contrast scan; non-contrast body orders keep the mesh until the body can be de-enhanced, and
@@ -270,16 +355,20 @@ public sealed class SimRadCt : ISimRadModality
     private readonly Func<ComputeOptions> _compute;
     private readonly Func<CtVoxelVolume?> _voxelHead;
     private readonly Func<CtVoxelVolume?> _voxelBody;
+    private readonly Func<BodyLabels?> _bodyLabels;
 
     /// <summary>
-    /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>) and
-    /// the voxel body (<paramref name="voxelBody"/>), each null when not here yet; tests pass their own.
+    /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>),
+    /// the voxel body (<paramref name="voxelBody"/>) and its organ labels (<paramref name="bodyLabels"/>, D215), each null when not here
+    /// yet; tests pass their own.
     /// </summary>
-    public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null)
+    public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null,
+        Func<BodyLabels?>? bodyLabels = null)
     {
         _compute = compute ?? ComputeSetup.Options;
         _voxelHead = voxelHead ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Head));
         _voxelBody = voxelBody ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Body));
+        _bodyLabels = bodyLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadBodyLabelsOrStartDownload());
     }
 
     public string Modality => "CT";
@@ -289,6 +378,12 @@ public sealed class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
         CtVoxelVolume? body = UsesVoxelBody(job.Request) ? _voxelBody() : null;
+        // Labels only when there is something to paint, so an order without injuries never waits on (or downloads) them.
+        BodyLabels? labels = body is not null && LiverInjuriesOf(job.Request).Count > 0 ? _bodyLabels() : null;
+        // Painting takes seconds (D209, D215): it runs in the background while a trauma CT's first (mesh) series is made, and the body's
+        // series takes the painted volume (same key, version and extent, so the same acquisition as Series would give).
+        Task<CtVoxelVolume>? painting = body is not null && labels is not null && UsesVoxelBody(job.Request)
+            ? Task.Run(() => PaintBody(body, labels, job.Request), cancellationToken) : null;
         IReadOnlyList<SimRadCtSeries> series = Series(job, head, body);
         ImagingStudy study = job.Request.Study;
         string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
@@ -296,6 +391,8 @@ public sealed class SimRadCt : ISimRadModality
         for (int i = 0; i < series.Count; i++)
         {
             SimRadCtSeries s = series[i];
+            if (painting is not null && ReferenceEquals(s.Request.VoxelBase, body))
+                s = s with { Request = s.Request with { VoxelBase = await painting.ConfigureAwait(false) } };
             CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
             // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
             string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
@@ -308,19 +405,34 @@ public sealed class SimRadCt : ISimRadModality
             };
             await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
         }
-        string findings = body is not null
-            ? VoxelBodyNote(SimRadVoxelPhantoms.Body) + (job.Request.Region == SimImagingRegion.WholeBody ? TraumaUpperNote : "")
-            : head is null ? BaselineNote
-            : HeadBleedFor(job.Request) is { } bleed ? BleedNote(bleed) + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
+        return new SimImagingResult(job.OutputFolder, Findings(job.Request, head, body, labels));
+    }
+
+    /// <summary>
+    /// The findings of <paramref name="order"/> imaged on <paramref name="head"/> or <paramref name="body"/> (each null when the mesh is
+    /// used) with <paramref name="labels"/> (the body's organ labels, null when not here): what is real, what is painted, what is not shown.
+    /// </summary>
+    public static string Findings(SimImagingRequest order, CtVoxelVolume? head, CtVoxelVolume? body, BodyLabels? labels)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        string trauma = order.Region == SimImagingRegion.WholeBody ? TraumaUpperNote : "";
+        if (body is not null && UsesVoxelBody(order))
+            return labels is not null && BodyInjuriesFor(order).Count > 0
+                ? VoxelBodyInjuryNote(order, SimRadVoxelPhantoms.Body) + trauma
+                : VoxelBodyNote(SimRadVoxelPhantoms.Body) + trauma + InjuryNotShownNote(order, realBody: true);
+        if (head is null || order.Region != SimImagingRegion.Head) return BaselineNote + InjuryNotShownNote(order);
+        return HeadBleedFor(order) is { } bleed ? BleedNote(bleed) + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
             : VoxelHeadNote(SimRadVoxelPhantoms.Head);
-        return new SimImagingResult(job.OutputFolder, findings);
     }
 
     /// <summary>
     /// The series of <paramref name="job"/>: one (<see cref="Acquisition"/>), unless the order images the real body (D208): then the voxel
     /// body, and for a trauma CT first the baseline phantom from the vertex down to below the lung bases (the part the real body lacks).
+    /// With the body's organ labels (<paramref name="bodyLabels"/>) the order's liver injuries are painted into the body first
+    /// (<see cref="PaintBody"/>, D215).
     /// </summary>
-    public static IReadOnlyList<SimRadCtSeries> Series(SimRadJob job, CtVoxelVolume? voxelHead = null, CtVoxelVolume? voxelBody = null)
+    public static IReadOnlyList<SimRadCtSeries> Series(SimRadJob job, CtVoxelVolume? voxelHead = null, CtVoxelVolume? voxelBody = null,
+        BodyLabels? bodyLabels = null)
     {
         ArgumentNullException.ThrowIfNull(job);
         SimImagingRequest r = job.Request;
@@ -328,7 +440,7 @@ public sealed class SimRadCt : ISimRadModality
         if (voxelBody is null || !UsesVoxelBody(r))
             return [new SimRadCtSeries(Acquisition(job, voxelHead), name,
                 voxelHead is not null && r.Region == SimImagingRegion.Head ? "real head " + voxelHead.KeyAtVersion : "baseline phantom", "1-Series")];
-        var body = new SimRadCtSeries(VoxelBodyAcquisition(voxelBody, r.OrderId), "Chest, abdomen and pelvis", "real body " + voxelBody.KeyAtVersion, "2-Body");
+        var body = new SimRadCtSeries(VoxelBodyAcquisition(PaintBody(voxelBody, bodyLabels, r), r.OrderId), "Chest, abdomen and pelvis", "real body " + voxelBody.KeyAtVersion, "2-Body");
         if (r.Region != SimImagingRegion.WholeBody) return [body with { Description = name }];
         double top = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.WholeBody).ZMaxMm;
         double bottom = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.Chest).ZMinMm;

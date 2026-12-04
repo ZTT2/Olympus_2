@@ -211,15 +211,49 @@ public static partial class BodyLesions
     /// </summary>
     internal sealed partial class BodyContext
     {
-        public BodyContext(CtVoxelVolume body, BodyLabels labels)
+        public BodyContext(CtVoxelVolume body, BodyLabels labels) : this(body, labels, paints: true)
+        {
+        }
+
+        /// <summary>
+        /// A context that paints (<paramref name="paints"/>: its own copy of the CT numbers, the shared fields of
+        /// <see cref="SharedFor"/>) or only builds those fields (no copy; never painted).
+        /// </summary>
+        private BodyContext(CtVoxelVolume body, BodyLabels labels, bool paints)
         {
             Body = body;
             Labels = labels;
-            Hu = (short[])body.Hu.Clone();
+            Hu = paints ? (short[])body.Hu.Clone() : body.Hu;
             LiverId = labels.IdOf("liver");
-            _liver = new Lazy<LiverField?>(BuildLiver);
-            _peritoneum = new Lazy<PeritonealSpace?>(BuildPeritoneum);
+            if (paints)
+            {
+                Shared shared = SharedFor(body, labels);
+                _liver = shared.Liver;
+                _peritoneum = shared.Peritoneum;
+            }
+            else
+            {
+                _liver = new Lazy<LiverField?>(BuildLiver);
+                _peritoneum = new Lazy<PeritonealSpace?>(BuildPeritoneum);
+            }
         }
+
+        /// <summary>
+        /// The liver's distance fields and the peritoneal cavity are pure functions of the unpainted body and its labels (they read
+        /// <see cref="Body"/>, never the painted <see cref="Hu"/>), so they are built once per (body, labels) and reused by every later
+        /// <see cref="Paint"/> while both are alive (D215: about a second a paint on RATIC 12358).
+        /// </summary>
+        private sealed class Shared(BodyContext builder)
+        {
+            public Lazy<LiverField?> Liver { get; } = new(builder.BuildLiver);
+            public Lazy<PeritonealSpace?> Peritoneum { get; } = new(builder.BuildPeritoneum);
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CtVoxelVolume,
+            System.Runtime.CompilerServices.ConditionalWeakTable<BodyLabels, Shared>> SharedFields = new();
+
+        private static Shared SharedFor(CtVoxelVolume body, BodyLabels labels) =>
+            SharedFields.GetValue(body, _ => new()).GetValue(labels, l => new Shared(new BodyContext(body, l, paints: false)));
 
         public CtVoxelVolume Body { get; }
         public BodyLabels Labels { get; }
