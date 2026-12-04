@@ -119,6 +119,11 @@ public sealed partial class CtAcquisitionPipeline
         if (request.VoxelBase is not null) primaryKeyParts.Add("voxelProjector", VoxelProjector.KeyText); // analytic keys unchanged
         if (request.VoxelBase is not null && request.VoxelAnchorHardeningWaterMm is { } anchorWater)
             primaryKeyParts.Add("voxelAnchorWaterMm", anchorWater); // D208: only when set, so earlier voxel keys are unchanged
+        if (request.VoxelBase is not null && request.VoxelIodine is { } iodine)
+        {
+            if (!iodine.Fits(request.VoxelBase)) throw new ArgumentException("The iodine map does not fit the voxel phantom's grid.", nameof(request));
+            primaryKeyParts.Add("voxelIodine", iodine.ContentHash); // D217: only when set, so earlier voxel keys are unchanged
+        }
         string primaryKey = primaryKeyParts.Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 

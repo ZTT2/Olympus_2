@@ -15,6 +15,10 @@ namespace Olympus.Simulation.Physics.Ct;
 /// with Joseph's method (<see cref="ImageForwardProjector"/>, nominal rays); each ray's polyenergetic line integral is
 /// −ln Σ_E w_E exp(−A μ_w(E) − B μ_b(E)), read from a per-channel table (exact sum outside it). Air is the reference: air
 /// voxels add nothing.
+/// <para><b>Iodine (D217).</b> With an <see cref="IodineMap"/> each voxel's tissue is its CT number less the map's iodine
+/// (HU − k·c, k = <see cref="IodineMap.SourceHuPerMgPerMl"/>), through the anchors as above, and the iodine is a third basis image (mg/mL)
+/// projected beside the other two; a ray that crosses iodine (C = ∫c dl &gt; 0) gets the exact −ln Σ_E w_E exp(−A μ_w − B μ_b − C μ_I) with
+/// μ_I from NIST XCOM (<see cref="VoxelIodine"/>), so iodine hardens and changes with kV as iodine does, not as water and bone.</para>
 /// </summary>
 public sealed class VoxelProjector
 {
@@ -37,18 +41,25 @@ public sealed class VoxelProjector
     private readonly float[][] _table;           // per channel: −ln T over [ia·nB + ib]
     private readonly double[][] _muWater, _muBone; // per channel, per energy (1/mm)
     private readonly int _na, _nb;
+    private readonly IodineMap? _iodine;
+    private readonly double[][]? _muIodine;     // per channel, per energy: 1/mm per mg/mL
 
     /// <summary>
     /// A projector for <paramref name="volume"/> placed in the scanner by <paramref name="phantomToScanner"/>, through
     /// <paramref name="geometry"/> with the detected <paramref name="spectrum"/>; <paramref name="materials"/> resolves the anchors.
+    /// <paramref name="iodine"/> (D217), when given, is the volume's iodine, projected as its own material.
     /// </summary>
     public VoxelProjector(CtVoxelVolume volume, Transform3 phantomToScanner, FanBeamGeometry geometry, ProjectorSpectrum spectrum,
-        PhantomMaterialLibrary materials, int maxThreads = 0, double anchorHardeningWaterMm = CtNumberReference.HardeningWaterMm)
+        PhantomMaterialLibrary materials, int maxThreads = 0, double anchorHardeningWaterMm = CtNumberReference.HardeningWaterMm,
+        IodineMap? iodine = null)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(spectrum);
         ArgumentNullException.ThrowIfNull(materials);
+        if (iodine is not null && !iodine.Fits(volume))
+            throw new ArgumentException("The iodine map does not fit the volume's grid.", nameof(iodine));
+        _iodine = iodine;
         if (spectrum.Channels != geometry.Channels)
             throw new ArgumentException($"The spectrum has {spectrum.Channels} channels but the geometry {geometry.Channels}.", nameof(spectrum));
         _volume = volume;
@@ -59,6 +70,9 @@ public sealed class VoxelProjector
         PhantomMaterial water = BuiltInMaterials.Water, bone = BuiltInMaterials.CorticalBone;
         _muWater = Enumerable.Range(0, spectrum.Channels).Select(c => MuPerMm(water, spectrum.ChannelEnergiesKeV(c).ToArray())).ToArray();
         _muBone = Enumerable.Range(0, spectrum.Channels).Select(c => MuPerMm(bone, spectrum.ChannelEnergiesKeV(c).ToArray())).ToArray();
+        if (iodine is not null)
+            _muIodine = Enumerable.Range(0, spectrum.Channels)
+                .Select(c => spectrum.ChannelEnergiesKeV(c).ToArray().Select(VoxelIodine.MuPerMmPerMgPerMl).ToArray()).ToArray();
         Anchors = BuildAnchors(materials, volume.SourceKv, anchorHardeningWaterMm);
         (_lutA, _lutB) = BuildLut(Anchors);
         _na = (int)Math.Round((AMaxMm - AMinMm) / AStepMm) + 1;
@@ -102,6 +116,8 @@ public sealed class VoxelProjector
         int m = grid.Matrix;
         var a = new float[(long)rowZMm.Count * m * m];
         var b = new float[a.LongLength];
+        float[]? iod = _iodine is null ? null : new float[a.LongLength];
+        double k = _iodine?.SourceHuPerMgPerMl ?? 0.0;
         var po = Compute.ParallelLimits.Options(_maxThreads, cancellationToken);
         Parallel.For(0, rowZMm.Count * m, po, sr =>
         {
@@ -110,30 +126,62 @@ public sealed class VoxelProjector
             long o = ((long)s * m + row) * m;
             for (int col = 0; col < m; col++)
             {
-                double wa = 0.0, wb = 0.0;
-                for (int k = 0; k < offsets.Length; k++)
+                double wa = 0.0, wb = 0.0, wi = 0.0;
+                for (int q = 0; q < offsets.Length; q++)
                 {
-                    double hu = _volume.Sample(_scannerToPhantom.TransformPoint(new Vec3(grid.X(col), y, rowZMm[s] + offsets[k])));
+                    Vec3 p = _scannerToPhantom.TransformPoint(new Vec3(grid.X(col), y, rowZMm[s] + offsets[q]));
+                    double hu = _volume.Sample(p);
                     if (hu <= CtVoxelVolume.AirHu + 0.5) continue;
+                    if (_iodine is not null)
+                    {
+                        double c = _iodine.Sample(_volume, p);
+                        hu -= k * c;   // the tissue under the iodine
+                        wi += weights[q] * c;
+                    }
                     (double ba, double bb) = Basis(hu);
-                    wa += weights[k] * ba;
-                    wb += weights[k] * bb;
+                    wa += weights[q] * ba;
+                    wb += weights[q] * bb;
                 }
                 a[o + col] = (float)wa;
                 b[o + col] = (float)wb;
+                if (iod is not null) iod[o + col] = (float)wi;
             }
         });
         Sinogram sa = ImageForwardProjector.Project(a, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
         Sinogram sb = ImageForwardProjector.Project(b, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
+        Sinogram? si = iod is null ? null : ImageForwardProjector.Project(iod, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
         var result = new Sinogram(rowZMm, _geometry.ViewsPerRotation, _geometry.Channels);
         int channels = _geometry.Channels;
         Parallel.For(0, rowZMm.Count * _geometry.ViewsPerRotation, po, rv =>
         {
             long o = (long)rv * channels;
             for (int c = 0; c < channels; c++)
-                result.Values[o + c] = (float)LineIntegral(c, sa.Values[o + c], sb.Values[o + c]);
+            {
+                double ci = si is null ? 0.0 : si.Values[o + c];
+                result.Values[o + c] = ci > MinIodineLineIntegral
+                    ? (float)ExactLineIntegral(c, sa.Values[o + c], sb.Values[o + c], ci)
+                    : (float)LineIntegral(c, sa.Values[o + c], sb.Values[o + c]);
+            }
         });
         return result;
+    }
+
+    /// <summary>Iodine line integral (mg/mL · mm) below which a ray is treated as iodine-free (adds under 10⁻⁶ to −ln T).</summary>
+    private const double MinIodineLineIntegral = 1e-3;
+
+    /// <summary>The polyenergetic line integral of channel <paramref name="channel"/> through water, bone and iodine basis path lengths.</summary>
+    private double ExactLineIntegral(int channel, double aMm, double bMm, double iodineMgPerMlMm)
+    {
+        ReadOnlySpan<double> w = _spectrum.Weights(channel);
+        double[] mw = _muWater[channel], mb = _muBone[channel], mi = _muIodine![channel];
+        double sum = 0.0, total = 0.0;
+        for (int e = 0; e < w.Length; e++)
+        {
+            if (w[e] == 0.0) continue;
+            sum += w[e] * Math.Exp(-aMm * mw[e] - bMm * mb[e] - iodineMgPerMlMm * mi[e]);
+            total += w[e];
+        }
+        return -Math.Log(sum / total);
     }
 
     /// <summary>The square scanner-frame grid the basis images are sampled on: the source's finest in-plane spacing, covering the placed volume.</summary>
