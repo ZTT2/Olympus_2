@@ -78,6 +78,7 @@ checkout" (AGENTS.md §0a). Create the file with the header below if it does not
 Short notes that the next agent needs and that git history, the docs or the code do not
 already show: work left half done, a trap you found, a decision the user made in chat.
 
+- 2026-12-04 · Claude (Cowork, sync lead) · master — Sync Stage 5 and the restore marker are merged (2.23.8, D211–D213). Next sync work is pre-pilot hardening (idle lock, access-log retention, service identity pin), decided by the user and specified in `docs/sync-6-prep-handoff.md`; build it on `claude/sync-6-prep`.
 - Add notes in the same commit as the change they describe. One line each, newest at
   the top, format `YYYY-MM-DD · agent · branch — note`.
 - Keep the 15 newest; delete older lines (git history keeps them).
