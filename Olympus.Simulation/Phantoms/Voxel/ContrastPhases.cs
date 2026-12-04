@@ -143,7 +143,8 @@ public static partial class ContrastPhases
         ArgumentNullException.ThrowIfNull(labels);
         double k = VoxelIodine.HuPerMgPerMl(volume.SourceKv, anchorHardeningWaterMm);
         (byte[] core, byte[] grown) = RowGrids(labels);
-        (double[] median, double[] cap) = Percentiles(volume, labels, core);
+        byte[]? dark = DarkVessels(volume, labels);   // D231: vessels with no source iodine (none in a portal-venous source)
+        (double[] median, double[] cap) = Percentiles(volume, labels, core, dark);
         int n = Rows.Count;
         var refHu = new double[n + 1];
         var capHu = new double[n + 1];
@@ -159,7 +160,9 @@ public static partial class ContrastPhases
         capHu[n] = capHu[arteries];
         reading[n] = OtherVessels.IodineReading;
         double[] scale = Scales(phase, [.. median.Select((m, r) => m - refHu[r])]);
-        bool keep = phase == ContrastPhase.PortalVenous && reading.All(f => f == 1.0) && (blush is null || blush.Count == 0);
+        var darkTarget = new double[n];
+        for (int r = 0; r < n; r++) darkTarget[r] = DarkTargetHu(Rows[r], phase, median[r] - refHu[r]);
+        bool keep = phase == ContrastPhase.PortalVenous && reading.All(f => f == 1.0) && (blush is null || blush.Count == 0) && dark is null;
 
         int[] ia = AxisMap(volume.Nx, volume.DxMm, labels.DxMm), jb = AxisMap(volume.Ny, volume.DyMm, labels.DyMm), kc = AxisMap(volume.Nz, volume.DzMm, labels.DzMm);
         short[] src = volume.Hu;
@@ -175,7 +178,15 @@ public static partial class ContrastPhases
                     short h = src[o + i];
                     byte row = Row(grown, labels, ia[i], jb[j], kc[kz]);
                     double c = 0.0;
-                    if (row != None)
+                    if (dark is not null && Row(dark, labels, ia[i], jb[j], kc[kz]) != None && Row(core, labels, ia[i], jb[j], kc[kz]) is var own and not None)
+                    {
+                        // D231: a vessel the source shows without iodine: its CT number is all tissue, and the phase's enhancement is added
+                        // over the share of the voxel that is blood
+                        int r = own - 1;
+                        c = BloodShare(h, refHu[r]) * darkTarget[r] / (k * reading[r]);
+                        hu[o + i] = (short)Math.Clamp(Math.Round(h + k * c), short.MinValue, short.MaxValue);
+                    }
+                    else if (row != None)
                     {
                         int r = row - 1;
                         // the source's iodine, in HU as the simulated body reads it, and as mg/mL
@@ -297,8 +308,13 @@ public static partial class ContrastPhases
     /// voxels whose six neighbours are the same row, so partial-volume edges do not pull a vessel's median down), or of all its voxels when
     /// the interior is smaller than <see cref="MinInteriorVoxels"/>.
     /// </summary>
-    private static (double[] Median, double[] Cap) Percentiles(CtVoxelVolume volume, BodyLabels labels, byte[] core)
+    private static (double[] Median, double[] Cap) Percentiles(CtVoxelVolume volume, BodyLabels labels, byte[] core, byte[]? dark = null)
     {
+        if (dark is not null)   // D231: the rows' own enhancement is measured without their dark (no-iodine) vessels
+        {
+            core = (byte[])core.Clone();
+            for (long o = 0; o < core.LongLength; o++) if (dark[o] != None) core[o] = None;
+        }
         int n = Rows.Count, bins = HistMax - HistMin + 1;
         byte[] interior = Interior(core, labels);
         int[] ia = AxisMap(volume.Nx, volume.DxMm, labels.DxMm), jb = AxisMap(volume.Ny, volume.DyMm, labels.DyMm), kc = AxisMap(volume.Nz, volume.DzMm, labels.DzMm);

@@ -38,6 +38,21 @@ public sealed record PaintedBody(CtVoxelVolume Volume, IReadOnlyList<BodyInjuryM
 {
     /// <summary>The contrast blush's voxels (sorted by index within each laceration, lacerations in painting order); empty without active bleeding.</summary>
     public IReadOnlyList<BlushVoxel> Blush { get; init; } = [];
+
+    /// <summary>
+    /// The painted body's slices <paramref name="k0"/> to <paramref name="k0"/> + <paramref name="count"/> − 1 (<see cref="CtVoxelVolume.Slab"/>)
+    /// with the blush voxels inside them, re-indexed to the slab (D231). The measures are the whole body's (their sites stay in its frame).
+    /// </summary>
+    public PaintedBody Slab(int k0, int count)
+    {
+        CtVoxelVolume slab = Volume.Slab(k0, count);
+        if (ReferenceEquals(slab, Volume)) return this;
+        long plane = (long)Volume.Nx * Volume.Ny, first = k0 * plane, end = first + count * plane;
+        return new PaintedBody(slab, Measures)
+        {
+            Blush = [.. Blush.Where(b => b.Index >= first && b.Index < end).Select(b => b with { Index = b.Index - first })],
+        };
+    }
 }
 
 /// <summary>

@@ -100,4 +100,34 @@ public sealed class CtVoxelVolume
     /// <summary>The CT number of voxel (i, j, k); air outside the grid.</summary>
     public short At(int i, int j, int k) =>
         (uint)i < (uint)Nx && (uint)j < (uint)Ny && (uint)k < (uint)Nz ? Hu[((long)k * Ny + j) * Nx + i] : AirHu;
+
+    /// <summary>
+    /// Slices <paramref name="k0"/> to <paramref name="k0"/> + <paramref name="count"/> − 1 as a volume of their own: same key, version and
+    /// voxel size, the origin moved to slice <paramref name="k0"/> (so every voxel keeps its place in the phantom frame), its own content
+    /// hash. The volume itself when the slab is all of it. A scan of part of a long body projects only this (D231).
+    /// </summary>
+    public CtVoxelVolume Slab(int k0, int count)
+    {
+        if (k0 < 0 || count < 1 || k0 + count > Nz) throw new ArgumentOutOfRangeException(nameof(k0), "The slab must lie inside the volume.");
+        if (k0 == 0 && count == Nz) return this;
+        long plane = (long)Nx * Ny;
+        var hu = new short[plane * count];
+        Array.Copy(Hu, k0 * plane, hu, 0, hu.LongLength);
+        return new CtVoxelVolume(Key, Version, Nx, Ny, count, DxMm, DyMm, DzMm, new Vec3(OriginMm.X, OriginMm.Y, OriginMm.Z + k0 * DzMm), SourceKv, hu);
+    }
+
+    /// <summary>
+    /// A copy of this volume with its slices from <paramref name="k0"/> on replaced by <paramref name="slab"/>'s (same columns and rows):
+    /// a part painted on its own (<see cref="Slab"/>, then a painter) put back (D231).
+    /// </summary>
+    public CtVoxelVolume WithSlab(int k0, CtVoxelVolume slab)
+    {
+        ArgumentNullException.ThrowIfNull(slab);
+        if (slab.Nx != Nx || slab.Ny != Ny) throw new ArgumentException("The slab's columns and rows must match the volume's.", nameof(slab));
+        if (k0 < 0 || k0 + slab.Nz > Nz) throw new ArgumentOutOfRangeException(nameof(k0), "The slab must lie inside the volume.");
+        long plane = (long)Nx * Ny;
+        var hu = (short[])Hu.Clone();
+        Array.Copy(slab.Hu, 0, hu, k0 * plane, slab.Hu.LongLength);
+        return new CtVoxelVolume(Key, Version, Nx, Ny, Nz, DxMm, DyMm, DzMm, OriginMm, SourceKv, hu);
+    }
 }

@@ -30,7 +30,7 @@ public sealed record SimRadCtSeries(CtAcquisitionRequest Request, string Descrip
 /// well inside Sim Med's CT wait (5 minutes). Written as simulated DICOM (the "SIMULATED" band) into the job's folder.
 /// Head studies image a real patient's head (the voxel phantom, D178) when its file is here, else the mesh anatomy.
 /// </summary>
-public sealed class SimRadCt : ISimRadModality
+public sealed partial class SimRadCt : ISimRadModality
 {
     public const string UnitKey = "generic-ct-64@1";
     public const double Kv = 120.0;
@@ -96,11 +96,16 @@ public sealed class SimRadCt : ISimRadModality
     private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
     /// <summary>The findings of a real head with <paramref name="bleed"/> painted in: its type, side and size.</summary>
-    public static string BleedNote(IntracranialBleed bleed)
+    public static string BleedNote(IntracranialBleed bleed) =>
+        "Simulated CT of a real adult head with this patient's brain bleed shown as " + BleedWords(bleed) + ". "
+        + "Other injuries, contrast and head size are not shown yet.";
+
+    /// <summary>The bleed in words: "an acute left subdural haematoma, up to 12 mm thick, with mass effect (midline shift to the other side)".</summary>
+    public static string BleedWords(IntracranialBleed bleed)
     {
         ArgumentNullException.ThrowIfNull(bleed);
         string side = bleed.Side == BleedSide.Left ? "left" : "right";
-        string shown = bleed.Kind switch
+        return bleed.Kind switch
         {
             BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma, up to " + F(bleed.ThicknessMm)
                 + " mm thick, under a " + side + " skull fracture, with mass effect (midline shift to the other side)",
@@ -115,8 +120,6 @@ public sealed class SimRadCt : ISimRadModality
             _ => "an acute " + side + " subdural haematoma, up to " + F(bleed.ThicknessMm)
                 + " mm thick, with mass effect (midline shift to the other side)",
         };
-        return "Simulated CT of a real adult head with this patient's brain bleed shown as " + shown + ". "
-            + "Other injuries, contrast and head size are not shown yet.";
     }
 
     /// <summary>The skull fractures to cut for <paramref name="order"/>: one over an epidural (D198), else none.</summary>
@@ -401,6 +404,22 @@ public sealed class SimRadCt : ISimRadModality
     public static string VoxelBodyInjuryNote(SimImagingRequest order, SimRadPhantomFile file, ContrastPhase phase)
     {
         ArgumentNullException.ThrowIfNull(file);
+        string shown = LiverShownWords(order, phase);
+        string liverWords = phase == ContrastPhase.NonContrast
+            ? ". The source patient's fatty liver was brightened to a typical liver so the injury shows as it would; without contrast a fresh laceration "
+                + "is hard to tell from the liver around it. "
+            : ". The source patient's fatty liver was brightened to a typical enhancing liver (about 98 HU) so the injury shows as it would. ";
+        return InPhase(VoxelBodyInjuryNoteStart, phase) + shown + liverWords
+            + "Other injuries and body size are not shown yet; the hips' outer edges are cut flat where the source scan's field of view ended."
+            + MadeFromSource(phase) + " Anatomy: " + file.Source + ".";
+    }
+
+    /// <summary>
+    /// The painted liver injuries of <paramref name="order"/> as <paramref name="phase"/> shows them: "an AAST grade III laceration of the right
+    /// lobe of the liver, haemoperitoneum of about 600 mL (…), and active contrast extravasation (…)".
+    /// </summary>
+    public static string LiverShownWords(SimImagingRequest order, ContrastPhase phase)
+    {
         IReadOnlyList<SimImagingInjury> liver = LiverInjuriesOf(order);
         double blood = liver.Sum(i => Math.Max(0, i.BloodLostMl));
         string bleeding = !liver.Any(i => i.ActivelyBleeding) ? ", no active extravasation"
@@ -410,16 +429,9 @@ public sealed class SimRadCt : ISimRadModality
                 ContrastPhase.Delayed => ", and active contrast extravasation (a blush that has pooled into the haematoma by this delayed phase: it is still bleeding)",
                 _ => ", and active contrast extravasation (a blush: it is still bleeding)",
             };
-        string shown = string.Join(" and ", liver.Select(i => "an AAST grade " + Roman(i.Grade) + " laceration of the right lobe of the liver"))
+        return string.Join(" and ", liver.Select(i => "an AAST grade " + Roman(i.Grade) + " laceration of the right lobe of the liver"))
             + (blood >= 1 ? ", haemoperitoneum of about " + AboutMl(blood) + " (perihepatic space and Morison's pouch first, then the right gutter and pelvis)" : "")
             + bleeding;
-        string liverWords = phase == ContrastPhase.NonContrast
-            ? ". The source patient's fatty liver was brightened to a typical liver so the injury shows as it would; without contrast a fresh laceration "
-                + "is hard to tell from the liver around it. "
-            : ". The source patient's fatty liver was brightened to a typical enhancing liver (about 98 HU) so the injury shows as it would. ";
-        return InPhase(VoxelBodyInjuryNoteStart, phase) + shown + liverWords
-            + "Other injuries and body size are not shown yet; the hips' outer edges are cut flat where the source scan's field of view ended."
-            + MadeFromSource(phase) + " Anatomy: " + file.Source + ".";
     }
 
     /// <summary>How <see cref="VoxelBodyInjuryNote"/> starts.</summary>
@@ -460,15 +472,18 @@ public sealed class SimRadCt : ISimRadModality
     private readonly Func<CtVoxelVolume?> _voxelHead;
     private readonly Func<CtVoxelVolume?> _voxelBody;
     private readonly Func<BodyLabels?> _bodyLabels;
+    private readonly Func<CtVoxelVolume?> _person;
+    private readonly Func<BodyLabels?> _personLabels;
 
     /// <summary>
     /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>),
-    /// the voxel body (<paramref name="voxelBody"/>) and its organ labels (<paramref name="bodyLabels"/>, D215), each null when not here
-    /// yet; tests pass their own. The app's compute choice keeps the scatter kernel tables in the simulation cache (as Studies' jobs do),
-    /// so the body's scatter correction builds them once per computer, not once per session (D221).
+    /// the voxel body (<paramref name="voxelBody"/>) and its organ labels (<paramref name="bodyLabels"/>, D215), and the female whole-body
+    /// phantom (<paramref name="person"/>) and its labels (<paramref name="personLabels"/>, D231), each null when not here yet; tests pass
+    /// their own. The app's compute choice keeps the scatter kernel tables in the simulation cache (as Studies' jobs do), so the body's
+    /// scatter correction builds them once per computer, not once per session (D221).
     /// </summary>
     public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null,
-        Func<BodyLabels?>? bodyLabels = null)
+        Func<BodyLabels?>? bodyLabels = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
     {
         _compute = compute ?? (() => ComputeSetup.Options() with
         {
@@ -477,6 +492,8 @@ public sealed class SimRadCt : ISimRadModality
         _voxelHead = voxelHead ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Head));
         _voxelBody = voxelBody ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Body));
         _bodyLabels = bodyLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadBodyLabelsOrStartDownload());
+        _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
+        _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
     }
 
     public string Modality => "CT";
@@ -484,6 +501,10 @@ public sealed class SimRadCt : ISimRadModality
     public async Task<SimImagingResult?> MakeAsync(SimRadJob job, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
+        // D231: a woman's studies all come from the female whole-body phantom once it and its labels are here (both are asked for, so both
+        // downloads start); until then, and for every other patient, the male setup below.
+        if (UsesPerson(job.Request) && _person() is { } person && _personLabels() is { } personLabels && SimRadVoxelRegions.HasLandmarks(personLabels))
+            return await MakePersonAsync(job, person, personLabels, cancellationToken).ConfigureAwait(false);
         CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
         CtVoxelVolume? body = UsesVoxelBody(job.Request) ? _voxelBody() : null;
         // Every body order needs the labels now (D219: they take the body to its phase); asking starts their download when missing.
@@ -494,7 +515,6 @@ public sealed class SimRadCt : ISimRadModality
         Task<ContrastPhantom>? phasing = onBody && labels is not null
             ? Task.Run(() => PhasedBody(body!, labels, job.Request), cancellationToken) : null;
         IReadOnlyList<SimRadCtSeries> series = Plan(job, head, onBody ? body : null, labels);
-        ImagingStudy study = job.Request.Study;
         string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
         OperatorSet operators = ComputeResolver.Resolve(_compute());
         // D222: a trauma CT's series are made side by side (the mesh series mostly on the GPU while the body's primary is projected on
@@ -507,18 +527,7 @@ public sealed class SimRadCt : ISimRadModality
                 SimRadCtSeries s = series[i];
                 if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
                     s = WithPhantom(s, await phasing.ConfigureAwait(false), labels!);
-                var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
-                CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, failed.Token), failed.Token).ConfigureAwait(false);
-                // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
-                string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
-                var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
-                    study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
-                {
-                    ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
-                    StudyKey = series.Count == 1 ? null : studyKey,
-                    SeriesNumber = i + 1,
-                };
-                await DicomSimulationWriter.WriteAsync(dicom, null, failed.Token).ConfigureAwait(false);
+                await RunSeriesAsync(job, s, i, series.Count, operators, studyKey, failed.Token).ConfigureAwait(false);
             }
             catch
             {
@@ -529,6 +538,26 @@ public sealed class SimRadCt : ISimRadModality
         // a series cancelled because the other failed ends Canceled, so the failure is the exception that surfaces
         await Task.WhenAll(Enumerable.Range(0, series.Count).Select(MakeSeriesAsync)).ConfigureAwait(false);
         return new SimImagingResult(job.OutputFolder, Findings(job.Request, head, body, labels));
+    }
+
+    /// <summary>
+    /// Simulates <paramref name="s"/> (series <paramref name="index"/> of <paramref name="count"/>) with its own pipeline and cache and
+    /// writes it as DICOM: one series straight into the order's folder (as before D208), more into numbered sub-folders of one study.
+    /// </summary>
+    private static async Task RunSeriesAsync(SimRadJob job, SimRadCtSeries s, int index, int count, OperatorSet operators, string studyKey,
+        CancellationToken token)
+    {
+        var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
+        CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, token), token).ConfigureAwait(false);
+        string folder = count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
+        var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
+            job.Request.Study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+        {
+            ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
+            StudyKey = count == 1 ? null : studyKey,
+            SeriesNumber = index + 1,
+        };
+        await DicomSimulationWriter.WriteAsync(dicom, null, token).ConfigureAwait(false);
     }
 
     /// <summary>
