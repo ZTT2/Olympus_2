@@ -454,6 +454,25 @@
                             </Grid>
                         </Border>
 
+                        <!-- Idle lock (D227): this computer's setting, not synced -->
+                        <Border Classes="Panel FormCard">
+                            <Grid RowDefinitions="Auto,Auto">
+                                <Border Grid.Row="0" Classes="PanelHeader">
+                                    <TextBlock Classes="PanelTitle" Text="Idle Lock" />
+                                </Border>
+                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Locks Olympus on this computer after a time without keyboard or mouse use. Nothing is lost: the open page and unsaved work wait until the person unlocks with their password, or someone signs out. A running Sim Med scenario never locks, and the patient monitor is never covered. This setting is for this computer only." />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Lock Olympus" />
+                                        <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
+                                                  AutomationProperties.Name="Lock Olympus"
+                                                  ItemsSource="{Binding IdleLockChoices}" SelectedItem="{Binding SelectedIdleLockChoice}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
                         <Border Classes="Panel FormCard">
                             <Grid RowDefinitions="Auto,Auto">
                                 <Border Grid.Row="0" Classes="PanelHeader">

@@ -1,6 +1,7 @@
 <shadUi:Window xmlns="https://github.com/avaloniaui"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:Olympus_2.ViewModels"
+               xmlns:views="using:Olympus_2.Views"
                xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
@@ -25,9 +26,13 @@
          uniformly scaled to fit the current monitor (see Services/UiScaleService.cs). -->
     <LayoutTransformControl x:Name="ScaleHost">
         <Grid>
-            <ContentControl Content="{Binding CurrentPage}" />
-            <shadUi:DialogHost Manager="{Binding Dialog}" />
-            <shadUi:ToastHost Manager="{Binding ToastManager}" />
+            <!-- While the idle lock screen shows, nothing under it takes the keyboard or the pointer (D227). -->
+            <Grid x:Name="AppContent" IsEnabled="{Binding !IdleLock.IsShown}">
+                <ContentControl Content="{Binding CurrentPage}" />
+                <shadUi:DialogHost Manager="{Binding Dialog}" />
+                <shadUi:ToastHost Manager="{Binding ToastManager}" />
+            </Grid>
+            <views:IdleLockView DataContext="{Binding IdleLock}" IsVisible="{Binding IsShown}" />
         </Grid>
     </LayoutTransformControl>
 

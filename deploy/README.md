@@ -12,10 +12,12 @@ For whoever looks after the server. The app side (connecting computers, joining,
 | `sync` | the sync service: accounts, devices, records, stored files | Caddy only (internal network, no internet) |
 | `volume-init` | runs once at start: gives the data volume to the service's own user | nothing |
 | `litestream` | copies every change to the row store to object storage within ~10 seconds | your bucket |
-| `blobs-backup` | copies new stored files and the nightly row-store copies to the same storage once a night | your bucket |
+| `blobs-backup` | copies new stored files, the nightly row-store copies and the access-log exports to the same storage once a night | your bucket |
 
-Everything the service keeps is in the `olympus-sync_sync-data` volume: `rows.db` (records, accounts, access log),
-`blobs/` (stored files by hash), `backups/` (nightly copies of `rows.db`, newest 7) and `refresh.key`.
+Everything the service keeps is in the `olympus-sync_sync-data` volume: `rows.db` (records, accounts, the last 90 days
+of the access log), `blobs/` (stored files by hash), `backups/` (nightly copies of `rows.db`, newest 7),
+`access-log/` (monthly access-log exports, D228) and `refresh.key`. The `blobs-backup` sidecar reads the volume and
+writes only in `access-log/copied/` (Docker Engine 26 or later, for the volume's `subpath`).
 
 ## Before you start (yours to do)
 
@@ -66,6 +68,20 @@ attempts are counted in the access log (`AccessLog.Refused`).
 | Row store (`rows.db`) | bucket `…/olympus-sync/rows` (Litestream) | continuously, ~10 s behind | 30 days, any point in time |
 | Row store, nightly copy | VM `backups/` and bucket `…/row-store-copies` | daily | 7 on the VM; the bucket keeps all (versioning) |
 | Stored files (`blobs/`) | bucket `…/olympus-sync/blobs` | nightly, `BACKUP_HOUR_UTC` | all; files are never overwritten there |
+| Access log, monthly exports | VM `access-log/` and bucket `…/olympus-sync/access-log` | a month once all of it is 90 days old; copied nightly | 6 years in the bucket (lifecycle rule below); 400 days on the VM; 90 days in `rows.db` |
+
+**Access log (HIPAA row 13, D228).** Once a day the service writes each whole month whose rows are all older than
+`SYNC_ACCESS_LOG_SERVER_DAYS` (90) to `access-log/access-log-YYYY-MM.jsonl.gz`, with a `.sha256` beside it, and checks the
+file against the table. The sidecar copies it to the bucket (never overwriting) and stamps it in `access-log/copied/` with
+the MD5 the bucket reports for its copy;
+only when that equals its own file's does the service remove that month's rows from `rows.db`. Until then nothing is removed, so a
+failed copy only means the rows stay a little longer. Check a fetched copy with `sha256sum -c access-log-YYYY-MM.jsonl.gz.sha256`.
+
+- **Set in the provider's console, once:** a lifecycle rule on the prefix `olympus-sync/access-log/` that deletes
+  objects (and their old versions) **6 years** after they were created, never earlier. Versioning stays on.
+- **Practice rule:** keep access-log exports 6 years; never delete one earlier, by hand or by rule.
+- **Better, where the provider offers it:** S3 Object Lock (compliance mode, 6 years) or an Azure immutability policy on
+  `access-log/`, so not even the backup credentials can delete a month the service has already removed from `rows.db`.
 
 `refresh.key` is not backed up on purpose: a restored service makes a new one and every computer keeps syncing (its
 next token refresh starts a new chain). Stored files no record has used for 90 days are removed from the VM (D203),
@@ -85,6 +101,11 @@ docker compose up -d
 ```
 
 Point the DNS name at the new VM if its address changed, then run `check-tls.sh`.
+
+**Same service, same id (D229).** The service identity lives in `rows.db`, so the restored service has the same id and
+the computers sync with it as before, at the old address or a new one. A computer that meets a service with another id
+(a new, empty one, or another practice's) stops with *Sync problem* and sends nothing: never set up a fresh service in
+place of a lost one; restore it.
 
 **What happens after a restore (D213).** A restore loses the files uploaded since the last nightly file copy and the
 records accepted in Litestream's last ~10 s. The service notices at start-up: its `restore-marker` file (beside

@@ -17,7 +17,7 @@ namespace Olympus_2.Views;
 /// frame (<see cref="TopLevel.RequestAnimationFrame"/>) while it is open. It has no owner, so minimising the main window
 /// (the instructor console) leaves it on screen; it closes with the main window instead.
 /// </summary>
-public partial class PatientMonitorWindow : ShadUI.Window
+public partial class PatientMonitorWindow : ShadUI.Window, Services.IIdleLockExempt
 {
     /// <summary>Content size at the 2560 × 1440 reference canvas when it opens as a window (one screen only).</summary>
     public const double InitialWidth = 1600;

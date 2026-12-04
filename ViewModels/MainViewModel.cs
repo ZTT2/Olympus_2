@@ -32,7 +32,10 @@ public partial class MainViewModel : PageViewModel
 
     
 
-    public MainViewModel(PageFactory pageFactory)
+    public MainViewModel(PageFactory pageFactory) : this(pageFactory, TimeProvider.System, () => SimMedViewModel.AnyScenarioRunning) { }
+
+    /// <summary>The shell with its own clock for the idle lock (tests move it by hand) and what holds its timer.</summary>
+    internal MainViewModel(PageFactory pageFactory, TimeProvider idleClock, Func<bool> idleHeld)
     {
         _pageFactory = pageFactory;
         _dialog = new DialogManager();
@@ -54,7 +57,34 @@ public partial class MainViewModel : PageViewModel
         };
         // Background work (a simulation job) tells the user it finished; the notice may come from a worker thread.
         Services.UserNotices.InfoRaised += (title, message, open) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowInfo(title, message, open));
+        IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
+            () => CurrentUser, () => LogoutCommand.Execute(null));
+        // A changed idle lock setting (Administration › Data) applies at once.
+        Services.IdleLock.SettingSaved += (_, _) => ReadIdleLockSetting();
         GoToLogin();
+    }
+
+    /// <summary>The idle lock screen (D227): locks the app after the set time without input; nothing is signed out.</summary>
+    public IdleLockViewModel IdleLock { get; }
+
+    partial void OnCurrentUserChanged(User? value)
+    {
+        if (value is not null) ReadIdleLockSetting();
+        IdleLock.UserChanged();
+    }
+
+    /// <summary>Reads this computer's idle lock setting; one that can't be read keeps the lock on at the default.</summary>
+    private void ReadIdleLockSetting()
+    {
+        try
+        {
+            IdleLock.Lock.Minutes = Services.IdleLock.ReadSetting();
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Services.LogService.Error("Could not read the idle lock setting; using the default", e);
+            IdleLock.Lock.Minutes = Services.IdleLock.DefaultMinutes;
+        }
     }
 
     /// <summary>The label of an information toast's button (<see cref="Services.UserNotices.Info"/>).</summary>

@@ -66,6 +66,18 @@ On the **Practice** tab, **Practice Brand** is the letterhead printed at the top
 
 On the **Practice** tab, under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. For an interval that is not in the list (for example 14 months for mammography), choose **Custom…**, type the number of months (1 to 120) and click **Apply**. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
 
+## Set the idle lock
+
+On the **Data** tab, **Idle Lock** sets how long this computer can sit without keyboard or mouse use before Olympus locks: **After 5 minutes** up to **After 60 minutes**, or **Off**. The default is 15 minutes. A new choice is saved at once and applies at once. The setting is for this computer only: it does not sync to other computers.
+
+When Olympus locks, the screen shows **Olympus is locked** with the name of the person who is signed in. Nothing is lost: the open page, unsaved work, running simulations and sync carry on behind it, and windows that show images are hidden until it unlocks.
+
+- **Unlock** (or Enter) needs the signed-in person's own password. After 5 incorrect passwords Olympus signs them out.
+- **Sign Out Instead** signs out so that another person can sign in. If the open page has unsaved work, or a simulation is running, Olympus asks first; if you cancel, Olympus stays locked.
+- Administrators have no other way past the lock.
+
+Olympus never locks while a Sim Med scenario is running, and it never covers the patient monitor or the Sim Med panel windows, which show only simulated data.
+
 ## Read the audit trail
 
 On the **Data** tab, click **Audit Trail** (tooltip "Who changed what and when") to see who changed what and when, with old and new values. The newest 2000 entries are shown, and you can type in the filter box (user, record, field or value). Entries cannot be edited.

@@ -2,7 +2,7 @@
 #   caddy      - the only container with open ports: TLS for SYNC_DOMAIN, HTTP only to redirect and for certificates
 #   sync       - the service, reachable only inside the "internal" network
 #   litestream - copies every change to the row store to object storage as it happens
-#   blobs-backup - copies stored files (and the nightly row-store copies) to the same storage once a night
+#   blobs-backup - copies stored files, the nightly row-store copies and the access-log exports to the same storage once a night
 # Settings and secrets come from .env (copy .env.example). Runbook: deploy/README.md.
 
 name: olympus-sync
@@ -36,7 +36,8 @@ services:
   volume-init:
     image: ${SYNC_IMAGE:-olympus-sync:latest}
     user: root
-    entrypoint: ["/bin/sh", "-c", "chown 1654:1654 /data && chmod 0700 /data"]
+    # Also makes the access-log folders (D228), so the sidecar can mount access-log/copied before the first export.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/access-log/copied && chown 1654:1654 /data /data/access-log /data/access-log/copied && chmod 0700 /data"]
     volumes:
       - sync-data:/data
     network_mode: none
@@ -55,6 +56,8 @@ services:
       Sync__TrustedProxies__0: 172.28.0.2   # Caddy: X-Forwarded-For is believed from it only
       Sync__MinimumAppVersion: ${SYNC_MINIMUM_APP_VERSION:-2.23.0}
       Sync__UnreferencedFileDays: ${SYNC_UNREFERENCED_FILE_DAYS:-90}
+      Sync__AccessLogArchive: ${SYNC_ACCESS_LOG_ARCHIVE:-true}          # access-log retention (D228)
+      Sync__AccessLogServerDays: ${SYNC_ACCESS_LOG_SERVER_DAYS:-90}
       Logging__LogLevel__Default: Information
     volumes:
       - sync-data:/data
@@ -102,6 +105,12 @@ services:
     volumes:
       - ./backup-blobs.sh:/backup-blobs.sh:ro
       - sync-data:/data:ro
+      # The one place it writes: a stamp per access-log export the bucket holds (D228). Needs Docker Engine 26 or later.
+      - type: volume
+        source: sync-data
+        target: /data/access-log/copied
+        volume:
+          subpath: access-log/copied
     networks:
       - outbound
     depends_on:

@@ -30,13 +30,13 @@ it is not legal advice and does not replace the practice's own risk analysis.
 | 10 | A lost device can be revoked and stops at once | runbook *A lost or stolen computer*; `AuthTests.Administrator_CanRevokeAnyDevice…` | ☐ | |
 | 11 | Audit: every request is logged with account, device, path, status, tables and row counts, never values; refused changes are counted | `AccessLog` (design §10.2, D211); `OperationsTests`, `AbuseTests` | ☐ | |
 | 12 | The audit log can't be skipped: a request whose log row can't be written is refused | `AccessLogFailureTests` | ☐ | |
-| 13 | Retention of the access log is decided (HIPAA documentation: 6 years) | *open: the service keeps every row; no export or archive yet* | ☐ | |
+| 13 | Retention of the access log is decided (HIPAA documentation: 6 years) | decided: 90 days in `rows.db`, then monthly exports kept 6 years in the bucket (D228); runbook *Backups* (the bucket lifecycle rule on `access-log/`, set in the provider console); `AccessLogArchiveTests` | ☐ | |
 | 14 | Logs on the VM hold no patient values and no tokens | `docker compose logs` sample; Caddy omits the Authorization header | ☐ | |
 | 15 | Integrity: files are stored and fetched by SHA-256 and checked on both ends | D200, `FileTests`, `FileSyncTests` | ☐ | |
-| 16 | Backups: continuous row-store replica (30 days), nightly copies, stored files nightly; bucket versioning on | runbook *Backups*; bucket settings | ☐ | |
+| 16 | Backups: continuous row-store replica (30 days), nightly copies, stored files and access-log exports nightly; bucket versioning on | runbook *Backups*; bucket settings | ☐ | |
 | 17 | A restore drill was done and worked | runbook *Restore drill*; the dated result | ☐ | |
 | 18 | Each computer's own database is encrypted (SQLCipher 4 format) and the recovery key is kept safe | D148; the practice's key storage | ☐ | |
-| 19 | Automatic sign-out on idle computers is set as the practice requires | the app's sign-out settings; *check before the pilot* | ☐ | |
+| 19 | Automatic lock on idle computers is set as the practice requires | Administration › Data › Idle Lock on each computer: locks after 15 min without input by default (5–60 min or Off; per computer, not synced); the password or *Sign out instead* lifts it; a running Sim Med scenario holds it (D227); `IdleLockTests` | ☐ | |
 | 20 | Someone is named to respond to a security incident, with the provider's breach contact | the practice's incident plan | ☐ | |
 | 21 | The practice's risk analysis covers the sync service | the risk analysis document | ☐ | |
 

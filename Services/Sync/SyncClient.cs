@@ -26,7 +26,8 @@ public sealed record SyncHello(
     int PullOffsetSeconds,
     long Seq,
     string? RestoreId = null,
-    long RestoredSeq = 0);
+    long RestoredSeq = 0,
+    string? ServiceId = null);
 
 /// <summary>One device registered on the sync service (<c>GET /devices</c>); <see cref="Current"/> is the one asking.</summary>
 public sealed record SyncDevice(

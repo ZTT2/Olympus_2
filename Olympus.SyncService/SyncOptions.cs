@@ -41,6 +41,24 @@ public sealed class SyncOptions
     public int UnreferencedFileDays { get; set; } = 90;
 
     /// <summary>
+    /// Export whole months of the access log to <c>access-log/</c> and, once the backup sidecar has copied them to the bucket,
+    /// remove them from the row store (HIPAA row 13, D228). On by default. Key: <c>Sync:AccessLogArchive</c>.
+    /// </summary>
+    public bool AccessLogArchive { get; set; } = true;
+
+    /// <summary>
+    /// Days the access log stays in the row store: a calendar month is exported once every row of it is older than this.
+    /// The bucket keeps the exports six years. Key: <c>Sync:AccessLogServerDays</c>.
+    /// </summary>
+    public int AccessLogServerDays { get; set; } = 90;
+
+    /// <summary>
+    /// Days after its month that an export stays on the server once the bucket has it; then only the bucket's copy remains.
+    /// Key: <c>Sync:AccessLogLocalDays</c>.
+    /// </summary>
+    public int AccessLogLocalDays { get; set; } = 400;
+
+    /// <summary>
     /// Refuse to register a device whose installation does not say its database is encrypted (rev. 2 §4.2, U5). On by
     /// default; only a test service turns it off. Key: <c>Sync:RequireEncryptedInstallations</c>.
     /// </summary>

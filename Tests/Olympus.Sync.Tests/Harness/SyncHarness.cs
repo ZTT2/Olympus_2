@@ -171,6 +171,26 @@ public sealed class SyncHarness : IDisposable
         }
     }
 
+    /// <summary>
+    /// Another sync service answers at the same address (D229 tests): a new, empty data folder with its own administrator. The
+    /// installations keep their databases and tokens, which this service does not know.
+    /// </summary>
+    public async Task ReplaceWithAnotherServiceAsync()
+    {
+        _service.Dispose();
+        SqliteConnection.ClearAllPools();
+        _settings["Sync:DataFolder"] = Path.Combine(Root, "other-service-" + Guid.NewGuid().ToString("N")[..8]);
+        _service = BuildService();
+        _bootstrapped = false;
+        await BootstrapAsync();
+        foreach (var installation in _installations)
+        {
+            installation.Context.Http.Dispose();
+            installation.Interceptor = new Interceptor();
+            installation.Context = installation.Context with { Http = CreateClient(installation.Interceptor) };
+        }
+    }
+
     /// <summary>The service's data folder.</summary>
     public string ServiceFolder => _settings["Sync:DataFolder"]!;
 

@@ -61,6 +61,7 @@ public sealed partial class SimMedViewModel
     {
         if (IsDisposed) return;
         Physiology.StartScenario(SelectedScenario);
+        MarkScenarioRunning(true);
         StartRunForScenario(SelectedSavedScenarioId);
         LoadPatientFields(Physiology.Patient);
         Load(Monitor.Target);

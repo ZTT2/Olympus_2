@@ -143,7 +143,7 @@ public static class SyncEndpoints
     private static void MapSync(WebApplication app)
     {
         app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time,
-            ServiceMarker marker) =>
+            ServiceMarker marker, SqliteDatabase db) =>
         {
             var auth = context.Auth()!;
             var account = auth.Account;
@@ -164,7 +164,9 @@ public static class SyncEndpoints
                 seq = store.CurrentSeq(),
                 // D213: a different id than last time means the service was restored to restoredSeq.
                 restoreId = marker.RestoreId,
-                restoredSeq = marker.RestoredSeq
+                restoredSeq = marker.RestoredSeq,
+                // D229: the same id for as long as rows.db lives, restores included; another service has another.
+                serviceId = db.ServiceId
             });
         }).AddEndpointFilter(SignedIn);
 
