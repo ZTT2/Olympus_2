@@ -45,7 +45,37 @@ public class SimMedVoiceTests
     [InlineData("[BLANK_AUDIO]", "")]
     [InlineData("(coughs) VT", "vt")]
     [InlineData(null, "")]
+    [InlineData("Push 5 mgs Ketamine.", "push 5 mg ketamine")]
+    [InlineData("Give two milligrams of midazolam", "give 2 mg of midazolam")]
+    [InlineData("Twenty-five micrograms fentanyl", "25 mcg fentanyl")]
+    [InlineData("Zero point five milligrams atropine.", "0.5 mg atropine")]
+    [InlineData("Point four of naloxone", "0.4 of naloxone")]
+    [InlineData("Five hundred mls saline", "500 ml saline")]
+    [InlineData("Two thousand five hundred", "2500")]
+    [InlineData("Let's push one milligram of epi", "lets push 1 mg of epi")]
+    [InlineData("Blood pressure one twenty over eighty", "bp 120/80")]
+    [InlineData("Heart rate one forty five over thirty seconds", "hr 145 over 30 s")]
+    [InlineData("Check the point of care glucose", "check the point of care glucose")]
     public void Heard_words_become_order_text(string? heard, string order) => Assert.Equal(order, VoiceOrderText.Clean(heard));
+
+    [Theory]
+    [InlineData(2, 512)]
+    [InlineData(8, 576)]
+    [InlineData(20, 1152)]
+    [InlineData(40, 1500)]
+    public void A_short_clip_encodes_only_part_of_the_30_second_window(int seconds, int context) =>
+        Assert.Equal(context, SimMedVoice.AudioContextFor(SimMedVoice.SampleRate * seconds));
+
+    [Fact]
+    public void Silence_around_the_speech_is_trimmed_and_silence_alone_is_nothing()
+    {
+        var rate = SimMedVoice.SampleRate;
+        var clip = new float[rate * 3];
+        for (var i = rate; i < rate * 3 / 2; i++) clip[i] = 0.3f * MathF.Sin(i * 0.2f);
+        var speech = SimMedVoice.TrimSilence(clip);
+        Assert.InRange(speech.Length, rate * 0.95, rate * 1.05);
+        Assert.Empty(SimMedVoice.TrimSilence(new float[rate * 2]));
+    }
 
     private static (SimMedViewModel Vm, string Model) Console(IVoiceRecorder recorder, ISpeechToText speech)
     {

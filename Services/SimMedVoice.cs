@@ -44,7 +44,7 @@ public static class SimMedVoice
 
     /// <summary>Words Whisper should expect: the drugs, so "rocuronium" isn't heard as "rock your onium".</summary>
     public const string Prompt =
-        "Orders: ketamine 1.5 mg/kg, rocuronium, propofol, epinephrine 1 mg, norepinephrine 0.1 mcg/kg/min, amiodarone 300 mg, " +
+        "Orders: push 5 mg ketamine, give 1 mg adrenaline, ketamine 1.5 mg/kg, rocuronium, propofol, epinephrine 1 mg, norepinephrine 0.1 mcg/kg/min, amiodarone 300 mg, " +
         "atropine, adenosine, naloxone, midazolam, fentanyl, tranexamic acid, alteplase, tenecteplase, intubate, oxygen, " +
         "defibrillate, CPR, hr 140, bp 90/50 over 2 minutes, VT, VF, AF.";
 
@@ -127,6 +127,52 @@ public static class SimMedVoice
 
     /// <summary>Whisper over the downloaded model.</summary>
     public static ISpeechToText CreateRecognizer(string modelPath) => new WhisperSpeechToText(modelPath);
+
+    /// <summary>Whisper's encoder frames per second of audio (1500 for its 30 s window).</summary>
+    public const int ContextFramesPerSecond = 50;
+
+    /// <summary>The smallest audio context used: below this the base model starts to make words up.</summary>
+    public const int MinAudioContext = 512;
+
+    /// <summary>
+    /// How much of Whisper's 30 s window to encode for a clip: the clip plus a margin, in steps of 64, at least
+    /// <see cref="MinAudioContext"/>. A 2 s order encodes about a third of the window instead of all of it, which is
+    /// most of the wait.
+    /// </summary>
+    public static int AudioContextFor(int sampleCount)
+    {
+        var frames = (int)Math.Ceiling(sampleCount * (double)ContextFramesPerSecond / SampleRate) + 128;
+        var stepped = (frames + 63) / 64 * 64;
+        return Math.Clamp(stepped, MinAudioContext, 1500);
+    }
+
+    /// <summary>
+    /// Cuts the quiet before and after the speech (20 ms frames quieter than a tenth of the loudest), keeping 250 ms
+    /// either side. Returns an empty array when nothing louder than room noise was heard.
+    /// </summary>
+    public static float[] TrimSilence(float[] samples)
+    {
+        const int frame = SampleRate / 50;
+        const int pad = SampleRate / 4;
+        var frames = samples.Length / frame;
+        if (frames == 0) return [];
+        var rms = new double[frames];
+        double peak = 0;
+        for (var f = 0; f < frames; f++)
+        {
+            double sum = 0;
+            for (var i = f * frame; i < (f + 1) * frame; i++) sum += samples[i] * (double)samples[i];
+            rms[f] = Math.Sqrt(sum / frame);
+            peak = Math.Max(peak, rms[f]);
+        }
+        if (peak < 0.002) return [];
+        var threshold = Math.Max(0.002, peak * 0.1);
+        var first = Array.FindIndex(rms, r => r >= threshold);
+        var last = Array.FindLastIndex(rms, r => r >= threshold);
+        var start = Math.Max(0, first * frame - pad);
+        var end = Math.Min(samples.Length, (last + 1) * frame + pad);
+        return samples[start..end];
+    }
 }
 
 /// <summary>The default Windows microphone through WinMM, 16 kHz mono.</summary>
@@ -167,29 +213,59 @@ public sealed class WinMmVoiceRecorder : IVoiceRecorder
     public void Dispose() => Stop();
 }
 
-/// <summary>Whisper (whisper.cpp) with the English base model, prompted with the drug names.</summary>
+/// <summary>
+/// Whisper (whisper.cpp) with the English base model, prompted with the drug names. Built for short orders: silence is
+/// trimmed, only as much of the 30 s window as the clip needs is encoded (one processor per context size, kept), and
+/// decoding is greedy, single segment, without the slow retry at higher temperatures.
+/// </summary>
 public sealed class WhisperSpeechToText : ISpeechToText
 {
     private readonly WhisperFactory _factory;
-    private readonly WhisperProcessor _processor;
+    private readonly Dictionary<int, WhisperProcessor> _processors = [];
+    private readonly object _gate = new();
 
     public WhisperSpeechToText(string modelPath)
     {
         _factory = WhisperFactory.FromPath(modelPath);
-        _processor = _factory.CreateBuilder().WithLanguage("en").WithPrompt(SimMedVoice.Prompt).Build();
+        Processor(SimMedVoice.MinAudioContext);
+    }
+
+    private WhisperProcessor Processor(int audioContext)
+    {
+        lock (_gate)
+        {
+            if (_processors.TryGetValue(audioContext, out var p)) return p;
+            p = _factory.CreateBuilder()
+                .WithLanguage("en")
+                .WithPrompt(SimMedVoice.Prompt)
+                .WithAudioContextSize(audioContext)
+                .WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 2, 8))
+                .WithSingleSegment()
+                .WithNoContext()
+                .WithTemperatureInc(0)
+                .Build();
+            _processors[audioContext] = p;
+            return p;
+        }
     }
 
     public async Task<string> TranscribeAsync(float[] samples, CancellationToken cancellationToken = default)
     {
+        var speech = SimMedVoice.TrimSilence(samples);
+        if (speech.Length == 0) return string.Empty;
         var text = new StringBuilder();
-        await foreach (var segment in _processor.ProcessAsync(samples, cancellationToken).ConfigureAwait(false))
+        await foreach (var segment in Processor(SimMedVoice.AudioContextFor(speech.Length)).ProcessAsync(speech, cancellationToken).ConfigureAwait(false))
             text.Append(segment.Text);
         return text.ToString();
     }
 
     public void Dispose()
     {
-        _processor.Dispose();
+        lock (_gate)
+        {
+            foreach (var p in _processors.Values) p.Dispose();
+            _processors.Clear();
+        }
         _factory.Dispose();
     }
 }

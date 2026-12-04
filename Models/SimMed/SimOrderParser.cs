@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -33,7 +34,10 @@ public sealed record SimOrder(string Label, Action<ISimOrderTarget>? Run, string
 /// 0.1 mcg/kg/min" on the next free pump), a rhythm ("vt", "af"), vitals ("hr 140 over 30 s", "bp 80/45 over 2 min"),
 /// an intervention ("intubate", "o2"), "tourniquet", a bleed ("bleed thigh 200"), a complication ("anaphylaxis"), an
 /// imaging study ("ct head"), "assess pupils", "decide activate MTP", "cycle nibp", and any of these after
-/// "in 2 min" to schedule it.
+/// "in 2 min" to schedule it. Forgiving the way people talk: order verbs and route words are dropped ("push 5 mg
+/// ketamine iv"), the dose may come first ("5 mg of ketamine"), common names and slang find the drug ("adrenaline",
+/// "versed", "sux"), a near miss on the name still finds it ("ketamin", "rock your onium"), and g, mg and mcg convert.
+/// The label always names the drug it found, so the instructor sees what will run before pressing Enter.
 /// </summary>
 public static partial class SimOrderParser
 {
@@ -62,7 +66,8 @@ public static partial class SimOrderParser
     {
         var over = OverPattern().Match(s);
         var transition = over.Success ? Seconds(over.Groups[1].Value, over.Groups[2].Value) : target.DefaultTransitionSeconds;
-        var core = over.Success ? s[..over.Index].Trim() : s;
+        var core = StripCommandWords(over.Success ? s[..over.Index].Trim() : s);
+        if (core.Length == 0) return new SimOrder(NotUnderstood, null);
 
         if (core is "cycle nibp" or "nibp") return new("Cycle NIBP now", t => t.CycleNibp());
 
@@ -148,13 +153,19 @@ public static partial class SimOrderParser
 
     private static SimOrder? Drug(string core, ISimOrderTarget target)
     {
+        string name, number, unit;
         var m = DrugPattern().Match(core);
-        if (!m.Success) return null;
-        var name = m.Groups[1].Value.Trim();
-        var drug = SimDrugs.Everything.FirstOrDefault(d => d.Key == name || d.Name.ToLowerInvariant().StartsWith(name, StringComparison.Ordinal));
-        if (drug is null || !double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) || amount <= 0)
+        if (m.Success) (name, number, unit) = (m.Groups[1].Value.Trim(), m.Groups[2].Value, m.Groups[3].Value);
+        else
+        {
+            var first = DoseFirstPattern().Match(core);
+            if (!first.Success) return null;
+            (name, number, unit) = (first.Groups[3].Value.Trim(), first.Groups[1].Value, first.Groups[2].Value);
+        }
+        var drug = FindDrug(name);
+        if (drug is null || !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) || amount <= 0)
             return null;
-        var unit = m.Groups[3].Value;
+        unit = Unit(unit);
         var kg = target.Physiology.Patient.WeightKg;
 
         if (unit.Contains("/min", StringComparison.Ordinal) || unit.Contains("/h", StringComparison.Ordinal) || (unit.Length == 0 && !drug.CanBolus))
@@ -174,7 +185,11 @@ public static partial class SimOrderParser
         var perKgTotal = bolusUnit.Replace("/kg", "", StringComparison.Ordinal);
         if (unit.Length > 0 && unit != bolusUnit)
         {
-            if (DoseUnits.IsPerKg(drug.BolusUnit) && unit == perKgTotal) amount /= kg;
+            if (MassFactor(unit) is { } from && MassFactor(perKgTotal) is { } to)
+            {
+                amount *= from / to;
+                if (DoseUnits.IsPerKg(drug.BolusUnit)) amount /= kg;
+            }
             else return new($"{drug.Name} is dosed in {bolusUnit}.", null);
         }
         var times = amount / drug.ReferenceBolus;
@@ -208,6 +223,123 @@ public static partial class SimOrderParser
                ?? (s.Length > 3 ? ImagingStudies.All.FirstOrDefault(x => x.Name.ToLowerInvariant().StartsWith(s, StringComparison.Ordinal)) : null);
     }
 
+    /// <summary>Drops what people say around an order: "please push", "let's give", "iv push", "stat".</summary>
+    private static string StripCommandWords(string s)
+    {
+        var t = LeadingWords().Replace(s, "");
+        t = TrailingWords().Replace(t, "");
+        return t.Trim();
+    }
+
+    /// <summary>Other names a drug is ordered by (UK names, brands, ward slang), to the drug's key.</summary>
+    private static readonly Dictionary<string, string> DrugAliases = new(StringComparer.Ordinal)
+    {
+        ["adrenaline"] = "epinephrine", ["adrenalin"] = "epinephrine", ["epi"] = "epinephrine",
+        ["noradrenaline"] = "norepinephrine", ["norad"] = "norepinephrine", ["norepi"] = "norepinephrine",
+        ["levophed"] = "norepinephrine", ["levo"] = "norepinephrine",
+        ["roc"] = "rocuronium", ["rocc"] = "rocuronium",
+        ["sux"] = "succinylcholine", ["succs"] = "succinylcholine", ["sucks"] = "succinylcholine",
+        ["scoline"] = "succinylcholine", ["suxamethonium"] = "succinylcholine",
+        ["versed"] = "midazolam", ["midaz"] = "midazolam", ["narcan"] = "naloxone", ["amio"] = "amiodarone",
+        ["tpa"] = "alteplase", ["t pa"] = "alteplase", ["activase"] = "alteplase", ["tnk"] = "tenecteplase",
+        ["tranexamic"] = "txa", ["d50"] = "dextrose", ["d 50"] = "dextrose",
+        ["ns"] = "saline", ["normal saline"] = "saline", ["fluids"] = "saline", ["fluid"] = "saline",
+        ["solu cortef"] = "hydrocortisone", ["solucortef"] = "hydrocortisone", ["fent"] = "fentanyl",
+        ["calcium chloride"] = "calcium", ["cagluc"] = "calcium",
+    };
+
+    /// <summary>
+    /// The drug a name means: its key, the start of its name, an alias, or else the one drug whose name is a near miss
+    /// (a few letters off, or the same consonants in the same order, spaces ignored), as speech recognition hears
+    /// "ketamine" as "keta mean".
+    /// </summary>
+    internal static SimDrug? FindDrug(string name)
+    {
+        var n = name.Trim();
+        if (n.Length == 0) return null;
+        var drugs = SimDrugs.Everything;
+        var found = drugs.FirstOrDefault(d => d.Key == n || d.Name.ToLowerInvariant().StartsWith(n, StringComparison.Ordinal));
+        if (found is not null) return found;
+        if (DrugAliases.TryGetValue(n, out var key)) return SimDrugs.Find(key);
+
+        var squashed = n.Replace(" ", "", StringComparison.Ordinal);
+        var allowed = squashed.Length switch { < 5 => 0, < 8 => 1, < 10 => 2, _ => 3 };
+        if (allowed == 0) return null;
+        var sound = Consonants(squashed);
+        var names = drugs.SelectMany(d => new[] { d.Key, d.Name.ToLowerInvariant(), d.Name.ToLowerInvariant().Split(' ')[0] }
+                .Select(x => (Text: x.Replace(" ", "", StringComparison.Ordinal), Drug: d)))
+            .Concat(DrugAliases.Select(a => (Text: a.Key.Replace(" ", "", StringComparison.Ordinal), Drug: SimDrugs.Find(a.Value)!)))
+            .Where(x => x.Drug is not null && x.Text.Length >= 4);
+        var best = names.Select(x => (x.Drug, Distance: sound.Length >= 3 && sound == Consonants(x.Text)
+                ? Math.Min(1, Distance(squashed, x.Text))
+                : Distance(squashed, x.Text)))
+            .Where(x => x.Distance <= allowed)
+            .OrderBy(x => x.Distance)
+            .ToList();
+        if (best.Count == 0) return null;
+        var closest = best.Where(x => x.Distance == best[0].Distance).Select(x => x.Drug.Key).Distinct().ToList();
+        return closest.Count == 1 ? best[0].Drug : null;
+    }
+
+    /// <summary>How a word sounds, roughly: its first letter, then its consonants with c/q as k, ph as f, z as s, no repeats.</summary>
+    private static string Consonants(string word)
+    {
+        var w = word.Replace("ph", "f", StringComparison.Ordinal);
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < w.Length; i++)
+        {
+            var c = w[i] switch { 'c' or 'q' => 'k', 'z' => 's', var x => x };
+            if (i > 0 && "aeiouyhw".Contains(c, StringComparison.Ordinal)) continue;
+            if (!char.IsLetter(c)) continue;
+            if (sb.Length > 0 && sb[^1] == c) continue;
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Edit distance (insertions, deletions, substitutions) between two words.</summary>
+    internal static int Distance(string a, string b)
+    {
+        var row = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) row[j] = j;
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var diagonal = row[0];
+            row[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var above = row[j];
+                row[j] = Math.Min(Math.Min(row[j] + 1, row[j - 1] + 1), diagonal + (a[i - 1] == b[j - 1] ? 0 : 1));
+                diagonal = above;
+            }
+        }
+        return row[b.Length];
+    }
+
+    /// <summary>A unit as written or said ("mgs", "milligrams", "ug", "cc", "mcg/kilo/minute") in the order bar's spelling.</summary>
+    private static string Unit(string unit) => unit.Length == 0
+        ? unit
+        : string.Join('/', unit.Split('/').Select(part => part switch
+        {
+            "mgs" or "milligram" or "milligrams" or "migs" => "mg",
+            "mcgs" or "ug" or "microgram" or "micrograms" or "mic" or "mics" => "mcg",
+            "gm" or "gms" or "gram" or "grams" => "g",
+            "mls" or "cc" or "ccs" or "millilitre" or "milliliter" or "millilitres" or "milliliters" => "ml",
+            "kilo" or "kilos" or "kgs" or "kilogram" or "kilograms" => "kg",
+            "minute" or "minutes" or "mins" => "min",
+            "hr" or "hour" or "hours" => "h",
+            _ => part,
+        }));
+
+    /// <summary>A total mass unit in milligrams (g, mg, mcg), else null.</summary>
+    private static double? MassFactor(string unit) => unit switch
+    {
+        "g" => 1000,
+        "mg" => 1,
+        "mcg" => 0.001,
+        _ => null,
+    };
+
     private static string Over(double seconds) => seconds <= 0 ? "at once" : "over " + VitalsTransition.Label(seconds)[5..];
 
     private static string Num(double x) => x.ToString("0.##", CultureInfo.CurrentCulture);
@@ -235,4 +367,14 @@ public static partial class SimOrderParser
 
     [GeneratedRegex(@"^([a-z][a-z0-9 %.\-]*?) (\d+(?:\.\d+)?) ?([a-z/]*)$")]
     private static partial Regex DrugPattern();
+
+    /// <summary>Dose first: "5 mg ketamine", "1 g of txa", "0.1 mcg/kg/min norepinephrine".</summary>
+    [GeneratedRegex(@"^(\d+(?:\.\d+)?) ?([a-z/]+)? (?:of )?([a-z][a-z0-9 %.\-]*)$")]
+    private static partial Regex DoseFirstPattern();
+
+    [GeneratedRegex(@"^(?:(?:please|ok|okay|right|so|and|then|now|let'?s|lets|can (?:we|you|i)|could (?:we|you)|we'?ll|we will|i'?d like to|i want to|i want|id like to|go ahead and) )*(?:(?:push|give|get|we need|i need|need|administer|draw up|bolus|start|hang|run|commence|begin|initiate|put on|put up) (?:(?:a|an|the|another|some) )?)?")]
+    private static partial Regex LeadingWords();
+
+    [GeneratedRegex(@"(?: (?:iv push|iv bolus|ivp|iv|io|intravenous|intravenously|push|bolus|stat|now|please|slowly|slow|right now|thanks|thank you))+$")]
+    private static partial Regex TrailingWords();
 }

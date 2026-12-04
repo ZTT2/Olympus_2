@@ -56,6 +56,45 @@ public class SimOrderParserTests
     }
 
     [Theory]
+    [InlineData("push 5 mg ketamine", "ketamine", 5.0 / 92)]
+    [InlineData("Push 5 mgs Ketamine.", "ketamine", 5.0 / 92)]
+    [InlineData("please give 50 mg of ketamine iv push", "ketamine", 50.0 / 92)]
+    [InlineData("ketamin 92 mg", "ketamine", 1)]
+    [InlineData("keta mean 92 mg", "ketamine", 1)]
+    [InlineData("rock your onium 1.2 mg/kg", "rocuronium", 1.2)]
+    [InlineData("give 1 mg of adrenaline", "epinephrine", 1000)]
+    [InlineData("versed 4.6 mg", "midazolam", 0.05)]
+    [InlineData("txa 1 g", "txa", 1000)]
+    [InlineData("6 mg adenosine stat", "adenosine", 6)]
+    [InlineData("Zero point five milligrams atropine.", "atropine", 0.5)]
+    public void A_bolus_is_understood_the_way_people_say_it(string said, string key, double dose)
+    {
+        var t = new Target();
+        var order = Run(t, VoiceOrderText.Clean(said));
+        var drug = SimDrugs.Find(key)!;
+        Assert.Contains(drug.Name, order.Label);
+        Assert.Equal(dose / drug.ReferenceBolus, t.Physiology.Boluses.Single(d => d.Drug.Key == key).Plasma, 6);
+    }
+
+    [Theory]
+    [InlineData("pizza 5 mg")]
+    [InlineData("5 mg")]
+    [InlineData("push 5 mg")]
+    [InlineData("ketamine 2 mcg/kg")]
+    public void A_dose_without_a_drug_it_could_mean_is_not_run(string said) =>
+        Assert.False(SimOrderParser.Parse(said, new Target())!.IsUnderstood);
+
+    [Fact]
+    public void Order_words_around_other_orders_are_dropped_too()
+    {
+        var t = new Target();
+        Assert.Equal("CPR", Run(t, "start cpr").Label);
+        Run(t, "a fib");
+        Assert.Equal(CardiacRhythm.AtrialFibrillation, t.Physiology.Rhythm);
+        Assert.StartsWith("Send to imaging", Run(t, "get a ct head").Label);
+    }
+
+    [Theory]
     [InlineData("vt", CardiacRhythm.VentricularTachycardia)]
     [InlineData("AF", CardiacRhythm.AtrialFibrillation)]
     [InlineData("complete heart block", CardiacRhythm.ThirdDegreeBlock)]

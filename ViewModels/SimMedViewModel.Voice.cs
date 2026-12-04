@@ -17,6 +17,7 @@ public sealed partial class SimMedViewModel
 {
     private IVoiceRecorder? _voiceRecorder;
     private ISpeechToText? _speech;
+    private Task<ISpeechToText>? _speechLoad;
     private CancellationTokenSource? _voiceDownload;
 
     [ObservableProperty] private bool _isListening;
@@ -79,6 +80,7 @@ public sealed partial class SimMedViewModel
             }
             _voiceRecorder.Start();
             IsListening = true;
+            LoadSpeech();
             return;
         }
 
@@ -93,7 +95,19 @@ public sealed partial class SimMedViewModel
         VoiceStatus = "Working out what you said…";
         try
         {
-            _speech ??= RecognizerFactory(VoiceModelPath);
+            if (_speech is null)
+            {
+                LoadSpeech();
+                try
+                {
+                    _speech = await _speechLoad!.ConfigureAwait(true);
+                }
+                finally
+                {
+                    _speechLoad = null;
+                }
+                if (IsDisposed) return;
+            }
             var heard = await Task.Run(() => _speech.TranscribeAsync(samples)).ConfigureAwait(true);
             var text = VoiceOrderText.Clean(heard);
             if (IsDisposed) return;
@@ -109,6 +123,15 @@ public sealed partial class SimMedViewModel
         {
             IsVoiceBusy = false;
         }
+    }
+
+    /// <summary>Loads the model in the background while the instructor is still talking, so it is ready on stop.</summary>
+    private void LoadSpeech()
+    {
+        if (_speech is not null || _speechLoad is not null) return;
+        var factory = RecognizerFactory;
+        var path = VoiceModelPath;
+        _speechLoad = Task.Run(() => factory(path));
     }
 
     [RelayCommand]
@@ -143,5 +166,10 @@ public sealed partial class SimMedViewModel
         _voiceRecorder = null;
         _speech?.Dispose();
         _speech = null;
+        _speechLoad?.ContinueWith(t =>
+        {
+            if (t.IsCompletedSuccessfully) t.Result.Dispose();
+        }, TaskScheduler.Default);
+        _speechLoad = null;
     }
 }
