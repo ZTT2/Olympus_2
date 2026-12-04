@@ -56,6 +56,22 @@ public sealed class BodyLabels
     public byte AtBodyVoxel(CtVoxelVolume body, int i, int j, int k) =>
         At((int)Math.Round(i * body.DxMm / DxMm), (int)Math.Round(j * body.DyMm / DyMm), (int)Math.Round(k * body.DzMm / DzMm));
 
+    /// <summary>
+    /// Label slices <paramref name="c0"/> to <paramref name="c0"/> + <paramref name="count"/> − 1 (clipped to the grid) with the same classes:
+    /// the labels of a body <see cref="CtVoxelVolume.Slab"/> that starts exactly on label slice <paramref name="c0"/> (D231). Itself when
+    /// that is all of it.
+    /// </summary>
+    public BodyLabels Slab(int c0, int count)
+    {
+        if (c0 < 0 || c0 >= Nz || count < 1) throw new ArgumentOutOfRangeException(nameof(c0), "The slab must start inside the labels.");
+        count = Math.Min(count, Nz - c0);
+        if (c0 == 0 && count == Nz) return this;
+        long plane = (long)Nx * Ny;
+        var ids = new byte[plane * count];
+        Array.Copy(Ids, c0 * plane, ids, 0, ids.LongLength);
+        return new BodyLabels(Nx, Ny, count, DxMm, DyMm, DzMm, ids, Classes);
+    }
+
     private static readonly ConcurrentDictionary<string, (DateTime Stamp, BodyLabels Labels)> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
