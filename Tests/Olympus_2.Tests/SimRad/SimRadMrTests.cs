@@ -201,9 +201,29 @@ public sealed class SimRadMrTests : IDisposable
     }
 
     [Theory]
+    [InlineData(SimBrainBleedType.Subarachnoid, "subarachnoid haemorrhage in the basal cisterns")] // no head injury: the aneurysmal pattern
+    [InlineData(SimBrainBleedType.Intraventricular, "intraventricular haemorrhage layering in the occipital horns")]
+    public void Blood_in_the_csf_is_cts_with_the_bloody_csf_override(SimBrainBleedType type, string shown)
+    {
+        SimImagingRequest order = Order(10, ComplicationKind.IntracranialHaemorrhage) with
+        {
+            Neuro = new SimImagingNeuro(9, null, null, 3600) { BleedType = type },
+        };
+
+        IntracranialBleed? bleed = SimRadMr.BleedFor(order);
+        MrStudyRequest request = SimRadMr.Request(BallHead(), order);
+
+        Assert.NotNull(bleed);
+        Assert.Equal(SimRadCt.HeadBleedFor(order), bleed);
+        Assert.Equal(MrLesions.BloodyCsfOverride(1.5, bleed)[MrLesions.BloodyCsf], request.Overrides[MrLesions.BloodyCsf]);
+        string findings = SimRadMr.Findings(order);
+        Assert.Contains(shown, findings, StringComparison.Ordinal);
+        Assert.Contains("bright on FLAIR, where CSF is dark. No mass effect.", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(SimBrainBleedType.Contusion)]
-    [InlineData(SimBrainBleedType.Subarachnoid)]
-    [InlineData(SimBrainBleedType.Intraventricular)]
     public void Bleeds_mr_does_not_draw_yet_are_said_to_be_missing(SimBrainBleedType type)
     {
         SimImagingRequest order = Order(9, ComplicationKind.IntracranialHaemorrhage) with

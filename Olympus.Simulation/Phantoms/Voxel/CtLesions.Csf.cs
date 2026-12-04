@@ -417,6 +417,38 @@ public static partial class CtLesions
     /// </summary>
     private static void PaintCsf(CtVoxelVolume head, short[] hu, IntracranialBleed bleed, Vec3 centre, float[] table, List<double> volumes, List<double> thick)
     {
+        if (CsfBleedPaint(head, hu, bleed, centre, table) is not { } painted) { volumes.Add(0); thick.Add(0); return; }
+        (float[] paint, float[] reference, double fraction) = painted;
+        int nx = head.Nx, ny = head.Ny;
+        double ml = 0, voxelMl = head.DxMm * head.DyMm * head.DzMm / 1000.0, sd = Texture(head, paint, bleed.Seed, out float[] tex), reach = 0;
+        double yTop = double.NegativeInfinity, yBottom = double.PositiveInfinity;
+        for (long idx = 0; idx < hu.Length; idx++)
+        {
+            float p = paint[idx];
+            if (p <= 0) continue;
+            double blood = bleed.BloodHu + (sd > 0 ? tex[idx] / sd * bleed.TextureSdHu : 0.0);
+            hu[idx] = (short)Math.Round(hu[idx] + p * (blood - reference[idx]));
+            ml += p * voxelMl;
+            if (p < 0.5 * fraction) continue;
+            int i = (int)(idx % nx), j = (int)(idx / nx % ny), k = (int)(idx / ((long)nx * ny));
+            double x = head.OriginMm.X + i * head.DxMm - centre.X, y = head.OriginMm.Y + j * head.DyMm - centre.Y, z = head.OriginMm.Z + k * head.DzMm - centre.Z;
+            if (bleed.Kind == BleedKind.Intraventricular) { yTop = Math.Max(yTop, y); yBottom = Math.Min(yBottom, y); continue; }
+            double r = Math.Sqrt(x * x + y * y + z * z), el = Math.Asin(Math.Clamp(z / r, -1.0, 1.0)) * 180.0 / Math.PI;
+            double rIn = TableAt(table, Math.Atan2(x, y), el);
+            if (!double.IsNaN(rIn)) reach = Math.Max(reach, rIn - r);
+        }
+        volumes.Add(ml);
+        thick.Add(bleed.Kind == BleedKind.Intraventricular ? (yTop >= yBottom ? yTop - yBottom + head.DyMm : 0) : reach);
+    }
+
+    /// <summary>
+    /// Where <see cref="PaintCsf"/> puts a CSF-space bleed's blood: per voxel of <paramref name="head"/> (CT numbers <paramref name="hu"/>)
+    /// the blood's share of the whole voxel (its CSF share × the bleed's weight there × its blood fraction), the CT number of the CSF it
+    /// replaces, and the bleed's blood fraction; null for an intraventricular bleed in a head with no ventricles. The MR head takes its
+    /// CSF bleeds from here too (D206).
+    /// </summary>
+    internal static (float[] Paint, float[] Reference, double Fraction)? CsfBleedPaint(CtVoxelVolume head, short[] hu, IntracranialBleed bleed, Vec3 centre, float[] table)
+    {
         CsfMap map = CsfLabels(head, hu, centre, table);
         byte[] labels = map.Labels;
         int nx = head.Nx, ny = head.Ny, nz = head.Nz;
@@ -431,7 +463,7 @@ public static partial class CtLesions
             int minJ = int.MaxValue;
             for (long idx = 0; idx < labels.Length; idx++)
                 if (labels[idx] == CsfSpaces.Ventricle) minJ = Math.Min(minJ, (int)(idx / nx % ny));
-            if (minJ == int.MaxValue) { volumes.Add(0); thick.Add(0); return; }
+            if (minJ == int.MaxValue) return null;
             level = head.OriginMm.Y + minJ * head.DyMm - head.DyMm / 2 + bleed.ThicknessMm;
         }
         var paint = new float[hu.Length];
@@ -480,25 +512,7 @@ public static partial class CtLesions
                 }
             }
         });
-        double ml = 0, voxelMl = head.DxMm * head.DyMm * head.DzMm / 1000.0, sd = Texture(head, paint, bleed.Seed, out float[] tex), reach = 0;
-        double yTop = double.NegativeInfinity, yBottom = double.PositiveInfinity;
-        for (long idx = 0; idx < hu.Length; idx++)
-        {
-            float p = paint[idx];
-            if (p <= 0) continue;
-            double blood = bleed.BloodHu + (sd > 0 ? tex[idx] / sd * bleed.TextureSdHu : 0.0);
-            hu[idx] = (short)Math.Round(hu[idx] + p * (blood - reference[idx]));
-            ml += p * voxelMl;
-            if (p < 0.5 * fraction) continue;
-            int i = (int)(idx % nx), j = (int)(idx / nx % ny), k = (int)(idx / ((long)nx * ny));
-            double x = head.OriginMm.X + i * head.DxMm - centre.X, y = head.OriginMm.Y + j * head.DyMm - centre.Y, z = head.OriginMm.Z + k * head.DzMm - centre.Z;
-            if (bleed.Kind == BleedKind.Intraventricular) { yTop = Math.Max(yTop, y); yBottom = Math.Min(yBottom, y); continue; }
-            double r = Math.Sqrt(x * x + y * y + z * z), el = Math.Asin(Math.Clamp(z / r, -1.0, 1.0)) * 180.0 / Math.PI;
-            double rIn = TableAt(table, Math.Atan2(x, y), el);
-            if (!double.IsNaN(rIn)) reach = Math.Max(reach, rIn - r);
-        }
-        volumes.Add(ml);
-        thick.Add(bleed.Kind == BleedKind.Intraventricular ? (yTop >= yBottom ? yTop - yBottom + head.DyMm : 0) : reach);
+        return (paint, reference, fraction);
     }
 
     /// <summary>
