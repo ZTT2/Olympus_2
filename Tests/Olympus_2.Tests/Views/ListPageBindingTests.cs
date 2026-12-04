@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
@@ -162,12 +163,15 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertListPagePattern(view, "Dosimetry");
+                AssertListPagePattern(view, "Dose Reports");
                 AssertBound(BoundCommands(view),
-                    ("Add Report", page.NewCommand), ("Edit", page.EditCommand), ("Delete", page.DeleteCommand),
-                    ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand), ("Export PDF…", page.ExportPdfCommand));
+                    ("Add Report", page.NewCommand), ("Edit", page.EditCommand),
+                    ("Reload", page.RefreshCommand), ("Clear Filters", page.ClearFilterCommand), ("Export PDF…", page.ExportPdfCommand),
+                    ("Close", page.CloseDetailCommand), ("Clear tile", page.ClearTileCommand));
+                Assert.Contains(view.GetLogicalDescendants().OfType<Border>(), b => ReferenceEquals(ListShortcuts.GetDeleteCommand(b), page.DeleteCommand));
                 Assert.Contains(view.KeyBindings, k => ReferenceEquals(k.Command, page.NewCommand)); // Ctrl+N
-                Assert.Equal("1 shown", page.ShownText);
+                Assert.Equal("1 of 1", page.ShownText);
+                Assert.False(page.HasSelected);   // the detail pane waits for a selection (the detail-pane rule)
 
                 GroupedRows.Select(page.Source, page.Groups, r => r.Report.PatientMrn == "MRN-7");
                 Dispatcher.UIThread.RunJobs();
@@ -177,6 +181,15 @@ public class ListPageBindingTests
                 Assert.Contains("Checked twice.", shown);
                 AssertFooterButton(view, "Edit");
                 AssertFooterButton(view, "Export PDF…");
+
+                // Delete Report… and Duplicate Report are in the detail pane's More menu; the Delete key still deletes.
+                var more = view.GetVisualDescendants().OfType<Button>().Single(b => b.Flyout is MenuFlyout && b.IsEffectivelyVisible);
+                more.Flyout!.ShowAt(more);
+                Dispatcher.UIThread.RunJobs();
+                var menu = ((MenuFlyout)more.Flyout!).Items.OfType<MenuItem>().Select(i => i.Command).ToList();
+                more.Flyout.Hide();
+                Assert.Contains(page.DeleteCommand, menu);
+                Assert.Contains(page.DuplicateCommand, menu);
             }
             finally { window.Close(); }
         }
