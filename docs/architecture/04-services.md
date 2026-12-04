@@ -1385,7 +1385,7 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `UiStyleService.ModernName` | - | string | "Modern" |
-| `UiStyleService.All` / `Options` / `Current` | - | recipes / names / recipe | The styles in picker order (Modern, Glass, Skeuomorphic, High Contrast, Flat, Classic, Soft, Bold); the one in use |
+| `UiStyleService.All` / `Options` / `Current` | - | recipes / names / recipe | The styles in picker order (Modern, Glass, Deep Glass, Crystal, Skeuomorphic, High Contrast, Flat, Classic, Soft, Bold); the one in use |
 | `UiStyleService.Find` / `Normalize` | `name` (string?) | StyleRecipe? / string | Case-insensitive lookup; a known style or Modern |
 | `UiStyleService.TransparencyReduced` | - | bool | The Reduce transparency setting, or a Remote Desktop session (`IsRemoteSession`: `GetSystemMetrics(SM_REMOTESESSION)` on Windows, false elsewhere) |
 | `UiStyleService.Changed` (event) | - | - | Raised after `Apply` changed the style |
@@ -2892,18 +2892,20 @@ Added in version 2.10.0 (architecture D121): the Style recipes and what they are
 |---|---|
 | [Bold.cs](#boldcs) | 40 |
 | [Classic.cs](#classiccs) | 48 |
+| [Crystal.cs](#boldcs-classiccs-crystalcs-deepglasscs-flatcs-glasscs-highcontrastcs-skeuomorphiccs-softcs) | 79 |
+| [DeepGlass.cs](#boldcs-classiccs-crystalcs-deepglasscs-flatcs-glasscs-highcontrastcs-skeuomorphiccs-softcs) | 56 |
 | [Flat.cs](#flatcs) | 23 |
-| [Glass.cs](#glasscs) | 52 |
+| [Glass.cs](#glasscs) | 53 |
 | [HighContrast.cs](#highcontrastcs) | 46 |
 | [Legibility.cs](#legibilitycs) | 135 |
-| [Paint.cs](#paintcs) | 123 |
+| [Paint.cs](#paintcs) | 141 |
 | [Skeuomorphic.cs](#skeuomorphiccs) | 50 |
 | [Soft.cs](#softcs) | 47 |
-| [StyleRecipe.cs](#stylerecipecs) | 139 |
+| [StyleRecipe.cs](#stylerecipecs) | 151 |
 
-### Bold.cs, Classic.cs, Flat.cs, Glass.cs, HighContrast.cs, Skeuomorphic.cs, Soft.cs
+### Bold.cs, Classic.cs, Crystal.cs, DeepGlass.cs, Flat.cs, Glass.cs, HighContrast.cs, Skeuomorphic.cs, Soft.cs
 
-`Services/UiStyles/<Name>.cs` · 23 to 52 lines each
+`Services/UiStyles/<Name>.cs` · 23 to 79 lines each
 
 One sealed `StyleRecipe` per file. Each overrides `Name`, `Description` and `Define(StyleMaterials m, bool light)`, which sets only what differs from Modern, as mixes of colour tokens.
 
@@ -2911,7 +2913,9 @@ One sealed `StyleRecipe` per file. Each overrides `Name`, `Description` and `Def
 |---|---|
 | `Flat` | No panel or inset edges, lighter dividers, raised-colour buttons and fields, a 1 px underline on fields (inset shadow), no card shadow, smaller radii |
 | `HighContrast` | Solid surfaces at the dark (or white) end of the window colour, text-colour edges with a second inset line, tinted rows and headers, no shadows, small radii |
-| `Glass` | A diagonal backdrop tinted by the accent and info colours, translucent panel, sidebar, dialog and wells (solid when `UiStyleService.TransparencyReduced`), a light edge and top highlight, larger radii |
+| `Glass` | A diagonal backdrop tinted by the accent and info colours, translucent panel, sidebar, dialog and wells (solid when `UiStyleService.TransparencyReduced`), a light edge and top highlight, larger radii; `Translucent` |
+| `DeepGlass` | Glass with clearer panels, a large two-layer panel and dialog shadow and lighter glass wells (`InsetSurface`); `Translucent` |
+| `Crystal` | A radial backdrop glowing from the accent (top left) to the info colour (bottom right), clearer panels with a sheen in the top-left corner (`Paint.At(45, …)`), a gradient frosted rim (`PanelEdge`), lit top and dark bottom inset rims on panels and controls, glossy buttons, larger radii; `Translucent` |
 | `Skeuomorphic` | Vertical gradients on the window, panels, headers, buttons and the primary button, darker wells, a lit top line and drop shadows, small radii |
 | `Classic` | One face colour, two-tone bevels as inset shadows, sunken wells, a tinted horizontal header gradient, zero radii |
 | `Soft` | Every surface in the window colour, paired light and dark shadows (raised panels and buttons, pressed fields), no edges; `Sheet` = `Styles/StyleSheets/Soft.axaml` |
@@ -2933,15 +2937,16 @@ Keeps a style readable in every palette. Declares `ResolvedMaterials` (brush fil
 
 ### Paint.cs
 
-`Services/UiStyles/Paint.cs` · 123 lines
+`Services/UiStyles/Paint.cs` · 141 lines
 
 The colour vocabulary of a recipe.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Mix` (sealed class) | - | - | A colour token or literal plus ordered steps: `Of`, `None`, `To` (blend toward a token, literal or mix), `Away` (blend toward black or white, whichever is farther from a text token), `A` (multiply alpha), `Resolve(palette)` |
-| `Paint` (record) | `Stops`, `Angle` | - | A solid or gradient fill of mixes: `Solid`, `Vertical`, `Horizontal`, `Diagonal`, `Resolve(palette)` -> `Fill` |
-| `Fill` (record) | `Stops`, `Angle` | - | Resolved colours: `IsSolid`, `Select`, `Over(under)` (every stop over every colour behind it), `ToBrush()` (immutable solid or linear gradient brush with relative points) |
+| `Paint` (record) | `Stops`, `Angle`, `Glow` | - | A solid, linear or radial fill of mixes: `Solid`, `Vertical`, `Horizontal`, `Diagonal`, `At(angle, stops)` (stops at chosen offsets), `Radial(glow, colours)`, `Resolve(palette)` -> `Fill` |
+| `Glow` (record struct) | `X`, `Y`, `Radius` | - | Centre (relative, 0 to 1) and radius (1 = the surface's size) of a radial `Paint` |
+| `Fill` (record) | `Stops`, `Angle`, `Glow` | - | Resolved colours: `IsSolid`, `Select`, `Over(under)` (every stop over every colour behind it), `ToBrush()` (immutable solid, linear or, with a `Glow`, radial gradient brush with relative points) |
 | `Shade` (record struct) | `X`, `Y`, `Blur`, `Spread`, `Colour`, `Inset` | - | One shadow: `Resolve(palette)` -> BoxShadow; `Build(list)` -> BoxShadows |
 
 ### StyleRecipe.cs

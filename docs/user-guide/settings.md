@@ -17,7 +17,9 @@ Every account sees Settings, whatever its access level (Administrator, Physicist
    | Style | What it looks like |
    |---|---|
    | **Modern** | The standard look: flat surfaces, thin lines and a soft shadow. |
-   | **Glass** | Translucent panels over a soft backdrop tinted by the accent. Tick **Reduce transparency** (shown under the cards while Glass is chosen) for solid panels with the same shapes; Olympus does this by itself over Remote Desktop. |
+   | **Glass** | Translucent panels over a soft backdrop tinted by the accent. Tick **Reduce transparency** (shown under the cards while Glass, Deep Glass or Crystal is chosen) for solid panels with the same shapes; Olympus does this by itself over Remote Desktop. |
+   | **Deep Glass** | Glass panels that float high over the backdrop on a deep shadow, with lighter glass tiles inside them. |
+   | **Crystal** | The clearest glass: panels with a frosted rim and a sheen in the top corner, over a backdrop that glows in the accent and info colours. |
    | **Skeuomorphic** | Raised panels, convex buttons and inset fields, like an instrument console. |
    | **High Contrast** | Solid surfaces and a strong edge on everything. For bright rooms, projectors and tired eyes. |
    | **Flat** | No shadows or outlines. The lightest to draw: a good choice on a slow or shared computer. |

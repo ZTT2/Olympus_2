@@ -273,6 +273,48 @@ public class UiStyleServiceTests
         }
     }
 
+    [Fact]
+    public void The_glass_styles_are_the_translucent_ones() =>
+        Assert.Equal(["Glass", "Deep Glass", "Crystal"], UiStyleService.All.Where(r => r.Translucent).Select(r => r.Name));
+
+    /// <summary>Reduce transparency: every translucent style draws its window, panels, sidebar and dialogs solid, in both variants.</summary>
+    [AvaloniaTheory]
+    [InlineData("Glass")]
+    [InlineData("Deep Glass")]
+    [InlineData("Crystal")]
+    public void Reduce_transparency_makes_a_translucent_style_solid(string style)
+    {
+        var before = UiScaleService.Settings.ReduceTransparency;
+        UiScaleService.Settings.ReduceTransparency = true;
+        try
+        {
+            foreach (var light in new[] { false, true })
+            {
+                var materials = UiStyleService.Resolve(UiStyleService.Find(style)!, ThemeService.Palette("Olympus", light), light);
+                foreach (var key in new[] { Material.WindowBackdrop, Material.PanelSurface, Material.SidebarSurface, Material.DialogSurface })
+                    Assert.All(materials.Brushes[key].Stops, s => Assert.Equal(255, s.Colour.A));
+            }
+        }
+        finally
+        {
+            UiScaleService.Settings.ReduceTransparency = before;
+        }
+    }
+
+    /// <summary>Crystal's backdrop is a radial glow, and it stays one after the legibility guard and as a brush.</summary>
+    [AvaloniaFact]
+    public void Crystal_backdrop_is_a_radial_glow()
+    {
+        if (UiStyleService.TransparencyReduced) return; // a Remote Desktop session draws it solid
+        foreach (var light in new[] { false, true })
+        {
+            var backdrop = UiStyleService.Resolve(UiStyleService.Find("Crystal")!, ThemeService.Palette("Olympus", light), light)
+                .Brushes[Material.WindowBackdrop];
+            Assert.NotNull(backdrop.Glow);
+            Assert.IsAssignableFrom<IRadialGradientBrush>(backdrop.ToBrush());
+        }
+    }
+
     /// <summary>
     ///     G2: a style never moves anything. Every control of every page has the same place and size in each style as in Modern.
     /// </summary>

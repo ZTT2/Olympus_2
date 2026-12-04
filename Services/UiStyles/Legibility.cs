@@ -144,6 +144,6 @@ public static class Legibility
     {
         if (t <= 0) return fill;
         Color At(double offset) => reference.Stops.OrderBy(s => Math.Abs(s.Offset - offset)).First().Colour;
-        return new Fill(fill.Stops.Select(s => (s.Offset, Lerp(s.Colour, At(s.Offset), t))).ToList(), fill.Angle);
+        return fill with { Stops = fill.Stops.Select(s => (s.Offset, Lerp(s.Colour, At(s.Offset), t))).ToList() };
     }
 }

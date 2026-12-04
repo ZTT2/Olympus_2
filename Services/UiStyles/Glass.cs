@@ -10,6 +10,7 @@ public sealed class Glass : StyleRecipe
 {
     public override string Name => "Glass";
     public override string Description => "Translucent panels over a soft backdrop tinted by the accent.";
+    public override bool Translucent => true;
 
     protected override void Define(StyleMaterials m, bool light)
     {
