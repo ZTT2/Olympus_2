@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Materials;
 
@@ -23,9 +24,9 @@ public sealed record ChestLesion(ChestLesionKind Kind, bool PatientLeft, double 
     /// <summary>A haemothorax of <paramref name="volumeMl"/> on the patient's left or right.</summary>
     public static ChestLesion Haemothorax(bool patientLeft, double volumeMl = ChestLesions.HaemothoraxVisibleMl) => new(ChestLesionKind.Haemothorax, patientLeft, volumeMl);
 
-    /// <summary>Short lower-case tag for definition keys, e.g. "ptxr", "htxl500".</summary>
+    /// <summary>Short lower-case tag for definition keys, e.g. "ptxrs20" (with its mediastinal shift, mm), "htxl500".</summary>
     public string Tag => Kind == ChestLesionKind.Pneumothorax
-        ? "ptx" + (PatientLeft ? "l" : "r")
+        ? string.Create(CultureInfo.InvariantCulture, $"ptx{(PatientLeft ? "l" : "r")}s{ChestLesions.MediastinalShiftMm:0}")
         : string.Create(CultureInfo.InvariantCulture, $"htx{(PatientLeft ? "l" : "r")}{VolumeMl:0}");
 }
 
@@ -37,11 +38,58 @@ public sealed record ChestLesion(ChestLesionKind Kind, bool PatientLeft, double 
 /// meniscus) erect, and lines the back supine. A level cut would give an air-fluid level, the sign of a hydropneumothorax instead.
 /// A pneumothorax turns the lung's whole space to air and puts back the lung
 /// collapsed toward its hilum: the lung mesh within an ellipsoid round the hilum, airless (ICRU-44 lung at tissue density,
-/// <see cref="BuiltInMaterials.Lung"/>), its size set by keeping the lung's mass (<see cref="CollapsedLungFraction"/>). The mediastinum
-/// is not shifted.
+/// <see cref="BuiltInMaterials.Lung"/>), its size set by keeping the lung's mass (<see cref="CollapsedLungFraction"/>). A pneumothorax is a
+/// tension one (Sim Med's), so it also pushes the mediastinum (<see cref="IsMediastinal"/>) <see cref="MediastinalShiftMm"/> away from its
+/// side (D224): those structures move, and the space they leave becomes air, part of the pneumothorax.
 /// </summary>
 public static class ChestLesions
 {
+    /// <summary>
+    /// Mediastinal shift of a tension pneumothorax, mm, away from its side: a stand-in the user chose (2026-12-03), as no measured
+    /// value for a tension pneumothorax was found. For scale, a contralateral shift of up to 3.5 cm on expiration is accepted after
+    /// a pneumonectomy (AuntMinnie, Pneumonectomy, https://www.auntminnie.com/15561109).
+    /// </summary>
+    public const double MediastinalShiftMm = 20.0;
+
+    private static readonly Regex MediastinalName = new(
+        @"^(cavity of (left|right) (ventricle|atrium)|ascending aorta|arch of aorta|pulmonary trunk|(left|right) pulmonary artery|" +
+        @"superior vena cava|brachiocephalic artery|(left|right) brachiocephalic vein|trachea( \(wall\))?|" +
+        @"(left|right) main bronchus( proper)?( \(wall\))?|(left|right) lobe of thymus)$|coronary artery|interventricular|of left ventricle$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Whether <paramref name="s"/> moves with the mediastinum: the heart (myocardium, its cavities, coronary vessels), the ascending
+    /// aorta and arch, the pulmonary trunk and main pulmonary arteries, the superior vena cava and brachiocephalic vessels, the
+    /// trachea and main bronchi, and the thymus. The posterior mediastinum (descending aorta, oesophagus, azygos) stays, being held by
+    /// the spine. Structures outside the lungs' height (the brain's ventricles) never move.
+    /// </summary>
+    public static bool IsMediastinal(AnatomicalPhantom anatomy, AnatomyStructure s)
+    {
+        ArgumentNullException.ThrowIfNull(anatomy);
+        ArgumentNullException.ThrowIfNull(s);
+        return IsMediastinal(s, LungHeight(anatomy));
+    }
+
+    private static bool IsMediastinal(AnatomyStructure s, (double Z0, double Z1) lungs)
+    {
+        var (min, max) = s.Bounds;
+        if (max.Z < lungs.Z0 || min.Z > lungs.Z1) return false;
+        return s.TissueKey == "myocardium" || MediastinalName.IsMatch(s.Name);
+    }
+
+    private static (double Z0, double Z1) LungHeight(AnatomicalPhantom anatomy)
+    {
+        double z0 = double.PositiveInfinity, z1 = double.NegativeInfinity;
+        foreach (AnatomyStructure s in anatomy.Structures)
+            if (s.TissueKey == "lung")
+            {
+                var (min, max) = s.Bounds;
+                z0 = Math.Min(z0, min.Z);
+                z1 = Math.Max(z1, max.Z);
+            }
+        return (z0, z1);
+    }
+
     /// <summary>
     /// A haemothorax big enough to see on a chest radiograph, mL: "usually requiring about 500 mL" (Merck Manual Professional,
     /// Hemothorax, Weiser 2024); an erect film's costophrenic angle blunts from at least 300 mL (RCEM Learning, Haemothorax).
@@ -119,11 +167,39 @@ public static class ChestLesions
                 break;
             }
         if (shift is null) throw new InvalidOperationException("The definition holds no lung to paint a chest lesion on.");
+        double dx = lesions.Where(l => l.Kind == ChestLesionKind.Pneumothorax).Sum(l => l.PatientLeft ? -MediastinalShiftMm : MediastinalShiftMm);
+        if (dx != 0) definition = ShiftMediastinum(definition, anatomy, dx);
         int top = definition.AllRegions.Max(r => r.Priority);
         var added = Regions(anatomy, lesions, supine, materials)
             .Select((r, i) => new PhantomRegion(r.Id, Placed(r.Solid, shift), r.MaterialKey, top + 1 + i)).ToList();
         var modules = definition.Modules.Append(new PhantomModule("chest-lesions", added)).ToList();
         return definition with { Key = definition.Key + "-" + string.Join("-", Ordered(lesions).Select(l => l.Tag)), Modules = modules };
+    }
+
+    /// <summary>
+    /// <paramref name="definition"/> with its mediastinal structures (<see cref="IsMediastinal"/>) moved <paramref name="dxMm"/> along x
+    /// (+ toward the patient's left; a mesh mirrors only y into the phantom frame), each leaving an air copy at its old place ranked just
+    /// below it. Every priority doubles so the air copy fits under its structure: where a moved structure won, its air now wins; where
+    /// another structure won, it still does.
+    /// </summary>
+    private static PhantomDefinition ShiftMediastinum(PhantomDefinition definition, AnatomicalPhantom anatomy, double dxMm)
+    {
+        (double, double) lungs = LungHeight(anatomy);
+        IEnumerable<PhantomRegion> Shifted(PhantomRegion r)
+        {
+            if (r.Solid is MeshSpec m && (uint)m.Structure < (uint)anatomy.Structures.Count && IsMediastinal(anatomy.Structures[m.Structure], lungs))
+            {
+                TransformSpec t = m.Transform ?? TransformSpec.At(0, 0, 0);
+                var moved = t with { TranslationMm = new Vec3(t.TranslationMm.X + dxMm, t.TranslationMm.Y, t.TranslationMm.Z) };
+                yield return new PhantomRegion("vacated-" + r.Id, m, BuiltInMaterials.Air.Key, 2 * r.Priority - 1);
+                yield return r with { Solid = m with { Transform = moved }, Priority = 2 * r.Priority };
+            }
+            else
+            {
+                yield return r with { Priority = 2 * r.Priority };
+            }
+        }
+        return definition with { Modules = definition.Modules.Select(mod => mod with { Regions = mod.Regions.SelectMany(Shifted).ToList() }).ToList() };
     }
 
     /// <summary>Painting order (and key order): pneumothoraces before haemothoraces, right before left, then by volume.</summary>
