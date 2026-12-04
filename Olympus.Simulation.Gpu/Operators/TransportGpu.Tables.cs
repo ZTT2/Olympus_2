@@ -39,7 +39,7 @@ public sealed partial class TransportGpu
     /// Positions are grid-local (mm from the minimum corner); every value is worked out in double and rounded once.
     /// </summary>
     private static (uint[] U, float[] F, uint[] Params, double[] Scale) Tables(TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed,
-        AntiScatterGrid? acceptanceGrid, FocusedGridAcceptance? focusedGrid = null)
+        AntiScatterGrid? acceptanceGrid, FocusedGridAcceptance? focusedGrid = null, GridWords? gridWords = null)
     {
         MonteCarloScatter first = views[0];
         int bins = first.Detector.BinCount, m = grid.Materials.Count;
@@ -52,35 +52,15 @@ public sealed partial class TransportGpu
         if (gridMode == GridFocused && (views.Count != 1 || focusedGrid!.OffsetsMm.Count != bins))
             throw new InvalidOperationException("A focused grid on the GPU needs one view whose bins it describes.");
 
-        // voxel words (transport.wgsl): vacuum, a mixed voxel's composition, or a one-material voxel's material (its density goes to F)
-        ReadOnlySpan<int> compositions = grid.CompositionIndices, counts = grid.CompositionCounts, slotMaterials = grid.CompositionMaterials;
-        ReadOnlySpan<double> slotDensities = grid.CompositionDensities;
-        var u = new List<uint>(compositions.Length + counts.Length * (TransportGrid.SlotsPerVoxel + 1));
-        var voxelDensity = new float[compositions.Length];
-        for (int v = 0; v < compositions.Length; v++)
-        {
-            int c = compositions[v];
-            if (c < 0) u.Add(VacuumVoxel);
-            else if (counts[c] == 1)
-            {
-                u.Add((uint)slotMaterials[c * TransportGrid.SlotsPerVoxel]);
-                voxelDensity[v] = (float)slotDensities[c * TransportGrid.SlotsPerVoxel];
-            }
-            else u.Add(MixedVoxel | (uint)c);
-        }
-        int oCount = u.Count;
-        foreach (int c in grid.CompositionCounts) u.Add((uint)c);
-        int oMat = u.Count;
-        foreach (int c in grid.CompositionMaterials) u.Add((uint)c);
-        int oEmpty = u.Count;
-        foreach (bool e in grid.BlocksEmpty) u.Add(e ? 1u : 0u);
+        GridWords words = gridWords ?? GridWords.Of(grid);
+        var u = new List<uint>(words.U.Length + 2 * spectrum.Bins);
+        u.AddRange(words.U);
+        (int oCount, int oMat, int oEmpty) = (words.OCount, words.OMat, words.OEmpty);
         int oSpec = u.Count;
 
-        var f = new List<float>(voxelDensity);
-        int oVoxDen = 0, oDen = f.Count;
-        foreach (double d in grid.CompositionDensities) f.Add((float)d);
-        int oBlk = f.Count;
-        foreach (double d in grid.BlockMaxDensities) f.Add((float)d);
+        var f = new List<float>(words.F.Length + TransportMaterial.EnergyCount + views.Count * (ViewHeader + FloatsPerBin * bins) + m * MaterialStride);
+        f.AddRange(words.F);
+        (int oVoxDen, int oDen, int oBlk) = (0, words.ODen, words.OBlk);
         int oResp = f.Count;
         for (int i = 0; i < TransportMaterial.EnergyCount; i++) f.Add((float)first.Response(i * TransportMaterial.EnergyStepKeV));
         int oFlu = f.Count;
@@ -167,6 +147,69 @@ public sealed partial class TransportGpu
         ];
         if (p.Length != ParamWords) throw new InvalidOperationException("The transport parameters do not match the shader's Params.");
         return (u.ToArray(), f.ToArray(), p, scale);
+    }
+
+    /// <summary>
+    /// The grid's own words, which do not depend on where it sits or on the views: the u32 part (voxel words, composition counts and
+    /// materials, empty blocks; offsets <see cref="OCount"/>, <see cref="OMat"/>, <see cref="OEmpty"/>) and the f32 part (one-material
+    /// voxels' densities, composition densities at <see cref="ODen"/>, block majorants at <see cref="OBlk"/>). A grid moved along z
+    /// (<see cref="TransportGrid.ShiftedZ"/>: one per rotation of a voxel phantom, D218) shares them, so they are built once
+    /// (<see cref="For"/>; ~0.3 s for the voxel body's 8 M voxels) and only each run's views are added.
+    /// </summary>
+    internal sealed class GridWords
+    {
+        private GridWords(object identity, IReadOnlyList<TransportMaterial> materials, uint[] u, float[] f, int oCount, int oMat, int oEmpty, int oDen, int oBlk)
+        {
+            Identity = identity;
+            Materials = materials;
+            U = u;
+            F = f;
+            (OCount, OMat, OEmpty, ODen, OBlk) = (oCount, oMat, oEmpty, oDen, oBlk);
+        }
+
+        public object Identity { get; }
+        public IReadOnlyList<TransportMaterial> Materials { get; }
+        public uint[] U { get; }
+        public float[] F { get; }
+        public int OCount { get; }
+        public int OMat { get; }
+        public int OEmpty { get; }
+        public int ODen { get; }
+        public int OBlk { get; }
+
+        /// <summary>The words of <paramref name="grid"/>: <paramref name="last"/> when it was built for the same voxels and materials, else new ones.</summary>
+        public static GridWords For(TransportGrid grid, GridWords? last) =>
+            last is not null && ReferenceEquals(last.Identity, grid.VoxelsIdentity) && ReferenceEquals(last.Materials, grid.Materials) ? last : Of(grid);
+
+        /// <summary>Builds the words of <paramref name="grid"/>.</summary>
+        public static GridWords Of(TransportGrid grid)
+        {
+            // voxel words (transport.wgsl): vacuum, a mixed voxel's composition, or a one-material voxel's material (its density goes to F)
+            ReadOnlySpan<int> compositions = grid.CompositionIndices, counts = grid.CompositionCounts, slotMaterials = grid.CompositionMaterials;
+            ReadOnlySpan<double> slotDensities = grid.CompositionDensities, blockMax = grid.BlockMaxDensities;
+            ReadOnlySpan<bool> empty = grid.BlocksEmpty;
+            int oCount = compositions.Length, oMat = oCount + counts.Length, oEmpty = oMat + slotMaterials.Length;
+            var u = new uint[oEmpty + empty.Length];
+            int oDen = compositions.Length, oBlk = oDen + slotDensities.Length;
+            var f = new float[oBlk + blockMax.Length];
+            for (int v = 0; v < compositions.Length; v++)
+            {
+                int c = compositions[v];
+                if (c < 0) u[v] = VacuumVoxel;
+                else if (counts[c] == 1)
+                {
+                    u[v] = (uint)slotMaterials[c * TransportGrid.SlotsPerVoxel];
+                    f[v] = (float)slotDensities[c * TransportGrid.SlotsPerVoxel];
+                }
+                else u[v] = MixedVoxel | (uint)c;
+            }
+            for (int i = 0; i < counts.Length; i++) u[oCount + i] = (uint)counts[i];
+            for (int i = 0; i < slotMaterials.Length; i++) u[oMat + i] = (uint)slotMaterials[i];
+            for (int i = 0; i < empty.Length; i++) u[oEmpty + i] = empty[i] ? 1u : 0u;
+            for (int i = 0; i < slotDensities.Length; i++) f[oDen + i] = (float)slotDensities[i];
+            for (int i = 0; i < blockMax.Length; i++) f[oBlk + i] = (float)blockMax[i];
+            return new GridWords(grid.VoxelsIdentity, grid.Materials, u, f, oCount, oMat, oEmpty, oDen, oBlk);
+        }
     }
 
     private static void AddVec(List<float> f, Vec3 v)

@@ -10,6 +10,7 @@ using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.Dicom;
@@ -222,6 +223,24 @@ public sealed class SimRadCt : ISimRadModality
     /// views upsampled) with <see cref="VoxelBodyViews"/> views, measured against RATIC 12358's own series.
     /// </summary>
     public static SimulationRecipe VoxelBodyRecipe { get; } = VoxelHeadRecipe with { Name = "Sim Med (real body)", Views = VoxelBodyViews };
+
+    /// <summary>
+    /// The voxel body's recipe once its organ labels are here (D218, D221): <see cref="VoxelBodyRecipe"/> with the scanner's scatter, a
+    /// Monte Carlo through the labelled body (24 sparse views, 1.3-8 x 10^5 histories each, stopping at 1 HU of reconstructed scatter
+    /// noise, smoothed along the kernel model's shape) and the kernel scatter correction, which leaves the realistic slightly
+    /// over-corrected residue (+5 to +7 HU at the centre, as D218's 2-8 x 10^5 at 0.5 HU, in under half the histories). Without the labels
+    /// enhanced organs would be transported as bone, so a body without them keeps <see cref="VoxelBodyRecipe"/>.
+    /// </summary>
+    public static SimulationRecipe VoxelBodyScatterRecipe { get; } = VoxelBodyRecipe with
+    {
+        Name = "Sim Med (real body, scatter)",
+        Scatter = ScatterModel.MonteCarlo,
+        ScatterOptions = new CtScatterOptions
+        {
+            SparseViews = 24, MinHistoriesPerView = 130_000, MaxHistoriesPerView = 800_000, TargetHu = 1.0, RatioSmoothing = true, RowSmoothingAspect = 1.5,
+        },
+        ScatterCorrection = VoxelBodyRecipe.ScatterCorrection with { Enabled = true },
+    };
 
     /// <summary>Views per rotation of the voxel body (D208).</summary>
     public const int VoxelBodyViews = 720;
@@ -445,12 +464,16 @@ public sealed class SimRadCt : ISimRadModality
     /// <summary>
     /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>),
     /// the voxel body (<paramref name="voxelBody"/>) and its organ labels (<paramref name="bodyLabels"/>, D215), each null when not here
-    /// yet; tests pass their own.
+    /// yet; tests pass their own. The app's compute choice keeps the scatter kernel tables in the simulation cache (as Studies' jobs do),
+    /// so the body's scatter correction builds them once per computer, not once per session (D221).
     /// </summary>
     public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null,
         Func<BodyLabels?>? bodyLabels = null)
     {
-        _compute = compute ?? ComputeSetup.Options;
+        _compute = compute ?? (() => ComputeSetup.Options() with
+        {
+            ScatterKernels = new DirectoryScatterKernelCache(SimulationStore.Default.ScatterKernelsRoot),
+        });
         _voxelHead = voxelHead ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Head));
         _voxelBody = voxelBody ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Body));
         _bodyLabels = bodyLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadBodyLabelsOrStartDownload());
@@ -473,24 +496,38 @@ public sealed class SimRadCt : ISimRadModality
         IReadOnlyList<SimRadCtSeries> series = Plan(job, head, onBody ? body : null, labels);
         ImagingStudy study = job.Request.Study;
         string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
-        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
-        for (int i = 0; i < series.Count; i++)
+        OperatorSet operators = ComputeResolver.Resolve(_compute());
+        // D222: a trauma CT's series are made side by side (the mesh series mostly on the GPU while the body's primary is projected on
+        // the CPU), each with its own pipeline and cache, so each image is the one it would be alone; one failing cancels the other.
+        using var failed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        async Task MakeSeriesAsync(int i)
         {
-            SimRadCtSeries s = series[i];
-            if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
-                s = WithPhantom(s, await phasing.ConfigureAwait(false));
-            CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
-            // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
-            string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
-            var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
-                study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+            try
             {
-                ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
-                StudyKey = series.Count == 1 ? null : studyKey,
-                SeriesNumber = i + 1,
-            };
-            await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
+                SimRadCtSeries s = series[i];
+                if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
+                    s = WithPhantom(s, await phasing.ConfigureAwait(false), labels!);
+                var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
+                CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, failed.Token), failed.Token).ConfigureAwait(false);
+                // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
+                string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
+                var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
+                    study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+                {
+                    ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
+                    StudyKey = series.Count == 1 ? null : studyKey,
+                    SeriesNumber = i + 1,
+                };
+                await DicomSimulationWriter.WriteAsync(dicom, null, failed.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                await failed.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
         }
+        // a series cancelled because the other failed ends Canceled, so the failure is the exception that surfaces
+        await Task.WhenAll(Enumerable.Range(0, series.Count).Select(MakeSeriesAsync)).ConfigureAwait(false);
         return new SimImagingResult(job.OutputFolder, Findings(job.Request, head, body, labels));
     }
 
@@ -530,12 +567,21 @@ public sealed class SimRadCt : ISimRadModality
         IReadOnlyList<SimRadCtSeries> plan = Plan(job, voxelHead, voxelBody, bodyLabels);
         if (bodyLabels is null || !ImagesVoxelBody(job.Request, voxelBody, bodyLabels)) return plan;
         ContrastPhantom phased = PhasedBody(voxelBody!, bodyLabels, job.Request);
-        return [.. plan.Select(s => ReferenceEquals(s.Request.VoxelBase, voxelBody) ? WithPhantom(s, phased) : s)];
+        return [.. plan.Select(s => ReferenceEquals(s.Request.VoxelBase, voxelBody) ? WithPhantom(s, phased, bodyLabels) : s)];
     }
 
-    /// <summary>The body series of a plan with its phased volume and iodine in place of the unphased body (D219).</summary>
-    private static SimRadCtSeries WithPhantom(SimRadCtSeries series, ContrastPhantom phased) =>
-        series with { Request = series.Request with { VoxelBase = phased.Volume, VoxelIodine = phased.Iodine } };
+    /// <summary>
+    /// The body series of a plan with its phased volume and iodine in place of the unphased body (D219), and its scatter (D221): the
+    /// <see cref="VoxelBodyScatterRecipe"/> with the organ labels and the iodine that the scatter's tissue map reads.
+    /// </summary>
+    private static SimRadCtSeries WithPhantom(SimRadCtSeries series, ContrastPhantom phased, BodyLabels labels) =>
+        series with
+        {
+            Request = series.Request with
+            {
+                VoxelBase = phased.Volume, VoxelIodine = phased.Iodine, VoxelLabels = labels, Recipe = VoxelBodyScatterRecipe,
+            },
+        };
 
     /// <summary>
     /// <see cref="Series"/> before the body is painted and phased: the body series holds <paramref name="voxelBody"/> itself (MakeAsync swaps

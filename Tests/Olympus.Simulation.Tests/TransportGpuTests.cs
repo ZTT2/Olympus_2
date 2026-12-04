@@ -6,6 +6,7 @@ using Olympus.Simulation.Gpu.Operators;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Radiography;
 using Olympus.Simulation.Physics.Transport;
@@ -108,6 +109,7 @@ public class TransportGpuTests
     [InlineData("acr-ct-464@1", 2.0)]
     [InlineData("acr-ct-464@1", 2.2)]
     [InlineData(AnatomyChest, 2.0)] // more than 16 materials: the shader's 64-material arrays (D24)
+    [InlineData(VoxelBody, 2.0)] // a CT-number grid of mixed voxels and iodine (D218)
     public void Gpu_scatter_map_matches_the_CPU_statistically(string phantom, double voxelMm)
     {
         GpuDeviceFactory gpu = GpuTestDevice.Require();
@@ -143,6 +145,15 @@ public class TransportGpuTests
         string line = F($"transport parity {phantom} at {voxelMm} mm (GPU vs pooled CPU seeds {CpuSeed}+{ControlSeed}): chi2/dof {chi2 / dof:F4} over {dof} bins (limit 1 ± {ChiSquareTolerance}), total scatter GPU/CPU {ratio:F4} z {zTotal:F2} (limit {TotalSigmas}), |z| < {BinZLimit} in {100 * zFraction:F3} % of bins (limit {100 * BinZFraction:F1} %, worst {worstZ:F2}); GPU vs seed {CpuSeed} alone chi2/dof {chi2A / dofA:F4}, ratio {ratioA:F4} z {zA:F2}; vs seed {ControlSeed} alone chi2/dof {chi2B / dofB:F4}, ratio {ratioB:F4} z {zB:F2}; CPU-vs-CPU control chi2/dof {cChi2 / cDof:F4}, ratio {cRatio:F4} z {cZ:F2}, {100 * cFraction:F3} %; {histories:N0} histories per run: CPU {cpuS:F1} s ({histories / cpuS / 1e6:F2} M/s, {Environment.ProcessorCount} threads), GPU {gpuS:F2} s ({histories / gpuS / 1e6:F1} M/s), guard events {op.LastGuardEvents}, longest submit {op.LastLongestSubmitMs:F1} ms");
         GpuTestDevice.Report(gpu, line);
         Assert.Equal(0, op.LastGuardEvents);
+        if (phantom == VoxelBody)
+        {
+            // iodine and bone voxels give heavy-tailed scores that widen χ² for CPU against CPU too (1.027 for seeds 11 and 13, D221), so
+            // the GPU against each CPU seed must stay within 3√(2/dof) of that control (the D181 rule); the total and the bins as above
+            double spread = 3 * Math.Sqrt(2.0 / cDof), control = cChi2 / cDof;
+            Assert.True(Math.Abs(chi2A / dofA - control) <= spread && Math.Abs(chi2B / dofB - control) <= spread
+                && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
+            return;
+        }
         Assert.True(Math.Abs(chi2 / dof - 1) <= ChiSquareTolerance && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
     }
 
@@ -304,6 +315,42 @@ public class TransportGpuTests
         return (mc, acceptance);
     }
 
+    /// <summary>
+    /// The transport on the real body (D218's grid, 180 x 151 x 300 at 2 mm): table build and upload, then 32 batches of every view on
+    /// the GPU and of two views on the CPU twin, in histories per second.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_transport_speed_on_the_real_body()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(RealBody, ct);
+        const int Batches = 32;
+        long perBatch = scene.Options.Transport.HistoriesPerBatch;
+        var sw = Stopwatch.StartNew();
+        scene.Views[0].RunBatches(CpuSeed, 0, 0, Batches, ct);
+        scene.Views[scene.Views.Count / 4].RunBatches(CpuSeed, scene.Views.Count / 4, 0, Batches, ct);
+        double cpuRate = 2 * Batches * perBatch / sw.Elapsed.TotalSeconds;
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        double tablesS, firstS, gpuS;
+        lock (gpu.Gate)
+        {
+            sw.Restart();
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            tablesS = sw.Elapsed.TotalSeconds;
+            sw.Restart();
+            runner.RunBatches(0, 0, 1, ct); // compiles the shader and sizes the submits
+            firstS = sw.Elapsed.TotalSeconds;
+            sw.Restart();
+            for (int v = 0; v < scene.Views.Count; v++) runner.RunBatches(v, 0, Batches, ct);
+            gpuS = sw.Elapsed.TotalSeconds;
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        double gpuRate = scene.Views.Count * Batches * perBatch / gpuS;
+        GpuTestDevice.Report(gpu, F($"transport speed, real body {scene.Grid.Nx}x{scene.Grid.Ny}x{scene.Grid.Nz} ({scene.Grid.Materials.Count} materials, {scene.Grid.CompositionCounts.Length} compositions): tables + upload {tablesS:F2} s, first batch {firstS:F2} s; GPU {gpuRate / 1e6:F2} M histories/s ({scene.Views.Count} views x {Batches} batches in {gpuS:F1} s, longest submit {op.LastLongestSubmitMs:F1} ms, guard events {op.LastGuardEvents}); CPU {cpuRate / 1e6:F2} M/s ({Environment.ProcessorCount} threads)"));
+        Assert.Equal(0, op.LastGuardEvents);
+    }
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_scatter_stage_speed_on_the_reference_job()
     {
@@ -405,6 +452,45 @@ public class TransportGpuTests
     /// <summary>A 120 mm chest slab of the anatomical phantom (about 40 materials).</summary>
     private const string AnatomyChest = "anatomy-chest";
 
+    /// <summary>A CT-number body (D218's voxel grid): mixed voxels of lung, adipose, soft tissue and bone plus an iodine-enhanced vessel.</summary>
+    private const string VoxelBody = "voxel-body";
+
+    /// <summary>Sim Rad's real body (RATIC 12358's CT numbers and labels), an upper-abdomen rotation; skipped where the file is missing.</summary>
+    private const string RealBody = "real-body";
+
+    /// <summary>
+    /// The <see cref="VoxelBody"/> volume on 1 mm voxels: a 150 mm-radius, 120 mm-long soft-tissue cylinder (40 HU) in a 15 mm fat layer
+    /// (-100 HU), a lung insert (-750 HU), a bone insert (700 HU), a part-volume bone rim (300 HU) and a 20 mm vessel enhanced by 8 mg/mL.
+    /// </summary>
+    private static CtVoxelVolume VoxelBodyVolume(out IodineMap iodine)
+    {
+        const double R = 150, Length = 120, HuPerMg = 25;
+        int n = (int)(2 * R) + 4, nz = (int)Length;
+        var hu = new short[n * n * nz];
+        var steps = new ushort[hu.Length];
+        double o = -(n - 1) / 2.0, oz = -(nz - 1) / 2.0;
+        for (int k = 0; k < nz; k++)
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = o + i, y = o + j;
+                    double r = Math.Sqrt(x * x + y * y);
+                    int at = (k * n + j) * n + i;
+                    static double D(double x, double y, double cx, double cy) => Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    short v = r > R ? CtVoxelVolume.AirHu
+                        : r > R - 15 ? (short)-100
+                        : D(x, y, -60, 20) < 45 ? (short)-750
+                        : D(x, y, 0, -90) < 18 ? (short)700
+                        : D(x, y, 0, -90) < 24 ? (short)300
+                        : D(x, y, 50, 30) < 10 ? (short)(40 + 8 * HuPerMg)
+                        : (short)40;
+                    hu[at] = v;
+                    if (D(x, y, 50, 30) < 10) steps[at] = 8000;
+                }
+        iodine = new IodineMap(n, n, nz, HuPerMg, steps);
+        return new CtVoxelVolume("gpu-voxel-body", 1, n, n, nz, 1, 1, 1, new Olympus.Simulation.Geometry.Vec3(o, o, oz), 120, hu);
+    }
+
     private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
     {
         public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm, bool wholeChest = false)
@@ -430,6 +516,24 @@ public class TransportGpuTests
                         new Olympus.Simulation.Geometry.Vec3(body.Max.X, body.Max.Y, 100));
                 grid = TransportGrid.FromVoxels(new AnatomyVoxeliser(chest, VoxelGridGeometry.Covering(body, voxelMm)).Build(0, ct), PhantomMaterialLibrary.BuiltIn);
                 Assert.True(grid.Materials.Count > 16, $"{grid.Materials.Count} materials");
+            }
+            else if (phantom == VoxelBody)
+            {
+                grid = TransportGrid.FromCtVoxels(VoxelBodyVolume(out IodineMap iodine), PhantomPlacement.Default.ToTransform(), voxelMm,
+                    new VoxelTissueOptions { Iodine = iodine }, 0, ct);
+                Assert.True(grid.Materials.Count >= 5, $"{grid.Materials.Count} materials"); // lung, adipose, soft tissue, bone, iodine
+            }
+            else if (phantom == RealBody)
+            {
+                // Sim Rad's real body (RATIC 12358, D208) with its labels, centred on the liver's rotation as the pipeline places it
+                string dir = Environment.GetEnvironmentVariable("OLYMPUS_REAL_PHANTOMS") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms";
+                string ovox = Path.Combine(dir, "ratic-12358-body-2.ovox"), labelsPath = Path.Combine(dir, "ratic-12358-body-1.labels15.nii.gz");
+                if (!File.Exists(ovox) || !File.Exists(labelsPath)) Assert.Skip("The real body phantom is not on this computer.");
+                CtVoxelVolume body;
+                using (FileStream f = File.OpenRead(ovox)) body = OvoxFormat.Read(f).Volume;
+                grid = TransportGrid.FromCtVoxels(body, PhantomPlacement.Default.ToTransform(), voxelMm, new VoxelTissueOptions { Labels = BodyLabels.Load(labelsPath) },
+                    0, ct);
+                grid = grid.ShiftedZ(-(grid.MinCornerMm.Z + 0.7 * grid.Nz * grid.VoxelMm)); // upper abdomen
             }
             else
                 grid = TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default),
