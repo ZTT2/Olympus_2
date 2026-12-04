@@ -149,10 +149,10 @@ public class SimMedInternalInjuryTests
         p.OrderImaging(ImagingStudies.Find("ct-abdomen")!);
         Run(p, 181);
 
-        Assert.Equal(4, SimImagingContract.Version);
+        Assert.True(SimImagingContract.Version >= 4); // v5 (D237) adds interventions; the injuries are unchanged
         Assert.Equal(2, simRad.Requests.Count);
         var first = Assert.Single(simRad.Requests[0].Injuries!);
-        Assert.Equal(4, simRad.Requests[0].Version);
+        Assert.Equal(SimImagingContract.Version, simRad.Requests[0].Version);
         Assert.Equal(InternalInjuryKind.LiverLaceration, first.Kind);
         Assert.Equal(SimOrgan.Liver, first.Organ);
         Assert.Null(first.Side);

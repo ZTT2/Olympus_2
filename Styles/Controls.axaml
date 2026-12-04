@@ -1922,7 +1922,7 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
-    <!-- View switch (D237): the page header's one Segmented control that changes how the same data is shown
+    <!-- View switch (D238): the page header's one Segmented control that changes how the same data is shown
          (Editor | Graph | Code, Inbox | Timeline, Levels | Timeline, Library | Simple). Same place on every page: at the
          right end of the page header, after the page's own actions; never inside a panel. -->
     <Style Selector="Border.Segmented.ViewSwitch">
@@ -1930,7 +1930,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Detail pane (D237): a list page's Panel for the selected row, in the column after the list. It is shown only while
+    <!-- Detail pane (D238): a list page's Panel for the selected row, in the column after the list. It is shown only while
          a row is selected and pushes the list narrower (never an overlay), so every column of the selected row stays in view.
          Use: Grid ColumnDefinitions="*,Auto" with the list in column 0 and Border.Panel.DetailPane in column 1, IsVisible
          bound to the selection. -->

@@ -50,7 +50,21 @@ public sealed record SimImagingRequest(
     /// Sim Rad then paints no organ injury.
     /// </summary>
     public IReadOnlyList<SimImagingInjury>? Injuries { get; init; }
+
+    /// <summary>
+    /// The interventions done once in the run so far, each with how long ago (contract v5, D237): what Sim Rad draws as tubes and
+    /// catheters (an endotracheal or cricothyroidotomy tube, a chest drain, a needle decompression catheter). Null on a v1-v4 request,
+    /// and Sim Rad then draws none.
+    /// </summary>
+    public IReadOnlyList<SimImagingIntervention>? Interventions { get; init; }
 }
+
+/// <summary>
+/// An intervention done once in the run (contract v5, D237): which, how many seconds before the end of the scan, and for a chest drain or
+/// a needle decompression the side Sim Med meant it for (the side of the haemothorax or tension pneumothorax it treats, even once that
+/// has resolved); null for the rest.
+/// </summary>
+public sealed record SimImagingIntervention(InterventionKind Kind, double SecondsSinceDone, SimBodySide? Side = null);
 
 /// <summary>
 /// One internal injury as Sim Rad needs it (contract v4, D207): what and where, how bad, how long ago, how much blood it has lost and
@@ -160,9 +174,10 @@ public static class SimImagingContract
     /// and the scenario's bleed type and side (<see cref="SimImagingNeuro.BleedGcs"/>, <see cref="SimImagingNeuro.BleedType"/>,
     /// <see cref="SimImagingNeuro.BleedSide"/>); a v2 request still reads as before. 4: the internal injuries
     /// (<see cref="SimImagingRequest.Injuries"/>: a liver laceration's AAST grade, age, blood lost and active bleeding, D207); a v3
-    /// request (no injuries) reads as before.
+    /// request (no injuries) reads as before. 5: the interventions done (<see cref="SimImagingRequest.Interventions"/>: tubes and
+    /// catheters on the films, D237); a v4 request (no interventions) reads as before.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>How long Sim Med waits for a provider when a modality is not listed in <see cref="TimeoutFor"/>.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);

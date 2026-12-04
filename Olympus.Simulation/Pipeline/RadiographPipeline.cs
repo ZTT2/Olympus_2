@@ -56,6 +56,9 @@ public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographVie
     /// <summary>Chest lesions painted over the mesh anatomy's lungs (D223; supine for the portable chest, erect otherwise); mesh only.</summary>
     public IReadOnlyList<ChestLesion> ChestLesions { get; init; } = [];
 
+    /// <summary>Tubes and catheters in the patient (the anatomy's own LPS frame, D237): on the primary image only (<see cref="DeviceRadiographTracer"/>).</summary>
+    public IReadOnlyList<RadiographDevice> Devices { get; init; } = [];
+
     /// <summary>Exposure mode; null takes the view's default (portable chest manual, the rest AEC).</summary>
     public ExposureMode? Mode { get; init; }
 
@@ -242,7 +245,9 @@ public sealed partial class RadiographPipeline
             });
             gridAt = (pixel, keV) => inField[pixel] ? table[(pixel % cols) * groupKeV.Length + groupOf[keV]] : 0.0;
         }
-        PrimarySignal primary = PrimaryImage.Compute(prepared.Tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
+        IRadiographTracer tracer = request.Devices.Count == 0 ? prepared.Tracer : new DeviceRadiographTracer(prepared.Tracer,
+            request.Devices.Select(d => d with { Path = d.Path.Select(q => q + prepared.AnatomyToWorld).ToList() }).ToList());
+        PrimarySignal primary = PrimaryImage.Compute(tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
             maxDegreeOfParallelism: maxDop, cancellationToken: cancellationToken);
         Lap("primary");
 
@@ -347,6 +352,9 @@ public sealed partial class RadiographPipeline
     private sealed record Prepared(Box3 Body, Box3 Landmark, Box3 Right, Box3 Left, IRadiographTracer Tracer, Func<VoxelGridGeometry, VoxelGrid>? TransportVoxels)
     {
         public Func<TransportGrid>? CtTransport { get; init; }
+
+        /// <summary>What to add to an anatomy point (LPS) to put it in the radiograph's frame: the mesh crop's centre taken off; 0 for a CT anatomy.</summary>
+        public Vec3 AnatomyToWorld { get; init; }
     }
 
     private static Prepared PrepareMesh(AnatomicalPhantom anatomy, ViewSetup setup, RadiographView view, IReadOnlyList<ChestLesion> lesions, IStageCache? cache,
@@ -371,7 +379,10 @@ public sealed partial class RadiographPipeline
             if (r.Bounds.Min.X + r.Bounds.Max.X < 0) rightSide = rightSide.Union(r.Bounds); // LPS: −x is the patient's right
             else leftSide = leftSide.Union(r.Bounds);
         }
-        return new Prepared(body, landmark, rightSide, leftSide, new RadiographTracer(compiled), vg => Voxelise(compiled, crop, vg, cache, maxDop, ct));
+        return new Prepared(body, landmark, rightSide, leftSide, new RadiographTracer(compiled), vg => Voxelise(compiled, crop, vg, cache, maxDop, ct))
+        {
+            AnatomyToWorld = Vec3.Zero - AnatomicalPhantoms.CropCentre(anatomy, zLo, zHi),
+        };
     }
 
     /// <summary>

@@ -5,7 +5,7 @@ namespace Olympus_2.Services;
 
 /// <summary>
 /// "Open in Site Workspace" from another page (a site or unit name in a Follow-ups or Dosimetry detail pane, an Equipment
-/// Manager site card, a search hit; D238): the shell (<c>HomeViewModel</c>, which lives as long as the app) sets
+/// Manager site card, a search hit; D239): the shell (<c>HomeViewModel</c>, which lives as long as the app) sets
 /// <see cref="OpenHandler"/> and goes to the Site Workspace page with that site, or that unit of the site, selected. One
 /// handler (the newest shell), so a shell made again (a test) never leaves an old one listening. Until the page exists the
 /// handler is null and a call does nothing; callers hide their link while <see cref="IsAvailable"/> is false.
