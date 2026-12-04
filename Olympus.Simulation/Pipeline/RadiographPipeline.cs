@@ -53,6 +53,9 @@ public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographVie
     /// <summary>A real patient's CT, used instead of <see cref="Anatomy"/>.</summary>
     public CtVoxelAnatomy? CtVoxels { get; init; }
 
+    /// <summary>Chest lesions painted over the mesh anatomy's lungs (D223; supine for the portable chest, erect otherwise); mesh only.</summary>
+    public IReadOnlyList<ChestLesion> ChestLesions { get; init; } = [];
+
     /// <summary>Exposure mode; null takes the view's default (portable chest manual, the rest AEC).</summary>
     public ExposureMode? Mode { get; init; }
 
@@ -180,9 +183,10 @@ public sealed partial class RadiographPipeline
         ViewSetup setup = Setup(view);
         if ((request.Anatomy is null ? 0 : 1) + (request.Voxels is null ? 0 : 1) + (request.CtVoxels is null ? 0 : 1) != 1)
             throw new ArgumentException("Give exactly one of a mesh anatomy, a voxel anatomy and a CT anatomy.", nameof(request));
+        if (request.ChestLesions.Count > 0 && request.Anatomy is null) throw new NotSupportedException("Chest lesions are painted on the mesh anatomy only.");
         Prepared prepared = request.Voxels is { } va ? PrepareVoxels(va, view)
             : request.CtVoxels is { } ca ? PrepareCtVoxels(ca, view, request.MaxDegreeOfParallelism, cancellationToken)
-            : PrepareMesh(request.Anatomy!, setup, view, request.Cache, request.MaxDegreeOfParallelism, cancellationToken);
+            : PrepareMesh(request.Anatomy!, setup, view, request.ChestLesions, request.Cache, request.MaxDegreeOfParallelism, cancellationToken);
         Lap("compile");
         (Box3 body, Box3 landmark, Box3 rightSide, Box3 leftSide) = (prepared.Body, prepared.Landmark, prepared.Right, prepared.Left);
         if (landmark.IsEmpty) throw new InvalidOperationException($"The anatomy has no landmark structures for {view}.");
@@ -345,18 +349,23 @@ public sealed partial class RadiographPipeline
         public Func<TransportGrid>? CtTransport { get; init; }
     }
 
-    private static Prepared PrepareMesh(AnatomicalPhantom anatomy, ViewSetup setup, RadiographView view, IStageCache? cache, int maxDop, CancellationToken ct)
+    private static Prepared PrepareMesh(AnatomicalPhantom anatomy, ViewSetup setup, RadiographView view, IReadOnlyList<ChestLesion> lesions, IStageCache? cache,
+        int maxDop, CancellationToken ct)
     {
         (double zLo, double zHi) = setup.AnatomyZRange(anatomy);
         PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(anatomy, zLo, zHi);
         if (view == RadiographView.ChestLateral) crop = WithoutArms(crop, anatomy);
+        if (lesions.Count > 0) crop = ChestLesions.Apply(crop, anatomy, lesions, supine: view == RadiographView.ChestApPortable);
         CompiledPhantom compiled = CompiledPhantom.Compile(crop, PhantomPlacement.Default);
         Box3 body = Box3.Empty, landmark = Box3.Empty, rightSide = Box3.Empty, leftSide = Box3.Empty;
         foreach (CompiledRegion r in compiled.ByPriority)
         {
             if (r.Bounds.IsEmpty) continue;
             body = body.Union(r.Bounds);
-            AnatomyStructure s = anatomy.Structures[int.Parse(compiled.Labels[r.Label].RegionId[1..], System.Globalization.CultureInfo.InvariantCulture)];
+            string id = compiled.Labels[r.Label].RegionId;
+            if (id.Length < 2 || id[0] != 's' || !int.TryParse(id.AsSpan(1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index))
+                continue; // a lesion region (D223), not a structure
+            AnatomyStructure s = anatomy.Structures[index];
             if (!setup.IsLandmark(s)) continue;
             landmark = landmark.Union(r.Bounds);
             if (r.Bounds.Min.X + r.Bounds.Max.X < 0) rightSide = rightSide.Union(r.Bounds); // LPS: −x is the patient's right

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Olympus.Simulation.Compute;
+using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.Dicom;
@@ -78,7 +80,7 @@ public sealed class SimRadDx : ISimRadModality
             var dicom = new DxDicomRequest(result, UnitFor(views[i]), job.Request.Study.Name, folder) { StudyKey = studyKey, FirstSeriesNumber = 1 + 3 * i };
             await DicomDxWriter.WriteAsync(dicom, cancellationToken).ConfigureAwait(false);
         }
-        return new SimImagingResult(job.OutputFolder, BaselineNote);
+        return new SimImagingResult(job.OutputFolder, Findings(job.Request));
     }
 
     /// <summary>
@@ -95,7 +97,10 @@ public sealed class SimRadDx : ISimRadModality
         return transport.Backend == ComputeBackend.Gpu ? new RadiographRequest(null, RadiographView.ChestPa).ScatterHistories : CpuScatterHistories;
     }
 
-    /// <summary>View <paramref name="index"/> of the job: its anatomy and view, a seed of its own from the order.</summary>
+    /// <summary>
+    /// View <paramref name="index"/> of the job: its anatomy and view, a seed of its own from the order, and on a chest view the patient's
+    /// chest lesions (<see cref="ChestLesionsFor"/>).
+    /// </summary>
     public static RadiographRequest Request(SimRadJob job, RadiographView view, int index, IStageCache? cache = null)
     {
         ArgumentNullException.ThrowIfNull(job);
@@ -103,7 +108,34 @@ public sealed class SimRadDx : ISimRadModality
         {
             Seed = (ulong)Math.Max(1, job.Request.OrderId) * 4 + (ulong)index,
             Cache = cache,
+            ChestLesions = view == RadiographView.PelvisAp ? [] : ChestLesionsFor(job.Request),
         };
+    }
+
+    /// <summary>
+    /// The chest lesions of Sim Med's complications (D223), on the sides Sim Med names them: a tension pneumothorax is right-sided
+    /// ("Tension pneumothorax (right)"), a haemothorax left-sided ("Haemothorax (left)", <see cref="ChestLesions.HaemothoraxVisibleMl"/>).
+    /// </summary>
+    public static IReadOnlyList<ChestLesion> ChestLesionsFor(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        var lesions = new List<ChestLesion>();
+        if (order.Complications.Contains(ComplicationKind.TensionPneumothorax)) lesions.Add(ChestLesion.Pneumothorax(patientLeft: false));
+        if (order.Complications.Contains(ComplicationKind.Haemothorax)) lesions.Add(ChestLesion.Haemothorax(patientLeft: true));
+        return lesions;
+    }
+
+    /// <summary>The note that goes with the images: the baseline note, or which chest lesions the chest films show and what they leave out.</summary>
+    public static string Findings(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        IReadOnlyList<ChestLesion> lesions = ViewsFor(order.Study).Contains(RadiographView.PelvisAp) ? [] : ChestLesionsFor(order);
+        if (lesions.Count == 0) return BaselineNote;
+        var shown = lesions.Select(l => l.Kind == ChestLesionKind.Pneumothorax
+            ? "a right tension pneumothorax (lung collapsed to the hilum; the mediastinal shift is not drawn)"
+            : string.Create(CultureInfo.InvariantCulture, $"a left haemothorax ({l.VolumeMl:0} mL)"));
+        return "Simulated radiograph of the adult male phantom showing " + string.Join(" and ", shown)
+            + ". This patient's other injuries, lines and tubes and body size are not shown yet.";
     }
 
     /// <summary>The sub-folder of view <paramref name="index"/>, e.g. "1-ChestPa".</summary>
