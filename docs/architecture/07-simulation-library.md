@@ -2052,7 +2052,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
 | [MrLesions.MassEffect.cs](#mrlesionsmasseffectcs) | 205 |
-| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 81 |
+| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 133 |
 | [MrLesions.Parenchymal.cs](#mrlesionsparenchymalcs) | 124 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
@@ -2138,14 +2138,16 @@ Mass effect of a brain bleed on an MR head (D204): the brain pushed through CT's
 
 ### MrLesions.Oedema.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 81 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 133 lines
 
 Perihaematomal oedema values on an MR head (D205): brain mixed with plasma-derived water. Where it lies is CT's painter's oedema weight, painted with its clot by `WithParenchymal` (D214).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed at `OedemaWaterFraction` with plasma: `PlasmaT1Ms`, the library CSF's PD, T2, T2* and ADC (stand-ins; D216). |
+| `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed at `OedemaWaterFraction` with `Plasma` (D216, D225). |
 | `PlasmaT1Ms(field)` | field (T) | ms | 1000 / (0.496 − 0.023·B0): Hales, Kirkham & Clark 2016's plasma term (Hct = 0), 2167 ms at 1.5 T, 2342 ms at 3 T. |
+| `PlasmaT2Ms(field)`, `SalineR2PerS`, `PlasmaR2PerSPerTesla` | field (T) | ms | 1000 / (0.36 + 0.6234·B0): saline's R2 plus the least-squares slope of Grgac et al. 2017's measured plasma R2 (37 °C, 3-16.4 T, Table 5); 448 ms at 3 T (measured), 772 ms at 1.5 T (extrapolated; 770-950 ms by fit choice). |
+| `Plasma(field)`, `PlasmaAdcMm2PerS`, `PlasmaWaterFraction` | field (T) | `MrTissue` | Plasma: T1 `PlasmaT1Ms`, T2 = T2* `PlasmaT2Ms`, ADC 2.75 × 10⁻³ mm²/s (Stanisz 1998, via Funck 2018), PD the CSF's × 0.95 (water's volume share, Li & van Zijl 2020); susceptibility and fat the CSF's. |
 | `MixWater(tissue, fluid, water, reason)` | two tissues, fraction | override | Fast exchange: PD and ADC volume-weighted; 1/T1, 1/T2, 1/T2* volume-weighted. |
 | `OedemaWaterFraction(tissueAdc, fluidAdc, ageHours)` | ADCs, age | fraction | 0.29 · ADC / (ADC_fluid − ADC) at 21 h (Butcher 2004), scaled by `CtLesions.OedemaAge`. |
 
