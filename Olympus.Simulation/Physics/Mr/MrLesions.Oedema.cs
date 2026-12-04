@@ -55,19 +55,26 @@ public static partial class MrLesions
     }
 
     /// <summary>
+    /// T1 of blood plasma at <paramref name="fieldTesla"/>, ms: the plasma term of Hales, Kirkham &amp; Clark's blood model,
+    /// R1 = 0.496 − 0.023·B0 s⁻¹ (J Cereb Blood Flow Metab 2016;36:370-374, Eq. 6-7; in vitro data at 37 °C, 1.5–7 T; the Hct = 0 limit,
+    /// so an extrapolation): 2167 ms at 1.5 T, 2342 ms at 3 T.
+    /// </summary>
+    public static double PlasmaT1Ms(double fieldTesla) => 1000.0 / (0.496 - 0.023 * fieldTesla);
+
+    /// <summary>
     /// The oedema's overrides at <paramref name="fieldTesla"/> for a bleed <paramref name="ageHours"/> old: grey and white matter each
-    /// mixed (<see cref="MixWater"/>) with the water fraction Butcher's ADC asks of it (<see cref="OedemaWaterFraction"/>). The fluid is the
-    /// library's CSF (stand-in for a plasma filtrate: protein-poor, so its T1 is likely too long).
+    /// mixed (<see cref="MixWater"/>) with the water fraction Butcher's ADC asks of it (<see cref="OedemaWaterFraction"/>). The fluid is
+    /// plasma: its T1 is <see cref="PlasmaT1Ms"/>; its PD, T2, T2* and ADC are the library CSF's (stand-ins: no cited plasma values).
     /// </summary>
     public static IReadOnlyDictionary<string, TissueOverride> PerihaematomalOedema(double fieldTesla, double ageHours)
     {
         MrTissue At(string key) => MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key), fieldTesla);
-        MrTissue csf = At("csf");
-        const string reason = "perihaematomal oedema: brain + plasma-derived water in fast exchange, ADC +29 % at 21 h (Butcher 2004), CSF as the fluid (stand-in)";
+        MrTissue plasma = At("csf") with { T1Ms = PlasmaT1Ms(fieldTesla) };
+        const string reason = "perihaematomal oedema: brain + plasma-derived water in fast exchange, ADC +29 % at 21 h (Butcher 2004), plasma T1 (Hales 2016), other fluid values CSF's (stand-in)";
         TissueOverride Oedema(string key)
         {
             MrTissue t = At(key);
-            return MixWater(t, csf, OedemaWaterFraction(t.AdcMm2PerS, csf.AdcMm2PerS, ageHours), reason);
+            return MixWater(t, plasma, OedemaWaterFraction(t.AdcMm2PerS, plasma.AdcMm2PerS, ageHours), reason);
         }
         return new Dictionary<string, TissueOverride> { [GreyOedema] = Oedema("brain-grey"), [WhiteOedema] = Oedema("brain-white") };
     }

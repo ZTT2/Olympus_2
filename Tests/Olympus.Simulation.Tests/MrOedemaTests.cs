@@ -42,6 +42,31 @@ public class MrOedemaTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(1.5, 2167)]
+    [InlineData(3.0, 2342)]
+    public void Plasma_t1_is_hales_models_plasma_term(double field, double t1Ms)
+    {
+        // Hales, Kirkham & Clark, J Cereb Blood Flow Metab 2016;36:370-374, Eq. 6-7: R1 of plasma = 0.496 - 0.023 B0 s^-1 at 37 °C
+        Assert.Equal(t1Ms, MrLesions.PlasmaT1Ms(field), 0);
+    }
+
+    [Theory]
+    [InlineData(1.5)]
+    [InlineData(3.0)]
+    public void The_oedemas_fluid_relaxes_as_plasma(double field)
+    {
+        MrTissue grey = At("brain-grey", field), csf = At("csf", field);
+        MrTissue plasma = csf with { T1Ms = MrLesions.PlasmaT1Ms(field) };
+        double f = MrLesions.OedemaWaterFraction(grey.AdcMm2PerS, plasma.AdcMm2PerS, 12.0);
+
+        TissueOverride oedema = MrLesions.PerihaematomalOedema(field, 12.0)[MrLesions.GreyOedema];
+
+        output.WriteLine($"{field} T grey oedema T1 {oedema.T1Ms:F0} ms (CSF as the fluid: {MrLesions.MixWater(grey, csf, f, "csf").T1Ms:F0} ms)");
+        Assert.Equal(MrLesions.MixWater(grey, plasma, f, "test").T1Ms!.Value, oedema.T1Ms!.Value, 6);
+        Assert.True(oedema.T1Ms < MrLesions.MixWater(grey, csf, f, "csf").T1Ms);
+    }
+
+    [Theory]
     [InlineData(1.5)]
     [InlineData(3.0)]
     public void Oedema_is_wetter_than_the_brain_it_is_in(double field)
