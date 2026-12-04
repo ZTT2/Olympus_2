@@ -52,6 +52,7 @@ internal static class SyncPacker
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
         var cut = false;
+        long bytes = 0;
         foreach (var p in pending)
         {
             if (changes.Count >= PushRequest.MaxUpserts)
@@ -82,6 +83,15 @@ internal static class SyncPacker
                 Drop(transaction, p.Table, p.Uid);
                 continue;
             }
+
+            // A batch stays under the service's body limit: the record that would take it over waits for the next batch (D206).
+            var size = payload.ToJsonString().Length;
+            if (changes.Count > 0 && bytes + size > PushRequest.MaxBatchBytes)
+            {
+                cut = true;
+                break;
+            }
+            bytes += size;
 
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;

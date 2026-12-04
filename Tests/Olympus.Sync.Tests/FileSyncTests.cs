@@ -256,6 +256,37 @@ public sealed class FileSyncTests
     }
 
     [Fact]
+    public async Task Large_attachments_go_in_batches_under_the_push_size_limit_and_all_arrive()
+    {
+        var (h, a, _) = await TwoAsync();
+        using var _h = h;
+        var uids = new List<string>();
+        using (var c = a.Open())
+            for (var i = 0; i < 3; i++)
+            {
+                var task = SyncRows.Insert(c, SyncSchema.Find("CalendarTasks")!, new Dictionary<string, object?>
+                {
+                    ["Name"] = "Survey " + i, ["StartAt"] = "2026-12-04T09:00:00", ["EndAt"] = "2026-12-04T10:00:00", ["AssignedUserID"] = 1,
+                    ["CreatedByUserID"] = 1, ["CreatedAt"] = "2026-12-03T10:00:00"
+                });
+                Db.Execute(c, "INSERT INTO CalendarTaskAttachments (TaskID, FileName, ContentType, Data, AddedAt) VALUES ($t, 'scan.png', 'image/png', $d, '2026-12-03')",
+                    ("$t", task), ("$d", new byte[8 * 1024 * 1024]));
+                uids.Add(Db.Query(c, "SELECT Uid FROM CalendarTasks WHERE ID = $id", r => r.GetString(0), ("$id", task)).Single());
+            }
+
+        var pushes = 0;
+        a.Interceptor.AfterResponse = (request, response) =>
+        {
+            if (request.RequestUri?.AbsolutePath == "/sync/push" && response.IsSuccessStatusCode) pushes++;
+            return Task.CompletedTask;
+        };
+        await h.SyncAsync(a);
+
+        Assert.True(pushes >= 3, $"{pushes} pushes");   // ~10.7 MB of JSON each: one per batch under the 20 MB budget (D206)
+        Assert.All(uids, uid => Assert.NotNull(h.Service<Olympus.SyncService.Data.IRowStore>().Find(uid)));
+    }
+
+    [Fact]
     public async Task The_service_removes_a_file_only_after_90_days_with_no_live_record_naming_it()
     {
         var (h, a, b) = await TwoAsync();

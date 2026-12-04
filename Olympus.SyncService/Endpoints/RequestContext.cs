@@ -19,4 +19,12 @@ public static class RequestContext
 
     public static (string? Tables, int? Rows) LogDetail(this HttpContext context) =>
         context.Items.TryGetValue(DetailKey, out var value) && value is (string tables, int rows) ? (tables.Length == 0 ? null : tables, rows) : (null, null);
+
+    private const string RefusedKey = "olympus.log-refused";
+
+    /// <summary>How many changes of a push were refused because the account may not make them (D206).</summary>
+    public static void SetLogRefused(this HttpContext context, int refused) => context.Items[RefusedKey] = refused;
+
+    public static int? LogRefused(this HttpContext context) =>
+        context.Items.TryGetValue(RefusedKey, out var value) && value is int refused ? refused : null;
 }

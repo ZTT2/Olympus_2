@@ -20,6 +20,12 @@ public sealed class SyncOptions
     /// <summary>Largest accepted file upload. Attachments inside rows have their own 10 MB limit (design §9).</summary>
     public long MaxBlobBytes { get; set; } = 512L * 1024 * 1024;
 
+    /// <summary>
+    /// Largest accepted <c>/sync/push</c> body (Stage 5, D206). The app packs batches under
+    /// <see cref="Olympus.Sync.Contracts.PushRequest.MaxBatchBytes"/>; keep this above it. Key: <c>Sync:MaxPushBytes</c>.
+    /// </summary>
+    public long MaxPushBytes { get; set; } = 32L * 1024 * 1024;
+
     /// <summary>Oldest desktop app version that may sync, reported by <c>/sync/hello</c>.</summary>
     public string MinimumAppVersion { get; set; } = "2.0.25";
 

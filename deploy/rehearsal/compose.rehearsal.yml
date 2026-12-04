@@ -1,0 +1,51 @@
+# Rehearsal on one computer (Stage 5, D207): the real deploy/docker-compose.yml with a local MinIO in place of S3 and
+# Caddy's own certificate for "localhost" on port 8443. Nothing leaves the computer. From the deploy folder:
+#   docker compose -f docker-compose.yml -f rehearsal/compose.rehearsal.yml --env-file rehearsal/rehearsal.env up -d --build
+# then run rehearsal/drill.ps1 for the checks and the restore drill. Throwaway data only.
+
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8443:443"
+
+  litestream:
+    environment:
+      BACKUP_BUCKET: ${BACKUP_BUCKET}
+    volumes: !override
+      - ./rehearsal/litestream.rehearsal.yml:/etc/litestream.yml:ro
+      - sync-data:/data
+    depends_on:
+      minio-setup:
+        condition: service_completed_successfully
+
+  blobs-backup:
+    environment:
+      RCLONE_CONFIG_DEST_PROVIDER: Other
+      RCLONE_CONFIG_DEST_ENDPOINT: http://minio:9000
+      RCLONE_CONFIG_DEST_FORCE_PATH_STYLE: "true"
+      # Plain HTTP to the stand-in: the S3 client's default checksums need TLS for streamed uploads, so only when required.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      RCLONE_CONFIG_DEST_SERVER_SIDE_ENCRYPTION: ""   # the local stand-in has no server-side encryption
+    depends_on:
+      minio-setup:
+        condition: service_completed_successfully
+
+  # A local S3 stand-in: rclone's own S3 server over a folder (a bucket is a top-level folder).
+  minio:
+    image: rclone/rclone:1.71
+    command: ["serve", "s3", "/store", "--addr", ":9000", "--auth-key", "${AWS_ACCESS_KEY_ID},${AWS_SECRET_ACCESS_KEY}", "--vfs-cache-mode", "writes"]
+    volumes:
+      - minio-data:/store
+    networks:
+      - outbound
+
+  minio-setup:
+    image: rclone/rclone:1.71
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /store/$$BACKUP_BUCKET"]
+    environment:
+      BACKUP_BUCKET: ${BACKUP_BUCKET}
+    volumes:
+      - minio-data:/store
+
+volumes:
+  minio-data:

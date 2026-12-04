@@ -58,6 +58,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "Accounts", "UserUid", "TEXT NULL");
         EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)
+        EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D206)
         using (var index = connection.CreateCommand())
         {
             index.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;";

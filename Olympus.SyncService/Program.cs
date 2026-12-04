@@ -82,6 +82,7 @@ else
 }
 
 app.UseMiddleware<AccessLogMiddleware>();
+app.UseMiddleware<PushSizeLimitMiddleware>();
 app.MapSyncEndpoints();
 
 app.Run();
