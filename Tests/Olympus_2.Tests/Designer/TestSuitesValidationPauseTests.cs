@@ -55,7 +55,7 @@ public sealed class TestSuitesValidationPauseTests : AdminDatabaseTests
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == version.Id);
         await page.OpenSuiteCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         return page;
     }
 
@@ -98,7 +98,7 @@ public sealed class TestSuitesValidationPauseTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
-    public async Task Edit_then_back_to_the_suite_home_counts_the_fresh_errors()
+    public async Task Edit_then_back_to_Tests_and_Outline_counts_the_fresh_errors()
     {
         var page = await OpenAsync();
         page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
@@ -106,8 +106,8 @@ public sealed class TestSuitesValidationPauseTests : AdminDatabaseTests
 
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.Home, page.Screen);
-        Assert.True(page.Home!.HasProblems);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.True(page.Draft!.HasProblemsToShow);
         page.Dispose();
     }
 

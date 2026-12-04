@@ -37,26 +37,26 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ReleasesViewModel _releases;
 
     /// <summary>The editor of the selected draft suite version, or null when the selection is not a draft.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft), nameof(GoBackText))] private SuiteDraftViewModel? _draft;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(ShowsBreadcrumbBar))] private SuiteDraftViewModel? _draft;
 
     /// <summary>The override layer editor of the selected draft, or null.</summary>
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GoBackText))] private SuiteScreen? _previousScreen;
 
     /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar))] private int _pageTab;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar))] private int _pageTab;
 
     /// <summary>True on the Suites tab; the breadcrumb of the suite screens shows only there (Releases and Test Library are not suite screens).</summary>
     public bool IsSuitesTab => PageTab == 0;
 
     /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks), nameof(GoBackText))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(ShowsBreadcrumbBar))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
 
     /// <summary>True when the Edit Test screen edits a library test.</summary>
     public bool IsLibraryEdit => EditSource == SuiteEditSource.Library;
@@ -69,9 +69,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     /// <summary>True while the Versions screen is shown.</summary>
     public bool IsVersionsScreen => Screen == SuiteScreen.Versions;
-
-    /// <summary>True while the suite home is shown.</summary>
-    public bool IsHomeScreen => Screen == SuiteScreen.Home;
 
     /// <summary>True while the Tests and Outline screen is shown.</summary>
     public bool IsOutlineScreen => Screen == SuiteScreen.Outline;
@@ -128,7 +125,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             BackToSuiteCommand = BackToSuiteCommand,
             OpenProblemsCommand = new RelayCommand(() => ShowScreenCommand.Execute(SuiteScreen.Problems))
         };
-        RefreshHome();
     }
 
     private void RehookEditors()
@@ -165,9 +161,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         if (Screen == SuiteScreen.EditTest) FocusInputPagePanelRequested?.Invoke();
     }
 
-    /// <summary>The suite home for the open draft; null until task 5.4 builds it.</summary>
-    [ObservableProperty] private SuiteHomeViewModel? _home;
-
     /// <summary>The breadcrumb trail of the current screen; empty until task 5.4 computes it.</summary>
     [ObservableProperty] private IReadOnlyList<BreadcrumbItem> _breadcrumbs = Array.Empty<BreadcrumbItem>();
 
@@ -191,6 +184,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     partial void OnEditSourceChanged(SuiteEditSource value)
     {
         OnPropertyChanged(nameof(ActiveEditor));
+        RefreshToolbarSelection();
         RefreshBreadcrumbs();
     }
 
@@ -238,6 +232,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             RehookEditors();
         }
         else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
+        else if (e.PropertyName == nameof(SuiteDraftViewModel.SelectedTest)) RefreshToolbarSelection();
     }
 
     private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -280,7 +275,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _list.SubjectName = _list.SelectedSuite?.Name;
         Library = new LibraryViewModel { CurrentDraft = () => Draft };
         Library.PropertyChanged += OnLibraryPropertyChanged;
-        _home = new SuiteHomeViewModel { Navigate = ShowScreenAsync };
         RefreshBreadcrumbs();
         _openPage = new WeakReference<TestSuitesViewModel>(this);
         LoadDraft();
@@ -364,9 +358,9 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         Library?.RefreshDraftState();
         OnPropertyChanged(nameof(ActiveEditor));
-        RefreshHome();
+        RefreshToolbarSelection();
         RefreshPreview();
-        if (value is null && Screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
+        if (value is null && Screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
         {
             // The draft is gone (deleted, or the selection moved to a published version): there is nothing left to show on a draft screen.
             if (EditSource != SuiteEditSource.Library) ApplyScreen(SuiteScreen.Versions);
@@ -463,7 +457,14 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         var definition = SuiteDefinition.FromJson(current.Definition);
         var basedOn = read.BasedOn is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
         var history = read.History.Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
-        var draft = new SuiteDraftViewModel(version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
+        var draft = new SuiteDraftViewModel(version.Id, definition, basedOn, history)
+        {
+            DialogProvider = () => Dialog,
+            DraftNumber = (read.History.Max(v => v.VersionNumber) ?? 0) + 1,
+            BasedOnNumber = read.BasedOn?.VersionNumber,
+            MadeOnOpen = _draftMadeOnOpen == version.Id,
+            SavedAt = current.ModifiedDate?.ToLocalTime()
+        };
         draft.DefinitionReplaced += (_, _) =>
         {
             if (!ReferenceEquals(Draft, draft)) return;
@@ -596,7 +597,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [RelayCommand]
     public void SaveSelectedToLibrary()
     {
-        if (Draft is not { SelectedTest: { } test } draft) return;
+        if (!CanSaveSelectedToLibrary || Draft is not { SelectedTest: { } test } draft) return;
         Library.SaveToLibrary(test, ModalityOf(draft), draft.Definition);
         List.Message = Library.Notice;
     }
