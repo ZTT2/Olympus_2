@@ -50,20 +50,55 @@ public class MrOedemaTests(ITestOutputHelper output)
         Assert.Equal(t1Ms, MrLesions.PlasmaT1Ms(field), 0);
     }
 
+    [Fact]
+    public void Plasma_r2_line_is_the_fit_to_grgacs_measurements()
+    {
+        // Grgac et al., Magn Reson Imaging 2017;38:234-249, Table 5: measured plasma R2 (s^-1) at 37 °C; saline 0.36 s^-1 at every field.
+        double[] b0 = [3.0, 7.0, 9.4, 11.7, 16.4], r2 = [2.23, 5.18, 5.26, 7.29, 11.2];
+        double slope = b0.Zip(r2, (b, r) => b * (r - MrLesions.SalineR2PerS)).Sum() / b0.Sum(b => b * b);
+
+        Assert.Equal(MrLesions.PlasmaR2PerSPerTesla, slope, 4);
+        Assert.Equal(2.23, 1000 / MrLesions.PlasmaT2Ms(3.0), 2);   // the 3 T measurement, to 0.1 %
+        Assert.Equal(772, MrLesions.PlasmaT2Ms(1.5), 0);            // extrapolated along the line
+    }
+
     [Theory]
     [InlineData(1.5)]
     [InlineData(3.0)]
-    public void The_oedemas_fluid_relaxes_as_plasma(double field)
+    public void Plasma_has_every_value_cited_and_is_less_free_than_csf(double field)
     {
-        MrTissue grey = At("brain-grey", field), csf = At("csf", field);
-        MrTissue plasma = csf with { T1Ms = MrLesions.PlasmaT1Ms(field) };
+        MrTissue csf = At("csf", field), plasma = MrLesions.Plasma(field);
+
+        output.WriteLine($"{field} T plasma: PD {plasma.ProtonDensity:F3} (CSF {csf.ProtonDensity:F3}), T1 {plasma.T1Ms:F0} ({csf.T1Ms:F0}), T2 {plasma.T2Ms:F0} ({csf.T2Ms:F0}), ADC {plasma.AdcMm2PerS * 1e6:F0} ({csf.AdcMm2PerS * 1e6:F0})");
+        Assert.Equal(csf.ProtonDensity * 0.95, plasma.ProtonDensity, 9);             // Li & van Zijl 2020: water 0.95 of plasma's volume
+        Assert.Equal(MrLesions.PlasmaT1Ms(field), plasma.T1Ms, 9);
+        Assert.Equal(MrLesions.PlasmaT2Ms(field), plasma.T2Ms, 9);
+        Assert.Equal(plasma.T2Ms, plasma.T2StarMs, 9);
+        Assert.Equal(2.75e-3, plasma.AdcMm2PerS, 9);                                  // Stanisz 1998 via Funck 2018, 37 °C
+        Assert.True(plasma.T1Ms < csf.T1Ms && plasma.T2Ms < csf.T2Ms && plasma.AdcMm2PerS < csf.AdcMm2PerS);
+    }
+
+    [Theory]
+    [InlineData(1.5)]
+    [InlineData(3.0)]
+    public void The_oedemas_fluid_is_plasma(double field)
+    {
+        MrTissue grey = At("brain-grey", field), csf = At("csf", field), plasma = MrLesions.Plasma(field);
         double f = MrLesions.OedemaWaterFraction(grey.AdcMm2PerS, plasma.AdcMm2PerS, 12.0);
 
         TissueOverride oedema = MrLesions.PerihaematomalOedema(field, 12.0)[MrLesions.GreyOedema];
+        // The D216 fluid (CSF with plasma's T1) for the before/after numbers in D225.
+        MrTissue d216 = csf with { T1Ms = MrLesions.PlasmaT1Ms(field) };
+        TissueOverride before = MrLesions.MixWater(grey, d216, MrLesions.OedemaWaterFraction(grey.AdcMm2PerS, d216.AdcMm2PerS, 12.0), "d216");
 
-        output.WriteLine($"{field} T grey oedema T1 {oedema.T1Ms:F0} ms (CSF as the fluid: {MrLesions.MixWater(grey, csf, f, "csf").T1Ms:F0} ms)");
-        Assert.Equal(MrLesions.MixWater(grey, plasma, f, "test").T1Ms!.Value, oedema.T1Ms!.Value, 6);
-        Assert.True(oedema.T1Ms < MrLesions.MixWater(grey, csf, f, "csf").T1Ms);
+        output.WriteLine($"{field} T grey oedema: f {f:F3}, T1 {oedema.T1Ms:F0} ms, T2 {oedema.T2Ms:F1} ms, PD {oedema.ProtonDensity:F3} (D216 fluid: T1 {before.T1Ms:F0}, T2 {before.T2Ms:F1}, PD {before.ProtonDensity:F3})");
+        TissueOverride expected = MrLesions.MixWater(grey, plasma, f, "test");
+        Assert.Equal(expected.T1Ms!.Value, oedema.T1Ms!.Value, 6);
+        Assert.Equal(expected.T2Ms!.Value, oedema.T2Ms!.Value, 6);
+        Assert.Equal(expected.ProtonDensity!.Value, oedema.ProtonDensity!.Value, 9);
+        // Butcher's +29 % at his median 21 h holds with plasma as the fluid too.
+        TissueOverride at21 = MrLesions.PerihaematomalOedema(field, MrLesions.PerihaematomalAdcAgeHours)[MrLesions.GreyOedema];
+        Assert.Equal(grey.AdcMm2PerS * MrLesions.PerihaematomalRelativeAdc, at21.AdcMm2PerS!.Value, 12);
     }
 
     [Theory]
