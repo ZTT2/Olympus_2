@@ -58,6 +58,9 @@ public sealed record VoxelBase(Phantoms.Voxel.CtVoxelVolume Volume, Geometry.Tra
 
     /// <summary>The water path hardening the anchor tissues' spectrum (<see cref="Physics.Ct.VoxelProjector"/>, D208); 100 mm unless set.</summary>
     public double AnchorHardeningWaterMm { get; init; } = Physics.Ct.CtNumberReference.HardeningWaterMm;
+
+    /// <summary>The volume's iodine, projected as its own material (D217); null: iodine is water and bone as the CT numbers say.</summary>
+    public Phantoms.Voxel.IodineMap? Iodine { get; init; }
 }
 
 /// <summary>Row offsets from a slice centre (mm) and their weights (summing to 1).</summary>

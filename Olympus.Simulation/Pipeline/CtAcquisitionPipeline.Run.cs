@@ -115,7 +115,10 @@ public sealed partial class CtAcquisitionPipeline
         public ForwardProjectionRequest PrimaryRequest(IReadOnlyList<double> rowsZMm) => ProjectionRequest(Phantom, rowsZMm) with
         {
             Voxel = Request.VoxelBase is { } v
-                ? new VoxelBase(v, Request.Placement.ToTransform()) { AnchorHardeningWaterMm = Request.VoxelAnchorHardeningWaterMm ?? CtNumberReference.HardeningWaterMm }
+                ? new VoxelBase(v, Request.Placement.ToTransform())
+                {
+                    AnchorHardeningWaterMm = Request.VoxelAnchorHardeningWaterMm ?? CtNumberReference.HardeningWaterMm, Iodine = Request.VoxelIodine,
+                }
                 : null,
         };
 

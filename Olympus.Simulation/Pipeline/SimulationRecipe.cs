@@ -190,6 +190,12 @@ public sealed record CtAcquisitionRequest
     /// </summary>
     public double? VoxelAnchorHardeningWaterMm { get; init; }
 
+    /// <summary>
+    /// The iodine of <see cref="VoxelBase"/> (D217, <see cref="Phantoms.Voxel.ContrastPhases"/>): projected as iodine instead of the water and
+    /// bone its CT numbers stand for. Null (the default, every earlier result and cache key): no iodine material.
+    /// </summary>
+    public Phantoms.Voxel.IodineMap? VoxelIodine { get; init; }
+
     /// <summary>The phantom's placement in the scanner.</summary>
     public PhantomPlacement Placement { get; init; } = PhantomPlacement.Default;
 
