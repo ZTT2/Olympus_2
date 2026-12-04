@@ -186,4 +186,5 @@ everything. Only changes it had not yet sent are lost. Revoke its old device.
 | `check-tls.sh` | the TLS-only check, run from outside |
 | `hipaa-review-checklist.md` | for the human HIPAA review before real patient data |
 | `pilot.md` | the Stage 6 pilot: the pilot copy, set-up, the one-week checklist, the evidence and the rollout guide |
+| `compare-sync-checks.ps1` | compares sync check files (the service's `evidence` command and each computer's *Save Sync Check…*, D235) |
 | `rehearsal/` | the whole stack on one computer with a local bucket stand-in, and the restore drill |

@@ -35,18 +35,19 @@ These need you, your accounts or your money; nothing in the repository can do th
 
 The pilot runs on a copy of the practice database in **its own data folder**, never on the live one.
 
-1. On the computer that holds the real records, open Administration › Backups and use **Export Database Copy…** to save a
-   copy. Keep the recovery key at hand (Administration › Backups › *Show Recovery Key…*): the copy is encrypted.
+1. On the computer that holds the real records, open Administration › Backups and click **Save Pilot Copy…**. It
+   saves a copy without any dose report or artifact image series (their audit entries too, and the file rebuilt so
+   nothing of them is left).
+   The live database is not changed. Keep the recovery key at hand (Administration › Backups › *Show Recovery Key…*):
+   the copy is encrypted.
 2. On the founding computer for the pilot (not the live computer), sign in to Windows as a separate account, or move
-X
+   that account's Olympus data folder aside, so Olympus starts with an empty data folder. Restore the copy there
    (Administration › Backups › *Restore From File…*), entering the recovery key when Olympus asks.
-3. Remove what must not reach a test server:
-   - **Dose reports:** their patient fields never leave a computer (D-1), but for the pilot delete them anyway on the
-     Dosimetry page of this copy only.
+3. Remove what else must not reach a test server:
    - **Demonstration data:** Olympus refuses to sync while it is present (Administration › Data › *Remove
      Demonstration Data*).
-   - **Artifact image series** stay on this computer by design (they never sync until a BAA is signed).
-4. Check Administration › Data: the database path is the pilot folder, not the live one.
+4. Check Administration › Data: the database path is the pilot folder, not the live one, and the Dosimetry page shows
+   no reports.
 
 ## Setting up (day 0, about two hours)
 
@@ -82,13 +83,22 @@ server's logs (`README.md` *Every week: a look*). Write down anything odd with t
 
 Put these in one folder with the date; they are the pilot's result.
 
-1. **Server tables:** the service image has no `sqlite3`, so copy a nightly row-store copy off the VM and read it on
-   your own computer: on the VM, `cd ~/olympus/deploy && docker compose cp sync:/data/backups/. ./pilot-evidence/`,
-   then fetch that folder and open the newest `rows-*.db` with any SQLite tool. Export `Conflicts`, `AccessLog` (or
-   the `access-log/` exports, if a month has gone by) and the count of `Rows` by `TableName`. The copy is made at the
-   nightly backup: take it the morning after day 7's last sync.
-2. **Record counts per computer:** on each laptop, Administration › Data lists the number of records in the main
-   tables. Compare the two laptops with each other and with the server's `Rows` counts.
+1. **The service's evidence:** on the VM, the morning after day 7's last sync,
+   ```bash
+   cd ~/olympus/deploy
+   docker compose exec sync dotnet Olympus.SyncService.dll evidence /data/evidence
+   docker compose cp sync:/data/evidence ./pilot-evidence
+   ```
+   and fetch the `pilot-evidence` folder. It holds `sync-check-server.txt` (every record the service holds, with a
+   fingerprint), `conflicts.csv`, `access-log.csv` and `rows-by-table.csv`. Nothing in the service changes. Once you
+   have the folder, remove it from the VM: `docker compose exec sync rm -rf /data/evidence`.
+2. **A sync check from each computer:** on each laptop and the client, Multi-user Sync › **Save Sync Check…**. Put the
+   files beside the server's and compare, on your own computer:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File deploy/compare-sync-checks.ps1 sync-check-server.txt "Sync check Laptop 1 ….txt" "Sync check Laptop 2 ….txt"
+   ```
+   Both laptops must say *the same*. Every difference is listed in `sync-check-differences.csv`. The client's file
+   lists only its own sites, so compare it with the server's for those only.
 3. **Logs:** each laptop's `Logs` folder (Administration › Data › *Open Log Folder*) for the week. Search for
    `[ERROR]`: there must be none.
 4. **Conflicts lists:** a screenshot of each laptop's conflicts list, and a line on each conflict saying why it happened.

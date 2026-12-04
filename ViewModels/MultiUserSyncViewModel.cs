@@ -57,7 +57,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>A server address is saved and the signed-in account holds a token on this computer.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotConnected), nameof(NeedsFirstSync), nameof(IsSyncing))]
-    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand), nameof(DisconnectCommand), nameof(RefreshDevicesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand), nameof(DisconnectCommand), nameof(RefreshDevicesCommand), nameof(SaveSyncCheckCommand))]
     private bool _isConnected;
 
     public bool IsNotConnected => !IsConnected;
@@ -65,7 +65,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>This database has founded or joined the service (§14); until then nothing syncs on a schedule.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NeedsFirstSync), nameof(IsSyncing))]
-    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand), nameof(SaveSyncCheckCommand))]
     private bool _isJoined;
 
     /// <summary>Connected, but neither the founding upload nor joining has run (§14): the next step is one of them.</summary>
@@ -77,7 +77,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// <summary>A connect, set-up, sync or disconnect is in progress; the buttons wait.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SetUpServerCommand), nameof(SyncNowCommand), nameof(DisconnectCommand),
-        nameof(RevokeDeviceCommand), nameof(RefreshDevicesCommand), nameof(FoundingUploadCommand), nameof(JoinCommand))]
+        nameof(RevokeDeviceCommand), nameof(RefreshDevicesCommand), nameof(FoundingUploadCommand), nameof(JoinCommand), nameof(SaveSyncCheckCommand))]
     private bool _isBusy;
 
     [ObservableProperty] private string _serverAddress = string.Empty;

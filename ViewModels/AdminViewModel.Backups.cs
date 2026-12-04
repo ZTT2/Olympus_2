@@ -256,4 +256,40 @@ public partial class AdminViewModel
         if (!await LauncherService.OpenFolderAsync(anchor, LogFolder))
             NotifyUser("Administration", "The log folder could not be opened.", success: false);
     }
+
+    // ------------------------------------------------------------- pilot copy (D235)
+
+    /// <summary>"Olympus pilot copy 2026-12-11.db".</summary>
+    internal static string PilotCopyName(DateTime now) => $"Olympus pilot copy {now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.db";
+
+    /// <summary>
+    /// *Save Pilot Copy…*: a copy of this database without dose reports for the sync pilot (<see cref="PilotCopy"/>), to a
+    /// file you choose. This database is not changed.
+    /// </summary>
+    [RelayCommand]
+    private async Task SavePilotCopy(Control? anchor)
+    {
+        if (TopLevel.GetTopLevel(anchor)?.StorageProvider is not { } storage) return;
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save a pilot copy of the Olympus database",
+            SuggestedFileName = PilotCopyName(DateTime.Now),
+            DefaultExtension = "db",
+            FileTypeChoices = new[] { new FilePickerFileType("SQLite database") { Patterns = new[] { "*.db" } } }
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
+        await SavePilotCopyTo(path);
+    }
+
+    /// <summary>Writes the pilot copy off the UI thread and says how many dose reports it left out.</summary>
+    internal async Task SavePilotCopyTo(string path)
+    {
+        var problem = await AttemptAsync(async () =>
+        {
+            var removed = await Task.Run(() => PilotCopy.Write(path));
+            var left = removed.ArtifactSeries == 0 ? removed.DoseReports.Plural("dose report") : $"{removed.DoseReports.Plural("dose report")} and {removed.ArtifactSeries.Plural("artifact series", "artifact series")}";
+            NotifyUser("Pilot copy", $"Saved {Path.GetFileName(path)} without its {left}. Restore it on the pilot computer with the recovery key.");
+        }, "The pilot copy could not be saved.");
+        if (problem is not null) NotifyUser("Pilot copy", problem, success: false);
+    }
 }

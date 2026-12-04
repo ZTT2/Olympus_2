@@ -10,6 +10,7 @@ public sealed class WriteTransactionGuardTests
     [
         "Models/Boards/TaskBoardManager.cs: GetBoards", "Models/Boards/TaskBoardManager.cs: GetBoard",
         "Models/Boards/TaskBoardManager.cs: GetDefaultBoard", "Models/Testing/InstrumentManager.cs: UsageCount",
+        "Services/Sync/SyncCheckWriter.cs: Collect",
     ];
 
     [Fact]

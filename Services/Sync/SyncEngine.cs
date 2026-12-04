@@ -653,6 +653,27 @@ public static class SyncEngine
         }
     }
 
+    /// <summary>
+    /// The rows of <paramref name="table"/> that sync (a Uid, not a local-only row, a synced key of a keyed table), as a
+    /// <c>WHERE</c> clause and its parameters; null when the table is missing here or none of its rows sync. The founding upload
+    /// queues these; the sync check (D235) lists them.
+    /// </summary>
+    internal static (string Where, (string, object?)[] Parameters)? SyncedRows(SqliteTransaction transaction, TableDef table)
+    {
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $t", ("$t", table.Name)) == 0) return null;
+        if (table.Group == SyncGroup.LocalWithSyncedKeys && table.SyncedKeys is not { Count: > 0 }) return null;
+        var filters = new List<string> { $"{SyncSchema.UidColumn} IS NOT NULL" };
+        if (table.LocalOnlyRows is { } localOnly) filters.Add($"NOT ({localOnly})");
+        var parameters = new List<(string, object?)>();
+        if (table.SyncedKeys is { Count: > 0 } keys && table.LocalKeyColumn is { } keyColumn)
+        {
+            filters.Add($"{keyColumn} IN ({string.Join(", ", keys.Select((_, i) => "$k" + i.ToString(CultureInfo.InvariantCulture)))})");
+            parameters.AddRange(keys.Select((k, i) => ("$k" + i.ToString(CultureInfo.InvariantCulture), (object?)k)));
+        }
+
+        return (string.Join(" AND ", filters), parameters.ToArray());
+    }
+
     /// <summary>Every syncable record into the outbox, as never accepted (BaseSeq NULL), and the founding flag, in one transaction.</summary>
     private static void QueueEverything(SyncContext context)
     {
@@ -660,21 +681,11 @@ public static class SyncEngine
         using var transaction = Db.BeginWrite(connection);
         foreach (var table in SyncPacker.PushOrder)
         {
-            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $t", ("$t", table.Name)) == 0) continue;
-            if (table.Group == SyncGroup.LocalWithSyncedKeys && table.SyncedKeys is not { Count: > 0 }) continue;
-            var filters = new List<string> { $"{SyncSchema.UidColumn} IS NOT NULL" };
-            if (table.LocalOnlyRows is { } localOnly) filters.Add($"NOT ({localOnly})");
-            var parameters = new List<(string, object?)> { ("$t", table.Name) };
-            if (table.SyncedKeys is { Count: > 0 } keys && table.LocalKeyColumn is { } keyColumn)
-            {
-                filters.Add($"{keyColumn} IN ({string.Join(", ", keys.Select((_, i) => "$k" + i.ToString(CultureInfo.InvariantCulture)))})");
-                parameters.AddRange(keys.Select((k, i) => ("$k" + i.ToString(CultureInfo.InvariantCulture), (object?)k)));
-            }
-
+            if (SyncedRows(transaction, table) is not { } synced) continue;
             Db.Execute(transaction,
                 "INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State) " +
                 $"SELECT $t, {SyncSchema.UidColumn}, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1, NULL, 'Pending' FROM {table.Name} " +
-                $"WHERE {string.Join(" AND ", filters)} ON CONFLICT (TableName, RowUid) DO NOTHING", parameters.ToArray());
+                $"WHERE {synced.Where} ON CONFLICT (TableName, RowUid) DO NOTHING", [("$t", table.Name), .. synced.Parameters]);
         }
 
         SyncStore.SetState(transaction, FoundingKey, "1");

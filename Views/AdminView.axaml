@@ -169,6 +169,25 @@
 
                                 <Rectangle Classes="HDivider" />
 
+                                <!-- 2b. Pilot copy (D235): for the sync pilot, without dose reports -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <TextBlock Classes="FieldValue" Text="Pilot copy" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="For the multi-user sync pilot: a copy of the database with every dose report and artifact image series taken out, to restore on the pilot computer. This database is not changed." />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding SavePilotCopyCommand}"
+                                            CommandParameter="{Binding $self}" VerticalAlignment="Center"
+                                            ToolTip.Tip="Save a copy of the database without dose reports to a file you choose">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FlaskConical" />
+                                            <TextBlock Text="Save Pilot Copy…" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <Rectangle Classes="HDivider" />
+
                                 <!-- 3. Restore -->
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">

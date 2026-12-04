@@ -8,6 +8,10 @@ using Olympus.SyncService.Endpoints;
 using Olympus.SyncService.Files;
 using Olympus.SyncService.Sync;
 
+// "evidence <folder>": the pilot's evidence from the row store (D235), then exit; the service itself does not start.
+if (args.Length > 0 && args[0] == EvidenceExport.CommandName)
+    return EvidenceExport.Run(args, Environment.GetEnvironmentVariable("Sync__DataFolder") ?? "data", Console.Out, DateTimeOffset.UtcNow);
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<SyncOptions>(builder.Configuration.GetSection(SyncOptions.Section));
@@ -97,6 +101,7 @@ app.UseMiddleware<PushSizeLimitMiddleware>();
 app.MapSyncEndpoints();
 
 app.Run();
+return 0;
 
 /// <summary>Entry point type, public so the tests can host the service with <c>WebApplicationFactory</c>.</summary>
 public partial class Program
