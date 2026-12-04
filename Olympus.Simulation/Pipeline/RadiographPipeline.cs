@@ -37,11 +37,21 @@ public sealed record VoxelAnatomy(VoxelGrid Grid, IReadOnlySet<ushort> LungLabel
     public IReadOnlySet<ushort> ArmLabels { get; init; } = new HashSet<ushort>();
 }
 
-/// <summary>What to image: the mesh <see cref="Anatomy"/>, or a <see cref="Voxels"/> anatomy (exactly one).</summary>
+/// <summary>
+/// A real patient's CT as the anatomy (D27, D220): the CT numbers become D218's transport tissues (<see cref="VoxelTissueMap"/>) for the
+/// primary and the Monte Carlo alike, and the organ <see cref="Labels"/> give the landmarks (lung lobes, hip bones) and keep enhanced organs
+/// soft. No organ doses (the tally classes are the mesh phantom's) and no arm removal for the lateral chest.
+/// </summary>
+public sealed record CtVoxelAnatomy(Phantoms.Voxel.CtVoxelVolume Volume, Phantoms.Voxel.BodyLabels Labels);
+
+/// <summary>What to image: the mesh <see cref="Anatomy"/>, a <see cref="Voxels"/> anatomy or a <see cref="CtVoxels"/> anatomy (exactly one).</summary>
 public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographView View)
 {
     /// <summary>A labelled voxel-grid anatomy, used instead of <see cref="Anatomy"/>.</summary>
     public VoxelAnatomy? Voxels { get; init; }
+
+    /// <summary>A real patient's CT, used instead of <see cref="Anatomy"/>.</summary>
+    public CtVoxelAnatomy? CtVoxels { get; init; }
 
     /// <summary>Exposure mode; null takes the view's default (portable chest manual, the rest AEC).</summary>
     public ExposureMode? Mode { get; init; }
@@ -127,7 +137,7 @@ public sealed record RadiographResult
 /// read out the panel, process for presentation, and compute the dose quantities. Landmarks come from the anatomy: the lungs centre the
 /// chest views, the hip bones the pelvis.
 /// </summary>
-public sealed class RadiographPipeline
+public sealed partial class RadiographPipeline
 {
     /// <summary>
     /// Patient surface to sensor for the portable chest, mm: half the DRX Plus 3543C's 1.47 cm thickness (Carestream store page:
@@ -168,9 +178,10 @@ public sealed class RadiographPipeline
 
         RadiographView view = request.View;
         ViewSetup setup = Setup(view);
-        if ((request.Anatomy is null) == (request.Voxels is null)) throw new ArgumentException("Give either a mesh anatomy or a voxel anatomy.", nameof(request));
-        Prepared prepared = request.Voxels is { } va
-            ? PrepareVoxels(va, view)
+        if ((request.Anatomy is null ? 0 : 1) + (request.Voxels is null ? 0 : 1) + (request.CtVoxels is null ? 0 : 1) != 1)
+            throw new ArgumentException("Give exactly one of a mesh anatomy, a voxel anatomy and a CT anatomy.", nameof(request));
+        Prepared prepared = request.Voxels is { } va ? PrepareVoxels(va, view)
+            : request.CtVoxels is { } ca ? PrepareCtVoxels(ca, view, request.MaxDegreeOfParallelism, cancellationToken)
             : PrepareMesh(request.Anatomy!, setup, view, request.Cache, request.MaxDegreeOfParallelism, cancellationToken);
         Lap("compile");
         (Box3 body, Box3 landmark, Box3 rightSide, Box3 leftSide) = (prepared.Body, prepared.Landmark, prepared.Right, prepared.Left);
@@ -235,9 +246,20 @@ public sealed class RadiographPipeline
         Box3 beamBox = BeamFootprint(g, field, entrance, exit);
         Box3 mcBox = Clip(body, Grow(beamBox, ScatterMarginMm));
         mcBox = new Box3(mcBox.Min - new Vec3(2, 2, 2), mcBox.Max + new Vec3(2, 2, 2));
-        VoxelGridGeometry vg = VoxelGridGeometry.Covering(mcBox, 1.0);
-        VoxelGrid voxels = prepared.TransportVoxels(vg);
-        TransportGrid tg = TransportGrid.FromVoxels(voxels, _materials);
+        TransportGrid tg;
+        (int[] VoxelClass, string[] ClassKeys, double[] ClassMass) classes;
+        if (prepared.CtTransport is { } ctTransport)
+        {
+            tg = ctTransport();
+            classes = (Enumerable.Repeat(-1, tg.Nx * tg.Ny * tg.Nz).ToArray(), [], []); // no organ classes on a CT anatomy
+        }
+        else
+        {
+            VoxelGridGeometry vg = VoxelGridGeometry.Covering(mcBox, 1.0);
+            VoxelGrid voxels = prepared.TransportVoxels!(vg);
+            tg = TransportGrid.FromVoxels(voxels, _materials);
+            classes = OrganDose.Classes(voxels, _materials);
+        }
         Lap("voxelise");
 
         ScatterImage scatter = RadiographMonteCarlo.Scatter(tg, g, beam, receptor, grid, request.ScatterBinMm, request.ScatterHistories, request.Seed,
@@ -285,7 +307,7 @@ public sealed class RadiographPipeline
         double area1mCm2 = field.WidthMm * field.HeightMm * (1000.0 / sid) * (1000.0 / sid) / 100.0;
         double dap = kerma1m * 1e-6 * area1mCm2;
         double sourceToSkin = entrance - sourceAlong;
-        (int[] voxelClass, string[] classKeys, double[] classMass) = OrganDose.Classes(voxels, _materials);
+        (int[] voxelClass, string[] classKeys, double[] classMass) = classes;
         Vec3 skin = g.PanelCentre - n * (g.PanelCentre.Dot(n) - entrance + 3.0); // 3 mm in front of the entrance surface, on the central ray
         var cavity = new AirCavity("entrance", skin.X, skin.Y, 5.0, skin.Z - 5.0, skin.Z + 5.0); // scored by track length: orientation does not matter
         ClassDoseResult dose = RadiographMonteCarlo.Dose(tg, g, beam, voxelClass, classKeys.Length, cavity, Math.Max(1, request.ScatterHistories / 2),
@@ -314,8 +336,14 @@ public sealed class RadiographPipeline
         };
     }
 
-    /// <summary>The anatomy's extents, landmarks, primary tracer and Monte Carlo voxels, whichever form it came in.</summary>
-    private sealed record Prepared(Box3 Body, Box3 Landmark, Box3 Right, Box3 Left, IRadiographTracer Tracer, Func<VoxelGridGeometry, VoxelGrid> TransportVoxels);
+    /// <summary>
+    /// The anatomy's extents, landmarks, primary tracer and Monte Carlo voxels, whichever form it came in: a grid of the beam's region
+    /// (<see cref="TransportVoxels"/>) or, for a CT anatomy, the whole body's transport grid (<see cref="CtTransport"/>).
+    /// </summary>
+    private sealed record Prepared(Box3 Body, Box3 Landmark, Box3 Right, Box3 Left, IRadiographTracer Tracer, Func<VoxelGridGeometry, VoxelGrid>? TransportVoxels)
+    {
+        public Func<TransportGrid>? CtTransport { get; init; }
+    }
 
     private static Prepared PrepareMesh(AnatomicalPhantom anatomy, ViewSetup setup, RadiographView view, IStageCache? cache, int maxDop, CancellationToken ct)
     {

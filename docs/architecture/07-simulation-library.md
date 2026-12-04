@@ -2254,6 +2254,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 | File | Lines |
 |---|---|
 | [CsiReceptor.cs](#csireceptorcs) | 68 |
+| [CtVoxelRadiographTracer.cs](#ctvoxelradiographtracercs) | 152 |
 | [DxReference.cs](#dxreferencecs) | 170 |
 | [ExposureControl.cs](#exposurecontrolcs) | 95 |
 | [FlatPanelDetector.cs](#flatpaneldetectorcs) | 149 |
@@ -2279,6 +2280,19 @@ The CsI(Tl) scintillator's energy response E·(1 − e^(−μt))·μen/μ behind
 | `Reference(front)` | extra front layers (table top) | `CsiReceptor` | The reference panel's CsI (`DxReference`). |
 | `AbsorbedKeV(keV)`, `FrontTransmission(keV)`, `Interaction(keV)` | energy | `double` | Absorbed energy per incident photon (0 below 1 keV), cover transmission, interaction probability. |
 | `SwankFactor` | — | `double` | The panel's Swank factor (cited). |
+
+### CtVoxelRadiographTracer.cs
+
+`Olympus.Simulation/Physics/Radiography/CtVoxelRadiographTracer.cs` · 152 lines
+
+`IRadiographTracer` for a real patient's CT (D220): Amanatides-Woo voxel walk through the CT numbers; each voxel becomes D218's transport tissues (`VoxelTissueMap.Add`, with the body's organ labels when given), and its chord goes to each tissue it holds, weighted by that tissue's partial density over its nominal density. No iodine (radiographs are plain). Works in LPS; the volume's phantom frame has +y anterior.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CtVoxelRadiographTracer(volume, labels)` | `CtVoxelVolume`, `BodyLabels` (or null) | instance | Materials: ICRU-44 lung, adipose, soft tissue, blood, cortical bone; world `air-dry`. |
+| `PhantomToLps` | - | `Transform3` | y reversed. |
+| `TraceAll(...)` | | work count | Parallel over rows. |
+| `Trace(from, to, length, weighted, ref steps)` (internal) | LPS segment | covered length | One ray (tests use it directly). |
 
 ### DxReference.cs
 
@@ -2796,7 +2810,8 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
 | [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
-| [RadiographPipeline.cs](#radiographpipelinecs) | 542 |
+| [RadiographPipeline.cs](#radiographpipelinecs) | 581 |
+| [RadiographPipeline.CtVoxels.cs](#radiographpipelinectvoxelscs) | 102 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
 | [StageCache.cs](#stagecachecs) | 165 |
@@ -3019,17 +3034,24 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 
 ### RadiographPipeline.cs
 
-`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 542 lines
+`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 581 lines
 
 Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place and collimate the field, the panel sits behind the exit surface, the primary is traced (mesh or voxel tracer) through the grid table, Monte Carlo scatter and dose run on a 1 mm grid of the beam's footprint plus a margin, exposure control sets the mAs, the detector reads out, doses are worked out (NCRP 172 incident kerma, DAP, MC organ doses, entrance kerma) and the image is processed and shuttered.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
-| `RadiographRequest(anatomy, view)` | mesh anatomy or init `Voxels`; init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
+| `RadiographRequest(anatomy, view)` | mesh anatomy, or init `Voxels` or `CtVoxels` (exactly one); init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone` | record | What to image. |
 | `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
+| `CtVoxelAnatomy(volume, labels)` | `CtVoxelVolume`, `BodyLabels` | record | A real patient's CT (D220): landmarks from the labels; no organ doses, no arm removal. |
 | `RadiographPipeline(materials, transport).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. `transport` (the operator set's `IPhotonTransport`; null: the CPU directly) runs the scatter Monte Carlo (D181); the dose run stays on the CPU. |
 | `DefaultMode(view)` | | `ExposureMode` | Manual for the portable chest, AEC otherwise (D11). |
+
+### RadiographPipeline.CtVoxels.cs
+
+`Olympus.Simulation/Pipeline/RadiographPipeline.CtVoxels.cs` · 102 lines
+
+The CT anatomy's preparation (D220): body extent from CT numbers above `CtBodyHu` (−500 HU), landmarks from the labels' hip (`hip_*`) or lung (`lung_*`) classes, each to the patient's right or left by its box centre, the primary through `CtVoxelRadiographTracer`, and the scatter and dose Monte Carlo on D218's whole-body grid (`TransportGrid.FromCtVoxels`, `CtTransportVoxelMm` 2 mm) instead of a 1 mm grid of the beam's region. Organ-dose classes are empty (the tally's classes are the mesh phantom's tissue classes), so `OrganDoses` is empty; incident kerma, DAP and entrance kerma are unaffected.
 
 ### SimulationFingerprint.cs
 
