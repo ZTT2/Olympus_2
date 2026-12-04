@@ -24,7 +24,9 @@ public sealed record SyncHello(
     IReadOnlyList<string>? AssignedSiteUids,
     bool ScopeResetRequired,
     int PullOffsetSeconds,
-    long Seq);
+    long Seq,
+    string? RestoreId = null,
+    long RestoredSeq = 0);
 
 /// <summary>One device registered on the sync service (<c>GET /devices</c>); <see cref="Current"/> is the one asking.</summary>
 public sealed record SyncDevice(

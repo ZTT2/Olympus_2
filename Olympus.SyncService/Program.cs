@@ -21,7 +21,13 @@ builder.Services.AddSingleton(sp =>
     db.EnsureCreated();
     return db;
 });
-builder.Services.AddSingleton<IRowStore, SqliteRowStore>();
+builder.Services.AddSingleton(sp =>
+{
+    var db = sp.GetRequiredService<SqliteDatabase>();
+    var seq = new SqliteRowStore(db).CurrentSeq();
+    return ServiceMarker.Load(sp.GetRequiredService<DataPaths>().RestoreMarker, seq, sp.GetRequiredService<ILoggerFactory>().CreateLogger<ServiceMarker>());
+});
+builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed));
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
@@ -54,6 +60,9 @@ var app = builder.Build();
 // Create the row store file and tables at start-up, not on the first request.
 app.Services.GetRequiredService<SqliteDatabase>();
 
+// The restore marker is checked against the row store now (D213), before any request can number a change.
+app.Services.GetRequiredService<ServiceMarker>();
+
 // The key for refresh-token chains is created or loaded now, not on the first refresh.
 app.Services.GetRequiredService<RefreshKey>();
 
@@ -82,6 +91,7 @@ else
 }
 
 app.UseMiddleware<AccessLogMiddleware>();
+app.UseMiddleware<PushSizeLimitMiddleware>();
 app.MapSyncEndpoints();
 
 app.Run();

@@ -51,6 +51,9 @@ public static class SyncEngine
     public const string JoinPendingKey = "JoinPending";
     public const string CatalogueVersionKey = "CatalogueVersion";
 
+    /// <summary>The service's restore marker last seen in <c>hello</c> (D213).</summary>
+    public const string RestoreIdKey = "ServiceRestoreId";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Signs this installation in (Admin › Multi-user sync, 3b; the harness): keeps the refresh token in the context.</summary>
@@ -81,6 +84,7 @@ public static class SyncEngine
                 return Stop(context, "upgrade_required", $"Update Olympus to {hello.MinimumAppVersion} or later to sync; work on this computer goes on.");
             var offset = hello.ServerTime - context.Time.GetUtcNow();
             SetState(context, ClockOffsetKey, ((long)offset.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
+            CheckRestoreMarker(context, hello, offset);
 
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
@@ -147,6 +151,68 @@ public static class SyncEngine
         return new SyncRunResult(pushed, pulled, conflicts, message, code);
     }
 
+    // ------------------------------------------------------------------ restore marker (D213)
+
+    /// <summary>
+    /// The service was restored when its <c>hello</c> carries another restore marker than the one stored here (D213,
+    /// architecture §12). Everything the service numbered above <see cref="SyncHello.RestoredSeq"/> is gone from it, so in one
+    /// transaction this installation: puts back in the outbox each record whose version here it sent itself above that point
+    /// (under the account that sent it, with its change time, on no base: last write wins against a newer edit); sends again
+    /// its accepted deletes above it; marks its own files not uploaded, so <c>/files/check</c> says what the service lacks
+    /// (not on a client installation, which never uploads); drops inbox entries above it; and pulls from 0, because the service
+    /// numbers new changes again from the restored point. The first marker an installation sees (an upgrade, a join, a
+    /// founding upload, an older service without one) is only stored. A delete accepted in the last seconds before the
+    /// restored point whose marker the pull had already passed is not known here any more: that record comes back.
+    /// </summary>
+    private static void CheckRestoreMarker(SyncContext context, SyncHello hello, TimeSpan offset)
+    {
+        if (string.IsNullOrEmpty(hello.RestoreId)) return;   // a service from before D213
+        var known = GetState(context, RestoreIdKey);
+        if (known == hello.RestoreId) return;
+
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        if (known is not null)
+        {
+            var restored = hello.RestoredSeq;
+            var sent = Db.Query(transaction, """
+                                             SELECT s.TableName, s.RowUid, s.UpdatedAt, s.SentAccount FROM SyncRowState s
+                                             WHERE s.SentHere = 1 AND s.Seq > $r
+                                               AND NOT EXISTS (SELECT 1 FROM SyncDeleteMarkers m WHERE m.TableName = s.TableName AND m.RowUid = s.RowUid)
+                                             """,
+                r => (Table: r.GetString(0), Uid: r.GetString(1), At: r.IsDBNull(2) ? null : r.GetString(2), Account: r.IsDBNull(3) ? null : r.GetString(3)),
+                ("$r", restored));
+            foreach (var row in sent)
+            {
+                // Back on this computer's clock: the packer adds the offset again.
+                var at = row.At is not null && DateTimeOffset.TryParse(row.At, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var serverAt)
+                    ? serverAt - offset
+                    : context.Time.GetUtcNow();
+                Db.Execute(transaction, """
+                                        INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State, Account)
+                                        VALUES ($t, $u, $at, 1, NULL, 'Pending', $a)
+                                        ON CONFLICT (TableName, RowUid) DO NOTHING
+                                        """,
+                    ("$t", row.Table), ("$u", row.Uid), ("$at", at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)),
+                    ("$a", row.Account));
+                // No longer "already accepted" for the packer's no-op filter: the service has lost it.
+                Db.Execute(transaction, "UPDATE SyncRowState SET AcceptedHash = NULL WHERE TableName = $t AND RowUid = $u", ("$t", row.Table), ("$u", row.Uid));
+            }
+
+            var deletes = Db.Execute(transaction, "UPDATE SyncDeleteMarkers SET PushedSeq = NULL WHERE PushedSeq > $r", ("$r", restored));
+            if (context.LocalAccessLevel != AccessLevels.Client)
+                Db.Execute(transaction, "UPDATE SyncAttachments SET UploadedSha256 = NULL WHERE State = 'Present'");
+            Db.Execute(transaction, "DELETE FROM SyncInbox WHERE Seq > $r", ("$r", restored));
+            SyncStore.SetState(transaction, LastPulledSeqKey, "0");
+            SyncStore.SetState(transaction, PendingBatchKey, null);
+            context.Log.Info($"The sync service was restored to Seq {restored}: sending {sent.Count} records and {deletes} deletes again, " +
+                             "re-checking files and pulling everything");
+        }
+
+        SyncStore.SetState(transaction, RestoreIdKey, hello.RestoreId);
+        transaction.Commit();
+    }
+
     // ------------------------------------------------------------------ push (§6.2)
 
     private static async Task<(int Pushed, int Conflicts)> PushAllAsync(SyncContext context, SyncClient client, SyncApplier applier,
@@ -166,7 +232,7 @@ public static class SyncEngine
             {
                 response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
             }
-            catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request")
+            catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request" or "too_large")
             {
                 // The service will never take this batch: replaying it would stop every run here (review, finding 1).
                 SetState(context, PendingBatchKey, null);
@@ -213,6 +279,7 @@ public static class SyncEngine
         var packed = batch.Changes.ToDictionary(c => (c.Table, c.Uid));
         var deletes = (batch.Deletes ?? []).ToDictionary(d => d.Uid, StringComparer.Ordinal);
         var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
+        var changedAt = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
@@ -339,6 +406,12 @@ public static class SyncEngine
                         if (moved) Rebase(transaction, tableName, result.Uid, result.Seq!.Value);
                         else Drop(transaction, tableName, result.Uid);
                         SyncApplier.SetRowState(transaction, tableName, result.Uid, result.Seq!.Value, null, null, sent.Hash);
+                        // Sent from here (D213): its change time on the service's clock and the run's account, to send it again
+                        // if the service is restored to a point before this Seq.
+                        Db.Execute(transaction,
+                            "UPDATE SyncRowState SET SentHere = 1, SentAccount = $a, UpdatedAt = $at WHERE TableName = $t AND RowUid = $u",
+                            ("$a", context.Account), ("$at", changedAt.TryGetValue(result.Uid, out var at) ? at.ToString("O", CultureInfo.InvariantCulture) : null),
+                            ("$t", tableName), ("$u", result.Uid));
                         break;
 
                     case ChangeStatus.Lost or ChangeStatus.Rejected when result.Payload is { } winner && result.Seq is { } seq:
@@ -510,6 +583,7 @@ public static class SyncEngine
             using (var transaction = Db.BeginWrite(connection))
             {
                 SyncStore.SetState(transaction, LastPulledSeqKey, done.Seq.ToString(CultureInfo.InvariantCulture));
+                if (!string.IsNullOrEmpty(done.RestoreId)) SyncStore.SetState(transaction, RestoreIdKey, done.RestoreId);
                 SyncStore.SetState(transaction, FoundingKey, null);
                 SyncStore.SetState(transaction, JoinedKey, "1");
                 SyncStore.SetState(transaction, LastRunKey, context.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));

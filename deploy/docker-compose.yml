@@ -1,0 +1,123 @@
+# Olympus sync service on one Linux VM (OLY-19 §13 option 2, D143; Stage 5, D212).
+#   caddy      - the only container with open ports: TLS for SYNC_DOMAIN, HTTP only to redirect and for certificates
+#   sync       - the service, reachable only inside the "internal" network
+#   litestream - copies every change to the row store to object storage as it happens
+#   blobs-backup - copies stored files (and the nightly row-store copies) to the same storage once a night
+# Settings and secrets come from .env (copy .env.example). Runbook: deploy/README.md.
+
+name: olympus-sync
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SYNC_DOMAIN: ${SYNC_DOMAIN:?set SYNC_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      internal:
+        ipv4_address: 172.28.0.2
+      outbound: {}   # Docker publishes no ports for a container on internal networks only, and certificates need the internet
+    depends_on:
+      sync:
+        condition: service_healthy
+
+  # Runs once before the service: the data volume belongs to the service's unprivileged user (UID 1654) and nobody else.
+  # Needed because Docker fills a new volume from whichever container is created first, and Compose creates them all
+  # before starting any, so another image's root-owned /data could otherwise win.
+  volume-init:
+    image: ${SYNC_IMAGE:-olympus-sync:latest}
+    user: root
+    entrypoint: ["/bin/sh", "-c", "chown 1654:1654 /data && chmod 0700 /data"]
+    volumes:
+      - sync-data:/data
+    network_mode: none
+
+  sync:
+    image: ${SYNC_IMAGE:-olympus-sync:latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    environment:
+      Sync__SetupSecret: ${SYNC_SETUP_SECRET:-}
+      Sync__TrustedProxies__0: 172.28.0.2   # Caddy: X-Forwarded-For is believed from it only
+      Sync__MinimumAppVersion: ${SYNC_MINIMUM_APP_VERSION:-2.23.0}
+      Sync__UnreferencedFileDays: ${SYNC_UNREFERENCED_FILE_DAYS:-90}
+      Logging__LogLevel__Default: Information
+    volumes:
+      - sync-data:/data
+    networks:
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  litestream:
+    image: litestream/litestream:0.3.13
+    restart: unless-stopped
+    command: ["replicate", "-config", "/etc/litestream.yml"]
+    user: "1654:1654"   # the image's "app" user owns /data in the sync image
+    environment:
+      LITESTREAM_REPLICA_URL: ${LITESTREAM_REPLICA_URL:?set LITESTREAM_REPLICA_URL in .env}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      LITESTREAM_AZURE_ACCOUNT_KEY: ${AZURE_STORAGE_KEY:-}
+    volumes:
+      - ./litestream.yml:/etc/litestream.yml:ro
+      - sync-data:/data   # reads the row store's write-ahead log; never talks to the service
+    networks:
+      - outbound
+    depends_on:
+      sync:
+        condition: service_healthy
+
+  blobs-backup:
+    image: rclone/rclone:1.71
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup-blobs.sh"]
+    environment:
+      BACKUP_KIND: ${BACKUP_KIND:?set BACKUP_KIND (s3 or azure) in .env}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?set BACKUP_BUCKET in .env}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-olympus-sync}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-9}
+      AWS_REGION: ${AWS_REGION:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AZURE_STORAGE_ACCOUNT: ${AZURE_STORAGE_ACCOUNT:-}
+      AZURE_STORAGE_KEY: ${AZURE_STORAGE_KEY:-}
+    volumes:
+      - ./backup-blobs.sh:/backup-blobs.sh:ro
+      - sync-data:/data:ro
+    networks:
+      - outbound
+    depends_on:
+      sync:
+        condition: service_healthy
+
+volumes:
+  sync-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  internal:
+    internal: true   # no route out: the service itself never calls the internet
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          ip_range: 172.28.0.128/25   # automatic addresses from .128 up, so Caddy's fixed .2 is never taken
+  outbound: {}

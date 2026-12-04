@@ -18,6 +18,13 @@ public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnl
 {
     public const int MaxUpserts = 200;
     public const int MaxDeleteMarkers = 2000;
+
+    /// <summary>
+    /// The size of the upsert payloads (as JSON text) a batch is packed under, so a few large attachments never make a batch
+    /// the service refuses (its <c>Sync:MaxPushBytes</c> defaults to 32 MB). A batch holds at least one record; a single
+    /// record over this size (several large attachments on one task) is held back and listed as too large (Stage 5, D211).
+    /// </summary>
+    public const int MaxBatchBytes = 20 * 1024 * 1024;
 }
 
 /// <summary>
