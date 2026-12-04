@@ -36,16 +36,35 @@ public sealed class SimRadVoxelPhantoms
     /// <summary>
     /// RSNA 2023 Abdominal Trauma (RATIC) patient 12358, series 11810 (41 M, 120 kV, portal-venous contrast, 0.8 mm; lower chest to upper
     /// thighs, arms up; no injury in RATIC's labels): supports stripped, NLM h 0.8 above 1.3 px, no deblur (@1, D208). At the hips the body
-    /// reaches the source's field of view, so the flanks there are cut flat.
+    /// reaches the source's field of view, so the flanks there are cut flat. @2 (D215, user's choice "brighten its liver" so AAST I-III
+    /// show): @1 with +48 HU inside the labelled liver (soft 1.5 mm edge, voxels -50..300 HU only): liver median 51 → 98 HU, intrahepatic
+    /// vessels 135 → 182, like RATIC's injured livers (96-103); everything else as @1, same grid, so <see cref="BodyOrganLabels"/> still fit.
     /// </summary>
-    // TODO(D208): upload ratic-12358-body-1.ovox to the ZTT2/olympus-data "phantoms" release (with its README row: source, RSNA
+    // TODO(D208): upload ratic-12358-body-2.ovox to the ZTT2/olympus-data "phantoms" release (with its README row: source, RSNA
     // non-commercial research licence). Until then this URL answers 404 and the file is copied into <data folder>/RealAnatomy/phantoms by hand.
-    public static readonly SimRadPhantomFile Body = new("ratic-12358-body", 1, "ratic-12358-body-1.ovox",
-        "33a0ecfd58699cc6398bd1237989bab9a421228715b8ba72addb04a3eff8e852", 111_060_001,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/ratic-12358-body-1.ovox"),
+    public static readonly SimRadPhantomFile Body = new("ratic-12358-body", 2, "ratic-12358-body-2.ovox",
+        "9b1df93b49635c93cbfe87a9f423b251628c31bc4838dd90933219eab2b0cfa5", 111_304_379,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/ratic-12358-body-2.ovox"),
         "RSNA 2023 Abdominal Trauma Detection (RATIC) patient 12358, RSNA research agreement, non-commercial use");
 
+    /// <summary>
+    /// <see cref="Body"/>'s organ labels (D209, D215): TotalSegmentator v2 "total" classes on a 1.5 mm grid from the body's first voxel, uint8
+    /// NIfTI. Read with its class names (<see cref="BodyOrganClasses"/>, which must sit beside it) to paint Sim Med's liver injuries.
+    /// </summary>
+    // TODO(D208): upload both label files to the ZTT2/olympus-data "phantoms" release with the body. Until then they are copied by hand.
+    public static readonly SimRadPhantomFile BodyOrganLabels = new("ratic-12358-body-labels", 1, "ratic-12358-body-1.labels15.nii.gz",
+        "0f9ee69c3277f92436fe4d3bf4b0a88c1696f6c30652a9c64f2dbb853e558bd2", 575_197,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/ratic-12358-body-1.labels15.nii.gz"),
+        "TotalSegmentator v2 organ labels of " + Body.Source);
+
+    /// <summary>The class names of <see cref="BodyOrganLabels"/> ({"5": "liver", …}).</summary>
+    public static readonly SimRadPhantomFile BodyOrganClasses = new("ratic-12358-body-labels-classes", 1, "ratic-12358-body-1.labels15.classes.json",
+        "253e91856c15f6a787578f693382a620190b795f8013d54c441f261c860ceeb7", 2_746,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/ratic-12358-body-1.labels15.classes.json"),
+        BodyOrganLabels.Source);
+
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, (DateTime Stamp, long Bytes)> Intact = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<string?>> Downloads = new(StringComparer.OrdinalIgnoreCase); // locked on itself
 
     private readonly string _folder;
@@ -107,6 +126,53 @@ public sealed class SimRadVoxelPhantoms
         }
     }
 
+    /// <summary>
+    /// The body's organ labels (<see cref="BodyOrganLabels"/> with <see cref="BodyOrganClasses"/>) if both files are here and intact, else
+    /// null after starting the download of whichever is missing or damaged. Loaded once per process (<see cref="Olympus.Simulation.Phantoms.Voxel.BodyLabels.Load"/>).
+    /// </summary>
+    public Olympus.Simulation.Phantoms.Voxel.BodyLabels? LoadBodyLabelsOrStartDownload()
+    {
+        bool labels = IsIntact(BodyOrganLabels), classes = IsIntact(BodyOrganClasses);
+        if (!labels) StartDownload(BodyOrganLabels);
+        if (!classes) StartDownload(BodyOrganClasses);
+        if (!labels || !classes) return null;
+        try
+        {
+            return Olympus.Simulation.Phantoms.Voxel.BodyLabels.Load(PathOf(BodyOrganLabels));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or FormatException)
+        {
+            LogService.Warn($"Sim Rad could not read the body labels {PathOf(BodyOrganLabels)}", e);
+            return null;
+        }
+    }
+
+    /// <summary>True when <paramref name="file"/> is here with its SHA-256 (checked once per file until it changes).</summary>
+    public bool IsIntact(SimRadPhantomFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        string path = PathOf(file);
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return false;
+            if (Intact.TryGetValue(path, out var seen) && seen.Stamp == info.LastWriteTimeUtc && seen.Bytes == info.Length) return true;
+            using FileStream stream = File.OpenRead(path);
+            if (!Convert.ToHexStringLower(SHA256.HashData(stream)).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                LogService.Warn($"Sim Rad phantom file {path} does not match {file.Key}@{file.Version}; it will be downloaded again");
+                return false;
+            }
+            Intact[path] = (info.LastWriteTimeUtc, info.Length);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Sim Rad could not read the phantom file {path}", e);
+            return false;
+        }
+    }
+
     /// <summary>The running or new download of <paramref name="file"/>; a finished one is forgotten so a failure is retried next time.</summary>
     public Task<string?> StartDownload(SimRadPhantomFile file)
     {
@@ -160,6 +226,7 @@ public sealed class SimRadVoxelPhantoms
             }
             File.Move(part, target, overwrite: true);
             Loaded.TryRemove(target, out _);
+            Intact.TryRemove(target, out _);
             return null;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

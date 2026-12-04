@@ -83,7 +83,7 @@ public sealed class SimRadCtEndToEndTests
     [Fact(Explicit = true)]
     public async Task Ct_body_orders_on_the_real_body_are_ready_inside_sim_meds_wait()
     {
-        string path = Environment.GetEnvironmentVariable("OLYMPUS_BODY_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-1.ovox";
+        string path = Environment.GetEnvironmentVariable("OLYMPUS_BODY_OVOX") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-2.ovox";
         Assert.True(File.Exists(path), $"no phantom at {path}");
         var load = Stopwatch.StartNew();
         CtVoxelVolume body;
