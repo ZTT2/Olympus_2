@@ -508,6 +508,9 @@
     <!-- Right-hand side panel and inspector widths -->
     <x:Double x:Key="SidePanelWidth">580</x:Double>
     <x:Double x:Key="InspectorWidth">320</x:Double>
+    <!-- Detail pane of a list page (D236): pushed in beside the list when a row is selected, absent otherwise -->
+    <x:Double x:Key="DetailPaneWidth">560</x:Double>
+    <Thickness x:Key="DetailPaneMargin">24,0,0,0</Thickness>
     <!-- DICOM Viewer ribbon: the fixed height of the row of ribbon groups (never wraps, so the panes keep their
          height when tabs change) and its padding (SpaceMd across, SpaceXs down) -->
     <x:Double x:Key="RibbonRowHeight">84</x:Double>
