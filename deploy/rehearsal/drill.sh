@@ -39,6 +39,8 @@ check '[[ "$(api POST /files/check "$token" "{\"hashes\":[\"$sha\"]}")" == *"\"m
 sleep 20
 check '"${compose[@]}" exec -T blobs-backup /bin/sh /backup-blobs.sh --once' 'the file backup ran'
 
+marker=$(field restoreId <<<"$(api GET /sync/hello "$token")")
+
 # 4. Disaster: the data volume is gone
 "${compose[@]}" stop caddy sync litestream blobs-backup >/dev/null 2>&1
 "${compose[@]}" rm -f sync litestream blobs-backup volume-init >/dev/null 2>&1
@@ -58,5 +60,6 @@ token=$(field accessToken <<<"$login")
 check '[[ "$(api GET "/sync/pull?after=0" "$token")" == *"$site"* ]]' 'the site record is back'
 back=$(mktemp); curl -sk "$base/files/$sha" -H "Authorization: Bearer $token" -o "$back"
 check 'cmp -s "$file" "$back"' 'the stored file is back, byte for byte'
+check '[[ -n "$marker" && "$(field restoreId <<<"$(api GET /sync/hello "$token")")" != "$marker" ]]' 'hello carries a new restore marker (D210)'
 rm -f "$file" "$back"
 echo 'DRILL PASSED'

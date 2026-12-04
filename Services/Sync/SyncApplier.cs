@@ -470,7 +470,9 @@ internal sealed class SyncApplier(SyncContext context)
         Db.Execute(transaction, """
                                 INSERT INTO SyncRowState (TableName, RowUid, Seq, UpdatedAt, UpdatedBy, AcceptedHash) VALUES ($t, $u, $s, $at, $by, $h)
                                 ON CONFLICT (TableName, RowUid) DO UPDATE SET Seq = excluded.Seq, UpdatedAt = excluded.UpdatedAt,
-                                    UpdatedBy = excluded.UpdatedBy, AcceptedHash = excluded.AcceptedHash
+                                    UpdatedBy = excluded.UpdatedBy, AcceptedHash = excluded.AcceptedHash,
+                                    SentHere = CASE WHEN SyncRowState.Seq = excluded.Seq THEN SyncRowState.SentHere ELSE 0 END,
+                                    SentAccount = CASE WHEN SyncRowState.Seq = excluded.Seq THEN SyncRowState.SentAccount END
                                 """,
             ("$t", table), ("$u", uid), ("$s", seq), ("$at", changedAt?.ToString("O", CultureInfo.InvariantCulture)), ("$by", changedBy), ("$h", hash));
 

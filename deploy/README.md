@@ -86,21 +86,22 @@ docker compose up -d
 
 Point the DNS name at the new VM if its address changed, then run `check-tls.sh`.
 
-**What a restore loses, and why it needs care (known gap, architecture §12).** The computers can't yet tell that the
-service was restored, so:
+**What happens after a restore (D210).** A restore loses the files uploaded since the last nightly file copy and the
+records accepted in Litestream's last ~10 s. The service notices at start-up: its `restore-marker` file (beside
+`rows.db`, never backed up) is missing on a new volume, or says it had committed more than the restored `rows.db` holds.
+It then makes a new marker, and `/sync/hello` tells every computer. Each computer sends again the records and deletes
+it had sent since the restored point, re-checks its files so the missing ones are uploaded again, and pulls everything
+from the start. Nothing to do by hand, with three things to know:
 
-- *Files* uploaded after the last nightly file copy are not in the bucket. The computers that uploaded them believe the
-  service has them and won't send them again; other computers will show them as missing.
-- *Records* the service accepted in the last seconds before the loss (Litestream is ~10 s behind) are gone from it, and
-  the computers that sent them believe they were accepted. Worse, the service numbers new changes again from the
-  restored point, and a computer that had already pulled past that number skips them without noticing.
-- Restoring to an earlier point (`-timestamp`) makes both gaps larger, so don't, unless the latest data is damaged.
+- **Computers may ask to sign in again.** The restore rolls back each device's sign-in chain too: a computer that synced
+  in the seconds before the restored point (after a restore from a nightly row-store copy: nearly all of them) shows
+  *Sign in again* once. That is expected; no data is lost.
+- **A computer that never comes back** can't send its changes again. A file only it held stays missing on the others.
+- **A delete made in the last seconds before the loss** can come back on every computer; delete it again.
 
-Until the service tells computers it was restored (the planned fix: a restore marker in `/sync/hello` that makes each
-computer pull everything again and re-check its files), treat a restore as an incident: keep the restored service
-stopped (`docker compose stop caddy`, so no computer can reach it) and ask the developer for the recovery steps before
-any computer syncs again. Keep the gap small: the bucket copy of stored files runs nightly (`BACKUP_HOUR_UTC`); a shorter
-schedule is a one-line change in `backup-blobs.sh` if the pilot shows it is needed.
+Restore to an earlier point (`-timestamp`) only when the latest data is damaged: the computers recover everything they
+sent after it, but they all re-send and pull everything. The bucket copy of stored files runs nightly
+(`BACKUP_HOUR_UTC`); a shorter schedule is a one-line change in `backup-blobs.sh` if the pilot shows it is needed.
 
 ## Restore drill (every 3 months; once before the pilot)
 

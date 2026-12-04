@@ -142,7 +142,8 @@ public static class SyncEndpoints
 
     private static void MapSync(WebApplication app)
     {
-        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time) =>
+        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time,
+            ServiceMarker marker) =>
         {
             var auth = context.Auth()!;
             var account = auth.Account;
@@ -160,7 +161,10 @@ public static class SyncEndpoints
                 assignedSiteUids = client ? scopes.AssignedSites(account) : Array.Empty<string>(),
                 scopeResetRequired = client && account.ScopeResetRequired,
                 pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),
-                seq = store.CurrentSeq()
+                seq = store.CurrentSeq(),
+                // D210: a different id than last time means the service was restored to restoredSeq.
+                restoreId = marker.RestoreId,
+                restoredSeq = marker.RestoredSeq
             });
         }).AddEndpointFilter(SignedIn);
 

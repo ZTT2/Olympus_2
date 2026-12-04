@@ -633,6 +633,7 @@ use the **canonical term**.
 | Staging (sync) | `Assets/.sync-staging`: where a downloading file is written, resumed and checked before it is moved to its place. | | `SyncFiles.StagingFolder` (D200, D202) |
 | Refused change (sync) | A change in a push that the account may not make (another site's record, an access level); refused inside a successful answer and counted in the access log's *Refused* column. | | `AccessLog.Refused`, `ChangeReason.Forbidden` (D206) |
 | Restore drill | Restoring the sync service's data from its backups onto a fresh volume and checking records and files came back; quarterly, never on the live server. *Avoid:* backup test. | | `deploy/README.md`, `deploy/rehearsal/drill.sh` (D207) |
+| Restore marker (sync service) | An id the sync service keeps beside its row store and outside every backup, returned by `/sync/hello` with the `Seq` it started at; it changes when the service is restored (a new volume, or a row store behind what the service had committed), and each computer then sends again what it had sent above that point, re-checks its files and pulls from 0. *Avoid:* restore id, backup id. | | `ServiceMarker`, file `restore-marker`; hello `restoreId`, `restoredSeq`; `SyncState` key `ServiceRestoreId`; `SyncEngine.CheckRestoreMarker`; `SyncRowState.SentHere`, `SentAccount` (D210) |
 | Rehearsal (deploy) | The whole sync service stack on one computer with a local stand-in for the backup bucket, for trying the deployment and the restore drill. | | `deploy/rehearsal/` (D207) |
 | Too large (sync) | A record held back because a file inside it (a calendar attachment) is over 10 MB; listed once in the conflicts list. | | `SyncPacker.TooLarge`, `ChangeReason.TooLarge` (D203) |
 | Sync schedule | When sync runs: after start, every 5 minutes, *Sync now*, a final run on exit; one run at a time, longer waits after failures, cancelled by sign-out and restore. | | `SyncScheduler`, `AppSync` (D167) |
@@ -914,6 +915,7 @@ Words that mean several things. Always qualify them.
 |---|---|
 | phase | scenario phase (Sim Med) · a plan's or roadmap's phase ("Phase 11"); never "stage" for a scenario |
 | board | task board · default board · (page) Boards · (tab) unit pipeline. In `docs/backlog.md` "the board" is the former agent team, not this. |
+| restore | (this computer) restoring a backup of the database (*Restore Backup*, `BackupService.Restore`) · (sync) a delete group coming back when an edit beats the delete · (sync service) restoring the service from its backups (restore drill, restore marker); name which one |
 | column | board column (Boards) · grid column · database column |
 | monitor | patient monitor window (Sim Med) · Mammography (Monitor) reference group (display monitors) |
 | console | instructor console (Sim Med) · Ribbon console, Instrument console (Simulation study workspaces) |

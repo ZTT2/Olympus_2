@@ -17,8 +17,14 @@ public sealed class SqliteRowStore : IRowStore
 
     private readonly SqliteDatabase _db;
     private readonly SemaphoreSlim _writer = new(1, 1);
+    private readonly Action<long>? _committed;
 
-    public SqliteRowStore(SqliteDatabase db) => _db = db;
+    /// <param name="committed">Called inside the writer after a commit that numbered changes, with the highest <c>Seq</c> (the restore marker, D210).</param>
+    public SqliteRowStore(SqliteDatabase db, Action<long>? committed = null)
+    {
+        _db = db;
+        _committed = committed;
+    }
 
     public long AllocateSeq()
     {
@@ -63,7 +69,7 @@ public sealed class SqliteRowStore : IRowStore
         _writer.Wait();
         try
         {
-            return new Writer(_db.Open(), _writer);
+            return new Writer(_db.Open(), _writer, _committed);
         }
         catch
         {
@@ -152,19 +158,23 @@ public sealed class SqliteRowStore : IRowStore
         private readonly SqliteConnection _connection;
         private readonly SqliteTransaction _transaction;
         private readonly SemaphoreSlim _gate;
+        private readonly Action<long>? _committed;
+        private long _lastSeq;
         private bool _done;
 
-        public Writer(SqliteConnection connection, SemaphoreSlim gate)
+        public Writer(SqliteConnection connection, SemaphoreSlim gate, Action<long>? committed)
         {
             _connection = connection;
             _gate = gate;
+            _committed = committed;
             _transaction = connection.BeginTransaction(deferred: false);   // BEGIN IMMEDIATE
         }
 
         public long AllocateSeq()
         {
             Execute("UPDATE ServerState SET Seq = Seq + 1 WHERE Id = 1");
-            return Convert.ToInt64(Scalar("SELECT Seq FROM ServerState WHERE Id = 1"), CultureInfo.InvariantCulture);
+            _lastSeq = Convert.ToInt64(Scalar("SELECT Seq FROM ServerState WHERE Id = 1"), CultureInfo.InvariantCulture);
+            return _lastSeq;
         }
 
         public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
@@ -296,6 +306,7 @@ public sealed class SqliteRowStore : IRowStore
         {
             _transaction.Commit();
             _done = true;
+            if (_lastSeq > 0) _committed?.Invoke(_lastSeq);   // still inside the writer gate: one file write at a time
         }
 
         public void Dispose()

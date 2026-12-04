@@ -125,6 +125,66 @@ public sealed class SyncHarness : IDisposable
         }
     }
 
+    /// <summary>
+    /// A copy of the service's backups at this moment (D210 tests): the row store (as Litestream would restore it) and the
+    /// stored files (as the nightly copy holds them). Returns the folder for <see cref="RestoreService"/>.
+    /// </summary>
+    public string SnapshotService()
+    {
+        var snapshot = Path.Combine(Root, "snapshot-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(snapshot);
+        using (var connection = Service<Olympus.SyncService.Data.SqliteDatabase>().Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "VACUUM INTO $file";
+            command.Parameters.AddWithValue("$file", Path.Combine(snapshot, "rows.db"));
+            command.ExecuteNonQuery();
+        }
+
+        CopyFolder(Path.Combine(ServiceFolder, "blobs"), Path.Combine(snapshot, "blobs"));
+        return snapshot;
+    }
+
+    /// <summary>
+    /// Restores the service from <paramref name="snapshot"/> as the runbook does: the row store and the stored files are put
+    /// back and the service starts again. In place, the data folder's other files stay (the restore marker among them);
+    /// <paramref name="newVolume"/> starts from a data folder that has lost them (a new disk).
+    /// </summary>
+    public void RestoreService(string snapshot, bool newVolume = false)
+    {
+        _service.Dispose();
+        SqliteConnection.ClearAllPools();
+        foreach (var name in new[] { "rows.db", "rows.db-wal", "rows.db-shm" })
+            File.Delete(Path.Combine(ServiceFolder, name));
+        File.Copy(Path.Combine(snapshot, "rows.db"), Path.Combine(ServiceFolder, "rows.db"));
+        var blobs = Path.Combine(ServiceFolder, "blobs");
+        if (Directory.Exists(blobs)) Directory.Delete(blobs, recursive: true);
+        CopyFolder(Path.Combine(snapshot, "blobs"), blobs);
+        if (newVolume) File.Delete(Path.Combine(ServiceFolder, "restore-marker"));
+
+        _service = BuildService();
+        foreach (var installation in _installations)
+        {
+            installation.Context.Http.Dispose();
+            installation.Interceptor = new Interceptor();
+            installation.Context = installation.Context with { Http = CreateClient(installation.Interceptor) };
+        }
+    }
+
+    /// <summary>The service's data folder.</summary>
+    public string ServiceFolder => _settings["Sync:DataFolder"]!;
+
+    private static void CopyFolder(string from, string to)
+    {
+        if (!Directory.Exists(from)) return;
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+    }
+
     private bool _bootstrapped;
 
     /// <summary>The service's first administrator, made once (TestServer allows no synchronous call, so not in the constructor).</summary>
