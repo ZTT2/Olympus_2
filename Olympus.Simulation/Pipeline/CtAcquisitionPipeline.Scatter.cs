@@ -356,9 +356,19 @@ public sealed partial class CtAcquisitionPipeline
 
         /// <summary>
         /// The detector's response per photon for the scatter: its first moment M1(E), keV (the projector's energy weight); 0 below
-        /// <see cref="MinResponseKeV"/> (the transport tabulates the response from 0 keV; no photon below its 5 keV cut-off scores).
+        /// <see cref="MinResponseKeV"/> (the transport tabulates the response from 0 keV; no photon below its 5 keV cut-off scores). It is
+        /// worked out once per energy and run: every view of every rotation and the kernel tables read the same energy grid, and each
+        /// evaluation integrates the K escape over depth (~1 s per view of the voxel body, serially per rotation); the values are unchanged.
         /// </summary>
-        public ScatterResponse ScatterResponse => e => e >= MinResponseKeV ? Request.Detector.Response(e).FirstMomentKeV : 0.0;
+        public ScatterResponse ScatterResponse => _scatterResponse ??= Memoised(e => e >= MinResponseKeV ? Request.Detector.Response(e).FirstMomentKeV : 0.0);
+
+        private ScatterResponse? _scatterResponse;
+
+        private static ScatterResponse Memoised(ScatterResponse response)
+        {
+            var values = new System.Collections.Concurrent.ConcurrentDictionary<double, double>();
+            return e => values.GetOrAdd(e, x => response(x));
+        }
 
         /// <summary>The unit's anti-scatter grid on a coarse detector (null without a grid).</summary>
         public Func<ArcScatterDetector, ScatterAcceptance>? AcceptanceFor => Grid is { } g ? det => GridAcceptance.For(det, g) : null;

@@ -26,6 +26,9 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
 
     private IGpuPipeline? _main, _clear, _kat;
 
+    /// <summary>The last run's grid words (kept for the next rotation of the same voxel grid; runs are serialised by the device's gate).</summary>
+    private GridWords? _gridWords;
+
     /// <summary>Histories transported by the last estimate.</summary>
     public long LastHistories { get; private set; }
 
@@ -37,6 +40,15 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
     /// tries, a score clamped below 2^64 units); 0 in a healthy run.
     /// </summary>
     public long LastGuardEvents { get; private set; }
+
+    /// <summary>Since the operator was made: time building and uploading the runs' tables, ms (diagnostics: where a scatter stage's time goes).</summary>
+    public double TotalSetupMs { get; private set; }
+
+    /// <summary>Since the operator was made: time from each submit's dispatch to queue idle, ms.</summary>
+    public double TotalDeviceMs { get; private set; }
+
+    /// <summary>Since the operator was made: histories transported (speculative rounds included).</summary>
+    public long TotalHistories { get; private set; }
 
     /// <inheritdoc />
     public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken cancellationToken)

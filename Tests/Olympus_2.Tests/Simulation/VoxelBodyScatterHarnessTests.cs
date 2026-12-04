@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using Olympus.Simulation.Compute;
+using Olympus.Simulation.Gpu;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
@@ -51,20 +52,39 @@ public sealed class VoxelBodyScatterHarnessTests
         using (FileStream f = File.OpenRead(ovox)) body = OvoxFormat.Read(f).Volume;
         BodyLabels labels = BodyLabels.Load(labelsPath);
         Log($"body {body.KeyAtVersion} {body.Nx}x{body.Ny}x{body.Nz} @ {body.DxMm:F3}x{body.DyMm:F3}x{body.DzMm:F3} mm; labels {labels.Nx}x{labels.Ny}x{labels.Nz} @ {labels.DxMm:F3}x{labels.DyMm:F3}x{labels.DzMm:F3} (extent x {labels.Nx * labels.DxMm:F0}/{body.Nx * body.DxMm:F0}, z {labels.Nz * labels.DzMm:F0}/{body.Nz * body.DzMm:F0} mm)");
-        OperatorSet ops = ComputeResolver.Resolve(ComputeSetup.Options());
-        Log($"photon transport {ops.PhotonTransport.Name} ({ops.PhotonTransport.Backend}), projector {ops.ForwardProjector.Backend}");
+        // The tests' module initializer turns the app's GPU probe off (TestEnvironment: ComputeSetup.Probe = () => null), so ComputeSetup.Options()
+        // resolves to the CPU here: open the GPU directly (OLYMPUS_SCATTER_GPU=0 keeps the CPU), with kernel tables on disk when
+        // OLYMPUS_SCATTER_KERNELS names a folder (a second process then starts warm, as the app's persisted tables do).
+        string? kernelDir = Environment.GetEnvironmentVariable("OLYMPUS_SCATTER_KERNELS");
+        OperatorSet cpuOps = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0)
+        {
+            ScatterKernels = kernelDir is null ? null : new DirectoryScatterKernelCache(kernelDir),
+        });
+        using GpuDeviceFactory? gpu = Environment.GetEnvironmentVariable("OLYMPUS_SCATTER_GPU") != "0" && DawnGpuDevice.Create() is { } device
+            ? new GpuDeviceFactory(device) : null;
+        OperatorSet ops = gpu?.Operators(cpuOps) ?? cpuOps;
+        Log($"photon transport {ops.PhotonTransport.Name} ({ops.PhotonTransport.Backend}), projector {ops.ForwardProjector.Backend}; GPU {gpu?.Device.Adapter.DisplayName ?? "none"}; kernel tables {kernelDir ?? "in memory"}");
         CtAcquisitionRequest baseline = SimRadCt.VoxelBodyAcquisition(body, 1) with { VoxelLabels = labels };
+        if (Environment.GetEnvironmentVariable("OLYMPUS_SCATTER_IODINE") == "1")
+        {
+            // the body as the switched-on Sim Rad request carries it (D217/D218): the portal-venous phase's volume and its iodine map
+            ContrastPhantom phase = ContrastPhases.At(body, labels, ContrastPhase.PortalVenous, SimRadCt.VoxelBodyAnchorWaterMm);
+            baseline = baseline with { VoxelBase = phase.Volume, VoxelIodine = phase.Iodine };
+            Log($"iodine: portal-venous phase volume and iodine map on the request");
+        }
         var clock = Stopwatch.StartNew();
-        TransportGrid grid = TransportGrid.FromCtVoxels(body, baseline.Placement.ToTransform(), CtAcquisitionPipeline.ScatterVoxelMm,
-            new VoxelTissueOptions { Labels = labels }, 0, ct);
+        TransportGrid grid = TransportGrid.FromCtVoxels(baseline.VoxelBase!, baseline.Placement.ToTransform(), CtAcquisitionPipeline.ScatterVoxelMm,
+            new VoxelTissueOptions { Labels = labels, Iodine = baseline.VoxelIodine }, 0, ct);
         Log($"transport grid {grid.Nx}x{grid.Ny}x{grid.Nz} @ 2 mm, {grid.Materials.Count} materials, built in {clock.Elapsed.TotalSeconds:F1} s; slices {baseline.SliceZMm.Count} from {baseline.SliceZMm[0]:F0} to {baseline.SliceZMm[^1]:F0} mm");
 
         // the three levels: liver, kidneys, bladder (phantom z = scanner z for the default placement)
         double[] levelZ = [Centroid(body, labels, "liver").Z, Centroid(body, labels, "kidney_right").Z, Centroid(body, labels, "urinary_bladder").Z];
         string[] levelNames = ["liver", "kidneys", "bladder"];
         if (parts.Contains("spr", StringComparison.Ordinal)) Spr(ops, baseline, grid, levelZ, levelNames, ct);
-        if (parts.Contains("full", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, false, ct);
-        if (parts.Contains("lite", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, true, ct);
+        if (parts.Contains("full", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, "full", ct);
+        if (parts.Contains("lite", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, "lite", ct);
+        if (parts.Contains("time", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, "time", ct);
+        if (parts.Contains("mc", StringComparison.Ordinal)) Full(ops, baseline, body, labels, levelZ, levelNames, dir, "mc", ct);
         if (parts.Contains("dose", StringComparison.Ordinal)) Dose(baseline, body, labels, ct);
         File.WriteAllLines(Path.Combine(dir, "report.txt"), Lines);
     }
@@ -84,9 +104,29 @@ public sealed class VoxelBodyScatterHarnessTests
         Scatter = model,
         ScatterCorrection = r.ScatterCorrection with { Enabled = correction },
         ScatterOptions = model == ScatterModel.MonteCarlo
-            ? new CtScatterOptions { SparseViews = 24, MinHistoriesPerView = 200_000, MaxHistoriesPerView = 800_000, TargetHu = 0.5, RatioSmoothing = true, RowSmoothingAspect = 1.5 }
+            ? Tuned(new CtScatterOptions { SparseViews = 24, MinHistoriesPerView = 200_000, MaxHistoriesPerView = 800_000, TargetHu = 0.5, RatioSmoothing = true, RowSmoothingAspect = 1.5 })
             : new CtScatterOptions { SparseViews = 24 },
     };
+
+    /// <summary>The Monte Carlo options with OLYMPUS_SCATTER_OPTS applied ("views=24;min=200000;max=800000;target=0.5;sigma=1.5"), for timing trials.</summary>
+    private static CtScatterOptions Tuned(CtScatterOptions o)
+    {
+        foreach (string part in (Environment.GetEnvironmentVariable("OLYMPUS_SCATTER_OPTS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] kv = part.Split('=');
+            double v = double.Parse(kv[1], CultureInfo.InvariantCulture);
+            o = kv[0] switch
+            {
+                "views" => o with { SparseViews = (int)v },
+                "min" => o with { MinHistoriesPerView = (long)v },
+                "max" => o with { MaxHistoriesPerView = (long)v },
+                "target" => o with { TargetHu = v },
+                "sigma" => o with { FixedSigmaBins = v },
+                _ => throw new ArgumentException("Unknown scatter option " + kv[0]),
+            };
+        }
+        return o;
+    }
 
     /// <summary>
     /// Scatter-to-primary ratios at the three levels: the voxel body through Sim Rad's pipeline (kernel model, the scatter stage's own
@@ -168,21 +208,72 @@ public sealed class VoxelBodyScatterHarnessTests
 
     private sealed record Variant(string Name, CtImageVolume Volume, double Seconds);
 
+    /// <summary>Progress reported on the calling thread (stage times; <see cref="Progress{T}"/> would post to the thread pool).</summary>
+    private sealed class StageClock(Action<PipelineProgress> report) : IProgress<PipelineProgress>
+    {
+        private readonly Lock _gate = new();
+
+        public void Report(PipelineProgress value)
+        {
+            lock (_gate) report(value);
+        }
+    }
+
     /// <summary>The full Sim Rad body scan with scatter off and on: times, per-organ HU changes, cupping, residue and the PNG.</summary>
     private static void Full(OperatorSet ops, CtAcquisitionRequest baseline, CtVoxelVolume body, BodyLabels labels, double[] levelZ, string[] names,
-        string dir, bool lite, CancellationToken ct)
+        string dir, string mode, CancellationToken ct)
     {
+        bool lite = mode == "lite";
         var variants = new List<Variant>();
         void Run(string name, SimulationRecipe recipe)
         {
+            var gpuOp = ops.PhotonTransport as Olympus.Simulation.Gpu.Operators.TransportGpu;
+            (double setup0, double device0, long transported0) = (gpuOp?.TotalSetupMs ?? 0, gpuOp?.TotalDeviceMs ?? 0, gpuOp?.TotalHistories ?? 0);
             var clock = Stopwatch.StartNew();
-            CtAcquisitionResult r = new CtAcquisitionPipeline(ops, new InMemoryStageCache()).Run(baseline with { Recipe = recipe }, null, ct);
+            var stageSeconds = new Dictionary<string, double>();
+            string current = "";
+            double start = 0;
+            var progress = new StageClock(p =>
+            {
+                if (p.Stage == current) return;
+                if (current.Length > 0) stageSeconds[current] = stageSeconds.GetValueOrDefault(current) + clock.Elapsed.TotalSeconds - start;
+                current = p.Stage;
+                start = clock.Elapsed.TotalSeconds;
+            });
+            CtAcquisitionResult r = new CtAcquisitionPipeline(ops, new InMemoryStageCache()).Run(baseline with { Recipe = recipe }, progress, ct);
+            if (current.Length > 0) stageSeconds[current] = stageSeconds.GetValueOrDefault(current) + clock.Elapsed.TotalSeconds - start;
             variants.Add(new Variant(name, r.Volume, clock.Elapsed.TotalSeconds));
             string stages = string.Join(", ", r.Fingerprint.Stages.Where(s => !s.Skipped).Select(s => s.Stage + "@" + s.Backend));
-            Log($"full scan {name}: {clock.Elapsed.TotalSeconds:F1} s ({stages})");
+            string times = string.Join(", ", stageSeconds.Select(p => FormattableString.Invariant($"{p.Key} {p.Value:F1}")));
+            long histories = r.Fingerprint.Scatter?.Rotations.Sum(x => x.HistoriesPerView.Sum()) ?? 0;
+            int rotations = r.Fingerprint.Scatter?.Rotations.Count ?? 0;
+            Log($"full scan {name}: {clock.Elapsed.TotalSeconds:F1} s ({stages}); stages s: {times}; scatter {rotations} rotations, {histories / 1e6:F1} M histories used");
+            if (gpuOp is not null && histories > 0)
+                Log($"  GPU transport: tables + upload {(gpuOp.TotalSetupMs - setup0) / 1000:F1} s, device {(gpuOp.TotalDeviceMs - device0) / 1000:F1} s for {(gpuOp.TotalHistories - transported0) / 1e6:F1} M histories transported ({(gpuOp.TotalHistories - transported0) / Math.Max(1e-9, gpuOp.TotalDeviceMs - device0) / 1e3:F2} M/s on the device)");
         }
         Run("off", baseline.Recipe);
-        if (lite)
+        if (mode == "time")
+        {
+            // times only: the switch's recipe once (kernel tables from OLYMPUS_SCATTER_KERNELS when there)
+            Run("MC+corr", With(baseline.Recipe, ScatterModel.MonteCarlo, true));
+            CtImageVolume a = variants[0].Volume, b = variants[1].Volume;
+            int[] at = levelZ.Select(z => Nearest(a.SliceCentresZMm, z)).ToArray();
+            for (int s = 0; s < 3; s++)
+            {
+                (double centre, double edge, double sd) = Cupping(a, b, at[s]);
+                Log($"  MC+corr @ {names[s]}: diff centre {centre:+0.0;-0.0} HU, edge {edge:+0.0;-0.0} HU, SD in body {sd:F1} HU");
+            }
+            return;
+        }
+        if (mode == "mc")
+        {
+            // the switch's recipe on its own: Monte Carlo + correction twice (first: kernel tables and shaders cold in this process), then
+            // without the correction (the scatter it removes)
+            Run("MC+corr (first)", With(baseline.Recipe, ScatterModel.MonteCarlo, true));
+            Run("MC+corr", With(baseline.Recipe, ScatterModel.MonteCarlo, true));
+            Run("MC, no corr", With(baseline.Recipe, ScatterModel.MonteCarlo, false));
+        }
+        else if (lite)
         {
             Run("MC lite+corr (cold tables)", Lite(baseline.Recipe));
             Run("MC lite+corr", Lite(baseline.Recipe));
@@ -213,6 +304,22 @@ public sealed class VoxelBodyScatterHarnessTests
             }
         }
         const int tile = 256;
+        if (mode == "mc")
+        {
+            // per level: off | MC+corr (W400/L40) | MC+corr − off (±20) | MC no corr − off (±100) | MC+corr second − first (±20: run-to-run)
+            var mpng = new byte[3 * tile * 5 * tile];
+            for (int s = 0; s < 3; s++)
+            {
+                Tile(mpng, 5 * tile, s, 0, tile, off, null, slices[s], 40, 400);
+                Tile(mpng, 5 * tile, s, 1, tile, variants[2].Volume, null, slices[s], 40, 400);
+                Tile(mpng, 5 * tile, s, 2, tile, variants[2].Volume, off, slices[s], 0, 40);
+                Tile(mpng, 5 * tile, s, 3, tile, variants[3].Volume, off, slices[s], 0, 200);
+                Tile(mpng, 5 * tile, s, 4, tile, variants[2].Volume, variants[1].Volume, slices[s], 0, 40);
+            }
+            WritePng(Path.Combine(dir, "scatter-mc.png"), 5 * tile, 3 * tile, mpng);
+            Log($"scatter-mc.png: rows liver/kidneys/bladder; columns off, MC+corr (W400/L40), MC+corr-off (+-20), MC no corr-off (+-100), MC+corr second-first (+-20)");
+            return;
+        }
         if (lite)
         {
             var lpng = new byte[3 * tile * 3 * tile];

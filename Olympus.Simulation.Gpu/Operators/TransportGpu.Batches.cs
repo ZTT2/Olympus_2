@@ -68,6 +68,7 @@ public sealed partial class TransportGpu
         public Batches(TransportGpu op, TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed, CtScatterOptions options, AntiScatterGrid? acceptanceGrid,
             FocusedGridAcceptance? focusedGrid = null)
         {
+            var setup = Stopwatch.StartNew();
             _op = op;
             _device = op.Gpu.Device;
             _views = views.Count;
@@ -79,7 +80,9 @@ public sealed partial class TransportGpu
             int g = 1;
             while (g * perRound < options.MinHistoriesPerView && (g + 1) * perRound <= options.MaxHistoriesPerView) g++;
             _guaranteedRounds = g;
-            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid, focusedGrid);
+            // the grid's words carry over from the last run when it was the same voxels moved along z (a voxel phantom's next rotation)
+            GridWords words = op._gridWords = GridWords.For(grid, op._gridWords);
+            (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid, focusedGrid, words);
             TableBytes = Math.Max((ulong)u.Length * sizeof(uint), (ulong)f.Length * sizeof(float));
             // a grid or table set too big for one storage binding runs on the CPU twin before anything is allocated (the GPU stays on)
             ulong bindingLimit = _device.Limits.MaxStorageBufferBindingSize;
@@ -93,6 +96,7 @@ public sealed partial class TransportGpu
             _jBuf = _device.CreateBuffer((ulong)_groupJobs * 2 * sizeof(uint), "transport-jobs");
             _device.Upload<uint>(_uBuf, u);
             _device.Upload<float>(_fBuf, f);
+            op.TotalSetupMs += setup.Elapsed.TotalMilliseconds;
         }
 
         /// <inheritdoc />
@@ -228,6 +232,8 @@ public sealed partial class TransportGpu
                     double ms = Math.Max(sw.Elapsed.TotalMilliseconds, 0.1);
                     _op.LastLongestSubmitMs = Math.Max(_op.LastLongestSubmitMs, ms);
                     _op.LastHistories += threads;
+                    _op.TotalHistories += threads;
+                    _op.TotalDeviceMs += ms;
                     _op._submits.Record(count, ms);
                     s0 += count;
                 }
