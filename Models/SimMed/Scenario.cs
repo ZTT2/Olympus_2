@@ -24,12 +24,19 @@ public sealed record VitalsPatch(
 /// <summary>A bleed a scenario phase starts.</summary>
 public sealed record BleedStart(BleedSite Site, double RateMlPerMin);
 
-/// <summary>What happens to the patient when a phase starts. Everything is optional.</summary>
+/// <summary>
+/// An internal injury a scenario phase starts (D207): its kind, AAST grade (1-5) and internal bleed rate in mL/min (null: the grade's
+/// default, <see cref="InternalInjuries.DefaultRate"/>). An injury present on arrival starts in the first phase.
+/// </summary>
+public sealed record InjuryStart(InternalInjuryKind Kind, int Grade, double? RateMlPerMin = null);
+
+/// <summary>What happens to the patient when a phase starts. Everything is optional; scenarios saved before a part existed load with it null.</summary>
 public sealed record PhaseEntry(
     VitalsPatch? Vitals = null,
     CardiacRhythm? Rhythm = null,
     IReadOnlyList<ComplicationKind>? Complications = null,
-    IReadOnlyList<BleedStart>? Bleeds = null)
+    IReadOnlyList<BleedStart>? Bleeds = null,
+    IReadOnlyList<InjuryStart>? Injuries = null)
 {
     public static readonly PhaseEntry Nothing = new();
 }
@@ -104,6 +111,12 @@ public sealed record Scenario(
                     p.Add($"Phase {i + 1} has a trigger with no action.");
                 if (t.Kind == PhaseTriggerKind.AfterSeconds && t.Seconds <= 0) p.Add($"Phase {i + 1} has a timed trigger of no time.");
             }
+            foreach (var injury in phase.OnEntry.Injuries ?? [])
+            {
+                if (injury.Grade is < InternalInjuries.MinGrade or > InternalInjuries.MaxGrade)
+                    p.Add($"Phase {i + 1} has an injury graded outside I to V.");
+                if (injury.RateMlPerMin is < 0) p.Add($"Phase {i + 1} has an injury with a negative bleed rate.");
+            }
         }
         return p;
     }
@@ -116,12 +129,13 @@ public static class BuiltInScenarios
 
     public static readonly Scenario MotorcycleCrash = new(
         "Motorcycle crash: thigh bleed",
-        "34-year-old, high-speed crash, arterial bleed from the left thigh. Tests haemorrhage control and transfusion.",
+        "34-year-old, high-speed crash, arterial bleed from the left thigh and a grade III liver laceration that keeps bleeding inside " +
+        "after the tourniquet. Tests haemorrhage control, transfusion and looking for the hidden bleed (FAST, CT).",
         SimPatient.Default with { Name = "Alex Moreno", AgeYears = 34, WeightKg = 84, HeightCm = 180, PresentingComplaint = "Motorcycle crash" },
         Normal,
         [
             new("Arrival", new PhaseEntry(new VitalsPatch(HeartRate: 118, Systolic: 104, Diastolic: 66, RespiratoryRate: 24, SpO2: 96),
-                    Bleeds: [new BleedStart(BleedSite.LeftThigh, 180)]),
+                    Bleeds: [new BleedStart(BleedSite.LeftThigh, 180)], Injuries: [new InjuryStart(InternalInjuryKind.LiverLaceration, 3)]),
                 [PhaseTrigger.When("tourniquet", 2), PhaseTrigger.After(120, 1)],
                 [new ExpectedAction("tourniquet", 120), new ExpectedAction("iv", 90)]),
             new("Class III shock", new PhaseEntry(new VitalsPatch(HeartRate: 138, Systolic: 82, Diastolic: 48, RespiratoryRate: 30, SpO2: 94)),

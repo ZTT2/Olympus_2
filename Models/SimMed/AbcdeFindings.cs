@@ -24,6 +24,7 @@ public static class AbcdeFindings
         new("cap", AbcdeLetter.C, "Capillary refill", ["Under 2 s", "3 s", "Over 4 s"]),
         new("pulses", AbcdeLetter.C, "Pulses", ["Strong, regular", "Weak, thready", "Irregular", "Absent"]),
         new("jvp", AbcdeLetter.C, "JVP", ["Normal", "Raised", "Flat"]),
+        new("abdomen", AbcdeLetter.C, "Abdomen", ["Soft, non-tender", "Tender right upper quadrant", "Tender left upper quadrant", "Distended, tender", "Rigid, guarding"]),
         new("gcs", AbcdeLetter.D, "GCS", ["15", "14", "13", "11", "10", "9", "7", "3"]),
         new("pupils", AbcdeLetter.D, "Pupils", ["Equal, reactive", "Left blown", "Right blown", "Pinpoint", "Equal, sluggish"]),
         new("glucose", AbcdeLetter.D, "Glucose", ["5.6 mmol/L", "1.9 mmol/L", "24 mmol/L"]),

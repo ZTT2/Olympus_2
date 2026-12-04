@@ -119,7 +119,7 @@ public static partial class SimOrderParser
         if (bleed.Success)
         {
             var words = bleed.Groups[1].Value;
-            var site = Enum.GetValues<BleedSite>().Cast<BleedSite?>()
+            var site = BleedSites.Startable.Cast<BleedSite?>()
                 .FirstOrDefault(x => BleedSites.Name(x!.Value).ToLowerInvariant().Contains(words, StringComparison.Ordinal));
             var rate = double.Parse(bleed.Groups[2].Value, CultureInfo.InvariantCulture);
             return site is null

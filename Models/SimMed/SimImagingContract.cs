@@ -44,7 +44,34 @@ public sealed record SimImagingRequest(
     /// The neuro picture when the scan ended (contract v2); null on a v1 request, and Sim Rad then shows its default brain bleed.
     /// </summary>
     public SimImagingNeuro? Neuro { get; init; }
+
+    /// <summary>
+    /// Every internal injury of the run (contract v4, D207), including those whose bleeding has stopped; null on a v1-v3 request, and
+    /// Sim Rad then paints no organ injury.
+    /// </summary>
+    public IReadOnlyList<SimImagingInjury>? Injuries { get; init; }
 }
+
+/// <summary>
+/// One internal injury as Sim Rad needs it (contract v4, D207): what and where, how bad, how long ago, how much blood it has lost and
+/// whether it still bleeds. The laceration's size on CT follows <see cref="Grade"/>; for an intraperitoneal organ (liver, spleen) the
+/// haemoperitoneum is <see cref="BloodLostMl"/>.
+/// </summary>
+/// <param name="Kind">The injury (<see cref="InternalInjuryKind.LiverLaceration"/>).</param>
+/// <param name="Organ">The organ it is in.</param>
+/// <param name="Side">The patient's side for a paired organ (a kidney); null for the liver or spleen.</param>
+/// <param name="Grade">The AAST grade, 1 (I) to 5 (V).</param>
+/// <param name="SecondsSinceOnset">Seconds from the injury's start to the end of the scan.</param>
+/// <param name="BloodLostMl">Blood lost from this injury's bleed so far, mL.</param>
+/// <param name="ActivelyBleeding">True while its bleed flows at or above <see cref="InternalInjuries.ActiveBleedMlPerMin"/> (a contrast blush).</param>
+public sealed record SimImagingInjury(
+    InternalInjuryKind Kind,
+    SimOrgan Organ,
+    SimBodySide? Side,
+    int Grade,
+    double SecondsSinceOnset,
+    double BloodLostMl,
+    bool ActivelyBleeding);
 
 /// <summary>The patient's side (their own left or right).</summary>
 public enum SimBodySide { Left, Right }
@@ -131,9 +158,11 @@ public static class SimImagingContract
     /// Raise when a field is added or its meaning changes; providers refuse requests newer than they know. 2: the neuro picture
     /// (<see cref="SimImagingRequest.Neuro"/>), so the brain bleed's type, side and size follow the patient. 3: the bleed's own GCS
     /// and the scenario's bleed type and side (<see cref="SimImagingNeuro.BleedGcs"/>, <see cref="SimImagingNeuro.BleedType"/>,
-    /// <see cref="SimImagingNeuro.BleedSide"/>); a v2 request still reads as before.
+    /// <see cref="SimImagingNeuro.BleedSide"/>); a v2 request still reads as before. 4: the internal injuries
+    /// (<see cref="SimImagingRequest.Injuries"/>: a liver laceration's AAST grade, age, blood lost and active bleeding, D207); a v3
+    /// request (no injuries) reads as before.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>How long Sim Med waits for a provider when a modality is not listed in <see cref="TimeoutFor"/>.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);

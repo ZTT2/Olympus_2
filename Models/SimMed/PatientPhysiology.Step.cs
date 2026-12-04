@@ -47,7 +47,13 @@ public sealed partial class PatientPhysiology
             spo2 = manual.SpO2 + fx.SpO2, etco2 = manual.EtCo2 + fx.EtCo2;
 
         // Bleeding: the net loss drives the haemorrhage response.
-        foreach (var b in _bleeds) BloodLossMl += EffectiveRate(b) * dt / 60;
+        foreach (var b in _bleeds)
+        {
+            var lost = EffectiveRate(b) * dt / 60;
+            b.LostMl += lost;
+            BloodLossMl += lost;
+        }
+        TrackAbdomen();
         var f = BloodLossFraction * m.Shock;
         if (f > 0.08) { hr += Math.Min(70, (f - 0.08) * 260); rr += Math.Min(14, f * 35); }
         if (f > 0.2) { sbp -= Math.Min(90, (f - 0.2) * 320); dbp -= Math.Min(55, (f - 0.2) * 200); }
@@ -222,6 +228,8 @@ public sealed partial class PatientPhysiology
         _boluses.Any(d => d.Drug.IsLytic) || _pumps.Any(p => p.OnBoard?.Drug.IsLytic == true))
     {
         Neuro = NeuroNow(),
+        Injuries = _injuries.Select(i => new SimImagingInjury(i.Kind, i.Info.Organ, i.Info.Side, i.Grade, Seconds - i.StartedAt,
+            i.Bleed.LostMl, EffectiveRate(i.Bleed) >= InternalInjuries.ActiveBleedMlPerMin)).ToList(),
     };
 
     /// <summary>
@@ -250,10 +258,12 @@ public sealed partial class PatientPhysiology
         if (o.Making is not { IsCompleted: true } making) return;
         var result = making.IsCompletedSuccessfully ? making.Result : null;
         o.ImagesReference = result?.SeriesReference;
-        o.Findings = result?.Findings;
+        // No provider makes ultrasound yet, so a FAST reports the haemoperitoneum itself (D207).
+        o.Findings = result?.Findings ?? (o.Study.Key == "fast" ? FastFinding() : null);
         o.Status = result is null ? ImagingOrderStatus.NoImagesYet : ImagingOrderStatus.ImagesReady;
         Log(result is null ? "Scanned (no simulated images yet): " + o.Study.Name : "Images ready: " + o.Study.Name,
             SimEventKind.Note, SimEventLane.E);
+        if (result?.Findings is null && o.Findings is { } fast) Log(fast, SimEventKind.Note, SimEventLane.E);
     }
 
     private void RunScheduled()

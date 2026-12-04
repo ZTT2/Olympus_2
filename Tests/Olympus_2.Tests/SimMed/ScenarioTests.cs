@@ -46,7 +46,7 @@ public class ScenarioTests
         Assert.Equal(2, requests.Count);
         Assert.Equal(118, requests[1].Patch.HeartRate);
         Assert.Equal(0, requests[1].Seconds);
-        Assert.Single(p.Bleeds);
+        Assert.Equal([BleedSite.LeftThigh, BleedSite.Liver], p.Bleeds.Select(b => b.Site)); // the thigh and the liver laceration's (D207)
         Assert.Equal(("Class III shock", 120.0), p.Scenario.NextTimedTrigger(p.Seconds));
     }
 
