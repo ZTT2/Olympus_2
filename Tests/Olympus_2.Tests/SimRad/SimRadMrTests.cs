@@ -190,6 +190,10 @@ public sealed class SimRadMrTests : IDisposable
         Assert.Equal(SimRadCt.HeadBleedFor(order), bleed);
         Assert.Equal(BleedKind.Intraparenchymal, bleed.Kind);
         Assert.Contains(MrLesions.ClotCore, request.Model.TissueKeys);
+        Assert.Contains(MrLesions.GreyOedema, request.Model.TissueKeys); // the oedema round the clot (D205)
+        Assert.Equal(MrLesions.PerihaematomalOedema(1.5, bleed.AgeHours)[MrLesions.GreyOedema], request.Overrides[MrLesions.GreyOedema]);
+        int oedema = request.Model.TissueKeys.ToList().IndexOf(MrLesions.GreyOedema);
+        Assert.Contains(request.Model.Fractions(oedema).ToArray(), b => b > 0);
         string findings = SimRadMr.Findings(order);
         Assert.Contains("acute right intracerebral (intraparenchymal) haematoma, about "
             + bleed.VolumeMl.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " mL", findings, StringComparison.Ordinal);

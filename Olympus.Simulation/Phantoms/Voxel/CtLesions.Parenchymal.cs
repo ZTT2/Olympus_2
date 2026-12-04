@@ -119,7 +119,7 @@ public static partial class CtLesions
     };
 
     /// <summary>Fraction (0–1) of the oedema's full width reached by <paramref name="ageHours"/> (time constant 24 h).</summary>
-    private static double OedemaAge(double ageHours) => 1.0 - Math.Exp(-Math.Max(0, ageHours) / 24.0);
+    internal static double OedemaAge(double ageHours) => 1.0 - Math.Exp(-Math.Max(0, ageHours) / 24.0);
 
     /// <summary>How far below the parenchyma the oedema next to a clot is, HU: 6 at onset to ~12 by day 3.</summary>
     public static double OedemaDropHu(double ageHours) => 6.0 + 6.0 * OedemaAge(ageHours);

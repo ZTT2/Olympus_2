@@ -2049,8 +2049,9 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
-| [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 264 |
+| [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 273 |
 | [MrLesions.MassEffect.cs](#mrlesionsmasseffectcs) | 205 |
+| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 138 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
 | [MrProtocol.cs](#mrprotocolcs) | 167 |
@@ -2100,7 +2101,7 @@ The anatomy an MR study images: per-tissue volume-fraction maps (bytes, 0–255)
 
 ### MrLesions.Bleed.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 264 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Bleed.cs` · 273 lines
 
 The brain bleed on an MR head (D196, D199; stand-in values): CT's `IntracranialBleed` painted with CT's shapes (subdural and epidural under the inner table with `CtLesions.Profile`, intraparenchymal as CT's clot inside the brain), the brain replaced (no mass effect), a deoxygenated rim against the brain.
 
@@ -2121,6 +2122,19 @@ Mass effect of a brain bleed on an MR head (D204): the brain pushed through CT's
 | `WithMassEffect(model, headCentre, bleed)` | model, centre (LPS mm), bleed | new model | Subdural/epidural: every map resampled along rows through `CtLesions.DisplacementMaps`; intraparenchymal: trilinear through `CtLesions.ParenchymalPush`; CSF moved to grey matter by CT's effacement weight. Other kinds: the model back. Maps with nothing in the moving brain stay shared. |
 | `StandInCt(model)` (internal) | model | `CtVoxelVolume` | Fraction-weighted stand-in HU (`StandInHu`), air where no tissue; CT's frame (y flipped). |
 | `StandInHu(key)` (internal) | tissue key | HU | Geometry-only values; bone and marrow at 2 × `BoneHu` − 35. |
+
+### MrLesions.Oedema.cs
+
+`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 138 lines
+
+Perihaematomal oedema on an MR head (D205): CT's rim round an intraparenchymal clot, valued as brain mixed with plasma-derived water.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WithOedema(model, headCentre, bleed)` | model with the clot painted, centre (LPS mm), bleed | new model | Intraparenchymal only: in CT's rim outside the clot, on its side of the falx, moves 1 − smoothstep(0, rim, distance) of grey and white matter into `brain-grey#oedema` / `brain-white#oedema`. |
+| `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed with the library CSF at `OedemaWaterFraction`. |
+| `MixWater(tissue, fluid, water, reason)` | two tissues, fraction | override | Fast exchange: PD and ADC volume-weighted; 1/T1, 1/T2, 1/T2* volume-weighted. |
+| `OedemaWaterFraction(tissueAdc, fluidAdc, ageHours)` | ADCs, age | fraction | 0.29 · ADC / (ADC_fluid − ADC) at 21 h (Butcher 2004), scaled by `CtLesions.OedemaAge`. |
 
 ### MrLesions.cs
 
