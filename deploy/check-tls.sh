@@ -16,7 +16,16 @@ http=$(curl -s -D - -o /dev/null "http://$host/health" --max-time 10 | tr -d '\r
 check '[[ "$http" =~ ^HTTP/[0-9.]+\ 30[178] && "${http,,}" == *"location: https://"* ]]' 'plain HTTP only redirects to HTTPS'
 check '[[ "$http" != *"\"status\""* ]]' 'plain HTTP returns no content'
 
-check '! curl -s --max-time 5 --tlsv1.1 --tls-max 1.1 "https://$host/health" >/dev/null 2>&1' 'TLS 1.0 and 1.1 are refused'
+# Old TLS is tried with OpenSSL at security level 0, so a local OpenSSL 3 that refuses TLS 1.1 by default still offers it;
+# a client that can't offer it at all can't prove anything, and that is reported instead of passing.
+if openssl s_client -help 2>&1 | grep -q -- '-tls1_1'; then
+  for v in tls1 tls1_1; do
+    check '! echo | openssl s_client -connect "$host:443" -servername "$host" -$v -cipher "DEFAULT:@SECLEVEL=0" 2>/dev/null | grep -q "^New, TLSv1"' "$v is refused"
+  done
+else
+  echo "FAIL this computer's OpenSSL can't offer TLS 1.0/1.1, so the check proves nothing; run it from another computer"
+  failed=1
+fi
 check 'curl -s --max-time 5 --tlsv1.2 --tls-max 1.2 "https://$host/health" >/dev/null' 'TLS 1.2 works'
 check 'curl -s --max-time 5 --tlsv1.3 "https://$host/health" >/dev/null' 'TLS 1.3 works'
 check '! curl -s --max-time 5 "http://$host:8080/health" >/dev/null 2>&1' 'the service port 8080 is not reachable'

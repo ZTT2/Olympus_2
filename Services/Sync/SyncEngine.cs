@@ -166,7 +166,7 @@ public static class SyncEngine
             {
                 response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
             }
-            catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request")
+            catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request" or "too_large")
             {
                 // The service will never take this batch: replaying it would stop every run here (review, finding 1).
                 SetState(context, PendingBatchKey, null);

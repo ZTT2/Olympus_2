@@ -1,6 +1,8 @@
 # Repository copies are stored with LF; working copies on Windows use CRLF.
 * text=auto eol=crlf
 *.sh text eol=lf
+# The sync service's deploy files run on a Linux server (D207).
+deploy/** text eol=lf
 
 *.png binary
 *.jpg binary

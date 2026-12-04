@@ -46,6 +46,9 @@ it is not legal advice and does not replace the practice's own risk analysis.
   it. Decide the retention and whether an export is needed.
 - **Automatic sign-out** (row 19): not checked as part of the sync work.
 - **Service identity at join** is not pinned to a service-side id (3b security review, Later).
+- **A server restore** can lose the newest files and records without the computers noticing (architecture §12; runbook
+  *Disaster recovery*). It matters for availability and integrity: fix before real data, or accept with the runbook's
+  incident procedure.
 
 **Decision:** ☐ approved for real patient data  ☐ approved with conditions (below)  ☐ not approved
 

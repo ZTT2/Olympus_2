@@ -85,7 +85,13 @@ internal static class SyncPacker
             }
 
             // A batch stays under the service's body limit: the record that would take it over waits for the next batch (D206).
+            // One record bigger than a whole batch (a task with several large attachments) could never go: it waits, listed once.
             var size = payload.ToJsonString().Length;
+            if (size > PushRequest.MaxBatchBytes)
+            {
+                TooLarge(transaction, p.Table, p.Uid, "This record's attachments together are over 20 MB, the most one sync sends at once.", account);
+                continue;
+            }
             if (changes.Count > 0 && bytes + size > PushRequest.MaxBatchBytes)
             {
                 cut = true;

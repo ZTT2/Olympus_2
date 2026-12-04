@@ -287,6 +287,34 @@ public sealed class FileSyncTests
     }
 
     [Fact]
+    public async Task A_task_whose_attachments_together_are_over_a_batch_waits_as_too_large_and_nothing_else_is_held_up()
+    {
+        var (h, a, _) = await TwoAsync();
+        using var _h = h;
+        string big;
+        using (var c = a.Open())
+        {
+            var task = SyncRows.Insert(c, SyncSchema.Find("CalendarTasks")!, new Dictionary<string, object?>
+            {
+                ["Name"] = "Big", ["StartAt"] = "2026-12-04T09:00:00", ["EndAt"] = "2026-12-04T10:00:00", ["AssignedUserID"] = 1,
+                ["CreatedByUserID"] = 1, ["CreatedAt"] = "2026-12-03T10:00:00"
+            });
+            for (var i = 0; i < 3; i++)   // each under the 10 MB per-file cap, together ~36 MB of JSON
+                Db.Execute(c, "INSERT INTO CalendarTaskAttachments (TaskID, FileName, ContentType, Data, AddedAt) VALUES ($t, $n, 'image/png', $d, '2026-12-03')",
+                    ("$t", task), ("$n", $"scan{i}.png"), ("$d", new byte[9 * 1024 * 1024]));
+            big = Db.Query(c, "SELECT Uid FROM CalendarTasks WHERE ID = $id", r => r.GetString(0), ("$id", task)).Single();
+        }
+        h.AddSite(a, "Later site");   // a change made after the big task must still go
+
+        await h.SyncAsync(a);
+
+        Assert.Null(h.Service<Olympus.SyncService.Data.IRowStore>().Find(big));
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM SyncConflicts WHERE RowUid = $u AND Kind = 'too large'", ("$u", big)));
+        var site = Scalar(a, "SELECT Uid FROM Sites WHERE SiteName = 'Later site'")!;
+        Assert.NotNull(h.Service<Olympus.SyncService.Data.IRowStore>().Find(site));
+    }
+
+    [Fact]
     public async Task The_service_removes_a_file_only_after_90_days_with_no_live_record_naming_it()
     {
         var (h, a, b) = await TwoAsync();

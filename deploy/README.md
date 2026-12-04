@@ -84,9 +84,23 @@ docker compose run --rm --no-deps -v olympus-sync_sync-data:/restore blobs-backu
 docker compose up -d
 ```
 
-Point the DNS name at the new VM if its address changed, then run `check-tls.sh`. Computers sync on as before; anything
-changed on them since the last backup is still in their outboxes and goes up at their next sync. To restore to a point
-in time, add `-timestamp 2026-12-03T18:00:00Z` to the `litestream restore` line.
+Point the DNS name at the new VM if its address changed, then run `check-tls.sh`.
+
+**What a restore loses, and why it needs care (known gap, architecture §12).** The computers can't yet tell that the
+service was restored, so:
+
+- *Files* uploaded after the last nightly file copy are not in the bucket. The computers that uploaded them believe the
+  service has them and won't send them again; other computers will show them as missing.
+- *Records* the service accepted in the last seconds before the loss (Litestream is ~10 s behind) are gone from it, and
+  the computers that sent them believe they were accepted. Worse, the service numbers new changes again from the
+  restored point, and a computer that had already pulled past that number skips them without noticing.
+- Restoring to an earlier point (`-timestamp`) makes both gaps larger, so don't, unless the latest data is damaged.
+
+Until the service tells computers it was restored (the planned fix: a restore marker in `/sync/hello` that makes each
+computer pull everything again and re-check its files), treat a restore as an incident: keep the restored service
+stopped (`docker compose stop caddy`, so no computer can reach it) and ask the developer for the recovery steps before
+any computer syncs again. Keep the gap small: the bucket copy of stored files runs nightly (`BACKUP_HOUR_UTC`); a shorter
+schedule is a one-line change in `backup-blobs.sh` if the pilot shows it is needed.
 
 ## Restore drill (every 3 months; once before the pilot)
 
@@ -94,9 +108,11 @@ Never on the live server: it deletes the data volume. Two ways:
 
 - **On a laptop** with Docker: the rehearsal in `deploy/rehearsal/` runs the whole stack with a local stand-in for the
   bucket and does a full drill (`bash rehearsal/drill.sh`, see its header). It proves the procedure, not your bucket.
-- **Against the real bucket**: a scratch VM with a copy of `.env` (read-only bucket credentials are enough), then the
-  *Disaster recovery* commands above, then sign in from a test computer and check a few records and files. Delete the
-  scratch VM afterwards.
+- **Against the real bucket**: a scratch VM with a copy of `.env` in which the bucket keys are **read-only** keys (never
+  the live ones) and `LITESTREAM_REPLICA_URL` and `BACKUP_PREFIX` point somewhere else for anything the drill writes.
+  Run the *Disaster recovery* restore lines, then start only the service and Caddy
+  (`docker compose up -d sync caddy`), never `litestream` or `blobs-backup`: two servers writing to one replica path
+  spoil it. Sign in from a test computer, check a few records and files, then delete the scratch VM.
 
 Write the date and the result in the pilot log.
 

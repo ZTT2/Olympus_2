@@ -208,7 +208,7 @@ The folder layout under the configured data folder: `rows.db`, `blobs`, `backups
 
 `Olympus.SyncService/Program.cs` · 90 lines
 
-Entry point: binds `SyncOptions`, registers singletons (`TimeProvider`, `DataPaths`, `SqliteDatabase` created with `EnsureCreated`, `IRowStore`, `AccountStore`, `RefreshKey`, `TokenService`, `LoginThrottle`, `AccessLogStore`, `BlobStore`, `ClientScopes`, `PushService`, `PullService`, `IBlobAccess` (as `RowStoreBlobAccess`), `BackupJob` as a hosted service), forces the database and the refresh key to be created at start-up, logs the set-up secret state (a secret under 32 characters is warned about and treated as unset), configures `ForwardedHeadersOptions` from `SyncOptions.TrustedProxies` (no hop limit: walked from the right through listed proxies) and adds `UseForwardedHeaders` only when a valid proxy address is configured (the middleware trusts everyone when its lists are empty); warns about each entry that is not an IP address, throws at start when entries were given but none is valid, and logs which client-address source is in effect; adds `AccessLogMiddleware`, maps the endpoints and runs. Declares `public partial class Program` for test hosting.
+Entry point: binds `SyncOptions`, registers singletons (`TimeProvider`, `DataPaths`, `SqliteDatabase` created with `EnsureCreated`, `IRowStore`, `AccountStore`, `RefreshKey`, `TokenService`, `LoginThrottle`, `AccessLogStore`, `BlobStore`, `ClientScopes`, `PushService`, `PullService`, `IBlobAccess` (as `RowStoreBlobAccess`), `BackupJob` and `BlobCleanupJob` (D203) as hosted services), forces the database and the refresh key to be created at start-up, logs the set-up secret state (a secret under 32 characters is warned about and treated as unset), configures `ForwardedHeadersOptions` from `SyncOptions.TrustedProxies` (no hop limit: walked from the right through listed proxies) and adds `UseForwardedHeaders` only when a valid proxy address is configured (the middleware trusts everyone when its lists are empty); warns about each entry that is not an IP address, throws at start when entries were given but none is valid, and logs which client-address source is in effect; adds `AccessLogMiddleware`, then `PushSizeLimitMiddleware` (D206), maps the endpoints and runs. Declares `public partial class Program` for test hosting.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -223,7 +223,7 @@ Configuration section `Sync`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MinimumAppVersion` ("2.0.25"), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7), `SetupSecret` (null; required by `/admin/bootstrap`, at least 32 characters or it counts as unset), `TrustedProxies` (empty; proxies whose `X-Forwarded-For` is believed), `RequireEncryptedInstallations` (true; refuses a sign-in whose installation does not report an encrypted database); constants `Section`, `MinSetupSecretLength` (32). No validation. |
+| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MaxPushBytes` (32 MB; the `/sync/push` body cap, D206), `MinimumAppVersion` ("2.0.25"), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7), `UnreferencedFileDays` (90; 0 = off; D203), `SetupSecret` (null; required by `/admin/bootstrap`, at least 32 characters or it counts as unset), `TrustedProxies` (empty; proxies whose `X-Forwarded-For` is believed), `RequireEncryptedInstallations` (true; refuses a sign-in whose installation does not report an encrypted database); constants `Section`, `MinSetupSecretLength` (32). No validation. |
 
 ## Olympus.SyncService/Accounts
 
@@ -350,7 +350,7 @@ Writes and reads the `AccessLog` table (who asked for what; never patient values
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `AccessLogEntry` (record) | At, AccountUid, DeviceUid, Method, Path, Status, Tables, RowCount, PatientFieldsSent | - | One log line. |
+| `AccessLogEntry` (record) | At, AccountUid, DeviceUid, Method, Path, Status, Tables, RowCount, PatientFieldsSent, Refused (optional) | - | One log line. `Refused`: changes of a push refused as forbidden (column added by `EnsureColumn`; D206). |
 | `AccessLogStore` (ctor) | `db` | - | Stores the database. |
 | `AccessLogStore.Add` | `entry` | void | Inserts one row (synchronous). |
 | `AccessLogStore.Recent` | `limit` (int) | IReadOnlyList<AccessLogEntry> | Newest entries first. |
@@ -447,6 +447,12 @@ ASP.NET middleware that, for every request except `/health`, reads the bearer to
 | `AccessLogMiddleware.LogUnavailable` | - | `const string` | `access_log_unavailable`, the error code of the refused answer. |
 | `AccessLogMiddleware.InvokeAsync` | `context`, `tokens`, `log`, `time`, `logger` | Task | Skips `/health`; authenticates the `Bearer` token (invalid tokens are ignored); puts an `AccessLogGate` over the response body, calls the pipeline, then completes the body (an answer with no body writes its row there); an endpoint exception writes the row as 500 (a failed write only logged) and is rethrown; the original body is put back. |
 | `AccessLogGate` (private, Stream) | `inner`, `context`, `log`, `time`, `logger` | - | The body while the endpoint runs: the first write or flush writes the row with the status then set (`WriteRow`, once); when that fails it clears the endpoint's headers, sends the standard error to the real body and drops every later write. |
+
+### PushSizeLimitMiddleware.cs
+
+`Olympus.SyncService/Endpoints/PushSizeLimitMiddleware.cs`
+
+Caps the body of `POST /sync/push` at `SyncOptions.MaxPushBytes` before the binder reads it (D206): a declared `Content-Length` over the cap is answered 413 `{"error":"too_large"}`; otherwise the server's own body-size limit (`IHttpMaxRequestBodySizeFeature`) is set to the cap, which stops a chunked body at the same size. Runs after `AccessLogMiddleware`, so the refusal is logged.
 
 ### RequestContext.cs
 

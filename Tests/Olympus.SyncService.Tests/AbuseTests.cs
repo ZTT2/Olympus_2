@@ -95,6 +95,36 @@ public sealed class AbuseTests : IDisposable
     }
 
     [Theory]
+    [InlineData("/sync/push", true)]
+    [InlineData("/sync/push/", true)]
+    [InlineData("/sync/push", false)]
+    public async Task A_signed_out_push_is_refused_before_its_body_is_read_whatever_its_size(string path, bool declaredLength)
+    {
+        HttpContent body = new ByteArrayContent(new byte[512 * 1024]);
+        if (!declaredLength) body = new StreamContent(new MemoryStream(new byte[2 * 1024 * 1024]));   // chunked: no Content-Length
+        body.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+        var response = await _s.SendAsync(HttpMethod.Post, path, null, body);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("invalid_token", await _s.ErrorOf(response));
+        Assert.Equal(401, _s.Get<AccessLogStore>().Recent(1).Single().Status);
+    }
+
+    [Fact]
+    public async Task A_signed_in_push_over_the_limit_with_a_trailing_slash_is_still_refused()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var session = await _s.SignInAsync("phys");
+        var body = new ByteArrayContent(new byte[1024 * 1024 + 1]);
+        body.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+        var response = await _s.SendAsync(HttpMethod.Post, "/sync/push/", session, body);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("{")]
     [InlineData("not json")]
     [InlineData("{\"batchId\":\"x\",\"catalogueVersion\":\"fourteen\",\"changes\":[]}")]
