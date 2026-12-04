@@ -53,6 +53,7 @@ public static partial class MrLesions
         ArgumentNullException.ThrowIfNull(bleed);
         if (!Draws(bleed.Kind) || !(bleed.ThicknessMm > 0)) return (model, 0);
         if (CtLesions.IsCsfKind(bleed.Kind)) return WithCsfBleed(model, headCentreMm, bleed);
+        if (bleed.Kind == BleedKind.Contusion) return WithContusion(model, headCentreMm, bleed);
         var keys = model.TissueKeys.ToList();
         int bone = keys.IndexOf("bone-cortical");
         if (bone < 0) throw new ArgumentException("The model has no bone-cortical map: the inner table cannot be found.", nameof(model));
@@ -121,9 +122,11 @@ public static partial class MrLesions
 
     /// <summary>
     /// The kinds <see cref="WithBleed"/> draws: subdural and epidural under the table, intraparenchymal inside the brain, subarachnoid
-    /// and intraventricular in the CSF (<see cref="WithCsfBleed"/>, D206).
+    /// and intraventricular in the CSF (<see cref="WithCsfBleed"/>, D206), contusions as CT's clusters (<see cref="WithContusion"/>, D210):
+    /// every kind CT paints.
     /// </summary>
-    public static bool Draws(BleedKind kind) => kind is BleedKind.AcuteSubdural or BleedKind.Epidural or BleedKind.Intraparenchymal || CtLesions.IsCsfKind(kind);
+    public static bool Draws(BleedKind kind) =>
+        kind is BleedKind.AcuteSubdural or BleedKind.Epidural or BleedKind.Intraparenchymal or BleedKind.Contusion || CtLesions.IsCsfKind(kind);
 
     /// <summary>Unit vector from the head's centre towards <paramref name="bleed"/>'s centre (LPS: anterior is −y; CT's frame has it +y).</summary>
     private static (double X, double Y, double Z) Direction(IntracranialBleed bleed)

@@ -113,9 +113,9 @@ public sealed class SimRadMr : ISimRadModality
             foreach (var (key, value) in MrLesions.HyperacuteClot(field)) overrides[key] = value;
             if (CtLesions.IsCsfKind(bleed.Kind))
                 foreach (var (key, value) in MrLesions.BloodyCsfOverride(field, bleed)) overrides[key] = value; // blood in the CSF (D206)
-            if (bleed.Kind == BleedKind.Intraparenchymal)
+            if (bleed.Kind is BleedKind.Intraparenchymal or BleedKind.Contusion)
             {
-                model = MrLesions.WithOedema(model, centre, bleed); // CT's rim round the clot (D205)
+                model = MrLesions.WithOedema(model, centre, bleed); // CT's rim round the clot (D205); a contusion's comes with it (D210)
                 foreach (var (key, value) in MrLesions.PerihaematomalOedema(field, bleed.AgeHours)) overrides[key] = value;
             }
         }
@@ -136,6 +136,8 @@ public sealed class SimRadMr : ISimRadModality
             BleedKind.Epidural => "an acute " + side + " epidural (extradural) haematoma, up to " + mm + " mm thick",
             BleedKind.Intraparenchymal => "an acute " + side + " intracerebral (intraparenchymal) haematoma, about "
                 + bleed.VolumeMl.ToString("0", CultureInfo.InvariantCulture) + " mL",
+            BleedKind.Contusion => side + " frontal contusions, about " + bleed.VolumeMl.ToString("0", CultureInfo.InvariantCulture)
+                + " mL of blood with oedema around them",
             BleedKind.Subarachnoid => "traumatic subarachnoid haemorrhage in the " + side + " convexity sulci",
             BleedKind.SubarachnoidBasal => "subarachnoid haemorrhage in the basal cisterns and Sylvian fissures, fuller on the " + side
                 + " (the pattern of a burst aneurysm)",
@@ -144,8 +146,9 @@ public sealed class SimRadMr : ISimRadModality
         };
         string look = CtLesions.IsCsfKind(bleed.Kind)
             ? " Its MR appearance is a stand-in for blood of a few hours mixed into the CSF: bright on FLAIR, where CSF is dark. No mass effect."
-            : " Its MR appearance is a stand-in for a bleed of a few hours (bright on T2, FLAIR and DWI with a dark rim). The brain is pushed aside as on CT ("
-              + (bleed.Kind == BleedKind.Intraparenchymal ? "mass effect; the oedema round the clot as CT has it, with MR values from a water-mixing model" : "midline shift to the other side")
+            : " Its MR appearance is a stand-in for a bleed of a few hours (bright on T2, FLAIR and DWI"
+              + (bleed.Kind == BleedKind.Contusion ? "" : " with a dark rim") + "). The brain is pushed aside as on CT ("
+              + (bleed.Kind is BleedKind.Intraparenchymal or BleedKind.Contusion ? "mass effect; the oedema round the clot as CT has it, with MR values from a water-mixing model" : "midline shift to the other side")
               + ").";
         return "Shows this patient's brain bleed as on CT: " + what + "." + look;
     }

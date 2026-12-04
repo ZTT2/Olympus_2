@@ -267,6 +267,54 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Contusions on BrainWeb (D210, explicit, about a minute): CT's 15 mL right inferior frontal cluster, pushed and painted as SimRadMr
+    /// does. The painted blood is CT's volume, and in it (mostly clot) the hyperacute clot's look holds against grey matter: ADC near
+    /// Silvera's 695 × 10⁻⁶ mm²/s, bright on DWI b1000 and T2.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Contusions_on_brainweb_are_cts_volume_with_a_hyperacute_look()
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel normal = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var c = MrStudyPipeline.BrainCentroid(normal);
+        IntracranialBleed bleed = IntracranialBleed.Contusion(BleedSide.Right, 15.0);
+        MrHeadModel pushed = MrLesions.WithMassEffect(normal, c, bleed);
+        var (model, ml) = MrLesions.WithContusion(pushed, c, bleed);
+        var overrides = MrLesions.HyperacuteClot(1.5).Concat(MrLesions.PerihaematomalOedema(1.5, bleed.AgeHours)).ToDictionary(p => p.Key, p => p.Value);
+        MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series) { Overrides = overrides, CentreMm = c },
+            TestContext.Current.CancellationToken);
+        var keys = model.TissueKeys.ToList();
+        int core = keys.IndexOf(MrLesions.ClotCore), grey = keys.IndexOf("brain-grey");
+        bool Clot(double x, double y, double z) => model.FractionAt(core, x, y, z) > 0.7;
+        bool Grey(double x, double y, double z) => model.FractionAt(grey, x, y, z) > 0.9;
+        double Mean(MrSeriesResult s, Func<double, double, double, bool> keep)
+        {
+            double sum = 0;
+            long n = 0;
+            foreach (MrImage image in s.Images)
+                for (int r = 0; r < image.Rows; r++)
+                    for (int col = 0; col < image.Columns; col++)
+                    {
+                        double x = image.CentreMm.X + (col - image.Columns / 2) * image.ColumnSpacingMm;
+                        double y = image.CentreMm.Y + (r - image.Rows / 2) * image.RowSpacingMm;
+                        if (!keep(x, y, image.CentreMm.Z)) continue;
+                        sum += image.Pixels[r * image.Columns + col];
+                        n++;
+                    }
+            Assert.True(n > 20, $"{s.Description}: only {n} pixels");
+            return sum / n;
+        }
+        MrSeriesResult Pick(Func<MrSeriesResult, bool> pick) => study.Series.First(pick);
+        double adc = Mean(Pick(s => s.IsDerived && s.Series.Kind == MrSequenceKind.DiffusionEpi), Clot);
+        double Ratio(Func<MrSeriesResult, bool> pick) => Mean(Pick(pick), Clot) / Mean(Pick(pick), Grey);
+        double dwi = Ratio(s => s.BValue == 1000 && !s.IsDerived), t2 = Ratio(s => s.Series.Name == "T2 TSE");
+        output.WriteLine($"contusion 15 mL asked: {ml:F1} mL; clot ADC {adc:F0}, to grey matter DWI b1000 {dwi:F2}, T2 {t2:F2}");
+        Assert.InRange(ml, 12.0, 18.0);
+        Assert.InRange(adc, 556, 834);
+        Assert.True(dwi > 1.1 && t2 > 1.1, $"DWI {dwi:F2}, T2 {t2:F2}");
+    }
+
+    /// <summary>
     /// How far the lateral ventricles (CSF within 25 mm of the midline, 30 mm front to back, 5-25 mm above the brain's centroid) move
     /// along x when <paramref name="bleed"/> pushes the MR head, and when CT's own push moves the same head's stand-in CT; and the MR push's time.
     /// </summary>

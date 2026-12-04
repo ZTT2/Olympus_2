@@ -222,17 +222,26 @@ public sealed class SimRadMrTests : IDisposable
         Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(SimBrainBleedType.Contusion)]
-    public void Bleeds_mr_does_not_draw_yet_are_said_to_be_missing(SimBrainBleedType type)
+    [Fact]
+    public void Contusions_are_cts_with_clot_and_oedema_values_and_every_ct_kind_is_drawn()
     {
-        SimImagingRequest order = Order(9, ComplicationKind.IntracranialHaemorrhage) with
+        SimImagingRequest order = Order(11, ComplicationKind.IntracranialHaemorrhage) with
         {
-            Neuro = new SimImagingNeuro(9, null, null, 3600) { BleedType = type },
+            Neuro = new SimImagingNeuro(9, null, null, 3600) { BleedType = SimBrainBleedType.Contusion, BleedSide = SimBodySide.Right },
         };
 
-        Assert.Null(SimRadMr.BleedFor(order));
-        Assert.Contains("brain bleed, injuries and head size are not shown yet", SimRadMr.Findings(order), StringComparison.Ordinal);
+        IntracranialBleed? bleed = SimRadMr.BleedFor(order);
+        MrStudyRequest request = SimRadMr.Request(BallHead(), order);
+
+        Assert.NotNull(bleed);
+        Assert.Equal(BleedKind.Contusion, bleed.Kind);
+        Assert.Equal(MrLesions.HyperacuteClot(1.5)[MrLesions.ClotCore], request.Overrides[MrLesions.ClotCore]);
+        Assert.Equal(MrLesions.PerihaematomalOedema(1.5, bleed.AgeHours)[MrLesions.GreyOedema], request.Overrides[MrLesions.GreyOedema]);
+        string findings = SimRadMr.Findings(order);
+        Assert.Contains("right frontal contusions, about", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain("dark rim", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain("brain bleed, injuries", findings, StringComparison.Ordinal);
+        Assert.All(Enum.GetValues<BleedKind>(), k => Assert.True(MrLesions.Draws(k), $"{k} not drawn on MR"));
     }
 
     [Fact]

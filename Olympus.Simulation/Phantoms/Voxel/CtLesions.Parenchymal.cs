@@ -232,7 +232,7 @@ public static partial class CtLesions
     /// (12–60 HU) around the clots in <paramref name="hu"/> by the oedema (the deepest clot's, mottled).
     /// </summary>
     private static double Rasterise(CtVoxelVolume head, short[] hu, List<Clot> clots, Vec3 centre, float[] table, double edge,
-        float[]? paint, double? oedemaAgeHours, int seed, BleedSide side)
+        float[]? paint, double? oedemaAgeHours, int seed, BleedSide side, float[]? oedemaWeight = null)
     {
         double falx = side == BleedSide.Left ? 1.0 : -1.0;
         double rim = oedemaAgeHours is { } age ? clots.Max(c => OedemaRimMm(c.R, age)) : 0.0, drop = oedemaAgeHours is { } a2 ? OedemaDropHu(a2) : 0.0;
@@ -278,6 +278,7 @@ public static partial class CtLesions
                     {
                         double mottle = Math.Clamp(1 + 0.3 * NoiseNorm * ValueNoise(x / 6.0, y / 6.0, z / 6.0, seed + 17), 0.4, 1.6);
                         hu[idx] = (short)Math.Round(v - drop * mottle * (1 - SmoothStep(0, rim, dist)));
+                        if (oedemaWeight is not null) oedemaWeight[idx] = (float)(mottle * (1 - SmoothStep(0, rim, dist)));
                     }
                 }
             }
@@ -290,7 +291,11 @@ public static partial class CtLesions
     /// Paints a parenchymal bleed's oedema into <paramref name="hu"/> and returns its blood fraction per voxel, the clots sized (three
     /// passes) so the painted blood is the asked volume.
     /// </summary>
-    private static float[] PaintParenchymal(CtVoxelVolume head, short[] hu, IntracranialBleed bleed, Vec3 centre, float[] table, double edge)
+    /// <remarks>
+    /// With <paramref name="oedema"/> it also stores each voxel's oedema weight (mottle × fade, the share of <see cref="OedemaDropHu"/>
+    /// taken off its CT number): the MR head paints CT's contusions from here (D210).
+    /// </remarks>
+    internal static float[] PaintParenchymal(CtVoxelVolume head, short[] hu, IntracranialBleed bleed, Vec3 centre, float[] table, double edge, float[]? oedema = null)
     {
         List<Clot> clots = Clots(head, bleed, centre, table);
         double target = bleed.VolumeMl;
@@ -303,7 +308,7 @@ public static partial class CtLesions
             foreach (Clot c in clots) c.R *= scale;
         }
         var paint = new float[hu.Length];
-        Rasterise(head, hu, clots, centre, table, edge, paint, bleed.AgeHours, bleed.Seed, bleed.Side);
+        Rasterise(head, hu, clots, centre, table, edge, paint, bleed.AgeHours, bleed.Seed, bleed.Side, oedema);
         return paint;
     }
 
