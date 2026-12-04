@@ -2052,11 +2052,11 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
 | [MrLesions.MassEffect.cs](#mrlesionsmasseffectcs) | 205 |
-| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 74 |
+| [MrLesions.Oedema.cs](#mrlesionsoedemacs) | 81 |
 | [MrLesions.Parenchymal.cs](#mrlesionsparenchymalcs) | 124 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
-| [MrProtocol.cs](#mrprotocolcs) | 167 |
+| [MrProtocol.cs](#mrprotocolcs) | 175 |
 | [MrSignal.cs](#mrsignalcs) | 113 |
 | [MrTissue.cs](#mrtissuecs) | 114 |
 | [SusceptibilityField.cs](#susceptibilityfieldcs) | 144 |
@@ -2138,13 +2138,14 @@ Mass effect of a brain bleed on an MR head (D204): the brain pushed through CT's
 
 ### MrLesions.Oedema.cs
 
-`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 74 lines
+`Olympus.Simulation/Physics/Mr/MrLesions.Oedema.cs` · 81 lines
 
 Perihaematomal oedema values on an MR head (D205): brain mixed with plasma-derived water. Where it lies is CT's painter's oedema weight, painted with its clot by `WithParenchymal` (D214).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed with the library CSF at `OedemaWaterFraction`. |
+| `PerihaematomalOedema(field, ageHours)` | field, age | overrides | Grey and white each `MixWater`-ed at `OedemaWaterFraction` with plasma: `PlasmaT1Ms`, the library CSF's PD, T2, T2* and ADC (stand-ins; D216). |
+| `PlasmaT1Ms(field)` | field (T) | ms | 1000 / (0.496 − 0.023·B0): Hales, Kirkham & Clark 2016's plasma term (Hct = 0), 2167 ms at 1.5 T, 2342 ms at 3 T. |
 | `MixWater(tissue, fluid, water, reason)` | two tissues, fraction | override | Fast exchange: PD and ADC volume-weighted; 1/T1, 1/T2, 1/T2* volume-weighted. |
 | `OedemaWaterFraction(tissueAdc, fluidAdc, ageHours)` | ADCs, age | fraction | 0.29 · ADC / (ADC_fluid − ADC) at 21 h (Butcher 2004), scaled by `CtLesions.OedemaAge`. |
 
@@ -2184,7 +2185,7 @@ Thermal noise: zero-mean Gaussian of one σ in each channel, so magnitude images
 
 ### MrProtocol.cs
 
-`Olympus.Simulation/Physics/Mr/MrProtocol.cs` · 167 lines
+`Olympus.Simulation/Physics/Mr/MrProtocol.cs` · 175 lines
 
 Series records and the stroke protocols. Every parameter names its source; the ones without a source are listed in `UnsourcedParameters`.
 
@@ -2193,7 +2194,7 @@ Series records and the stroke protocols. Every parameter names its source; the o
 | `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
 | `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
 | `MrProtocol(name, field, series)` | — | record | A named set of series. |
-| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Unsourced: the T1 SE's and the SWI's phase-encode direction. |
+| `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Phase encode: T1 SE A>>P (set on the scanner, the usual axial choice; the practice's physicist, D216), SWI R>>L (its 150 mm phase FOV folds the head over least across). Nothing unsourced. |
 | `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
 
 ### MrSignal.cs
