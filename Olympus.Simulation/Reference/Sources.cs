@@ -41,6 +41,8 @@ public enum SourceId
     AstmD4976,
     /// <summary>The Olympus tissue library (Resources/tissues/tissue-library.json); each value there carries its own citation.</summary>
     TissueLibrary,
+    /// <summary>Barium sulfate loading of radiopaque catheter and tube stripes (catheter patents), and barium sulfate's density (PubChem).</summary>
+    RadiopaqueStripe,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -145,6 +147,12 @@ public static class Sources
             "Olympus tissue library (Resources/tissues/tissue-library.json), compiled from ICRP Publications 110 and 145, ICRU Reports 44 and 46, "
             + "and peer-reviewed MR, acoustic and perfusion measurements; every value in the library names its own source, table and page.",
             "", "2026-12-02", true),
+        new(SourceId.RadiopaqueStripe, "Radiopaque stripe: barium sulfate in a polymer",
+            "Barium sulfate (BaSO4) as the X-ray marker of medical tubing: 35 weight % in PVC, where the patents' ranges meet: 18-45 wt % "
+            + "(18-35 typical) in polyurethane catheter tubing (US 6,200,338 B1, Enhanced radiopacity of peripheral and central catheter "
+            + "tubing) and 35-70 wt % (about 50 preferred) in silicone catheter stripes (US 4,469,483, Radiopaque catheter). Density of "
+            + "BaSO4 4.5 g/cm3 (PubChem CID 24414, Barium sulfate, Density, from HSDB).",
+            "https://patents.google.com/patent/US6200338B1/en", "2026-12-04", true),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

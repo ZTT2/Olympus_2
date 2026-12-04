@@ -59,9 +59,29 @@ public static class BuiltInMaterials
     public static PhantomMaterial Blood { get; } = Make("icru44-blood", "Blood, whole", "ICRU-44", 1.06, Table2,
         (1, 0.102), (6, 0.110), (7, 0.033), (8, 0.745), (11, 0.001), (15, 0.001), (16, 0.002), (17, 0.003), (19, 0.002), (26, 0.001));
 
+    /// <summary>Polyvinyl chloride (PVC), (C2H3Cl)n, 1.406 g/cm³: the wall of tracheal tubes and chest drains (NISTIR 5632 Table 2).</summary>
+    public static PhantomMaterial Pvc { get; } = Make("pvc", "Polyvinyl chloride", "PVC", 1.406, Table2,
+        (1, 0.048382), (6, 0.384361), (17, 0.567257));
+
+    /// <summary>The barium sulfate share by weight of <see cref="RadiopaquePvc"/> (catheter patents' ranges, <see cref="SourceId.RadiopaqueStripe"/>).</summary>
+    public const double StripeBariumSulfateWeightFraction = 0.35;
+
+    /// <summary>Density of barium sulfate, g/cm³ (PubChem, <see cref="SourceId.RadiopaqueStripe"/>).</summary>
+    public const double BariumSulfateDensity = 4.5;
+
+    /// <summary>
+    /// The radiopaque line of a tube or catheter: PVC with <see cref="StripeBariumSulfateWeightFraction"/> of barium sulfate by weight,
+    /// density by volume additivity, 1 / (0.65 / 1.406 + 0.35 / 4.5) = 1.85 g/cm³.
+    /// </summary>
+    public static PhantomMaterial RadiopaquePvc { get; } = new("pvc-baso4", "Radiopaque PVC (BaSO4)", "PVC with 35 wt % BaSO4",
+        Stoichiometry.Mix((Pvc.MassFractions, 1 - StripeBariumSulfateWeightFraction),
+            (Stoichiometry.MassFractions((56, 1), (16, 1), (8, 4)), StripeBariumSulfateWeightFraction)).ToDictionary(),
+        SourceId.RadiopaqueStripe,
+        new Sourced<double>(1.0 / ((1 - StripeBariumSulfateWeightFraction) / 1.406 + StripeBariumSulfateWeightFraction / BariumSulfateDensity), SourceId.RadiopaqueStripe));
+
     /// <summary>All built-in materials.</summary>
     public static IReadOnlyList<PhantomMaterial> All { get; } =
-        [Water, Air, Pmma, Polyethylene, SoftTissue, Muscle, Adipose, CorticalBone, Lung, Brain, Blood];
+        [Water, Air, Pmma, Polyethylene, SoftTissue, Muscle, Adipose, CorticalBone, Lung, Brain, Blood, Pvc, RadiopaquePvc];
 
     /// <summary>The built-in material with <paramref name="key"/>, or null.</summary>
     public static PhantomMaterial? Find(string key) => All.FirstOrDefault(m => m.Key == key);

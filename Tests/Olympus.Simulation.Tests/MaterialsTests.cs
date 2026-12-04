@@ -96,7 +96,7 @@ public class MaterialsTests
     [Fact]
     public void Built_in_materials_are_complete_and_cited()
     {
-        Assert.Equal(11, BuiltInMaterials.All.Count);
+        Assert.Equal(13, BuiltInMaterials.All.Count); // + PVC and radiopaque PVC for tubes (D237)
         Assert.Equal(BuiltInMaterials.All.Count, BuiltInMaterials.All.Select(m => m.Key).Distinct().Count());
         foreach (var m in BuiltInMaterials.All)
         {
