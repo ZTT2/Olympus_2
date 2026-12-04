@@ -13,7 +13,7 @@ public sealed record IdleLockChoice(int? Minutes)
     public override string ToString() => Label;
 }
 
-/// <summary>Administration › Data › Idle Lock (D225): how long this computer may sit without input before Olympus locks.</summary>
+/// <summary>Administration › Data › Idle Lock (D226): how long this computer may sit without input before Olympus locks.</summary>
 public partial class AdminViewModel
 {
     public IReadOnlyList<IdleLockChoice> IdleLockChoices { get; } = IdleLock.Choices.Select(m => new IdleLockChoice(m)).ToList();

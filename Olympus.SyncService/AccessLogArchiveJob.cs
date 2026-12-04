@@ -17,7 +17,7 @@ public sealed record AccessLogArchivePass(
     IReadOnlyList<string> LocalFilesRemoved);
 
 /// <summary>
-/// Access-log retention (HIPAA checklist row 13, D226). Once a day, for each whole calendar month (UTC) whose every row is
+/// Access-log retention (HIPAA checklist row 13, D227). Once a day, for each whole calendar month (UTC) whose every row is
 /// older than <see cref="SyncOptions.AccessLogServerDays"/>:
 /// <list type="number">
 /// <item>exports the month's <c>AccessLog</c> rows, every column, to <c>access-log/access-log-YYYY-MM.jsonl.gz</c> through a

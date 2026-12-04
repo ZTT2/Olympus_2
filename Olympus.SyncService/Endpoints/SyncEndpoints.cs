@@ -165,7 +165,7 @@ public static class SyncEndpoints
                 // D213: a different id than last time means the service was restored to restoredSeq.
                 restoreId = marker.RestoreId,
                 restoredSeq = marker.RestoredSeq,
-                // D227: the same id for as long as rows.db lives, restores included; another service has another.
+                // D228: the same id for as long as rows.db lives, restores included; another service has another.
                 serviceId = db.ServiceId
             });
         }).AddEndpointFilter(SignedIn);

@@ -172,7 +172,7 @@ public sealed class SyncHarness : IDisposable
     }
 
     /// <summary>
-    /// Another sync service answers at the same address (D227 tests): a new, empty data folder with its own administrator. The
+    /// Another sync service answers at the same address (D228 tests): a new, empty data folder with its own administrator. The
     /// installations keep their databases and tokens, which this service does not know.
     /// </summary>
     public async Task ReplaceWithAnotherServiceAsync()

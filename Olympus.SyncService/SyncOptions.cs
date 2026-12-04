@@ -42,7 +42,7 @@ public sealed class SyncOptions
 
     /// <summary>
     /// Export whole months of the access log to <c>access-log/</c> and, once the backup sidecar has copied them to the bucket,
-    /// remove them from the row store (HIPAA row 13, D226). On by default. Key: <c>Sync:AccessLogArchive</c>.
+    /// remove them from the row store (HIPAA row 13, D227). On by default. Key: <c>Sync:AccessLogArchive</c>.
     /// </summary>
     public bool AccessLogArchive { get; set; } = true;
 

@@ -8,7 +8,7 @@ using Olympus.SyncService.Data;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>
-/// Access-log retention (HIPAA row 13, D226): whole months older than 90 days are exported, checked and, only once the
+/// Access-log retention (HIPAA row 13, D227): whole months older than 90 days are exported, checked and, only once the
 /// backup sidecar has stamped the copy, removed from the row store.
 /// </summary>
 public sealed class AccessLogArchiveTests : IDisposable

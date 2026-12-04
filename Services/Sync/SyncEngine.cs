@@ -54,10 +54,10 @@ public static class SyncEngine
     /// <summary>The service's restore marker last seen in <c>hello</c> (D213).</summary>
     public const string RestoreIdKey = "ServiceRestoreId";
 
-    /// <summary>The service identity this installation joined (D227): stored by the founding upload, by joining, or by the first <c>hello</c> that carries one.</summary>
+    /// <summary>The service identity this installation joined (D228): stored by the founding upload, by joining, or by the first <c>hello</c> that carries one.</summary>
     public const string ServiceIdKey = "ServiceId";
 
-    /// <summary>The error code of a run that met another service than the one this installation joined (D227).</summary>
+    /// <summary>The error code of a run that met another service than the one this installation joined (D228).</summary>
     public const string WrongServiceCode = "wrong_service";
 
     public const string WrongServiceMessage = "This computer is connected to a different sync service than the one it joined. Disconnect and join again.";
@@ -160,7 +160,7 @@ public static class SyncEngine
         return new SyncRunResult(pushed, pulled, conflicts, message, code);
     }
 
-    // ------------------------------------------------------------------ service identity (D227)
+    // ------------------------------------------------------------------ service identity (D228)
 
     /// <summary>
     /// False when the service answering at the address is not the one this installation joined: its <c>hello</c> carries another

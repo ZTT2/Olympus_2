@@ -25,6 +25,6 @@ public sealed class DataPaths
     /// <summary>The restore marker file (<see cref="Data.ServiceMarker"/>, D213): not in any backup, on purpose.</summary>
     public string RestoreMarker { get; }
 
-    /// <summary>The access-log exports (D226), copied to the bucket by the backup sidecar, which stamps them in <c>copied/</c>.</summary>
+    /// <summary>The access-log exports (D227), copied to the bucket by the backup sidecar, which stamps them in <c>copied/</c>.</summary>
     public string AccessLog { get; }
 }

@@ -454,7 +454,7 @@
                             </Grid>
                         </Border>
 
-                        <!-- Idle lock (D225): this computer's setting, not synced -->
+                        <!-- Idle lock (D226): this computer's setting, not synced -->
                         <Border Classes="Panel FormCard">
                             <Grid RowDefinitions="Auto,Auto">
                                 <Border Grid.Row="0" Classes="PanelHeader">

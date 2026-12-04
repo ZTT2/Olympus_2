@@ -6,13 +6,13 @@ using Olympus_2.Data;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// A window that the idle lock never covers (D225): it shows only simulated data, no PHI. The patient monitor window and
+/// A window that the idle lock never covers (D226): it shows only simulated data, no PHI. The patient monitor window and
 /// the Sim Med panel windows the students see.
 /// </summary>
 public interface IIdleLockExempt;
 
 /// <summary>
-/// The idle lock (HIPAA checklist row 19, D225): after <see cref="Minutes"/> without keyboard or pointer input in any Olympus
+/// The idle lock (HIPAA checklist row 19, D226): after <see cref="Minutes"/> without keyboard or pointer input in any Olympus
 /// window, the app locks. Nothing is signed out: the open page, unsaved edits, simulations and sync carry on. This class is
 /// the clock alone; the lock screen is <c>IdleLockViewModel</c> and the windows are covered by <c>MainWindow</c>. Input comes
 /// in through <see cref="NoteInput"/>; <see cref="Check"/> runs on a timer in the app (tests call it after moving the clock).

@@ -59,7 +59,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
-        EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D227)
+        EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D228)
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {
@@ -69,7 +69,7 @@ public sealed class SqliteDatabase
     }
 
     /// <summary>
-    /// The service identity (D227): 32 hex characters made once and kept in <c>rows.db</c>, so a restore keeps it (a restored
+    /// The service identity (D228): 32 hex characters made once and kept in <c>rows.db</c>, so a restore keeps it (a restored
     /// service is the same service) and a different service has another. <c>/sync/hello</c> returns it; a computer refuses to
     /// sync with a service whose id is not the one it joined. Null until <see cref="EnsureCreated"/> has run.
     /// </summary>

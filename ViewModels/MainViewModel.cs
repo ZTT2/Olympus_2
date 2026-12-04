@@ -64,7 +64,7 @@ public partial class MainViewModel : PageViewModel
         GoToLogin();
     }
 
-    /// <summary>The idle lock screen (D225): locks the app after the set time without input; nothing is signed out.</summary>
+    /// <summary>The idle lock screen (D226): locks the app after the set time without input; nothing is signed out.</summary>
     public IdleLockViewModel IdleLock { get; }
 
     partial void OnCurrentUserChanged(User? value)
