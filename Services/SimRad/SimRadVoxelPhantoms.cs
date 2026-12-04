@@ -66,27 +66,27 @@ public sealed class SimRadVoxelPhantoms
     /// <summary>
     /// The female whole-body phantom (D231), vertex to mid-thigh (42 × 27 × 105 cm, 0.832 × 0.832 × 0.7 mm, 120 kV): head, face and neck down
     /// to T5 from CQ500 CT-6 (thin plain, non-contrast), thoracic inlet to mid-thigh from RATIC patient 60724 (50 F, healthy, portal venous,
-    /// arms up), joined rigidly on T3-T6 with a 15 mm blend at the thoracic inlet; supports stripped, NLM h 0.8 above 1.3 px. @2: @1 cut the head to the neck's width (65 mm either side of the spine), so its right side was flat; the allowed width now widens 1:1 above C6 to 120 mm. A female
+    /// arms up), joined rigidly on T3-T6 with a 15 mm blend at the thoracic inlet; supports stripped, NLM h 0.8 above 1.3 px. @2: @1 cut the head to the neck's width (65 mm either side of the spine), so its right side was flat; the allowed width now widens 1:1 above C6 to 120 mm. @3 (D233): the arms-up torso's shoulders, axillae and upper-arm stumps, cut flat at its top and at its source's field edge, are clipped to the rib cage + 30 mm per side with an elliptical outline, sloping 25° up to the neck (75 mm from the spine) at the torso's top; no shoulder cap. A female
     /// patient's CT studies all take their range from it.
     /// </summary>
-    // TODO(D231): upload female-whole-2.ovox and its two label files to the ZTT2/olympus-data "phantoms" release (with README rows: CQ500
+    // TODO(D231): upload female-whole-3.ovox and its two label files to the ZTT2/olympus-data "phantoms" release (with README rows: CQ500
     // CC BY-NC-SA 4.0, RSNA non-commercial research licence). Until then the URLs answer 404 and the files are copied in by hand.
-    public static readonly SimRadPhantomFile Person = new("female-whole-60724-cq6", 2, "female-whole-2.ovox",
-        "10f1618c38ce6231f5aa9d372cab904e879727017a301e6fdbabe7e7d656df6c", 104_629_515,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-2.ovox"),
+    public static readonly SimRadPhantomFile Person = new("female-whole-60724-cq6", 3, "female-whole-3.ovox",
+        "61559a543189b3914861c56f947132fa1afa95f1e63a82b044e16671fb3874c9", 101_525_016,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-3.ovox"),
         "CQ500 (qure.ai) scan CT-6, CC BY-NC-SA 4.0 (head and neck), and RSNA 2023 Abdominal Trauma Detection (RATIC) patient 60724, "
         + "RSNA research agreement, non-commercial use (chest, abdomen, pelvis and thighs)");
 
     /// <summary><see cref="Person"/>'s organ labels (D231): 114 TotalSegmentator v2 "total" classes on the 1.5 mm grid, as <see cref="BodyOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile PersonOrganLabels = new("female-whole-2-labels", 1, "female-whole-2.labels15.nii.gz",
-        "4d620561e7eae064a9801d0874a1e6a635676723ea5e456071e55a48e8b87eba", 1_001_652,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-2.labels15.nii.gz"),
+    public static readonly SimRadPhantomFile PersonOrganLabels = new("female-whole-3-labels", 1, "female-whole-3.labels15.nii.gz",
+        "285157b9d099dfb44b4495f44d5ddfbc48856c5b6577ae45a74ba9df6bb66afb", 992_327,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-3.labels15.nii.gz"),
         "TotalSegmentator v2 organ labels of " + Person.Source);
 
     /// <summary>The class names of <see cref="PersonOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile PersonOrganClasses = new("female-whole-2-labels-classes", 1, "female-whole-2.labels15.classes.json",
-        "7adc93757726e9be1ee928595eeb257b34bbbbb6c550f6f2af572d1954d64ba0", 2_904,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-2.labels15.classes.json"),
+    public static readonly SimRadPhantomFile PersonOrganClasses = new("female-whole-3-labels-classes", 1, "female-whole-3.labels15.classes.json",
+        "c7fbb62777d34f72d9399a4f3842e5224719bd115d8ea2eda2722e3315e854a0", 2_855,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-3.labels15.classes.json"),
         PersonOrganLabels.Source);
 
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);
