@@ -13,7 +13,7 @@ using SkiaSharp;
 namespace Olympus_2.Tests.SimRad;
 
 /// <summary>
-/// A woman's Sim Med CT orders on the female whole-body phantom, for real (D231; explicit: needs female-whole-1 and its labels,
+/// A woman's Sim Med CT orders on the female whole-body phantom, for real (D231; explicit: needs the whole-body phantom (SimRadVoxelPhantoms.Person) and its labels,
 /// OLYMPUS_PERSON_DIR or the data drive, and takes several minutes). OLYMPUS_PERSON_STUDIES picks the studies (default every CT study plus
 /// a trauma CT with a liver injury and a brain bleed); each one's time, findings and a montage per series (8 slices top to bottom) go to
 /// OLYMPUS_MONTAGE_DIR (default <c>D:\Olympus\Olympus2_DataResources\_agent_tmp_ratic\person</c>).

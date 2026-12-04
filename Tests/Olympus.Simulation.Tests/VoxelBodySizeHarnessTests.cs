@@ -14,7 +14,7 @@ public class VoxelBodySizeHarnessTests(ITestOutputHelper output)
 
     [Theory(Explicit = true)]
     [InlineData("ratic-12358-body-2.ovox", "ratic-12358-body-1.labels15.nii.gz", 175.0)]
-    [InlineData("female-whole-1.ovox", "female-whole-1.labels15.nii.gz", 163.0)]
+    [InlineData("female-whole-5.ovox", "female-whole-5.labels15.nii.gz", 163.0)]
     public void Real_bodies_take_the_patients_size(string ovox, string labelsFile, double heightCm)
     {
         string folder = Environment.GetEnvironmentVariable("OLYMPUS_PHANTOMS_DIR") ?? Phantoms;
