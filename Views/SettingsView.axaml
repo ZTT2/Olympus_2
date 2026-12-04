@@ -127,9 +127,9 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StyleHint}" />
-                                    <CheckBox IsVisible="{Binding IsGlass}" IsChecked="{Binding ReduceTransparency}"
+                                    <CheckBox IsVisible="{Binding IsTranslucentStyle}" IsChecked="{Binding ReduceTransparency}"
                                               Content="Reduce transparency"
-                                              ToolTip.Tip="Draws Glass panels solid, with the same shapes. Also used automatically over Remote Desktop." />
+                                              ToolTip.Tip="Draws glass panels solid, with the same shapes. Also used automatically over Remote Desktop." />
                                 </StackPanel>
 
                                 <!-- Density -->

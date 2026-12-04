@@ -104,13 +104,13 @@ public partial class SettingsViewModel : PageViewModel
     ///     Mode and Colours still decide every colour.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGlass))]
+    [NotifyPropertyChangedFor(nameof(IsTranslucentStyle))]
     private string _style;
 
-    /// <summary>The Reduce transparency switch shows only for the style it changes.</summary>
-    public bool IsGlass => UiStyleService.Find(Style) is Olympus_2.Services.UiStyles.Glass;
+    /// <summary>The Reduce transparency switch shows only for the styles it changes (Glass, Deep Glass, Crystal).</summary>
+    public bool IsTranslucentStyle => UiStyleService.Find(Style)?.Translucent == true;
 
-    /// <summary>Glass draws its panels solid (same shapes). Applied and saved as soon as it changes.</summary>
+    /// <summary>The translucent styles draw their panels solid (same shapes). Applied and saved as soon as it changes.</summary>
     [ObservableProperty] private bool _reduceTransparency;
 
     partial void OnReduceTransparencyChanged(bool value)

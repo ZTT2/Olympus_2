@@ -100,6 +100,9 @@ public abstract class StyleRecipe
     /// </summary>
     public virtual string? Sheet => null;
 
+    /// <summary>True for a style with see-through surfaces: Settings then shows Reduce transparency, which makes them solid.</summary>
+    public virtual bool Translucent => false;
+
     /// <summary>Sets what differs from Modern for the dark or the light variant.</summary>
     protected abstract void Define(StyleMaterials m, bool light);
 

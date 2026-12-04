@@ -64,14 +64,23 @@ public sealed class Mix
     }
 }
 
-/// <summary>How a recipe fills a surface: one colour, or a gradient (top to bottom unless <see cref="Angle" /> says otherwise).</summary>
-public sealed record Paint(IReadOnlyList<(double Offset, Mix Colour)> Stops, double Angle = 90)
+/// <summary>
+///     How a recipe fills a surface: one colour, a gradient (top to bottom unless <see cref="Angle" /> says otherwise),
+///     or, with a <see cref="Glow" />, a radial gradient out from a point.
+/// </summary>
+public sealed record Paint(IReadOnlyList<(double Offset, Mix Colour)> Stops, double Angle = 90, Glow? Glow = null)
 {
     public static Paint Solid(Mix colour) => new([(0, colour)]);
     public static Paint Solid(string token) => Solid(Mix.Of(token));
     public static Paint Vertical(params Mix[] colours) => new(Spread(colours));
     public static Paint Horizontal(params Mix[] colours) => new(Spread(colours), 0);
     public static Paint Diagonal(params Mix[] colours) => new(Spread(colours), 45);
+
+    /// <summary>A gradient with its stops at the given offsets (0 to 1); the angle is 0, 45 or 90 as for the factories above.</summary>
+    public static Paint At(double angle, params (double Offset, Mix Colour)[] stops) => new(stops, angle);
+
+    /// <summary>A radial gradient from the glow's centre out to its radius, the colours spread evenly.</summary>
+    public static Paint Radial(Glow glow, params Mix[] colours) => new(Spread(colours), 90, glow);
 
     private static (double, Mix)[] Spread(Mix[] colours)
     {
@@ -81,15 +90,18 @@ public sealed record Paint(IReadOnlyList<(double Offset, Mix Colour)> Stops, dou
     }
 
     public Fill Resolve(Func<string, Color> palette) =>
-        new(Stops.Select(s => (s.Offset, s.Colour.Resolve(palette))).ToList(), Angle);
+        new(Stops.Select(s => (s.Offset, s.Colour.Resolve(palette))).ToList(), Angle, Glow);
 }
 
+/// <summary>The centre of a radial <see cref="Paint" />, relative to the surface (0 to 1 each way), and its radius (1 = the surface's size).</summary>
+public readonly record struct Glow(double X, double Y, double Radius);
+
 /// <summary>A surface's fill with its colours worked out for one palette.</summary>
-public sealed record Fill(IReadOnlyList<(double Offset, Color Colour)> Stops, double Angle = 90)
+public sealed record Fill(IReadOnlyList<(double Offset, Color Colour)> Stops, double Angle = 90, Glow? Glow = null)
 {
     public bool IsSolid => Stops.Count == 1;
 
-    public Fill Select(Func<Color, Color> change) => new(Stops.Select(s => (s.Offset, change(s.Colour))).ToList(), Angle);
+    public Fill Select(Func<Color, Color> change) => this with { Stops = Stops.Select(s => (s.Offset, change(s.Colour))).ToList() };
 
     /// <summary>Each colour of the fill as it is seen over each of <paramref name="under" />: every case text on it can meet.</summary>
     public IEnumerable<Color> Over(IEnumerable<Color> under) =>
@@ -99,14 +111,20 @@ public sealed record Fill(IReadOnlyList<(double Offset, Color Colour)> Stops, do
     public IImmutableBrush ToBrush()
     {
         if (IsSolid) return new ImmutableSolidColorBrush(Stops[0].Colour);
+        var stops = Stops.Select(s => new ImmutableGradientStop(s.Offset, s.Colour)).ToList();
+        if (Glow is { } glow)
+        {
+            var centre = new RelativePoint(glow.X, glow.Y, RelativeUnit.Relative);
+            return new ImmutableRadialGradientBrush(stops, 1, null, null, GradientSpreadMethod.Pad, centre, centre, glow.Radius);
+        }
+
         var (start, end) = Angle switch
         {
             0 => (new RelativePoint(0, 0.5, RelativeUnit.Relative), new RelativePoint(1, 0.5, RelativeUnit.Relative)),
             45 => (new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(1, 1, RelativeUnit.Relative)),
             _ => (new RelativePoint(0.5, 0, RelativeUnit.Relative), new RelativePoint(0.5, 1, RelativeUnit.Relative))
         };
-        return new ImmutableLinearGradientBrush(
-            Stops.Select(s => new ImmutableGradientStop(s.Offset, s.Colour)).ToList(), 1, null, null, GradientSpreadMethod.Pad, start, end);
+        return new ImmutableLinearGradientBrush(stops, 1, null, null, GradientSpreadMethod.Pad, start, end);
     }
 }
 

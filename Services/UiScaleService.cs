@@ -50,7 +50,7 @@ public sealed class DisplaySettings
     /// <summary>Settings › Appearance › Style: how surfaces, buttons and inputs are drawn ("Modern", "Glass", …).</summary>
     public string Style { get; set; } = UiStyleService.ModernName;
 
-    /// <summary>Settings › Appearance › Reduce transparency: the Glass style draws its panels solid.</summary>
+    /// <summary>Settings › Appearance › Reduce transparency: the translucent styles (StyleRecipe.Translucent) draw their panels solid.</summary>
     public bool ReduceTransparency { get; set; }
 
     /// <summary>Settings › Appearance › Density: "Comfortable" (as designed) or "Compact" (lower rows, smaller paddings).</summary>

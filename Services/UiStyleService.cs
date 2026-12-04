@@ -20,7 +20,7 @@ public static class UiStyleService
 {
     public const string ModernName = "Modern";
 
-    private static readonly List<StyleRecipe> Recipes = [new Modern(), new Glass(), new Skeuomorphic(), new HighContrast(), new Flat(), new Classic(), new Soft(), new Bold()];
+    private static readonly List<StyleRecipe> Recipes = [new Modern(), new Glass(), new DeepGlass(), new Crystal(), new Skeuomorphic(), new HighContrast(), new Flat(), new Classic(), new Soft(), new Bold()];
     private static StyleRecipe _current = Recipes[0];
     private static ResourceDictionary? _base;
     private static StyleInclude? _sheet;
@@ -40,7 +40,7 @@ public static class UiStyleService
 
     /// <summary>
     ///     True when translucent surfaces are drawn solid: the "Reduce transparency" setting, or a remote-desktop
-    ///     session (where translucency costs the most and shows the least). Only Glass looks at it.
+    ///     session (where translucency costs the most and shows the least). Only the translucent styles (StyleRecipe.Translucent) look at it.
     /// </summary>
     public static bool TransparencyReduced => UiScaleService.Settings.ReduceTransparency || IsRemoteSession;
 
