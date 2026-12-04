@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Phantoms.Anatomy;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.Dicom;
@@ -14,11 +15,18 @@ using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.Services.SimRad;
 
+/// <summary>A woman's films' anatomy on the whole-body phantom (D232, <see cref="SimRadDx.PersonAnatomy"/>) and how it was sized.</summary>
+/// <param name="Anatomy">The CT anatomy the film is traced through: the phantom's slab, non-contrast, sized.</param>
+/// <param name="Size">How it was sized (<see cref="VoxelBodySize.Fit"/>).</param>
+public sealed record SimRadDxPerson(CtVoxelAnatomy Anatomy, BodySizeResult Size);
+
 /// <summary>
 /// Radiographs for Sim Med (D183): each ordered view of the anatomy through <see cref="RadiographPipeline"/> (primary traced at
 /// 0.15 mm, Monte Carlo scatter and organ doses on this computer's photon transport, so the GPU when it has one, D181), written by
 /// <see cref="DicomDxWriter"/> as one study: per view a sub-folder with the image for presentation, the image for processing and the
-/// dose report (D14). Portable chest on the mobile unit, room views on the room unit.
+/// dose report (D14). Portable chest on the mobile unit, room views on the room unit. A woman's films image the female whole-body
+/// phantom's CT (D232: without its contrast, sized to her weight and height, <see cref="PersonAnatomy"/>) once it is here, unless a chest
+/// film must show a chest lesion (those are drawn on the mesh only); every other film images the mesh anatomy.
 /// </summary>
 public sealed class SimRadDx : ISimRadModality
 {
@@ -28,12 +36,28 @@ public sealed class SimRadDx : ISimRadModality
     public const string BaselineNote =
         "Simulated radiograph of the baseline adult male phantom. This patient's injuries, lines and tubes and body size are not shown yet.";
 
-    private readonly Func<ComputeOptions> _compute;
+    /// <summary>
+    /// Body beyond the film's region (lung apices to bases, or the hip bones) at each end of the slab a real-CT film is traced through, mm:
+    /// a 43 cm detector (17 in, the long side) centred on the region reaches about 150 mm past a 13 cm pelvis, the femurs a pelvis film
+    /// needs lie ~80 mm under the ischia (D220), and the Monte Carlo scatter needs body beyond the field: 250 mm
+    /// covers both (times as at 150 mm).
+    /// </summary>
+    public const double PersonSlabMarginMm = 250.0;
 
-    /// <summary>A DX modality using this computer's compute choice (<paramref name="compute"/>); tests pass their own.</summary>
-    public SimRadDx(Func<ComputeOptions>? compute = null)
+    private readonly Func<ComputeOptions> _compute;
+    private readonly Func<CtVoxelVolume?> _person;
+    private readonly Func<BodyLabels?> _personLabels;
+
+    /// <summary>
+    /// A DX modality using this computer's compute choice (<paramref name="compute"/>) and the female whole-body phantom with its labels
+    /// (<paramref name="person"/>, <paramref name="personLabels"/>: loaded, or their download started, from the app's phantom folder); tests
+    /// pass their own.
+    /// </summary>
+    public SimRadDx(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
     {
         _compute = compute ?? ComputeSetup.Options;
+        _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
+        _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
     }
 
     public string Modality => "DX";
@@ -72,15 +96,88 @@ public sealed class SimRadDx : ISimRadModality
         var pipeline = new RadiographPipeline(transport: transport);
         var cache = new InMemoryStageCache(); // the views of one study share the anatomy's voxelisation
         string studyKey = "simmed-dx-" + Path.GetFileName(job.OutputFolder);
+        // D232: a woman's films on the whole-body phantom once it and its labels are here (asking starts their download); one anatomy for
+        // every view of the study (they are all of one region).
+        SimRadDxPerson? person = UsesPerson(job.Request, views) && _person() is { } body && _personLabels() is { } labels
+            && SimRadVoxelRegions.HasLandmarks(labels)
+            ? await Task.Run(() => PersonAnatomy(body, labels, job.Request, views[0]), cancellationToken).ConfigureAwait(false)
+            : null;
         for (int i = 0; i < views.Count; i++)
         {
-            RadiographRequest request = Request(job, views[i], i, cache) with { ScatterHistories = histories };
+            RadiographRequest request = (person is null ? Request(job, views[i], i, cache) : PersonRequest(job, views[i], i, person, cache))
+                with { ScatterHistories = histories };
             RadiographResult result = await Task.Run(() => pipeline.Run(request, cancellationToken), cancellationToken).ConfigureAwait(false);
             string folder = Path.Combine(job.OutputFolder, FolderFor(views[i], i));
             var dicom = new DxDicomRequest(result, UnitFor(views[i]), job.Request.Study.Name, folder) { StudyKey = studyKey, FirstSeriesNumber = 1 + 3 * i };
             await DicomDxWriter.WriteAsync(dicom, cancellationToken).ConfigureAwait(false);
         }
-        return new SimImagingResult(job.OutputFolder, Findings(job.Request));
+        return new SimImagingResult(job.OutputFolder, person is null ? Findings(job.Request) : PersonFindings(job.Request, person));
+    }
+
+    /// <summary>
+    /// True when <paramref name="order"/>'s <paramref name="views"/> are imaged on the whole-body phantom (D232): a woman's (as her CT,
+    /// <see cref="SimRadCt.UsesPerson"/>), unless a chest film must show a chest lesion, which only the mesh anatomy draws (D223, D224).
+    /// </summary>
+    public static bool UsesPerson(SimImagingRequest order, IReadOnlyList<RadiographView> views)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(views);
+        return SimRadCt.UsesPerson(order) && (views.All(v => v == RadiographView.PelvisAp) || ChestLesionsFor(order).Count == 0);
+    }
+
+    /// <summary>
+    /// The CT anatomy of <paramref name="view"/> on the whole-body phantom (D232): the slab of its region (<see cref="SimRadVoxelRegions"/>,
+    /// chest or pelvis) with <see cref="PersonSlabMarginMm"/> beyond each end, without its contrast (<see cref="ContrastPhases"/> at the
+    /// non-contrast phase, anchors as her CT's body, <see cref="SimRadCt.PersonBodyAnchorWaterMm"/>: a plain film has none), sized to the
+    /// patient (<see cref="VoxelBodySize.Fit"/>: the chest's WED for chest films, the abdomen and pelvis's for a pelvis film, D226).
+    /// </summary>
+    public static SimRadDxPerson PersonAnatomy(CtVoxelVolume person, BodyLabels labels, SimImagingRequest order, RadiographView view)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(labels);
+        ArgumentNullException.ThrowIfNull(order);
+        bool pelvis = view == RadiographView.PelvisAp;
+        (double lo, double hi) = SimRadVoxelRegions.ZRange(person, labels, pelvis ? SimImagingRegion.Pelvis : SimImagingRegion.Chest);
+        (int k0, int count, int c0) = SimRadVoxelRegions.SlabFor(person, labels, lo, hi, PersonSlabMarginMm);
+        CtVoxelVolume slab = person.Slab(k0, count);
+        BodyLabels slabLabels = labels.Slab(c0, (int)Math.Ceiling((count - 1) * person.DzMm / labels.DzMm) + 2);
+        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonBodyAnchorWaterMm).Volume;
+        BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, pelvis ? BodySizeRegion.AbdomenPelvis : BodySizeRegion.Chest,
+            order.Patient.WeightKg, order.Patient.HeightCm);
+        return new SimRadDxPerson(new CtVoxelAnatomy(size.Body, size.Labels), size);
+    }
+
+    /// <summary>View <paramref name="index"/> of the job on <paramref name="person"/>'s CT anatomy, with a seed of its own (as <see cref="Request"/>).</summary>
+    public static RadiographRequest PersonRequest(SimRadJob job, RadiographView view, int index, SimRadDxPerson person, IStageCache? cache = null)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(person);
+        return new RadiographRequest(null, view)
+        {
+            CtVoxels = person.Anatomy,
+            Seed = (ulong)Math.Max(1, job.Request.OrderId) * 4 + (ulong)index,
+            Cache = cache,
+        };
+    }
+
+    /// <summary>The note that goes with a woman's films on the whole-body phantom (D232): what they show, how she was sized, what is left out.</summary>
+    public static string PersonFindings(SimImagingRequest order, SimRadDxPerson person)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(person);
+        BodySizeResult s = person.Size;
+        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round her")
+            : s.Scale < 1 ? string.Create(CultureInfo.InvariantCulture, $"scaled to {s.Scale:0.00} of the source's width and depth")
+            : "the source's size";
+        var text = new System.Text.StringBuilder(string.Create(CultureInfo.InvariantCulture,
+            $"Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
+            + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
+        if (s.Capped) text.Append(string.Create(CultureInfo.InvariantCulture, $" She could only be sized to {s.ResultWedMm:0} mm."));
+        text.Append(" This patient's injuries and lines and tubes are not shown yet.");
+        if (!ViewsFor(order.Study).All(v => v == RadiographView.PelvisAp))
+            text.Append(" The head and neck and the body are two different people's, joined at the thoracic inlet.");
+        text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
+        return text.ToString();
     }
 
     /// <summary>
@@ -132,7 +229,7 @@ public sealed class SimRadDx : ISimRadModality
         IReadOnlyList<ChestLesion> lesions = ViewsFor(order.Study).Contains(RadiographView.PelvisAp) ? [] : ChestLesionsFor(order);
         if (lesions.Count == 0) return BaselineNote;
         var shown = lesions.Select(l => l.Kind == ChestLesionKind.Pneumothorax
-            ? "a right tension pneumothorax (lung collapsed to the hilum; the mediastinal shift is not drawn)"
+            ? "a right tension pneumothorax (lung collapsed to the hilum, the mediastinum pushed 20 mm to the left)"
             : string.Create(CultureInfo.InvariantCulture, $"a left haemothorax ({l.VolumeMl:0} mL)"));
         return "Simulated radiograph of the adult male phantom showing " + string.Join(" and ", shown)
             + ". This patient's other injuries, lines and tubes and body size are not shown yet.";

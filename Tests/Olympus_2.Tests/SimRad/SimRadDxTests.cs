@@ -1,5 +1,6 @@
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Phantoms.Anatomy;
+using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
@@ -95,6 +96,40 @@ public sealed class SimRadDxTests : IDisposable
 
         Assert.Null(await new SimRadDx().MakeAsync(job, TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(job.OutputFolder));
+    }
+
+    [Fact]
+    public void A_womans_films_are_on_the_whole_body_phantom_unless_a_chest_film_must_show_a_lesion()
+    {
+        SimImagingRequest Woman(string key) => SimRadImagingTests.Request(key) with { Patient = SimPatient.Default with { Sex = PatientSex.Female } };
+        IReadOnlyList<RadiographView> chest = [RadiographView.ChestPa, RadiographView.ChestLateral], pelvis = [RadiographView.PelvisAp];
+
+        Assert.True(SimRadDx.UsesPerson(Woman("cxr-pa-lat"), chest));
+        Assert.True(SimRadDx.UsesPerson(Woman("pelvis-xr"), pelvis));
+        Assert.False(SimRadDx.UsesPerson(SimRadImagingTests.Request("cxr-pa-lat"), chest));               // a man: the mesh (no male long body yet)
+        SimImagingRequest ptx = Woman("cxr-pa-lat") with { Complications = [ComplicationKind.TensionPneumothorax] };
+        Assert.False(SimRadDx.UsesPerson(ptx, chest));                                                    // chest lesions are mesh-only (D223)
+        Assert.True(SimRadDx.UsesPerson(ptx with { Study = ImagingStudies.Find("pelvis-xr")! }, pelvis)); // but not on a pelvis film
+    }
+
+    [Fact]
+    public void A_womans_findings_say_how_she_was_sized_and_what_is_left_out()
+    {
+        SimImagingRequest order = SimRadImagingTests.Request("cxr") with { Patient = SimPatient.Default with { Sex = PatientSex.Female, WeightKg = 110, HeightCm = 165 } };
+        var volume = new CtVoxelVolume("v", 1, 1, 1, 1, 1, 1, 1, new Olympus.Simulation.Geometry.Vec3(0, 0, 0), 120, [0]);
+        var labels = new BodyLabels(1, 1, 1, 1, 1, 1, [0], new Dictionary<int, string>());
+        var grown = new SimRadDxPerson(new CtVoxelAnatomy(volume, labels), new BodySizeResult(volume, labels, 297, 248, 297, 24.6, 1, false));
+        var scaled = grown with { Size = new BodySizeResult(volume, labels, 200, 248, 200, 0, 0.806, false) };
+
+        string text = SimRadDx.PersonFindings(order, grown);
+
+        Assert.StartsWith("Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient (110 kg, 165 cm: a water-equivalent diameter of 297 mm", text, StringComparison.Ordinal);
+        Assert.Contains("25 mm of fat added round her", text, StringComparison.Ordinal);
+        Assert.Contains("lines and tubes are not shown yet", text, StringComparison.Ordinal);
+        Assert.Contains(SimRadVoxelPhantoms.Person.Source, text, StringComparison.Ordinal);
+        Assert.Contains("scaled to 0.81 of the source's width and depth", SimRadDx.PersonFindings(order, scaled), StringComparison.Ordinal);
+        Assert.Contains("joined at the thoracic inlet", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("thoracic inlet", SimRadDx.PersonFindings(order with { Study = ImagingStudies.Find("pelvis-xr")! }, grown), StringComparison.Ordinal); // no head on a pelvis film
     }
 
     /// <summary>A GPU-labelled transport that is never run (only its back end is read).</summary>
