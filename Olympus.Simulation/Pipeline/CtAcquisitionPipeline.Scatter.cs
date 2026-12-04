@@ -183,6 +183,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("operator", OperatorText(_operators.PhotonTransport));
         if (recipe.Scatter == ScatterModel.MonteCarlo) key.Add("seed", (long)run.Request.Seed);
         if (UsesKernelInScatterStage(run)) key.Add("kernels", run.KernelKeysText());
+        if (run.Request.VoxelBase is not null) key.Add("voxelTissue", VoxelScatterText(run)); // D218: voxel runs only (they had no scatter before)
         return key.Hash();
     }
 
@@ -210,6 +211,7 @@ public sealed partial class CtAcquisitionPipeline
             {
                 SliceThicknessMm = run.SliceThicknessMm,
                 AcceptanceGrid = run.Grid,
+                Grid = r.VoxelBase is null ? null : run.VoxelGridAt(centre), // D218
             };
             CtScatterResult estimate = _operators.PhotonTransport.Estimate(request, new ScaledProgress(progress, (double)g / groups.Count, 1.0 / groups.Count),
                 run.CancellationToken);
@@ -372,7 +374,9 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The object's water-equivalent length below and above the rotation centre (<see cref="KernelScatter.ObjectExtent"/>).</summary>
         public (double BelowMm, double AboveMm) ExtentAt(double centreZMm)
         {
-            if (!_extents.TryGetValue(centreZMm, out var extent)) _extents[centreZMm] = extent = KernelScatter.ObjectExtent(PlacedAt(centreZMm), Request.Materials);
+            if (!_extents.TryGetValue(centreZMm, out var extent))
+                _extents[centreZMm] = extent = Request.VoxelBase is null ? KernelScatter.ObjectExtent(PlacedAt(centreZMm), Request.Materials)
+                    : KernelScatter.ObjectExtent(VoxelGridAt(centreZMm)); // D218
             return extent;
         }
 

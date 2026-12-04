@@ -105,6 +105,12 @@ public sealed record ScatterRequest(CompiledPhantom Phantom, PhantomMaterialLibr
     /// on the CPU when an acceptance comes without it.
     /// </summary>
     public AntiScatterGrid? AcceptanceGrid { get; init; }
+
+    /// <summary>
+    /// The transport grid, already placed with the rotation centre at z = 0 (a voxel phantom's, <see cref="TransportGrid.FromCtVoxels"/>,
+    /// D218); null: the operator rasterises <see cref="Phantom"/> at <see cref="VoxelMm"/>.
+    /// </summary>
+    public TransportGrid? Grid { get; init; }
 }
 
 /// <summary>

@@ -44,7 +44,7 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
         ArgumentNullException.ThrowIfNull(request);
         Func<CtScatterResult> onCpu = () => Cpu.Estimate(request, progress, cancellationToken);
         if (!Supports(request)) return OnCpu(onCpu);
-        TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, 0, cancellationToken);
+        TransportGrid grid = request.Grid ?? TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, 0, cancellationToken);
         if (grid.Materials.Count > MaxMaterials) return OnCpu(onCpu);
         return Run(progress, p =>
         {

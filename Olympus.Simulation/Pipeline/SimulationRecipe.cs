@@ -178,9 +178,16 @@ public sealed record CtAcquisitionRequest
 
     /// <summary>
     /// A patient-derived voxel phantom (D170) projected instead of <see cref="Phantom"/>'s regions, placed by <see cref="Placement"/>; the
-    /// definition then only names the run and its world material. Null for an analytic phantom. Scatter is not modelled for it yet.
+    /// definition then only names the run and its world material. Null for an analytic phantom. Its scatter (D218) is transported on a
+    /// grid of its CT numbers (<see cref="Physics.Transport.TransportGrid.FromCtVoxels"/>).
     /// </summary>
     public Phantoms.Voxel.CtVoxelVolume? VoxelBase { get; init; }
+
+    /// <summary>
+    /// The voxel phantom's organ labels (D209), used by its scatter's tissue map (D218: an enhanced organ is soft tissue, not bone); null maps
+    /// by CT number alone. Only read when the scatter stage runs, and keyed only then.
+    /// </summary>
+    public Phantoms.Voxel.BodyLabels? VoxelLabels { get; init; }
 
     /// <summary>
     /// The water path (mm) that hardens the spectrum at which the voxel phantom's anchor tissues get their CT numbers
