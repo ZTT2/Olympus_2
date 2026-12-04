@@ -1922,6 +1922,23 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
+    <!-- View switch (D237): the page header's one Segmented control that changes how the same data is shown
+         (Editor | Graph | Code, Inbox | Timeline, Levels | Timeline, Library | Simple). Same place on every page: at the
+         right end of the page header, after the page's own actions; never inside a panel. -->
+    <Style Selector="Border.Segmented.ViewSwitch">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Detail pane (D237): a list page's Panel for the selected row, in the column after the list. It is shown only while
+         a row is selected and pushes the list narrower (never an overlay), so every column of the selected row stays in view.
+         Use: Grid ColumnDefinitions="*,Auto" with the list in column 0 and Border.Panel.DetailPane in column 1, IsVisible
+         bound to the selection. -->
+    <Style Selector="Border.Panel.DetailPane">
+        <Setter Property="Width" Value="{DynamicResource DetailPaneWidth}" />
+        <Setter Property="Margin" Value="{DynamicResource DetailPaneMargin}" />
+    </Style>
+
     <!-- ===== Toolbar band (testing dialog, under the Tests tab); after the segment styles so its setters win =====
          Every control of the band is one height and sits on one line: the tab chips, the layout toggle, the jump-to-test
          drop-down and the Data menu (a ComboBox's height is ShadUI's ControlAssist.MinHeight, a segment's the toggle's). -->

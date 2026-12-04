@@ -24,6 +24,7 @@ public static class UiDensityService
         ["InputMinHeight"] = 38d,
         ["PanelGap"] = 16d,
         ["SectionSpacing"] = 16d,
+        ["DetailPaneMargin"] = new Thickness(16, 0, 0, 0),
         ["PagePadding"] = new Thickness(20),
         ["PanelPadding"] = new Thickness(20),
         ["PanelHeaderPadding"] = new Thickness(14, 6),
