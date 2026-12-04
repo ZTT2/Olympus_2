@@ -17,10 +17,11 @@ public sealed class SimRadCtBodyTests
     [Theory]
     [InlineData("ct-abdomen", true)]
     [InlineData("ct-trauma", true)]
+    [InlineData("ct-abdomen-nc", true)]   // D219: non-contrast too, its contrast taken out
     [InlineData("ctpa", false)]           // chest: the real body stops below the lung apices
     [InlineData("cta-head-neck", false)]  // not covered
     [InlineData("ct-head", false)]
-    public void Contrast_abdomen_and_trauma_orders_use_the_real_body(string study, bool real)
+    public void Abdomen_and_trauma_orders_use_the_real_body(string study, bool real)
     {
         Assert.Equal(real, SimRadCt.UsesVoxelBody(SimRadImagingTests.Request(study)));
     }

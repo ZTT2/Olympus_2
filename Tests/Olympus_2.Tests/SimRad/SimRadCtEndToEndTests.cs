@@ -94,10 +94,12 @@ public sealed class SimRadCtEndToEndTests
             : Path.GetTempPath();
         string root = Path.Combine(userTemp, "olympus-simrad-ct-body");
         if (Directory.Exists(root)) Directory.Delete(root, true);
-        var provider = new SimRadImaging(root, [new SimRadCt(() => ComputeOptions.Default, () => null, () => body)]);
+        // D219: every body order takes the body to its phase with the organ labels that sit beside it
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Path.GetDirectoryName(path)!, SimRadVoxelPhantoms.BodyOrganLabels.FileName));
+        var provider = new SimRadImaging(root, [new SimRadCt(() => ComputeOptions.Default, () => null, () => body, () => labels)]);
         var lines = new List<string> { $"load {body.KeyAtVersion}: {load.Elapsed.TotalSeconds:F1} s" };
         var slow = new List<string>();
-        foreach (string key in new[] { "ct-abdomen", "ct-trauma" })
+        foreach (string key in new[] { "ct-abdomen", "ct-trauma", "ct-abdomen-nc" })
         {
             var sw = Stopwatch.StartNew();
             SimImagingResult? result = await provider.MakeImagesAsync(SimRadImagingTests.Request(key), TestContext.Current.CancellationToken);
@@ -107,7 +109,8 @@ public sealed class SimRadCtEndToEndTests
             string line = $"{key}: {files} slices in {sw.Elapsed.TotalSeconds:F1} s -> {result.SeriesReference}";
             lines.Add(line);
             if (sw.Elapsed >= TargetPerStudy) slow.Add(line);
-            Assert.StartsWith(SimRadCt.VoxelBodyNoteStart, result.Findings, StringComparison.Ordinal);
+            // D219: the findings name the phase (the labels come from the data folder, as in the app)
+            Assert.StartsWith(key == "ct-abdomen-nc" ? "Simulated non-contrast CT" : SimRadCt.VoxelBodyNoteStart, result.Findings, StringComparison.Ordinal);
             Assert.True(files > 100, line);
         }
         File.WriteAllLines(Path.Combine(userTemp, "olympus-simrad-ct-body.txt"), lines);

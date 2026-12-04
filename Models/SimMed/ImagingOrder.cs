@@ -17,6 +17,7 @@ public static class ImagingStudies
         new("ct-trauma", "CT trauma series", "CT", "Whole body", SimImagingRegion.WholeBody, true),
         new("ctpa", "CT pulmonary angiogram", "CT", "Chest", SimImagingRegion.Chest, true),
         new("ct-abdomen", "CT abdomen and pelvis with contrast", "CT", "Abdomen and pelvis", SimImagingRegion.AbdomenAndPelvis, true),
+        new("ct-abdomen-nc", "CT abdomen and pelvis without contrast", "CT", "Abdomen and pelvis", SimImagingRegion.AbdomenAndPelvis),
         new("cxr", "Chest X-ray, portable", "DX", "Chest", SimImagingRegion.Chest),
         new("cxr-pa-lat", "Chest X-ray, PA and lateral", "DX", "Chest", SimImagingRegion.Chest),
         new("pelvis-xr", "Pelvis X-ray", "DX", "Pelvis", SimImagingRegion.Pelvis),
