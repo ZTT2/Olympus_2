@@ -656,7 +656,7 @@ public static class SyncEngine
     /// <summary>
     /// The rows of <paramref name="table"/> that sync (a Uid, not a local-only row, a synced key of a keyed table), as a
     /// <c>WHERE</c> clause and its parameters; null when the table is missing here or none of its rows sync. The founding upload
-    /// queues these; the sync check (D235) lists them.
+    /// queues these; the sync check (D236) lists them.
     /// </summary>
     internal static (string Where, (string, object?)[] Parameters)? SyncedRows(SqliteTransaction transaction, TableDef table)
     {

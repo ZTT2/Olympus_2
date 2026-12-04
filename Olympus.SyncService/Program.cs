@@ -8,7 +8,7 @@ using Olympus.SyncService.Endpoints;
 using Olympus.SyncService.Files;
 using Olympus.SyncService.Sync;
 
-// "evidence <folder>": the pilot's evidence from the row store (D235), then exit; the service itself does not start.
+// "evidence <folder>": the pilot's evidence from the row store (D236), then exit; the service itself does not start.
 if (args.Length > 0 && args[0] == EvidenceExport.CommandName)
     return EvidenceExport.Run(args, Environment.GetEnvironmentVariable("Sync__DataFolder") ?? "data", Console.Out, DateTimeOffset.UtcNow);
 

@@ -7,7 +7,7 @@ using Olympus_2.Services.Sync;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// The pilot copy (D235, <c>deploy/pilot.md</c>): a copy of this database, like Export Database Copy (encrypted with this
+/// The pilot copy (D236, <c>deploy/pilot.md</c>): a copy of this database, like Export Database Copy (encrypted with this
 /// computer's key, the asset ZIP beside it), without the records that may hold patient values: every dose report (with its
 /// units, audit entries and outbox rows) and every artifact image series (D-7: with its files, test links, annotations and
 /// audit entries). The copy is built and cleaned in the data folder, its free pages wiped (VACUUM, a checkpoint and a

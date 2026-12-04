@@ -15,7 +15,7 @@ public sealed record SyncCheckDifference(
 }
 
 /// <summary>
-/// The sync check (pilot evidence, D235): every synced record a computer or the sync service holds, as table, Uid and payload
+/// The sync check (pilot evidence, D236): every synced record a computer or the sync service holds, as table, Uid and payload
 /// hash, one per line, sorted. Two computers that are in step write the same lines; the service writes the same lines for
 /// the records it holds. The file is plain text so it can be compared with any tool:
 /// <code>

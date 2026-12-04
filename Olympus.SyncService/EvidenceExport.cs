@@ -6,7 +6,7 @@ using Olympus.Sync.Contracts;
 namespace Olympus.SyncService;
 
 /// <summary>
-/// The pilot's evidence from the service (D235, <c>deploy/pilot.md</c>), run beside the live service:
+/// The pilot's evidence from the service (D236, <c>deploy/pilot.md</c>), run beside the live service:
 /// <c>docker compose exec sync dotnet Olympus.SyncService.dll evidence /data/evidence</c>. It opens <c>rows.db</c>
 /// read-only and writes <c>sync-check-server.txt</c> (every live record as table, Uid and payload hash, the same lines a
 /// computer's Save Sync Check writes), <c>conflicts.csv</c>, <c>access-log.csv</c> and <c>rows-by-table.csv</c>. Nothing in

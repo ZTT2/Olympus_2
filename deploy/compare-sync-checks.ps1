@@ -1,4 +1,4 @@
-# Compares Olympus sync check files (D235, deploy/pilot.md): two laptops' "Save Sync Check..." files and the service's
+# Compares Olympus sync check files (D236, deploy/pilot.md): two laptops' "Save Sync Check..." files and the service's
 # sync-check-server.txt. The first file is the reference; every other file is compared with it.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File deploy/compare-sync-checks.ps1 server.txt laptop1.txt laptop2.txt
 # Prints, for each pair, the records only one side holds and those both hold with different contents, and writes them to

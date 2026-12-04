@@ -169,7 +169,7 @@
 
                                 <Rectangle Classes="HDivider" />
 
-                                <!-- 2b. Pilot copy (D235): for the sync pilot, without dose reports -->
+                                <!-- 2b. Pilot copy (D236): for the sync pilot, without dose reports -->
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldValue" Text="Pilot copy" />

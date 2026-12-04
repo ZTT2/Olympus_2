@@ -121,7 +121,7 @@
                             </Button>
                         </Grid>
 
-                        <!-- Sync check (D235): the pilot's evidence, one file per computer -->
+                        <!-- Sync check (D236): the pilot's evidence, one file per computer -->
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsSyncing}">
                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                 <TextBlock Classes="FieldValue" Text="Sync check" />

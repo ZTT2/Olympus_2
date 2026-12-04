@@ -257,7 +257,7 @@ public partial class AdminViewModel
             NotifyUser("Administration", "The log folder could not be opened.", success: false);
     }
 
-    // ------------------------------------------------------------- pilot copy (D235)
+    // ------------------------------------------------------------- pilot copy (D236)
 
     /// <summary>"Olympus pilot copy 2026-12-11.db".</summary>
     internal static string PilotCopyName(DateTime now) => $"Olympus pilot copy {now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.db";

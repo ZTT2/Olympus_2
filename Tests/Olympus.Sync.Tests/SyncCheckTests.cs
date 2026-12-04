@@ -8,7 +8,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// The sync check (pilot evidence, D235): two installations in step and the sync service list the same records with the same
+/// The sync check (pilot evidence, D236): two installations in step and the sync service list the same records with the same
 /// hashes; an unsent edit shows as a difference; the file format reads back; the service's evidence command writes its files.
 /// </summary>
 public sealed class SyncCheckTests

@@ -8,7 +8,7 @@ using Olympus_2.Data;
 namespace Olympus_2.Services.Sync;
 
 /// <summary>
-/// The sync check of this installation (pilot evidence, D235): every record that syncs here, with the hash of the payload it
+/// The sync check of this installation (pilot evidence, D236): every record that syncs here, with the hash of the payload it
 /// would send (<see cref="SyncTranslator.Read"/>, the same payload the no-op filter compares with the service's), written as a
 /// <see cref="SyncCheck"/> file. Two computers in step write the same lines; the service's own check
 /// (<c>Olympus.SyncService evidence</c>) lists the same records with the hashes it stores. Reads only.

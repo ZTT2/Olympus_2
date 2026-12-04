@@ -10,7 +10,7 @@ using Olympus_2.Services.Sync;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// *Save Sync Check…* (pilot evidence, D235): every record that syncs on this computer, with its payload hash, to a file the
+/// *Save Sync Check…* (pilot evidence, D236): every record that syncs on this computer, with its payload hash, to a file the
 /// user chooses. The pilot compares the files of both laptops and the service's (<c>deploy/pilot.md</c>).
 /// </summary>
 public sealed partial class MultiUserSyncViewModel

@@ -13,7 +13,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.Services;
 
 /// <summary>
-/// The pilot copy (D235): a copy of the database without dose reports, their audit entries or any trace of them in free pages;
+/// The pilot copy (D236): a copy of the database without dose reports, their audit entries or any trace of them in free pages;
 /// the live database keeps everything; refused once the database syncs.
 /// </summary>
 public class PilotCopyTests
