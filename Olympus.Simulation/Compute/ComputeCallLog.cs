@@ -59,6 +59,21 @@ public sealed class ComputeCallLog : IDisposable
         lock (_gate) return _calls.TryGetValue(op, out var call) ? (call.Backend, call.Api) : null;
     }
 
+    /// <summary>
+    /// Records every call of this log in the open log (if any), as <see cref="Record"/> and <see cref="RecordByDesign"/> did here: a stage
+    /// whose work was started ahead of it on another thread (the scatter beside the primary, D222) takes over that work's calls.
+    /// </summary>
+    public void ReplayInCurrent()
+    {
+        KeyValuePair<IComputeOperator, (ComputeBackend Backend, string Api, bool ByDesign)>[] calls;
+        lock (_gate) calls = [.. _calls];
+        foreach ((IComputeOperator op, (ComputeBackend backend, string api, bool byDesign)) in calls)
+        {
+            if (byDesign) RecordByDesign(op, api);
+            else Record(op, backend, api);
+        }
+    }
+
     /// <summary>Closes the log and restores the one it was opened in.</summary>
     public void Dispose()
     {

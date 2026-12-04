@@ -198,11 +198,18 @@ public sealed partial class CtAcquisitionPipeline
             MAs = Request.MAs,
             Kernel = Request.Kernel.Name,
             SlicesZMm = OutputSlicesZMm,
-            Stages = _stages.ToArray(),
+            Stages = _stages.OrderBy(s => StageOrder(s.Stage)).ToArray(), // run order (D222: the calibration may run before the primary)
             Scatter = ScatterFingerprint(),
             ReconKernel = KernelFingerprint(),
             Iterative = Iterative,
         };
+
+        private static int StageOrder(string stage)
+        {
+            for (int i = 0; i < StageNames.Count; i++)
+                if (StageNames[i] == stage) return i;
+            return StageNames.Count;
+        }
 
         public void Report(int index, double fraction) =>
             _progress?.Report(index == StageNames.Count - 1 && IterativeLoop is (int loop, int loops)

@@ -1,6 +1,7 @@
 using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
 
@@ -79,6 +80,31 @@ public sealed class SimRadContrastPhaseTests
         string findings = SimRadCt.Findings(order, null, body, null);
         Assert.StartsWith(SimRadCt.BaselineNote + SimRadCt.BodyWaitsForLabelsNote, findings, StringComparison.Ordinal);
         Assert.Contains("organ labels are still being downloaded", findings, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_its_labels_the_body_scans_with_monte_carlo_scatter_and_its_correction()
+    {
+        (CtVoxelVolume body, BodyLabels labels) = SimRadCtInjuryTests.Synthetic.Value;
+
+        // D221: the labelled body carries the scatter recipe, its labels and its phase's iodine (the scatter's tissue map reads both)
+        foreach (string study in new[] { "ct-abdomen", "ct-abdomen-nc", "ct-trauma" })
+        {
+            SimRadCtSeries series = SimRadCt.Series(Job(Order(study)), null, body, labels)[^1];
+            Assert.Same(SimRadCt.VoxelBodyScatterRecipe, series.Request.Recipe);
+            Assert.Same(labels, series.Request.VoxelLabels);
+            Assert.NotNull(series.Request.VoxelIodine);
+        }
+        SimulationRecipe r = SimRadCt.VoxelBodyScatterRecipe;
+        Assert.Equal(Olympus.Simulation.Compute.ScatterModel.MonteCarlo, r.Scatter);
+        Assert.True(r.ScatterCorrection.Enabled);
+        Assert.True(r.ScatterOptions.RatioSmoothing);
+        Assert.Equal(SimRadCt.VoxelBodyRecipe with { Name = r.Name, Scatter = r.Scatter, ScatterOptions = r.ScatterOptions, ScatterCorrection = r.ScatterCorrection }, r);
+
+        // without the labels (a portal-venous order before they download) the body keeps the scatter-free recipe
+        SimRadCtSeries unlabelled = Assert.Single(SimRadCt.Series(Job(Order("ct-abdomen")), null, body, null));
+        Assert.Same(SimRadCt.VoxelBodyRecipe, unlabelled.Request.Recipe);
+        Assert.Null(unlabelled.Request.VoxelLabels);
     }
 
     [Fact]

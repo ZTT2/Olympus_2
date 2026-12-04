@@ -109,6 +109,9 @@ public sealed partial class TransportGrid
     /// <summary>Per voxel (x fastest): its composition index, −1 for vacuum (read by the GPU twin to upload the grid).</summary>
     internal ReadOnlySpan<int> CompositionIndices => _composition;
 
+    /// <summary>An object shared by this grid and every grid moved from it (<see cref="ShiftedZ"/>): the same voxels, compositions and blocks.</summary>
+    internal object VoxelsIdentity => _composition;
+
     /// <summary>Per composition: its number of (material, density) pairs.</summary>
     internal ReadOnlySpan<int> CompositionCounts => _compCount;
 

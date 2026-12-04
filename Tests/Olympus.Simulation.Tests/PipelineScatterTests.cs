@@ -186,6 +186,88 @@ public class PipelineScatterTests
         Assert.Equal(0.75, scatter.GetProperty("rotations")[0].GetProperty("sigmaBinsPerView")[0].GetDouble());
     }
 
+    /// <summary>A transport labelled GPU (records its calls as a GPU twin does) with the fake estimate; it signals when an estimate starts.</summary>
+    private sealed class GpuLabelledTransport : IPhotonTransport
+    {
+        public readonly TaskCompletionSource EstimateStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Estimates;
+        public string Name => "fake-gpu-scatter";
+        public string Version => "test";
+        public ComputeBackend Backend => ComputeBackend.Gpu;
+        public string Api => "fake gpu";
+        public bool IsPlaceholder => false;
+
+        public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Estimates);
+            EstimateStarted.TrySetResult();
+            ComputeCallLog.Record(this, ComputeBackend.Gpu, Api);
+            return FakeEstimate(request, FakeScatterToBlank);
+        }
+
+        public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken ct) => ZeroKernels(spec);
+    }
+
+    /// <summary>The fake projector that waits (up to 10 s) for the scatter estimate to start, and says whether it did meanwhile.</summary>
+    private sealed class WaitingProjector(GpuLabelledTransport transport) : CpuOperator, IForwardProjector
+    {
+        private readonly FakeProjector _inner = new();
+        public bool SawScatterStart;
+        public override string Name => "fake-projector";
+        public override string Version => "test";
+
+        public Sinogram Project(ForwardProjectionRequest r, IProgress<double>? progress, CancellationToken ct)
+        {
+            SawScatterStart |= transport.EstimateStarted.Task.Wait(TimeSpan.FromSeconds(10), ct);
+            return _inner.Project(r, progress, ct);
+        }
+    }
+
+    [Fact]
+    public void A_gpu_scatter_runs_beside_the_primary_and_gives_the_same_image_and_stages()
+    {
+        // D222: the transport on the GPU estimates while the primary is projected; every value is as when it runs after the primary
+        var gpu = new GpuLabelledTransport();
+        var projector = new WaitingProjector(gpu);
+        OperatorSet real = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0));
+        var ahead = new CtAcquisitionPipeline(real with { ForwardProjector = projector, PhotonTransport = gpu }, new InMemoryStageCache());
+        CtAcquisitionRequest r = Request() with { SliceZMm = [0.0, 60.0], Recipe = Small with { CentralSliceOnly = false } };
+        CtAcquisitionResult a = ahead.Run(r, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(projector.SawScatterStart);
+        Assert.Equal(2, gpu.Estimates);
+
+        var (after, _) = Pipeline();
+        CtAcquisitionResult b = after.Run(r, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(b.Volume.Hu, a.Volume.Hu);
+        Assert.Equal(b.NoiseFreeProjections!.Values, a.NoiseFreeProjections!.Values);
+        Assert.Equal(b.Fingerprint.Stages.Select(s => s.Stage), a.Fingerprint.Stages.Select(s => s.Stage)); // in run order
+        StageFingerprint scatter = a.Fingerprint.Stages[3];
+        Assert.Equal(("Gpu", "fake gpu", "fake-gpu-scatter"), (scatter.Backend, scatter.Api, scatter.Operator)); // the estimate's calls reach the stage
+        Assert.Equal(2, a.Fingerprint.Scatter!.Rotations.Count);
+
+        // a cached scatter stage starts nothing
+        CtAcquisitionResult again = ahead.Run(r, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(2, gpu.Estimates);
+        Assert.True(again.Fingerprint.Stages[3].CacheHit);
+        Assert.Equal(a.Volume.Hu, again.Volume.Hu);
+    }
+
+    [Fact]
+    public void A_failed_primary_stops_the_scatter_started_beside_it()
+    {
+        var gpu = new GpuLabelledTransport();
+        OperatorSet real = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0));
+        var pipeline = new CtAcquisitionPipeline(real with { ForwardProjector = new FailingProjector(), PhotonTransport = gpu }, new InMemoryStageCache());
+        Assert.Throws<InvalidOperationException>(() => pipeline.Run(Request(), cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    private sealed class FailingProjector : CpuOperator, IForwardProjector
+    {
+        public override string Name => "failing-projector";
+        public override string Version => "test";
+        public Sinogram Project(ForwardProjectionRequest r, IProgress<double>? progress, CancellationToken ct) => throw new InvalidOperationException("primary failed");
+    }
+
     [Fact]
     public void Slices_are_grouped_into_rotations_that_fit_the_field()
     {

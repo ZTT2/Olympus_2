@@ -92,14 +92,24 @@ public sealed class SimRadCtEndToEndTests
         string userTemp = OperatingSystem.IsWindows()
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")
             : Path.GetTempPath();
-        string root = Path.Combine(userTemp, "olympus-simrad-ct-body");
+        // OLYMPUS_SIMRAD_OUT: another folder for the series and the timings (e.g. on a data drive)
+        string outDir = Environment.GetEnvironmentVariable("OLYMPUS_SIMRAD_OUT") ?? userTemp;
+        string root = Path.Combine(outDir, "olympus-simrad-ct-body");
         if (Directory.Exists(root)) Directory.Delete(root, true);
         // D219: every body order takes the body to its phase with the organ labels that sit beside it
         BodyLabels labels = BodyLabels.Load(Path.Combine(Path.GetDirectoryName(path)!, SimRadVoxelPhantoms.BodyOrganLabels.FileName));
-        var provider = new SimRadImaging(root, [new SimRadCt(() => ComputeOptions.Default, () => null, () => body, () => labels)]);
-        var lines = new List<string> { $"load {body.KeyAtVersion}: {load.Elapsed.TotalSeconds:F1} s" };
+        // as the app runs it (D221): this computer's GPU when it has one (the tests' module initializer turns the app's probe off, so it is
+        // opened here; OLYMPUS_GPU=0 keeps the CPU) and the scatter kernel tables kept on disk between runs (OLYMPUS_SCATTER_KERNELS, or
+        // the user's temp folder), so only the first run ever builds them
+        using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Environment.GetEnvironmentVariable("OLYMPUS_GPU") != "0"
+            && Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
+        var kernels = new Olympus.Simulation.Physics.Ct.DirectoryScatterKernelCache(Environment.GetEnvironmentVariable("OLYMPUS_SCATTER_KERNELS")
+            ?? Path.Combine(userTemp, "olympus-simrad-ct-kernels"));
+        var compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0) { ScatterKernels = kernels };
+        var provider = new SimRadImaging(root, [new SimRadCt(() => compute, () => null, () => body, () => labels)]);
+        var lines = new List<string> { $"load {body.KeyAtVersion}: {load.Elapsed.TotalSeconds:F1} s; GPU {gpu?.Device.Adapter.DisplayName ?? "none"}" };
         var slow = new List<string>();
-        foreach (string key in new[] { "ct-abdomen", "ct-trauma", "ct-abdomen-nc" })
+        foreach (string key in (Environment.GetEnvironmentVariable("OLYMPUS_BODY_STUDIES") ?? "ct-abdomen,ct-trauma,ct-abdomen-nc").Split(','))
         {
             var sw = Stopwatch.StartNew();
             SimImagingResult? result = await provider.MakeImagesAsync(SimRadImagingTests.Request(key), TestContext.Current.CancellationToken);
@@ -113,7 +123,7 @@ public sealed class SimRadCtEndToEndTests
             Assert.StartsWith(key == "ct-abdomen-nc" ? "Simulated non-contrast CT" : SimRadCt.VoxelBodyNoteStart, result.Findings, StringComparison.Ordinal);
             Assert.True(files > 100, line);
         }
-        File.WriteAllLines(Path.Combine(userTemp, "olympus-simrad-ct-body.txt"), lines);
+        File.WriteAllLines(Path.Combine(outDir, "olympus-simrad-ct-body.txt"), lines);
         Assert.True(slow.Count == 0, "Over the 90 s budget per study: " + string.Join("; ", slow));
     }
 }
