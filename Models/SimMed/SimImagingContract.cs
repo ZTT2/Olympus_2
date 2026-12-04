@@ -59,8 +59,12 @@ public sealed record SimImagingRequest(
     public IReadOnlyList<SimImagingIntervention>? Interventions { get; init; }
 }
 
-/// <summary>An intervention done once in the run (contract v5, D237): which, and how many seconds before the end of the scan.</summary>
-public sealed record SimImagingIntervention(InterventionKind Kind, double SecondsSinceDone);
+/// <summary>
+/// An intervention done once in the run (contract v5, D237): which, how many seconds before the end of the scan, and for a chest drain or
+/// a needle decompression the side Sim Med meant it for (the side of the haemothorax or tension pneumothorax it treats, even once that
+/// has resolved); null for the rest.
+/// </summary>
+public sealed record SimImagingIntervention(InterventionKind Kind, double SecondsSinceDone, SimBodySide? Side = null);
 
 /// <summary>
 /// One internal injury as Sim Rad needs it (contract v4, D207): what and where, how bad, how long ago, how much blood it has lost and

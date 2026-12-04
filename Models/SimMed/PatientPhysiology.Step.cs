@@ -230,7 +230,18 @@ public sealed partial class PatientPhysiology
         Neuro = NeuroNow(),
         Injuries = _injuries.Select(i => new SimImagingInjury(i.Kind, i.Info.Organ, i.Info.Side, i.Grade, Seconds - i.StartedAt,
             i.Bleed.LostMl, EffectiveRate(i.Bleed) >= InternalInjuries.ActiveBleedMlPerMin)).ToList(),
-        Interventions = _done.OrderBy(d => d.Value).Select(d => new SimImagingIntervention(d.Key, Seconds - d.Value)).ToList(),
+        Interventions = _done.OrderBy(d => d.Value).Select(d => new SimImagingIntervention(d.Key, Seconds - d.Value, ChestSide(d.Key))).ToList(),
+    };
+
+    /// <summary>
+    /// The side a chest drain or needle decompression went in (contract v5): Sim Med's haemothorax is left-sided and its tension
+    /// pneumothorax right-sided, so a drain goes left when the run has had a haemothorax (active or resolved), else right; a needle right.
+    /// </summary>
+    private SimBodySide? ChestSide(InterventionKind kind) => kind switch
+    {
+        InterventionKind.ChestTube => _complications.Any(c => c.Kind == ComplicationKind.Haemothorax) ? SimBodySide.Left : SimBodySide.Right,
+        InterventionKind.NeedleDecompression => SimBodySide.Right,
+        _ => null,
     };
 
     /// <summary>

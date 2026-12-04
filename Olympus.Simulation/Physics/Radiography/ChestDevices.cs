@@ -112,16 +112,21 @@ public static class ChestDevices
         foreach (int id in labels.IdsStartingWith("lung_")) want[id] = labels.Classes[id].Contains("left", StringComparison.OrdinalIgnoreCase) ? "lungL" : "lungR";
         foreach (string rib in new[] { "rib_left_5", "rib_left_6", "rib_right_5", "rib_right_6" })
             if (labels.IdOf(rib) is var r and >= 0) want[r] = rib;
-        var found = want.Values.Distinct().ToDictionary(k => k, _ => new List<Vec3>());
+        // points for the trachea and ribs (small); only a box for each lung (millions of voxels)
+        var found = want.Values.Where(k => !k.StartsWith("lung", StringComparison.Ordinal)).Distinct().ToDictionary(k => k, _ => new List<Vec3>());
+        var boxes = new Dictionary<string, Box3> { ["lungL"] = Box3.Empty, ["lungR"] = Box3.Empty };
         for (int c = 0; c < labels.Nz; c++)
             for (int b = 0; b < labels.Ny; b++)
                 for (int a = 0; a < labels.Nx; a++)
-                    if (want.TryGetValue(labels.Ids[((long)c * labels.Ny + b) * labels.Nx + a], out string? what)) found[what].Add(At(a, b, c));
+                {
+                    if (!want.TryGetValue(labels.Ids[((long)c * labels.Ny + b) * labels.Nx + a], out string? what)) continue;
+                    Vec3 q = At(a, b, c);
+                    if (found.TryGetValue(what, out var list)) list.Add(q);
+                    else boxes[what] = boxes[what].Union(new Box3(q, q));
+                }
         IReadOnlyList<Vec3> line = Centreline(found["trachea"]);
         double midX = line.Average(p => p.X);
-        Box3 Box(string k) => found.TryGetValue(k, out var ps) && ps.Count > 0
-            ? new Box3(new Vec3(ps.Min(p => p.X), ps.Min(p => p.Y), ps.Min(p => p.Z)), new Vec3(ps.Max(p => p.X), ps.Max(p => p.Y), ps.Max(p => p.Z)))
-            : Box3.Empty;
+        Box3 Box(string k) => boxes[k];
         IEnumerable<Vec3> Rib(string k) => found.TryGetValue(k, out var ps) ? ps : [];
         return new ChestLandmarks(line, Box("lungR"), Box("lungL"),
             SpaceZ(Rib("rib_right_5"), Rib("rib_right_6"), midX), SpaceZ(Rib("rib_left_5"), Rib("rib_left_6"), midX));

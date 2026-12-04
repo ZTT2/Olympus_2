@@ -72,6 +72,26 @@ public class SimImagingContractTests
         IReadOnlyList<SimImagingIntervention> done = r.Interventions!;
         Assert.Equal([InterventionKind.Intubation, InterventionKind.ChestTube], done.Select(i => i.Kind));
         Assert.True(done[0].SecondsSinceDone > done[1].SecondsSinceDone && done[1].SecondsSinceDone > 0);
+        Assert.Null(done[0].Side);
+        Assert.Equal(SimBodySide.Right, done[1].Side); // no haemothorax in this run: the pneumothorax's side
+    }
+
+    [Fact]
+    public void A_chest_drain_for_a_haemothorax_is_sent_on_its_side_after_it_resolves()
+    {
+        var simRad = new FakeSimRad(_ => Task.FromResult<SimImagingResult?>(new("s", null)));
+        var p = Engine(simRad);
+        p.StartComplication(ComplicationKind.Haemothorax);
+        Run(p, 5);
+        p.Perform(InterventionKind.ChestTube);
+        p.Perform(InterventionKind.NeedleDecompression);
+        p.OrderImaging(ImagingStudies.Find("cxr")!);
+
+        Run(p, 200);
+
+        SimImagingRequest r = Assert.Single(simRad.Requests);
+        Assert.Equal(SimBodySide.Left, r.Interventions!.Single(i => i.Kind == InterventionKind.ChestTube).Side);
+        Assert.Equal(SimBodySide.Right, r.Interventions!.Single(i => i.Kind == InterventionKind.NeedleDecompression).Side);
     }
 
     [Fact]

@@ -72,7 +72,15 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
                 Vec3 d = path[i + 1] - path[i];
                 double l = d.Length;
                 if (l < 1e-9 || radius <= 0) continue;
-                pieces.Add(new Piece(path[i], d * (1 / l), l, radius, material, sign, path[i] + d * 0.5, Math.Sqrt(l * l / 4 + radius * radius)));
+                // pieces of at most MaxPieceMm, so each one's shadow lists it in few tiles
+                int parts = (int)Math.Ceiling(l / MaxPieceMm);
+                Vec3 axis = d * (1 / l);
+                double pl = l / parts;
+                for (int k = 0; k < parts; k++)
+                {
+                    Vec3 a = path[i] + axis * (k * pl);
+                    pieces.Add(new Piece(a, axis, pl, radius, material, sign, a + axis * (pl / 2), Math.Sqrt(pl * pl / 4 + radius * radius)));
+                }
             }
         }
         foreach (RadiographDevice device in devices)
@@ -109,16 +117,22 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
         Vec3 source = geometry.Source;
         long work = _inner.TraceAll(geometry, (pixel, pathMm, coveredMm, len, wtd) =>
         {
+            Vec3 to = geometry.PixelCentre(pixel % geometry.Columns, pixel / geometry.Columns);
+            Vec3 u = (to - source) * (1 / pathMm);
+            double added = 0;
+            int col = pixel % geometry.Columns, row = pixel / geometry.Columns;
+            int[] near = tiles[row / TilePixels * tilesAcross + col / TilePixels];
+            if (near.Length == 0)
+            {
+                sink(pixel, pathMm, coveredMm, len, wtd); // no device near: the anatomy's chords as they are
+                return;
+            }
             double[] l = lengths.Value!, w = weighted.Value!;
             len.CopyTo(l);
             wtd.CopyTo(w);
             Array.Clear(l, _innerCount, n - _innerCount);
             Array.Clear(w, _innerCount, n - _innerCount);
-            Vec3 to = geometry.PixelCentre(pixel % geometry.Columns, pixel / geometry.Columns);
-            Vec3 u = (to - source) * (1 / pathMm);
-            double added = 0;
-            int col = pixel % geometry.Columns, row = pixel / geometry.Columns;
-            foreach (int index in tiles[row / TilePixels * tilesAcross + col / TilePixels])
+            foreach (int index in near)
             {
                 Piece piece = _pieces[index];
                 double c = Chord(source, u, pathMm, piece);
@@ -132,6 +146,9 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
         }, maxDegreeOfParallelism, cancellationToken);
         return work + tiles.Sum(t => (long)t.Length) * TilePixels * TilePixels;
     }
+
+    /// <summary>The longest straight piece a device is cut into, mm.</summary>
+    private const double MaxPieceMm = 10;
 
     /// <summary>Edge of the panel tiles the pieces are listed in, pixels.</summary>
     private const int TilePixels = 16;
@@ -188,7 +205,7 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
         // along the axis: 0 <= wa + t·ua <= length
         if (Math.Abs(ua) < 1e-12)
         {
-            if (wa < 0 || wa > length) return 0;
+            if (wa < 0 || wa >= length) return 0; // half-open, so a ray square to the axis through a joint counts one piece
         }
         else
         {

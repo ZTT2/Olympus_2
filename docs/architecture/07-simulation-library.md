@@ -20,7 +20,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Olympus.Simulation/Physics/Ct](#olympussimulationphysicsct) (51 files)
 - [Olympus.Simulation/Physics/Ct/ReconKernels](#olympussimulationphysicsctreconkernels) (12 files)
 - [Olympus.Simulation/Physics/Mr](#olympussimulationphysicsmr) (8 files)
-- [Olympus.Simulation/Physics/Radiography](#olympussimulationphysicsradiography) (16 files)
+- [Olympus.Simulation/Physics/Radiography](#olympussimulationphysicsradiography) (18 files)
 - [Olympus.Simulation/Physics/Transport](#olympussimulationphysicstransport) (15 files)
 - [Olympus.Simulation/Physics/Xray](#olympussimulationphysicsxray) (3 files)
 - [Olympus.Simulation/Pipeline](#olympussimulationpipeline) (13 files)
@@ -2256,7 +2256,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 
 | File | Lines |
 |---|---|
-| [ChestDevices.cs](#chestdevicescs) | 260 |
+| [ChestDevices.cs](#chestdevicescs) | 265 |
 | [CsiReceptor.cs](#csireceptorcs) | 68 |
 | [CtVoxelRadiographTracer.cs](#ctvoxelradiographtracercs) | 152 |
 | [DxReference.cs](#dxreferencecs) | 170 |
@@ -2268,7 +2268,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 | [PrimaryImage.cs](#primaryimagecs) | 97 |
 | [ProjectionGeometry.cs](#projectiongeometrycs) | 81 |
 | [RadiographMonteCarlo.cs](#radiographmontecarlocs) | 182 |
-| [RadiographDevice.cs](#radiographdevicecs) | 210 |
+| [RadiographDevice.cs](#radiographdevicecs) | 227 |
 | [RadiographProcessing.cs](#radiographprocessingcs) | 131 |
 | [RadiographTracer.cs](#radiographtracercs) | 186 |
 | [TubeBeam.cs](#tubebeamcs) | 78 |
@@ -2276,7 +2276,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 
 ### ChestDevices.cs
 
-`Olympus.Simulation/Physics/Radiography/ChestDevices.cs` · 260 lines
+`Olympus.Simulation/Physics/Radiography/ChestDevices.cs` · 265 lines
 
 Tubes and catheters on a chest radiograph (D237): their landmarks from a mesh or a labelled CT anatomy, and their shapes and sizes.
 
@@ -2418,7 +2418,7 @@ Monte Carlo scatter and dose for a radiograph on the transport grid, using the s
 
 ### RadiographDevice.cs
 
-`Olympus.Simulation/Physics/Radiography/RadiographDevice.cs` · 210 lines
+`Olympus.Simulation/Physics/Radiography/RadiographDevice.cs` · 227 lines
 
 A tube or catheter on a radiograph (D237) and the tracer that lays devices over an anatomy's.
 

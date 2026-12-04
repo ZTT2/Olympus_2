@@ -149,6 +149,8 @@ public sealed class SimRadDxTests : IDisposable
         Assert.Equal(8.0, devices[0].TubeInnerDiameterMm);                         // a man's tube
         Assert.False(devices[1].PatientLeft);                                      // no haemothorax: the pneumothorax's side, right
         Assert.True(SimRadDx.DevicesFor(order with { Complications = [ComplicationKind.Haemothorax] })[1].PatientLeft);
+        // Sim Med's own side wins (a drain for a haemothorax that has since resolved)
+        Assert.True(SimRadDx.DevicesFor(order with { Interventions = [new SimImagingIntervention(InterventionKind.ChestTube, 60, SimBodySide.Left)] })[0].PatientLeft);
         Assert.Equal(7.0, SimRadDx.DevicesFor(order with { Patient = SimPatient.Default with { Sex = PatientSex.Female } })[0].TubeInnerDiameterMm);
         Assert.Empty(SimRadDx.DevicesFor(SimRadImagingTests.Request("cxr")));      // a v4 request: none
         Assert.Equal(Olympus.Simulation.Physics.Radiography.ChestDeviceKind.CricothyroidotomyTube,
