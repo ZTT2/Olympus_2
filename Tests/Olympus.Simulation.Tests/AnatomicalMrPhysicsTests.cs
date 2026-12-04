@@ -167,6 +167,55 @@ public class AnatomicalMrPhysicsTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Perihaematomal oedema on BrainWeb (D205, explicit, about a minute): a 30 mL left lobar clot 12 h old with CT's oedema rim. In the
+    /// rim (mostly oedema) against the mirror place on the other side: ADC up by about Butcher's +29 % scaled to 12 h (+20 %), T2 and FLAIR
+    /// a little brighter, as a few hours of vasogenic oedema are.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Perihaematomal_oedema_on_brainweb_raises_adc_and_t2()
+    {
+        string folder = Environment.GetEnvironmentVariable("OLYMPUS_BRAINWEB_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\brain";
+        MrHeadModel normal = BrainWebModel.Load(folder, "04", cancellationToken: TestContext.Current.CancellationToken);
+        var c = MrStudyPipeline.BrainCentroid(normal);
+        var bleed = IntracranialBleed.Intraparenchymal(BleedSide.Left, 30.0, ParenchymalSite.Lobar, ageHours: 12.0);
+        var (model, _) = MrLesions.WithBleed(normal, c, bleed);
+        model = MrLesions.WithOedema(model, c, bleed);
+        var overrides = MrLesions.HyperacuteClot(1.5).Concat(MrLesions.PerihaematomalOedema(1.5, 12.0)).ToDictionary(p => p.Key, p => p.Value);
+        MrStudyResult study = MrStudyPipeline.Run(new MrStudyRequest(model, MrProtocols.Stroke1p5T.Series) { Overrides = overrides, CentreMm = c },
+            TestContext.Current.CancellationToken);
+        var keys = model.TissueKeys.ToList();
+        int go = keys.IndexOf(MrLesions.GreyOedema), wo = keys.IndexOf(MrLesions.WhiteOedema);
+        int g = keys.IndexOf("brain-grey"), w = keys.IndexOf("brain-white");
+        bool Oedema(double x, double y, double z) => model.FractionAt(go, x, y, z) + model.FractionAt(wo, x, y, z) > 0.6;
+        bool Mirror(double x, double y, double z) =>
+            Oedema(2 * c.X - x, y, z) && model.FractionAt(g, x, y, z) + model.FractionAt(w, x, y, z) > 0.9;
+        double Mean(MrSeriesResult s, Func<double, double, double, bool> keep)
+        {
+            double sum = 0;
+            long n = 0;
+            foreach (MrImage image in s.Images)
+                for (int r = 0; r < image.Rows; r++)
+                    for (int col = 0; col < image.Columns; col++)
+                    {
+                        double x = image.CentreMm.X + (col - image.Columns / 2) * image.ColumnSpacingMm;
+                        double y = image.CentreMm.Y + (r - image.Rows / 2) * image.RowSpacingMm;
+                        if (!keep(x, y, image.CentreMm.Z)) continue;
+                        sum += image.Pixels[r * image.Columns + col];
+                        n++;
+                    }
+            Assert.True(n > 20, $"{s.Description}: only {n} pixels");
+            return sum / n;
+        }
+        double Ratio(Func<MrSeriesResult, bool> pick) { MrSeriesResult s = study.Series.First(pick); return Mean(s, Oedema) / Mean(s, Mirror); }
+        double adc = Ratio(s => s.IsDerived && s.Series.Kind == MrSequenceKind.DiffusionEpi);
+        double t2 = Ratio(s => s.Series.Name == "T2 TSE"), flair = Ratio(s => s.Series.Name == "FLAIR");
+        output.WriteLine($"oedema rim vs mirror: ADC {adc:F2}, T2 {t2:F2}, FLAIR {flair:F2}");
+        Assert.InRange(adc, 1.08, 1.35);
+        Assert.True(t2 > 1.0, $"T2 {t2:F2}");
+        Assert.True(flair > 1.0, $"FLAIR {flair:F2}");
+    }
+
+    /// <summary>
     /// How far the lateral ventricles (CSF within 25 mm of the midline, 30 mm front to back, 5-25 mm above the brain's centroid) move
     /// along x when <paramref name="bleed"/> pushes the MR head, and when CT's own push moves the same head's stand-in CT; and the MR push's time.
     /// </summary>

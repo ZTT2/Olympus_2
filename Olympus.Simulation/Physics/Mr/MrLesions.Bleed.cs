@@ -180,18 +180,27 @@ public static partial class MrLesions
     private const double IphStretchX = 0.97, IphStretchY = 1.08, IphStretchZ = 0.95;
 
     /// <summary>
-    /// An intraparenchymal haemorrhage: CT's clot (its site's direction, its depth below the inner table, its volume, CT's stretches) as a
-    /// smooth ellipsoid (CT's lobulation is not drawn), inside the skull only; the rim is the clot's outer <see cref="ClotRimMm"/>.
+    /// The intraparenchymal clot's ellipsoid: centre (LPS mm, <see cref="IntracranialBleed.DepthMm"/> below the inner table along the
+    /// site's direction from <paramref name="c"/>) and the radius before CT's stretches, so the ellipsoid holds <see cref="IntracranialBleed.VolumeMl"/>.
     /// </summary>
-    private static List<(long Idx, float F, bool Rim)>[] FindParenchymal(MrHeadModel model, (double X, double Y, double Z) c, IntracranialBleed bleed, float[] table)
+    private static ((double X, double Y, double Z) Centre, double Radius) IphClot((double X, double Y, double Z) c, IntracranialBleed bleed, float[] table)
     {
         var dir = Direction(bleed);
         double rIn = TableAlong(table, dir);
         if (double.IsNaN(rIn)) rIn = CtLesions.LensTableRadiusMm;
         double d = Math.Max(5.0, rIn - bleed.DepthMm);
-        var centre = (X: c.X + d * dir.X, Y: c.Y + d * dir.Y, Z: c.Z + d * dir.Z);
+        double radius = CtLesions.EquivalentDiameterMm(bleed.VolumeMl) / 2 / Math.Cbrt(IphStretchX * IphStretchY * IphStretchZ);
+        return ((c.X + d * dir.X, c.Y + d * dir.Y, c.Z + d * dir.Z), radius);
+    }
+
+    /// <summary>
+    /// An intraparenchymal haemorrhage: CT's clot (its site's direction, its depth below the inner table, its volume, CT's stretches) as a
+    /// smooth ellipsoid (CT's lobulation is not drawn), inside the skull only; the rim is the clot's outer <see cref="ClotRimMm"/>.
+    /// </summary>
+    private static List<(long Idx, float F, bool Rim)>[] FindParenchymal(MrHeadModel model, (double X, double Y, double Z) c, IntracranialBleed bleed, float[] table)
+    {
+        var (centre, radius) = IphClot(c, bleed, table);
         double scale = Math.Cbrt(IphStretchX * IphStretchY * IphStretchZ);
-        double radius = CtLesions.EquivalentDiameterMm(bleed.VolumeMl) / 2 / scale; // the ellipsoid holds the sphere's volume
         double reach = radius * IphStretchY + 2 * model.SpacingMm, edge = model.SpacingMm;
         int I(double v, double o) => (int)Math.Floor((v - o) / model.SpacingMm);
         int i0 = Math.Max(0, I(centre.X - reach, model.OriginMm.X)), i1 = Math.Min(model.Nx - 1, I(centre.X + reach, model.OriginMm.X) + 1);
