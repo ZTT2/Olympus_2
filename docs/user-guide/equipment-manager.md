@@ -15,7 +15,7 @@ The Equipment Manager is where you keep your sites and their units, record tests
 6. The **Units** pane lists the units at the site, grouped by modality, with the columns Unit, Serial, Room and Status. Filter it with "Filter by modality, make, model or serial", then click a unit.
 7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images**, **Service Log** and, for X-ray, ultrasound and gamma camera units, **Components**.
 
-You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)") to jump straight to a site, unit or test.
+You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)"): a test opens here on the unit's Test Results tab, and a site or unit opens in the [Site Workspace](site-workspace.md). The open site's band has **Open in Site Workspace**, which opens the selected unit (or the site) there.
 
 ## Add a site
 1. On the site cards, click the dashed **Add Site** card at the end (or **Add Site** when there are no sites yet). The dialog is called **Add Site**.

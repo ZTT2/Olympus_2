@@ -55,6 +55,7 @@ width, and click a header to sort by it.
 |---|---|---|
 | Dashboard | [dashboard.md](dashboard.md) — counts, due dates, calibrations, QC and the schedule | Administrator, Physicist |
 | Equipment Manager | [equipment-manager.md](equipment-manager.md) — sites, units, tests, reports, images, site visits | Administrator, Physicist |
+| Site Workspace | [site-workspace.md](site-workspace.md) — everything stored about one site or unit, read-mostly | Administrator, Physicist |
 | Shielding | [shielding.md](shielding.md) — shielding designs and shielding verifications | Administrator, Physicist |
 | QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
 | Follow-ups | [follow-ups.md](follow-ups.md) — failed results and barriers until resolved | Administrator, Physicist |

@@ -1,0 +1,463 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:SiteWorkspaceViewModel"
+             x:Class="Olympus_2.Views.SiteWorkspaceView">
+    <!-- Site Workspace (the Site Workspace decision): the "Sites and units" tree on the left; the record header, its tabs and the tab's content on
+         the right. A list tab pushes its details pane in after the list while a row is selected (the detail-pane rule). No page title
+         block: the shell's top bar names the page. -->
+    <UserControl.Styles>
+        <!-- A clickable line of an Overview card: the whole width, so its text trims and its chip stays in view (a ShadUI
+             button measures its content unconstrained). Hover is the list rows' hover fill. -->
+        <Style Selector="Button.CardLine">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource SmCornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.CardLine:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <!-- A status chip that may open a tab or a row -->
+        <DataTemplate x:DataType="vm:WorkspaceBadge">
+            <Panel>
+                <Button Classes="Ghost" Padding="0" Height="NaN" IsVisible="{Binding CanGo}" Command="{Binding Go}"
+                        ToolTip.Tip="{Binding Text}" AutomationProperties.Name="{Binding Text}">
+                    <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
+                </Button>
+                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" />
+            </Panel>
+        </DataTemplate>
+
+        <!-- A label and value (details pane, Unit details card, the reference model) -->
+        <DataTemplate x:DataType="vm:WorkspaceFact">
+            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
+                <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
+                           Classes.ErrorText="{Binding IsAlert}"
+                           Text="{Binding Shown}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- A line of an Overview card -->
+        <DataTemplate x:DataType="vm:OverviewItem">
+            <Button Classes="CardLine"
+                    Padding="{DynamicResource InsetRowPadding}" Command="{Binding Go}" AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                        <TextBlock Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <ContentControl Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding HasBadge}" Content="{Binding Badge}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- An event of the Activity card -->
+        <DataTemplate x:DataType="vm:ActivityEvent">
+            <Button Classes="CardLine"
+                    Padding="{DynamicResource InsetRowPadding}" Command="{Binding Go}" AutomationProperties.Name="{Binding What}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}"
+                                VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource MutedColor}" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Classes="Body" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Secondary" Text="{Binding Where}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding WhenText}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- A card of the Overview -->
+        <DataTemplate x:DataType="vm:OverviewCard">
+            <Border Classes="Panel">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Title}" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="2" Classes="Ghost" IsVisible="{Binding HasViewAll}" Command="{Binding ViewAll}"
+                                    Content="View All" ToolTip.Tip="{Binding Title, StringFormat='Show every item: {0}'}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}">
+                        <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}" />
+                        <ItemsControl ItemsSource="{Binding Facts}" IsVisible="{Binding HasFacts}" Margin="{DynamicResource InsetRowPadding}" />
+                        <ItemsControl ItemsSource="{Binding Events}" IsVisible="{Binding HasEvents}" />
+                        <TextBlock Classes="Hint" Margin="{DynamicResource InsetRowPadding}" IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- A cell after a list row's first column -->
+        <DataTemplate x:DataType="vm:WorkspaceCell">
+            <Panel Width="{Binding CellWidth}" VerticalAlignment="Center">
+                <TextBlock Classes="Body" IsVisible="{Binding IsText}" Text="{Binding Text}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Text}" />
+                <controls:StatusBadge IsVisible="{Binding IsBadge}" HorizontalAlignment="Left" Kind="{Binding BadgeKind}" Text="{Binding Text}" />
+            </Panel>
+        </DataTemplate>
+
+        <!-- A list column header after the first -->
+        <DataTemplate x:DataType="vm:WorkspaceColumn">
+            <TextBlock Width="{Binding CellWidth}" Text="{Binding Header}" />
+        </DataTemplate>
+
+        <!-- A titled block of lines in the details pane -->
+        <DataTemplate x:DataType="vm:WorkspaceSection">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                <Rectangle Classes="HDivider" />
+                <Border Classes="Callout">
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- A button of the details pane or the reference model -->
+        <DataTemplate x:DataType="vm:WorkspaceAction">
+            <Button Classes.Outline="{Binding !IsPrimary}" Classes.Primary="{Binding IsPrimary}"
+                    Content="{Binding Label}" Command="{Binding Command}" />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+
+        <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
+            <!-- ================= Sites and units ================= -->
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !HasDetail}"
+                    controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Sites and units" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TreeSummary}"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBox x:Name="TreeFilter" VerticalContentAlignment="Center"
+                                 PlaceholderText="Filter by site, unit, room or serial number" Text="{Binding FilterText, Mode=TwoWay}">
+                            <TextBox.InnerRightContent>
+                                <LucideIcon Kind="Search" Classes="FilterIcon" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <CheckBox Content="Needs attention only" IsChecked="{Binding NeedsAttentionOnly}"
+                                  ToolTip.Tip="Show only units that are overdue, due within 30 days or have an open follow-up" />
+                    </StackPanel>
+
+                    <ListBox Grid.Row="2" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                             AutomationProperties.Name="Sites and units">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkspaceNode">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="2">
+                                    <Panel Grid.Column="0" Grid.RowSpan="2" Width="28" VerticalAlignment="Center">
+                                        <Button Classes="Ghost IconButton" IsVisible="{Binding IsSite}" Command="{Binding ToggleCommand}"
+                                                ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
+                                            <Panel>
+                                                <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
+                                                <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
+                                            </Panel>
+                                        </Button>
+                                        <LucideIcon Kind="Monitor" IsVisible="{Binding IsUnit}" HorizontalAlignment="Right"
+                                                    Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}"
+                                                    Foreground="{DynamicResource MutedColor}" />
+                                    </Panel>
+                                    <Panel Grid.Column="1" Grid.Row="0">
+                                        <TextBlock Classes="ItemTitle" IsVisible="{Binding IsSite}" Text="{Binding Title}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                        <TextBlock Classes="Body" IsVisible="{Binding IsUnit}" Text="{Binding Title}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                    </Panel>
+                                    <!-- Second line: what it is, then its chips (overdue, due soon, open follow-ups) -->
+                                    <Grid Grid.Column="1" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Column="0" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <ItemsControl Grid.Column="1" VerticalAlignment="Center" ItemsSource="{Binding Badges}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                        <LucideIcon Kind="Hospital" />
+                        <TextBlock Text="No sites yet" />
+                        <TextBlock Classes="Hint" Text="Add a site on the Equipment Manager." />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoNodesMatch}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="No site or unit matches" />
+                        <TextBlock Classes="Hint" Text="Change the filter or show every unit." />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}" Content="Clear Filter" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ================= The record ================= -->
+            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasRecord}">
+                <LucideIcon Kind="Hospital" />
+                <TextBlock Text="Choose a site or unit" />
+                <TextBlock Classes="Hint" Text="Everything Olympus stores about it opens here." />
+            </StackPanel>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasRecord}">
+                <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding RecordLoading}" />
+
+                <!-- Header: crumb (a unit's site), kind, title and facts, state chips; the record's actions on the right -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <!-- While a details pane is open the tree steps aside so the list keeps its columns; this brings it back -->
+                        <Button Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasDetail}" Command="{Binding CloseDetailCommand}"
+                                ToolTip.Tip="Close the details and show the sites and units again">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ChevronLeft" />
+                                <TextBlock Text="Sites and Units" />
+                            </StackPanel>
+                        </Button>
+                        <StackPanel Classes="Breadcrumb" IsVisible="{Binding IsUnitRecord}">
+                            <Button Classes="Crumb" Content="{Binding CrumbSiteName}" Command="{Binding OpenSiteCommand}"
+                                    ToolTip.Tip="Open this unit's site" />
+                            <TextBlock Classes="CrumbSeparator" Text="/" />
+                            <TextBlock Classes="CrumbCurrent" Text="{Binding RecordTitle}" />
+                        </StackPanel>
+                        <TextBlock Classes="GroupLabel" IsVisible="{Binding !IsUnitRecord}" Text="{Binding RecordKind}" />
+                        <SelectableTextBlock Classes="PageTitle" Text="{Binding RecordTitle}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Secondary" Text="{Binding RecordHint}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding HeaderBadges}" Margin="{DynamicResource StackGapSm}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                        <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}" />
+                        <Button Classes="Outline IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                            <LucideIcon Kind="Ellipsis" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding MoreActions}">
+                                    <MenuFlyout.ItemContainerTheme>
+                                        <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:WorkspaceAction">
+                                            <Setter Property="Header" Value="{Binding Label}" />
+                                            <Setter Property="Command" Value="{Binding Command}" />
+                                        </ControlTheme>
+                                    </MenuFlyout.ItemContainerTheme>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <TabControl Grid.Row="2" Classes="SubTabs" Background="Transparent" Margin="{DynamicResource StackGapSm}" VerticalAlignment="Top"
+                            ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                            AutomationProperties.Name="Record sections">
+                    <TabControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </TabControl.ItemsPanel>
+                    <TabControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WorkspaceTab">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" IsVisible="{Binding ShowsPlainCount}" Text="{Binding CountText}" />
+                                <controls:StatusBadge IsVisible="{Binding ShowsWarningCount}" Kind="Warning" Text="{Binding CountText}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabControl.ItemTemplate>
+                    <!-- The tab's content is drawn below (one layout for every list tab), not inside the tab control -->
+                    <TabControl.ContentTemplate>
+                        <DataTemplate x:DataType="vm:WorkspaceTab">
+                            <Panel />
+                        </DataTemplate>
+                    </TabControl.ContentTemplate>
+                </TabControl>
+
+                <!-- Overview: two columns of cards -->
+                <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsOverview}"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <ItemsControl Grid.Column="0" ItemsSource="{Binding OverviewLeft}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding OverviewRight}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- A list tab: the list, then the pushed details pane of the selected row (the detail-pane rule) -->
+                <Grid Grid.Row="3" Margin="{DynamicResource StackGap}" ColumnDefinitions="*,Auto" IsVisible="{Binding IsList}">
+                    <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+                        <Grid RowDefinitions="Auto,Auto,*,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Classes="ListHeader" IsVisible="{Binding !HasNoRows}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Text="{Binding FirstColumnHeader}" />
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding OtherColumns}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
+                            <ListBox Grid.Row="2" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                                     AutomationProperties.Name="{Binding ListTitle}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WorkspaceRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                                <TextBlock Classes="Secondary" IsVisible="{Binding HasSubtitle}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" VerticalAlignment="Center">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoRows}">
+                                <LucideIcon Kind="Inbox" />
+                                <TextBlock Text="{Binding ListEmptyTitle}" />
+                                <TextBlock Classes="Hint" Text="{Binding ListEmptyHint}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="3" Classes="Hint" Margin="{DynamicResource InsetRowPadding}" Text="{Binding ListFoot}" TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="1" Classes="Panel DetailPane" IsVisible="{Binding HasDetail}">
+                        <Grid RowDefinitions="Auto,*">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Detail.Title, FallbackValue=''}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Secondary" Text="{Binding Detail.Hint, FallbackValue=''}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding CloseDetailCommand}"
+                                            ToolTip.Tip="Close details" AutomationProperties.Name="Close details">
+                                        <LucideIcon Kind="X" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceLg}">
+                                    <ItemsControl ItemsSource="{Binding Detail.Badges, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                    <Border Classes="Callout Warning" IsVisible="{Binding Detail.HasCallout, FallbackValue=False}">
+                                        <TextBlock Classes="Body" Text="{Binding Detail.Callout, FallbackValue=''}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Detail.Facts, FallbackValue={x:Null}}" />
+                                    <ItemsControl ItemsSource="{Binding Detail.Sections, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Detail.Actions, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- A unit's Reference Model tab -->
+                <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsReferenceModel}"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceLg}">
+                        <Border Classes="Panel" IsVisible="{Binding HasReferenceModel}">
+                            <Grid RowDefinitions="Auto,Auto">
+                                <Border Grid.Row="0" Classes="PanelHeader">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Classes="PanelTitle" Text="{Binding ReferenceTitle}" />
+                                            <TextBlock Classes="Secondary" Text="{Binding ReferenceHint}" />
+                                        </StackPanel>
+                                        <controls:StatusBadge Grid.Column="1" VerticalAlignment="Center" Kind="Neutral" Text="{Binding ReferenceCompleteness}" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Classes="PanelIntro" TextWrapping="Wrap"
+                                               Text="This unit takes the reference model's values. Fill the empty ones on the Resources page." />
+                                    <ItemsControl ItemsSource="{Binding ReferenceFacts}" />
+                                    <TextBlock Classes="GroupLabel" IsVisible="{Binding HasSameModelUnits}" Text="{Binding SameModelTitle}" />
+                                    <ItemsControl ItemsSource="{Binding SameModelUnits}" IsVisible="{Binding HasSameModelUnits}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding !HasReferenceModel}">
+                            <LucideIcon Kind="BookOpen" />
+                            <TextBlock Text="No reference model linked" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="Choose the unit's make and model in the unit editor to link it to a reference model on the Resources page." />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding ReferenceActions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

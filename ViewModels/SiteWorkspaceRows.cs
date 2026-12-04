@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+
+namespace Olympus_2.ViewModels;
+
+// The rows, cards and panes the Site Workspace page shows (the Site Workspace decision). Plain records built by SiteWorkspaceViewModel from the
+// data it read; none of them reads the database or refers back to the page (D52): a row's action is a command given to it.
+
+/// <summary>Which part of the workspace is shown under the record header.</summary>
+public enum WorkspaceTabKind
+{
+    Overview,
+    Units,
+    Tests,
+    FollowUps,
+    DoseReports,
+    Shielding,
+    Reports,
+    Contacts,
+    ReferenceModel
+}
+
+/// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>
+public sealed record WorkspaceBadge(string Kind, string Text, IRelayCommand? Go = null)
+{
+    public bool CanGo => Go is not null;
+
+    public static WorkspaceBadge Of(string kind, string text, Action? go = null) =>
+        new(kind, text, go is null ? null : new RelayCommand(go));
+}
+
+/// <summary>One line of the "Sites and units" tree: a site (with its expander) or one of its units.</summary>
+public sealed partial class WorkspaceNode : ObservableObject
+{
+    public WorkspaceNode(int siteId, int? unitId, string title, string subtitle, IReadOnlyList<WorkspaceBadge> badges,
+        bool isExpanded = false, Action? toggle = null)
+    {
+        SiteId = siteId;
+        UnitId = unitId;
+        Title = title;
+        Subtitle = subtitle;
+        Badges = badges;
+        _isExpanded = isExpanded;
+        if (toggle is not null) ToggleCommand = new RelayCommand(toggle);
+    }
+
+    public int SiteId { get; }
+    public int? UnitId { get; }
+    public bool IsSite => UnitId is null;
+    public bool IsUnit => UnitId is not null;
+    public string Title { get; }
+    public string Subtitle { get; }
+    public IReadOnlyList<WorkspaceBadge> Badges { get; }
+    public IRelayCommand? ToggleCommand { get; }
+
+    [ObservableProperty] private bool _isExpanded;
+
+    public string ToggleTip => (IsExpanded ? "Collapse " : "Expand ") + Title;
+
+    partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(ToggleTip));
+
+    /// <summary>The key a selection is kept by across reloads.</summary>
+    public (int Site, int? Unit) Key => (SiteId, UnitId);
+}
+
+/// <summary>A tab of the record: its label and, for a list, its row count.</summary>
+public sealed record WorkspaceTab(WorkspaceTabKind Kind, string Label, int? Count = null, bool CountIsWarning = false)
+{
+    public bool HasCount => Count is not null;
+    public string CountText => Count?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+    public bool ShowsWarningCount => CountIsWarning && Count > 0;
+    public bool ShowsPlainCount => HasCount && !ShowsWarningCount;
+}
+
+/// <summary>A list column header and its width (null: takes the rest of the row).</summary>
+public sealed record WorkspaceColumn(string Header, double? Width = null)
+{
+    public double CellWidth => Width ?? double.NaN;
+}
+
+/// <summary>A cell after the first column of a list row: plain text or a status chip.</summary>
+public sealed record WorkspaceCell(string Text, string? BadgeKind = null, double? Width = null)
+{
+    public bool IsBadge => BadgeKind is not null;
+    public bool IsText => BadgeKind is null;
+    public double CellWidth => Width ?? double.NaN;
+
+    public static WorkspaceCell Badge(string kind, string text) => new(text, kind);
+}
+
+/// <summary>A row of a tab's list: its title and second line, then cells under the other columns.</summary>
+public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IReadOnlyList<WorkspaceCell> Cells)
+{
+    public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
+}
+
+/// <summary>A label and value in a details pane or a card ("Serial number", "11042"); an empty value reads "Not set".</summary>
+public sealed record WorkspaceFact(string Label, string? Value, bool IsAlert = false)
+{
+    public string Shown => string.IsNullOrWhiteSpace(Value) ? "Not set" : Value!;
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Value);
+}
+
+/// <summary>A titled block of lines in a details pane (Failed tests, Values used, Notes).</summary>
+public sealed record WorkspaceSection(string Title, IReadOnlyList<string> Lines);
+
+/// <summary>A button: what it says and what it does.</summary>
+public sealed record WorkspaceAction(string Label, IRelayCommand Command, bool IsPrimary = false)
+{
+    public static WorkspaceAction Of(string label, Action run, bool primary = false) => new(label, new RelayCommand(run), primary);
+}
+
+/// <summary>The pushed details pane for the selected row (the detail-pane rule).</summary>
+public sealed record WorkspaceDetail(
+    string Title,
+    string Hint,
+    IReadOnlyList<WorkspaceBadge> Badges,
+    IReadOnlyList<WorkspaceFact> Facts,
+    IReadOnlyList<WorkspaceSection> Sections,
+    IReadOnlyList<WorkspaceAction> Actions,
+    string? Callout = null)
+{
+    public bool HasCallout => !string.IsNullOrWhiteSpace(Callout);
+    public bool HasSections => Sections.Count > 0;
+}
+
+/// <summary>A line of an Overview card: a title, a second line and a chip; a click opens it on its tab.</summary>
+public sealed record OverviewItem(string Title, string Subtitle, WorkspaceBadge? Badge, IRelayCommand Go)
+{
+    public bool HasBadge => Badge is not null;
+}
+
+/// <summary>One event of the Overview's Activity card, built from stored records (a signed test, a follow-up, a dose report).</summary>
+public sealed record ActivityEvent(DateTime When, string What, string Where, string Kind, Lucide.Avalonia.LucideIconKind Icon, IRelayCommand Go)
+{
+    public string WhenText => When.ToIsoDay();
+}
+
+/// <summary>A card of the Overview: a list of items, a set of facts or the activity feed.</summary>
+public sealed record OverviewCard(
+    string Title,
+    string Meta,
+    IReadOnlyList<OverviewItem> Items,
+    IReadOnlyList<WorkspaceFact> Facts,
+    IReadOnlyList<ActivityEvent> Events,
+    string EmptyText,
+    IRelayCommand? ViewAll = null)
+{
+    public bool HasViewAll => ViewAll is not null;
+    public bool HasItems => Items.Count > 0;
+    public bool HasFacts => Facts.Count > 0;
+    public bool HasEvents => Events.Count > 0;
+    public bool IsEmpty => Items.Count == 0 && Facts.Count == 0 && Events.Count == 0;
+}

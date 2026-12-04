@@ -1,0 +1,62 @@
+# Site Workspace
+
+The Site Workspace shows everything Olympus stores about one site, or one unit of it, in one place: its units and when
+they are due, its completed tests, open follow-ups, dose reports, shielding designs, attached reports and contacts. It
+only reads: to change something, its buttons open the same dialogs as the Equipment Manager, or the page that owns the
+record. The [Equipment Manager](equipment-manager.md) stays the place to add, edit and delete sites and units.
+
+## Who can see it
+
+The page is in the sidebar group PHYSICS TESTING, after Equipment Manager, and is shown to Administrator and Physicist
+accounts only. Client and trainee accounts never see it.
+
+## Open a site or unit
+
+1. Open **Site Workspace** from the sidebar. It opens on the site or unit you looked at last (the first site the first
+   time).
+2. The **Sites and units** list on the left shows each site with its unit count and red and amber chips for overdue
+   units and open follow-ups. Click the arrow beside a site to show or hide its units.
+3. Type in "Filter by site, unit, room or serial number" to narrow the list. Tick **Needs attention only** to keep only
+   units that are overdue, due within 30 days, or have an open follow-up. If nothing matches, click **Clear Filter**.
+4. Click a site or a unit to open it.
+
+You can also open the workspace from:
+
+- the Equipment Manager: **Open in Site Workspace** on the open site's band (it opens the selected unit, or the site);
+- the search box (Ctrl+K): a site or unit result opens its workspace. A test result still opens the unit's Test Results
+  tab in the Equipment Manager.
+
+## The record header
+
+The header names the record (a unit shows its site above the name; click the site to go back to it) and shows chips
+such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests current". Click a chip to see what it counts.
+
+- A site's main button is **Add Unit…** (the unit editor). The **...** menu has **Edit Site…**, **Contacts…** and
+  **Open in Equipment Manager**.
+- A unit's main button is **Start Test**, which opens the unit on the Equipment Manager's Test Results tab. The **...**
+  menu has **Edit Unit…** and **Open in Equipment Manager**.
+
+## Tabs
+
+A site has **Overview**, **Units**, **Tests**, **Follow-ups**, **Dose Reports**, **Shielding**, **Reports** and
+**Contacts**. A unit has **Overview**, **Tests**, **Follow-ups**, **Reports** and **Reference Model**.
+
+- **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
+  the latest activity for a site; the unit details, its reports, its test history, open follow-ups and activity for a
+  unit. Click a line to open it on its tab; **View All** opens the whole tab.
+- **Units** lists the site's units, the most urgent first.
+- **Tests** lists completed tests with "x of y passed" (results that are only recorded are not counted). A site shows
+  the last 2 years; a unit shows all of its tests.
+- **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.
+- **Dose Reports**, **Shielding** and **Contacts** list the site's records.
+- **Reports** lists the reports attached to the units (site documents are not stored yet).
+- **Reference Model** shows the unit's reference model, its core fields and the other units that use it.
+
+Select a row to open its details beside the list. The list gets narrower, so every column stays in view. The details
+end with buttons such as **Open Unit Record**, **Open in Follow-ups**, **Open in Dosimetry**, **Open in Shielding** or
+**Open Report**. Click the X to close the details.
+
+## The Activity card
+
+Activity is built from what is already stored: tests completed and signed, follow-ups opened, told to the site and
+resolved, and dose reports by exam date. The newest 10 are shown.

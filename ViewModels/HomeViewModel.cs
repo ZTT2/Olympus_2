@@ -26,6 +26,7 @@ public partial class HomeViewModel : PageViewModel
         _pageFactory = pageFactory;
         Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
+        Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         ShowStartPage();
     }
 
@@ -175,9 +176,7 @@ public partial class HomeViewModel : PageViewModel
         switch (destination.Page)
         {
             case ApplicationPageNames.EquipmentManager:
-                GoToEquipmentManager();
-                if (CurrentView is EquipmentManagerViewModel equipment)
-                    equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
+                OpenEquipmentManager(equipment => equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab));
                 break;
             case ApplicationPageNames.TestEquipment:
                 GoToTestEquipmentCommand.Execute(null);
@@ -185,7 +184,46 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.FollowUps:
                 GoToFollowUpsCommand.Execute(null);
                 break;
+            case ApplicationPageNames.Dosimetry:
+                GoToDosimetryCommand.Execute(null);
+                break;
+            case ApplicationPageNames.Shielding:
+                GoToShieldingCommand.Execute(null);
+                break;
+            case ApplicationPageNames.Resource:
+                GoToResourcesCommand.Execute(null);
+                break;
+            case ApplicationPageNames.SiteWorkspace when destination.SiteId is { } siteId:
+                OpenSiteWorkspace(siteId, destination.UnitId);
+                break;
         }
+    }
+
+    /// <summary>
+    /// Site Workspace (the Site Workspace decision): everything stored about one site or unit, beside the Equipment Manager. Administrators and
+    /// physicists. Its links to other pages come back here (<see cref="OpenDashboardDestination"/>).
+    /// </summary>
+    [RelayCommand]
+    private void GoToSiteWorkspace() => OpenSiteWorkspacePage(static _ => { });
+
+    /// <summary>Opens the Site Workspace on a site, or a unit of it (<see cref="Services.SiteWorkspaceNavigator"/>, search).</summary>
+    internal void OpenSiteWorkspace(int siteId, int? unitId) => OpenSiteWorkspacePage(page => page.Show(siteId, unitId));
+
+    private void OpenSiteWorkspacePage(Action<SiteWorkspaceViewModel> opened)
+    {
+        if (!CanOpenPhysicistApplications) return;
+        // On the page already: show the record in place (the page keeps its filter and tab state).
+        if (CurrentView is SiteWorkspaceViewModel shown)
+        {
+            opened(shown);
+            return;
+        }
+
+        Open<SiteWorkspaceViewModel>(ApplicationPageNames.SiteWorkspace, "Site Workspace", page =>
+        {
+            page.OpenElsewhere = OpenDashboardDestination;
+            opened(page);
+        });
     }
 
     /// <summary>
@@ -380,13 +418,23 @@ public partial class HomeViewModel : PageViewModel
         SelectedHit = SearchResults[Math.Clamp(index + step, 0, SearchResults.Count - 1)];
     }
 
-    /// <summary>Opens a result: its site (and unit) on the Equipment Manager, or on the Client Report Viewer for clients.</summary>
+    /// <summary>
+    /// Opens a result: a site or unit in the Site Workspace (the Site Workspace decision), a test on the Equipment Manager's Test Results tab, or
+    /// for clients the site (and unit) on the Client Report Viewer.
+    /// </summary>
     [RelayCommand]
     public void OpenSearchHit(SearchHit? hit)
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
         if (!MayLeaveCurrentPage(() => OpenSearchHit(hit))) return;
+        if (CanOpenPhysicistApplications && hit.Kind != SearchHit.Test && hit.SiteId is { } siteId)
+        {
+            OpenSiteWorkspace(siteId, hit.UnitId);
+            CloseSearch();
+            return;
+        }
+
         if (CanOpenPhysicistApplications) GoToEquipmentManager();
         else GoToClientReportViewer();
         if (CurrentView is EquipmentManagerViewModel page)
