@@ -117,6 +117,8 @@ public sealed partial class CtAcquisitionPipeline
             .Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
             .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector));
         if (request.VoxelBase is not null) primaryKeyParts.Add("voxelProjector", VoxelProjector.KeyText); // analytic keys unchanged
+        if (request.VoxelBase is not null && request.VoxelAnchorHardeningWaterMm is { } anchorWater)
+            primaryKeyParts.Add("voxelAnchorWaterMm", anchorWater); // D208: only when set, so earlier voxel keys are unchanged
         string primaryKey = primaryKeyParts.Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 

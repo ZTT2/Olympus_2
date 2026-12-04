@@ -33,6 +33,13 @@ public static class CtNumberReference
     public static XraySpectrum Spectrum(double kv) => Spectra.GetOrAdd(kv, k =>
         CtBeam.ForUnit(BuiltInDefinitions.Units.Get(UnitKeyAtVersion), k, BowtieName).AtIsocentre.Filter(BuiltInMaterials.Water, HardeningWaterMm));
 
+    /// <summary>
+    /// The reference beam at <paramref name="kv"/> hardened by <paramref name="hardeningWaterMm"/> of water instead of
+    /// <see cref="HardeningWaterMm"/> (D208: a voxel body's anchors; not cached).
+    /// </summary>
+    public static XraySpectrum Spectrum(double kv, double hardeningWaterMm) =>
+        CtBeam.ForUnit(BuiltInDefinitions.Units.Get(UnitKeyAtVersion), kv, BowtieName).AtIsocentre.Filter(BuiltInMaterials.Water, hardeningWaterMm);
+
     /// <summary>Effective linear attenuation μ̄ (1/cm) of a composition at <paramref name="densityGPerCm3"/> under <paramref name="spectrum"/>.</summary>
     public static double EffectiveMuPerCm(IReadOnlyDictionary<int, double> massFractions, double densityGPerCm3, XraySpectrum spectrum)
     {

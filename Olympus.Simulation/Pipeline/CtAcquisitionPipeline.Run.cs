@@ -114,7 +114,9 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The primary projection of the request's own phantom: its voxel base, when it has one, rides along.</summary>
         public ForwardProjectionRequest PrimaryRequest(IReadOnlyList<double> rowsZMm) => ProjectionRequest(Phantom, rowsZMm) with
         {
-            Voxel = Request.VoxelBase is { } v ? new VoxelBase(v, Request.Placement.ToTransform()) : null,
+            Voxel = Request.VoxelBase is { } v
+                ? new VoxelBase(v, Request.Placement.ToTransform()) { AnchorHardeningWaterMm = Request.VoxelAnchorHardeningWaterMm ?? CtNumberReference.HardeningWaterMm }
+                : null,
         };
 
         public ForwardProjectionRequest ProjectionRequest(CompiledPhantom phantom, IReadOnlyList<double> rowsZMm) =>

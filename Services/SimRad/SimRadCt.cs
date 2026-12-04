@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,12 @@ using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.Services.SimRad;
+
+/// <summary>
+/// One series of a Sim Med CT order (D208): its acquisition, series description, the anatomy it images (for Image Comments) and the
+/// sub-folder it goes into when the order has more than one series.
+/// </summary>
+public sealed record SimRadCtSeries(CtAcquisitionRequest Request, string Description, string Anatomy, string Folder);
 
 /// <summary>
 /// CT for Sim Med (D162): the study's region of the anatomy as an axial series, 5 mm slices, 120 kV, on the generic 64-slice
@@ -210,17 +217,69 @@ public sealed class SimRadCt : ISimRadModality
         Rebinning = RebinInterpolation.Cubic, FilteredUpsampling = 4,
     };
 
-    private readonly Func<ComputeOptions> _compute;
-    private readonly Func<CtVoxelVolume?> _voxelHead;
+    /// <summary>
+    /// The voxel body's recipe (D208): the voxel head's (512², Gaussian slice profile on the basis images, Keys cubic rebinning, filtered
+    /// views upsampled) with <see cref="VoxelBodyViews"/> views, measured against RATIC 12358's own series.
+    /// </summary>
+    public static SimulationRecipe VoxelBodyRecipe { get; } = VoxelHeadRecipe with { Name = "Sim Med (real body)", Views = VoxelBodyViews };
+
+    /// <summary>Views per rotation of the voxel body (D208).</summary>
+    public const int VoxelBodyViews = 720;
 
     /// <summary>
-    /// A CT modality using this computer's compute choice (<paramref name="compute"/>) and the voxel head (<paramref name="voxelHead"/>:
-    /// null when not here yet); tests pass their own.
+    /// The voxel body's mAs (D208): the noise of RATIC 12358's own series averaged to 5 mm (liver, fat, muscle), on top of what the phantom
+    /// keeps of the source's noise.
     /// </summary>
-    public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null)
+    public const double VoxelBodyMas = 100.0;
+
+    /// <summary>
+    /// The water path hardening the voxel body's anchor tissues (D208): measured against RATIC 12358's own series, where the default 100 mm
+    /// (a head) read enhanced organs and bone 6-11 % low and fat 7 HU high; 175 mm (about half this body's water-equivalent diameter and a
+    /// little more) brings them within a few HU.
+    /// </summary>
+    public const double VoxelBodyAnchorWaterMm = 175.0;
+
+    /// <summary>
+    /// The voxel body's display field (D208): the source's own (512 × 0.702 mm = 359 mm), which the phantom fills from side to side at the hips.
+    /// </summary>
+    public const double VoxelBodyFovMm = 360.0;
+
+    /// <summary>The findings of a body imaged on the voxel body (<see cref="VoxelBodyNote"/> adds the source).</summary>
+    public const string VoxelBodyNoteStart =
+        "Simulated contrast-enhanced CT (portal venous phase) of a real adult abdomen and pelvis, lower chest to upper thighs (a trauma scan read as "
+        + "normal). This patient's injuries, bleeding and body size are not shown yet; the hips' outer edges are cut flat where the source scan's "
+        + "field of view ended.";
+
+    /// <summary>What a trauma series adds: the part above the real body is the baseline phantom.</summary>
+    public const string TraumaUpperNote = " Head, neck and chest: simulated CT of the baseline adult male phantom (a separate series).";
+
+    /// <summary>The findings for a body imaged on <paramref name="file"/>.</summary>
+    public static string VoxelBodyNote(SimRadPhantomFile file) => VoxelBodyNoteStart + " Anatomy: " + file.Source + ".";
+
+    /// <summary>
+    /// True when <paramref name="order"/> images the real body (D208, user 2026-12-03): contrast studies of the abdomen and pelvis and
+    /// trauma CTs, because the source is a contrast scan; non-contrast body orders keep the mesh until the body can be de-enhanced, and
+    /// chest-only orders keep it because the source stops below the lung apices.
+    /// </summary>
+    public static bool UsesVoxelBody(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.WithContrast && order.Region is SimImagingRegion.AbdomenAndPelvis or SimImagingRegion.WholeBody;
+    }
+
+    private readonly Func<ComputeOptions> _compute;
+    private readonly Func<CtVoxelVolume?> _voxelHead;
+    private readonly Func<CtVoxelVolume?> _voxelBody;
+
+    /// <summary>
+    /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>) and
+    /// the voxel body (<paramref name="voxelBody"/>), each null when not here yet; tests pass their own.
+    /// </summary>
+    public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null)
     {
         _compute = compute ?? ComputeSetup.Options;
         _voxelHead = voxelHead ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Head));
+        _voxelBody = voxelBody ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Body));
     }
 
     public string Modality => "CT";
@@ -229,20 +288,51 @@ public sealed class SimRadCt : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(job);
         CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
-        CtAcquisitionRequest request = Acquisition(job, head);
-        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
-        CtAcquisitionResult result = await Task.Run(() => pipeline.Run(request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
+        CtVoxelVolume? body = UsesVoxelBody(job.Request) ? _voxelBody() : null;
+        IReadOnlyList<SimRadCtSeries> series = Series(job, head, body);
         ImagingStudy study = job.Request.Study;
-        string anatomy = head is null ? "baseline phantom" : "real head " + head.KeyAtVersion;
-        var dicom = new SimulationDicomRequest(result.Volume, request.Unit.Name, request.Kv, request.MAs, result.Volume.Kernel, "HFS",
-            study.Name, study.Name + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), job.OutputFolder)
+        string studyKey = "simmed-ct-" + Path.GetFileName(job.OutputFolder);
+        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(_compute()), new InMemoryStageCache());
+        for (int i = 0; i < series.Count; i++)
         {
-            ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + anatomy,
-        };
-        SimulationDicomResult written = await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
-        return new SimImagingResult(written.Folder, head is null ? BaselineNote
+            SimRadCtSeries s = series[i];
+            CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, cancellationToken), cancellationToken).ConfigureAwait(false);
+            // One series goes straight into the order's folder (as before D208); a trauma study's two go into numbered sub-folders.
+            string folder = series.Count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
+            var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
+                study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+            {
+                ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
+                StudyKey = series.Count == 1 ? null : studyKey,
+                SeriesNumber = i + 1,
+            };
+            await DicomSimulationWriter.WriteAsync(dicom, null, cancellationToken).ConfigureAwait(false);
+        }
+        string findings = body is not null
+            ? VoxelBodyNote(SimRadVoxelPhantoms.Body) + (job.Request.Region == SimImagingRegion.WholeBody ? TraumaUpperNote : "")
+            : head is null ? BaselineNote
             : HeadBleedFor(job.Request) is { } bleed ? BleedNote(bleed) + " Anatomy: " + SimRadVoxelPhantoms.Head.Source + "."
-            : VoxelHeadNote(SimRadVoxelPhantoms.Head));
+            : VoxelHeadNote(SimRadVoxelPhantoms.Head);
+        return new SimImagingResult(job.OutputFolder, findings);
+    }
+
+    /// <summary>
+    /// The series of <paramref name="job"/>: one (<see cref="Acquisition"/>), unless the order images the real body (D208): then the voxel
+    /// body, and for a trauma CT first the baseline phantom from the vertex down to below the lung bases (the part the real body lacks).
+    /// </summary>
+    public static IReadOnlyList<SimRadCtSeries> Series(SimRadJob job, CtVoxelVolume? voxelHead = null, CtVoxelVolume? voxelBody = null)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        SimImagingRequest r = job.Request;
+        string name = r.Study.Name;
+        if (voxelBody is null || !UsesVoxelBody(r))
+            return [new SimRadCtSeries(Acquisition(job, voxelHead), name,
+                voxelHead is not null && r.Region == SimImagingRegion.Head ? "real head " + voxelHead.KeyAtVersion : "baseline phantom", "1-Series")];
+        var body = new SimRadCtSeries(VoxelBodyAcquisition(voxelBody, r.OrderId), "Chest, abdomen and pelvis", "real body " + voxelBody.KeyAtVersion, "2-Body");
+        if (r.Region != SimImagingRegion.WholeBody) return [body with { Description = name }];
+        double top = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.WholeBody).ZMaxMm;
+        double bottom = SimRadRegions.ZRange(job.Anatomy, SimImagingRegion.Chest).ZMinMm;
+        return [new SimRadCtSeries(MeshAcquisition(job, bottom, top), "Head, neck and chest", "baseline phantom", "1-HeadNeckChest"), body];
     }
 
     /// <summary>
@@ -256,6 +346,14 @@ public sealed class SimRadCt : ISimRadModality
         bool head = r.Region == SimImagingRegion.Head;
         if (head && voxelHead is not null) return VoxelHeadAcquisition(CtLesions.Paint(voxelHead, BleedsFor(r), FracturesFor(r)).Volume, r.OrderId); // D186, D198
         (double z0, double z1) = SimRadRegions.ZRange(job.Anatomy, r.Region);
+        return MeshAcquisition(job, z0, z1);
+    }
+
+    /// <summary>The mesh anatomy from <paramref name="z0"/> to <paramref name="z1"/> (anatomy mm) with the region's technique.</summary>
+    private static CtAcquisitionRequest MeshAcquisition(SimRadJob job, double z0, double z1)
+    {
+        SimImagingRequest r = job.Request;
+        bool head = r.Region == SimImagingRegion.Head;
         PhantomDefinition phantom = AnatomicalPhantoms.ToPhantomDefinition(job.Anatomy, z0, z1);
         return new CtAcquisitionRequest
         {
@@ -293,6 +391,32 @@ public sealed class SimRadCt : ISimRadModality
             SliceThicknessMm = SliceMm,
             FieldOfViewMm = HeadFovMm,
             Kernel = FbpKernel.HeadStandard,
+            Seed = (ulong)Math.Max(1, orderId),
+        };
+    }
+
+    /// <summary>
+    /// A body study on the voxel body (D208): 5 mm slices across the scanned body (a half-slice in from each end), the voxel body's
+    /// technique, Standard kernel and field. <paramref name="body"/> may carry painted injuries.
+    /// </summary>
+    public static CtAcquisitionRequest VoxelBodyAcquisition(CtVoxelVolume body, int orderId)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        double z0 = body.Bounds.Min.Z + SliceMm / 2, z1 = body.Bounds.Max.Z - SliceMm / 2;
+        double middle = (z0 + z1) / 2;
+        return new CtAcquisitionRequest
+        {
+            Phantom = new PhantomDefinition(1, body.Key, body.Version, "Real body (" + body.KeyAtVersion + ")", "", [new PhantomModule("patient", [])]),
+            VoxelBase = body,
+            VoxelAnchorHardeningWaterMm = VoxelBodyAnchorWaterMm,
+            Unit = BuiltInDefinitions.Units.Get(UnitKey),
+            Kv = Kv,
+            MAs = VoxelBodyMas,
+            Recipe = VoxelBodyRecipe,
+            SliceZMm = SliceCentres(z1 - z0).Select(z => z + middle).ToArray(),
+            SliceThicknessMm = SliceMm,
+            FieldOfViewMm = VoxelBodyFovMm,
+            Kernel = FbpKernel.Standard,
             Seed = (ulong)Math.Max(1, orderId),
         };
     }
