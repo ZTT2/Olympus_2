@@ -79,9 +79,9 @@ public class ChestLesionsTests(ITestOutputHelper output)
     {
         PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(Anatomy, 1100, 1500);
         PhantomDefinition with = ChestLesions.Apply(crop, Anatomy, [ChestLesion.Haemothorax(true), ChestLesion.Pneumothorax(false)], supine: false);
-        Assert.EndsWith("-ptxr-htxl500", with.Key);
-        int top = crop.AllRegions.Max(x => x.Priority);
+        Assert.EndsWith("-ptxrs20-htxl500", with.Key);
         var added = with.AllRegions.Where(x => x.Id.StartsWith("lesion-", StringComparison.Ordinal)).ToList();
+        int top = with.AllRegions.Except(added).Max(x => x.Priority);
         Assert.Equal(3, added.Count);
         Assert.All(added, x => Assert.True(x.Priority > top));
 
@@ -96,5 +96,54 @@ public class ChestLesionsTests(ITestOutputHelper output)
             Assert.True(b.Min.X >= lungs.Min.X - 1 && b.Max.X <= lungs.Max.X + 1 && b.Min.Z >= lungs.Min.Z - 1 && b.Max.Z <= lungs.Max.Z + 1, reg.Id);
         }
         Assert.True(c.Labels.Count > crop.AllRegions.Count());
+    }
+
+    [Theory]
+    [InlineData(false, +20)] // a right pneumothorax pushes the mediastinum to the patient's left (+x)
+    [InlineData(true, -20)]
+    public void A_tension_pneumothorax_pushes_the_mediastinum_away_and_leaves_air_behind(bool patientLeft, double dx)
+    {
+        PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(Anatomy, 1100, 1500);
+        PhantomDefinition with = ChestLesions.Apply(crop, Anatomy, [ChestLesion.Pneumothorax(patientLeft)], supine: false);
+        Dictionary<string, PhantomRegion> before = crop.AllRegions.ToDictionary(r => r.Id);
+        string Name(PhantomRegion r) => Anatomy.Structures[((MeshSpec)r.Solid).Structure].Name;
+
+        var moved = with.AllRegions.Where(r => before.TryGetValue(r.Id, out PhantomRegion? b) && !Equals(b.Solid, r.Solid)).ToList();
+        output.WriteLine($"{moved.Count} structures moved, e.g. {string.Join(", ", moved.Take(8).Select(Name))}");
+        string[] mustMove = ["Cavity of left ventricle", "Cavity of right atrium", "Ascending aorta", "Superior vena cava", "Trachea", "Pulmonary trunk"];
+        string[] mustStay = ["Esophagus", "Descending aorta", "Right lung", "Left lung", "Azygos vein"];
+        Assert.All(mustMove, n => Assert.Contains(moved, r => Name(r) == n));
+        Assert.All(mustStay, n => Assert.DoesNotContain(moved, r => Name(r) == n));
+
+        foreach (PhantomRegion r in moved)
+        {
+            PhantomRegion b = before[r.Id];
+            var bt = ((MeshSpec)b.Solid).Transform!;
+            var at = ((MeshSpec)r.Solid).Transform!;
+            Assert.Equal(bt.TranslationMm.X + dx, at.TranslationMm.X, 9);
+            Assert.Equal(bt.TranslationMm.Y, at.TranslationMm.Y, 9);
+            Assert.Equal(bt.TranslationMm.Z, at.TranslationMm.Z, 9);
+            PhantomRegion air = Assert.Single(with.AllRegions, x => x.Id == "vacated-" + r.Id);
+            Assert.Equal("air-dry", air.MaterialKey);
+            Assert.Equal(b.Solid, air.Solid);
+            Assert.Equal(r.Priority - 1, air.Priority);
+        }
+        // Order of every untouched region is kept.
+        var kept = crop.AllRegions.Select(r => r.Id).ToList();
+        var after = with.AllRegions.Where(r => before.ContainsKey(r.Id)).OrderBy(r => r.Priority).Select(r => r.Id).ToList();
+        Assert.Equal(kept.OrderBy(id => before[id].Priority), after);
+
+        // The heart's centroid moves by the shift (measured on the built solids).
+        PhantomRegion lv = moved.Single(r => Name(r) == "Cavity of left ventricle");
+        double x0 = Measure(before[lv.Id].Solid.Build()).Centroid.X, x1 = Measure(lv.Solid.Build()).Centroid.X;
+        Assert.Equal(dx, x1 - x0, 1);
+    }
+
+    [Fact]
+    public void A_haemothorax_leaves_the_mediastinum_in_place()
+    {
+        PhantomDefinition crop = AnatomicalPhantoms.ToPhantomDefinition(Anatomy, 1100, 1500);
+        PhantomDefinition with = ChestLesions.Apply(crop, Anatomy, [ChestLesion.Haemothorax(true)], supine: false);
+        Assert.Equal(crop.AllRegions.Select(r => (r.Id, r.Solid, r.Priority)), with.AllRegions.Where(r => !r.Id.StartsWith("lesion-", StringComparison.Ordinal)).Select(r => (r.Id, r.Solid, r.Priority)));
     }
 }
