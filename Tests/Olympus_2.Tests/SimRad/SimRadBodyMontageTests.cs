@@ -21,10 +21,13 @@ namespace Olympus_2.Tests.SimRad;
 /// </summary>
 public sealed class SimRadBodyMontageTests
 {
-    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-1.ovox";
+    private const string DefaultOvox = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms\ratic-12358-body-2.ovox";
     private const string DefaultSeries = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\body\ratic-12358-11810";
     private const string DefaultDir = @"D:\Olympus\Olympus2_DataResources\_agent_tmp_ratic\body-sim";
     private const double SourcePixelMm = 0.702;
+
+    /// <summary>What <c>ratic-12358-body@2</c> adds inside the labelled liver (D215, the user's "brighten its liver").</summary>
+    private const double LiverBrighteningHu = 48;
 
     /// <summary>An organ circle on the real 5 mm image at <paramref name="Z"/> (table mm): centre column and row, radius in pixels.</summary>
     private sealed record Roi(string Organ, double Z, int Col, int Row, int Radius, double ToleranceHu);
@@ -74,9 +77,13 @@ public sealed class SimRadBodyMontageTests
             int[] idx = Circle(roi);
             float[] r = Real(roi.Z), m = Sim(roi.Z);
             double mr = idx.Average(i => r[i]), ms = idx.Average(i => m[i]);
-            string line = string.Create(CultureInfo.InvariantCulture, $"{roi.Organ} | {roi.Z:F0} | {mr:F1} / {ms:F1} | {ms - mr:+0.0;-0.0} | {Sd(idx, r):F1} / {Sd(idx, m):F1}");
+            // @2 brightens the liver on purpose (D215): its sim reads that much above the real series, with an enhanced organ's tolerance
+            // (the brightened liver hardens like the other enhanced organs: measured +41 of the +48)
+            bool brightened = roi.Organ == "liver" && body.Version >= 2;
+            double intended = brightened ? LiverBrighteningHu : 0, tolerance = brightened ? 10 : roi.ToleranceHu;
+            string line = string.Create(CultureInfo.InvariantCulture, $"{roi.Organ} | {roi.Z:F0} | {mr:F1} / {ms:F1} | {ms - mr:+0.0;-0.0}{(brightened ? $" (intended +{intended:F0})" : "")} | {Sd(idx, r):F1} / {Sd(idx, m):F1}");
             lines.Add(line);
-            if (Math.Abs(ms - mr) > roi.ToleranceHu) misses.Add(line);
+            if (Math.Abs(ms - mr - intended) > tolerance) misses.Add(line);
         }
         File.WriteAllLines(Path.Combine(dir, "numbers.txt"), lines);
         int[] picks = [.. MontageZ.Select(z => Array.IndexOf(zs, z))];
