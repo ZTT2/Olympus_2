@@ -16,7 +16,7 @@ For whoever looks after the server. The app side (connecting computers, joining,
 
 Everything the service keeps is in the `olympus-sync_sync-data` volume: `rows.db` (records, accounts, the last 90 days
 of the access log), `blobs/` (stored files by hash), `backups/` (nightly copies of `rows.db`, newest 7),
-`access-log/` (monthly access-log exports, D227) and `refresh.key`. The `blobs-backup` sidecar reads the volume and
+`access-log/` (monthly access-log exports, D228) and `refresh.key`. The `blobs-backup` sidecar reads the volume and
 writes only in `access-log/copied/` (Docker Engine 26 or later, for the volume's `subpath`).
 
 ## Before you start (yours to do)
@@ -70,7 +70,7 @@ attempts are counted in the access log (`AccessLog.Refused`).
 | Stored files (`blobs/`) | bucket `…/olympus-sync/blobs` | nightly, `BACKUP_HOUR_UTC` | all; files are never overwritten there |
 | Access log, monthly exports | VM `access-log/` and bucket `…/olympus-sync/access-log` | a month once all of it is 90 days old; copied nightly | 6 years in the bucket (lifecycle rule below); 400 days on the VM; 90 days in `rows.db` |
 
-**Access log (HIPAA row 13, D227).** Once a day the service writes each whole month whose rows are all older than
+**Access log (HIPAA row 13, D228).** Once a day the service writes each whole month whose rows are all older than
 `SYNC_ACCESS_LOG_SERVER_DAYS` (90) to `access-log/access-log-YYYY-MM.jsonl.gz`, with a `.sha256` beside it, and checks the
 file against the table. The sidecar copies it to the bucket (never overwriting) and stamps it in `access-log/copied/` with
 the MD5 the bucket reports for its copy;
@@ -102,7 +102,7 @@ docker compose up -d
 
 Point the DNS name at the new VM if its address changed, then run `check-tls.sh`.
 
-**Same service, same id (D228).** The service identity lives in `rows.db`, so the restored service has the same id and
+**Same service, same id (D229).** The service identity lives in `rows.db`, so the restored service has the same id and
 the computers sync with it as before, at the old address or a new one. A computer that meets a service with another id
 (a new, empty one, or another practice's) stops with *Sync problem* and sends nothing: never set up a fresh service in
 place of a lost one; restore it.

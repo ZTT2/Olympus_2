@@ -250,7 +250,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     private static readonly HashSet<SimMedViewModel> RunningScenarios = [];
 
     /// <summary>
-    /// A Sim Med scenario is running on an open Sim Med page: the idle lock's timer doesn't count (D226), so the instructor
+    /// A Sim Med scenario is running on an open Sim Med page: the idle lock's timer doesn't count (D227), so the instructor
     /// console never locks mid-run. A scenario runs from Start Scenario until the page is closed.
     /// </summary>
     public static bool AnyScenarioRunning

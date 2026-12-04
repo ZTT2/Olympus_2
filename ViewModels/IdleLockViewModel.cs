@@ -8,7 +8,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The idle lock screen (D226) over the main window: "Olympus is locked", who is signed in, the password with Unlock, and
+/// The idle lock screen (D227) over the main window: "Olympus is locked", who is signed in, the password with Unlock, and
 /// Sign out instead. Owned by <see cref="MainViewModel"/>; holds no reference to it (D52): the account, the password check
 /// and the sign-out come in as delegates.
 /// </summary>

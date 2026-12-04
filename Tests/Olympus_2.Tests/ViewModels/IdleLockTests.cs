@@ -14,7 +14,7 @@ using Olympus_2.Views.SimMed;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// The idle lock (D226, HIPAA checklist row 19): it locks after the set time without input, input starts the time again, Off
+/// The idle lock (D227, HIPAA checklist row 19): it locks after the set time without input, input starts the time again, Off
 /// never locks, a running Sim Med scenario holds it, only the locking account's password unlocks, Sign out instead and five
 /// wrong passwords sign out, the patient monitor and Sim Med panels are never covered, and nothing open is lost.
 /// </summary>

@@ -36,7 +36,7 @@ services:
   volume-init:
     image: ${SYNC_IMAGE:-olympus-sync:latest}
     user: root
-    # Also makes the access-log folders (D227), so the sidecar can mount access-log/copied before the first export.
+    # Also makes the access-log folders (D228), so the sidecar can mount access-log/copied before the first export.
     entrypoint: ["/bin/sh", "-c", "mkdir -p /data/access-log/copied && chown 1654:1654 /data /data/access-log /data/access-log/copied && chmod 0700 /data"]
     volumes:
       - sync-data:/data
@@ -56,7 +56,7 @@ services:
       Sync__TrustedProxies__0: 172.28.0.2   # Caddy: X-Forwarded-For is believed from it only
       Sync__MinimumAppVersion: ${SYNC_MINIMUM_APP_VERSION:-2.23.0}
       Sync__UnreferencedFileDays: ${SYNC_UNREFERENCED_FILE_DAYS:-90}
-      Sync__AccessLogArchive: ${SYNC_ACCESS_LOG_ARCHIVE:-true}          # access-log retention (D227)
+      Sync__AccessLogArchive: ${SYNC_ACCESS_LOG_ARCHIVE:-true}          # access-log retention (D228)
       Sync__AccessLogServerDays: ${SYNC_ACCESS_LOG_SERVER_DAYS:-90}
       Logging__LogLevel__Default: Information
     volumes:
@@ -105,7 +105,7 @@ services:
     volumes:
       - ./backup-blobs.sh:/backup-blobs.sh:ro
       - sync-data:/data:ro
-      # The one place it writes: a stamp per access-log export the bucket holds (D227). Needs Docker Engine 26 or later.
+      # The one place it writes: a stamp per access-log export the bucket holds (D228). Needs Docker Engine 26 or later.
       - type: volume
         source: sync-data
         target: /data/access-log/copied

@@ -26,7 +26,7 @@
          uniformly scaled to fit the current monitor (see Services/UiScaleService.cs). -->
     <LayoutTransformControl x:Name="ScaleHost">
         <Grid>
-            <!-- While the idle lock screen shows, nothing under it takes the keyboard or the pointer (D226). -->
+            <!-- While the idle lock screen shows, nothing under it takes the keyboard or the pointer (D227). -->
             <Grid x:Name="AppContent" IsEnabled="{Binding !IdleLock.IsShown}">
                 <ContentControl Content="{Binding CurrentPage}" />
                 <shadUi:DialogHost Manager="{Binding Dialog}" />

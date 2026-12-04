@@ -58,7 +58,7 @@ public static class SyncSettings
 
     /// <summary>
     /// Forgets the server address (Disconnect): sync stops on this installation; the device name stays. The service identity it
-    /// joined stays (D228): this database holds that service's records, so it never syncs with another; joining another service
+    /// joined stays (D229): this database holds that service's records, so it never syncs with another; joining another service
     /// replaces the database.
     /// </summary>
     public static void ClearServerAddress(string connectionString)

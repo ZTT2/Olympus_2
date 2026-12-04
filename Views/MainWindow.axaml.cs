@@ -34,7 +34,7 @@ public partial class MainWindow : ShadUI.Window
         UiScaleService.SettingsChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => UiScaleService.SettingsChanged -= OnDisplaySettingsChanged;
 
-        // The idle lock (D226): input in any Olympus window counts; a timer checks the idle time and watches a sign-out question.
+        // The idle lock (D227): input in any Olympus window counts; a timer checks the idle time and watches a sign-out question.
         IdleLockInput.Install();
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _idleTimer.Tick += (_, _) => OnIdleTick();

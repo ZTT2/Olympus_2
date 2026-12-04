@@ -6,7 +6,7 @@ using static Olympus.Sync.Tests.Harness.Fixtures;
 namespace Olympus.Sync.Tests;
 
 /// <summary>
-/// The pinned service identity (D228): an installation stores the id of the service it joined and refuses to sync with
+/// The pinned service identity (D229): an installation stores the id of the service it joined and refuses to sync with
 /// another one at the same address (<c>wrong_service</c>, nothing sent or fetched). A restored service keeps its id; an
 /// installation from before the pin stores it on its first run; only joining (a new database) takes another.
 /// </summary>

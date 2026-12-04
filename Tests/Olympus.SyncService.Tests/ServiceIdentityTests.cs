@@ -3,7 +3,7 @@ using Olympus.SyncService.Data;
 
 namespace Olympus.SyncService.Tests;
 
-/// <summary>The service identity (D228): made once in <c>rows.db</c>, the same after a restart and a restore, another for another service.</summary>
+/// <summary>The service identity (D229): made once in <c>rows.db</c>, the same after a restart and a restore, another for another service.</summary>
 public sealed class ServiceIdentityTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "olympus-service-id-tests-" + Guid.NewGuid().ToString("N"));

@@ -5,7 +5,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
-/// <summary>The idle lock screen (D226). When it appears, the cursor goes to the password box; Enter unlocks.</summary>
+/// <summary>The idle lock screen (D227). When it appears, the cursor goes to the password box; Enter unlocks.</summary>
 public partial class IdleLockView : UserControl
 {
     private IdleLockViewModel? _viewModel;

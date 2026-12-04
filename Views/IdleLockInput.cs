@@ -8,7 +8,7 @@ using Olympus_2.Services;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// Feeds keyboard and pointer input from every Olympus window to the idle lock (D226), through class handlers on
+/// Feeds keyboard and pointer input from every Olympus window to the idle lock (D227), through class handlers on
 /// <see cref="Window"/> that see handled events too, and picks the windows the lock hides. Never polls the operating
 /// system's idle time (it differs on macOS and Linux).
 /// </summary>
