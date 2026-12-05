@@ -11,6 +11,7 @@ using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.SimMed;
+using Olympus_2.Services.Dicom;
 
 namespace Olympus_2.Services.SimRad;
 
@@ -22,6 +23,11 @@ namespace Olympus_2.Services.SimRad;
 /// </summary>
 public sealed record SimRadPersonSeries(string Description, string Folder, double ZMinMm, double ZMaxMm, bool HeadTechnique,
     ContrastPhase? Phase, double FieldOfViewMm, double AnchorWaterMm);
+
+/// <summary>
+/// One series a CT acquisition writes (D255): its name, the plane of a reformat (null: axial), and its slice thickness and spacing, mm.
+/// </summary>
+public sealed record SimRadCtOutput(string Name, ReformatPlane? Plane, double ThicknessMm, double SpacingMm);
 
 public sealed partial class SimRadCt
 {
@@ -124,8 +130,12 @@ public sealed partial class SimRadCt
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(series);
-        double z0 = Math.Max(series.ZMinMm, volume.Bounds.Min.Z + SliceMm / 2), z1 = Math.Min(series.ZMaxMm, volume.Bounds.Max.Z - SliceMm / 2);
+        // D255: one thin acquisition, wider than the series by the thickest derived slice's reach, so every derived series covers the range
+        double reach = CtSeriesDerivation.ProfileReachMm(CtOutputs.Max(o => o.ThicknessMm), VoxelHeadRecipe.GaussianSliceFwhmRatio);
+        double z0 = Math.Max(series.ZMinMm - reach, volume.Bounds.Min.Z + ThinSliceMm / 2), z1 = Math.Min(series.ZMaxMm + reach, volume.Bounds.Max.Z - ThinSliceMm / 2);
         double middle = (z0 + z1) / 2;
+        int count = Math.Max(1, (int)Math.Floor((z1 - z0) / ThinSliceMm) + 1);
+        double first = middle - (count - 1) * ThinSliceMm / 2;
         string name = "Real person (" + volume.KeyAtVersion + (series.Phase is { } p ? ", " + SimRadContrastPhases.Words(p) : "") + ")";
         return new CtAcquisitionRequest
         {
@@ -138,8 +148,8 @@ public sealed partial class SimRadCt
             Kv = Kv,
             MAs = series.HeadTechnique ? VoxelHeadMas : VoxelBodyMas,
             Recipe = series.HeadTechnique ? VoxelHeadRecipe : VoxelBodyScatterRecipe,
-            SliceZMm = SliceCentres(z1 - z0).Select(z => z + middle).ToArray(),
-            SliceThicknessMm = SliceMm,
+            SliceZMm = [.. Enumerable.Range(0, count).Select(k => first + k * ThinSliceMm)],
+            SliceThicknessMm = ThinSliceMm,
             FieldOfViewMm = series.FieldOfViewMm,
             Kernel = series.HeadTechnique ? FbpKernel.HeadStandard : FbpKernel.Standard,
             Seed = (ulong)Math.Max(1, orderId),
@@ -161,9 +171,57 @@ public sealed partial class SimRadCt
         return new SimRadCtSeries(PersonAcquisition(volume, iodine, slabLabels, s, job.Request.OrderId), s.Description, anatomy, s.Folder);
     }
 
+    /// <summary>The thickness of the whole-body phantom's one acquisition per series (D255): 2 detector rows of 0.625 mm, the scanner's usual thin recon.</summary>
+    public const double ThinSliceMm = 1.25;
+
     /// <summary>
-    /// A study on the whole-body phantom (D231): its series made side by side (D222), each slab painted and phased in the background before
-    /// its own pipeline runs; one failing cancels the others.
+    /// The series made from each acquisition (D255), as a scanner's protocol makes them from one thin scan: 5 mm axial (as before), the thin
+    /// axial itself, and 3 mm coronal and sagittal reformats.
+    /// </summary>
+    public static IReadOnlyList<SimRadCtOutput> CtOutputs { get; } =
+    [
+        new("Axial 5 mm", null, SliceMm, SliceMm),
+        new("Axial 1.25 mm", null, ThinSliceMm, ThinSliceMm),
+        new("Coronal 3 mm", ReformatPlane.Coronal, 3.0, 3.0),
+        new("Sagittal 3 mm", ReformatPlane.Sagittal, 3.0, 3.0),
+    ];
+
+    /// <summary>
+    /// The images of <paramref name="output"/> from <paramref name="thin"/> (the acquisition) over <paramref name="zMinMm"/> to
+    /// <paramref name="zMaxMm"/>: thicker axial slices (<see cref="CtSeriesDerivation.Thicker"/>) or the thin ones in the range, or a reformat
+    /// of the thin slices in the range (its geometry with it).
+    /// </summary>
+    public static (CtImageVolume Images, CtReformatGeometry? Reformat) DeriveOutput(CtImageVolume thin, SimRadCtOutput output, double zMinMm, double zMaxMm)
+    {
+        ArgumentNullException.ThrowIfNull(thin);
+        ArgumentNullException.ThrowIfNull(output);
+        CtImageVolume inRange = Within(thin, zMinMm, zMaxMm);
+        if (output.Plane is { } plane)
+        {
+            CtReformat r = CtSeriesDerivation.Reformat(inRange, plane, output.ThicknessMm, output.SpacingMm);
+            return (r.Images, CtReformatGeometry.Of(r));
+        }
+        if (Math.Abs(output.ThicknessMm - thin.SliceThicknessMm) < 1e-9) return (inRange, null);
+        CtImageVolume thick = CtSeriesDerivation.Thicker(thin, output.ThicknessMm, output.SpacingMm, VoxelHeadRecipe.GaussianSliceFwhmRatio);
+        return (Within(thick, zMinMm - output.ThicknessMm / 2, zMaxMm + output.ThicknessMm / 2), null);
+    }
+
+    /// <summary>The slices of <paramref name="v"/> whose centres lie in [<paramref name="lo"/>, <paramref name="hi"/>] (at least the one nearest the middle).</summary>
+    private static CtImageVolume Within(CtImageVolume v, double lo, double hi)
+    {
+        int[] keep = [.. Enumerable.Range(0, v.SliceCount).Where(k => v.SliceCentresZMm[k] >= lo - 1e-6 && v.SliceCentresZMm[k] <= hi + 1e-6)];
+        if (keep.Length == v.SliceCount) return v;
+        if (keep.Length == 0) keep = [Enumerable.Range(0, v.SliceCount).MinBy(k => Math.Abs(v.SliceCentresZMm[k] - (lo + hi) / 2))];
+        int pixels = v.Columns * v.Rows;
+        var hu = new float[(long)keep.Length * pixels];
+        for (int n = 0; n < keep.Length; n++) Array.Copy(v.Hu, (long)keep[n] * pixels, hu, (long)n * pixels, pixels);
+        return v with { SliceCentresZMm = [.. keep.Select(k => v.SliceCentresZMm[k])], Hu = hu };
+    }
+
+    /// <summary>
+    /// A study on the whole-body phantom (D231): its acquisitions made side by side (D222), each slab painted and phased in the background
+    /// before its own pipeline runs; one failing cancels the others. D255: each acquisition is thin and writes every
+    /// <see cref="CtOutputs"/> series, numbered through the study.
     /// </summary>
     private async Task<SimImagingResult?> MakePersonAsync(SimRadJob job, CtVoxelVolume person, BodyLabels labels, CancellationToken cancellationToken)
     {
@@ -176,7 +234,8 @@ public sealed partial class SimRadCt
             try
             {
                 SimRadCtSeries s = await Task.Run(() => MakePersonSeries(job, person, labels, plan[i]), failed.Token).ConfigureAwait(false);
-                await RunSeriesAsync(job, s, i, plan.Count, operators, studyKey, failed.Token).ConfigureAwait(false);
+                await RunDerivedSeriesAsync(job, s, plan[i].ZMinMm, plan[i].ZMaxMm, i * CtOutputs.Count, plan.Count * CtOutputs.Count, operators, studyKey, failed.Token)
+                    .ConfigureAwait(false);
             }
             catch
             {

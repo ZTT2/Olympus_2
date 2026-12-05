@@ -156,6 +156,93 @@ public sealed class SimRadPersonEndToEndTests
         }
     }
 
+    /// <summary>
+    /// D255: a 5 mm slice built from the 1.25 mm acquisition against one acquired at 5 mm as before, on her head (head technique) and her
+    /// abdomen (body technique with scatter), at the same six heights: the mean and SD in a central disc (brain, liver level), the RMS of the
+    /// difference over the body; to five-mm-from-thin.txt.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Five_mm_from_thin_slices_match_five_mm_acquired()
+    {
+        CtVoxelVolume person;
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
+        string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
+        var compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0)
+        {
+            ScatterKernels = new Olympus.Simulation.Physics.Ct.DirectoryScatterKernelCache(Path.Combine(userTemp, "olympus-simrad-ct-kernels")),
+        };
+        var lines = new List<string> { "study | z | direct mean/SD | from thin mean/SD | RMS diff over the body (HU)" };
+        foreach ((string spec, double zc) in new[] { ("ct-head", 160.0), ("ct-abdomen", -300.0) })
+        {
+            SimImagingRequest order = Order(spec);
+            SimRadPersonSeries s = SimRadCt.PersonPlan(order, person, labels)[0];
+            (CtVoxelVolume volume, IodineMap? iodine, BodyLabels slabLabels) = SimRadCt.PersonVolume(person, labels, order, s);
+            Olympus.Simulation.Pipeline.CtAcquisitionRequest thinReq = SimRadCt.PersonAcquisition(volume, iodine, slabLabels, s, 7);
+            double[] zs = [.. Enumerable.Range(0, 6).Select(i => zc + (i - 2.5) * 5)];
+            double reach = Olympus.Simulation.Physics.Ct.CtSeriesDerivation.ProfileReachMm(5);
+            thinReq = thinReq with { SliceZMm = [.. thinReq.SliceZMm.Where(z => z >= zs[0] - reach - 1.25 && z <= zs[^1] + reach + 1.25)] };
+            var direct = thinReq with { SliceZMm = zs, SliceThicknessMm = 5 };
+            var pipe = () => new Olympus.Simulation.Pipeline.CtAcquisitionPipeline(ComputeResolver.Resolve(compute), new Olympus.Simulation.Pipeline.InMemoryStageCache());
+            var a = pipe().Run(direct, null, TestContext.Current.CancellationToken).Volume;
+            var thin = pipe().Run(thinReq, null, TestContext.Current.CancellationToken).Volume;
+            var b = Olympus.Simulation.Physics.Ct.CtSeriesDerivation.Thicker(thin, 5, 5);
+            int n = a.Columns * a.Rows;
+            for (int i = 0; i < zs.Length; i++)
+            {
+                int k = Enumerable.Range(0, b.SliceCount).MinBy(j => Math.Abs(b.SliceCentresZMm[j] - zs[i]));
+                if (Math.Abs(b.SliceCentresZMm[k] - zs[i]) > 0.7) { lines.Add(string.Create(CultureInfo.InvariantCulture, $"{spec} | {zs[i]:F0} | no thin-made slice within 0.7 mm (nearest {b.SliceCentresZMm[k]:F1})")); continue; }
+                float[] da = a.Hu.AsSpan(i * n, n).ToArray(), db = b.Hu.AsSpan(k * n, n).ToArray();
+                (double M, double S) Disc(float[] img)
+                {
+                    var v = new List<double>();
+                    int c = a.Columns / 2, r = a.Rows / 2, rad = (int)(15 / a.PixelSpacingMm);
+                    for (int y = -rad; y <= rad; y++) for (int x = -rad; x <= rad; x++) if (x * x + y * y <= rad * rad) v.Add(img[(r + y) * a.Columns + c + x]);
+                    double m = v.Average();
+                    return (m, Math.Sqrt(v.Average(t => (t - m) * (t - m))));
+                }
+                (double ma, double sa) = Disc(da);
+                (double mb, double sb) = Disc(db);
+                double sum = 0; int cnt = 0;
+                for (int p = 0; p < n; p++) if (da[p] > -500) { sum += (da[p] - db[p]) * (da[p] - db[p]); cnt++; }
+                lines.Add(string.Create(CultureInfo.InvariantCulture, $"{spec} | {zs[i]:F0} | {ma:F1}/{sa:F1} | {mb:F1}/{sb:F1} | {Math.Sqrt(sum / Math.Max(1, cnt)):F1}"));
+            }
+            Directory.CreateDirectory(Dir);
+            File.WriteAllLines(Path.Combine(Dir, "five-mm-from-thin.txt"), lines);
+        }
+    }
+
+    /// <summary>A male CT head on the mesh, straight through the modality (no Sim Rad wait), so an exception surfaces (D255 debugging).</summary>
+    [Fact(Explicit = true)]
+    public async Task A_male_mesh_study_through_the_modality()
+    {
+        string root = Path.Combine(Dir, "male-mesh");
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+        // OLYMPUS_PERSON_MALE=1: the 12358 body and its labels on this GPU (the app's setup), else the mesh on the CPU
+        CtVoxelVolume? body = null; BodyLabels? bodyLabels = null; ComputeOptions compute = ComputeOptions.Default;
+        Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = null;
+        if (Environment.GetEnvironmentVariable("OLYMPUS_PERSON_MALE") == "1")
+        {
+            using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Body.FileName))) body = OvoxFormat.Read(f).Volume;
+            bodyLabels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.BodyOrganLabels.FileName));
+            gpu = Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
+            string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
+            compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0)
+            {
+                ScatterKernels = new Olympus.Simulation.Physics.Ct.DirectoryScatterKernelCache(Path.Combine(userTemp, "olympus-simrad-ct-kernels")),
+            };
+        }
+        using var _ = gpu;
+        var modality = new SimRadCt(() => compute, () => null, () => body, () => bodyLabels);
+        var sw = Stopwatch.StartNew();
+        SimImagingResult? r = await modality.MakeAsync(new SimRadJob(SimRadImagingTests.Request(Environment.GetEnvironmentVariable("OLYMPUS_PERSON_STUDIES") ?? "ct-head"),
+            Olympus.Simulation.Phantoms.Anatomy.AnatomicalPhantom.AdultMale, root), TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(Dir);
+        File.WriteAllText(Path.Combine(Dir, "male-mesh.txt"), string.Create(CultureInfo.InvariantCulture, $"{sw.Elapsed.TotalSeconds:F1} s, {Directory.GetFiles(root, "*.dcm", SearchOption.AllDirectories).Length} files"));
+        Assert.NotNull(r);
+    }
+
     /// <summary>The order's brain bleed is painted into the head series' slab, and its liver injury into the body series' (D231).</summary>
     [Fact(Explicit = true)]
     public void Lesions_are_painted_into_the_whole_body_phantom()
@@ -280,7 +367,7 @@ public sealed class SimRadPersonEndToEndTests
             var job = new SimRadJob(SimRadImagingTests.Request("ct-abdomen"), Olympus.Simulation.Phantoms.Anatomy.AnatomicalPhantom.AdultMale, Dir);
             var sw = Stopwatch.StartNew();
             SimRadCtSeries s = Assert.Single(SimRadCt.Series(job, null, body, bodyLabels));
-            Run("12358 ct-abdomen", Middle(s.Request), sw.Elapsed.TotalSeconds);
+            Run("12358 ct-abdomen (thin)", Middle(SimRadCt.ThinOf(s.Request).Thin), sw.Elapsed.TotalSeconds);
         }
         foreach (string spec in (Environment.GetEnvironmentVariable("OLYMPUS_PERSON_STUDIES") ?? "ct-head").Split(','))
         {

@@ -53,6 +53,28 @@ public class DicomSimulationWriterTests
     }
 
     [Fact]
+    public async Task A_reformat_carries_its_plane_and_is_marked_reformatted()
+    {
+        using var t = new TempFolder();
+        SimulationDicomRequest axial = SimulationDicomFixture.Request(Path.Combine(t.Path, "out"));
+        var positions = Enumerable.Range(0, axial.Volume.SliceCount).Select(i => new Olympus.Simulation.Geometry.Vec3(-10, -20 + i, 30)).ToList();
+        var request = axial with
+        {
+            Reformat = new CtReformatGeometry(positions, new Olympus.Simulation.Geometry.Vec3(1, 0, 0), new Olympus.Simulation.Geometry.Vec3(0, 0, -1)),
+        };
+        var result = await DicomSimulationWriter.WriteAsync(request, null, TestContext.Current.CancellationToken);
+        var ds = DicomFile.Open(result.Files[1]).Dataset;
+        Assert.Equal(new[] { 1.0, 0, 0, 0, 0, -1 }, ds.GetValues<decimal>(DicomTag.ImageOrientationPatient).Select(d => (double)d));
+        Assert.Equal(new[] { -10.0, -19, 30 }, ds.GetValues<decimal>(DicomTag.ImagePositionPatient).Select(d => (double)d));
+        Assert.Equal("REFORMATTED", ds.GetValues<string>(DicomTag.ImageType)[2]);
+        Assert.Equal("SIMULATED", ds.GetValues<string>(DicomTag.ImageType)[3]);
+        await Assert.ThrowsAsync<ArgumentException>(() => DicomSimulationWriter.WriteAsync(request with
+        {
+            OutputFolder = Path.Combine(t.Path, "bad"), Reformat = request.Reformat! with { FirstPixelCentresMm = positions.Take(1).ToList() },
+        }, null, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Geometry_and_technique_follow_the_volume_and_request()
     {
         var (result, t) = await Write("FFS");
