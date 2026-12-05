@@ -329,6 +329,18 @@
    "citation": "Herscovitch P, Raichle ME. What is the correct value for the brain-blood partition coefficient for water? J Cereb Blood Flow Metab 1985;5(1):65-69. doi:10.1038/jcbfm.1985.9",
    "url": "https://www.osti.gov/biblio/6843257",
    "retrieved": "2026-12-03"
+  },
+  {
+   "key": "itis2025",
+   "citation": "Baumgartner C, Hasgall PA, Di Gennaro F, Neufeld E, Lloyd B, Gosselin MC, Payne D, Klingenboeck A, Kuster N. IT'IS Database for thermal and electromagnetic parameters of biological tissues, Version 5.0, August 21, 2025. doi:10.13099/VIP21000-05-0 (Water Content table: average water mass per cent of each tissue).",
+   "url": "https://itis.swiss/virtual-population/tissue-properties/database/water-content",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "key": "medphys2026",
+   "citation": "Correlation of ultrasound attenuation with proton density fat fraction across multiple organs in healthy volunteers. Med Phys 2026;53:e70475. doi:10.1002/mp.70475 (Table 4: literature PDFF per organ).",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13158173/",
+   "retrieved": "2026-12-05"
   }
  ],
  "bold": {
@@ -2028,11 +2040,11 @@
     "note": "Brain and cord lipids are membrane and myelin lipids with very short T2, not visible at the triglyceride resonance: no fat signal."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.04443,
+    "source": "he2009",
+    "where": "brain-white: Table 2 total relative to water + water -9.05 ppm (reichenbach2016)",
+    "basis": "proxy:brain-white",
+    "note": "no spinal-cord value opened; brain-white's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "nerve": {
@@ -3005,11 +3017,11 @@
   "liver": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.809,
+     "source": "itis2025",
+     "where": "Water Content table, Liver: 76.33 %",
+     "basis": "computed",
+     "note": "0.7633 g water/g x density 1.06 g/mL (composition table) = 0.809 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 586,
@@ -3046,11 +3058,11 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.809,
+     "source": "itis2025",
+     "where": "Water Content table, Liver: 76.33 %",
+     "basis": "computed",
+     "note": "0.7633 g water/g x density 1.06 g/mL (composition table) = 0.809 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 809,
@@ -3109,72 +3121,72 @@
     "note": "Median with IQR as range; cohort includes some steatosis (MRS-PDFF median 2.9%, IQR 1.6-5.3). Common steatosis threshold 5.56% (Szczepaniak)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no liver value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "gallbladder-bile": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.916,
+     "source": "itis2025",
+     "where": "Water Content table, Bile: 88.95 %",
+     "basis": "computed",
+     "note": "0.8895 g water/g x density 1.03 g/mL (composition table) = 0.916 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 4167,
+     "source": "west2013",
+     "where": "csf: Table 1, R1 0.24 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "no gallbladder-bile value opened; csf's. Gap fill for Sim Rad body MR (D251)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1149,
+     "source": "west2013",
+     "where": "csf: Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "proxy:csf",
+     "note": "no gallbladder-bile value opened; csf's. Gap fill for Sim Rad body MR (D251)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1149,
+     "source": "west2013",
+     "where": "csf: Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing; B0 inhomogeneity comes from the field map. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.916,
+     "source": "itis2025",
+     "where": "Water Content table, Bile: 88.95 %",
+     "basis": "computed",
+     "note": "0.8895 g water/g x density 1.03 g/mL (composition table) = 0.916 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 4391,
+     "source": "bojorquez2017",
+     "where": "csf: Table 1c CSF (Shin)",
+     "basis": "proxy:csf",
+     "note": "no gallbladder-bile value opened; csf's. Gap fill for Sim Rad body MR (D251)."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1266,
+     "source": "west2013",
+     "where": "csf: Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "proxy:csf",
+     "note": "no gallbladder-bile value opened; csf's. Gap fill for Sim Rad body MR (D251)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1266,
+     "source": "west2013",
+     "where": "csf: Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing; B0 inhomogeneity comes from the field map. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
@@ -3204,11 +3216,11 @@
   "pancreas": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.764,
+     "source": "itis2025",
+     "where": "Water Content table, Pancreas: 73.18 %",
+     "basis": "computed",
+     "note": "0.7318 g water/g x density 1.044 g/mL (composition table) = 0.764 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 584,
@@ -3233,20 +3245,20 @@
      "note": "human in vivo; range = mean +/- SD (6)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 25.8,
+     "source": "alam2016",
+     "where": "liver: Table 1, healthy controls, median",
+     "basis": "proxy:liver",
+     "note": "no pancreas value opened; liver's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.764,
+     "source": "itis2025",
+     "where": "Water Content table, Pancreas: 73.18 %",
+     "basis": "computed",
+     "note": "0.7318 g water/g x density 1.044 g/mL (composition table) = 0.764 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 725,
@@ -3271,11 +3283,11 @@
      "note": "human in vivo; range = mean +/- SD (7). Earlier note: SD 7"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 17.3,
+     "source": "alam2016",
+     "where": "liver: Table 1, healthy controls, median",
+     "basis": "proxy:liver",
+     "note": "no pancreas value opened; liver's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
@@ -3300,21 +3312,21 @@
     ]
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no pancreas value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "spleen": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.841,
+     "source": "itis2025",
+     "where": "Water Content table, Spleen: 79.34 %",
+     "basis": "computed",
+     "note": "0.7934 g water/g x density 1.06 g/mL (composition table) = 0.841 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1057,
@@ -3339,20 +3351,20 @@
      "note": "human in vivo; range = mean +/- SD (15)."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 70.7,
+     "source": "pmc5603702",
+     "where": "kidney-cortex: Table 2, cortex T2*, 1.5 T",
+     "basis": "proxy:kidney-cortex",
+     "note": "no spleen value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.841,
+     "source": "itis2025",
+     "where": "Water Content table, Spleen: 79.34 %",
+     "basis": "computed",
+     "note": "0.7934 g water/g x density 1.06 g/mL (composition table) = 0.841 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1328,
@@ -3377,11 +3389,11 @@
      "note": "human in vivo; range = mean +/- SD (9). Earlier note: SD 9"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 49.6,
+     "source": "pmc5603702",
+     "where": "kidney-cortex: Table 2, cortex T2*, 3 T",
+     "basis": "proxy:kidney-cortex",
+     "note": "no spleen value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
@@ -3395,28 +3407,28 @@
     ]
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no spleen value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no spleen value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "kidney-cortex": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.848,
+     "source": "itis2025",
+     "where": "Water Content table, Kidney (Cortex): 80.5 %",
+     "basis": "computed",
+     "note": "0.8050 g water/g x density 1.053 g/mL (composition table) = 0.848 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 966,
@@ -3450,11 +3462,11 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.848,
+     "source": "itis2025",
+     "where": "Water Content table, Kidney (Cortex): 80.5 %",
+     "basis": "computed",
+     "note": "0.8050 g water/g x density 1.053 g/mL (composition table) = 0.848 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1142,
@@ -3498,18 +3510,22 @@
     "note": "SD 0.09; Kilickesmez 2.08"
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "measured",
+    "range": [
+     0.009,
+     0.011
+    ],
+    "note": "Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no kidney-cortex value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "kidney-medulla": {
@@ -3618,11 +3634,11 @@
   "stomach-wall": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.814,
+     "source": "itis2025",
+     "where": "Water Content table, Stomach: 78.54 %",
+     "basis": "computed",
+     "note": "0.7854 g water/g x density 1.037 g/mL (composition table) = 0.814 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1309,
@@ -3647,20 +3663,20 @@
      "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no stomach-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.814,
+     "source": "itis2025",
+     "where": "Water Content table, Stomach: 78.54 %",
+     "basis": "computed",
+     "note": "0.7854 g water/g x density 1.037 g/mL (composition table) = 0.814 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1514,
@@ -3676,33 +3692,33 @@
      "basis": "proxy:uterus"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no stomach-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no stomach-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no stomach-wall value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no stomach-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "stomach-contents": {
@@ -3791,11 +3807,11 @@
   "small-intestine-wall": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.802,
+     "source": "itis2025",
+     "where": "Water Content table, Small Intestine: 77.37 %",
+     "basis": "computed",
+     "note": "0.7737 g water/g x density 1.037 g/mL (composition table) = 0.802 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1309,
@@ -3820,20 +3836,20 @@
      "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no small-intestine-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.802,
+     "source": "itis2025",
+     "where": "Water Content table, Small Intestine: 77.37 %",
+     "basis": "computed",
+     "note": "0.7737 g water/g x density 1.037 g/mL (composition table) = 0.802 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1514,
@@ -3849,33 +3865,33 @@
      "basis": "proxy:uterus"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no small-intestine-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no small-intestine-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no small-intestine-wall value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no small-intestine-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "small-intestine-contents": {
@@ -3964,11 +3980,11 @@
   "colon-wall": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.808,
+     "source": "itis2025",
+     "where": "Water Content table, Large Intestine: 77.9 %",
+     "basis": "computed",
+     "note": "0.7790 g water/g x density 1.037 g/mL (composition table) = 0.808 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1309,
@@ -3993,20 +4009,20 @@
      "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no colon-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.808,
+     "source": "itis2025",
+     "where": "Water Content table, Large Intestine: 77.9 %",
+     "basis": "computed",
+     "note": "0.7790 g water/g x density 1.037 g/mL (composition table) = 0.808 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1514,
@@ -4022,33 +4038,33 @@
      "basis": "proxy:uterus"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no colon-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no colon-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no colon-wall value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no colon-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "colon-contents": {
@@ -4137,11 +4153,11 @@
   "oesophagus": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.788,
+     "source": "itis2025",
+     "where": "Water Content table, Esophagus: 76.0 %",
+     "basis": "computed",
+     "note": "0.7600 g water/g x density 1.037 g/mL (composition table) = 0.788 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1309,
@@ -4166,20 +4182,20 @@
      "note": "Proxy as at 3 T; myometrium. Range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no oesophagus value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.788,
+     "source": "itis2025",
+     "where": "Water Content table, Esophagus: 76.0 %",
+     "basis": "computed",
+     "note": "0.7600 g water/g x density 1.037 g/mL (composition table) = 0.788 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1514,
@@ -4195,43 +4211,43 @@
      "basis": "proxy:uterus"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no oesophagus value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no oesophagus value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no oesophagus value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no oesophagus value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "bladder-wall": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.728,
+     "source": "itis2025",
+     "where": "Water Content table, Urinary Bladder Wall: 70.0 %",
+     "basis": "computed",
+     "note": "0.7000 g water/g x density 1.04 g/mL (composition table) = 0.728 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1351.7,
@@ -4256,20 +4272,20 @@
      "note": "human EX VIVO (n=25); range = mean +/- SD."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no bladder-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.728,
+     "source": "itis2025",
+     "where": "Water Content table, Urinary Bladder Wall: 70.0 %",
+     "basis": "computed",
+     "note": "0.7000 g water/g x density 1.04 g/mL (composition table) = 0.728 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1514,
@@ -4285,33 +4301,33 @@
      "basis": "proxy:uterus"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no bladder-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no bladder-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.01,
+    "source": "medphys2026",
+    "where": "kidney-cortex: Table 4, kidney literature PDFF 1.0 % [0.90, 1.1] (Liu et al., Table 3, controls)",
+    "basis": "proxy:kidney-cortex",
+    "note": "no bladder-wall value opened; kidney-cortex's. Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no bladder-wall value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "urine": {
@@ -4338,11 +4354,11 @@
      "note": "water-like fluid; no tissue-specific value opened"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1149,
+     "source": "west2013",
+     "where": "Table 1, R2 0.87 s^-1, 1.5 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing; B0 inhomogeneity comes from the field map. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
@@ -4372,19 +4388,19 @@
      "note": "water-like fluid; no tissue-specific value opened"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 1266,
+     "source": "west2013",
+     "where": "Table 1, R2 0.79 s^-1, 3 T",
+     "basis": "computed",
+     "note": "T2* set to this field's T2: free fluid with no mesoscopic dephasing; B0 inhomogeneity comes from the field map. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00302,
+    "source": "helenius2002",
+    "where": "csf: tables, lateral ventricle middle part",
+    "basis": "proxy:csf",
+    "note": "no urine value opened; csf's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
     "value": 0.0,
@@ -4778,11 +4794,11 @@
   "lung": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.104,
+     "source": "itis2025",
+     "where": "Water Content table, Lung (Inflated): 27.2 %",
+     "basis": "computed",
+     "note": "0.2720 g water/g x density 0.382 g/mL (composition table) = 0.104 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1188,
@@ -4820,11 +4836,11 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.104,
+     "source": "itis2025",
+     "where": "Water Content table, Lung (Inflated): 27.2 %",
+     "basis": "computed",
+     "note": "0.2720 g water/g x density 0.382 g/mL (composition table) = 0.104 mL water/mL (water PD = 1); the fat signal is in the fat fraction. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 1390,
@@ -4834,11 +4850,11 @@
      "note": "T1 = 1/R1 computed from the published fit."
     },
     "t2Ms": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no lung value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     },
     "t2StarMs": {
      "value": 0.68,
@@ -4853,25 +4869,25 @@
     }
    },
    "adcMm2PerS": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": 0.00148,
+    "source": "wang2023qims",
+    "where": "muscle-skeletal: Table 1, Sandberg 3 T; others 1.39-1.60",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no lung value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    },
    "fatFraction": {
-    "value": null,
+    "value": 0.0,
     "source": null,
     "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "basis": "physiology",
+    "note": "lung parenchyma holds no triglyceride depot Gap fill for Sim Rad body MR (D251)."
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -3.06,
+    "source": "reichenbach2016",
+    "where": "text: water -9.05 ppm; air +0.36 ppm (SI)",
+    "basis": "computed",
+    "note": "tissue volume share 0.364 (lung 0.382 / soft tissue 1.05 g/mL) at water's -9.05 ppm, the rest air at +0.36 ppm. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "airway-wall": {
@@ -5250,11 +5266,11 @@
   "marrow-red": {
    "1.5": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "itis2025",
+     "where": "Water Content table, Bone Marrow (Red): 40.80 %",
+     "basis": "computed",
+     "note": "water 0.408 x 1.03 g/mL = 0.420 mL/mL, divided by (1 - fat fraction 0.4) for water and fat protons together. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 549,
@@ -5279,20 +5295,20 @@
      "note": "Vertebral marrow is the closest in vivo red-marrow measurement."
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 35.3,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 1.5 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no marrow-red value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "3.0": {
     "protonDensity": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 0.7,
+     "source": "itis2025",
+     "where": "Water Content table, Bone Marrow (Red): 40.80 %",
+     "basis": "computed",
+     "note": "water 0.408 x 1.03 g/mL = 0.420 mL/mL, divided by (1 - fat fraction 0.4) for water and fat protons together. Gap fill for Sim Rad body MR (D251)."
     },
     "t1Ms": {
      "value": 586,
@@ -5308,11 +5324,11 @@
      "basis": "proxy:bone-trabecular-axial"
     },
     "t2StarMs": {
-     "value": null,
-     "source": null,
-     "where": null,
-     "basis": null,
-     "note": "no value from an opened source; left null (no sensible proxy)"
+     "value": 31.7,
+     "source": "gold2004",
+     "where": "muscle-skeletal: Table 4, 3.0 T, knee muscle",
+     "basis": "proxy:muscle-skeletal",
+     "note": "no marrow-red value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
     }
    },
    "adcMm2PerS": {
@@ -5333,11 +5349,11 @@
     "note": "adult axial marrow is mixed red/yellow"
    },
    "magneticSusceptibilityPpm": {
-    "value": null,
-    "source": null,
-    "where": null,
-    "basis": null,
-    "note": "no value from an opened source; left null (no sensible proxy)"
+    "value": -9.05,
+    "source": "reichenbach2016",
+    "where": "muscle-skeletal: water",
+    "basis": "proxy:muscle-skeletal",
+    "note": "no marrow-red value opened; muscle-skeletal's. Gap fill for Sim Rad body MR (D251)."
    }
   },
   "marrow-yellow": {

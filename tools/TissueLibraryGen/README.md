@@ -15,4 +15,4 @@ when `<key>` is not a tissue class), gives tracer regions a role, and fails on a
 To fill gaps: edit the research table with a value from a source you opened (citation, table/page), run the assembler,
 run `TissueLibraryTests`. After a release, bump `VERSION` and copy the previous library file to `released/` (never change a released version).
 `released/tissue-library@1.json` is version 1; version 2 takes GM and WM T1/T2 from West 2013, the source of their PD, and sets
-the brain fat fraction to 0.
+the brain fat fraction to 0. Version 3 (D253) fills the MR gaps of the body label classes (Sim Rad body MR): proton density from the IT'IS v5.0 water-content table, kidney PDFF, lung susceptibility, and marked proxies.

@@ -2050,6 +2050,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 |---|---|
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
+| [MrBodyModel.cs](#mrbodymodelcs) | 225 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
@@ -2058,7 +2059,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [MrLesions.Parenchymal.cs](#mrlesionsparenchymalcs) | 124 |
 | [MrLesions.cs](#mrlesionscs) | 93 |
 | [MrNoise.cs](#mrnoisecs) | 34 |
-| [MrProtocol.cs](#mrprotocolcs) | 175 |
+| [MrProtocol.cs](#mrprotocolcs) | 222 |
 | [MrSignal.cs](#mrsignalcs) | 113 |
 | [MrTissue.cs](#mrtissuecs) | 114 |
 | [SusceptibilityField.cs](#susceptibilityfieldcs) | 144 |
@@ -2088,6 +2089,18 @@ One 2D slice acquired on a Cartesian k-space grid from a finer object and recons
 | `EpiLineTimes(my, te, esp, acceleration, firstLine)` | lines, TE, echo spacing, in-plane acceleration, partial-Fourier start | `double[]` | Linear single-shot EPI timing centred on TE with spacing ESP/R; lines before `firstLine` are NaN. |
 | `SingleEchoLineTimes(my, te)` | lines, TE | `double[]` | Every line at TE. |
 | `TurboSpinEchoLineTimes(my, etl, esp, teEff)` | lines, echo train length, echo spacing, effective TE | `double[]` | Linear segments, one per echo, shifted cyclically so the centre segment gets the echo nearest TEeff. |
+
+### MrBodyModel.cs
+
+`Olympus.Simulation/Physics/Mr/MrBodyModel.cs` · 225 lines
+
+A voxel body and its organ labels as an MR head model (D253): labelled voxels take their class's tissue, the rest are mapped by D218's CT-number thresholds.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FromCt(volume, labels, spacing, zMin, zMax)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
+| `TissueOf(labelName)` | TotalSegmentator class | key or null | The class's tissue (bones: their marrow; brain: grey with white; trachea: air); null = by CT number. |
+| `TissueKeys`, `GasHu`, `Version` | — | constants | The 21 tissues a model can hold; −500 HU; `mr-body-1`. |
 
 ### MrHeadModel.cs
 
@@ -2189,7 +2202,7 @@ Thermal noise: zero-mean Gaussian of one σ in each channel, so magnitude images
 
 ### MrProtocol.cs
 
-`Olympus.Simulation/Physics/Mr/MrProtocol.cs` · 175 lines
+`Olympus.Simulation/Physics/Mr/MrProtocol.cs` · 222 lines
 
 Series records and the stroke protocols. Every parameter names its source; the ones without a source are listed in `UnsourcedParameters`.
 
@@ -2198,6 +2211,7 @@ Series records and the stroke protocols. Every parameter names its source; the o
 | `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
 | `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
 | `MrProtocol(name, field, series)` | — | record | A named set of series. |
+| `MrProtocols.Abdomen1p5T(slices)` | slice count | protocol | D253: Agostini 2016 Table 1's 1.5 T liver protocol before contrast (T2 FS FSE, T1 out-of-phase/in-phase SPGR, DWI b 0/50/500), 7 mm slices + 1 mm gap, FOV 380 × 285 (Front Oncol 2021 Table 2); DWI TE and the T2's echo spacing listed as unsourced. |
 | `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Phase encode: T1 SE A>>P (set on the scanner, the usual axial choice; the practice's physicist, D216), SWI R>>L (its 150 mm phase FOV folds the head over least across). Nothing unsourced. |
 | `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
 
@@ -2851,7 +2865,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Reconstruction.cs](#ctacquisitionpipelinereconstructioncs) | 37 |
 | [CtAcquisitionPipeline.Run.cs](#ctacquisitionpipelineruncs) | 220 |
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
-| [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
+| [MrStudyPipeline.cs](#mrstudypipelinecs) | 458 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
 | [RadiographPipeline.cs](#radiographpipelinecs) | 631 |
 | [RadiographPipeline.CtVoxels.cs](#radiographpipelinectvoxelscs) | 102 |
@@ -3049,16 +3063,16 @@ Partial of the pipeline for the primary projection and scatter stages: primary p
 
 ### MrStudyPipeline.cs
 
-`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 417 lines
+`Olympus.Simulation/Pipeline/MrStudyPipeline.cs` · 458 lines
 
 Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions averaged through a rectangular slice profile; per series, water and fat signals per tissue from `MrSignal` (b-weighted for DWI), weighted by fraction; `MrAcquisition` with the series' line timing, signal-weighted relaxation rate and the field map's off-resonance (EPI and gradient echoes); fat suppressed to the residue and shifted −3.4 ppm in EPI and gradient echoes; noise scaled from the reference white-matter SNR by voxel volume, √(samples × averages, × partitions for 3D) and B0. DWI gives trace images per b and an ADC map; SWI gives the processed and the magnitude series.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `MaxDop`, `StepDone` | record | The study to simulate. |
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
 | `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
-| `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study. |
+| `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study (with `RowDirection`, `ColumnDirection` for a prescribed slice group). |
 
 ### PhysicsDataVersion.cs
 

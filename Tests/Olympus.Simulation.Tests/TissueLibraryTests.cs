@@ -13,7 +13,7 @@ public class TissueLibraryTests
     [Fact]
     public void Library_loads_and_has_no_problems()
     {
-        Assert.Equal("tissue-library@2", Tissues.KeyAtVersion);
+        Assert.Equal("tissue-library@3", Tissues.KeyAtVersion);
         Assert.True(Tissues.Tissues.Count >= 55, $"Only {Tissues.Tissues.Count} tissue classes.");
         Assert.Empty(Tissues.Problems());
     }

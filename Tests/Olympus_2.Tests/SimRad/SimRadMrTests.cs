@@ -40,15 +40,22 @@ public sealed class SimRadMrTests : IDisposable
     }
 
     [Fact]
-    public async Task Only_head_studies_are_imaged()
+    public async Task A_body_study_never_asks_for_the_brain_and_waits_for_the_body()
     {
-        int asked = 0;
-        var mr = new SimRadMr(_ => { asked++; return BallHead(); });
-        var study = new ImagingStudy("mri-spine", "MRI spine", "MR", "Spine", SimImagingRegion.Chest);
-        var job = Job() with { Request = SimRadImagingTests.Request("mri-stroke") with { Study = study } };
+        int brain = 0, body = 0;
+        var mr = new SimRadMr(_ => { brain++; return BallHead(); }, () => { body++; return null; }, () => null);
+        SimImagingRequest abdomen = SimRadImagingTests.Request("mri-abdomen");
+        var man = Job() with { Request = abdomen with { Patient = SimPatient.Default with { Sex = PatientSex.Male } } };
+        var woman = Job() with { Request = abdomen with { Patient = SimPatient.Default with { Sex = PatientSex.Female } } };
 
-        Assert.Null(await mr.MakeAsync(job, TestContext.Current.CancellationToken));
-        Assert.Equal(0, asked);
+        Assert.Null(await mr.MakeAsync(man, TestContext.Current.CancellationToken));   // no male whole-body phantom yet
+        var chest = Job() with { Request = woman.Request with { Study = new ImagingStudy("mri-chest", "MRI chest", "MR", "Chest", SimImagingRegion.Chest) } };
+        Assert.Null(await mr.MakeAsync(chest, TestContext.Current.CancellationToken)); // no chest protocol yet
+        Assert.Equal(0, body);
+        Assert.Null(await mr.MakeAsync(woman, TestContext.Current.CancellationToken)); // hers is still downloading
+        Assert.Equal(1, body);
+        Assert.Equal(0, brain);
+        Assert.False(Directory.Exists(woman.OutputFolder));
     }
 
     [Fact]

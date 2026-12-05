@@ -294,8 +294,8 @@ public static class DicomMrWriter
     private static void Geometry(DicomDataset ds, MrStudyResult study, MrSeries p, MrImage image)
     {
         double pitch = study.PitchDeg * Math.PI / 180;
-        (double X, double Y, double Z) row = (1, 0, 0), column = (0, Math.Cos(pitch), -Math.Sin(pitch));
-        (double X, double Y, double Z) normal = (0, Math.Sin(pitch), Math.Cos(pitch));
+        // A prescribed slice group's own directions (D253), else the axial tilted by the pitch.
+        (double X, double Y, double Z) row = study.RowDirection ?? (1, 0, 0), column = study.ColumnDirection ?? (0, Math.Cos(pitch), -Math.Sin(pitch));
         double a = image.Columns / 2 * image.ColumnSpacingMm, b = image.Rows / 2 * image.RowSpacingMm;
         (double X, double Y, double Z) c = image.CentreMm;
         double x = c.X - a * row.X - b * column.X, y = c.Y - a * row.Y - b * column.Y, z = c.Z - a * row.Z - b * column.Z;
@@ -305,6 +305,7 @@ public static class DicomMrWriter
         ds.AddOrUpdate(DicomTag.PixelSpacing, Ds(image.RowSpacingMm), Ds(image.ColumnSpacingMm));
         ds.AddOrUpdate(DicomTag.SliceThickness, Ds(p.SliceThicknessMm));
         ds.AddOrUpdate(DicomTag.SpacingBetweenSlices, Ds(p.SliceSpacingMm));
+        (double X, double Y, double Z) normal = study.SliceNormal;
         ds.AddOrUpdate(DicomTag.SliceLocation, Ds(x * normal.X + y * normal.Y + z * normal.Z));
     }
 

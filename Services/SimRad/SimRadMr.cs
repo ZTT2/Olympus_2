@@ -18,7 +18,9 @@ namespace Olympus_2.Services.SimRad;
 /// T2 TSE, T2* GRE and T1 SE; plan D7, Sim Med at 1.5 T) on BrainWeb's normal subject 04 (<see cref="SimRadBrainWeb"/>), slices centred
 /// on the brain, written as simulated MR DICOM (the "SIMULATED" band), one sub-folder per series. A patient with an ischaemic stroke
 /// gets a hyperacute MCA infarct on the side opposite the weakness (left when no side is known) (<see cref="MrLesions"/>). MR images heads only (the only brain
-/// anatomy); until the brain's files are here an MR order has no images.
+/// anatomy); until the brain's files are here an MR order has no images. A woman's abdomen and pelvis or pelvis study (D253, <see cref="BodyRegions"/>) is the 1.5 T
+/// abdomen protocol (<see cref="MrProtocols.Abdomen1p5T"/>) on the whole-body phantom, without its contrast and sized to her, made an MR
+/// model by <see cref="MrBodyModel"/>; a man's has no images until the male whole-body phantom is here.
 /// </summary>
 public sealed class SimRadMr : ISimRadModality
 {
@@ -33,12 +35,28 @@ public sealed class SimRadMr : ISimRadModality
         "Shows this patient's " + (patientLeft ? "left" : "right") + " MCA ischaemic stroke as in the first hours: restricted diffusion " +
         "(bright on DWI b 1000, dark on the ADC map), FLAIR and T2 still normal. The infarct's shape is approximate.";
 
-    private readonly Func<CancellationToken, MrHeadModel?> _head;
+    /// <summary>Voxel edge of a body study's MR model, mm (the protocol's finest pixel is 380 / 320 = 1.2 mm; 1.5 mm keeps a trunk's maps in memory).</summary>
+    public const double BodyModelMm = 1.5;
 
-    /// <summary>An MR modality imaging <paramref name="head"/> (null when not here yet; the app's BrainWeb brain by default); tests pass their own.</summary>
-    public SimRadMr(Func<CancellationToken, MrHeadModel?>? head = null)
+    /// <summary>Voxel edge of a body study's field map, mm (a trunk's padded Fourier grid at 1 mm does not fit in memory).</summary>
+    public const double BodyFieldMapMm = 3.0;
+
+    /// <summary>The regions a body study images (D253): the abdomen protocol's; a chest or whole-body MR has no protocol yet.</summary>
+    public static IReadOnlySet<SimImagingRegion> BodyRegions { get; } = new HashSet<SimImagingRegion> { SimImagingRegion.AbdomenAndPelvis, SimImagingRegion.Pelvis };
+
+    private readonly Func<CancellationToken, MrHeadModel?> _head;
+    private readonly Func<CtVoxelVolume?> _person;
+    private readonly Func<BodyLabels?> _personLabels;
+
+    /// <summary>
+    /// An MR modality imaging <paramref name="head"/> (null when not here yet; the app's BrainWeb brain by default) and a body study on
+    /// <paramref name="person"/> with <paramref name="personLabels"/> (the app's whole-body phantom by default); tests pass their own.
+    /// </summary>
+    public SimRadMr(Func<CancellationToken, MrHeadModel?>? head = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
     {
         _head = head ?? (ct => SimRadBrainWeb.ForApp().LoadOrStartDownload(ct));
+        _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
+        _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
     }
 
     public string Modality => "MR";
@@ -46,7 +64,7 @@ public sealed class SimRadMr : ISimRadModality
     public async Task<SimImagingResult?> MakeAsync(SimRadJob job, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
-        if (job.Request.Region != SimImagingRegion.Head) return null;
+        if (job.Request.Region != SimImagingRegion.Head) return await MakeBodyAsync(job, cancellationToken).ConfigureAwait(false);
         MrHeadModel? head = await Task.Run(() => _head(cancellationToken), cancellationToken).ConfigureAwait(false);
         if (head is null)
         {
@@ -58,6 +76,96 @@ public sealed class SimRadMr : ISimRadModality
         await DicomMrWriter.WriteAsync(new MrDicomRequest(study, UnitName, job.Request.Study.Name, job.OutputFolder), cancellationToken)
             .ConfigureAwait(false);
         return new SimImagingResult(job.OutputFolder, Findings(job.Request));
+    }
+
+    private async Task<SimImagingResult?> MakeBodyAsync(SimRadJob job, CancellationToken cancellationToken)
+    {
+        if (!BodyRegions.Contains(job.Request.Region))
+        {
+            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; body MR has an abdomen protocol only ({job.Request.Region} has none yet)");
+            return null;
+        }
+        if (!SimRadCt.UsesPerson(job.Request))
+        {
+            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; body MR needs the female whole-body phantom (a man's comes later)");
+            return null;
+        }
+        CtVoxelVolume? body = _person();
+        BodyLabels? labels = body is null ? null : _personLabels();
+        if (body is null || labels is null)
+        {
+            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId} yet; the whole-body phantom is still downloading");
+            return null;
+        }        if (!SimRadVoxelRegions.HasLandmarks(labels))
+        {
+            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; the whole-body phantom's labels lack the region landmarks");
+            return null;
+        }
+        SimRadMrBody model = await Task.Run(() => BodyModel(body, labels, job.Request, cancellationToken), cancellationToken).ConfigureAwait(false);
+        MrStudyResult study = await Task.Run(() => MrStudyPipeline.Run(BodyRequest(model, job.Request), cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+        await DicomMrWriter.WriteAsync(new MrDicomRequest(study, UnitName, job.Request.Study.Name, job.OutputFolder), cancellationToken)
+            .ConfigureAwait(false);
+        return new SimImagingResult(job.OutputFolder, BodyFindings(job.Request, model));
+    }
+
+    /// <summary>
+    /// A body study's MR model (D253): the order's region on the whole-body phantom (<see cref="SimRadVoxelRegions"/>), without its contrast
+    /// (<see cref="ContrastPhases"/>, anchored as her CT's body), sized to the patient (<see cref="VoxelBodySize.Fit"/>: the chest's WED for
+    /// a chest study, the abdomen and pelvis's otherwise), on <see cref="BodyModelMm"/> voxels (<see cref="MrBodyModel.FromCt"/>).
+    /// </summary>
+    public static SimRadMrBody BodyModel(CtVoxelVolume person, BodyLabels labels, SimImagingRequest order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(labels);
+        ArgumentNullException.ThrowIfNull(order);
+        bool chest = order.Region == SimImagingRegion.Chest;
+        (double lo, double hi) = SimRadVoxelRegions.ZRange(person, labels, order.Region);
+        (int k0, int count, int c0) = SimRadVoxelRegions.SlabFor(person, labels, lo, hi, SimRadCt.PersonSlabMarginMm);
+        CtVoxelVolume slab = person.Slab(k0, count);
+        BodyLabels slabLabels = labels.Slab(c0, (int)Math.Ceiling((count - 1) * person.DzMm / labels.DzMm) + 2);
+        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonBodyAnchorWaterMm).Volume;
+        BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, chest ? BodySizeRegion.Chest : BodySizeRegion.AbdomenPelvis,
+            order.Patient.WeightKg, order.Patient.HeightCm);
+        MrHeadModel model = MrBodyModel.FromCt(size.Body, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken);
+        return new SimRadMrBody(model, lo, hi, size);
+    }
+
+    /// <summary>
+    /// The body study for <paramref name="order"/> (D253): the abdomen protocol with as many slices as cover the region (8 mm apart),
+    /// centred on the body across and on the region along, the field map on <see cref="BodyFieldMapMm"/> voxels, noise seeded by the order.
+    /// </summary>
+    public static MrStudyRequest BodyRequest(SimRadMrBody body, SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(order);
+        MrProtocol protocol = MrProtocols.Abdomen1p5T();
+        double spacing = protocol.Series[0].SliceSpacingMm;
+        int slices = Math.Max(1, (int)Math.Ceiling((body.ZMaxMm - body.ZMinMm) / spacing));
+        MrHeadModel m = body.Model;
+        var centre = (m.OriginMm.X + (m.Nx - 1) * m.SpacingMm / 2, m.OriginMm.Y + (m.Ny - 1) * m.SpacingMm / 2, (body.ZMinMm + body.ZMaxMm) / 2);
+        return new MrStudyRequest(m, MrProtocols.Abdomen1p5T(slices).Series)
+        {
+            Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm,
+        };
+    }
+
+    /// <summary>A body study's findings: whose body, how it was sized, what of this patient is not shown.</summary>
+    public static string BodyFindings(SimImagingRequest order, SimRadMrBody body)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(body);
+        BodySizeResult s = body.Size;
+        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round her")
+            : s.Scale < 1 ? string.Create(CultureInfo.InvariantCulture, $"scaled to {s.Scale:0.00} of the source's width and depth")
+            : "the source's size";
+        var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
+            $"Simulated MR of a real adult woman's CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
+            + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
+        text.Append(" Blood shows its own T1 and T2: flow voids and breathing are not simulated.");
+        text.Append(" This patient's injuries, bleeding and lines are not shown yet.");
+        text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
+        return text.ToString();
     }
 
     /// <summary>True when the patient has an ischaemic stroke when the scan ends.</summary>
@@ -163,3 +271,6 @@ public sealed class SimRadMr : ISimRadModality
         return text.ToString();
     }
 }
+
+/// <summary>A body study's MR model (D253) over phantom z <paramref name="ZMinMm"/> to <paramref name="ZMaxMm"/> mm, and how the body was sized.</summary>
+public sealed record SimRadMrBody(MrHeadModel Model, double ZMinMm, double ZMaxMm, BodySizeResult Size);
