@@ -38,7 +38,8 @@
                        TextTrimming="CharacterEllipsis"
                        Text="{Binding $parent[views:SitePicker].SummaryText}"
                        ToolTip.Tip="{Binding $parent[views:SitePicker].SummaryText}" />
-            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
+            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload sites (F5)"
+                    AutomationProperties.Name="Reload sites"
                     IsVisible="{Binding $parent[views:SitePicker].ReloadCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Command="{Binding $parent[views:SitePicker].ReloadCommand}">
                 <LucideIcon Kind="RefreshCw" />
@@ -75,7 +76,7 @@
                                                         IsVisible="{Binding HasNoPhoto}" />
                                         </Grid>
                                     </Border>
-                                    <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis"
+                                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                IsVisible="{Binding HasAddress}" Text="{Binding Address}" />

@@ -8,13 +8,14 @@
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding HasPreview}">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <StackPanel Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
+                <!-- Title on its own row so it keeps the full width; the two buttons sit on the row below -->
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Classes="StackXxs" VerticalAlignment="Center">
                         <TextBlock Classes="PanelTitle" Text="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewTitle}" />
                         <TextBlock Classes="Secondary" Text="{Binding PreviewSubtitle}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <!-- Versions: the version list (New Draft From…, Delete Draft, Retire, Export, compare) -->
-                    <Button Grid.Column="1" x:Name="VersionsButton" Classes="Outline" VerticalAlignment="Center"
+                    <Button Grid.Row="1" Grid.Column="1" x:Name="VersionsButton" Classes="Outline" VerticalAlignment="Center"
                             Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Versions}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="GitBranch" />
@@ -22,7 +23,7 @@
                         </StackPanel>
                     </Button>
                     <!-- Open Suite always lands in the suite's draft (made from the latest version when there is none) -->
-                    <Button Grid.Column="2" x:Name="OpenSuitePrimaryButton" Classes="Primary" VerticalAlignment="Center"
+                    <Button Grid.Row="1" Grid.Column="2" x:Name="OpenSuitePrimaryButton" Classes="Primary" VerticalAlignment="Center"
                             Command="{Binding OpenSuiteCommand}" ToolTip.Tip="{Binding OpenSuiteTip}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="FolderOpen" />

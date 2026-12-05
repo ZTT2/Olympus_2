@@ -14,8 +14,10 @@
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
         <Grid Grid.Row="1" Classes="ScreenBody Sections">
+            <!-- 3:1, not 2:1: the instrument list needs its width for the status chips on a laptop screen; the detail pane keeps
+                 its minimum width -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="3*" />
                 <ColumnDefinition Width="*" MinWidth="{DynamicResource DetailPaneMinWidth}" />
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Classes="Panel"
@@ -36,7 +38,7 @@
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
                             <TextBox Grid.Column="2" x:Name="InstrumentFilter" MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                     PlaceholderText="Filter by name, type, make, model or serial" Text="{Binding FilterText, Mode=TwoWay}">
+                                     PlaceholderText="Filter instruments" ToolTip.Tip="Filter by name, type, make, model or serial" Text="{Binding FilterText, Mode=TwoWay}">
                                 <TextBox.InnerRightContent>
                                     <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>

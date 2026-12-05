@@ -149,20 +149,20 @@ public sealed partial class SiteWorkspaceViewModel
         {
             case WorkspaceTabKind.Units:
                 SetList("Units", $"{r.Units.Count.Plural("unit")} · sorted by next due",
-                    new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 70), new WorkspaceColumn("Next due", 150), new WorkspaceColumn("Open", 60) },
+                    new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 90), new WorkspaceColumn("Next due", 180), new WorkspaceColumn("Open", 60) },
                     r.Units.Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
                     {
                         new WorkspaceCell(d.Unit.Room ?? "—"),
                         WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
-                        OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("None")
+                        OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
                     })),
                     key => UnitDetail(r, key), "No units yet", "Add a unit to this site.", "Select a unit to see a summary. Open its record for the full history.");
                 break;
 
             case WorkspaceTabKind.Tests:
                 var testColumns = isUnit
-                    ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 140) }
-                    : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 100), new WorkspaceColumn("Result", 150) };
+                    ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 180) }
+                    : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 120), new WorkspaceColumn("Result", 150) };
                 SetList(isUnit ? "Test history" : "Tests",
                     isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years",
                     testColumns,
@@ -178,7 +178,7 @@ public sealed partial class SiteWorkspaceViewModel
                 SetList("Follow-ups",
                     $"{open.Count} open · {open.Count(i => i.Severity != TestIssues.Minor)} major or critical" +
                     (open.Any(i => i.NotifiedDate is null) ? $" · {open.Count(i => i.NotifiedDate is null)} not told to the site" : ""),
-                    new[] { new WorkspaceColumn("Failed test"), new WorkspaceColumn("Severity", 90), new WorkspaceColumn("Age", 80), new WorkspaceColumn("Site told", 110) },
+                    new[] { new WorkspaceColumn("Failed test"), new WorkspaceColumn("Severity", 90), new WorkspaceColumn("Age", 100), new WorkspaceColumn("Site told", 120) },
                     open.Select(i => new WorkspaceRow(IssueKey(i), i.TestName,
                         isUnit ? $"Opened {i.OpenedDate.ToIsoDay()}" : UnitTitle(r, i.UnitId), new[]
                         {
@@ -193,7 +193,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.DoseReports:
                 SetList("Dose reports", r.DoseReports.Count.Plural("dose report"),
-                    new[] { new WorkspaceColumn("Result"), new WorkspaceColumn("Exam type", 110), new WorkspaceColumn("Exam date", 100) },
+                    new[] { new WorkspaceColumn("Result"), new WorkspaceColumn("Exam type", 150), new WorkspaceColumn("Exam date", 120) },
                     r.DoseReports.Select(d => new WorkspaceRow(DoseKey(d), DoseResult(d), $"{d.PatientName ?? "Patient"} · {d.PatientMrn}",
                         new[] { new WorkspaceCell(d.ExamType), new WorkspaceCell(d.ExamDate.ToIsoDay()) })),
                     key => DoseDetail(r, key), "No dose reports for this site", "Reports filed for this site on the Dosimetry page appear here.",
@@ -202,7 +202,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Shielding:
                 SetList("Shielding", $"{r.Shielding.Count.Plural("shielding design")} · {r.Shielding.Count(d => d.LatestSigned is not null)} verified",
-                    new[] { new WorkspaceColumn("Shielding design"), new WorkspaceColumn("Status", 100), new WorkspaceColumn("Verification", 180) },
+                    new[] { new WorkspaceColumn("Shielding design"), new WorkspaceColumn("Status", 100), new WorkspaceColumn("Verification", 240) },
                     r.Shielding.Select(d => new WorkspaceRow(DesignKey(d), d.Design.Name ?? "Shielding design", $"{Units.MakeModelLabel(d.Unit)} · {d.Unit.Room ?? "no room"}", new[]
                     {
                         new WorkspaceCell(d.Design.Status ?? "—"),
@@ -214,7 +214,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Reports:
                 SetList("Attached reports", r.Reports.Count.Plural("attached report"),
-                    new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 100) },
+                    new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 120) },
                     r.Reports.Select(x => new WorkspaceRow(ReportKey(x), x.Report.Title ?? "Report",
                         isUnit ? x.Report.FileType : $"{Units.MakeModelLabel(x.Unit)} · {x.Report.FileType}", new[]
                         {
@@ -228,7 +228,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Documents:
                 SetList("Documents", r.Documents.Count.Plural("document"),
-                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 100) },
+                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 120) },
                     r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
                     {
                         new WorkspaceCell(d.DocumentType),
@@ -241,7 +241,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Contacts:
                 SetList("Contacts", r.Contacts.Count.Plural("contact"),
-                    new[] { new WorkspaceColumn("Name"), new WorkspaceColumn("Phone", 130), new WorkspaceColumn("Email", 220) },
+                    new[] { new WorkspaceColumn("Name"), new WorkspaceColumn("Phone", 150), new WorkspaceColumn("Email", 300) },
                     r.Contacts.Select(c => new WorkspaceRow("c" + c.Id, c.Name, (c.Role ?? "") + (c.IsPrimary ? " · primary contact" : ""),
                         new[] { new WorkspaceCell(c.Phone ?? "—"), new WorkspaceCell(c.Email ?? "—") })),
                     key => ContactDetail(r, key), "No contacts", "Add the people to call about this site.",

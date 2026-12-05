@@ -1,0 +1,232 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Factories;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+
+namespace Olympus_2.Tests.Ui;
+
+/// <summary>
+/// UI check (AGENTS §5) of every sidebar page in the shell, with demonstration data, in the dark and light themes at the
+/// narrowest layout the app gives (the 0.6 minimum scale on a 1024-wide screen: 1700 × 1060 logical), a common laptop (1920 × 1080
+/// at 150 %: 2133 × 1200) and an ultrawide
+/// one (3440 × 1440). Set OLYMPUS_UI_SHOTS to an output folder to save the .png files (skipped otherwise).
+/// </summary>
+public sealed class PageScreenshotTests
+{
+    private static readonly (string Name, double Width, double Height)[] Sizes = [("narrow", 1700, 1060), ("laptop", 2133, 1200), ("wide", 3440, 1440)];
+
+    private static readonly (ApplicationPageNames Page, string Command)[] Pages =
+    [
+        (ApplicationPageNames.Dashboard, "GoToDashboardCommand"),
+        (ApplicationPageNames.SiteWorkspace, "GoToSiteWorkspaceCommand"),
+        (ApplicationPageNames.EquipmentManager, "GoToEquipmentManagerCommand"),
+        (ApplicationPageNames.Boards, "GoToBoardsCommand"),
+        (ApplicationPageNames.FollowUps, "GoToFollowUpsCommand"),
+        (ApplicationPageNames.QualityControl, "GoToQualityControlCommand"),
+        (ApplicationPageNames.Dosimetry, "GoToDosimetryCommand"),
+        (ApplicationPageNames.TestEquipment, "GoToTestEquipmentCommand"),
+        (ApplicationPageNames.Shielding, "GoToShieldingCommand"),
+        (ApplicationPageNames.DicomViewer, "GoToDicomViewerCommand"),
+        (ApplicationPageNames.Simulation, "GoToSimulationCommand"),
+        (ApplicationPageNames.SimMed, "GoToSimMedCommand"),
+        (ApplicationPageNames.SimPhysics, "GoToSimPhysicsCommand"),
+        (ApplicationPageNames.Cbt, "GoToCbtCommand"),
+        (ApplicationPageNames.Resource, "GoToResourcesCommand"),
+        (ApplicationPageNames.TestSuites, "GoToTestSuitesCommand"),
+        (ApplicationPageNames.ReportTemplates, "GoToReportTemplatesCommand"),
+        (ApplicationPageNames.Admin, "GoToAdminCommand"),
+        (ApplicationPageNames.Settings, "GoToSettingsCommand"),
+        (ApplicationPageNames.ClientReportViewer, "GoToClientReportViewerCommand"),
+    ];
+
+    private static string? Folder()
+    {
+        var folder = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS");
+        if (string.IsNullOrWhiteSpace(folder)) return null;
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    private static PageViewModel Create(ApplicationPageNames page) => page switch
+    {
+        ApplicationPageNames.Dashboard => new DashboardViewModel(),
+        ApplicationPageNames.EquipmentManager => new EquipmentManagerViewModel(),
+        ApplicationPageNames.Resource => new ResourceViewModel(),
+        ApplicationPageNames.Shielding => new ShieldingViewModel(),
+        ApplicationPageNames.Admin => new AdminViewModel(),
+        ApplicationPageNames.TestSuites => new TestSuitesViewModel(),
+        ApplicationPageNames.Settings => new SettingsViewModel(),
+        ApplicationPageNames.ClientReportViewer => new ClientReportViewerViewModel(),
+        ApplicationPageNames.TestEquipment => new TestEquipmentViewModel(),
+        ApplicationPageNames.QualityControl => new QualityControlViewModel(),
+        ApplicationPageNames.Dosimetry => new DosimetryViewModel(),
+        ApplicationPageNames.FollowUps => new FollowUpsViewModel(),
+        ApplicationPageNames.DicomViewer => new DicomViewerViewModel(),
+        ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
+        ApplicationPageNames.Boards => new Olympus_2.ViewModels.Boards.BoardsViewModel(),
+        ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
+        ApplicationPageNames.SimMed => new SimMedViewModel(),
+        ApplicationPageNames.Cbt => new CbtViewModel(),
+        ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
+        ApplicationPageNames.SiteWorkspace => new SiteWorkspaceViewModel(),
+        _ => new PageViewModel { PageName = page },
+    };
+
+    private static void Settle()
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(40);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Screenshots_of_every_page()
+    {
+        var folder = Folder();
+        if (folder is null) Assert.Skip("Set OLYMPUS_UI_SHOTS to an output folder to take the screenshots.");
+        var only = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_ONLY");
+
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        DemoDataService.Add(new DateTime(2026, 12, 1), includeImages: false);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var mode = UiScaleService.Settings.Theme;
+        var colours = UiScaleService.Settings.Colours;
+        var failures = new List<string>();
+        try
+        {
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                ThemeService.Apply(theme);
+                foreach (var (page, command) in Pages)
+                {
+                    if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(page.ToString())) continue;
+                    foreach (var (size, width, height) in Sizes)
+                    {
+                        try
+                        {
+                            var home = new HomeViewModel(new PageFactory(Create));
+                            var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
+                            window.Show();
+                            Settle();
+                            var go = (System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!;
+                            go.Execute(null);
+                            Settle();
+                            using var frame = window.CaptureRenderedFrame();
+                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                            window.Close();
+                            (home.CurrentView as IDisposable)?.Dispose();
+                        }
+                        catch (Exception e)
+                        {
+                            failures.Add($"{page} {theme} {size}: {e.GetType().Name}: {e.Message}");
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            ThemeService.Apply(mode, colours);
+            GlobalConfig.currentUser = null;
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// Each tab of each page's main tab bar (the largest <see cref="TabControl"/> on screen), with a site or unit open where the
+    /// page needs one: dark at the narrow layout and light at the wide one. Files are &lt;scenario&gt;-tab&lt;n&gt;-&lt;header&gt;-….png.
+    /// </summary>
+    [AvaloniaFact]
+    public void Screenshots_of_every_tab()
+    {
+        var folder = Folder();
+        if (folder is null) Assert.Skip("Set OLYMPUS_UI_SHOTS to an output folder to take the screenshots.");
+        var only = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_ONLY");
+
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        DemoDataService.Add(new DateTime(2026, 12, 1), includeImages: false);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var unit = EquipmentManager.GetUnits().First(u => u.SiteID is not null);
+        var siteId = unit.SiteID!.Value;
+        var unitId = unit.id!.Value;
+
+        var scenarios = new List<(string Name, Action<HomeViewModel> Go)>
+        {
+            ("SiteWorkspace-site", h => h.OpenSiteWorkspace(siteId, null)),
+            ("SiteWorkspace-unit", h => h.OpenSiteWorkspace(siteId, unitId)),
+            ("EquipmentManager-unit", h => h.OpenDashboardDestination(new DashboardDestination(ApplicationPageNames.EquipmentManager, siteId, unitId, 0))),
+        };
+        foreach (var (page, command) in Pages)
+            if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
+                scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));
+
+        var mode = UiScaleService.Settings.Theme;
+        var colours = UiScaleService.Settings.Colours;
+        var failures = new List<string>();
+        try
+        {
+            foreach (var (name, go) in scenarios)
+            {
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal))) continue;
+                foreach (var (theme, size, width, height) in new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) })
+                {
+                    try
+                    {
+                        ThemeService.Apply(theme);
+                        var home = new HomeViewModel(new PageFactory(Create));
+                        var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
+                        window.Show();
+                        Settle();
+                        go(home);
+                        Settle();
+                        var tabs = window.GetVisualDescendants().OfType<TabControl>().Where(t => t.IsEffectivelyVisible && t.ItemCount > 1)
+                            .OrderByDescending(t => t.Bounds.Width * t.Bounds.Height).FirstOrDefault();
+                        var count = tabs?.ItemCount ?? 1;
+                        for (var i = 0; i < count; i++)
+                        {
+                            var header = "only";
+                            if (tabs is not null)
+                            {
+                                tabs.SelectedIndex = i;
+                                Settle();
+                                header = (tabs.ContainerFromIndex(i) as TabItem)?.Header?.ToString() ?? i.ToString();
+                                header = new string(header.Where(char.IsLetterOrDigit).Take(24).ToArray());
+                            }
+
+                            using var frame = window.CaptureRenderedFrame();
+                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                        }
+
+                        window.Close();
+                        (home.CurrentView as IDisposable)?.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        failures.Add($"{name} {theme} {size}: {e.GetType().Name}: {e.Message}");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            ThemeService.Apply(mode, colours);
+            GlobalConfig.currentUser = null;
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+}

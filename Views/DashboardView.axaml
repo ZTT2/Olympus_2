@@ -49,7 +49,11 @@
                     CommandParameter="{Binding}">
                 <Border Classes="PillFace" Classes.today="{Binding IsToday}" Classes.selected="{Binding IsSelected}">
                     <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Classes="DayNumber" Text="{Binding Date, StringFormat='{}{0:ddd d}'}" />
+                        <!-- Weekday over the day number: "Sun 29" on one line does not fit seven pills in a narrow card -->
+                        <StackPanel Spacing="0" HorizontalAlignment="Center">
+                            <TextBlock Classes="DayNumber" HorizontalAlignment="Center" Text="{Binding Date, StringFormat='{}{0:ddd}'}" />
+                            <TextBlock Classes="DayNumber" HorizontalAlignment="Center" Text="{Binding Date, StringFormat='{}{0:%d}'}" />
+                        </StackPanel>
                         <!-- A dot when the day has tasks; the slot keeps its height so the pills stay level -->
                         <Panel Height="{DynamicResource DashboardTaskDotSize}" HorizontalAlignment="Center">
                             <Ellipse Classes="TaskDot" IsVisible="{Binding HasTasks}" />
@@ -88,6 +92,11 @@
             <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <!-- ShadUI buttons do not stretch their content, so the face is only as wide as its text: a minimum width keeps the
+             filled (selected) pill wider than "Wed" in bold -->
+        <Style Selector="Border.PillFace">
+            <Setter Property="MinWidth" Value="{DynamicResource DashboardDayFaceSize}" />
         </Style>
         <Style Selector="Border.PillFace TextBlock.DayNumber">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
@@ -246,7 +255,7 @@
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,2*,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding WorklistTitle}" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding WorklistHint}" ToolTip.Tip="{Binding WorklistHint}" />
@@ -257,8 +266,10 @@
                                     <TextBlock Text="Clear filter" />
                                 </StackPanel>
                             </Button>
-                            <!-- When the page was read, and Reload: quiet, at the right of the header -->
-                            <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" Text="{Binding LastUpdated}" />
+                            <!-- When the page was read, and Reload: quiet, at the right of the header. The time shares the width with the
+                                 subtitle (both trim), so neither runs into the other in a narrow card -->
+                            <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding LastUpdated}" ToolTip.Tip="{Binding LastUpdated}" />
                             <Button Grid.Column="4" Classes="Ghost IconButton" VerticalAlignment="Center"
                                     ToolTip.Tip="Reload" AutomationProperties.Name="Reload" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
@@ -286,7 +297,7 @@
                                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="WorkAction" />
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                                                                 <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
                                                                            ToolTip.Tip="{Binding Detail}" />
                                                             </StackPanel>
@@ -355,12 +366,14 @@
                         <!-- Header: "Today" and the date, the zoom (Day / Week / Month), New task -->
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center"
-                                            ToolTip.Tip="{Binding ScheduleScopeText}">
+                                <!-- A grid, not a horizontal stack: in a narrow card the date shortens behind its ellipsis
+                                     instead of running under the zoom buttons -->
+                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" VerticalAlignment="Center"
+                                      ClipToBounds="True" ToolTip.Tip="{Binding ScheduleScopeText}">
                                     <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ScheduleTitle}" />
-                                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Text="{Binding SelectedDateTitle}" />
-                                </StackPanel>
+                                </Grid>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                     <Button Classes="Outline Segment" Classes.Active="{Binding IsDayZoom}" Content="Day"
                                             ToolTip.Tip="Show one day" Command="{Binding SetZoomCommand}"
@@ -372,12 +385,10 @@
                                             ToolTip.Tip="Show the month" Command="{Binding SetZoomCommand}"
                                             CommandParameter="{x:Static viewmodel:CalendarZoom.Month}" />
                                 </StackPanel>
-                                <Button Grid.Column="2" Classes="Outline" Command="{Binding AddTaskCommand}"
-                                        VerticalAlignment="Center" ToolTip.Tip="Add a task on the selected day">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="New task" />
-                                    </StackPanel>
+                                <!-- Icon only (named and with a tip): with a label it left no room for the title in a narrow card -->
+                                <Button Grid.Column="2" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
+                                        VerticalAlignment="Center" ToolTip.Tip="New task on the selected day">
+                                    <LucideIcon Kind="Plus" />
                                 </Button>
                             </Grid>
                         </Border>
@@ -709,11 +720,11 @@
                                           ToolTip.Tip="{Binding Name}">
                                         <!-- Names take the width the longest needs (up to a maximum), the same in every row -->
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" SharedSizeGroup="ModalityName" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="ModalityCount" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Classes="Secondary" MaxWidth="{DynamicResource DashboardModalityNameMaxWidth}"
+                                        <TextBlock Grid.Column="0" Classes="Secondary" Width="{DynamicResource DashboardModalityNameWidth}"
                                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Name}" />
                                         <ProgressBar Grid.Column="1" Classes="ModalityBar" Value="{Binding Count}"
                                                      Maximum="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ModalityMax}" />

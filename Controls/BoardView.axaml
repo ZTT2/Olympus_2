@@ -10,7 +10,9 @@
     <!-- A board: columns side by side, each a list of cards. The control knows only BoardViewModel, so the same view
          shows task boards, My tasks, the unit pipeline and a unit's tasks. Cards are dragged between and within
          columns; Ctrl+Left and Ctrl+Right move the selected card one column; Enter or a click opens it. -->
-    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+    <!-- The scroll bar stays visible: on a narrow screen the later columns are off to the right, and a bar that hides
+         until hovered gives no sign they are there -->
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" AllowAutoHide="False">
         <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

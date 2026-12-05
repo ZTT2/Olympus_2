@@ -72,20 +72,21 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasVersions}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:TemplateVersionRow">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <!-- Badge on its own line under the label so neither is squeezed -->
+                            <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}">
+                                <StackPanel Grid.Row="0" VerticalAlignment="Center">
                                     <TextBlock Classes="RowTitle" Text="{Binding Label}" />
                                     <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Classes="StatusBadge Accent" VerticalAlignment="Center"
+                                <Border Grid.Row="1" Classes="StatusBadge Accent" HorizontalAlignment="Left" VerticalAlignment="Center"
                                         IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="{Binding State}" /></StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" Classes="StatusBadge Pass" VerticalAlignment="Center"
+                                <Border Grid.Row="1" Classes="StatusBadge Pass" HorizontalAlignment="Left" VerticalAlignment="Center"
                                         IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Published}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="CircleCheck" /><TextBlock Text="{Binding State}" /></StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                <Border Grid.Row="1" Classes="StatusBadge Neutral" HorizontalAlignment="Left" VerticalAlignment="Center"
                                         IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Retired}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Archive" /><TextBlock Text="{Binding State}" /></StackPanel>
                                 </Border>

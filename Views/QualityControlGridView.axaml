@@ -57,12 +57,13 @@
             <Border Grid.Row="0" Classes="PanelHeader">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                     <!-- Every unit: the title and how to use the grid -->
-                    <StackPanel x:Name="AllUnitsTitle" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}"
-                                IsVisible="{Binding IsAllUnits}">
+                    <Grid x:Name="AllUnitsTitle" Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}"
+                          IsVisible="{Binding IsAllUnits}">
                         <TextBlock Classes="PanelTitle" Text="Last week and this week"
                                    ToolTip.Tip="Each check's records over last week and this week. Select a mark to open that record." />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GridHint}" />
-                    </StackPanel>
+                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding GridHint}" ToolTip.Tip="{Binding GridHint}" />
+                    </Grid>
                     <!-- One unit: the unit, where it is, its status -->
                     <StackPanel x:Name="SingleUnitHeader" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}"
                                 IsVisible="{Binding IsSingleUnit}">

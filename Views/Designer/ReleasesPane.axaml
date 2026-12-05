@@ -68,9 +68,9 @@
         </Border>
 
         <ScrollViewer Grid.Row="2">
-            <Grid Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
+            <Grid Classes="ScreenBody Sections" ColumnDefinitions="2*,3*">
                 <!-- The releases -->
-                <Border Grid.Column="0" Classes="Panel" VerticalAlignment="Top" Width="{DynamicResource DialogWidthMd}">
+                <Border Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -152,9 +152,9 @@
                                         <Border Classes="ZebraRow">
                                             <Grid ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="ItemModality" MinWidth="{DynamicResource DetailLabelWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Classes="RowTitle" Text="{Binding Modality}" VerticalAlignment="Center" />
-                                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}"
+                                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding Options}"
                                                           SelectedItem="{Binding SelectedOption}" />
-                                                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding TemplateOptions}"
+                                                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding TemplateOptions}"
                                                           SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsTemplateEditable}"
                                                           AutomationProperties.Name="Report template" />
                                                 <!-- Make templates: units of these makes (matched by brand) get their own template version. -->

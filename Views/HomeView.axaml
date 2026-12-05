@@ -381,7 +381,9 @@
                     <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
-                                 PlaceholderText="Search sites, units, serial numbers, tests…  (Ctrl+K)"
+                                 PlaceholderText="Search sites, units, tests…  (Ctrl+K)"
+                                 ToolTip.Tip="Search sites, units, serial numbers and tests (Ctrl+K)"
+                                 AutomationProperties.Name="Search"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
                                  KeyDown="OnSearchKeyDown">

@@ -33,13 +33,14 @@
 
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <!-- A WrapPanel: when the column is narrow the transition controls drop to a second line instead of colliding -->
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                                 <TextBlock Classes="PanelTitle" Text="Vitals" />
                                 <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ActivePresetText}" />
                                 <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Not yet on the monitor" IsVisible="{Binding IsDirty}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <ComboBox AutomationProperties.Name="Transition" ItemsSource="{Binding Transitions}" SelectedItem="{Binding SelectedTransition}" MinWidth="150"
                                           ToolTip.Tip="How quickly the monitor moves to new vitals">
                                     <ComboBox.ItemTemplate>
@@ -50,7 +51,7 @@
                                                Width="140" ToolTip.Tip="Custom transition, seconds" AutomationProperties.Name="Custom transition in seconds" />
                                 <Button Classes="Outline" Content="Use" Command="{Binding UseCustomTransitionCommand}" ToolTip.Tip="Use the custom transition" />
                             </StackPanel>
-                        </Grid>
+                        </WrapPanel>
                         <ItemsControl ItemsSource="{Binding Presets}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
@@ -107,7 +108,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
@@ -157,7 +158,7 @@
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Bleeding" /><TextBlock Grid.Column="1" Classes="Hint" Text="{Binding BloodLossClassText}" /></Grid>
-                        <TextBlock Classes="Hint" Text="No bleeding. Start one in Treat or from a scenario." IsVisible="{Binding !HasBleeds}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No bleeding. Start one in Treat or from a scenario." IsVisible="{Binding !HasBleeds}" />
                         <ItemsControl ItemsSource="{Binding Bleeds}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:BleedRow">
