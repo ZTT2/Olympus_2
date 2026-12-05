@@ -184,11 +184,12 @@ public static class SimImagingContract
 
     /// <summary>
     /// How long Sim Med waits for a provider after the scan ends before it records "no images yet", by DICOM modality code
-    /// (D162): radiographs 3 minutes, CT 5, MR 10 (a stroke protocol is several series), anything else 5.
+    /// (D162): radiographs and CT 5 minutes, MR 10 (a stroke protocol is several series), anything else 5. Radiographs were 3 until
+    /// D243: a man's PA and lateral chest on the mesh takes about 200 s on a busy computer, which the user accepts.
     /// </summary>
     public static TimeSpan TimeoutFor(string modality) => modality?.ToUpperInvariant() switch
     {
-        "DX" or "CR" => TimeSpan.FromMinutes(3),
+        "DX" or "CR" => TimeSpan.FromMinutes(5),
         "CT" => TimeSpan.FromMinutes(5),
         "MR" => TimeSpan.FromMinutes(10),
         _ => DefaultTimeout,
