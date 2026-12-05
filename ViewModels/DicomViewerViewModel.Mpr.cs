@@ -87,24 +87,26 @@ public sealed partial class DicomViewerViewModel
         StatusText = "Building the MPR volume…";
         try
         {
-            var (build, window) = await Task.Run(() =>
+            MprVolumeBuild? build = null;
+            (double, double)? window = null;
+            var failure = await AttemptAsync(async () =>
             {
-                var frames = FramesOf(series);
-                var middle = frames.Count > 0 ? frames[frames.Count / 2] : null;
-                (double, double)? w = middle is { HeaderWindowCentre: { } c, HeaderWindowWidth: { } wd } ? (c, wd) : null;
-                return (MprVolume.Build(frames), w);
-            });
+                (build, window) = await Task.Run(() =>
+                {
+                    var frames = FramesOf(series);
+                    var middle = frames.Count > 0 ? frames[frames.Count / 2] : null;
+                    (double, double)? w = middle is { HeaderWindowCentre: { } c, HeaderWindowWidth: { } wd } ? (c, wd) : null;
+                    return (MprVolume.Build(frames), w);
+                });
+            }, "The series could not be reformatted.");
             if (IsDisposed) return;
-            if (build.Volume is not { } volume)
+            if (failure is not null) { StatusText = failure; return; }
+            if (build?.Volume is not { } volume)
             {
-                StatusText = build.Refusal;
+                StatusText = build?.Refusal;
                 return;
             }
             ShowMpr(new MprSession(volume, series, window));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            StatusText = "The series could not be reformatted: " + ex.Message;
         }
         finally
         {

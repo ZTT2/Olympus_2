@@ -218,9 +218,9 @@
                                 </StackPanel>
                             </Button>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsMprOpen}" VerticalAlignment="Center">
-                                <ComboBox ItemsSource="{Binding MprSlabOptions}" SelectedItem="{Binding SelectedMprSlab}"
+                                <ComboBox ItemsSource="{Binding MprSlabOptions}" SelectedItem="{Binding SelectedMprSlab}" AutomationProperties.Name="Slab thickness"
                                           ToolTip.Tip="Slab thickness" MinWidth="96" />
-                                <ComboBox ItemsSource="{Binding MprSlabModeOptions}" SelectedItem="{Binding SelectedMprSlabMode}"
+                                <ComboBox ItemsSource="{Binding MprSlabModeOptions}" SelectedItem="{Binding SelectedMprSlabMode}" AutomationProperties.Name="Slab mode"
                                           ToolTip.Tip="How a thick slab is shown: average, maximum (MIP) or minimum (MinIP)" MinWidth="96" />
                             </StackPanel>
                             <Button Classes="Outline RibbonTile" IsVisible="{Binding IsMprOpen}" Command="{Binding ResetMprCommand}"

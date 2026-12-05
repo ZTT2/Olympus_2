@@ -54,7 +54,7 @@ public sealed class SimRadImaging : ISimImagingProvider
         {
             var result = await Task.Run(() => modality.MakeAsync(new SimRadJob(request, _anatomy(), folder), timeout.Token), timeout.Token)
                 .ConfigureAwait(false);
-            if (result is not null) WriteTruth(request, result);
+            if (result is not null && Directory.Exists(result.SeriesReference)) WriteTruth(request, result);
             return result;
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
