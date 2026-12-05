@@ -106,8 +106,8 @@ public sealed class SimRadDx : ISimRadModality
         // D237: the tubes and catheters Sim Med put in, on the chest films, placed on this anatomy's airway and ribs
         IReadOnlyList<ChestDevice> devices = DevicesFor(job.Request);
         IReadOnlyList<RadiographDevice> placed = devices.Count == 0 || views.All(v => v == RadiographView.PelvisAp) ? []
-            : await Task.Run(() => TryPlace(devices, () => person is null ? Landmarks(job.Anatomy, ChestLesionsFor(job.Request))
-                : ChestDevices.FromCt(person.Anatomy.Volume, person.Anatomy.Labels)), cancellationToken).ConfigureAwait(false);
+            : await Task.Run(() => TryPlace(devices, () => Shifted(person is null ? ChestDevices.FromMesh(job.Anatomy)
+                : ChestDevices.FromCt(person.Anatomy.Volume, person.Anatomy.Labels), ChestLesionsFor(job.Request))), cancellationToken).ConfigureAwait(false);
         SimImagingRequest shown = devices.Count > 0 && placed.Count == 0 ? job.Request with { Interventions = null } : job.Request;
         for (int i = 0; i < views.Count; i++)
         {
@@ -153,8 +153,17 @@ public sealed class SimRadDx : ISimRadModality
     public static ChestLandmarks Landmarks(AnatomicalPhantom anatomy, IReadOnlyList<ChestLesion> lesions)
     {
         ArgumentNullException.ThrowIfNull(anatomy);
+        return Shifted(ChestDevices.FromMesh(anatomy), lesions);
+    }
+
+    /// <summary>
+    /// <paramref name="m"/> with the trachea moved as the chest lesions move it (mesh D224, voxel D246): a tension pneumothorax pushes it
+    /// <see cref="ChestLesions.MediastinalShiftMm"/> away from its side.
+    /// </summary>
+    public static ChestLandmarks Shifted(ChestLandmarks m, IReadOnlyList<ChestLesion> lesions)
+    {
+        ArgumentNullException.ThrowIfNull(m);
         ArgumentNullException.ThrowIfNull(lesions);
-        ChestLandmarks m = ChestDevices.FromMesh(anatomy);
         double shift = lesions.Where(l => l.Kind == ChestLesionKind.Pneumothorax).Sum(l => l.PatientLeft ? -ChestLesions.MediastinalShiftMm : ChestLesions.MediastinalShiftMm);
         return shift == 0 ? m : m with { Trachea = m.Trachea.Select(p => p + new Olympus.Simulation.Geometry.Vec3(shift, 0, 0)).ToList() }; // LPS +x = patient's left
     }
@@ -194,21 +203,22 @@ public sealed class SimRadDx : ISimRadModality
     }
 
     /// <summary>
-    /// True when <paramref name="order"/>'s <paramref name="views"/> are imaged on the whole-body phantom (D232): a woman's (as her CT,
-    /// <see cref="SimRadCt.UsesPerson"/>), unless a chest film must show a chest lesion, which only the mesh anatomy draws (D223, D224).
+    /// True when <paramref name="order"/>'s <paramref name="views"/> are imaged on the whole-body phantom (D232): a woman's, as her CT
+    /// (<see cref="SimRadCt.UsesPerson"/>); her chest lesions are painted into its CT numbers (<see cref="VoxelChestLesions"/>, D246).
     /// </summary>
     public static bool UsesPerson(SimImagingRequest order, IReadOnlyList<RadiographView> views)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(views);
-        return SimRadCt.UsesPerson(order) && (views.All(v => v == RadiographView.PelvisAp) || ChestLesionsFor(order).Count == 0);
+        return SimRadCt.UsesPerson(order);
     }
 
     /// <summary>
     /// The CT anatomy of <paramref name="view"/> on the whole-body phantom (D232): the slab of its region (<see cref="SimRadVoxelRegions"/>,
     /// chest or pelvis) with <see cref="PersonSlabMarginMm"/> beyond each end, without its contrast (<see cref="ContrastPhases"/> at the
     /// non-contrast phase, anchors as her CT's body, <see cref="SimRadCt.PersonBodyAnchorWaterMm"/>: a plain film has none), sized to the
-    /// patient (<see cref="VoxelBodySize.Fit"/>: the chest's WED for chest films, the abdomen and pelvis's for a pelvis film, D226).
+    /// patient (<see cref="VoxelBodySize.Fit"/>: the chest's WED for chest films, the abdomen and pelvis's for a pelvis film, D226), and on
+    /// a chest film with her chest lesions painted in (<see cref="VoxelChestLesions"/>, D246; supine for the portable film, erect otherwise).
     /// </summary>
     public static SimRadDxPerson PersonAnatomy(CtVoxelVolume person, BodyLabels labels, SimImagingRequest order, RadiographView view)
     {
@@ -223,7 +233,9 @@ public sealed class SimRadDx : ISimRadModality
         CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonBodyAnchorWaterMm).Volume;
         BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, pelvis ? BodySizeRegion.AbdomenPelvis : BodySizeRegion.Chest,
             order.Patient.WeightKg, order.Patient.HeightCm);
-        return new SimRadDxPerson(new CtVoxelAnatomy(size.Body, size.Labels), size);
+        CtVoxelVolume shown = pelvis ? size.Body
+            : VoxelChestLesions.Apply(size.Body, size.Labels, ChestLesionsFor(order), supine: view == RadiographView.ChestApPortable);
+        return new SimRadDxPerson(new CtVoxelAnatomy(shown, size.Labels), size);
     }
 
     /// <summary>View <paramref name="index"/> of the job on <paramref name="person"/>'s CT anatomy, with a seed of its own (as <see cref="Request"/>).</summary>
@@ -252,7 +264,7 @@ public sealed class SimRadDx : ISimRadModality
             $"Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
         if (s.Capped) text.Append(string.Create(CultureInfo.InvariantCulture, $" She could only be sized to {s.ResultWedMm:0} mm."));
-        text.Append(DeviceWords(order)).Append(" This patient's injuries and IV lines are not shown yet.");
+        text.Append(LesionWords(order)).Append(DeviceWords(order)).Append(" This patient's other injuries and IV lines are not shown yet.");
         if (!ViewsFor(order.Study).All(v => v == RadiographView.PelvisAp))
             text.Append(" The head and neck and the body are two different people's, joined at the thoracic inlet.");
         text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
@@ -299,6 +311,17 @@ public sealed class SimRadDx : ISimRadModality
         if (order.Complications.Contains(ComplicationKind.TensionPneumothorax)) lesions.Add(ChestLesion.Pneumothorax(patientLeft: false));
         if (order.Complications.Contains(ComplicationKind.Haemothorax)) lesions.Add(ChestLesion.Haemothorax(patientLeft: true));
         return lesions;
+    }
+
+    /// <summary>The words for a chest film's lesions: " It shows a … ." or "" (none, or a pelvis film).</summary>
+    public static string LesionWords(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        IReadOnlyList<ChestLesion> lesions = ViewsFor(order.Study).Contains(RadiographView.PelvisAp) ? [] : ChestLesionsFor(order);
+        if (lesions.Count == 0) return "";
+        return " It shows " + string.Join(" and ", lesions.Select(l => l.Kind == ChestLesionKind.Pneumothorax
+            ? "a right tension pneumothorax (lung collapsed to the hilum, the mediastinum pushed 20 mm to the left)"
+            : string.Create(CultureInfo.InvariantCulture, $"a left haemothorax ({l.VolumeMl:0} mL)"))) + ".";
     }
 
     /// <summary>The note that goes with the images: the baseline note, or which chest lesions the chest films show and what they leave out.</summary>

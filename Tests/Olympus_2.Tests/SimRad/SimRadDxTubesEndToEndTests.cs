@@ -32,7 +32,8 @@ public sealed class SimRadDxTubesEndToEndTests
         Directory.CreateDirectory(Dir);
         var lines = new List<string>();
         static SimImagingIntervention Done(InterventionKind k) => new(k, 120);
-                // OLYMPUS_DX_TUBES=0: the same films without the tubes (for the time they add); OLYMPUS_DX_SEXES=Male picks the patients
+                // OLYMPUS_DX_TUBES=0: the same films without the tubes (for the time they add); OLYMPUS_DX_SEXES=Male picks the patients;
+        // OLYMPUS_DX_COMPLICATIONS=TensionPneumothorax,Haemothorax adds Sim Med's chest complications (D246)
         bool tubes = Environment.GetEnvironmentVariable("OLYMPUS_DX_TUBES") != "0";
         PatientSex[] sexes = (Environment.GetEnvironmentVariable("OLYMPUS_DX_SEXES") ?? "Male,Female").Split(',').Select(Enum.Parse<PatientSex>).ToArray();
         foreach (PatientSex sex in sexes)
@@ -41,6 +42,7 @@ public sealed class SimRadDxTubesEndToEndTests
                 SimImagingRequest order = SimRadImagingTests.Request(key, orderId: 9) with
                 {
                     Patient = SimPatient.Default with { Sex = sex, HeightCm = sex == PatientSex.Female ? 165 : 175 },
+                    Complications = (Environment.GetEnvironmentVariable("OLYMPUS_DX_COMPLICATIONS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<ComplicationKind>).ToList(),
                     Interventions = tubes ? [Done(InterventionKind.Intubation), Done(InterventionKind.ChestTube), Done(InterventionKind.NeedleDecompression)] : [],
                 };
                 string name = string.Create(CultureInfo.InvariantCulture, $"{key}_{sex}");

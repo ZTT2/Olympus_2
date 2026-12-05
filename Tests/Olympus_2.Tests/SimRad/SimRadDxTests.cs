@@ -109,8 +109,8 @@ public sealed class SimRadDxTests : IDisposable
         Assert.True(SimRadDx.UsesPerson(Woman("pelvis-xr"), pelvis));
         Assert.False(SimRadDx.UsesPerson(SimRadImagingTests.Request("cxr-pa-lat"), chest));               // a man: the mesh (no male long body yet)
         SimImagingRequest ptx = Woman("cxr-pa-lat") with { Complications = [ComplicationKind.TensionPneumothorax] };
-        Assert.False(SimRadDx.UsesPerson(ptx, chest));                                                    // chest lesions are mesh-only (D223)
-        Assert.True(SimRadDx.UsesPerson(ptx with { Study = ImagingStudies.Find("pelvis-xr")! }, pelvis)); // but not on a pelvis film
+        Assert.True(SimRadDx.UsesPerson(ptx, chest));                                                     // her chest lesions are painted into her CT (D246)
+        Assert.True(SimRadDx.UsesPerson(ptx with { Study = ImagingStudies.Find("pelvis-xr")! }, pelvis)); // and on a pelvis film
     }
 
     [Fact]
