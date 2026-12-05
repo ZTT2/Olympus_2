@@ -47,6 +47,7 @@ public sealed partial class DicomViewerViewModel
             pane.Dispose();
         }
         if (!Panes.Contains(ActivePane)) ActivePane = Panes[0];
+        ForgetMprIfUnused();
         OnPropertyChanged(nameof(PaneColumns));
         OnPropertyChanged(nameof(IsLayout1));
         OnPropertyChanged(nameof(IsLayout2));
@@ -72,7 +73,7 @@ public sealed partial class DicomViewerViewModel
                 if (ReferenceEquals(target, source) || target.Series is null) continue;
                 switch (kind)
                 {
-                    case ViewChangeKind.Slice when SyncSlices:
+                    case ViewChangeKind.Slice when SyncSlices && !target.IsMpr:
                         var position = source.SlicePositionOf(source.SliceIndex);
                         var index = position is { } z && target.HasSlicePositions
                             ? target.NearestSliceTo(z)

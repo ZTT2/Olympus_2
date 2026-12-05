@@ -220,6 +220,7 @@ public partial class DicomImageCanvas : Control
             DrawBlackout(context, pane);
             if (pane.IsFrameCurrent)
             {
+                DrawMprOverlay(context, pane);
                 DrawAnnotations(context, pane);
             }
             else

@@ -52,13 +52,28 @@ public sealed class SimRadImaging : ISimImagingProvider
         string folder = Path.Combine(_outputRoot, FolderFor(request, DateTime.UtcNow));
         try
         {
-            return await Task.Run(() => modality.MakeAsync(new SimRadJob(request, _anatomy(), folder), timeout.Token), timeout.Token)
+            var result = await Task.Run(() => modality.MakeAsync(new SimRadJob(request, _anatomy(), folder), timeout.Token), timeout.Token)
                 .ConfigureAwait(false);
+            if (result is not null && Directory.Exists(result.SeriesReference)) WriteTruth(request, result);
+            return result;
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             LogService.Warn($"Sim Rad could not make the images of Sim Med order {request.OrderId} ({request.Study.Key})", e);
             return null;
+        }
+    }
+
+    /// <summary>Writes the study's truth file (D252) beside its series; a failure is logged and the images are still handed back.</summary>
+    private static void WriteTruth(SimImagingRequest request, SimImagingResult result)
+    {
+        try
+        {
+            SimRadTruth.Write(request, result, DateTime.UtcNow);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or System.Text.Json.JsonException)
+        {
+            LogService.Warn($"Sim Rad could not write the truth file of Sim Med order {request.OrderId}", e);
         }
     }
 

@@ -87,12 +87,12 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     private ImageTextContent BuildImageText()
     {
         if (Series is null || SliceCount < 1) return new ImageTextContent();
-        var image = Series.FrameAt(Math.Clamp(SliceIndex, 0, SliceCount - 1)).Header.Image;
+        var image = Series.FrameAt(Math.Clamp(SliceIndex, 0, Math.Min(SliceCount, Series.FrameCount) - 1)).Header.Image;
         var markers = new List<string>();
         if (IsKeyImage) markers.Add("Key image");
         if (SavedSeries?.IsBaseline == true) markers.Add("Baseline");
         var technique = new List<string>();
-        if (image is not null)
+        if (image is not null && !IsMpr)   // a reformatted plane crosses many slices, so one slice's technique would mislead
             foreach (var name in TechniqueFormat.CornerOrder)
                 if (image.Technique.TryGetValue(name, out var raw)) technique.Add(TechniqueFormat.Corner(name, raw));
         return new ImageTextContent
@@ -107,8 +107,9 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
             Window = WindowText,
             PresetName = Presets.FirstOrDefault(p => p.Value == Window)?.Name,
             Zoom = "Zoom " + (Zoom * 100).ToString("0", CultureInfo.CurrentCulture) + " %",
-            Letters = image is null ? null : ImageGeometry.EdgeLettersOf(image.Orientation, image.PatientOrientation),
-            MmPerPixel = image?.ColumnSpacingMm,
+            Letters = IsMpr ? ImageGeometry.EdgeLettersOf(Frame?.Orientation, null)
+                : image is null ? null : ImageGeometry.EdgeLettersOf(image.Orientation, image.PatientOrientation),
+            MmPerPixel = IsMpr ? Frame?.ColumnSpacingMm : image?.ColumnSpacingMm,
         };
     }
     public int CineFps { get; set; } = 10;
@@ -171,7 +172,9 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(Title))]
     private string _emptyText = DefaultEmptyText;
 
-    public string Title => Series is null ? EmptyText : $"{Series.Modality} · {Series.Description}";
+    public string Title => Series is null ? EmptyText
+        : IsMpr ? $"{Series.Modality} · {Series.Description} · {MprLabel}"
+        : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
 
@@ -182,7 +185,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// True when <see cref="Frame"/> is the decoded image of <see cref="SliceIndex"/>. While a new slice decodes
     /// the previous image stays on screen dimmed, without annotations, and nothing can be measured on it.
     /// </summary>
-    public bool IsFrameCurrent => Frame is not null && FrameIndex == SliceIndex;
+    public bool IsFrameCurrent => Frame is not null && (IsMpr || FrameIndex == SliceIndex);
 
     /// <summary>Raised when the frame shown changes (new slice decoded).</summary>
     public event EventHandler? FrameChanged;
@@ -193,6 +196,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>Shows <paramref name="series"/> from its first slice. <paramref name="loader"/> replaces the DICOM decoder (tests).</summary>
     public void Load(ImportedSeries series, Func<int, CancellationToken, ImageFrame>? loader = null)
     {
+        DetachMpr();
         ForgetSaved();   // before the old annotations are removed, so their removal isn't saved to the old series
         StopCine();
         CancelPendingShape();
@@ -239,6 +243,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>Shows slice <paramref name="index"/>; <paramref name="notify"/> is false when another pane drives the change.</summary>
     public void ShowSlice(int index, bool notify)
     {
+        if (IsMpr) { ShowMprSlice(index); return; }
         if (Series is null || _cache is null) return;
         index = Math.Clamp(index, 0, SliceCount - 1);
         var changed = index != SliceIndex;
@@ -391,6 +396,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        DetachMpr();
         StopCine();
         _cache?.Dispose();
         _cache = null;

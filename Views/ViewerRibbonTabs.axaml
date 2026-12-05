@@ -189,7 +189,7 @@
             </ScrollViewer>
         </TabItem>
 
-        <!-- Layout: panes, linking (scrolling, window/level, zoom), the side panel -->
+        <!-- Layout: panes, MPR, linking (scrolling, window/level, zoom), the side panel -->
         <TabItem Header="Layout">
             <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
                 <StackPanel Classes="RibbonGroups">
@@ -198,6 +198,38 @@
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout1}" Content="1 × 1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout2}" Content="1 × 2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout4}" Content="2 × 2" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <!-- Live multiplanar reformat (D251): axial, coronal, sagittal and a MIP of the active pane's series -->
+                    <controls:RibbonGroup Header="MPR">
+                        <StackPanel Classes="RibbonControls">
+                            <Button Classes="Outline RibbonTile" IsVisible="{Binding !IsMprOpen}" Command="{Binding OpenMprCommand}"
+                                    ToolTip.Tip="Show the active pane's series as axial, coronal and sagittal planes with a linked crosshair, and a MIP">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Box" />
+                                    <TextBlock Text="MPR" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline RibbonTile" IsVisible="{Binding IsMprOpen}" Command="{Binding CloseMprCommand}"
+                                    ToolTip.Tip="Close the MPR and show the series again">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="X" />
+                                    <TextBlock Text="Close MPR" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsMprOpen}" VerticalAlignment="Center">
+                                <ComboBox ItemsSource="{Binding MprSlabOptions}" SelectedItem="{Binding SelectedMprSlab}" AutomationProperties.Name="Slab thickness"
+                                          ToolTip.Tip="Slab thickness" MinWidth="96" />
+                                <ComboBox ItemsSource="{Binding MprSlabModeOptions}" SelectedItem="{Binding SelectedMprSlabMode}" AutomationProperties.Name="Slab mode"
+                                          ToolTip.Tip="How a thick slab is shown: average, maximum (MIP) or minimum (MinIP)" MinWidth="96" />
+                            </StackPanel>
+                            <Button Classes="Outline RibbonTile" IsVisible="{Binding IsMprOpen}" Command="{Binding ResetMprCommand}"
+                                    ToolTip.Tip="Back to standard planes through the centre">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="RotateCcw" />
+                                    <TextBlock Text="Reset planes" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </controls:RibbonGroup>
                     <controls:RibbonGroup Header="Link">
