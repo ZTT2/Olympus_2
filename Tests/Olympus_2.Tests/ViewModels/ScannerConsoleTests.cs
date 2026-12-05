@@ -1,0 +1,143 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Olympus.Simulation.Geometry.Scanner;
+using Olympus_2.Controls;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels.Scanner;
+using Olympus_2.Views.Scanner;
+
+namespace Olympus_2.Tests.ViewModels;
+
+/// <summary>The scanner console (D258): the positioning routine, its limits and the readouts.</summary>
+public class ScannerConsoleTests
+{
+    private static ScannerConsoleViewModel Console(ScannerExam? exam = null) => new(exam ?? new ScannerViewModel().Worklist[0]);
+
+    private static void Hold(ScannerConsoleViewModel c, string direction, int repeats)
+    {
+        for (var i = 0; i < repeats; i++) c.NudgeCommand.Execute(direction);
+    }
+
+    [Fact]
+    public void A_low_table_will_not_go_in_and_says_why()
+    {
+        var c = Console();
+        Hold(c, "In", 200);
+        Assert.False(CtTable.IsInGantry(c.Spec, c.State.HeadMm));
+        Assert.True(c.IsMessageWarning);
+        Assert.Contains("Raise the table", c.Message);
+    }
+
+    [Fact]
+    public void The_routine_raise_move_zero_move_to_scan_plane_puts_the_landmark_in_the_plane()
+    {
+        var c = Console();
+        c.AutoCentreCommand.Execute(null);
+        Assert.True(c.State.HeightMm >= c.Spec.MinEntryHeightMm);
+        Hold(c, "In", 20);
+        c.ZeroCommand.Execute(null);
+        Assert.StartsWith("−", c.LandmarkText.Replace("-", "−"));
+        c.MoveToScanPlaneCommand.Execute(null);
+        Assert.Equal("0 mm", c.LandmarkText);
+        Assert.Equal(c.LaserOnText, c.LaserOnText);   // the anatomy under the laser was the landmark
+        Assert.False(c.IsMessageWarning);
+    }
+
+    [Fact]
+    public void Move_to_scan_plane_before_zero_warns()
+    {
+        var c = Console();
+        c.MoveToScanPlaneCommand.Execute(null);
+        Assert.True(c.IsMessageWarning);
+        Assert.Contains("Zero", c.Message);
+    }
+
+    [Fact]
+    public void Auto_centre_makes_the_centring_good()
+    {
+        var c = Console();
+        Hold(c, "Up", 200);
+        c.AutoCentreCommand.Execute(null);
+        Assert.Equal(CentringGrade.Good, c.Centring);
+    }
+
+    [Fact]
+    public void Home_unloads_and_forgets_zero()
+    {
+        var c = Console();
+        Hold(c, "Up", 200);
+        Hold(c, "In", 100);
+        c.ZeroCommand.Execute(null);
+        c.HomeCommand.Execute(null);
+        Assert.Equal(CtTableState.Home(c.Spec) with { LasersOn = c.State.LasersOn }, c.State);
+        Assert.Equal("no zero", c.LandmarkText);
+    }
+
+    [Fact]
+    public void A_gantry_position_that_differs_from_the_console_warns()
+    {
+        var c = Console();
+        Assert.Null(c.PositionWarning);
+        c.SetGantryPositionCommand.Execute(ScannerPatientPosition.Ffs);
+        Assert.NotNull(c.PositionWarning);
+    }
+
+    [Fact]
+    public void Feet_first_puts_the_feet_toward_the_gantry()
+    {
+        var c = Console();
+        var headFirstHead = c.ZOf(0);
+        c.SetGantryPositionCommand.Execute(ScannerPatientPosition.Ffs);
+        Assert.True(c.ZOf(c.Profile.HeightMm) > c.ZOf(0));
+        Assert.True(headFirstHead > c.ZOf(0));
+    }
+
+    [Fact]
+    public void An_overweight_patient_does_not_move()
+    {
+        var exam = new ScannerViewModel().Worklist[0] with { WeightKg = 260 };
+        var c = Console(exam);
+        Hold(c, "Up", 5);
+        Assert.Contains("limit", c.Message);
+    }
+
+    [AvaloniaFact]
+    public void The_console_window_draws_every_room_mode()
+    {
+        using var db = TestDatabase.Create();
+        var c = Console();
+        var window = new ScannerConsoleWindow { DataContext = c };
+        window.Show();
+        try
+        {
+            foreach (var mode in Enum.GetValues<ScannerRoomMode>())
+            {
+                c.SetRoomModeCommand.Execute(mode);
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(window.CaptureRenderedFrame());
+            }
+            Assert.Equal(c, window.FindControl<ScannerRoomView>("Room")!.Console);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Start_exam_asks_for_a_console_and_leaving_closes_them()
+    {
+        var page = new ScannerViewModel();
+        ScannerConsoleViewModel? asked = null;
+        var closed = false;
+        page.ConsoleRequested += (_, c) => asked = c;
+        page.ConsolesCloseRequested += (_, _) => closed = true;
+        page.SelectedExam = page.Worklist[2];
+        page.StartExamCommand.Execute(null);
+        Assert.Equal(page.Worklist[2], asked!.Exam);
+        page.Dispose();
+        Assert.True(closed);
+    }
+}

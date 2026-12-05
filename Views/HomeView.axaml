@@ -186,6 +186,14 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Scanner" Route="Scanner" Command="{Binding GoToScannerCommand}"
+                                        ToolTip.Tip="Scanner" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ScanLine" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Sim Physics" Route="SimPhysics" Command="{Binding GoToSimPhysicsCommand}"
                                         ToolTip.Tip="Sim Physics" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
