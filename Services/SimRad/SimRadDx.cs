@@ -296,6 +296,7 @@ public sealed class SimRadDx : ISimRadModality
             CtVoxels = person.Anatomy,
             Seed = (ulong)Math.Max(1, job.Request.OrderId) * 4 + (ulong)index,
             Cache = cache,
+            TubeEffects = true, // D250: the heel effect and focal-spot blur
         };
     }
 
@@ -344,6 +345,7 @@ public sealed class SimRadDx : ISimRadModality
         {
             Seed = (ulong)Math.Max(1, job.Request.OrderId) * 4 + (ulong)index,
             Cache = cache,
+            TubeEffects = true, // D250: the heel effect and focal-spot blur
             ChestLesions = view == RadiographView.PelvisAp ? [] : ChestLesionsFor(job.Request),
         };
     }

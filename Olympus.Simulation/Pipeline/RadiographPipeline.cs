@@ -59,6 +59,12 @@ public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographVie
     /// <summary>Tubes and catheters in the patient (the anatomy's own LPS frame, D237): on the primary image only (<see cref="DeviceRadiographTracer"/>).</summary>
     public IReadOnlyList<RadiographDevice> Devices { get; init; } = [];
 
+    /// <summary>
+    /// The tube's heel effect and focal-spot blur on the primary image (D250, <see cref="TubeEffects"/>); off by default, so the validated
+    /// numbers of the phases before it stay as they were. Sim Rad's films turn it on.
+    /// </summary>
+    public bool TubeEffects { get; init; }
+
     /// <summary>Flat layers on the patient (defibrillation pads, D247), the anatomy's own LPS frame; primary only.</summary>
     public IReadOnlyList<RadiographPlate> Plates { get; init; } = [];
 
@@ -251,8 +257,28 @@ public sealed partial class RadiographPipeline
         IRadiographTracer tracer = request.Devices.Count == 0 && request.Plates.Count == 0 ? prepared.Tracer : new DeviceRadiographTracer(prepared.Tracer,
             request.Devices.Select(d => d with { Path = d.Path.Select(q => q + prepared.AnatomyToWorld).ToList() }).ToList(),
             request.Plates.Select(p => p.Moved(prepared.AnatomyToWorld)).ToList());
-        PrimarySignal primary = PrimaryImage.Compute(tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
+        Func<int, double, double>? transmission = gridAt;
+        if (request.TubeEffects)
+        {
+            // D250: the heel effect per panel row and energy group, on top of the field (and grid)
+            double[] groups = PrimaryImage.Group(beam, 2.0).Energies;
+            var groupIndex = new Dictionary<double, int>();
+            for (int k = 0; k < groups.Length; k++) groupIndex[groups[k]] = k;
+            double[] heel = Physics.Radiography.TubeEffects.HeelTable(g, technique.Kvp, technique.AnodeAngleDeg, groups);
+            Func<int, double, double> inner = gridAt ?? ((_, _) => 1.0);
+            transmission = (pixel, keV) => inner(pixel, keV) * heel[pixel / cols * groups.Length + groupIndex[keV]];
+        }
+        PrimarySignal primary = PrimaryImage.Compute(tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: transmission,
             maxDegreeOfParallelism: maxDop, cancellationToken: cancellationToken);
+        if (request.TubeEffects)
+        {
+            // D250: focal-spot blur for the patient's middle plane
+            double focal = (view == RadiographView.ChestApPortable ? DxReference.MobileFocalSpotMm : DxReference.RoomFocalSpotMm).Value;
+            double sourceAlongBeam = g.Source.Dot(n);
+            double penumbra = Physics.Radiography.TubeEffects.PenumbraMm(focal, (entrance + exit) / 2 - sourceAlongBeam, sid);
+            Physics.Radiography.TubeEffects.BoxBlur(primary.EnergyKeVPerMas, cols, rows, penumbra / pitch);
+            Physics.Radiography.TubeEffects.BoxBlur(primary.EnergySquaredPerMas, cols, rows, penumbra / pitch);
+        }
         Lap("primary");
 
         // The Monte Carlo grid: the body within the beam's footprint plus a margin.

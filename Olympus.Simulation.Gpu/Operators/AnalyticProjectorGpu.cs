@@ -48,7 +48,9 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
     {
         ArgumentNullException.ThrowIfNull(request);
         Func<Sinogram> onCpu = () => Cpu.Project(request, progress, cancellationToken);
-        RayCastScene? scene = request.Options.UseBasisLookup || request.Voxel is not null ? null : sceneOf(request.Phantom); // voxel phantoms: CPU
+        if (request.Voxel is { } voxel) // D249: the voxel projector's basis images go through the GPU's fan-beam Joseph twin
+            return Run(progress, p => VoxelOnGpu(request, voxel, p, cancellationToken), p => Cpu.Project(request, p, cancellationToken));
+        RayCastScene? scene = request.Options.UseBasisLookup ? null : sceneOf(request.Phantom);
         Tables? tables = scene is null ? null : BuildTables(scene, request);
         return tables is null || RowsPerSlab(request) < 1 ? OnCpu(onCpu) : Run(progress, p => OnGpu(request, tables, p, cancellationToken), p => Cpu.Project(request, p, cancellationToken));
     }
@@ -117,6 +119,20 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
             }
         }
         return sino;
+    }
+
+    /// <summary>
+    /// A voxel phantom (D249): <see cref="VoxelProjector"/> as on the CPU (basis sampling, the line-integral tables), its image projection
+    /// (the bulk of the time) by <see cref="FanJosephGpu"/>.
+    /// </summary>
+    private Sinogram VoxelOnGpu(ForwardProjectionRequest request, VoxelBase voxel, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        var joseph = new FanJosephGpu(Gpu);
+        Sinogram s = new VoxelProjector(voxel.Volume, voxel.PhantomToScanner, request.Geometry, request.Spectrum, request.Materials, 0,
+                voxel.AnchorHardeningWaterMm, voxel.Iodine, joseph.Project)
+            .Project(request.RowZMm, cancellationToken, voxel.Profile);
+        progress?.Report(1.0);
+        return s;
     }
 
     private static IGpuBuffer Upload<T>(IGpuDevice device, T[] data, string label) where T : unmanaged
