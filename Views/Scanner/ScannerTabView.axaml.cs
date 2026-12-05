@@ -7,13 +7,13 @@ using Olympus_2.ViewModels.Scanner;
 
 namespace Olympus_2.Views.Scanner;
 
-/// <summary>The Scanner page's view: opens and closes the console windows the page asks for (D37).</summary>
-public partial class ScannerView : UserControl
+/// <summary>The Scanner tab's view: opens and closes the console windows the page asks for (D37).</summary>
+public partial class ScannerTabView : UserControl
 {
     private readonly List<ScannerConsoleWindow> _windows = new();
-    private ScannerViewModel? _vm;
+    private ScannerTabViewModel? _vm;
 
-    public ScannerView()
+    public ScannerTabView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
@@ -27,7 +27,7 @@ public partial class ScannerView : UserControl
             _vm.ConsoleRequested -= OnConsoleRequested;
             _vm.ConsolesCloseRequested -= OnCloseRequested;
         }
-        _vm = DataContext as ScannerViewModel;
+        _vm = DataContext as ScannerTabViewModel;
         if (_vm is not null)
         {
             _vm.ConsoleRequested += OnConsoleRequested;

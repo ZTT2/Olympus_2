@@ -4,26 +4,21 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
-             x:DataType="vm:ScannerViewModel"
-             x:Class="Olympus_2.Views.Scanner.ScannerView">
+             x:DataType="vm:ScannerTabViewModel"
+             x:Class="Olympus_2.Views.Scanner.ScannerTabView">
 
-    <!-- The Scanner page (D258): the modality worklist, and Start exam to open the scanner console in its own window. -->
-    <Grid RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Scanner" />
-                    <TextBlock Classes="ScreenLead" Text="{x:Static vm:ScannerViewModel.Lead}" />
+    <!-- The Sim Rad page's Scanner tab (D258): the modality worklist, and Start exam to open the scanner console in its own window. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{x:Static vm:ScannerTabViewModel.Lead}" />
+            <Button Grid.Column="1" Classes="Primary" Command="{Binding StartExamCommand}"
+                    ToolTip.Tip="Open the scanner console for the selected exam (F11 there for full screen)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ScanLine" />
+                    <TextBlock Text="Start exam" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Center" Command="{Binding StartExamCommand}"
-                        ToolTip.Tip="Open the scanner console for the selected exam (F11 there for full screen)">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ScanLine" />
-                        <TextBlock Text="Start exam" />
-                    </StackPanel>
-                </Button>
-            </Grid>
-        </Border>
+            </Button>
+        </Grid>
 
         <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}">
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">

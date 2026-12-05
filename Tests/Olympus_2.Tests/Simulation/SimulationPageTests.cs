@@ -105,6 +105,9 @@ public class SimulationPageTests
         Assert.Equal(SimulationViewModel.UnitsTab, page.SelectedTab);
         page.ShowTabCommand.Execute("7");
         Assert.Equal(SimulationViewModel.UnitsTab, page.SelectedTab);
+        page.ShowTabCommand.Execute("3");
+        Assert.Equal(SimulationViewModel.ScannerTab, page.SelectedTab);
+        Assert.NotEmpty(page.Scanner.Worklist);
 
         page.Studies.SelectedStudy = page.Studies.Studies.Single();
         page.Studies.OpenCommand.Execute(null);
@@ -219,7 +222,7 @@ public class SimulationPageTests
         {
             Assert.Equal(SimulationViewModel.Lead, view.FindControl<TextBlock>("PageLead")!.Text);
             var tabs = view.FindControl<TabControl>("Tabs")!;
-            Assert.Equal(["Studies", "Phantoms", "Simulated Units"], tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
+            Assert.Equal(["Studies", "Phantoms", "Simulated Units", "Scanner"], tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
             Assert.True(view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "StudyList").IsEffectivelyVisible);
 
             page.Studies.SelectedStudy = page.Studies.Studies.Single();

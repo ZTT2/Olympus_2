@@ -77,7 +77,6 @@ public partial class App : Application
             ApplicationPageNames.Cbt => new CbtViewModel(),
             ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
             ApplicationPageNames.SiteWorkspace => x.GetRequiredService<SiteWorkspaceViewModel>(),
-            ApplicationPageNames.Scanner => new Olympus_2.ViewModels.Scanner.ScannerViewModel(),
             _ => throw new InvalidOperationException()
         });
         collection.AddSingleton<PageFactory>();
