@@ -65,6 +65,34 @@ public class SiteDocumentTests
     }
 
     [Fact]
+    public void Deleting_a_document_keeps_a_file_another_document_names()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var source = SourceFile("Certificate.pdf");
+        try
+        {
+            var first = new SiteDocument { SiteId = site.SiteID!.Value, Title = "Certificate" };
+            SiteDocumentManager.Add(first, source);
+            var second = new SiteDocument { SiteId = site.SiteID!.Value, Title = "Certificate (copy)" };
+            SiteDocumentManager.Add(second, source);
+            Assert.NotEqual(first.FilePath, second.FilePath);   // a second add never takes the first one's name
+
+            // As a pull can leave it: two rows naming one file.
+            Db.Execute("UPDATE SiteDocuments SET FilePath = (SELECT FilePath FROM SiteDocuments WHERE ID = " + first.Id + ") WHERE ID = " + second.Id);
+            var file = SiteDocumentManager.Get(first.Id!.Value)!.ResolvedFile!;
+            SiteDocumentManager.Delete(SiteDocumentManager.Get(second.Id!.Value)!);
+            Assert.True(File.Exists(file));
+            SiteDocumentManager.Delete(SiteDocumentManager.Get(first.Id!.Value)!);
+            Assert.False(File.Exists(file));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(source)!, recursive: true);
+        }
+    }
+
+    [Fact]
     public void A_blank_title_is_refused_and_a_site_with_documents_is_not_deleted()
     {
         using var db = TestDatabase.Create();

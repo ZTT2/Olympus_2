@@ -30,8 +30,11 @@ public sealed class SiteDocument
     public string? AddedBy { get; set; }
     public DateTime? AddedDate { get; set; }
 
-    /// <summary>The document's file, only inside Assets/SiteDocuments (the stored path is untrusted: nothing else is opened or deleted through it).</summary>
-    public string? ResolvedFile => GlobalConfig.ResolveAssetFileIn(FilePath, SiteDocumentManager.Folder);
+    /// <summary>
+    /// The document's file, only inside its own site's folder, Assets/SiteDocuments/&lt;site&gt; (the stored path is untrusted:
+    /// nothing else is opened or deleted through it).
+    /// </summary>
+    public string? ResolvedFile => GlobalConfig.ResolveAssetFileIn(FilePath, SiteDocumentManager.SiteFolder(SiteId));
 
     public bool FileMissing => ResolvedFile is null;
 
@@ -62,6 +65,9 @@ public static class SiteDocumentManager
     private const string Entity = "SiteDocument";
 
     public static string Folder => Path.Combine(GlobalConfig.assetsRoot, AssetSubfolder);
+
+    /// <summary>The folder of one site's documents.</summary>
+    public static string SiteFolder(int siteId) => Path.Combine(Folder, siteId.ToString(CultureInfo.InvariantCulture));
 
     public static void CreateTables()
     {
@@ -116,14 +122,18 @@ public static class SiteDocumentManager
         ClientAccess.EnsureCanEdit();
         if (Problem(document) is { } problem) throw new ArgumentException(problem);
         if (!File.Exists(sourceFile)) throw new ArgumentException("Choose the document file.");
-        if (EquipmentManager.GetSite(document.SiteId) is null) throw new ArgumentException("The site no longer exists.");
 
-        var folder = Path.Combine(Folder, document.SiteId.ToString(CultureInfo.InvariantCulture));
+        var folder = SiteFolder(document.SiteId);
         Directory.CreateDirectory(folder);
         var name = GlobalConfig.SafeFileName(Path.GetFileNameWithoutExtension(sourceFile), "document");
         var ext = Path.GetExtension(sourceFile);
+        // A name is taken by a file on disk, and also by a row whose file has not arrived yet (pulled, still downloading):
+        // otherwise the download would later overwrite the new document's file.
+        var named = Db.Query("SELECT FilePath FROM SiteDocuments WHERE SiteID = $s", r => r.Str(0), ("$s", document.SiteId))
+            .Where(p => p is not null).Select(p => p!.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Taken(string path) => File.Exists(path) || named.Contains(GlobalConfig.ToStoredAssetPath(path).Replace('\\', '/'));
         var target = Path.Combine(folder, name + ext);
-        for (var i = 2; File.Exists(target); i++) target = Path.Combine(folder, $"{name} ({i}){ext}");
+        for (var i = 2; Taken(target); i++) target = Path.Combine(folder, $"{name} ({i}){ext}");
         File.Copy(sourceFile, target);
         document.FilePath = GlobalConfig.ToStoredAssetPath(target);
         var added = DateTime.UtcNow;
@@ -134,6 +144,9 @@ public static class SiteDocumentManager
         {
             using var connection = Db.Open();
             using var transaction = Db.BeginWrite(connection);
+            // Checked inside the write, so a site deleted meanwhile (another page, a pull) leaves no document behind.
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $s", ("$s", document.SiteId)) == 0)
+                throw new ArgumentException("The site no longer exists.");
             var id = (int)Db.Insert(transaction, """
                                     INSERT INTO SiteDocuments (SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate)
                                     VALUES ($site, $title, $type, $date, $path, $notes, $by, $added)
@@ -179,23 +192,32 @@ public static class SiteDocumentManager
         transaction.Commit();
     }
 
-    /// <summary>Removes the document and its copied file, with a Deleted audit row.</summary>
+    /// <summary>
+    /// Removes the document with a Deleted audit row, then its file, unless another document names the same file (two
+    /// installations can add the same certificate, and a pull then gives both rows one path).
+    /// </summary>
     public static void Delete(SiteDocument document)
     {
         ClientAccess.EnsureCanEdit();
         if (document.Id is not { } id) return;
+        SiteDocument? stored;
+        bool shared;
         using (var connection = Db.Open())
         using (var transaction = Db.BeginWrite(connection))
         {
-            var title = Db.Query(transaction, "SELECT Title FROM SiteDocuments WHERE ID = $id", r => r.Str(0), ("$id", id));
-            if (title.Count == 0) return;
+            // The row's own path, not the caller's copy.
+            stored = Db.Query(transaction, "SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate FROM SiteDocuments WHERE ID = $id",
+                Read, ("$id", id)).FirstOrDefault();
+            if (stored is null) return;
+            shared = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SiteDocuments WHERE ID <> $id AND FilePath = $p",
+                ("$id", id), ("$p", stored.FilePath)) > 0;
             // Written first, so the row still names the document by Uid.
-            AuditTrail.Record(transaction, Entity, Text(id), AuditTrail.Deleted, "Title", title[0], null);
+            AuditTrail.Record(transaction, Entity, Text(id), AuditTrail.Deleted, "Title", stored.Title, null);
             Db.Execute(transaction, "DELETE FROM SiteDocuments WHERE ID = $id", ("$id", id));
             transaction.Commit();
         }
 
-        if (document.ResolvedFile is { } file) TryDelete(file);
+        if (!shared && stored.ResolvedFile is { } file) TryDelete(file);
     }
 
     /// <summary>The number of documents of a site (a site with documents is not deleted, as with dose reports).</summary>

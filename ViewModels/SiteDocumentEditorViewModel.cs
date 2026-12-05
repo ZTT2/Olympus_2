@@ -39,7 +39,7 @@ public partial class SiteDocumentEditorViewModel : ViewModelBase
     public string PrimaryText => IsNew ? "Add Document" : "Save Document";
 
     public string Subtitle => IsNew
-        ? $"Keep a document for {_site.Name}: a certificate, a summary, a letter. The file is copied into Olympus."
+        ? $"Keep a document for {_site.Name}: a certificate, a summary, a letter. The file is copied into Olympus and shared with your practice's other computers, so it must hold no patient names or other patient identifiers."
         : $"Change the details of this document of {_site.Name}. To replace the file, add the new one and delete this one.";
 
     public IReadOnlyList<string> DocumentTypes => SiteDocumentTypes.All;
