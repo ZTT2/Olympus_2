@@ -341,6 +341,12 @@
    "citation": "Correlation of ultrasound attenuation with proton density fat fraction across multiple organs in healthy volunteers. Med Phys 2026;53:e70475. doi:10.1002/mp.70475 (Table 4: literature PDFF per organ).",
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13158173/",
    "retrieved": "2026-12-05"
+  },
+  {
+   "key": "langham2017",
+   "citation": "Langham MC, Rodriguez-Soto AE, Schwartz N, Wehrli FW. In vivo whole-blood T2 versus HbO2 calibration by modulating blood oxygenation level in the femoral vein through intermittent cuff occlusion. Proc Intl Soc Mag Reson Med 25 (2017) abstract 1002 (1.5 T; Wright model 1/T2 = 1/T2o + K(1 - HbO2)^2, literature K 24.6 Hz, T2o 254 ms).",
+   "url": "https://archive.ismrm.org/2017/1002.html",
+   "retrieved": "2026-12-05"
   }
  ],
  "bold": {
@@ -731,11 +737,11 @@
   "muscle-skeletal": {
    "1.5": {
     "protonDensity": {
-     "value": 0.6,
-     "source": "gold2004",
-     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
-     "basis": "reference",
-     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
+     "value": 0.8,
+     "source": "itis2025",
+     "where": "Water Content table, Muscle: 76.21 %",
+     "basis": "computed",
+     "note": "0.7621 g water/g x density 1.05 g/mL = 0.8 mL water/mL (water PD = 1), on the scale of the organs (D255); was 0.6 (Gold 2004, a reference value)."
     },
     "t1Ms": {
      "value": 1130,
@@ -769,11 +775,11 @@
    },
    "3.0": {
     "protonDensity": {
-     "value": 0.6,
-     "source": "gold2004",
-     "where": "Results text (signal-level calculation): proton density relative to water taken from literature",
-     "basis": "reference",
-     "note": "Relative to water; field independent. Gold cites the literature (their refs 3,10-16) for these values."
+     "value": 0.8,
+     "source": "itis2025",
+     "where": "Water Content table, Muscle: 76.21 %",
+     "basis": "computed",
+     "note": "0.7621 g water/g x density 1.05 g/mL = 0.8 mL water/mL (water PD = 1), on the scale of the organs (D255); was 0.6 (Gold 2004, a reference value)."
     },
     "t1Ms": {
      "value": 1420,
@@ -1515,18 +1521,18 @@
      "note": "Stanisz 'blood', oxygenation not stated. Deoxygenated blood has a markedly shorter T2 (no value opened)."
     },
     "t2Ms": {
-     "value": 290,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
-     "basis": "proxy:blood-arterial",
-     "note": "Stanisz 'blood', oxygenation not stated. Deoxygenated blood has a markedly shorter T2 (no value opened)."
+     "value": 143,
+     "source": "langham2017",
+     "where": "text: literature K 24.6 Hz, T2o 254 ms (Wright 1991 model, 1.5 T)",
+     "basis": "computed",
+     "note": "1/T2 = 1/254 ms + 24.6 s^-1 x (1 - 0.648)^2 = 6.99 s^-1 at the venous saturation of Lu/Ge (luge2008, 64.8 %) (D255); was arterial blood's 290 ms."
     },
     "t2StarMs": {
-     "value": 290,
-     "source": "baselice2014",
-     "where": "Table 3 (Stanisz 2005), 1.5 T",
+     "value": 143,
+     "source": "langham2017",
+     "where": "as T2",
      "basis": "computed",
-     "note": "T2* set to this field's T2: no cited in-vivo T2* found; dephasing around veins comes from the field map. Macroscopic B0 inhomogeneity is simulated from the susceptibility field map, so the intrinsic T2* here excludes it. Gap fill for BrainWeb head classes (sim-rad MR, D18)."
+     "note": "T2* set to this field's T2, as for arterial blood; B0 inhomogeneity comes from the field map."
     }
    },
    "3.0": {
