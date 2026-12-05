@@ -2273,6 +2273,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 | [RadiographProcessing.cs](#radiographprocessingcs) | 131 |
 | [RadiographTracer.cs](#radiographtracercs) | 186 |
 | [TubeBeam.cs](#tubebeamcs) | 78 |
+| [TubeEffects.cs](#tubeeffectscs) | 134 |
 | [VoxelRadiographTracer.cs](#voxelradiographtracercs) | 173 |
 
 ### ChestDevices.cs
@@ -2453,6 +2454,18 @@ SpekPy tungsten spectra for a radiographic technique.
 | `TubeTechnique(kvp, anodeAngle, filtrationAl, filtrationCu)` | | record | The technique. |
 | `PerMasAt1m(technique)` | | `XraySpectrum` | Photons per mm² per bin per mAs at 1 m (anode angle interpolated). |
 | `AirKermaMicroGray(spectrum)`, `ThroughAir(spectrum, mm)` | | `double`, spectrum | Air kerma; air attenuation. |
+
+### TubeEffects.cs
+
+`Olympus.Simulation/Physics/Radiography/TubeEffects.cs` · 134 lines
+
+The X-ray tube's anode heel effect and focal-spot blur on the primary image (D250); used only when `RadiographRequest.TubeEffects` is set.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `HeelTable(geometry, kvp, anodeAngle, groupKeV)` | | `double[]` [row · groups + group] | Each panel row's fluence at its take-off angle over the central ray's, per energy group; the anode toward the head (`AnodeTowardHead`). Beyond the 7–16° tables: self-filtration ln N = A − B / sin θ, clamped at `MinTakeOffDeg`. |
+| `PenumbraMm(focalSpot, sourceToPlane, sid)` | mm | `double` | f·(SID − SOD)/SOD. |
+| `BoxBlur(image, columns, rows, widthPixels)` | | in place | Separable box, fractional edge weights; nothing below 0.05 px. |
 
 ### VoxelRadiographTracer.cs
 
@@ -2840,7 +2853,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
 | [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
-| [RadiographPipeline.cs](#radiographpipelinecs) | 605 |
+| [RadiographPipeline.cs](#radiographpipelinecs) | 631 |
 | [RadiographPipeline.CtVoxels.cs](#radiographpipelinectvoxelscs) | 102 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
@@ -3064,14 +3077,14 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 
 ### RadiographPipeline.cs
 
-`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 605 lines
+`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 631 lines
 
 Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place and collimate the field, the panel sits behind the exit surface, the primary is traced (mesh or voxel tracer) through the grid table, Monte Carlo scatter and dose run on a 1 mm grid of the beam's footprint plus a margin, exposure control sets the mAs, the detector reads out, doses are worked out (NCRP 172 incident kerma, DAP, MC organ doses, entrance kerma) and the image is processed and shuttered.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RadiographView` | — | enum | Portable AP chest, PA chest, lateral chest, AP pelvis. |
-| `RadiographRequest(anatomy, view)` | mesh anatomy, or init `Voxels` or `CtVoxels` (exactly one); init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone`, `ChestLesions` | record | What to image. `ChestLesions` (D223, mesh only): `Phantoms.Anatomy.ChestLesions.Apply` paints them over the cropped definition's lungs after the lateral's arm removal (supine for the portable chest); the definition key gains their tags, so cached voxels never mix. A pneumothorax also moves the mediastinum 20 mm away from its side, leaving air behind (D224). |
+| `RadiographRequest(anatomy, view)` | mesh anatomy, or init `Voxels` or `CtVoxels` (exactly one); init: `Mode`, `ScatterHistories`, `ScatterBinMm`, `Seed`, `Noise`, `MaxDegreeOfParallelism`, `Cache`, `StepDone`, `ChestLesions`, `TubeEffects` | record | What to image. `TubeEffects` (D250, off by default): the heel effect per row and energy group in the primary's transmission, and the focal-spot blur of the middle plane on the primary. `ChestLesions` (D223, mesh only): `Phantoms.Anatomy.ChestLesions.Apply` paints them over the cropped definition's lungs after the lateral's arm removal (supine for the portable chest); the definition key gains their tags, so cached voxels never mix. A pneumothorax also moves the mediastinum 20 mm away from its side, leaving air behind (D224). |
 | `VoxelAnatomy(grid, lungLabels, hipBoneLabels)` | init `ArmLabels` | record | A labelled voxel-grid anatomy (D27). |
 | `CtVoxelAnatomy(volume, labels)` | `CtVoxelVolume`, `BodyLabels` | record | A real patient's CT (D220): landmarks from the labels; no organ doses, no arm removal. |
 | `RadiographPipeline(materials, transport).Run(request, ct)` | | `RadiographResult` | The radiograph, technique, EI/DI, doses and timing. `transport` (the operator set's `IPhotonTransport`; null: the CPU directly) runs the scatter Monte Carlo (D181); the dose run stays on the CPU. |
