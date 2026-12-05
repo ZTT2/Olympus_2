@@ -84,8 +84,8 @@ public partial class QcCheckRow : ObservableObject
 
     /// <summary>The hint under the value box.</summary>
     public string RecordHint => Check.HasLimits
-        ? "Enter records it."
-        : "Enter records it. Leave it blank to log that the check was performed.";
+        ? "Press Enter to record the value."
+        : "Press Enter to record the value. Leave it blank to log that the check was performed.";
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
 

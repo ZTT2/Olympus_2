@@ -8,7 +8,7 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public sealed partial class CbtViewModel : PageViewModel
 {
-    public const string Lead = "Training courses for education and training.";
+    public const string Lead = "Computer-based training courses.";
 
     public CbtViewModel() => PageName = ApplicationPageNames.Cbt;
 }

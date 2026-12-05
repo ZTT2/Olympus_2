@@ -13,15 +13,16 @@ public partial class UnitTestingViewModel
     private FlatTreeDataGridSource<TestSession> BuildSessionSource()
     {
         var source = new FlatTreeDataGridSource<TestSession>(Sessions)
-            .WithTextColumn("Date", s => s.TestDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Physicist", s => s.Physicist, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTrimmedText("Date", s => s.TestDateDisplay, GridLength.Auto)
+            // Type and Physicist share the width left over and trim, so the Result to Report columns stay in view.
+            .WithTrimmedText("Type", s => s.TestType, TrimmedGridColumns.Share(2))
+            .WithTrimmedText("Physicist", s => s.Physicist, TrimmedGridColumns.Share());
         // Result and Signed are chips (Status is folded into Result as a Draft chip); Retest and Report stay narrow text columns.
         AddChipColumn(source, "Result", ResultChip, s => s.Status == TestSession.Draft ? TestSession.Draft : s.OverallResult);
         AddChipColumn(source, "Signed", SignedCell, s => s.IsSigned ? s.SignedBy : string.Empty);
         source
             .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })
-            .WithTextColumn("Report", s => s.DeliveryDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTrimmedText("Report", s => s.DeliveryDisplay, TrimmedGridColumns.Share());
         return source;
     }
 

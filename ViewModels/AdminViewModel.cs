@@ -73,10 +73,11 @@ public partial class AdminViewModel : PageViewModel, IDisposable
 
         UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Name", u => u.DisplayName, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Title / role", u => TitleAndRole(u), o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            // Name, title and sites share the width left over and trim; the short columns keep their content width.
+            .WithTrimmedText("Name", u => u.DisplayName, TrimmedGridColumns.Share())
+            .WithTrimmedText("Title / role", u => TitleAndRole(u), TrimmedGridColumns.Share())
             .WithTextColumn("Access", u => u.AccessLevelName, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Sites", u => SitesText(u), o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTrimmedText("Sites", u => SitesText(u), TrimmedGridColumns.Share())
             .WithTextColumn("Last sign-in", u => u.LastLoginDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTemplateColumn<User>("Password", new FuncDataTemplate<User>((u, _) => PasswordCell(u)));
         UserSource.RowSelection!.SelectionChanged += (_, _) => SelectedUser = UserSource.RowSelection?.SelectedItem;

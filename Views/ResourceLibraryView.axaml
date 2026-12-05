@@ -103,7 +103,9 @@
                                                             <DataTemplate x:DataType="vm:LibraryLeaf">
                                                                 <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}"
                                                                         Command="{Binding Open}" ToolTip.Tip="{Binding Title}">
-                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                    <!-- A Button gives its content no width to trim against, so cap it at the rail's text width -->
+                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                                               HorizontalAlignment="Left" MaxWidth="{DynamicResource DetailLabelWidth}" />
                                                                 </Button>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>

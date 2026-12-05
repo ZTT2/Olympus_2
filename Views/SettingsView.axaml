@@ -76,6 +76,9 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
+                                    <!-- The folder on its own line, so a long path never breaks the sentence -->
+                                    <TextBlock Classes="Hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               Text="{Binding ThemeFolderPath}" ToolTip.Tip="{Binding ThemeFolderPath}" />
                                 </StackPanel>
 
                                 <!-- Style: one card per style, with a small picture of it in the colours in use -->

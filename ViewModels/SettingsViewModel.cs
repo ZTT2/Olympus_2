@@ -189,8 +189,11 @@ public partial class SettingsViewModel : PageViewModel
 
     public string ThemeHint =>
         "\"System\" follows your operating system's light or dark setting. Colours change only the palette; " +
-        "text size and layout stay the same. To add your own colours, put a theme JSON file in " +
-        $"{ThemeService.UserFolder} and restart Olympus.";
+        "text size and layout stay the same. To add your own colours, put a theme JSON file in this folder " +
+        "and restart Olympus:";
+
+    /// <summary>The folder for your own theme JSON files, shown on its own line under <see cref="ThemeHint"/>.</summary>
+    public string ThemeFolderPath => ThemeService.UserFolder;
 
     // ------------------------------------------------------------- display
 
