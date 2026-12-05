@@ -73,6 +73,29 @@ public partial class SiteBand : UserControl
         DetailsHost.DataContext = DataContext;
     }
 
+    /// <summary>
+    /// Below this band width (logical px) the label/value block moves to a second row across the band: beside the photo, the
+    /// switcher and the page's action buttons it had no room left on a small screen at the minimum UI scale.
+    /// </summary>
+    internal const double StackBelowWidth = 1700;
+
+    private bool? _stacked;
+
+    /// <summary>True for a band width that puts the label/value block on its own row.</summary>
+    internal static bool IsStackedWidth(double width) => width > 0 && width < StackBelowWidth;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        var stacked = IsStackedWidth(e.NewSize.Width);
+        if (_stacked == stacked) return;
+        _stacked = stacked;
+        BandLayout.RowDefinitions = RowDefinitions.Parse(stacked ? "Auto,Auto" : "Auto");
+        Grid.SetRow(FactsGrid, stacked ? 1 : 0);
+        Grid.SetColumn(FactsGrid, stacked ? 0 : 3);
+        Grid.SetColumnSpan(FactsGrid, stacked ? 7 : 1);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);

@@ -13,7 +13,10 @@
          Equipment Manager, the Client Report Viewer and Shielding: it binds only to its own properties, and the slots
          keep the page's DataContext. -->
     <Border Classes="Panel Padded">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+        <!-- One row; on a narrow band (Stacked, set in code) the label/value block moves to a second row across the band,
+             so it is never squeezed to nothing beside the page's action buttons -->
+        <Grid x:Name="BandLayout" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowDefinitions="Auto"
+              ColumnSpacing="{DynamicResource SpaceXl}" RowSpacing="{DynamicResource SpaceMd}">
 
             <Button Grid.Column="0" Classes="Ghost" VerticalAlignment="Center"
                     IsVisible="{Binding $parent[views:SiteBand].BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -41,8 +44,8 @@
                 <ContentControl Content="{Binding $parent[views:SiteBand].Switcher}" />
             </StackPanel>
 
-            <!-- ClipToBounds: on a narrow band the labels are cut at the column edge, not painted over the buttons -->
-            <Grid Grid.Column="3" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" VerticalAlignment="Center" ClipToBounds="True"
+            <!-- ClipToBounds: should the block still run short of room, its labels are cut at the column edge, never painted over the buttons -->
+            <Grid x:Name="FactsGrid" Grid.Column="3" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" VerticalAlignment="Center" ClipToBounds="True"
                   ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Address" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis" MaxLines="1"

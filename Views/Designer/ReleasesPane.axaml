@@ -68,7 +68,9 @@
         </Border>
 
         <ScrollViewer Grid.Row="2">
-            <Grid Classes="ScreenBody Sections" ColumnDefinitions="2*,3*">
+            <!-- Side by side; on a small screen (Compact, set in code) the selected release goes under the list, so its suite
+                 version and report template pickers get the full width -->
+            <Grid x:Name="ReleasesLayout" Classes="ScreenBody Sections" ColumnDefinitions="2*,3*">
                 <!-- The releases -->
                 <Border Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
                     <StackPanel>
@@ -111,7 +113,7 @@
                 </Border>
 
                 <!-- The selected release -->
-                <StackPanel Grid.Column="1" Classes="Sections" IsVisible="{Binding HasSelection}">
+                <StackPanel x:Name="ReleaseDetails" Grid.Column="1" Classes="Sections" IsVisible="{Binding HasSelection}">
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">

@@ -31,6 +31,21 @@ public partial class ReportTemplatesView : UserControl
         };
     }
 
+    /// <summary>
+    /// Below this page width (logical px) the three side columns narrow to SideColumnMinWidth (the Compact class), so the page canvas
+    /// keeps a usable width on a small screen at the minimum UI scale. A laptop at 150 % (page about 1,700 wide) keeps the full columns.
+    /// </summary>
+    internal const double CompactBelowWidth = 1500;
+
+    /// <summary>True for a page width that gets the narrow side columns.</summary>
+    internal static bool IsCompactWidth(double width) => width > 0 && width < CompactBelowWidth;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Classes.Set("Compact", IsCompactWidth(e.NewSize.Width));
+    }
+
     /// <summary>Closes the New Template flyout once a name is typed (an empty name stays open; the page then shows why it was refused).</summary>
     private void OnCreateTemplateClick(object? sender, RoutedEventArgs e)
     {
