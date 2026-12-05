@@ -14,6 +14,8 @@ public enum InterventionKind
     IvAccess, IoAccess, Transfusion, Cpr, Defibrillation, Cardioversion, Pacing, PelvicBinder,
     CervicalCollar, GlucoseCheck, HeadUp,
     WarmBlankets, ForcedAirWarmer, IcePacks, EvaporativeCooling, Splint, Exposure,
+    // D247: what Sim Rad draws on a chest film when it was done (no effect on the physiology); at the end so stored values keep their numbers
+    CentralLine, DefibPads, EcgElectrodes,
 }
 
 /// <summary>
@@ -47,6 +49,9 @@ public static class Interventions
         I(InterventionKind.Cardioversion, AbcdeLetter.C, "Synchronised cardioversion", "cardiovert"),
         I(InterventionKind.Pacing, AbcdeLetter.C, "Transcutaneous pacing", "pace", true),
         I(InterventionKind.PelvicBinder, AbcdeLetter.C, "Pelvic binder", "binder"),
+        I(InterventionKind.CentralLine, AbcdeLetter.C, "Central line (right IJ)", "cvc"),
+        I(InterventionKind.DefibPads, AbcdeLetter.C, "Defib pads on", "pads"),
+        I(InterventionKind.EcgElectrodes, AbcdeLetter.C, "ECG electrodes on", "ecg"),
         I(InterventionKind.CervicalCollar, AbcdeLetter.D, "C-collar", "collar"),
         I(InterventionKind.GlucoseCheck, AbcdeLetter.D, "Point-of-care glucose", "glucose"),
         I(InterventionKind.HeadUp, AbcdeLetter.D, "Head up 30°", "headup", true),

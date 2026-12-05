@@ -59,6 +59,9 @@ public sealed record RadiographRequest(AnatomicalPhantom? Anatomy, RadiographVie
     /// <summary>Tubes and catheters in the patient (the anatomy's own LPS frame, D237): on the primary image only (<see cref="DeviceRadiographTracer"/>).</summary>
     public IReadOnlyList<RadiographDevice> Devices { get; init; } = [];
 
+    /// <summary>Flat layers on the patient (defibrillation pads, D247), the anatomy's own LPS frame; primary only.</summary>
+    public IReadOnlyList<RadiographPlate> Plates { get; init; } = [];
+
     /// <summary>Exposure mode; null takes the view's default (portable chest manual, the rest AEC).</summary>
     public ExposureMode? Mode { get; init; }
 
@@ -245,8 +248,9 @@ public sealed partial class RadiographPipeline
             });
             gridAt = (pixel, keV) => inField[pixel] ? table[(pixel % cols) * groupKeV.Length + groupOf[keV]] : 0.0;
         }
-        IRadiographTracer tracer = request.Devices.Count == 0 ? prepared.Tracer : new DeviceRadiographTracer(prepared.Tracer,
-            request.Devices.Select(d => d with { Path = d.Path.Select(q => q + prepared.AnatomyToWorld).ToList() }).ToList());
+        IRadiographTracer tracer = request.Devices.Count == 0 && request.Plates.Count == 0 ? prepared.Tracer : new DeviceRadiographTracer(prepared.Tracer,
+            request.Devices.Select(d => d with { Path = d.Path.Select(q => q + prepared.AnatomyToWorld).ToList() }).ToList(),
+            request.Plates.Select(p => p.Moved(prepared.AnatomyToWorld)).ToList());
         PrimarySignal primary = PrimaryImage.Compute(tracer, _materials, g, beam, receptor, groupKeV: 2.0, transmissionAt: gridAt,
             maxDegreeOfParallelism: maxDop, cancellationToken: cancellationToken);
         Lap("primary");

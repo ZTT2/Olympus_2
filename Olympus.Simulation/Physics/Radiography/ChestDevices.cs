@@ -19,7 +19,19 @@ public enum ChestDeviceKind
 
     /// <summary>A needle decompression catheter through the 5th intercostal space at the anterior axillary line.</summary>
     NeedleDecompression,
+
+    /// <summary>A central venous catheter through the right internal jugular vein, its tip at the cavoatrial junction (D247).</summary>
+    CentralLine,
+
+    /// <summary>Two defibrillation pads, anterolateral: right of the sternum below the clavicle, and the apical one at V6 (D247).</summary>
+    DefibPads,
+
+    /// <summary>Three ECG electrodes on the torso (Mason-Likar: under each clavicle and the left lower chest), with their leads (D247).</summary>
+    EcgElectrodes,
 }
+
+/// <summary>A device's shapes: its tubes and wires, and its flat layers (pads).</summary>
+public sealed record ChestDeviceShapes(IReadOnlyList<RadiographDevice> Tubes, IReadOnlyList<RadiographPlate> Plates);
 
 /// <summary>One device to place: its kind, the patient's side for a chest one, and a tracheal tube's inner diameter (mm).</summary>
 public sealed record ChestDevice(ChestDeviceKind Kind, bool PatientLeft = false, double TubeInnerDiameterMm = 7.0);
@@ -28,7 +40,23 @@ public sealed record ChestDevice(ChestDeviceKind Kind, bool PatientLeft = false,
 /// Where the devices go in one anatomy, LPS (mm): the trachea's centre line from its top to the carina, each lung's box and the height
 /// of the 5th intercostal space at each side's lateral chest wall (midway between the 5th and 6th ribs where they are furthest out).
 /// </summary>
-public sealed record ChestLandmarks(IReadOnlyList<Vec3> Trachea, Box3 RightLung, Box3 LeftLung, double RightFifthSpaceZ, double LeftFifthSpaceZ);
+public sealed record ChestLandmarks(IReadOnlyList<Vec3> Trachea, Box3 RightLung, Box3 LeftLung, double RightFifthSpaceZ, double LeftFifthSpaceZ)
+{
+    /// <summary>The right internal jugular vein, right brachiocephalic vein and superior vena cava's centre line, top down (D247); empty when unknown.</summary>
+    public IReadOnlyList<Vec3> RightVein { get; init; } = [];
+
+    /// <summary>The front of the sternum (LPS y, the most anterior bone point) and its right edge (LPS x); NaN when unknown.</summary>
+    public double SternumFrontY { get; init; } = double.NaN;
+
+    /// <inheritdoc cref="SternumFrontY"/>
+    public double SternumRightX { get; init; } = double.NaN;
+
+    /// <summary>The lowest point of each clavicle (LPS z); NaN when unknown.</summary>
+    public double RightClavicleLowZ { get; init; } = double.NaN;
+
+    /// <inheritdoc cref="RightClavicleLowZ"/>
+    public double LeftClavicleLowZ { get; init; } = double.NaN;
+}
 
 /// <summary>
 /// Tubes and catheters on a chest radiograph (D237): their landmarks from a mesh or a labelled CT anatomy, and their shapes and sizes.
@@ -92,8 +120,19 @@ public static class ChestDevices
         double midX = line.Average(p => p.X);
         IEnumerable<Vec3> Rib(string name) => anatomy.Structures.Where(s => s.Name == name)
             .SelectMany(s => Enumerable.Range(0, s.Vertices.Length / 3).Select(i => new Vec3(s.Vertices[3 * i], s.Vertices[3 * i + 1], s.Vertices[3 * i + 2])));
+        var veins = Rib("Right internal jugular vein").Concat(Rib("Right brachiocephalic vein")).Concat(Rib("Superior vena cava")).ToList();
+        var sternum = Rib("Body of sternum").Concat(Rib("Manubrium")).ToList();
+        var rc = Rib("Right clavicle").ToList();
+        var lc = Rib("Left clavicle").ToList();
         return new ChestLandmarks(line, right, left,
-            SpaceZ(Rib("Right fifth rib"), Rib("Right sixth rib"), midX), SpaceZ(Rib("Left fifth rib"), Rib("Left sixth rib"), midX));
+            SpaceZ(Rib("Right fifth rib"), Rib("Right sixth rib"), midX), SpaceZ(Rib("Left fifth rib"), Rib("Left sixth rib"), midX))
+        {
+            RightVein = veins.Count > 0 ? Centreline(veins) : [],
+            SternumFrontY = sternum.Count > 0 ? sternum.Min(p => p.Y) : double.NaN,
+            SternumRightX = sternum.Count > 0 ? sternum.Min(p => p.X) : double.NaN,
+            RightClavicleLowZ = rc.Count > 0 ? rc.Min(p => p.Z) : double.NaN,
+            LeftClavicleLowZ = lc.Count > 0 ? lc.Min(p => p.Z) : double.NaN,
+        };
     }
 
     /// <summary>
@@ -110,7 +149,8 @@ public static class ChestDevices
         if (tracheaId < 0) throw new InvalidOperationException("The labels have no trachea.");
         var want = new Dictionary<int, string> { [tracheaId] = "trachea" };
         foreach (int id in labels.IdsStartingWith("lung_")) want[id] = labels.Classes[id].Contains("left", StringComparison.OrdinalIgnoreCase) ? "lungL" : "lungR";
-        foreach (string rib in new[] { "rib_left_5", "rib_left_6", "rib_right_5", "rib_right_6" })
+        foreach (string rib in new[] { "rib_left_5", "rib_left_6", "rib_right_5", "rib_right_6", "superior_vena_cava", "brachiocephalic_vein_right",
+                     "common_carotid_artery_right", "sternum", "clavicula_right", "clavicula_left" })
             if (labels.IdOf(rib) is var r and >= 0) want[r] = rib;
         // points for the trachea and ribs (small); only a box for each lung (millions of voxels)
         var found = want.Values.Where(k => !k.StartsWith("lung", StringComparison.Ordinal)).Distinct().ToDictionary(k => k, _ => new List<Vec3>());
@@ -128,11 +168,142 @@ public static class ChestDevices
         double midX = line.Average(p => p.X);
         Box3 Box(string k) => boxes[k];
         IEnumerable<Vec3> Rib(string k) => found.TryGetValue(k, out var ps) ? ps : [];
+        // no jugular label: the vein runs beside the common carotid, lateral and in front of it (InternalJugularFromCarotidMm)
+        double bcvTop = found.TryGetValue("brachiocephalic_vein_right", out var bv) && bv.Count > 0 ? bv.Max(q => q.Z) : double.NegativeInfinity;
+        var veins = Rib("common_carotid_artery_right").Select(p => p + InternalJugularFromCarotidMm)
+            .Where(p => p.Z > bcvTop)
+            .Concat(Rib("brachiocephalic_vein_right")).Concat(Rib("superior_vena_cava")).ToList();
+        var sternum = Rib("sternum").ToList();
+        var rc = Rib("clavicula_right").ToList();
+        var lc = Rib("clavicula_left").ToList();
         return new ChestLandmarks(line, Box("lungR"), Box("lungL"),
-            SpaceZ(Rib("rib_right_5"), Rib("rib_right_6"), midX), SpaceZ(Rib("rib_left_5"), Rib("rib_left_6"), midX));
+            SpaceZ(Rib("rib_right_5"), Rib("rib_right_6"), midX), SpaceZ(Rib("rib_left_5"), Rib("rib_left_6"), midX))
+        {
+            RightVein = veins.Count > 0 ? Centreline(veins) : [],
+            SternumFrontY = sternum.Count > 0 ? sternum.Min(p => p.Y) : double.NaN,
+            SternumRightX = sternum.Count > 0 ? sternum.Min(p => p.X) : double.NaN,
+            RightClavicleLowZ = rc.Count > 0 ? rc.Min(p => p.Z) : double.NaN,
+            LeftClavicleLowZ = lc.Count > 0 ? lc.Min(p => p.Z) : double.NaN,
+        };
     }
 
-    /// <summary>The device <paramref name="device"/> on <paramref name="m"/>, LPS.</summary>
+    /// <summary>
+    /// Where the right internal jugular vein lies from the right common carotid artery's centre, LPS mm: 12 mm toward the patient's right
+    /// and 5 mm in front (a stand-in: the vein lies anterolateral to the artery in the carotid sheath; no measured offset is used).
+    /// </summary>
+    public static readonly Vec3 InternalJugularFromCarotidMm = new(-12, -5, 0);
+
+    /// <summary>
+    /// A central venous catheter: 7 Fr (2.33 mm), the size of the usual adult triple-lumen catheters (BD CentroVena and Arrow 7 Fr
+    /// triple-lumen kits, 16 and 20 cm), its polyurethane radiopaque throughout (barium-loaded, <see cref="BuiltInMaterials.RadiopaquePvc"/>
+    /// as its stand-in); the lumens taken as one of 1.2 mm (a stand-in). Its tip sits at the cavoatrial junction, the lowest point of the
+    /// superior vena cava, the tip position with the best safety profile in adults (the 1998 NAVAN position statement; reviewed 2024).
+    /// </summary>
+    public const double CentralLineOuterMm = 7.0 / 3, CentralLineInnerMm = 1.2;
+
+    /// <summary>
+    /// A defibrillation pad: 75 cm² (a radiolucent adult pad's conductor area, Philips pad data sheet; adult pads 8-12 cm across, AHA via
+    /// ZOLL), taken as 10 × 7.5 cm of <see cref="PadGelMm"/> hydrogel (water) under a <see cref="PadBackingMm"/> PVC backing (stand-ins:
+    /// radiolucent pads "cast slight shadow" at adult X-ray levels, and a metal foil far thinner than a pixel would be point-sampled into a
+    /// solid line edge-on), with its cable's connector at the centre (a copper disc, <see cref="PadConnectorMm"/> across, a stand-in).
+    /// Placed anterolateral (ERC 2021 adult ALS: one pad right of the sternum below the clavicle, the apical one in the mid-axillary line
+    /// level with V6).
+    /// </summary>
+    public const double PadLongMm = 100, PadShortMm = 75, PadBackingMm = 0.5, PadGelMm = 1.0, PadConnectorMm = 6.0;
+
+    /// <summary>
+    /// An ECG electrode's snap: a metal stud about 4 mm across (nickel-plated brass or steel: Med-Linket, Radiolucent ECG electrodes, 2026),
+    /// <see cref="EcgSnapHeightMm"/> tall (a stand-in), copper as its material's stand-in; its lead a copper core
+    /// <see cref="LeadCoreMm"/> across (a stand-in). Placed as Mason and Likar's torso leads (Am Heart J 1966;71:196-205): under each
+    /// clavicle, and the left lower chest below the costal margin.
+    /// </summary>
+    public const double EcgSnapMm = 4.0, EcgSnapHeightMm = 2.5, LeadCoreMm = 0.4;
+
+    /// <summary>Skin over the front of the sternum, and over the side of the chest beyond the lung, mm (stand-ins for where the skin is).</summary>
+    public const double SternalSkinMm = 8, LateralWallMm = 25;
+
+    /// <summary>The shapes of <paramref name="device"/> on <paramref name="m"/>, LPS: a tube kind's one tube, or the pads' plates and leads, or the electrodes' snaps and leads.</summary>
+    public static ChestDeviceShapes Shapes(ChestDevice device, ChestLandmarks m)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(m);
+        switch (device.Kind)
+        {
+            case ChestDeviceKind.CentralLine:
+            {
+                if (m.RightVein.Count < 2) throw new InvalidOperationException("The anatomy has no right jugular, brachiocephalic or caval vein.");
+                Vec3 top = m.RightVein[0];
+                var path = new List<Vec3> { top + new Vec3(-25, -80, 40), top + new Vec3(-8, -30, 12) }; // the hub and lines outside, then in through the neck
+                path.AddRange(m.RightVein);
+                return new ChestDeviceShapes([new RadiographDevice("central venous catheter", Smooth(path), CentralLineOuterMm / 2, CentralLineInnerMm / 2,
+                    BuiltInMaterials.RadiopaquePvc.Key)], []);
+            }
+            case ChestDeviceKind.DefibPads:
+            {
+                double front = Front(m);
+                double rightX = double.IsNaN(m.SternumRightX) ? (m.RightLung.Min.X + m.RightLung.Max.X) / 2 : m.SternumRightX - PadShortMm / 2 - 10;
+                double rightZ = (double.IsNaN(m.RightClavicleLowZ) ? m.RightLung.Max.Z - 40 : m.RightClavicleLowZ) - PadLongMm / 2 - 10;
+                var right = new Vec3(rightX, front, rightZ); // on the skin; the gel and backing lie outward from it
+                double apexX = m.LeftLung.Max.X + LateralWallMm;
+                var apex = new Vec3(apexX, (m.LeftLung.Min.Y + m.LeftLung.Max.Y) / 2, double.IsNaN(m.LeftFifthSpaceZ) ? m.LeftLung.Min.Z + 0.45 * (m.LeftLung.Max.Z - m.LeftLung.Min.Z) : m.LeftFifthSpaceZ);
+                var x = new Vec3(1, 0, 0); var y = new Vec3(0, 1, 0); var z = new Vec3(0, 0, 1);
+                IReadOnlyList<RadiographPlate> Pad(string name, Vec3 c, Vec3 u, Vec3 v, Vec3 outward) =>
+                [
+                    new(name + " backing", c + outward * (PadGelMm + PadBackingMm / 2), u, v, PadShortMm / 2, PadLongMm / 2, PadBackingMm, BuiltInMaterials.Pvc.Key),
+                    new(name + " gel", c + outward * (PadGelMm / 2), u, v, PadShortMm / 2, PadLongMm / 2, PadGelMm, BuiltInMaterials.Water.Key),
+                ];
+                var ahead = new Vec3(0, -1, 0);
+                var plates = Pad("right pad", right, x, z, ahead).Concat(Pad("apical pad", apex, y, z, x)).ToList();
+                Vec3 rc = right + ahead * (PadGelMm + PadBackingMm), ac = apex + x * (PadGelMm + PadBackingMm);
+                var parts = new[]
+                {
+                    new RadiographDevice("right pad connector", [rc, rc + ahead * 2], PadConnectorMm / 2, 0, BuiltInMaterials.Copper.Key),
+                    new RadiographDevice("apical pad connector", [ac, ac + x * 2], PadConnectorMm / 2, 0, BuiltInMaterials.Copper.Key),
+                    Lead("right pad lead", rc + ahead * 2, right + new Vec3(-60, -40, 420)),
+                    Lead("apical pad lead", ac + x * 2, apex + new Vec3(80, -40, 420)),
+                };
+                return new ChestDeviceShapes(parts, plates);
+            }
+            case ChestDeviceKind.EcgElectrodes:
+            {
+                double front = Front(m);
+                double rz = double.IsNaN(m.RightClavicleLowZ) ? m.RightLung.Max.Z - 40 : m.RightClavicleLowZ - 15;
+                double lz = double.IsNaN(m.LeftClavicleLowZ) ? m.LeftLung.Max.Z - 40 : m.LeftClavicleLowZ - 15;
+                double midX = m.Trachea.Average(p => p.X);
+                Vec3[] sites =
+                [
+                    new((m.RightLung.Min.X + m.RightLung.Max.X) / 2, front + 10, rz),                       // RA: under the right clavicle (the skin curves back from the sternum)
+                    new((m.LeftLung.Min.X + m.LeftLung.Max.X) / 2, front + 10, lz),                         // LA: under the left clavicle
+                    new(m.LeftLung.Max.X - 20, Math.Min(m.LeftLung.Min.Y, front + 60), m.LeftLung.Min.Z - 30), // LL: left lower chest, round toward the side
+                ];
+                var tubes = new List<RadiographDevice>();
+                string[] names = ["RA", "LA", "LL"];
+                for (int i = 0; i < sites.Length; i++)
+                {
+                    Vec3 s = sites[i];
+                    tubes.Add(new RadiographDevice($"ECG electrode {names[i]}", [s, s + new Vec3(0, -EcgSnapHeightMm, 0)], EcgSnapMm / 2, 0, BuiltInMaterials.Copper.Key));
+                    tubes.Add(Lead($"ECG lead {names[i]}", s + new Vec3(0, -EcgSnapHeightMm, 0), new Vec3(midX + (s.X - midX) * 0.5, s.Y - 30, Math.Max(s.Z, Math.Max(rz, lz)) + 400)));
+                }
+                return new ChestDeviceShapes(tubes, []);
+            }
+            default:
+                return new ChestDeviceShapes([Build(device, m)], []);
+        }
+    }
+
+    // A lead wire's copper core from a device up and away over the shoulders (a gentle curve, off the patient).
+    private static RadiographDevice Lead(string name, Vec3 from, Vec3 to)
+    {
+        Vec3 mid = (from + to) * 0.5 + new Vec3(0, -20, 0);
+        return new RadiographDevice(name, Smooth([from, from + new Vec3(0, -8, 15), mid, to]), LeadCoreMm / 2, 0, BuiltInMaterials.Copper.Key);
+    }
+
+    // The anterior skin in front of the chest (LPS y): the sternum's front less the skin over it, or the lungs' front less the chest wall.
+    private static double Front(ChestLandmarks m) => double.IsNaN(m.SternumFrontY)
+        ? Math.Min(m.RightLung.Min.Y, m.LeftLung.Min.Y) - LateralWallMm
+        : m.SternumFrontY - SternalSkinMm;
+
+    /// <summary>The tube or catheter <paramref name="device"/> on <paramref name="m"/>, LPS (the tube kinds; see <see cref="Shapes"/> for the rest).</summary>
     public static RadiographDevice Build(ChestDevice device, ChestLandmarks m)
     {
         ArgumentNullException.ThrowIfNull(device);
