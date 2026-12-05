@@ -43,7 +43,9 @@ public sealed class SimRadDxTubesEndToEndTests
                 {
                     Patient = SimPatient.Default with { Sex = sex, HeightCm = sex == PatientSex.Female ? 165 : 175 },
                     Complications = (Environment.GetEnvironmentVariable("OLYMPUS_DX_COMPLICATIONS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<ComplicationKind>).ToList(),
-                    Interventions = tubes ? [Done(InterventionKind.Intubation), Done(InterventionKind.ChestTube), Done(InterventionKind.NeedleDecompression)] : [],
+                    Interventions = !tubes ? [] : Environment.GetEnvironmentVariable("OLYMPUS_DX_INTERVENTIONS") is { } kinds // e.g. CentralLine,DefibPads,EcgElectrodes (D247)
+                        ? kinds.Split(',').Select(k => Done(Enum.Parse<InterventionKind>(k))).ToList()
+                        : [Done(InterventionKind.Intubation), Done(InterventionKind.ChestTube), Done(InterventionKind.NeedleDecompression)],
                 };
                 string name = string.Create(CultureInfo.InvariantCulture, $"{key}_{sex}");
                 var sw = Stopwatch.StartNew();
@@ -54,7 +56,7 @@ public sealed class SimRadDxTubesEndToEndTests
                 lines.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {sw.Elapsed.TotalSeconds:F1} s"));
                 lines.Add("  " + result.Findings);
                 File.WriteAllLines(Path.Combine(Dir, "timings.txt"), lines);
-                if (tubes) Assert.Contains("endotracheal tube", result.Findings, StringComparison.Ordinal);
+                if (tubes) Assert.Contains(" It shows ", result.Findings, StringComparison.Ordinal);
             }
     }
 }

@@ -164,6 +164,25 @@ public sealed class SimRadDxTests : IDisposable
     }
 
     [Fact]
+    public void A_central_line_pads_and_electrodes_show_only_when_they_were_put_on()
+    {
+        static SimImagingIntervention Done(InterventionKind k) => new(k, 60);
+        SimImagingRequest none = SimRadImagingTests.Request("cxr") with { Interventions = [Done(InterventionKind.Defibrillation), Done(InterventionKind.Pacing)] };
+        Assert.Empty(SimRadDx.DevicesFor(none)); // a shock or pacing alone draws no pads: they are their own option
+
+        SimImagingRequest all = none with { Interventions = [Done(InterventionKind.CentralLine), Done(InterventionKind.DefibPads), Done(InterventionKind.EcgElectrodes)] };
+        Assert.Equal([ChestDeviceKind.CentralLine, ChestDeviceKind.DefibPads, ChestDeviceKind.EcgElectrodes], SimRadDx.DevicesFor(all).Select(d => d.Kind));
+        string words = SimRadDx.DeviceWords(all);
+        Assert.Contains("central line (7 Fr, tip at the cavoatrial junction)", words, StringComparison.Ordinal);
+        Assert.Contains("defibrillation pads", words, StringComparison.Ordinal);
+        Assert.Contains("ECG electrodes", words, StringComparison.Ordinal);
+
+        ChestDeviceShapes placed = SimRadDx.Place(SimRadDx.DevicesFor(all), SimRadDx.Landmarks(AnatomicalPhantom.AdultMale, []));
+        Assert.Equal(1 + 4 + 6, placed.Tubes.Count);
+        Assert.Equal(4, placed.Plates.Count);
+    }
+
+    [Fact]
     public void A_tension_pneumothorax_moves_the_tube_with_the_trachea()
     {
         ChestLandmarks plain = SimRadDx.Landmarks(AnatomicalPhantom.AdultMale, []);

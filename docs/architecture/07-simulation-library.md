@@ -342,7 +342,7 @@ Binary cache format (`.ostage`) for intermediate pipeline results: 56-byte heade
 
 | File | Lines |
 |---|---|
-| [BuiltInMaterials.cs](#builtinmaterialscs) | 91 |
+| [BuiltInMaterials.cs](#builtinmaterialscs) | 94 |
 | [CtPhantomMaterials.cs](#ctphantommaterialscs) | 145 |
 | [MaterialMixing.cs](#materialmixingcs) | 34 |
 | [PhantomMaterial.cs](#phantommaterialcs) | 155 |
@@ -351,15 +351,16 @@ Binary cache format (`.ostage`) for intermediate pipeline results: 56-byte heade
 
 ### BuiltInMaterials.cs
 
-`Olympus.Simulation/Materials/BuiltInMaterials.cs` · 91 lines
+`Olympus.Simulation/Materials/BuiltInMaterials.cs` · 94 lines
 
-Thirteen built-in X-ray materials (water, dry air, PMMA, polyethylene, ICRU-44 soft tissue, muscle, adipose, cortical bone, lung, brain, blood, and for tubes PVC and radiopaque PVC, D237) with sourced element mass fractions and densities.
+Fourteen built-in X-ray materials (water, dry air, PMMA, polyethylene, ICRU-44 soft tissue, muscle, adipose, cortical bone, lung, brain, blood, for tubes PVC and radiopaque PVC, D237, and copper for leads and snaps, D247) with sourced element mass fractions and densities.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Water`, `Air`, `Pmma`, `Polyethylene`, `SoftTissue`, `Muscle`, `Adipose`, `CorticalBone`, `Lung`, `Brain`, `Blood` | n/a | `PhantomMaterial` | Static material instances built with `Make` from NIST Table 2 / ESTAR fractions. |
 | `Pvc`, `RadiopaquePvc`, `StripeBariumSulfateWeightFraction`, `BariumSulfateDensity` | n/a | `PhantomMaterial`, constants | PVC (NIST Table 2, 1.406 g/cm³) and PVC with 35 wt % BaSO4 (the catheter patents' ranges; BaSO4 4.5 g/cm³, PubChem), 1.85 g/cm³: a tube's wall and radiopaque line (D237). |
-| `All` | n/a | `IReadOnlyList<PhantomMaterial>` | All thirteen in a fixed order. |
+| `Copper` | n/a | `PhantomMaterial` | Copper, 8.96 g/cm³ (NIST Table 1): lead wires, pad connectors, and the stand-in for an ECG snap's brass (D247). |
+| `All` | n/a | `IReadOnlyList<PhantomMaterial>` | All fourteen in a fixed order. |
 | `Find(key)` | key | `PhantomMaterial?` | Looks a material up by key, or null. |
 | `Make(key, name, variant, density, source, fractions)` (private) | descriptive fields, (Z, weight) pairs | `PhantomMaterial` | Builds a material with the density tagged with the same source. |
 
@@ -2256,7 +2257,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 
 | File | Lines |
 |---|---|
-| [ChestDevices.cs](#chestdevicescs) | 265 |
+| [ChestDevices.cs](#chestdevicescs) | 434 |
 | [CsiReceptor.cs](#csireceptorcs) | 68 |
 | [CtVoxelRadiographTracer.cs](#ctvoxelradiographtracercs) | 152 |
 | [DxReference.cs](#dxreferencecs) | 170 |
@@ -2268,7 +2269,7 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 | [PrimaryImage.cs](#primaryimagecs) | 97 |
 | [ProjectionGeometry.cs](#projectiongeometrycs) | 81 |
 | [RadiographMonteCarlo.cs](#radiographmontecarlocs) | 182 |
-| [RadiographDevice.cs](#radiographdevicecs) | 227 |
+| [RadiographDevice.cs](#radiographdevicecs) | 281 |
 | [RadiographProcessing.cs](#radiographprocessingcs) | 131 |
 | [RadiographTracer.cs](#radiographtracercs) | 186 |
 | [TubeBeam.cs](#tubebeamcs) | 78 |
@@ -2276,13 +2277,14 @@ Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-pla
 
 ### ChestDevices.cs
 
-`Olympus.Simulation/Physics/Radiography/ChestDevices.cs` · 265 lines
+`Olympus.Simulation/Physics/Radiography/ChestDevices.cs` · 434 lines
 
 Tubes and catheters on a chest radiograph (D237): their landmarks from a mesh or a labelled CT anatomy, and their shapes and sizes.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `FromMesh(anatomy)`, `FromCt(volume, labels)` | anatomy | `ChestLandmarks` | The trachea's centre line (4 mm slabs, top to carina), each lung's box and the 5th intercostal space's lateral height (5th and 6th ribs), LPS. |
+| `Shapes(device, landmarks)` | `ChestDevice`, landmarks | `ChestDeviceShapes` | Every kind's tubes and plates: also the central line (7 Fr, right IJ to the cavoatrial junction), defibrillation pads (anterolateral, gel + PVC + copper connector, leads) and ECG electrodes (Mason-Likar, 4 mm snaps, leads), D247. |
 | `Build(device, landmarks)` | `ChestDevice`, landmarks | `RadiographDevice` | Endotracheal tube (tip 50 mm above the carina, Goodman 1976; outer diameter from the inner, Mallinckrodt 2013), cricothyroidotomy tube, 28 Fr chest drain (5th space, swept to the apex; ATLS 10 via Bertoglio 2019), 14 G 8 cm needle catheter (5th space, anterior axillary line; MSD Manual). |
 
 ### CsiReceptor.cs
@@ -2418,14 +2420,15 @@ Monte Carlo scatter and dose for a radiograph on the transport grid, using the s
 
 ### RadiographDevice.cs
 
-`Olympus.Simulation/Physics/Radiography/RadiographDevice.cs` · 227 lines
+`Olympus.Simulation/Physics/Radiography/RadiographDevice.cs` · 281 lines
 
 A tube or catheter on a radiograph (D237) and the tracer that lays devices over an anatomy's.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RadiographDevice` | name, path (LPS), radii, materials | record | A hollow cylinder along a path with an air lumen and an optional radiopaque line in the wall. |
-| `DeviceRadiographTracer` | inner tracer, devices | `IRadiographTracer` | Adds each device's wall and line chords (exact ray-cylinder per straight piece, pieces listed per 16-pixel panel tile) to the anatomy's; the Monte Carlo does not see them. |
+| `RadiographPlate` | centre, axes, half sizes, thickness, material | record | A flat layer (a pad's gel or backing), traced by the slab method (D247). |
+| `DeviceRadiographTracer` | inner tracer, devices, plates (D247) | `IRadiographTracer` | Adds each device's wall and line chords (exact ray-cylinder per straight piece, pieces listed per 16-pixel panel tile) to the anatomy's; the Monte Carlo does not see them. |
 
 ### RadiographProcessing.cs
 
@@ -2837,7 +2840,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and norm
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
 | [MrStudyPipeline.cs](#mrstudypipelinecs) | 417 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
-| [RadiographPipeline.cs](#radiographpipelinecs) | 601 |
+| [RadiographPipeline.cs](#radiographpipelinecs) | 605 |
 | [RadiographPipeline.CtVoxels.cs](#radiographpipelinectvoxelscs) | 102 |
 | [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
@@ -3061,7 +3064,7 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 
 ### RadiographPipeline.cs
 
-`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 601 lines
+`Olympus.Simulation/Pipeline/RadiographPipeline.cs` · 605 lines
 
 Makes a radiograph for one `RadiographView`: landmarks (lungs, hip bones) place and collimate the field, the panel sits behind the exit surface, the primary is traced (mesh or voxel tracer) through the grid table, Monte Carlo scatter and dose run on a 1 mm grid of the beam's footprint plus a margin, exposure control sets the mAs, the detector reads out, doses are worked out (NCRP 172 incident kerma, DAP, MC organ doses, entrance kerma) and the image is processed and shuttered.
 

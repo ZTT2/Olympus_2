@@ -37,6 +37,17 @@ public sealed record RadiographDevice(string Name, IReadOnlyList<Vec3> Path, dou
 }
 
 /// <summary>
+/// A flat layer on the patient (D247): a defibrillation pad's foil or gel, a box <paramref name="HalfUMm"/> × <paramref name="HalfVMm"/>
+/// (along the unit axes <paramref name="U"/>, <paramref name="V"/>, LPS) and <paramref name="ThicknessMm"/> thick along U × V, of one
+/// material. Traced exactly like the tubes, primary only.
+/// </summary>
+public sealed record RadiographPlate(string Name, Vec3 Centre, Vec3 U, Vec3 V, double HalfUMm, double HalfVMm, double ThicknessMm, string MaterialKey)
+{
+    /// <summary>The plate moved by <paramref name="by"/>.</summary>
+    public RadiographPlate Moved(Vec3 by) => this with { Centre = Centre + by };
+}
+
+/// <summary>
 /// A radiograph tracer with tubes and catheters (<see cref="RadiographDevice"/>) laid over another (the anatomy's): per pixel the
 /// anatomy's chords, plus each device's wall (outer cylinder less the lumen) and radiopaque line, by exact ray-cylinder chords per
 /// straight piece. The devices add to the anatomy rather than displace it (the airway or the pleura they lie in is air or nearly).
@@ -48,10 +59,21 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
     private readonly Piece[] _pieces;
     private readonly int _innerCount;
 
-    private sealed record Piece(Vec3 A, Vec3 Axis, double Length, double Radius, int Material, double Sign, Vec3 Centre, double Reach);
+    private sealed record Piece(Vec3 A, Vec3 Axis, double Length, double Radius, int Material, double Sign, Vec3 Centre, double Reach)
+    {
+        /// <summary>A plate: its axes and half sizes (Length unused; Radius the half thickness).</summary>
+        public (Vec3 U, Vec3 V, Vec3 N, double HalfU, double HalfV)? Plate { get; init; }
+    }
 
     public DeviceRadiographTracer(IRadiographTracer inner, IReadOnlyList<RadiographDevice> devices)
+        : this(inner, devices, [])
     {
+    }
+
+    /// <summary>The tracer with <paramref name="devices"/> and flat <paramref name="plates"/> (D247).</summary>
+    public DeviceRadiographTracer(IRadiographTracer inner, IReadOnlyList<RadiographDevice> devices, IReadOnlyList<RadiographPlate> plates)
+    {
+        ArgumentNullException.ThrowIfNull(plates);
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(devices);
         _inner = inner;
@@ -97,6 +119,16 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
                 Add(line, device.StripeRadiusMm, IndexOf(stripe), +1);
                 Add(line, device.StripeRadiusMm, wall, -1);
             }
+        }
+        foreach (RadiographPlate plate in plates)
+        {
+            Vec3 u = plate.U.Normalized(), v = plate.V.Normalized(), nrm = u.Cross(v).Normalized();
+            double half = plate.ThicknessMm / 2;
+            pieces.Add(new Piece(plate.Centre, nrm, 0, half, IndexOf(plate.MaterialKey), +1, plate.Centre,
+                Math.Sqrt(plate.HalfUMm * plate.HalfUMm + plate.HalfVMm * plate.HalfVMm + half * half))
+            {
+                Plate = (u, v, nrm, plate.HalfUMm, plate.HalfVMm),
+            });
         }
         _keys = keys.ToArray();
         _pieces = pieces.ToArray();
@@ -216,12 +248,34 @@ public sealed class DeviceRadiographTracer : IRadiographTracer
         return hi > lo ? hi - lo : 0;
     }
 
+    /// <summary>The length of the ray o + t·u (t in 0..t1) inside the box at <paramref name="c"/> with half sizes along its unit axes (slab method).</summary>
+    internal static double PlateChord(Vec3 o, Vec3 u, double t1, Vec3 c, Vec3 au, Vec3 av, Vec3 an, double hu, double hv, double hn)
+    {
+        Vec3 w = o - c;
+        double lo = 0, hi = t1;
+        foreach ((Vec3 axis, double h) in new[] { (au, hu), (av, hv), (an, hn) })
+        {
+            double s = w.Dot(axis), d = u.Dot(axis);
+            if (Math.Abs(d) < 1e-12)
+            {
+                if (s < -h || s > h) return 0;
+                continue;
+            }
+            double ta = (-h - s) / d, tb = (h - s) / d;
+            lo = Math.Max(lo, Math.Min(ta, tb));
+            hi = Math.Min(hi, Math.Max(ta, tb));
+            if (hi <= lo) return 0;
+        }
+        return hi - lo;
+    }
+
     private static double Chord(Vec3 o, Vec3 u, double t1, Piece p)
     {
         // quick reject: the ray misses the piece's bounding sphere
         Vec3 v = p.Centre - o;
         double along = v.Dot(u), off2 = v.Dot(v) - along * along;
         if (off2 > p.Reach * p.Reach) return 0;
+        if (p.Plate is { } plate) return PlateChord(o, u, t1, p.Centre, plate.U, plate.V, plate.N, plate.HalfU, plate.HalfV, p.Radius);
         return Chord(o, u, t1, p.A, p.Axis, p.Length, p.Radius);
     }
 }

@@ -105,14 +105,22 @@ public sealed class SimRadDx : ISimRadModality
             : null;
         // D237: the tubes and catheters Sim Med put in, on the chest films, placed on this anatomy's airway and ribs
         IReadOnlyList<ChestDevice> devices = DevicesFor(job.Request);
-        IReadOnlyList<RadiographDevice> placed = devices.Count == 0 || views.All(v => v == RadiographView.PelvisAp) ? []
+        (ChestDeviceShapes placed, IReadOnlyList<ChestDevice> drawn) = devices.Count == 0 || views.All(v => v == RadiographView.PelvisAp)
+            ? (new ChestDeviceShapes([], []), devices)
             : await Task.Run(() => TryPlace(devices, () => Shifted(person is null ? ChestDevices.FromMesh(job.Anatomy)
                 : ChestDevices.FromCt(person.Anatomy.Volume, person.Anatomy.Labels), ChestLesionsFor(job.Request))), cancellationToken).ConfigureAwait(false);
-        SimImagingRequest shown = devices.Count > 0 && placed.Count == 0 ? job.Request with { Interventions = null } : job.Request;
+        // the findings name only what was drawn (a device the anatomy has no landmark for is left out, the rest still drawn)
+        SimImagingRequest shown = drawn.Count == devices.Count ? job.Request
+            : job.Request with { Interventions = job.Request.Interventions?.Where(i => drawn.Any(d => InterventionOf(d.Kind) == i.Kind)).ToList() };
         for (int i = 0; i < views.Count; i++)
         {
             RadiographRequest request = (person is null ? Request(job, views[i], i, cache) : PersonRequest(job, views[i], i, person, cache))
-                with { ScatterHistories = histories, Devices = views[i] == RadiographView.PelvisAp ? [] : placed };
+                with
+                {
+                    ScatterHistories = histories,
+                    Devices = views[i] == RadiographView.PelvisAp ? [] : placed.Tubes,
+                    Plates = views[i] == RadiographView.PelvisAp ? [] : placed.Plates,
+                };
             RadiographResult result = await Task.Run(() => pipeline.Run(request, cancellationToken), cancellationToken).ConfigureAwait(false);
             string folder = Path.Combine(job.OutputFolder, FolderFor(views[i], i));
             var dicom = new DxDicomRequest(result, UnitFor(views[i]), job.Request.Study.Name, folder) { StudyKey = studyKey, FirstSeriesNumber = 1 + 3 * i };
@@ -126,8 +134,9 @@ public sealed class SimRadDx : ISimRadModality
     /// (inner diameter 7.0 mm for a woman, 8.0 for a man: the usual adult choices; a stand-in, Sim Med does not say); a surgical airway → a
     /// 6.0 mm tube through the cricothyroid membrane; a chest tube and a needle decompression → a drain and a catheter on the side Sim Med
     /// sends (<see cref="SimImagingIntervention.Side"/>; without it, the drain on the haemothorax's side, left, when one is active, else
-    /// the tension pneumothorax's, right, and the catheter right).
-    /// IV and IO lines, pacing pads and collars are not drawn.
+    /// the tension pneumothorax's, right, and the catheter right); a central line, defib pads and ECG electrodes (D247) → a right internal
+    /// jugular catheter to the cavoatrial junction, anterolateral pads, three torso electrodes. Each only when it was done: nothing by default.
+    /// IV and IO lines (outside every film's field), pacing and collars are not drawn.
     /// </summary>
     public static IReadOnlyList<ChestDevice> DevicesFor(SimImagingRequest order)
     {
@@ -143,6 +152,9 @@ public sealed class SimRadDx : ISimRadModality
             devices.Add(new ChestDevice(ChestDeviceKind.ChestDrain, PatientLeft: Left(InterventionKind.ChestTube, order.Complications.Contains(ComplicationKind.Haemothorax))));
         if (Did(InterventionKind.NeedleDecompression))
             devices.Add(new ChestDevice(ChestDeviceKind.NeedleDecompression, PatientLeft: Left(InterventionKind.NeedleDecompression, false)));
+        if (Did(InterventionKind.CentralLine)) devices.Add(new ChestDevice(ChestDeviceKind.CentralLine));
+        if (Did(InterventionKind.DefibPads)) devices.Add(new ChestDevice(ChestDeviceKind.DefibPads));
+        if (Did(InterventionKind.EcgElectrodes)) devices.Add(new ChestDevice(ChestDeviceKind.EcgElectrodes));
         return devices;
     }
 
@@ -165,25 +177,58 @@ public sealed class SimRadDx : ISimRadModality
         ArgumentNullException.ThrowIfNull(m);
         ArgumentNullException.ThrowIfNull(lesions);
         double shift = lesions.Where(l => l.Kind == ChestLesionKind.Pneumothorax).Sum(l => l.PatientLeft ? -ChestLesions.MediastinalShiftMm : ChestLesions.MediastinalShiftMm);
-        return shift == 0 ? m : m with { Trachea = m.Trachea.Select(p => p + new Olympus.Simulation.Geometry.Vec3(shift, 0, 0)).ToList() }; // LPS +x = patient's left
+        if (shift == 0) return m;
+        var by = new Olympus.Simulation.Geometry.Vec3(shift, 0, 0); // LPS +x = patient's left
+        double lungTop = Math.Max(m.RightLung.Max.Z, m.LeftLung.Max.Z);
+        // the trachea moves whole; the veins (SVC, brachiocephalic) within the lungs' height, the jugular in the neck less and less over 40 mm
+        Olympus.Simulation.Geometry.Vec3 Vein(Olympus.Simulation.Geometry.Vec3 p) => p + by * Math.Clamp(1 - (p.Z - lungTop) / 40, 0, 1);
+        return m with { Trachea = m.Trachea.Select(p => p + by).ToList(), RightVein = m.RightVein.Select(Vein).ToList() };
     }
 
-    /// <summary>The devices placed on the landmarks, or none when the anatomy lacks one (no trachea or lung label): the films go ahead without them.</summary>
-    private static IReadOnlyList<RadiographDevice> TryPlace(IReadOnlyList<ChestDevice> devices, Func<ChestLandmarks> landmarks)
+    /// <summary>
+    /// The devices placed on the landmarks one by one, and those that could be: a device whose landmark the anatomy lacks (no trachea, lung
+    /// or vein label) is left out, the others are still drawn; none when the landmarks themselves cannot be found.
+    /// </summary>
+    private static (ChestDeviceShapes Shapes, IReadOnlyList<ChestDevice> Drawn) TryPlace(IReadOnlyList<ChestDevice> devices, Func<ChestLandmarks> landmarks)
     {
-        try
+        ChestLandmarks m;
+        try { m = landmarks(); }
+        catch (InvalidOperationException) { return (new ChestDeviceShapes([], []), []); }
+        var tubes = new List<RadiographDevice>();
+        var plates = new List<RadiographPlate>();
+        var drawn = new List<ChestDevice>();
+        foreach (ChestDevice d in devices)
         {
-            return Place(devices, landmarks());
+            try
+            {
+                ChestDeviceShapes s = ChestDevices.Shapes(d, m);
+                tubes.AddRange(s.Tubes);
+                plates.AddRange(s.Plates);
+                drawn.Add(d);
+            }
+            catch (InvalidOperationException) { /* this one's landmark is missing: leave it out */ }
         }
-        catch (InvalidOperationException)
-        {
-            return [];
-        }
+        return (new ChestDeviceShapes(tubes, plates), drawn);
     }
 
-    /// <summary>The <paramref name="devices"/> placed on <paramref name="landmarks"/> (<see cref="ChestDevices.Build"/>).</summary>
-    public static IReadOnlyList<RadiographDevice> Place(IReadOnlyList<ChestDevice> devices, ChestLandmarks landmarks) =>
-        devices.Select(d => ChestDevices.Build(d, landmarks)).ToList();
+    /// <summary>The Sim Med intervention that puts in a device of <paramref name="kind"/>.</summary>
+    public static InterventionKind InterventionOf(ChestDeviceKind kind) => kind switch
+    {
+        ChestDeviceKind.EndotrachealTube => InterventionKind.Intubation,
+        ChestDeviceKind.CricothyroidotomyTube => InterventionKind.SurgicalAirway,
+        ChestDeviceKind.ChestDrain => InterventionKind.ChestTube,
+        ChestDeviceKind.NeedleDecompression => InterventionKind.NeedleDecompression,
+        ChestDeviceKind.CentralLine => InterventionKind.CentralLine,
+        ChestDeviceKind.DefibPads => InterventionKind.DefibPads,
+        _ => InterventionKind.EcgElectrodes,
+    };
+
+    /// <summary>The <paramref name="devices"/> placed on <paramref name="landmarks"/> (<see cref="ChestDevices.Shapes"/>), all their tubes and plates.</summary>
+    public static ChestDeviceShapes Place(IReadOnlyList<ChestDevice> devices, ChestLandmarks landmarks)
+    {
+        var shapes = devices.Select(d => ChestDevices.Shapes(d, landmarks)).ToList();
+        return new ChestDeviceShapes(shapes.SelectMany(s => s.Tubes).ToList(), shapes.SelectMany(s => s.Plates).ToList());
+    }
 
     /// <summary>The words for the films' tubes and catheters: " It shows a … ." or "" when there are none.</summary>
     public static string DeviceWords(SimImagingRequest order)
@@ -197,7 +242,10 @@ public sealed class SimRadDx : ISimRadModality
             ChestDeviceKind.CricothyroidotomyTube => "a cricothyroidotomy tube",
             ChestDeviceKind.ChestDrain => string.Create(CultureInfo.InvariantCulture,
                 $"a {(d.PatientLeft ? "left" : "right")} chest drain ({ChestDevices.ChestDrainFrench:0} Fr, tip toward the apex)"),
-            _ => $"a {(d.PatientLeft ? "left" : "right")} needle decompression catheter (14 G, 5th intercostal space, anterior axillary line)",
+            ChestDeviceKind.NeedleDecompression => $"a {(d.PatientLeft ? "left" : "right")} needle decompression catheter (14 G, 5th intercostal space, anterior axillary line)",
+            ChestDeviceKind.CentralLine => "a right internal jugular central line (7 Fr, tip at the cavoatrial junction)",
+            ChestDeviceKind.DefibPads => "defibrillation pads (anterolateral: right infraclavicular and apical)",
+            _ => "ECG electrodes (under each clavicle and the left lower chest) with their leads",
         }).ToList();
         return words.Count == 0 ? "" : " It shows " + string.Join(" and ", words) + ".";
     }

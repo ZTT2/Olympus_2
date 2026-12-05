@@ -76,6 +76,46 @@ public class ChestDevicesTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_ray_through_a_plate_crosses_its_thickness_or_its_slant()
+    {
+        var c = new Vec3(0, 0, 0);
+        var u = new Vec3(1, 0, 0);
+        var v = new Vec3(0, 0, 1);
+        var n = new Vec3(0, 1, 0);
+        Assert.Equal(2, DeviceRadiographTracer.PlateChord(new Vec3(5, -100, 5), new Vec3(0, 1, 0), 300, c, u, v, n, 50, 40, 1), 9);
+        Vec3 slant = new Vec3(1, 1, 0).Normalized();
+        Assert.Equal(2 * Math.Sqrt(2), DeviceRadiographTracer.PlateChord(new Vec3(-100, -100, 0), slant, 300, c, u, v, n, 50, 40, 1), 9);
+        Assert.Equal(0, DeviceRadiographTracer.PlateChord(new Vec3(60, -100, 0), new Vec3(0, 1, 0), 300, c, u, v, n, 50, 40, 1), 9); // past its edge
+    }
+
+    [Fact]
+    public void The_central_line_pads_and_electrodes_sit_where_they_should_on_the_mesh()
+    {
+        ChestLandmarks m = ChestDevices.FromMesh(AnatomicalPhantom.AdultMale);
+        AnatomyStructure svc = AnatomicalPhantom.AdultMale.Structures.First(s => s.Name == "Superior vena cava");
+        output.WriteLine($"vein {m.RightVein.Count} points, z {m.RightVein[0].Z:F0}..{m.RightVein[^1].Z:F0}; SVC z {svc.Bounds.Min.Z:F0}..{svc.Bounds.Max.Z:F0}; sternum front y {m.SternumFrontY:F0}");
+
+        ChestDeviceShapes line = ChestDevices.Shapes(new ChestDevice(ChestDeviceKind.CentralLine), m);
+        RadiographDevice cvc = Assert.Single(line.Tubes);
+        Assert.InRange(cvc.Path[^1].Z, svc.Bounds.Min.Z - 5, svc.Bounds.Min.Z + 10); // the tip at the SVC's lower end: the cavoatrial junction
+        Assert.True(cvc.Path[^1].X < 0);                                              // on the patient's right
+        Assert.Equal(7.0 / 3 / 2, cvc.OuterRadiusMm, 9);
+
+        ChestDeviceShapes pads = ChestDevices.Shapes(new ChestDevice(ChestDeviceKind.DefibPads), m);
+        Assert.Equal(4, pads.Plates.Count); // backing and gel, two pads
+        Assert.Equal(4, pads.Tubes.Count);  // their connectors and leads
+        RadiographPlate right = pads.Plates.First(p => p.Name == "right pad backing"), apex = pads.Plates.First(p => p.Name == "apical pad backing");
+        Assert.True(right.Centre.X < 0 && right.Centre.Y < m.SternumFrontY); // right of the sternum, on the front of the chest
+        Assert.True(apex.Centre.X > m.LeftLung.Max.X);                       // on the left side wall
+        Assert.Equal(m.LeftFifthSpaceZ, apex.Centre.Z, 9);                   // level with V6
+
+        ChestDeviceShapes ecg = ChestDevices.Shapes(new ChestDevice(ChestDeviceKind.EcgElectrodes), m);
+        Assert.Equal(6, ecg.Tubes.Count); // three snaps and three leads
+        Assert.Empty(ecg.Plates);
+        Assert.All(ecg.Tubes.Where(t => t.Name.StartsWith("ECG electrode", StringComparison.Ordinal)), s => Assert.Equal(2.0, s.OuterRadiusMm, 9));
+    }
+
+    [Fact]
     public void The_tube_materials_resolve_in_the_built_in_library()
     {
         PhantomMaterial line = PhantomMaterialLibrary.BuiltIn.Resolve(BuiltInMaterials.RadiopaquePvc.Key);

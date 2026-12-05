@@ -79,9 +79,12 @@ public static class BuiltInMaterials
         SourceId.RadiopaqueStripe,
         new Sourced<double>(1.0 / ((1 - StripeBariumSulfateWeightFraction) / 1.406 + StripeBariumSulfateWeightFraction / BariumSulfateDensity), SourceId.RadiopaqueStripe));
 
+    /// <summary>Copper, 8.96 g/cm³ (NISTIR 5632 Table 1): a lead wire's core; stands in for the brass of an ECG electrode's snap (D247).</summary>
+    public static PhantomMaterial Copper { get; } = Make("copper", "Copper", "element", 8.96, SourceId.NistXrayMassCoefTable1, (29, 1.0));
+
     /// <summary>All built-in materials.</summary>
     public static IReadOnlyList<PhantomMaterial> All { get; } =
-        [Water, Air, Pmma, Polyethylene, SoftTissue, Muscle, Adipose, CorticalBone, Lung, Brain, Blood, Pvc, RadiopaquePvc];
+        [Water, Air, Pmma, Polyethylene, SoftTissue, Muscle, Adipose, CorticalBone, Lung, Brain, Blood, Pvc, RadiopaquePvc, Copper];
 
     /// <summary>The built-in material with <paramref name="key"/>, or null.</summary>
     public static PhantomMaterial? Find(string key) => All.FirstOrDefault(m => m.Key == key);
