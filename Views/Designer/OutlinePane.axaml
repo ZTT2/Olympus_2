@@ -9,7 +9,7 @@
         <TextBlock Grid.Row="0" Classes="ErrorText" Text="{Binding RenameMessage}" Margin="{DynamicResource SectionBodyPadding}"
                    IsVisible="{Binding RenameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Grid Grid.Row="1" x:Name="Host">
-            <ListBox x:Name="RowList">
+            <ListBox x:Name="RowList" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel />
@@ -50,7 +50,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <!-- Suite test row: drag handle, name and id, Edit Test in its own column; tinted by the layer that set it. -->
+                            <!-- Suite test row: drag handle, name and id, the sample result chip; tinted by the layer that set it. Selecting it opens it in the editor beside the outline. -->
                             <Border BorderBrush="{DynamicResource BorderColor60}" BorderThickness="0,0,0,1" IsVisible="{Binding !IsHeader}">
                                 <Border Classes="OriginRow" Padding="{DynamicResource ListRowPadding}"
                                         Classes.Make="{Binding IsMake}" Classes.Model="{Binding IsModel}" Classes.origin-make="{Binding IsMake}" Classes.origin-model="{Binding IsModel}">
@@ -61,14 +61,12 @@
                                             <TextBlock Classes="RowTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center"
-                                                Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
-                                                CommandParameter="{Binding Test}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Pencil" />
-                                                <TextBlock Text="Edit Test" />
-                                            </StackPanel>
-                                        </Button>
+                                        <!-- The sample result chip (redesign C1): the test worked out on the sample readings -->
+                                        <Border Grid.Column="2" Classes="StatusBadge" VerticalAlignment="Center" Classes.Neutral="{Binding IsSampleNeutral}"
+                                                Classes.Pass="{Binding IsSamplePass}" Classes.Fail="{Binding IsSampleFail}"
+                                                IsVisible="{Binding HasSample}" ToolTip.Tip="{Binding SampleTip}">
+                                            <TextBlock Text="{Binding SampleText}" />
+                                        </Border>
                                     </Grid>
                                 </Border>
                             </Border>

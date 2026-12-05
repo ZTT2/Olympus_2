@@ -43,7 +43,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(ShowsPreviewSwitch))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
@@ -190,6 +190,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     partial void OnScreenChanged(SuiteScreen value)
     {
+        // The outline's chips are worked out only while the outline shows (each pass builds a trial testing dialog).
+        if (Draft is { } draft) draft.ShowsSamples = value == SuiteScreen.Outline;
         RefreshBreadcrumbs();
         // Back on the list: the preview picks up what changed on the suite screens (edits, problems, a new draft).
         if (value == SuiteScreen.SuiteList) RefreshPreview(usedBy: true);
@@ -480,6 +482,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             Scope = NewScope(draft);
             RebuildInputPages(draft);
             RehookEditors();
+            draft.ShowsSamples = Screen == SuiteScreen.Outline;
             shown = true;
         }
         finally

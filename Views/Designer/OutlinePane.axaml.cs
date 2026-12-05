@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
+using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 
@@ -31,12 +32,34 @@ internal sealed class OutlineRow
     public OutlineSectionViewModel? Group { get; }
 
     /// <summary>A suite test row in <paramref name="section"/>.</summary>
-    public OutlineRow(string section, SuiteTest test, string origin = ResolvedOrigin.Base)
+    public OutlineRow(string section, SuiteTest test, string origin = ResolvedOrigin.Base, SampleResult? sample = null)
     {
         Section = section;
         Test = test;
         Origin = origin;
+        Sample = sample;
     }
+
+    /// <summary>The test's sample result (the chip), or null when none was worked out.</summary>
+    public SampleResult? Sample { get; }
+
+    /// <summary>True when the row shows a sample result chip.</summary>
+    public bool HasSample => Sample is not null;
+
+    /// <summary>The chip text: the sample result, else its status (for example "Not performed").</summary>
+    public string SampleText => Sample is null ? string.Empty : string.IsNullOrWhiteSpace(Sample.Text) ? Sample.Status : Sample.Text;
+
+    /// <summary>True when the sample result passes (the chip is green).</summary>
+    public bool IsSamplePass => Sample?.Status == TestStatus.Pass;
+
+    /// <summary>True when the sample result fails (the chip is red).</summary>
+    public bool IsSampleFail => Sample?.Status == TestStatus.Fail;
+
+    /// <summary>True when the sample result neither passes nor fails (Recorded, Not performed…): a grey chip.</summary>
+    public bool IsSampleNeutral => !IsSamplePass && !IsSampleFail;
+
+    /// <summary>The chip's tooltip.</summary>
+    public string SampleTip => Sample is null ? string.Empty : $"Sample result: {SampleText} ({Sample.Status}), from the sample readings and the input pages' sample values";
 
     /// <summary>Where the suite test came from in the chosen scope (a <see cref="ResolvedOrigin"/> value); "base" outside an override layer.</summary>
     public string Origin { get; } = ResolvedOrigin.Base;
@@ -203,6 +226,7 @@ public partial class OutlinePane : UserControl
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(OutlineViewModel.SelectedTest)) SelectCurrentRow();
+        else if (e.PropertyName == nameof(OutlineViewModel.Samples)) RebuildRows();
     }
 
     private void OnGroupChanged(object? sender, PropertyChangedEventArgs e)
@@ -280,7 +304,7 @@ public partial class OutlinePane : UserControl
             {
                 _rows.Add(new OutlineRow(section.Name, section));
                 if (!section.IsExpanded) continue;   // a collapsed group lists no tests: none to select, drag onto or walk to
-                foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test, _vm.OriginOf(test.Id)));
+                foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test, _vm.OriginOf(test.Id), _vm.SampleOf(test.Id)));
             }
         }
         _syncing = true;

@@ -4,8 +4,8 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:LivePreviewViewModel"
              x:Class="Olympus_2.Views.LivePreviewPane">
-    <!-- Two sections: the test result on the left, the unit attributes on the right -->
-    <Grid ColumnDefinitions="3*,2*" Classes="Sections">
+    <!-- Two sections: the test result on the left, the unit attributes on the right (one above the other when IsStacked: a narrow detail pane) -->
+    <Grid x:Name="Sections" ColumnDefinitions="3*,2*" Classes="Sections">
 
         <!-- Test result: the summary, the testing dialog's own test card (fed by the sample readings) and the other results -->
         <StackPanel Grid.Column="0" Classes="Sections" VerticalAlignment="Top">
@@ -57,7 +57,7 @@
         </StackPanel>
 
         <!-- Unit attributes: a unit picker and a two-column form, each label above its input -->
-        <StackPanel Grid.Column="1" Classes="Sections" VerticalAlignment="Top">
+        <StackPanel x:Name="UnitSection" Grid.Column="1" Classes="Sections" VerticalAlignment="Top">
             <Border Classes="Panel" IsVisible="{Binding HasUnitSamples}">
             <StackPanel>
                 <Border Classes="SectionHeader">

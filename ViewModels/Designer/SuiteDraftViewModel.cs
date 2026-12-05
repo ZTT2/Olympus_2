@@ -559,6 +559,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         OnProblemsCounted();
         Outline.SetProblems(found);
         Editor?.RefreshProblems();   // the form filters these problems; it never validates the suite itself
+        OnRevalidated();
     }
 
     /// <summary>Adds a new numeric test after the selected one (or at the end) and selects it.</summary>

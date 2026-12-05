@@ -74,8 +74,14 @@ public partial class WalkthroughStepsPanel : UserControl
         if (_editor != null) _editor.ImageRejected += OnImageRejected;
     }
 
-    /// <summary>A picture was refused (not a readable image, or over 20 MB): the main window shows the message as a toast.</summary>
-    private static void OnImageRejected(string message) => UserNotices.Warn("Picture not added", message);
+    /// <summary>
+    /// A picture was refused (not a readable image, or over 20 MB): the main window shows the message as a toast. Only the panel on
+    /// screen tells: Tests and Outline and the hidden Edit Test screen can both hold a panel on the same walkthrough.
+    /// </summary>
+    private void OnImageRejected(string message)
+    {
+        if (IsEffectivelyVisible) UserNotices.Warn("Picture not added", message);
+    }
 
     // ------------------------------------------------------------------ adding pictures
 

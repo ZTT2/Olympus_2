@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:TestEditorViewModel"
+             x:Class="Olympus_2.Views.TestEditorScroll">
+    <!-- The test editor beside the outline (redesign C1, stage 1): the selected test in one scroll (identity, input, calculation and
+         limits), and its walkthrough on a second tab. The Edit Test screen keeps the sub-tabbed form for layer and library tests. -->
+    <TabControl x:Name="EditorTabs" Classes="Strip">
+        <TabItem Header="Test">
+            <ScrollViewer x:Name="EditorScroll" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <StackPanel Classes="StackXxs" Margin="{DynamicResource SectionBodyPadding}">
+                        <TextBlock Classes="SectionLabel" Text="{Binding Section}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="PageTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <Border Classes="CodeChip" VerticalAlignment="Center"><TextBlock Text="{Binding Id}" /></Border>
+                        </StackPanel>
+                    </StackPanel>
+                    <views:TestIdentityPanel />
+                    <views:TestInputPanel />
+                    <views:TestCalculationPanel />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Walkthrough">
+            <views:WalkthroughEditorPane DataContext="{Binding Walkthrough}" />
+        </TabItem>
+    </TabControl>
+</UserControl>

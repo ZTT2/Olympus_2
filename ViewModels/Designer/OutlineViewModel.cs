@@ -334,6 +334,29 @@ public sealed partial class OutlineViewModel : ObservableObject
         OnPropertyChanged(nameof(HasNoFindRows));
     }
 
+    /// <summary>The sample result of each suite test by id (the chips of the rows); null before the first pass.</summary>
+    public IReadOnlyDictionary<string, SampleResult>? Samples { get; private set; }
+
+    private static bool SameSamples(IReadOnlyDictionary<string, SampleResult>? a, IReadOnlyDictionary<string, SampleResult>? b)
+    {
+        if (a is null || b is null) return a is null && b is null;
+        if (a.Count != b.Count) return false;
+        foreach (var (id, result) in a)
+            if (!b.TryGetValue(id, out var other) || other != result) return false;
+        return true;
+    }
+
+    /// <summary>The sample result of a suite test, or null when there is none.</summary>
+    public SampleResult? SampleOf(string? testId) => testId != null && Samples != null && Samples.TryGetValue(testId, out var r) ? r : null;
+
+    /// <summary>Sets the sample results and tells the view, which redraws the rows' chips (the sections are not rebuilt).</summary>
+    public void SetSamples(IReadOnlyDictionary<string, SampleResult>? samples)
+    {
+        if (SameSamples(Samples, samples)) return;   // nothing changed: the rows (and the scroll, a rename box, a drag) stay as they are
+        Samples = samples;
+        OnPropertyChanged(nameof(Samples));
+    }
+
     private IReadOnlyDictionary<string, string>? _origins;
 
     /// <summary>

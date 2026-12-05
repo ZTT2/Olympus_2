@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Olympus_2.ViewModels;
@@ -13,6 +14,15 @@ public partial class TestSuitesViewModel
     /// </summary>
     public bool ShowsSuiteToolbar =>
         Draft is not null && NeedsDraft(Screen) && Screen != SuiteScreen.Publish && !IsLibraryEdit && (IsSuitesTab || IsEditTestScreen);
+
+    /// <summary>
+    /// The toolbar's Preview switch: the physicist's preview of the selected test pushes in beside the editor on Tests and Outline.
+    /// View state only, kept while the page is open.
+    /// </summary>
+    [ObservableProperty] private bool _isPreviewPaneOpen;
+
+    /// <summary>True on Tests and Outline, where the Preview switch shows.</summary>
+    public bool ShowsPreviewSwitch => Screen == SuiteScreen.Outline;
 
     /// <summary>True when Save selected test to library has a suite test to save: a test is selected and no layer test is on screen.</summary>
     public bool CanSaveSelectedToLibrary => Draft?.SelectedTest is not null && EditSource == SuiteEditSource.Suite;

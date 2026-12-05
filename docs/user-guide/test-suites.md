@@ -72,8 +72,15 @@ are, and each crumb returns to that screen.
 
 ## Tests and Outline
 
-The **Tests and Outline** screen lists the groups of the draft and the tests in each group. Click a
-test, or select it and click **Edit Test**, to open it on the Edit Test screen.
+The **Tests and Outline** screen has the outline of the draft on the left and the selected test on the right.
+
+- **Outline:** the groups and the tests in each group. Each test shows its **sample result**: the test
+  worked out on sample readings (green Pass, red Fail, grey otherwise). It updates a moment after each edit.
+- **Editor:** click a test to edit it on the right, in one scroll: identity, input, calculation and limits.
+  Its walkthrough is on the **Walkthrough** tab. **Full Screen** opens it on the Edit Test screen, with
+  **Previous Test** and **Next Test**.
+- **Preview:** turn on **Preview** in the suite toolbar to see the selected test as the physicist sees it
+  in the testing dialog, beside the editor.
 
 ### Groups
 
@@ -85,9 +92,9 @@ test, or select it and click **Edit Test**, to open it on the Edit Test screen.
 
 ### Outline
 
-- Click a test to open it on the Edit Test screen. Groups and their tests are listed in order.
+- Click a test to edit it beside the outline. Groups and their tests are listed in order.
 - **Add Test** in the suite toolbar adds a test to the group you are in; its **Duplicate selected test** copies the selected test.
-  **Remove**, under the selected test, deletes it. **New Group** and **Rename Group** are above the outline.
+  **Remove**, under the selected test, deletes it. **New group** and **Rename group** are the two icon buttons above the outline.
 - To move a test, drag it onto a new place, inside its section or into another one; a line shows
   where it will land. Or select it and press **Alt+Up** or **Alt+Down** to move it one place.
 - The filter box at the top narrows the list to the tests that match what you type.

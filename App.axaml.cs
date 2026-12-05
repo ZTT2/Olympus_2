@@ -97,6 +97,8 @@ public partial class App : Application
             SuiteDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
             // The test designer validates the suite 300 ms after the last edit, not on every keystroke (D129).
             SuiteDraftViewModel.ValidationTimerFactory = () => new Controls.DispatcherDraftTimer();
+            // ...and works out the sample result chips of the outline at the same pause (redesign C1).
+            SuiteDraftViewModel.SampleResultsEnabled = true;
             TemplateDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 

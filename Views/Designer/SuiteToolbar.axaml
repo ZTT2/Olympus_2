@@ -27,6 +27,13 @@
             </Border>
 
             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <!-- Preview: pushes the physicist's view of the selected test in beside the editor (Tests and Outline only) -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsPreviewSwitch}"
+                            ToolTip.Tip="Show the selected test as the physicist sees it in the testing dialog">
+                    <TextBlock Classes="FieldLabel" Text="Preview" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="PreviewSwitch" IsChecked="{Binding IsPreviewPaneOpen}" OnContent="" OffContent=""
+                                  VerticalAlignment="Center" AutomationProperties.Name="Preview" />
+                </StackPanel>
                 <Button Classes="Ghost IconButton" Command="{Binding Draft.UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)"
                         AutomationProperties.Name="Undo">
                     <LucideIcon Kind="Undo2" />

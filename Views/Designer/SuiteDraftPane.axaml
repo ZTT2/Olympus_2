@@ -13,28 +13,26 @@
 
         <TabControl Grid.Row="1" Classes="Strip">
             <TabItem Header="Arrange Outline">
-                <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
+                <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
                     <!-- Outline: the grouped, draggable list. -->
                     <Border Grid.Column="0" Classes="Panel">
                         <Grid RowDefinitions="Auto,Auto,Auto,*">
                             <Border Grid.Row="0" Classes="SectionHeader">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <!-- Title and count, then the group actions (icon buttons: the outline is the narrow column). The draft's
+                                     outline is the base suite, so it is never tinted by a layer and needs no colour key. -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
                                         <TextBlock Classes="PanelTitle" Text="Outline" />
                                         <TextBlock x:Name="OutlineCount" Classes="Hint" Text="{Binding Outline.CountText}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                                        <TextBlock Classes="Hint" Text="Row colour: changed by a Scope layer &#8212;" VerticalAlignment="Center" />
-                                        <Border Classes="OriginKey"><TextBlock Text="Make" /></Border>
-                                        <Border Classes="OriginKey"><TextBlock Text="Model" /></Border>
-                                    </StackPanel>
-                                    <!-- Group actions (they were in the ribbon) -->
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                                        <Button x:Name="NewGroupButton" Classes="Ghost" Command="{Binding Outline.AddGroupCommand}" ToolTip.Tip="Add a test in a new group">
-                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="FolderPlus" /><TextBlock Text="New Group" /></StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackXs" VerticalAlignment="Center">
+                                        <Button x:Name="NewGroupButton" Classes="Ghost IconButton" Command="{Binding Outline.AddGroupCommand}"
+                                                ToolTip.Tip="New group: add a test in a new group" AutomationProperties.Name="New Group">
+                                            <LucideIcon Kind="FolderPlus" />
                                         </Button>
-                                        <Button x:Name="RenameGroupButton" Classes="Ghost" Command="{Binding Outline.RenameSelectedGroupCommand}" ToolTip.Tip="Rename the group of the selected test (F2)">
-                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Rename Group" /></StackPanel>
+                                        <Button x:Name="RenameGroupButton" Classes="Ghost IconButton" Command="{Binding Outline.RenameSelectedGroupCommand}"
+                                                ToolTip.Tip="Rename the group of the selected test (F2)" AutomationProperties.Name="Rename Group">
+                                            <LucideIcon Kind="Pencil" />
                                         </Button>
                                     </StackPanel>
                                 </Grid>
@@ -57,43 +55,22 @@
                         </Grid>
                     </Border>
 
-                    <!-- Selected test: a read-only summary; the suite header editor takes its place while no test is selected. -->
-                    <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <Grid RowDefinitions="Auto,*,Auto">
-                            <Border Grid.Row="0" Classes="SectionHeader">
-                                <TextBlock Classes="PanelTitle" Text="Selected test" />
-                            </Border>
-                            <ScrollViewer Grid.Row="1">
-                                <Border Classes="SectionBody">
-                                    <StackPanel Classes="StackMd">
-                                        <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="PanelTitle" Text="{Binding SelectedTest.Name}" TextWrapping="Wrap" />
-                                            <Border Classes="CodeChip" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedTest.Id}" /></Border>
-                                        </StackPanel>
-                                        <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Group" />
-                                            <TextBlock Classes="Body" Text="{Binding SelectedTest.Section}" />
-                                        </StackPanel>
-                                        <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Kind" />
-                                            <TextBlock Classes="Body" Text="{Binding SelectedTestKindText}" />
-                                        </StackPanel>
-                                        <TextBlock Classes="Body" Text="{Binding SelectedTestSummary}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
-                            </ScrollViewer>
-                            <Border Grid.Row="2" Classes="SectionFooter">
+                    <!-- The selected test in the editor (redesign C1, stage 1); the suite header editor takes its place while no test is selected. -->
+                    <Border Grid.Column="1" x:Name="EditorPanel" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid RowDefinitions="*,Auto">
+                            <views:TestEditorScroll Grid.Row="0" DataContext="{Binding Editor}" />
+                            <Border Grid.Row="1" Classes="SectionFooter">
                                 <!-- The screen's one Primary is Add Test in the suite toolbar. -->
                                 <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Right">
                                     <Button x:Name="RemoveTestButton" Classes="Outline" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
                                     </Button>
-                                    <Button Classes="Outline"
+                                    <Button x:Name="FullScreenButton" Classes="Outline" ToolTip.Tip="Edit this test on its own screen, with previous and next"
                                             Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
                                             CommandParameter="{Binding SelectedTest}">
                                         <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Pencil" />
-                                            <TextBlock Text="Edit Test" />
+                                            <LucideIcon Kind="Maximize2" />
+                                            <TextBlock Text="Full Screen" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
@@ -147,6 +124,28 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- Preview: the selected test as the physicist sees it in the testing dialog. A detail pane: shown only with the
+                         Preview switch on and a test selected, and it pushes the editor narrower (the detail-pane rule). -->
+                    <Border Grid.Column="2" x:Name="PreviewPane" Classes="Panel DetailPane">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsPreviewPaneOpen" />
+                                <Binding Path="Editor" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                            </MultiBinding>
+                        </Border.IsVisible>
+                        <Grid RowDefinitions="Auto,*">
+                            <Border Grid.Row="0" Classes="SectionHeader">
+                                <StackPanel Classes="StackXxs">
+                                    <TextBlock Classes="PanelTitle" Text="Preview" />
+                                    <TextBlock Classes="Hint" Text="As the physicist sees it in the testing dialog" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                                <views:LivePreviewPane DataContext="{Binding Editor.Preview}" IsStacked="True" />
                             </ScrollViewer>
                         </Grid>
                     </Border>
