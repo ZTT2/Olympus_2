@@ -43,7 +43,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(ShowsPreviewSwitch))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(ShowsPreviewSwitch), nameof(ShowsViewSwitch))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
@@ -194,6 +194,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         if (Draft is { } draft) draft.ShowsSamples = value == SuiteScreen.Outline;
         // Back on the outline: the docked input page reads the pages again (Input Pages may have changed them).
         if (value == SuiteScreen.Outline) Draft?.Editor?.PagePicker?.Refresh();
+        if (value == SuiteScreen.Outline) RefreshDesignerView();
         RefreshBreadcrumbs();
         // Back on the list: the preview picks up what changed on the suite screens (edits, problems, a new draft).
         if (value == SuiteScreen.SuiteList) RefreshPreview(usedBy: true);
@@ -237,6 +238,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
         else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
         else if (e.PropertyName == nameof(SuiteDraftViewModel.SelectedTest)) RefreshToolbarSelection();
+        OnDraftChangedForViews(e);
     }
 
     private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -363,6 +365,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         Library?.RefreshDraftState();
         OnPropertyChanged(nameof(ActiveEditor));
         RefreshToolbarSelection();
+        ResetDesignerViewForDraft();
         RefreshPreview();
         if (value is null && Screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
         {

@@ -83,6 +83,10 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
   Choose the page in **Input page**. Turn on **Pick From Page**, put the caret where you want a value in
   the formula, and click a column heading (the whole column), a cell (one row) or a page cell: its
   reference goes in at the caret.
+- **View:** the switch at the right of the page header shows the draft as **Editor** (as above), **Graph**
+  (what each test reads, and what reads it; click a test or a page value to see its links) or **Code**
+  (the suite as text; the selected test's formula and limits can be edited there, with completions).
+  The selected test stays the same in all three.
 - **Preview:** turn on **Preview** in the suite toolbar to see the selected test as the physicist sees it
   in the testing dialog, beside the editor.
 

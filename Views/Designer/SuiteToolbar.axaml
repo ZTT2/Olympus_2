@@ -7,30 +7,30 @@
          Left: the way back to the suite list, the suite and the draft chip. Right: the Preview switch, the problems chip, Save Draft,
          Publish…, the one Primary (Add Test, a menu) and the other draft actions under More. -->
     <Border Classes="ScreenHeader">
-        <Grid Classes="ToolbarBand" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-            <Button Grid.Column="0" x:Name="BackToSuitesButton" Classes="Ghost" ToolTip.Tip="Back to the suite list"
-                    Command="{Binding BackToListCommand}">
-                <StackPanel Classes="ButtonContent">
-                    <LucideIcon Kind="ArrowLeft" />
-                    <TextBlock Text="Suites" />
-                </StackPanel>
+        <Grid Classes="ToolbarBand" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Button Grid.Column="0" x:Name="BackToSuitesButton" Classes="Ghost IconButton" ToolTip.Tip="Back to the suite list"
+                    AutomationProperties.Name="Back to the suite list" Command="{Binding BackToListCommand}">
+                <LucideIcon Kind="ArrowLeft" />
             </Button>
-            <TextBlock Grid.Column="1" x:Name="SuiteName" Classes="PanelTitle" VerticalAlignment="Center"
-                       Text="{Binding List.SelectedSuite.Name}" TextTrimming="CharacterEllipsis" />
-            <!-- The draft chip: quiet, with where the draft came from in its tooltip -->
-            <Border Grid.Column="2" x:Name="DraftChip" Classes="StatusBadge Neutral" VerticalAlignment="Center"
-                    ToolTip.Tip="{Binding Draft.DraftChipTip}">
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <LucideIcon Kind="Pencil" Size="12" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Draft.DraftChipText}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <!-- The suite and the draft chip share the stretching column: on a narrow window the name trims first -->
+            <DockPanel Grid.Column="1" LastChildFill="False" VerticalAlignment="Center" HorizontalSpacing="{DynamicResource SpaceMd}">
+                <TextBlock DockPanel.Dock="Left" x:Name="SuiteName" Classes="PanelTitle" VerticalAlignment="Center"
+                           Text="{Binding List.SelectedSuite.Name}" TextTrimming="CharacterEllipsis" />
+                <!-- The draft chip: quiet, with where the draft came from in its tooltip -->
+                <Border DockPanel.Dock="Left" x:Name="DraftChip" Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding Draft.DraftChipTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <LucideIcon Kind="Pencil" Size="12" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Draft.DraftChipText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </DockPanel>
 
-            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <!-- Preview: pushes the physicist's view of the selected test in beside the editor (Tests and Outline only) -->
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsPreviewSwitch}"
                             ToolTip.Tip="Show the selected test as the physicist sees it in the testing dialog">
-                    <TextBlock Classes="FieldLabel" Text="Preview" VerticalAlignment="Center" />
+                    <LucideIcon Kind="Eye" VerticalAlignment="Center" />
                     <ToggleSwitch x:Name="PreviewSwitch" IsChecked="{Binding IsPreviewPaneOpen}" OnContent="" OffContent=""
                                   VerticalAlignment="Center" AutomationProperties.Name="Preview" />
                 </StackPanel>
@@ -129,6 +129,14 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                <!-- The View switch (the one-View-switch rule): at the right end of the header, after the actions; Tests and Outline only -->
+                <Border x:Name="DesignerViewSwitch" Classes="Segmented ViewSwitch" AutomationProperties.Name="View" IsVisible="{Binding ShowsViewSwitch}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Classes="Segment" GroupName="DesignerView" IsChecked="{Binding IsEditorView}" Content="Editor" ToolTip.Tip="Edit the selected test" />
+                        <RadioButton Classes="Segment" GroupName="DesignerView" IsChecked="{Binding IsGraphView}" Content="Graph" ToolTip.Tip="What each test reads, and what reads it" />
+                        <RadioButton Classes="Segment" GroupName="DesignerView" IsChecked="{Binding IsCodeView}" Content="Code" ToolTip.Tip="The suite as text" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
     </Border>

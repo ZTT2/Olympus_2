@@ -5,6 +5,13 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:SuiteDraftViewModel"
              x:Class="Olympus_2.Views.SuiteDraftPane">
+    <UserControl.Styles>
+        <!-- The Code view's text: the same monospace face as the formula boxes and code chips -->
+        <Style Selector="TextBlock.Code">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        </Style>
+    </UserControl.Styles>
     <!-- Tests and Outline: the suite toolbar above (Views/Designer/SuiteToolbar) holds Save Draft, Publish, Add Test and the other
          draft actions; the screen keeps the outline with its group actions and the selected test. -->
     <Grid Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
@@ -13,7 +20,7 @@
 
         <TabControl Grid.Row="1" Classes="Strip">
             <TabItem Header="Arrange Outline">
-                <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
+                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
                     <!-- Outline: the grouped, draggable list. -->
                     <Border Grid.Column="0" Classes="Panel">
                         <Grid RowDefinitions="Auto,Auto,Auto,*">
@@ -55,98 +62,179 @@
                         </Grid>
                     </Border>
 
-                    <!-- The selected test in the editor (redesign C1, stage 1); the suite header editor takes its place while no test is selected. -->
-                    <Border Grid.Column="1" x:Name="EditorPanel" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <Grid RowDefinitions="*,Auto">
-                            <views:TestEditorScroll Grid.Row="0" DataContext="{Binding Editor}" />
-                            <Border Grid.Row="1" Classes="SectionFooter">
-                                <!-- The screen's one Primary is Add Test in the suite toolbar. -->
-                                <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Right">
-                                    <Button x:Name="RemoveTestButton" Classes="Outline" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
-                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
-                                    </Button>
-                                    <Button x:Name="FullScreenButton" Classes="Outline" ToolTip.Tip="Edit this test on its own screen, with previous and next"
-                                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
-                                            CommandParameter="{Binding SelectedTest}">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Maximize2" />
-                                            <TextBlock Text="Full Screen" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
-                        <Grid RowDefinitions="Auto,Auto,*">
-                            <Border Grid.Row="0" Classes="SectionHeader">
-                                <TextBlock Classes="PanelTitle" Text="Suite header" />
-                            </Border>
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <LucideIcon Kind="MousePointerClick" />
-                                <TextBlock Classes="PanelTitle" Text="No test selected" />
-                                <TextBlock Text="Select a test in the outline to see it here. Until then, edit the suite header." />
-                            </StackPanel>
-                            <!-- The suite header editor: shown while no test is selected. -->
-                            <ScrollViewer Grid.Row="2" x:Name="SuiteHeaderEditor" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <Border Classes="SectionBody">
-                                    <StackPanel Classes="StackMd">
-                                        <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
-                                            <TextBox x:Name="EquipmentBox" Text="{Binding EquipmentText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
-                                        </StackPanel>
-                                        <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
-                                            <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
-                                        </StackPanel>
-                                        <StackPanel Classes="StackXs">
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Classes="FieldLabel" Text="Suite constants" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                    <Button Classes="Outline" Content="Add Constant" Command="{Binding AddConstantCommand}" />
-                                                    <Button Classes="Destructive" Content="Remove Constant" Command="{Binding RemoveConstantCommand}" />
-                                                </StackPanel>
-                                            </Grid>
-                                            <ListBox ItemsSource="{Binding Constants}" SelectedItem="{Binding SelectedConstant}" MaxHeight="{DynamicResource ListHeightMd}">
-                                                <ListBox.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:ConstantRowViewModel">
-                                                        <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                            <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
-                                                            <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
-                                                            <TextBox Grid.Column="2" Text="{Binding Unit}" PlaceholderText="Unit" />
-                                                            <TextBox Grid.Column="3" Text="{Binding Label}" PlaceholderText="Label" />
-                                                            <TextBox Grid.Column="4" Text="{Binding Symbol}" PlaceholderText="Symbol" />
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </StackPanel>
+                    <!-- Editor view: the selected test (or the suite header) and the Preview pane -->
+                    <Grid Grid.Column="1" x:Name="EditorView" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SectionSpacing}"
+                          IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsEditorView}">
+                        <!-- The selected test in the editor (redesign C1, stage 1); the suite header editor takes its place while no test is selected. -->
+                        <Border Grid.Column="0" x:Name="EditorPanel" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Grid RowDefinitions="*,Auto">
+                                <views:TestEditorScroll Grid.Row="0" DataContext="{Binding Editor}" />
+                                <Border Grid.Row="1" Classes="SectionFooter">
+                                    <!-- The screen's one Primary is Add Test in the suite toolbar. -->
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Right">
+                                        <Button x:Name="RemoveTestButton" Classes="Outline" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
+                                        </Button>
+                                        <Button x:Name="FullScreenButton" Classes="Outline" ToolTip.Tip="Edit this test on its own screen, with previous and next"
+                                                Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
+                                                CommandParameter="{Binding SelectedTest}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Maximize2" />
+                                                <TextBlock Text="Full Screen" />
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
                                 </Border>
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
+                            </Grid>
+                        </Border>
 
-                    <!-- Preview: the selected test as the physicist sees it in the testing dialog. A detail pane: shown only with the
-                         Preview switch on and a test selected, and it pushes the editor narrower (the detail-pane rule). -->
-                    <Border Grid.Column="2" x:Name="PreviewPane" Classes="Panel DetailPane">
-                        <Border.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsPreviewPaneOpen" />
-                                <Binding Path="Editor" Converter="{x:Static ObjectConverters.IsNotNull}" />
-                            </MultiBinding>
-                        </Border.IsVisible>
-                        <Grid RowDefinitions="Auto,*">
-                            <Border Grid.Row="0" Classes="SectionHeader">
-                                <StackPanel Classes="StackXxs">
-                                    <TextBlock Classes="PanelTitle" Text="Preview" />
-                                    <TextBlock Classes="Hint" Text="As the physicist sees it in the testing dialog" TextWrapping="Wrap" />
+                        <Border Grid.Column="0" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
+                            <Grid RowDefinitions="Auto,Auto,*">
+                                <Border Grid.Row="0" Classes="SectionHeader">
+                                    <TextBlock Classes="PanelTitle" Text="Suite header" />
+                                </Border>
+                                <StackPanel Grid.Row="1" Classes="EmptyState">
+                                    <LucideIcon Kind="MousePointerClick" />
+                                    <TextBlock Classes="PanelTitle" Text="No test selected" />
+                                    <TextBlock Text="Select a test in the outline to see it here. Until then, edit the suite header." />
                                 </StackPanel>
-                            </Border>
-                            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                                <views:LivePreviewPane DataContext="{Binding Editor.Preview}" IsStacked="True" />
+                                <!-- The suite header editor: shown while no test is selected. -->
+                                <ScrollViewer Grid.Row="2" x:Name="SuiteHeaderEditor" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <Border Classes="SectionBody">
+                                        <StackPanel Classes="StackMd">
+                                            <StackPanel Classes="StackXs">
+                                                <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
+                                                <TextBox x:Name="EquipmentBox" Text="{Binding EquipmentText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="StackXs">
+                                                <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
+                                                <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="StackXs">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Classes="FieldLabel" Text="Suite constants" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <Button Classes="Outline" Content="Add Constant" Command="{Binding AddConstantCommand}" />
+                                                        <Button Classes="Destructive" Content="Remove Constant" Command="{Binding RemoveConstantCommand}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <ListBox ItemsSource="{Binding Constants}" SelectedItem="{Binding SelectedConstant}" MaxHeight="{DynamicResource ListHeightMd}">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ConstantRowViewModel">
+                                                            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
+                                                                <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
+                                                                <TextBox Grid.Column="2" Text="{Binding Unit}" PlaceholderText="Unit" />
+                                                                <TextBox Grid.Column="3" Text="{Binding Label}" PlaceholderText="Label" />
+                                                                <TextBox Grid.Column="4" Text="{Binding Symbol}" PlaceholderText="Symbol" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- Preview: the selected test as the physicist sees it in the testing dialog. A detail pane: shown only with the
+                             Preview switch on and a test selected, and it pushes the editor narrower (the detail-pane rule). -->
+                        <Border Grid.Column="1" x:Name="PreviewPane" Classes="Panel DetailPane">
+                            <Border.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsPreviewPaneOpen" />
+                                    <Binding Path="Editor" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                                </MultiBinding>
+                            </Border.IsVisible>
+                            <Grid RowDefinitions="Auto,*">
+                                <Border Grid.Row="0" Classes="SectionHeader">
+                                    <StackPanel Classes="StackXxs">
+                                        <TextBlock Classes="PanelTitle" Text="Preview" />
+                                        <TextBlock Classes="Hint" Text="As the physicist sees it in the testing dialog" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                                    <views:LivePreviewPane DataContext="{Binding Editor.Preview}" IsStacked="True" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Graph view: the formula dependency graph, and what the selected item reads and what reads it -->
+                    <Grid Grid.Column="1" x:Name="GraphView" ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SectionSpacing}"
+                          IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsGraphView}">
+                        <Border Grid.Column="0" Classes="Panel">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                                <views:FormulaGraphCanvas x:Name="GraphCanvas" Margin="{DynamicResource SectionBodyPadding}" AutomationProperties.Name="Formula graph: arrow keys move between items"
+                                                          Graph="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).FormulaGraph}"
+                                                          SelectedId="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphSelectedId, Mode=TwoWay}" />
                             </ScrollViewer>
+                        </Border>
+                        <Border Grid.Column="1" Classes="Panel">
+                            <ScrollViewer>
+                                <StackPanel Classes="StackMd" Margin="{DynamicResource SectionBodyPadding}">
+                                    <TextBlock Classes="PanelTitle" Text="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphSelectedLabel}" TextWrapping="Wrap" />
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="SectionLabel" Text="Reads from" />
+                                        <ItemsControl ItemsSource="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphReadsFrom}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GraphNode"><TextBlock Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" /></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Hint" Text="Nothing: the physicist types this." IsVisible="{Binding !$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphReadsFrom.Count}" />
+                                    </StackPanel>
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="SectionLabel" Text="Used by" />
+                                        <ItemsControl ItemsSource="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphUsedBy}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GraphNode"><TextBlock Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" /></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Hint" Text="Nothing: the end of the chain." IsVisible="{Binding !$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphUsedBy.Count}" />
+                                    </StackPanel>
+                                    <Button x:Name="OpenInEditorButton" Classes="Outline" HorizontalAlignment="Left"
+                                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenInEditorCommand}" IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).GraphSelectionIsTest}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Open In Editor" /></StackPanel>
+                                    </Button>
+                                    <TextBlock Classes="Hint" Text="Click a test or a page value to see its links. The Editor view opens the same test." TextWrapping="Wrap" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- Code view: the suite as text; the selected test's formula and limits are editable here, with completions -->
+                    <Border Grid.Column="1" x:Name="CodeView" Classes="Panel" IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsCodeView}">
+                        <Grid RowDefinitions="Auto,*">
+                        <!-- The selected test's result and limits, editable with completions: one set of boxes, above the text -->
+                        <Border Grid.Row="0" Classes="SectionHeader" IsVisible="{Binding Editor.CodeEditable, FallbackValue=False}">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="Code" Text="result =" VerticalAlignment="Center" />
+                                <controls:FormulaEditor Grid.Row="0" Grid.Column="1" x:Name="CodeFormula" Text="{Binding Editor.Formula, Mode=TwoWay}" Context="{Binding Editor.FormulaContext}" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Classes="Code" Text="{Binding Editor.CodeMinText}" VerticalAlignment="Center" />
+                                <controls:FormulaEditor Grid.Row="1" Grid.Column="1" x:Name="CodeLimitMin" Text="{Binding Editor.LimitMin, Mode=TwoWay}" Context="{Binding Editor.LimitContext}" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Classes="Code" Text="{Binding Editor.CodeMaxText}" VerticalAlignment="Center" />
+                                <controls:FormulaEditor Grid.Row="2" Grid.Column="1" x:Name="CodeLimitMax" Text="{Binding Editor.LimitMax, Mode=TwoWay}" Context="{Binding Editor.LimitContext}" />
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).CodeBlocks}" Margin="{DynamicResource SectionBodyPadding}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CodeBlock">
+                                        <Border Classes.Callout="{Binding IsSelected}" Margin="{DynamicResource ListRowPadding}">
+                                            <StackPanel Classes="StackXxs">
+                                                <Button Classes="Ghost" HorizontalAlignment="Left" HorizontalContentAlignment="Left"
+                                                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).SelectTestCommand}" CommandParameter="{Binding Test}"
+                                                        ToolTip.Tip="Select this test: its result and limits open in the boxes above">
+                                                    <TextBlock Classes="Code RowTitle" Text="{Binding Header}" />
+                                                </Button>
+                                                <TextBlock Classes="Code" Text="{Binding Body}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
                         </Grid>
                     </Border>
                 </Grid>

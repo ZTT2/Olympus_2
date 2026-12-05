@@ -21,8 +21,8 @@ public partial class TestSuitesViewModel
     /// </summary>
     [ObservableProperty] private bool _isPreviewPaneOpen;
 
-    /// <summary>True on Tests and Outline, where the Preview switch shows.</summary>
-    public bool ShowsPreviewSwitch => Screen == SuiteScreen.Outline;
+    /// <summary>True on Tests and Outline in the Editor view, where the Preview switch shows (the Preview pane sits beside the editor).</summary>
+    public bool ShowsPreviewSwitch => Screen == SuiteScreen.Outline && DesignerView == DesignerView.Editor;
 
     /// <summary>True when Save selected test to library has a suite test to save: a test is selected and no layer test is on screen.</summary>
     public bool CanSaveSelectedToLibrary => Draft?.SelectedTest is not null && EditSource == SuiteEditSource.Suite;
