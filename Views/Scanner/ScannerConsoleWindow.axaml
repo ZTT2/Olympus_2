@@ -165,6 +165,21 @@
                                 <TextBlock Grid.Row="7" Classes="FieldLabel" Text="DLP (with overscan)" />
                                 <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" Text="{Binding DlpText}" />
                             </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
+                                <Button Classes="Primary" Command="{Binding StartScanCommand}" ToolTip.Tip="Scan the planned range (the simulation takes a few minutes)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Play" />
+                                        <TextBlock Text="Start scan" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Command="{Binding StopScanCommand}" IsVisible="{Binding IsScanning}" Content="Stop" ToolTip.Tip="Stop the scan" />
+                                <Button Classes="Outline" Command="{Binding OpenImagesCommand}" IsVisible="{Binding HasImages}" ToolTip.Tip="Open the scan's series in a viewer">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Images" />
+                                        <TextBlock Text="Open images" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

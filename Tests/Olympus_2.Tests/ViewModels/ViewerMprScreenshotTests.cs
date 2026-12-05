@@ -24,9 +24,11 @@ public class ViewerMprScreenshotTests
         var output = Environment.GetEnvironmentVariable("OLYMPUS_MPR_OUT") ?? @"D:\Olympus\Olympus2_DataResources\_agent_tmp_ratic\mpr";
         Directory.CreateDirectory(output);
         using var db = TestDatabase.Create();
-        using var vm = new DicomViewerViewModel();
-        await vm.ImportPathsAsync(new[] { folder });
-        vm.OpenInPane(vm.Series.OrderByDescending(s => s.Series.FrameCount).First(), vm.Panes[0]);
+        // Simulated series (Sim Rad, the scanner console) open as the app opens them: a read-only viewer.
+        var simulated = Environment.GetEnvironmentVariable("OLYMPUS_MPR_SIMULATED") == "1";
+        using var vm = simulated ? new DicomViewerViewModel(DicomViewerWindow.SimulatedOptions) : new DicomViewerViewModel();
+        if (simulated) await vm.OpenSimulatedAsync(new[] { folder }); else await vm.ImportPathsAsync(new[] { folder });
+        if (!simulated) vm.OpenInPane(vm.Series.OrderByDescending(s => s.Series.FrameCount).First(), vm.Panes[0]);
         await vm.Panes[0].LoadTask;
         await vm.OpenMprCommand.ExecuteAsync(null);
         Assert.True(vm.IsMprOpen, vm.StatusText);
