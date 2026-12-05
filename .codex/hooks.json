@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash 'D:\\Olympus\\Olympus_2\\.claude\\worktrees\\heuristic-gates-095b8d\\.codex\\hooks\\doc-read-guard.sh'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash 'D:\\Olympus\\Olympus_2\\.claude\\worktrees\\heuristic-gates-095b8d\\.codex\\hooks\\build-data-guard.sh'",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

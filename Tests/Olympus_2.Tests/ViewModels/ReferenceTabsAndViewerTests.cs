@@ -300,7 +300,7 @@ public class ReferenceTabsTests
 
                 window.Close();
 
-                var page = new ResourceViewModel { SelectedTab = null };
+                var page = new ResourceViewModel { SelectedTab = null, IsSimpleView = true };
                 var pageWindow = new Window { Width = 1200, Height = 800, Content = new ResourceView { DataContext = page } };
                 pageWindow.Show();
                 page.SelectedTab = page.Tabs.Single(t => t.IsCt);
