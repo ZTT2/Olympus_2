@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
+using Olympus.Simulation.Geometry;
+using Olympus.Simulation.Geometry.Scanner;
 using Olympus.Simulation.Materials.Tissues;
 using Olympus.Simulation.Physics.Mr;
 
@@ -35,6 +37,14 @@ public sealed record MrStudyRequest(MrHeadModel Model, IReadOnlyList<MrSeries> S
     public ((double X, double Y, double Z) Row, (double X, double Y, double Z) Column)? Orientation { get; init; }
 
     /// <summary>
+    /// How the patient lies in the scanner (D257, <see cref="ScannerPose"/>); head-first supine by default. <see cref="CentreMm"/>,
+    /// <see cref="Orientation"/> and the default axial directions are in the scanner frame (the LPS frame of a head-first supine patient);
+    /// the model stays in patient LPS and is sampled through <see cref="ScannerPose.ToPatient"/>. Every pose keeps the body's long axis on
+    /// B0, so the field map is the patient's own. The result and its images are in patient LPS, as DICOM wants.
+    /// </summary>
+    public ScannerPatientPosition Pose { get; init; } = ScannerPatientPosition.Hfs;
+
+    /// <summary>
     /// Voxel edge of the susceptibility field map, mm (about 1 mm for a head; a body needs a coarser one, D253: the padded Fourier grid of a
     /// trunk at 1 mm does not fit in memory).
     /// </summary>
@@ -64,6 +74,9 @@ public sealed record MrStudyResult(IReadOnlyList<MrSeriesResult> Series, double 
 
     /// <summary>The slices' column direction (LPS unit vector, D253); null: the axial column tilted by <see cref="PitchDeg"/>.</summary>
     public (double X, double Y, double Z)? ColumnDirection { get; init; }
+
+    /// <summary>How the patient lay (D257); the directions, centres and normal above are in the patient's LPS.</summary>
+    public ScannerPatientPosition Pose { get; init; } = ScannerPatientPosition.Hfs;
 }
 
 /// <summary>
@@ -97,7 +110,14 @@ public static class MrStudyPipeline
         foreach (double field in request.Series.Select(s => s.FieldTesla).Distinct())
             tissuesByField[field] = model.TissueKeys.Select(key => Resolve(key, field, request.Overrides)).ToArray();
 
-        (double X, double Y, double Z) centre = request.CentreMm ?? BrainCentroid(model);
+        // D257: the slice group is prescribed in the scanner frame; everything below runs in the patient's LPS.
+        Transform3 toPatient = ScannerPose.ToPatient(request.Pose);
+        (double X, double Y, double Z) ToPatient((double X, double Y, double Z) v)
+        {
+            Vec3 p = toPatient.TransformVector(new Vec3(v.X, v.Y, v.Z));
+            return (p.X, p.Y, p.Z);
+        }
+        (double X, double Y, double Z) centre = request.CentreMm is { } given ? ToPatient(given) : BrainCentroid(model);
         double pitch = request.PitchDeg * Math.PI / 180;
         var ex = (X: 1.0, Y: 0.0, Z: 0.0);
         var ey = (X: 0.0, Y: Math.Cos(pitch), Z: -Math.Sin(pitch));
@@ -109,6 +129,13 @@ public static class MrStudyPipeline
             double along = ex.X * column.X + ex.Y * column.Y + ex.Z * column.Z; // keep the column square to the row
             ey = Unit((column.X - along * ex.X, column.Y - along * ex.Y, column.Z - along * ex.Z));
             normal = (ex.Y * ey.Z - ex.Z * ey.Y, ex.Z * ey.X - ex.X * ey.Z, ex.X * ey.Y - ex.Y * ey.X);
+        }
+        bool posed = request.Pose != ScannerPatientPosition.Hfs;
+        if (posed)
+        {
+            ex = ToPatient(ex);
+            ey = ToPatient(ey);
+            normal = ToPatient(normal);
         }
 
         // Susceptibility field map (ppm), on a grid of about 1 mm.
@@ -152,8 +179,9 @@ public static class MrStudyPipeline
             results.AddRange(Finish(request.Series[i], outputs[i].OrderBy(o => o.Slice).ToList()));
         return new MrStudyResult(results, clock.Elapsed.TotalSeconds, request.PitchDeg, centre, normal)
         {
-            RowDirection = request.Orientation is null ? null : ex,
-            ColumnDirection = request.Orientation is null ? null : ey,
+            RowDirection = request.Orientation is null && !posed ? null : ex,
+            ColumnDirection = request.Orientation is null && !posed ? null : ey,
+            Pose = request.Pose,
         };
     }
 

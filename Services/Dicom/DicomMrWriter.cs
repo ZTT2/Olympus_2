@@ -209,7 +209,7 @@ public static class DicomMrWriter
         ds.AddOrUpdate(DicomTag.PositionReferenceIndicator, string.Empty);
         ds.AddOrUpdate(DicomTag.BurnedInAnnotation, "YES");
         ds.AddOrUpdate(DicomTag.BodyPartExamined, "HEAD");
-        ds.AddOrUpdate(DicomTag.PatientPosition, "HFS");
+        ds.AddOrUpdate(DicomTag.PatientPosition, Olympus.Simulation.Geometry.Scanner.ScannerPatientPositions.DicomCode(q.Study.Pose)); // D257
         ds.Add(new DicomLongString(new DicomTag(0x0033, 0x0010), SimulationMarkers.PrivateCreator));
 
         Technique(ds, s, kind);

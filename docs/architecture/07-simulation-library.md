@@ -3069,7 +3069,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
 | `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study (with `RowDirection`, `ColumnDirection` for a prescribed slice group). |

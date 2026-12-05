@@ -1,4 +1,5 @@
 using Olympus.Simulation.Geometry;
+using Olympus.Simulation.Geometry.Scanner;
 using Olympus.Simulation.Materials.Tissues;
 using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Mr;
@@ -99,6 +100,29 @@ public class MrBodyModelTests
             TestContext.Current.CancellationToken);
         double Centre(string name) { MrImage i = study.Series.Single(s => s.Description == name).Images[0]; return i.Pixels[i.Rows / 2 * i.Columns + i.Columns / 2]; }
         Assert.True(Centre("T1 out-of-phase") < 0.6 * Centre("T1 in-phase"), $"{Centre("T1 out-of-phase")} vs {Centre("T1 in-phase")}");
+    }
+
+    [Fact]
+    public void A_prone_patients_axial_turns_the_image_and_says_so()
+    {
+        var (volume, labels) = Block();
+        MrHeadModel m = MrBodyModel.FromCt(volume, labels, 2.0, 0, (Nz - 1) * D, cancellationToken: TestContext.Current.CancellationToken);
+        var series = MrProtocols.Abdomen1p5T(1).Series.Take(1).Select(s => s with { ReadoutMatrix = 48, PhaseMatrix = 48, ReadoutFovMm = 96, PhaseFovMm = 96 }).ToList();
+        var centre = (X: 40.0, Y: -30.0, Z: 10.0); // patient LPS
+        MrStudyResult Run(ScannerPatientPosition pose, (double X, double Y, double Z) at) => MrStudyPipeline.Run(
+            new MrStudyRequest(m, series) { Noise = false, CentreMm = at, Pose = pose, FieldMapMm = 4 }, TestContext.Current.CancellationToken);
+        MrStudyResult supine = Run(ScannerPatientPosition.Hfs, centre);
+        MrStudyResult prone = Run(ScannerPatientPosition.Hfp, (-centre.X, -centre.Y, centre.Z)); // the same body point, in the scanner frame
+
+        Assert.Equal(ScannerPatientPosition.Hfp, prone.Pose);
+        Assert.Equal((-1.0, 0.0, 0.0), prone.RowDirection!.Value);                 // DICOM's prone axial: (−1, 0, 0, 0, −1, 0)
+        Assert.Equal((0.0, -1.0, 0.0), prone.ColumnDirection!.Value);
+        MrImage a = supine.Series[0].Images[0], b = prone.Series[0].Images[0];
+        Assert.Equal(centre, b.CentreMm);                                          // the image centre stays in patient LPS
+        double LeftHalf(MrImage i) => Enumerable.Range(0, i.Rows).Sum(r => Enumerable.Range(0, i.Columns / 2).Sum(c => (double)i.Pixels[r * i.Columns + c]));
+        double RightHalf(MrImage i) => Enumerable.Range(0, i.Rows).Sum(r => Enumerable.Range(i.Columns / 2, i.Columns / 2).Sum(c => (double)i.Pixels[r * i.Columns + c]));
+        Assert.True(RightHalf(a) > LeftHalf(a) == LeftHalf(b) > RightHalf(b));     // the liver side swaps across the image
+        Assert.Equal(LeftHalf(a) + RightHalf(a), LeftHalf(b) + RightHalf(b), (LeftHalf(a) + RightHalf(a)) * 0.05);
     }
 
     [Fact]
