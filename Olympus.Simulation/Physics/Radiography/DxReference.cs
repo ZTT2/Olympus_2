@@ -27,6 +27,10 @@ public static class DxReference
     /// <summary>Anode (target) angle of the mobile unit's tube, degrees.</summary>
     public static CitedValue MobileAnodeAngleDeg { get; } = new(14, RevolutionPlusSpec, "X-ray tube: target angle 14 degrees", "specification");
 
+    /// <summary>The mobile tube's large focal spot, mm (nominal; the larger of its two, used for the torso views' tube loads, D250).</summary>
+    public static CitedValue MobileFocalSpotMm { get; } = new(1.2, "Carestream, DRX-Revolution Plus Technical Specifications (EXAMION, 2022-07-28)",
+        "X-ray tube Canon XRR-3336X: nominal focal spots 0.6 and 1.2 mm", "specification", "The large focus is taken: a torso film's mAs is the large focus's job.");
+
     /// <summary>Inherent filtration of the mobile tube assembly, mm Al.</summary>
     public static CitedValue MobileTubeInherentAlMm { get; } = new(0.9, RevolutionPlusSpec, "Tube assembly inherent filtration 0.9 mm Al at 70 kV (IEC 60522:1999)", "specification");
 
@@ -37,6 +41,10 @@ public static class DxReference
 
     /// <summary>Anode angle of the room's tube, degrees.</summary>
     public static CitedValue RoomAnodeAngleDeg { get; } = new(12, EvolutionPlusSpec, "X-ray tube 1 (and 2, 3): target angle 12 degrees", "specification");
+
+    /// <summary>The room tube's large focal spot, mm (nominal, D250).</summary>
+    public static CitedValue RoomFocalSpotMm { get; } = new(1.2, EvolutionPlusSpec, "X-ray tubes (Varian RAD-60, RAD-92, Canon XRR-4631G): nominal focal spots 0.6 and 1.2 mm",
+        "specification", "The large focus is taken, as for the mobile unit.");
 
     /// <summary>Inherent filtration of the room's tube, mm Al.</summary>
     public static CitedValue RoomTubeInherentAlMm { get; } = new(0.7, EvolutionPlusSpec, "X-ray tube 1: inherent filtration 0.7 mm Al at 75 kV", "specification");
