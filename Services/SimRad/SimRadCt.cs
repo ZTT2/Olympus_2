@@ -527,7 +527,10 @@ public sealed partial class SimRadCt : ISimRadModality
                 SimRadCtSeries s = series[i];
                 if (phasing is not null && ReferenceEquals(s.Request.VoxelBase, body))
                     s = WithPhantom(s, await phasing.ConfigureAwait(false), labels!);
-                await RunSeriesAsync(job, s, i, series.Count, operators, studyKey, failed.Token).ConfigureAwait(false);
+                // D256: one thin acquisition per series, every output series made from it
+                (CtAcquisitionRequest thin, double zMin, double zMax) = ThinOf(s.Request);
+                await RunDerivedSeriesAsync(job, s with { Request = thin }, zMin, zMax, i * CtOutputs.Count, series.Count * CtOutputs.Count, operators, studyKey,
+                    failed.Token).ConfigureAwait(false);
             }
             catch
             {
@@ -541,25 +544,52 @@ public sealed partial class SimRadCt : ISimRadModality
     }
 
     /// <summary>
-    /// Simulates <paramref name="s"/> (series <paramref name="index"/> of <paramref name="count"/>) with its own pipeline and cache and
-    /// writes it as DICOM: one series straight into the order's folder (as before D208), more into numbered sub-folders of one study.
+    /// <paramref name="request"/> (5 mm slices over a range) as the thin acquisition every series is made from (D256): <see cref="ThinSliceMm"/>
+    /// slices covering the range and the thickest output's profile beyond each end (inside a voxel phantom's grid), with the range itself.
     /// </summary>
-    private static async Task RunSeriesAsync(SimRadJob job, SimRadCtSeries s, int index, int count, OperatorSet operators, string studyKey,
-        CancellationToken token)
+    public static (CtAcquisitionRequest Thin, double ZMinMm, double ZMaxMm) ThinOf(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        double zMin = request.SliceZMm.Min() - SliceMm / 2, zMax = request.SliceZMm.Max() + SliceMm / 2;
+        double reach = CtSeriesDerivation.ProfileReachMm(CtOutputs.Max(o => o.ThicknessMm), VoxelHeadRecipe.GaussianSliceFwhmRatio);
+        double lo = zMin - reach, hi = zMax + reach;
+        if (request.VoxelBase is { } v) { lo = Math.Max(lo, v.Bounds.Min.Z + ThinSliceMm / 2); hi = Math.Min(hi, v.Bounds.Max.Z - ThinSliceMm / 2); }
+        int count = Math.Max(1, (int)Math.Floor((hi - lo) / ThinSliceMm) + 1);
+        double first = (lo + hi) / 2 - (count - 1) * ThinSliceMm / 2;
+        return (request with { SliceZMm = [.. Enumerable.Range(0, count).Select(k => first + k * ThinSliceMm)], SliceThicknessMm = ThinSliceMm }, zMin, zMax);
+    }
+
+    /// <summary>
+    /// Simulates <paramref name="s"/> (a thin acquisition, D256) with its own pipeline and cache and writes every <see cref="CtOutputs"/>
+    /// series made from it over <paramref name="zMinMm"/> to <paramref name="zMaxMm"/>, as series <paramref name="firstIndex"/> + 1 … of
+    /// <paramref name="total"/> in one study, each in its own numbered sub-folder.
+    /// </summary>
+    private static async Task RunDerivedSeriesAsync(SimRadJob job, SimRadCtSeries s, double zMinMm, double zMaxMm, int firstIndex, int total,
+        OperatorSet operators, string studyKey, CancellationToken token)
     {
         var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
         CtAcquisitionResult result = await Task.Run(() => pipeline.Run(s.Request, null, token), token).ConfigureAwait(false);
-        string folder = count == 1 ? job.OutputFolder : Path.Combine(job.OutputFolder, s.Folder);
-        var dicom = new SimulationDicomRequest(result.Volume, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, result.Volume.Kernel, "HFS",
-            job.Request.Study.Name, s.Description + " " + SliceMm.ToString("0", CultureInfo.InvariantCulture) + " mm", result.Fingerprint.ToJson(), folder)
+        string prefix = total > CtOutputs.Count ? s.Description + " " : "";
+        // the series are made and written side by side (each its own folder and files)
+        await Task.WhenAll(Enumerable.Range(0, CtOutputs.Count).Select(o => Task.Run(async () =>
         {
-            ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
-            StudyKey = count == 1 ? null : studyKey,
-            SeriesNumber = index + 1,
-        };
-        await DicomSimulationWriter.WriteAsync(dicom, null, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            SimRadCtOutput output = CtOutputs[o];
+            (CtImageVolume images, CtReformatGeometry? reformat) = DeriveOutput(result.Volume, output, zMinMm, zMaxMm);
+            int index = firstIndex + o;
+            string folder = Path.Combine(job.OutputFolder, (index + 1).ToString(CultureInfo.InvariantCulture) + "-"
+                + string.Concat((prefix + output.Name).Select(ch => char.IsLetterOrDigit(ch) || ch == '.' ? ch : '-')));
+            var dicom = new SimulationDicomRequest(images, s.Request.Unit.Name, s.Request.Kv, s.Request.MAs, images.Kernel, "HFS",
+                job.Request.Study.Name, prefix + output.Name, result.Fingerprint.ToJson(), folder)
+            {
+                ImageComments = "Sim Med order " + job.Request.OrderId.ToString(CultureInfo.InvariantCulture) + ": " + s.Anatomy,
+                StudyKey = studyKey,
+                SeriesNumber = index + 1,
+                Reformat = reformat,
+            };
+            await DicomSimulationWriter.WriteAsync(dicom, null, token).ConfigureAwait(false);
+        }, token))).ConfigureAwait(false);
     }
-
     /// <summary>
     /// The findings of <paramref name="order"/> imaged on <paramref name="head"/> or <paramref name="body"/> (each null when the mesh is
     /// used) with <paramref name="labels"/> (the body's organ labels, null when not here): what is real, what is painted, what is not shown.

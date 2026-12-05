@@ -22,16 +22,9 @@ public static class Fft
 
         BitReverse(re, im);
 
-        // Twiddle table w[k] = exp(-+ 2 pi i k/n), k < n/2, evaluated directly (not by recurrence) for accuracy.
-        double sign = inverse ? 1.0 : -1.0;
-        var cos = new double[n / 2];
-        var sin = new double[n / 2];
-        for (int k = 0; k < cos.Length; k++)
-        {
-            double angle = sign * Math.Tau * k / n;
-            cos[k] = Math.Cos(angle);
-            sin[k] = Math.Sin(angle);
-        }
+        // Twiddle table w[k] = exp(-+ 2 pi i k/n), k < n/2, evaluated directly (not by recurrence) for accuracy; cached per length and
+        // direction (D256: the same values, computed once instead of on every transform)
+        (double[] cos, double[] sin) = Twiddles(n, inverse);
 
         for (int len = 2; len <= n; len <<= 1)
         {
@@ -78,11 +71,38 @@ public static class Fft
     {
         if (im.Length != re.Length || signal.Length != re.Length)
             throw new ArgumentException("Spectrum and output arrays must have the same length.");
-        var r = re.ToArray();
-        var i = im.ToArray();
-        Transform(r, i, inverse: true);
-        r.CopyTo(signal);
+        // D256: scratch from the pool instead of two new arrays per call (the same arithmetic)
+        double[] r = System.Buffers.ArrayPool<double>.Shared.Rent(re.Length), i = System.Buffers.ArrayPool<double>.Shared.Rent(re.Length);
+        try
+        {
+            re.CopyTo(r);
+            im.CopyTo(i);
+            Transform(r.AsSpan(0, re.Length), i.AsSpan(0, re.Length), inverse: true);
+            r.AsSpan(0, re.Length).CopyTo(signal);
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<double>.Shared.Return(r);
+            System.Buffers.ArrayPool<double>.Shared.Return(i);
+        }
     }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int N, bool Inverse), (double[] Cos, double[] Sin)> TwiddleCache = new();
+
+    /// <summary>The twiddle table of length <paramref name="n"/> in one direction, built once (cos and sin of ∓2πk/n, k &lt; n/2).</summary>
+    private static (double[] Cos, double[] Sin) Twiddles(int n, bool inverse) => TwiddleCache.GetOrAdd((n, inverse), key =>
+    {
+        double sign = key.Inverse ? 1.0 : -1.0;
+        var cos = new double[key.N / 2];
+        var sin = new double[key.N / 2];
+        for (int k = 0; k < cos.Length; k++)
+        {
+            double angle = sign * Math.Tau * k / key.N;
+            cos[k] = Math.Cos(angle);
+            sin[k] = Math.Sin(angle);
+        }
+        return (cos, sin);
+    });
 
     private static void BitReverse(Span<double> re, Span<double> im)
     {
