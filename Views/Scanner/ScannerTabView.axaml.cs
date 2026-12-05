@@ -38,7 +38,12 @@ public partial class ScannerTabView : UserControl
     private void OnConsoleRequested(object? sender, ScannerConsoleViewModel console)
     {
         var window = new ScannerConsoleWindow { DataContext = console };
-        window.Closed += (_, _) => _windows.Remove(window);
+        console.OpenImages ??= paths => Olympus_2.Views.DicomViewerWindow.OpenSimulatedAsync(paths);
+        window.Closed += (_, _) =>
+        {
+            console.Close();   // a scan still running stops with its window
+            _windows.Remove(window);
+        };
         _windows.Add(window);
         if (TopLevel.GetTopLevel(this) is Window owner) window.Show(owner);
         else window.Show();

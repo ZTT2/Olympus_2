@@ -224,3 +224,95 @@ public class ScannerTopogramTests
         Assert.Contains("not on this computer", c.Message);
     }
 }
+
+/// <summary>Running the planned scan from the console (D262).</summary>
+public class ScannerScanTests
+{
+    private static async Task<ScannerConsoleViewModel> Planned(Func<Olympus_2.Services.SimRad.SimRadScannerScanRequest, CancellationToken, Task<string?>> scan)
+    {
+        var exam = new ScannerTabViewModel().Worklist[1];
+        var c = new ScannerConsoleViewModel(exam, phantom: _ => ScannerTopogramTestsBlock.Make()) { Scan = scan };
+        c.AutoCentreCommand.Execute(null);
+        for (var i = 0; i < 400 && c.LaserOnText != "chest"; i++) c.NudgeCommand.Execute("In");
+        c.ZeroCommand.Execute(null);
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        return c;
+    }
+
+    [Fact]
+    public void Start_waits_for_a_topogram()
+    {
+        var c = new ScannerConsoleViewModel(new ScannerTabViewModel().Worklist[1]);
+        Assert.False(c.StartScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_scan_sends_the_range_in_phantom_z_and_offers_the_images()
+    {
+        Olympus_2.Services.SimRad.SimRadScannerScanRequest? sent = null;
+        var c = await Planned((r, _) => { sent = r; return Task.FromResult<string?>(@"C:\fake\scan"); });
+        IReadOnlyList<string>? opened = null;
+        c.OpenImages = p => { opened = p; return Task.CompletedTask; };
+
+        await c.StartScanCommand.ExecuteAsync(null);
+
+        Assert.NotNull(sent);
+        Assert.True(sent!.ZMaxMm > sent.ZMinMm);
+        Assert.Equal("ctpa", sent.StudyKey);
+        Assert.Equal(c.Plan.LengthMm, (sent.ZMaxMm - sent.ZMinMm) * ScannerConsoleViewModel.PhantomReferenceHeightCm / c.Exam.HeightCm, 0);
+        Assert.True(c.HasImages);
+        await c.OpenImagesCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { @"C:\fake\scan" }, opened);
+    }
+
+    [Fact]
+    public async Task A_missing_phantom_says_the_scan_cannot_run()
+    {
+        var c = await Planned((_, _) => Task.FromResult<string?>(null));
+        await c.StartScanCommand.ExecuteAsync(null);
+        Assert.False(c.HasImages);
+        Assert.True(c.IsMessageWarning);
+    }
+
+    [Fact]
+    public async Task Stop_cancels_a_running_scan()
+    {
+        var c = await Planned(async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return null; });
+        var running = c.StartScanCommand.ExecuteAsync(null);
+        Assert.True(c.IsScanning);
+        c.StopScanCommand.Execute(null);
+        await running;
+        Assert.False(c.IsScanning);
+        Assert.Contains("stopped", c.Message);
+    }
+
+    [Fact]
+    public void Practice_regions_map_to_studies()
+    {
+        Assert.Equal("ct-head", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Head"));
+        Assert.Equal("ctpa", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Chest"));
+        Assert.Equal("ct-abdomen-nc", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Abdomen"));
+        var order = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, 70, 170, "ct-head", 0, 100));
+        Assert.Equal(Olympus_2.Models.SimMed.PatientSex.Female, order.Patient.Sex);
+        Assert.True(Olympus_2.Services.SimRad.SimRadCt.RangeSeries(order, 100, 0).HeadTechnique);
+        Assert.Equal(0, Olympus_2.Services.SimRad.SimRadCt.RangeSeries(order, 100, 0).ZMinMm);
+        var chest = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, 70, 170, "ctpa", -300, -50));
+        var s = Olympus_2.Services.SimRad.SimRadCt.RangeSeries(chest, -300, -50);
+        Assert.False(s.HeadTechnique);
+        Assert.NotNull(s.Phase);
+    }
+}
+
+internal static class ScannerTopogramTestsBlock
+{
+    public static Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume Make()
+    {
+        const int nx = 80, ny = 50, nz = 220;
+        var hu = new short[nx * ny * nz];
+        for (var k = 0; k < nz; k++)
+        for (var j = 0; j < ny; j++)
+        for (var i = 0; i < nx; i++)
+            hu[(k * ny + j) * nx + i] = Math.Abs(i - 40) < 30 && Math.Abs(j - 25) < 20 && k < 200 ? (short)0 : (short)-1000;
+        return new Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume("block", 1, nx, ny, nz, 5, 5, 5, new Olympus.Simulation.Geometry.Vec3(-200, -125, 0), 120, hu);
+    }
+}

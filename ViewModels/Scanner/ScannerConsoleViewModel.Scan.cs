@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Services.SimRad;
+
+namespace Olympus_2.ViewModels.Scanner;
+
+// Running the planned scan and opening its images (D262).
+public sealed partial class ScannerConsoleViewModel
+{
+    private CancellationTokenSource? _scanCts;
+
+    /// <summary>Runs a scan (the app: Sim Rad's CT engine on the whole-body phantom); returns the series folder, or null when it can't.</summary>
+    public Func<SimRadScannerScanRequest, CancellationToken, Task<string?>> Scan { get; set; } =
+        (r, ct) => SimRadScannerScan.RunAsync(r, ct);
+
+    /// <summary>Opens series folders in a viewer (the view sets it; tests record the call).</summary>
+    public Func<IReadOnlyList<string>, Task>? OpenImages { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartScanCommand), nameof(StopScanCommand))]
+    private bool _isScanning;
+
+    /// <summary>The folder of the last scan's series, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasImages))]
+    [NotifyCanExecuteChangedFor(nameof(OpenImagesCommand))]
+    private string? _imagesFolder;
+
+    public bool HasImages => ImagesFolder is not null;
+
+    private bool CanStartScan() => HasTopogram && !IsScanning;
+
+    /// <summary>
+    /// Start: drives the table to the range's start, then scans the planned range (minutes, on the GPU when there is one). The images are
+    /// ready to open when it finishes.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanStartScan))]
+    private async Task StartScanAsync()
+    {
+        if (Topogram is not { } t) return;
+        var zHead = t.ZOfRow(RowOf(RangeHeadMm));
+        var zFoot = t.ZOfRow(RowOf(RangeFootMm));
+        var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.WeightKg, Exam.HeightCm,
+            SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()), Math.Min(zHead, zFoot), Math.Max(zHead, zFoot));
+        _scanCts = new CancellationTokenSource();
+        IsScanning = true;
+        Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);
+        try
+        {
+            var folder = await Scan(request, _scanCts.Token);
+            if (folder is null)
+            {
+                Say("The body phantom or its organ labels are not on this computer yet; the scan can't run until they are.", true);
+                return;
+            }
+            ImagesFolder = folder;
+            Say($"Scan done: {Plan.Images} images, DLP {DlpText}. Open the images to read them.", false);
+        }
+        catch (OperationCanceledException)
+        {
+            Say("Scan stopped.", true);
+        }
+        finally
+        {
+            IsScanning = false;
+            _scanCts?.Dispose();
+            _scanCts = null;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsScanning))]
+    private void StopScan() => _scanCts?.Cancel();
+
+    [RelayCommand(CanExecute = nameof(HasImages))]
+    private async Task OpenImagesAsync()
+    {
+        if (ImagesFolder is { } f && OpenImages is { } open) await open([f]);
+    }
+
+    partial void OnTopogramChanged(Olympus.Simulation.Geometry.Scanner.TopogramImage? value) => StartScanCommand.NotifyCanExecuteChanged();
+
+    /// <summary>Stops a scan in progress (the window is closing).</summary>
+    public void Close() => _scanCts?.Cancel();
+}
