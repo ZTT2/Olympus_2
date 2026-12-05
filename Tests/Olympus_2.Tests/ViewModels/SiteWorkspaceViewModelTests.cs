@@ -1,0 +1,185 @@
+using Avalonia.Headless.XUnit;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
+using Olympus_2.ViewModels;
+using TestResult = Olympus_2.Models.Testing.TestResult;
+
+namespace Olympus_2.Tests.ViewModels;
+
+/// <summary>The Site Workspace page (the Site Workspace decision): tree, record header, tabs, details pane and links out.</summary>
+public class SiteWorkspaceViewModelTests
+{
+    private static void SignIn() => GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+
+    /// <summary>One site with an overdue unit (one failed result, one open follow-up) and a never-tested unit; a second site.</summary>
+    private static (int Site, Units Failing, Units Never) Seed()
+    {
+        var site = TestingTestData.AddSite("Cedar Ridge");
+        var failing = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-FAIL", null);
+        var never = TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "SN-NEVER", null);
+        TestingTestData.AddSite("Summit Imaging");
+
+        var session = TestingTestData.CompleteSession(failing, DateTime.Today.AddMonths(-13));
+        session.Results[0].Status = TestStatus.Fail;
+        TestManager.SaveSession(session);
+        TestIssues.OpenForFailures(session, DateTime.UtcNow);
+        return (site, EquipmentManager.GetUnit(failing.id!.Value)!, never);
+    }
+
+    [Fact]
+    public void Pass_counts_leave_out_unjudged_results_and_name_the_failures()
+    {
+        using var db = TestDatabase.Create();
+        var (_, failing, _) = Seed();
+        var session = TestManager.GetSessions(failing.id!.Value).Single();
+        var count = SessionResultCounts.For(new[] { session.Id!.Value })[session.Id!.Value];
+        var full = TestManager.GetSession(session.Id!.Value)!;
+
+        var judged = full.Results.Count(r => r.Status is TestStatus.Pass or TestStatus.Fail);
+        Assert.Equal(judged, count.Judged);
+        Assert.Equal(judged - 1, count.Passed);
+        Assert.Equal(full.Results.First(r => r.Status == TestStatus.Fail).TestName, Assert.Single(count.FailedTests));
+        Assert.Equal($"{judged - 1} of {judged} passed", count.Text);
+        Assert.Empty(SessionResultCounts.For(Array.Empty<int>()));
+    }
+
+    [AvaloniaFact]
+    public void The_tree_lists_sites_with_their_attention_badges_and_opens_on_the_first_site()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+
+            Assert.Equal("2 sites · 2 units", page.TreeSummary);
+            var cedar = page.Nodes.First(n => n.IsSite && n.SiteId == site);
+            Assert.Contains(cedar.Badges, b => b.Kind == StatusBadgeCell.Fail && b.Text == "2 overdue");
+            Assert.Contains(cedar.Badges, b => b.Kind == StatusBadgeCell.Warning && b.Text == "1 open");
+            Assert.Equal(cedar.Key, page.SelectedNode?.Key);
+            Assert.Equal("Cedar Ridge", page.RecordTitle);
+            Assert.Equal(new[] { "Overview", "Units", "Tests", "Follow-ups", "Dose Reports", "Shielding", "Attached Reports", "Documents", "Contacts" },
+                page.Tabs.Select(t => t.Label));
+            Assert.Equal("Add Unit…", page.PrimaryAction?.Label);
+            Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
+
+            // The filter keeps the matching unit under its site; Needs attention only with no match shows the "no match" state.
+            page.FilterText = "SN-FAIL";
+            Assert.Equal(new[] { "Cedar Ridge", "Siemens Ysio" }, page.Nodes.Select(n => n.Title));
+            page.FilterText = "nothing like this";
+            Assert.True(page.NoNodesMatch);
+            page.ClearFilterCommand.Execute(null);
+            Assert.False(page.NoNodesMatch);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_header_chip_opens_its_tab_and_a_row_pushes_its_details_pane()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+
+            page.HeaderBadges.First(b => b.Text == "1 open follow-up").Go!.Execute(null);
+            Assert.Equal(WorkspaceTabKind.FollowUps, page.SelectedTab?.Kind);
+            var row = Assert.Single(page.Rows);
+            Assert.False(page.HasDetail);   // nothing selected: no pane (the detail-pane rule)
+
+            page.SelectedRow = row;
+            Assert.True(page.HasDetail);
+            Assert.Equal("The site has not been told about this failed result yet.", page.Detail!.Callout);
+            Assert.Contains(page.Detail.Actions, a => a.Label == "Open in Follow-ups");
+            page.CloseDetailCommand.Execute(null);
+            Assert.False(page.HasDetail);
+
+            page.GoTo(WorkspaceTabKind.Tests);
+            var test = Assert.Single(page.Rows);
+            Assert.Equal("Siemens Ysio", test.Title);
+            Assert.Equal(StatusBadgeCell.Fail, test.Cells[1].BadgeKind);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_unit_record_has_its_own_tabs_and_its_links_go_through_the_shell()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            DashboardDestination? asked = null;
+            page.OpenElsewhere = d => asked = d;
+
+            page.Show(site, failing.id);
+            Assert.True(page.IsUnitRecord);
+            Assert.Equal("Cedar Ridge", page.CrumbSiteName);
+            Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Attached Reports", "Reference Model" }, page.Tabs.Select(t => t.Label));
+
+            page.PrimaryAction!.Command.Execute(null);   // Start Test: the unit's Test Results tab on the Equipment Manager
+            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab), asked);
+
+            page.GoTo(WorkspaceTabKind.ReferenceModel);
+            Assert.False(page.HasReferenceModel);
+
+            page.OpenSiteCommand.Execute(null);
+            Assert.False(page.IsUnitRecord);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_shell_opens_the_workspace_through_the_navigator_and_reopens_the_last_record()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var home = new HomeViewModel(new Factories.PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                ? new SiteWorkspaceViewModel()
+                : new PageViewModel { PageName = name }));
+            Assert.True(SiteWorkspaceNavigator.IsAvailable);
+
+            SiteWorkspaceNavigator.Open(site, failing.id);
+            var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
+            Assert.Equal(ApplicationPageNames.SiteWorkspace, home.CurrentPageName);
+            Assert.Equal((site, failing.id), page.SelectedNode?.Key);
+
+            // Leaving and coming back from the sidebar opens the same unit.
+            home.GoToSettingsCommand.Execute(null);
+            home.GoToSiteWorkspaceCommand.Execute(null);
+            Assert.Equal((site, failing.id), Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView).SelectedNode?.Key);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+}

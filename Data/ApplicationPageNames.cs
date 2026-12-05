@@ -23,5 +23,6 @@ public enum ApplicationPageNames
     SimMed,
     Cbt,
     UnlockDatabase,
-    SimPhysics
+    SimPhysics,
+    SiteWorkspace
 }

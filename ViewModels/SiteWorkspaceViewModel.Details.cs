@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>The details panes of the Site Workspace's list tabs: one builder per tab, from the loaded record.</summary>
+public sealed partial class SiteWorkspaceViewModel
+{
+    private static readonly IReadOnlyList<WorkspaceSection> NoSections = Array.Empty<WorkspaceSection>();
+
+    private WorkspaceAction OpenUnitRecordAction(Units unit) => WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit));
+
+    private WorkspaceDetail? UnitDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Units.FirstOrDefault(d => UnitKey(d.Unit) == key) is not { } due) return null;
+        var unit = due.Unit;
+        var open = OpenCount(r, unit);
+        var badges = new List<WorkspaceBadge> { DueBadge(due) };
+        if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, open.Plural("open follow-up")));
+        var history = r.Sessions.Where(s => s.Unit.id == unit.id)
+            .Select(s => $"{s.Session.TestDate.ToIsoDay()} · {s.Count?.Text ?? "no pass/fail results"}" +
+                         (s.Count is { FailedTests.Count: > 0 } c ? " · failed " + string.Join(", ", c.FailedTests) : ""))
+            .ToList();
+        return new WorkspaceDetail(Units.MakeModelLabel(unit), $"{UnitLine(unit)} · {r.Site.Name}", badges,
+            new[]
+            {
+                new WorkspaceFact("Serial number", unit.SerialNumber),
+                new WorkspaceFact("Local ID", unit.LocalID),
+                new WorkspaceFact("Last tested", unit.LastTested?.ToIsoDay()),
+                new WorkspaceFact("Next due", due.NextDue?.ToIsoDay(), due.IsOverdue),
+                new WorkspaceFact("Test interval", due.IntervalText),
+                new WorkspaceFact("Reference model", unit.ReferenceModelID is null ? null : "Linked")
+            },
+            new[] { new WorkspaceSection("Test history (last 2 years)", history.Count > 0 ? history : new List<string> { "No completed test in the last 2 years." }) },
+            new[] { WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit), primary: true), WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(r.Site, unit)) });
+    }
+
+    private WorkspaceDetail? SessionDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Sessions.FirstOrDefault(s => SessionKey(s) == key) is not { } s) return null;
+        var session = s.Session;
+        var badges = new List<WorkspaceBadge>();
+        if (s.Count is { } c) badges.Add(WorkspaceBadge.Of(c.Failed > 0 ? StatusBadgeCell.Fail : StatusBadgeCell.Pass, c.Text));
+        badges.Add(session.IsSigned ? WorkspaceBadge.Of(StatusBadgeCell.Accent, "Signed") : WorkspaceBadge.Of(StatusBadgeCell.Pending, "Not signed"));
+        var failed = s.Count?.FailedTests ?? Array.Empty<string>();
+        var actions = new List<WorkspaceAction>
+        {
+            WorkspaceAction.Of("Open in Equipment Manager", () => OpenInEquipmentManager(s.Unit, DashboardDestination.TestResultsTab), primary: true)
+        };
+        if (r.Unit is null) actions.Add(OpenUnitRecordAction(s.Unit));
+        return new WorkspaceDetail($"{session.ProtocolName ?? session.TestType} · {session.TestDate.ToIsoDay()}",
+            $"{Units.MakeModelLabel(s.Unit)} · {UnitLine(s.Unit)}", badges,
+            new[]
+            {
+                new WorkspaceFact("Unit", Units.MakeModelLabel(s.Unit)),
+                new WorkspaceFact("Test suite", session.ProtocolName),
+                new WorkspaceFact("Test type", session.TestType),
+                new WorkspaceFact("Test date", session.TestDate.ToIsoDay()),
+                new WorkspaceFact("Physicist", session.Physicist),
+                new WorkspaceFact("Signed", session.SignedDate is { } d ? $"{d.ToIsoDay()} · {session.SignedBy}" : null)
+            },
+            new[] { new WorkspaceSection("Failed tests", failed.Count > 0 ? failed : new[] { "None. Every judged test passed." }) },
+            actions);
+    }
+
+    private WorkspaceDetail? IssueDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.FollowUps.FirstOrDefault(i => IssueKey(i) == key) is not { } issue) return null;
+        var unit = r.UnitById(issue.UnitId);
+        var actions = new List<WorkspaceAction>
+        {
+            WorkspaceAction.Of("Open in Follow-ups", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps, r.Site.SiteID, issue.UnitId)), primary: true)
+        };
+        if (r.Unit is null && unit is not null) actions.Add(OpenUnitRecordAction(unit));
+        return new WorkspaceDetail(issue.TestName, UnitTitle(r, issue.UnitId),
+            new[] { WorkspaceBadge.Of(SeverityKind(issue.Severity), issue.Severity), WorkspaceBadge.Of(StatusBadgeCell.Pending, issue.IsOpen ? "Open" : "Resolved") },
+            new[]
+            {
+                new WorkspaceFact("Opened", $"{issue.OpenedDate.ToIsoDay()} · {AgeDays(r, issue.OpenedDate).Plural("day")} ago"),
+                new WorkspaceFact("Site told", issue.NotifiedDate?.ToIsoDay()),
+                new WorkspaceFact("Responsible", issue.Responsible),
+                new WorkspaceFact("Retest", issue.RetestSessionId is null ? null : "Linked")
+            },
+            NoSections, actions,
+            issue.NotifiedDate is null ? "The site has not been told about this failed result yet." : null);
+    }
+
+    private WorkspaceDetail? DoseDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.DoseReports.FirstOrDefault(d => DoseKey(d) == key) is not { } d) return null;
+        var units = d.UnitIds.Select(id => r.UnitById(id)).Where(u => u is not null).Select(u => Units.MakeModelLabel(u!)).ToList();
+        var inputs = d.Inputs.Where(x => !string.IsNullOrWhiteSpace(x.Value)).Select(x => $"{x.Key}: {x.Value}").ToList();
+        var results = d.Results.Where(x => x.Value is not null).Select(x => $"{x.Key}: {DoseWorksheet.F(x.Value!.Value)}").ToList();
+        var sections = new List<WorkspaceSection>();
+        if (inputs.Count > 0) sections.Add(new WorkspaceSection("Values used", inputs));
+        if (results.Count > 0) sections.Add(new WorkspaceSection("Results", results));
+        sections.Add(new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(d.Notes) ? "No notes." : d.Notes! }));
+        return new WorkspaceDetail($"{d.PatientName ?? "Patient"} · {d.ExamType}", $"{d.ExamDate.ToIsoDay()} · {d.PatientMrn}",
+            new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, d.ExamType) },
+            new[]
+            {
+                new WorkspaceFact("Result", DoseResult(d)),
+                new WorkspaceFact("Exam date", d.ExamDate.ToIsoDay()),
+                new WorkspaceFact("Method", d.Method),
+                new WorkspaceFact("Units", units.Count > 0 ? string.Join(", ", units) : null),
+                new WorkspaceFact("Physicist", d.Physicist)
+            },
+            sections,
+            new[] { WorkspaceAction.Of("Open in Dosimetry", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.Dosimetry, r.Site.SiteID)), primary: true) });
+    }
+
+    private WorkspaceDetail? DesignDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Shielding.FirstOrDefault(d => DesignKey(d) == key) is not { } x) return null;
+        var design = x.Design;
+        var signed = x.LatestSigned;
+        var verification = VerificationCell(x);
+        return new WorkspaceDetail(design.Name ?? "Shielding design", $"{Units.MakeModelLabel(x.Unit)} · {x.Unit.Room ?? "no room"}",
+            new[] { WorkspaceBadge.Of(verification.BadgeKind!, verification.Text) },
+            new[]
+            {
+                new WorkspaceFact("Unit", Units.MakeModelLabel(x.Unit)),
+                new WorkspaceFact("Room", x.Unit.Room),
+                new WorkspaceFact("Design type", design.DesignType),
+                new WorkspaceFact("Calculation method", design.CalculationMethod),
+                new WorkspaceFact("Status", design.Status),
+                new WorkspaceFact("Revision", design.Revision?.ToString(System.Globalization.CultureInfo.CurrentCulture)),
+                new WorkspaceFact("Designer", design.Designer ?? design.OutsideDesigner),
+                new WorkspaceFact("Shielding verifications", x.Verifications.Count.Plural("verification")),
+                new WorkspaceFact("Latest signed", signed is null ? null : $"{signed.Date.ToIsoDay()} · {signed.Result ?? "no result"}")
+            },
+            NoSections,
+            new[] { WorkspaceAction.Of("Open in Shielding", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.Shielding, r.Site.SiteID, x.Unit.id)), primary: true) },
+            signed is null ? "No signed shielding verification is recorded for this design. Record one on the Shielding page." : null);
+    }
+
+    private WorkspaceDetail? ReportDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Reports.FirstOrDefault(x => ReportKey(x) == key) is not { } x) return null;
+        var report = x.Report;
+        var actions = new List<WorkspaceAction>();
+        if (!report.FileMissing) actions.Add(WorkspaceAction.Of("Open Report", () => OpenDocument(report), primary: true));
+        if (r.Unit is null) actions.Add(OpenUnitRecordAction(x.Unit));
+        return new WorkspaceDetail(report.Title ?? "Report", Units.MakeModelLabel(x.Unit),
+            new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, report.FileType) },
+            new[]
+            {
+                new WorkspaceFact("Report type", report.ReportType),
+                new WorkspaceFact("Report date", report.ReportDate?.ToIsoDay()),
+                new WorkspaceFact("Unit", Units.MakeModelLabel(x.Unit)),
+                new WorkspaceFact("Added by", report.AddedBy),
+                new WorkspaceFact("Added", report.AddedDate?.ToIsoDay())
+            },
+            new[] { new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(report.Notes) ? "No notes." : report.Notes! }) },
+            actions,
+            report.FileMissing ? "The report's file is missing from the data folder." : null);
+    }
+
+    private WorkspaceDetail? DocumentDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Documents.FirstOrDefault(d => DocumentKey(d) == key) is not { } document) return null;
+        var actions = new List<WorkspaceAction>();
+        if (!document.FileMissing) actions.Add(WorkspaceAction.Of("Open Document", () => OpenSiteDocument(document), primary: true));
+        actions.Add(WorkspaceAction.Of("Edit…", () => OpenDocumentEditor(r.Site, document)));
+        actions.Add(WorkspaceAction.Of("Delete…", () => ConfirmDeleteDocument(document)));
+        return new WorkspaceDetail(document.Title ?? "Document", r.Site.Name ?? "Site",
+            new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.DocumentType), WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.FileType) },
+            new[]
+            {
+                new WorkspaceFact("Document type", document.DocumentType),
+                new WorkspaceFact("Document date", document.DocumentDate?.ToIsoDay()),
+                new WorkspaceFact("Added by", document.AddedBy),
+                new WorkspaceFact("Added", document.AddedDate?.ToLocalTime().ToIsoDay())
+            },
+            new[] { new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(document.Notes) ? "No notes." : document.Notes! }) },
+            actions,
+            document.FileMissing ? "The document's file is missing from the data folder." : null);
+    }
+
+    private WorkspaceDetail? ContactDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Contacts.FirstOrDefault(c => "c" + c.Id == key) is not { } c) return null;
+        return new WorkspaceDetail(c.Name, c.Role ?? "Site contact",
+            c.IsPrimary ? new[] { WorkspaceBadge.Of(StatusBadgeCell.Accent, "Primary contact") } : Array.Empty<WorkspaceBadge>(),
+            new[] { new WorkspaceFact("Phone", c.Phone), new WorkspaceFact("Email", c.Email), new WorkspaceFact("Site", r.Site.Name) },
+            new[] { new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(c.Notes) ? "No notes." : c.Notes! }) },
+            new[] { WorkspaceAction.Of("Contacts…", () => OpenContacts(r.Site), primary: true) });
+    }
+}

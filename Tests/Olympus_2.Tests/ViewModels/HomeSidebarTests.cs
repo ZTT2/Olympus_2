@@ -30,7 +30,7 @@ public class HomeSidebarTests
     private static readonly (string Route, string Label)[] SidebarPages =
     [
         ("Dashboard", "Dashboard"), ("Boards", "Boards"),
-        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
+        ("EquipmentManager", "Equipment Manager"), ("SiteWorkspace", "Site Workspace"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
@@ -75,6 +75,7 @@ public class HomeSidebarTests
             (home.GoToDashboardCommand, ApplicationPageNames.Dashboard, "Dashboard"),
             (home.GoToBoardsCommand, ApplicationPageNames.Boards, "Boards"),
             (home.GoToEquipmentManagerCommand, ApplicationPageNames.EquipmentManager, "Equipment Manager"),
+            (home.GoToSiteWorkspaceCommand, ApplicationPageNames.SiteWorkspace, "Site Workspace"),
             (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
             (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
             (home.GoToTestEquipmentCommand, ApplicationPageNames.TestEquipment, "Test Equipment"),
@@ -118,12 +119,17 @@ public class HomeSidebarTests
     }
 
     [Fact]
-    public void Search_results_open_the_equipment_manager_and_settings_clear_the_sidebar_highlight()
+    public void Search_results_open_the_site_workspace_or_the_equipment_manager_and_settings_clear_the_sidebar_highlight()
     {
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Physicist);
 
+        // A site or unit opens its Site Workspace (D238); a test opens the Equipment Manager's Test Results tab.
         home.OpenSearchHit(new SearchHit(SearchHit.Site, "Site", "", 1, SiteId: 1));
+        Assert.Equal(ApplicationPageNames.SiteWorkspace, home.CurrentPageName);
+        Assert.Equal("SiteWorkspace", home.CurrentRoute);
+
+        home.OpenSearchHit(new SearchHit(SearchHit.Test, "Test", "", 1, 1, 1));
         Assert.Equal(ApplicationPageNames.EquipmentManager, home.CurrentPageName);
         Assert.Equal("EquipmentManager", home.CurrentRoute);
 
@@ -140,6 +146,7 @@ public class HomeSidebarTests
 
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
         home.GoToEquipmentManagerCommand.Execute(null);
+        home.GoToSiteWorkspaceCommand.Execute(null);
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
         home.GoToSimulationCommand.Execute(null);
@@ -311,7 +318,7 @@ public class HomeSidebarTests
     }
 
     [AvaloniaFact]
-    public void A_physicist_sees_fourteen_pages_and_an_account_menu_without_Administration()
+    public void A_physicist_sees_every_page_but_the_administrator_pages_and_an_account_menu_without_Administration()
     {
         using var db = TestDatabase.Create();
         UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
@@ -323,7 +330,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Equipment Manager", "Site Workspace", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

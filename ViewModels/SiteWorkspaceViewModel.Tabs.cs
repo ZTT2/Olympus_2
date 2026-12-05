@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>The tabs of the Site Workspace record: the list tabs, their rows and the pushed details pane (the detail-pane rule).</summary>
+public sealed partial class SiteWorkspaceViewModel
+{
+    private bool _switchingRecord;
+    private Func<string, WorkspaceDetail?> _detailFor = static _ => null;
+
+    public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel))]
+    private WorkspaceTab? _selectedTab;
+
+    public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
+    public bool IsReferenceModel => SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
+    public bool IsList => SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel) };
+
+    partial void OnSelectedTabChanged(WorkspaceTab? value)
+    {
+        if (_switchingRecord || value is null) return;
+        ShowTab(null);
+    }
+
+    /// <summary>Shows a tab of the current record and, optionally, selects one of its rows.</summary>
+    internal void GoTo(WorkspaceTabKind kind, string? row = null)
+    {
+        if (Tabs.FirstOrDefault(t => t.Kind == kind) is not { } tab) return;
+        _switchingRecord = true;
+        try { SelectedTab = tab; }
+        finally { _switchingRecord = false; }
+        ShowTab(row);
+    }
+
+    private IReadOnlyList<WorkspaceTab> BuildTabs(WorkspaceRecordData r)
+    {
+        var open = r.OpenFollowUps.Count();
+        if (r.Unit is not null)
+            return new[]
+            {
+                new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
+                new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+                new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
+                new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
+                new WorkspaceTab(WorkspaceTabKind.ReferenceModel, "Reference Model")
+            };
+        return new[]
+        {
+            new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
+            new WorkspaceTab(WorkspaceTabKind.Units, "Units", r.Units.Count),
+            new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+            new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
+            new WorkspaceTab(WorkspaceTabKind.DoseReports, "Dose Reports", r.DoseReports.Count),
+            new WorkspaceTab(WorkspaceTabKind.Shielding, "Shielding", r.Shielding.Count),
+            new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
+            new WorkspaceTab(WorkspaceTabKind.Documents, "Documents", r.Documents.Count),
+            new WorkspaceTab(WorkspaceTabKind.Contacts, "Contacts", r.Contacts.Count)
+        };
+    }
+
+    // ------------------------------------------------------------------ the list of the selected tab
+
+    [ObservableProperty] private string _listTitle = string.Empty;
+    [ObservableProperty] private string _listSummary = string.Empty;
+    [ObservableProperty] private string _listFoot = string.Empty;
+    [ObservableProperty] private string _listEmptyTitle = string.Empty;
+    [ObservableProperty] private string _listEmptyHint = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FirstColumnHeader), nameof(OtherColumns))]
+    private IReadOnlyList<WorkspaceColumn> _columns = Array.Empty<WorkspaceColumn>();
+
+    /// <summary>The header of the list's first (widest) column; the others have fixed widths.</summary>
+    public string FirstColumnHeader => Columns.Count > 0 ? Columns[0].Header : string.Empty;
+    public IReadOnlyList<WorkspaceColumn> OtherColumns => Columns.Skip(1).ToList();
+    [ObservableProperty] private WorkspaceRow? _selectedRow;
+
+    /// <summary>The list's own action in its panel header (Add Document… on the Documents tab); null on the other tabs.</summary>
+    [ObservableProperty] private WorkspaceAction? _listAction;
+    [ObservableProperty] private WorkspaceDetail? _detail;
+
+    public BulkObservableCollection<WorkspaceRow> Rows { get; } = new();
+
+    public bool HasNoRows => IsList && Rows.Count == 0;
+    public bool HasDetail => Detail is not null;
+
+    partial void OnDetailChanged(WorkspaceDetail? value) => OnPropertyChanged(nameof(HasDetail));
+
+    partial void OnSelectedRowChanged(WorkspaceRow? value) => Detail = value is null ? null : _detailFor(value.Key);
+
+    /// <summary>Closes the details pane (Escape, the pane's close button): the row is no longer selected.</summary>
+    [RelayCommand]
+    private void CloseDetail() => SelectedRow = null;
+
+    /// <summary>Fills the selected tab from the record: the Overview cards, the reference model, or a list and its details.</summary>
+    private void ShowTab(string? row)
+    {
+        var record = _record;
+        var kind = SelectedTab?.Kind ?? WorkspaceTabKind.Overview;
+        SelectedRow = null;
+        if (record is null) return;
+        switch (kind)
+        {
+            case WorkspaceTabKind.Overview:
+                BuildOverview(record);
+                break;
+            case WorkspaceTabKind.ReferenceModel:
+                BuildReferenceModel(record);
+                break;
+            default:
+                BuildList(record, kind);
+                break;
+        }
+
+        OnPropertyChanged(nameof(HasNoRows));
+        if (row is not null) SelectedRow = Rows.FirstOrDefault(x => x.Key == row);
+    }
+
+    private void SetList(string title, string summary, IReadOnlyList<WorkspaceColumn> columns, IEnumerable<WorkspaceRow> rows,
+        Func<string, WorkspaceDetail?> detailFor, string emptyTitle, string emptyHint, string foot, WorkspaceAction? listAction = null)
+    {
+        ListAction = listAction;
+        ListTitle = title;
+        ListSummary = summary;
+        Columns = columns;
+        _detailFor = detailFor;
+        Rows.ReplaceAll(rows.Select(r => r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() }));
+        ListEmptyTitle = emptyTitle;
+        ListEmptyHint = emptyHint;
+        ListFoot = foot;
+    }
+
+    private void BuildList(WorkspaceRecordData r, WorkspaceTabKind kind)
+    {
+        var isUnit = r.Unit is not null;
+        var scope = isUnit ? "unit" : "site";
+        switch (kind)
+        {
+            case WorkspaceTabKind.Units:
+                SetList("Units", $"{r.Units.Count.Plural("unit")} · sorted by next due",
+                    new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 70), new WorkspaceColumn("Next due", 150), new WorkspaceColumn("Open", 60) },
+                    r.Units.Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
+                    {
+                        new WorkspaceCell(d.Unit.Room ?? "—"),
+                        WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
+                        OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("None")
+                    })),
+                    key => UnitDetail(r, key), "No units yet", "Add a unit to this site.", "Select a unit to see a summary. Open its record for the full history.");
+                break;
+
+            case WorkspaceTabKind.Tests:
+                var testColumns = isUnit
+                    ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 140) }
+                    : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 100), new WorkspaceColumn("Result", 150) };
+                SetList(isUnit ? "Test history" : "Tests",
+                    isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years",
+                    testColumns,
+                    r.Sessions.Select(s => isUnit
+                        ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") })
+                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) })),
+                    key => SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
+                    isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.");
+                break;
+
+            case WorkspaceTabKind.FollowUps:
+                var open = r.OpenFollowUps.OrderBy(i => i.OpenedDate).ToList();
+                SetList("Follow-ups",
+                    $"{open.Count} open · {open.Count(i => i.Severity != TestIssues.Minor)} major or critical" +
+                    (open.Any(i => i.NotifiedDate is null) ? $" · {open.Count(i => i.NotifiedDate is null)} not told to the site" : ""),
+                    new[] { new WorkspaceColumn("Failed test"), new WorkspaceColumn("Severity", 90), new WorkspaceColumn("Age", 80), new WorkspaceColumn("Site told", 110) },
+                    open.Select(i => new WorkspaceRow(IssueKey(i), i.TestName,
+                        isUnit ? $"Opened {i.OpenedDate.ToIsoDay()}" : UnitTitle(r, i.UnitId), new[]
+                        {
+                            WorkspaceCell.Badge(SeverityKind(i.Severity), i.Severity),
+                            new WorkspaceCell(AgeDays(r, i.OpenedDate).Plural("day")),
+                            i.NotifiedDate is { } told ? new WorkspaceCell(told.ToIsoDay()) : WorkspaceCell.Badge(StatusBadgeCell.Fail, "Not told")
+                        })),
+                    key => IssueDetail(r, key), "No open follow-ups",
+                    "Failed results from completed tests appear here. Resolved follow-ups stay on the Follow-ups page.",
+                    $"The Follow-ups page lists every site. This tab shows this {scope} only.");
+                break;
+
+            case WorkspaceTabKind.DoseReports:
+                SetList("Dose reports", r.DoseReports.Count.Plural("dose report"),
+                    new[] { new WorkspaceColumn("Result"), new WorkspaceColumn("Exam type", 110), new WorkspaceColumn("Exam date", 100) },
+                    r.DoseReports.Select(d => new WorkspaceRow(DoseKey(d), DoseResult(d), $"{d.PatientName ?? "Patient"} · {d.PatientMrn}",
+                        new[] { new WorkspaceCell(d.ExamType), new WorkspaceCell(d.ExamDate.ToIsoDay()) })),
+                    key => DoseDetail(r, key), "No dose reports for this site", "Reports filed for this site on the Dosimetry page appear here.",
+                    "Dose reports are filed by site. The Dosimetry page lists every site.");
+                break;
+
+            case WorkspaceTabKind.Shielding:
+                SetList("Shielding", $"{r.Shielding.Count.Plural("shielding design")} · {r.Shielding.Count(d => d.LatestSigned is not null)} verified",
+                    new[] { new WorkspaceColumn("Shielding design"), new WorkspaceColumn("Status", 100), new WorkspaceColumn("Verification", 180) },
+                    r.Shielding.Select(d => new WorkspaceRow(DesignKey(d), d.Design.Name ?? "Shielding design", $"{Units.MakeModelLabel(d.Unit)} · {d.Unit.Room ?? "no room"}", new[]
+                    {
+                        new WorkspaceCell(d.Design.Status ?? "—"),
+                        VerificationCell(d)
+                    })),
+                    key => DesignDetail(r, key), "No shielding designs", "Shielding designs for this site's units appear here.",
+                    "MRI and ultrasound units have no shielding design.");
+                break;
+
+            case WorkspaceTabKind.Reports:
+                SetList("Attached reports", r.Reports.Count.Plural("attached report"),
+                    new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 100) },
+                    r.Reports.Select(x => new WorkspaceRow(ReportKey(x), x.Report.Title ?? "Report",
+                        isUnit ? x.Report.FileType : $"{Units.MakeModelLabel(x.Unit)} · {x.Report.FileType}", new[]
+                        {
+                            new WorkspaceCell(x.Report.ReportType),
+                            new WorkspaceCell((x.Report.ReportDate ?? x.Report.AddedDate)?.ToIsoDay() ?? "—")
+                        })),
+                    key => ReportDetail(r, key), "No attached reports",
+                    $"Reports attached to {(isUnit ? "this unit" : "this site's units")} on the Equipment Manager appear here.",
+                    isUnit ? "Attach reports on the unit's Reports tab in the Equipment Manager." : "These are the units' attached reports. Documents of the whole site are on Documents.");
+                break;
+
+            case WorkspaceTabKind.Documents:
+                SetList("Documents", r.Documents.Count.Plural("document"),
+                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 100) },
+                    r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
+                    {
+                        new WorkspaceCell(d.DocumentType),
+                        new WorkspaceCell((d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—")
+                    })),
+                    key => DocumentDetail(r, key), "No documents", "Add the site's certificates, summaries and letters.",
+                    "Documents of the whole site. Reports of one unit are on Attached Reports.",
+                    WorkspaceAction.Of("Add Document…", () => OpenDocumentEditor(r.Site, null), primary: true));
+                break;
+
+            case WorkspaceTabKind.Contacts:
+                SetList("Contacts", r.Contacts.Count.Plural("contact"),
+                    new[] { new WorkspaceColumn("Name"), new WorkspaceColumn("Phone", 130), new WorkspaceColumn("Email", 220) },
+                    r.Contacts.Select(c => new WorkspaceRow("c" + c.Id, c.Name, (c.Role ?? "") + (c.IsPrimary ? " · primary contact" : ""),
+                        new[] { new WorkspaceCell(c.Phone ?? "—"), new WorkspaceCell(c.Email ?? "—") })),
+                    key => ContactDetail(r, key), "No contacts", "Add the people to call about this site.",
+                    "The primary contact is the one shown first.");
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------------ row helpers
+
+    internal static string SessionKey(WorkspaceSession s) => "s" + s.Session.Id;
+    internal static string IssueKey(TestIssue i) => "f" + i.Id;
+    internal static string DoseKey(DoseReport d) => "d" + d.Id;
+    internal static string DesignKey(WorkspaceDesign d) => "sh" + d.Design.DesignID;
+    internal static string ReportKey(WorkspaceReport r) => "r" + r.Report.Id;
+    internal static string DocumentKey(SiteDocument d) => "doc" + d.Id;
+
+    private static string UnitSubtitle(Units unit) => string.Join(" · ", new[]
+    {
+        Modalities.Normalize(unit.Modality) ?? unit.Modality,
+        string.IsNullOrWhiteSpace(unit.SerialNumber) ? null : $"S/N {unit.SerialNumber}"
+    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private static string SessionLine(WorkspaceSession s) =>
+        string.Join(" · ", new[] { s.Session.ProtocolName, s.Session.TestType }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    private static WorkspaceCell ResultCell(WorkspaceSession s) => s.Count is not { } c
+        ? new WorkspaceCell("No pass/fail results")
+        : WorkspaceCell.Badge(c.Failed > 0 ? StatusBadgeCell.Fail : StatusBadgeCell.Pass, c.Text);
+
+    private static WorkspaceCell VerificationCell(WorkspaceDesign d) => d.LatestSigned is { } v
+        ? WorkspaceCell.Badge(StatusBadgeCell.Pass, "Verified " + v.Date.ToIsoDay())
+        : WorkspaceCell.Badge(StatusBadgeCell.Warning, "No signed verification");
+
+    internal static string SeverityKind(string severity) => severity switch
+    {
+        TestIssues.Critical => StatusBadgeCell.Fail,
+        TestIssues.Major => StatusBadgeCell.Warning,
+        _ => StatusBadgeCell.Neutral
+    };
+
+    private static int AgeDays(WorkspaceRecordData r, DateTime opened) => Math.Max(0, (int)(r.Today - opened.Date).TotalDays);
+
+    private static int OpenCount(WorkspaceRecordData r, Units unit) => r.OpenFollowUps.Count(i => i.UnitId == unit.id);
+
+    private static string UnitTitle(WorkspaceRecordData r, int unitId) =>
+        r.UnitById(unitId) is { } u ? $"{Units.MakeModelLabel(u)}{(string.IsNullOrWhiteSpace(u.Room) ? "" : " · " + u.Room)}" : "Unit";
+
+    /// <summary>A dose report's first result, e.g. "Entrance surface dose (mGy) 2.1".</summary>
+    internal static string DoseResult(DoseReport d) =>
+        d.Results.FirstOrDefault(x => x.Value is not null) is { Key: { } name, Value: { } value }
+            ? $"{name} {DoseWorksheet.F(value)}"
+            : $"{d.ExamType} dose report";
+}

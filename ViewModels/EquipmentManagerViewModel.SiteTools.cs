@@ -164,3 +164,26 @@ public partial class EquipmentManagerViewModel
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowVisit(site), Avalonia.Threading.DispatcherPriority.Background);
     }
 }
+
+public partial class EquipmentManagerViewModel
+{
+    /// <summary>
+    /// The site band's "Open in Site Workspace" (the Site Workspace decision): shown while a shell listens and the page can edit
+    /// (the Client Report Viewer has no workspace).
+    /// </summary>
+    public bool CanOpenSiteWorkspace => !IsReadOnly && SiteWorkspaceNavigator.IsAvailable;
+
+    public string OpenSiteWorkspaceTip => UnitSelected
+        ? "Open the selected unit in the Site Workspace: its tests, follow-ups and reports in one place"
+        : "Open this site in the Site Workspace: its units, tests, follow-ups, dose reports and shielding in one place";
+
+    partial void OnUnitSelectedChanged(bool value) => OnPropertyChanged(nameof(OpenSiteWorkspaceTip));
+
+    /// <summary>Opens the open site, or its selected unit, in the Site Workspace.</summary>
+    [RelayCommand]
+    private void OpenInSiteWorkspace()
+    {
+        if (!CanOpenSiteWorkspace || SelectedSiteId is not { } siteId) return;
+        SiteWorkspaceNavigator.Open(siteId, UnitSelected ? SelectedUnitItem?.id : null);
+    }
+}

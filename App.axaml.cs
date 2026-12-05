@@ -49,6 +49,7 @@ public partial class App : Application
         collection.AddTransient<QualityControlViewModel>();
         collection.AddTransient<DosimetryViewModel>();
         collection.AddTransient<FollowUpsViewModel>();
+        collection.AddTransient<SiteWorkspaceViewModel>();
         collection.AddTransient<Olympus_2.ViewModels.Boards.BoardsViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
@@ -75,6 +76,7 @@ public partial class App : Application
             ApplicationPageNames.SimMed => new SimMedViewModel(),
             ApplicationPageNames.Cbt => new CbtViewModel(),
             ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
+            ApplicationPageNames.SiteWorkspace => x.GetRequiredService<SiteWorkspaceViewModel>(),
             _ => throw new InvalidOperationException()
         });
         collection.AddSingleton<PageFactory>();

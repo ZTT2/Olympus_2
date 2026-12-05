@@ -124,6 +124,7 @@ public static class DatabaseSchema
         AuditTrail.CreateTables();
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
+        SiteDocumentManager.CreateTables();
         QualityControl.CreateTables();
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();

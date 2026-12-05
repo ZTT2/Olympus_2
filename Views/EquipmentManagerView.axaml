@@ -37,6 +37,16 @@
             <views:OpenSiteBand Grid.Row="0">
                 <views:OpenSiteBand.Actions>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <!-- The Site Workspace (D238): this site, or the selected unit, with everything stored about it -->
+                        <Button Classes="Outline" IsVisible="{Binding CanOpenSiteWorkspace}"
+                                ToolTip.Tip="{Binding OpenSiteWorkspaceTip}"
+                                IsEnabled="{Binding FacilitySelected}"
+                                Command="{Binding OpenInSiteWorkspaceCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Hospital" />
+                                <TextBlock Text="Open in Site Workspace" />
+                            </StackPanel>
+                        </Button>
                         <Button Classes="Outline" ToolTip.Tip="Edit this site"
                                 IsEnabled="{Binding FacilitySelected}"
                                 Command="{Binding EditSelectedSiteCommand}">
