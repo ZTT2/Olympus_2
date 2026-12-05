@@ -22,6 +22,7 @@ public static class ImagingStudies
         new("cxr-pa-lat", "Chest X-ray, PA and lateral", "DX", "Chest", SimImagingRegion.Chest),
         new("pelvis-xr", "Pelvis X-ray", "DX", "Pelvis", SimImagingRegion.Pelvis),
         new("mri-stroke", "MRI brain, stroke protocol", "MR", "Head", SimImagingRegion.Head),
+        new("mri-abdomen", "MRI abdomen and pelvis without contrast", "MR", "Abdomen and pelvis", SimImagingRegion.AbdomenAndPelvis),
         new("fast", "FAST ultrasound", "US", "Abdomen", SimImagingRegion.AbdomenAndPelvis),
     ];
 

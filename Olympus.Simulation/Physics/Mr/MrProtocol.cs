@@ -157,6 +157,53 @@ public static class MrProtocols
             "TR/TE and matrix 256 × 198 from Srivastava 2008 (Siemens Vision 1.5 T); slice set matched to Vitali 2022; phase A>>P, the usual choice for an axial (set on the scanner; the practice's physicist, 2026-12-04)"),
     ]);
 
+    private const string Agostini = "Agostini A, Kircher MF, Do RKG, Borgheresi A, et al., Semin Roentgenol 2016;51(4):317-333, Table 1 (routine liver protocol, 1.5 T values)";
+
+    private const string FrontOncol = "Front Oncol 2021;11:586343, Table 2 (axial T2 FS TSE FOV 380 x 285 mm, Siemens Skyra 3 T)";
+
+    /// <summary>Slices of the abdomen protocol when the caller does not set its own count.</summary>
+    public const int AbdomenDefaultSlices = 30;
+
+    /// <summary>
+    /// The 1.5 T abdomen (liver) protocol (D253) before contrast, all axial, 7 mm slices with a 1 mm gap: Agostini et al., Semin
+    /// Roentgenol 2016;51(4):317-333, Table 1 (routine liver protocol; the 1.5 T values, given in brackets): T2-weighted fat-saturated
+    /// FRFSE (TR 2500, TE 102, ETL 13, 3 averages, 320 × 192), T1-weighted 2D SPGR out-of-phase and in-phase (TR 210, TE 2.2 and 4.4,
+    /// flip 90°, 256 × 128) and fat-saturated DWI (b 0, 50, 500; TR 4000, 12 averages, 128 × 128). That table gives no FOV: the FOV,
+    /// 380 × 285 mm (readout left-right, phase anterior-posterior), is the axial T2 FS TSE's of Front Oncol 2021;11:586343, Table 2.
+    /// The DWI's TE is "minimum (&lt; 90)" there; the EPI echo spacing and 2× parallel imaging are the head DWI's (above). Its T2 is
+    /// respiratory-triggered and the rest breath-held, so no breathing is simulated. <paramref name="slices"/> slices.
+    /// </summary>
+    public static MrProtocol Abdomen1p5T(int slices = AbdomenDefaultSlices)
+    {
+        if (slices < 1) throw new ArgumentOutOfRangeException(nameof(slices), slices, "At least one slice.");
+        string geometry = "; FOV 380 x 285 mm from " + FrontOncol;
+        return new MrProtocol("Abdomen, 1.5 T", 1.5,
+        [
+            new MrSeries("T2 FS FSE", MrSequenceKind.TurboSpinEcho, 1.5, 2500, 102, 320, 192, 380, 285, PhaseEncodeAxis.AnteriorPosterior, slices, 7,
+                Agostini + geometry)
+            {
+                EchoTrainLength = 13, EchoSpacingMs = 102.0 / 7, FatSuppression = true, Averages = 3, SliceGapMm = 1,
+                UnsourcedParameters = ["echo spacing (TE / 7: the effective echo the 7th of 13)"],
+            },
+            new MrSeries("T1 out-of-phase", MrSequenceKind.GradientEcho, 1.5, 210, 2.2, 256, 128, 380, 285, PhaseEncodeAxis.AnteriorPosterior, slices, 7,
+                Agostini + geometry)
+            {
+                FlipDeg = 90, SliceGapMm = 1,
+            },
+            new MrSeries("T1 in-phase", MrSequenceKind.GradientEcho, 1.5, 210, 4.4, 256, 128, 380, 285, PhaseEncodeAxis.AnteriorPosterior, slices, 7,
+                Agostini + geometry)
+            {
+                FlipDeg = 90, SliceGapMm = 1,
+            },
+            new MrSeries("DWI", MrSequenceKind.DiffusionEpi, 1.5, 4000, 70, 128, 128, 380, 285, PhaseEncodeAxis.AnteriorPosterior, slices, 7,
+                Agostini + geometry + "; echo spacing 0.8 ms and R = 2 as the head DWI")
+            {
+                BValues = [0, 50, 500], Averages = 12, FatSuppression = true, EchoSpacingMs = 0.8, Acceleration = 2, SliceGapMm = 1,
+                UnsourcedParameters = ["TE 70 ms (the table: minimum, under 90)"],
+            },
+        ]);
+    }
+
     /// <summary>
     /// The 3 T susceptibility-weighted series, a 3D gradient echo (Haacke et al. 2004): Nandigam et al., AJNR 2009;30:338-343,
     /// Table 1 (Siemens Trio 3 T: TR 27 ms, TE 21 ms, flip 15°, 448 × 299, 1.2 mm, FOV 224 × 150 mm), within Haacke et al.,

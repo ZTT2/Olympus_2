@@ -26,6 +26,20 @@ public sealed record MrStudyRequest(MrHeadModel Model, IReadOnlyList<MrSeries> S
     /// <summary>Centre of the slice stack in LPS mm; null for the centroid of the brain (grey and white matter).</summary>
     public (double X, double Y, double Z)? CentreMm { get; init; }
 
+    /// <summary>
+    /// The slices' row direction (along a row, the way the columns count) and column direction (down a column) as LPS unit vectors, for a
+    /// prescribed slice group (D253); null for axial slices tilted by <see cref="PitchDeg"/>. The slices stack along row × column. The phase
+    /// axis <see cref="PhaseEncodeAxis.LeftRight"/> then means along the row direction, <see cref="PhaseEncodeAxis.AnteriorPosterior"/> down
+    /// the columns.
+    /// </summary>
+    public ((double X, double Y, double Z) Row, (double X, double Y, double Z) Column)? Orientation { get; init; }
+
+    /// <summary>
+    /// Voxel edge of the susceptibility field map, mm (about 1 mm for a head; a body needs a coarser one, D253: the padded Fourier grid of a
+    /// trunk at 1 mm does not fit in memory).
+    /// </summary>
+    public double FieldMapMm { get; init; } = 1.0;
+
     /// <summary>Parallelism cap (−1 for all cores).</summary>
     public int MaxDop { get; init; } = -1;
 
@@ -43,7 +57,14 @@ public sealed record MrImage(int Rows, int Columns, double RowSpacingMm, double 
 public sealed record MrSeriesResult(MrSeries Series, string Description, IReadOnlyList<MrImage> Images, double? BValue, bool IsDerived, double NoiseSigma);
 
 /// <summary>The simulated study.</summary>
-public sealed record MrStudyResult(IReadOnlyList<MrSeriesResult> Series, double Seconds, double PitchDeg, (double X, double Y, double Z) CentreMm, (double X, double Y, double Z) SliceNormal);
+public sealed record MrStudyResult(IReadOnlyList<MrSeriesResult> Series, double Seconds, double PitchDeg, (double X, double Y, double Z) CentreMm, (double X, double Y, double Z) SliceNormal)
+{
+    /// <summary>The slices' row direction (LPS unit vector, D253); null: (1, 0, 0), the axial row of <see cref="PitchDeg"/>.</summary>
+    public (double X, double Y, double Z)? RowDirection { get; init; }
+
+    /// <summary>The slices' column direction (LPS unit vector, D253); null: the axial column tilted by <see cref="PitchDeg"/>.</summary>
+    public (double X, double Y, double Z)? ColumnDirection { get; init; }
+}
 
 /// <summary>
 /// Simulates an axial MR study on a <see cref="MrHeadModel"/>. Per slice, the tissue fractions are averaged through a
@@ -81,12 +102,20 @@ public static class MrStudyPipeline
         var ex = (X: 1.0, Y: 0.0, Z: 0.0);
         var ey = (X: 0.0, Y: Math.Cos(pitch), Z: -Math.Sin(pitch));
         var normal = (X: 0.0, Y: Math.Sin(pitch), Z: Math.Cos(pitch));
+        if (request.Orientation is { } orientation)
+        {
+            var (row, column) = orientation;
+            ex = Unit(row);
+            double along = ex.X * column.X + ex.Y * column.Y + ex.Z * column.Z; // keep the column square to the row
+            ey = Unit((column.X - along * ex.X, column.Y - along * ex.Y, column.Z - along * ex.Z));
+            normal = (ex.Y * ey.Z - ex.Z * ey.Y, ex.Z * ey.X - ex.X * ey.Z, ex.X * ey.Y - ex.Y * ey.X);
+        }
 
         // Susceptibility field map (ppm), on a grid of about 1 mm.
         Func<double, double, double, double>? fieldPpmAt = null;
         if (request.Series.Any(s => s.Kind is MrSequenceKind.DiffusionEpi or MrSequenceKind.GradientEcho or MrSequenceKind.SusceptibilityWeighted))
         {
-            fieldPpmAt = FieldMap(model, tissuesByField.Values.First(), options);
+            fieldPpmAt = FieldMap(model, tissuesByField.Values.First(), request.FieldMapMm, options);
             request.StepDone?.Invoke($"field map {clock.Elapsed.TotalSeconds:F1} s");
         }
 
@@ -121,7 +150,18 @@ public static class MrStudyPipeline
         var results = new List<MrSeriesResult>();
         for (int i = 0; i < request.Series.Count; i++)
             results.AddRange(Finish(request.Series[i], outputs[i].OrderBy(o => o.Slice).ToList()));
-        return new MrStudyResult(results, clock.Elapsed.TotalSeconds, request.PitchDeg, centre, normal);
+        return new MrStudyResult(results, clock.Elapsed.TotalSeconds, request.PitchDeg, centre, normal)
+        {
+            RowDirection = request.Orientation is null ? null : ex,
+            ColumnDirection = request.Orientation is null ? null : ey,
+        };
+    }
+
+    private static (double X, double Y, double Z) Unit((double X, double Y, double Z) v)
+    {
+        double length = Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+        if (!(length > 0)) throw new ArgumentException("A slice direction must not be zero.");
+        return (v.X / length, v.Y / length, v.Z / length);
     }
 
     private static MrTissue Resolve(string modelKey, double field, IReadOnlyDictionary<string, TissueOverride> overrides)
@@ -157,9 +197,10 @@ public static class MrStudyPipeline
         return (model.OriginMm.X + sx / total * model.SpacingMm, model.OriginMm.Y + sy / total * model.SpacingMm, model.OriginMm.Z + sz / total * model.SpacingMm);
     }
 
-    private static Func<double, double, double, double> FieldMap(MrHeadModel model, MrTissue[] tissues, ParallelOptions options)
+    private static Func<double, double, double, double> FieldMap(MrHeadModel model, MrTissue[] tissues, double fieldMapMm, ParallelOptions options)
     {
-        int factor = Math.Max(1, (int)Math.Round(1.0 / model.SpacingMm));
+        int factor = Math.Max(1, (int)Math.Round(fieldMapMm / model.SpacingMm));
+        bool hasBrain = model.TissueKeys.Any(IsBrain);
         MrHeadModel coarse = model.Downsampled(factor);
         int n = coarse.Nx * coarse.Ny * coarse.Nz;
         var chi = new float[n];
@@ -175,7 +216,7 @@ public static class MrStudyPipeline
                 if (IsBrain(coarse.TissueKeys[t])) brain += f;
             }
             chi[v] = (float)(chiSum + Math.Max(0, 1 - sum) * AirSusceptibilityPpm);
-            mask[v] = brain > 0.5;
+            mask[v] = hasBrain ? brain > 0.5 : sum > 0.5; // the frequency is set on the brain in a head, on the body otherwise (D253)
         });
         float[] ppm = SusceptibilityField.RelativeFieldPpm(chi, coarse.Nx, coarse.Ny, coarse.Nz, coarse.SpacingMm, coarse.SpacingMm, coarse.SpacingMm,
             AirSusceptibilityPpm, margin: 16, maxDop: options.MaxDegreeOfParallelism, cancellationToken: options.CancellationToken);
