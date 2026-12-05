@@ -26,13 +26,19 @@ public sealed class SimRadPersonEndToEndTests
     private static string Folder => Environment.GetEnvironmentVariable("OLYMPUS_PERSON_DIR") ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms";
     private static string Dir => Environment.GetEnvironmentVariable("OLYMPUS_MONTAGE_DIR") ?? @"D:\Olympus\Olympus2_DataResources\_agent_tmp_ratic\person";
 
+    /// <summary>OLYMPUS_PERSON_SEX=male: the same on the male whole-body phantom and a man's orders (D261).</summary>
+    private static bool OnMan => Environment.GetEnvironmentVariable("OLYMPUS_PERSON_SEX") == "male";
+
+    private static SimRadPhantomFile PhantomFile => OnMan ? SimRadVoxelPhantoms.Man : SimRadVoxelPhantoms.Person;
+
+    private static SimRadPhantomFile LabelsFile => OnMan ? SimRadVoxelPhantoms.ManOrganLabels : SimRadVoxelPhantoms.PersonOrganLabels;
     private const string DefaultStudies = "ct-head,ct-head+ich,cta-head-neck,ctpa,ct-abdomen,ct-abdomen-nc,ct-trauma,ct-trauma+liver+ich";
 
     /// <summary>The order for "study[+liver][+ich]": a 45-year-old woman, a grade III liver laceration with 600 mL lost, still bleeding; the default subdural.</summary>
     internal static SimImagingRequest Order(string spec, int orderId = 7)
     {
         string[] parts = spec.Split('+');
-        SimImagingRequest order = SimRadImagingTests.Request(parts[0], orderId: orderId) with { Patient = SimPatient.Default with { Sex = PatientSex.Female } };
+        SimImagingRequest order = SimRadImagingTests.Request(parts[0], orderId: orderId) with { Patient = SimPatient.Default with { Sex = OnMan ? PatientSex.Male : PatientSex.Female } };
         if (parts.Contains("liver")) order = order with { Injuries = [SimRadCtInjuryTests.Liver(3, 600, true)] };
         if (parts.Contains("ich")) order = order with { Complications = [ComplicationKind.IntracranialHaemorrhage] };
         return order;
@@ -42,12 +48,12 @@ public sealed class SimRadPersonEndToEndTests
     public async Task A_womans_ct_studies_on_the_whole_body_phantom()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        string ovox = Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName);
+        string ovox = Path.Combine(Folder, PhantomFile.FileName);
         Assert.True(File.Exists(ovox), $"no phantom at {ovox}");
         var load = Stopwatch.StartNew();
         CtVoxelVolume person;
         using (FileStream f = File.OpenRead(ovox)) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         load.Stop();
         string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
         using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Environment.GetEnvironmentVariable("OLYMPUS_GPU") != "0"
@@ -60,7 +66,7 @@ public sealed class SimRadPersonEndToEndTests
         Directory.CreateDirectory(Dir);
         // the male phantoms are never asked for: a woman's every study is on the whole-body phantom
         var modality = new SimRadCt(() => compute, () => throw new InvalidOperationException("male head asked for"),
-            () => throw new InvalidOperationException("male body asked for"), () => null, () => person, () => labels);
+            () => throw new InvalidOperationException("male body asked for"), () => null, () => person, () => labels, () => person, () => labels);
         // OLYMPUS_PERSON_NO_WAIT=1: the modality itself, without Sim Rad's 5 minute wait (images on a busy computer)
         var provider = new SimRadImaging(root, [modality]);
         bool noWait = Environment.GetEnvironmentVariable("OLYMPUS_PERSON_NO_WAIT") == "1";
@@ -100,8 +106,8 @@ public sealed class SimRadPersonEndToEndTests
     public void Anchor_water_path_of_the_body_series()
     {
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, PhantomFile.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
         string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
         var compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0)
@@ -110,7 +116,7 @@ public sealed class SimRadPersonEndToEndTests
         };
         SimImagingRequest order = Order("ct-abdomen");
         SimRadPersonSeries series = Assert.Single(SimRadCt.PersonPlan(order, person, labels));
-        double[] zs = [-250, -300, -350, -420, -520];   // liver and spleen, kidneys, lower kidneys, iliac crest, pelvis
+        double[] zs = [.. new double[] { -250, -300, -350, -420, -520 }.Select(z => z + (OnMan ? -345 : 0))];   // liver and spleen, kidneys, lower kidneys, iliac crest, pelvis (his 345 mm lower)
         string[] organs = ["liver", "spleen", "aorta", "kidney_left", "autochthon_left", "gluteus_maximus_left", "vertebrae_L1", "fat"];
         var lines = new List<string> { "anchor mm | " + string.Join(" | ", organs) + "   (sim - phantom, HU)" };
         foreach (double w in (Environment.GetEnvironmentVariable("OLYMPUS_ANCHOR_MM") ?? "150,175,200").Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)))
@@ -165,8 +171,8 @@ public sealed class SimRadPersonEndToEndTests
     public void Five_mm_from_thin_slices_match_five_mm_acquired()
     {
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, PhantomFile.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
         string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
         var compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0)
@@ -248,8 +254,8 @@ public sealed class SimRadPersonEndToEndTests
     public void Lesions_are_painted_into_the_whole_body_phantom()
     {
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, PhantomFile.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         SimImagingRequest plain = Order("ct-trauma"), injured = Order("ct-trauma+liver+ich");
         var lines = new List<string>();
         foreach ((SimRadPersonSeries a, SimRadPersonSeries b) in SimRadCt.PersonPlan(plain, person, labels).Zip(SimRadCt.PersonPlan(injured, person, labels)))
@@ -297,8 +303,8 @@ public sealed class SimRadPersonEndToEndTests
         Assert.Empty(ContrastPhases.UnenhancedVessels(body, bodyLabels));
 
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, PhantomFile.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         var dark = ContrastPhases.UnenhancedVessels(person, labels);
         var lines = dark.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Class}: source enhancement {d.EnhancementHu:F0} HU, {d.DarkLabelVoxels} label voxels get iodine")).ToList();
         Assert.Contains(dark, d => d.Class == "common_carotid_artery_left" && d.DarkLabelVoxels > 0);
@@ -330,8 +336,8 @@ public sealed class SimRadPersonEndToEndTests
     public void Stage_times_on_the_whole_body_phantom()
     {
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, PhantomFile.FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, LabelsFile.FileName));
         using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Environment.GetEnvironmentVariable("OLYMPUS_GPU") != "0"
             && Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
         string userTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");

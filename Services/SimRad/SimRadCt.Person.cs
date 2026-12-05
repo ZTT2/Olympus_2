@@ -48,12 +48,52 @@ public sealed partial class SimRadCt
     /// <summary>How the whole-body phantom's findings start (D231).</summary>
     public const string PersonNoteStart = "Simulated ";
 
-    /// <summary>True when <paramref name="order"/>'s patient is imaged on the whole-body phantom (D231): a woman (R26: the male one comes later).</summary>
+    /// <summary>
+    /// The water path hardening the male whole-body phantom's body series anchors (D261), measured as for <see cref="PersonBodyAnchorWaterMm"/>
+    /// (his portal-venous abdomen at five heights): 150 mm reads liver, spleen, aorta, kidney and muscle within 4 HU (fat +8); 175 mm (the
+    /// 12358 body's) reads his kidney +5, 200 mm +9.
+    /// </summary>
+    public const double ManBodyAnchorWaterMm = 150.0;
+
+    /// <summary>The display field of the male whole-body phantom's chest, abdomen and trauma series, mm: he is 44 cm wide (D261).</summary>
+    public const double ManBodyFovMm = 460.0;
+
+    /// <summary>The body series' display field of <paramref name="order"/>'s whole-body phantom, mm (D261).</summary>
+    public static double PersonFovMm(SimImagingRequest order) => IsMan(order) ? ManBodyFovMm : PersonBodyFovMm;
+
+    /// <summary>
+    /// True when <paramref name="order"/>'s patient is imaged on a whole-body phantom: a woman on the female one (D231), a man on the male one
+    /// (D261). An intersex patient keeps the voxel head and body.
+    /// </summary>
     public static bool UsesPerson(SimImagingRequest order)
     {
         ArgumentNullException.ThrowIfNull(order);
-        return order.Patient.Sex == PatientSex.Female;
+        return order.Patient.Sex is PatientSex.Female or PatientSex.Male;
     }
+
+    /// <summary>True when <paramref name="order"/>'s whole-body phantom is the male one (D261).</summary>
+    public static bool IsMan(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.Patient.Sex == PatientSex.Male;
+    }
+
+    /// <summary>The whole-body phantom file of <paramref name="order"/>'s patient (D261): <see cref="SimRadVoxelPhantoms.Man"/> or <see cref="SimRadVoxelPhantoms.Person"/>.</summary>
+    public static SimRadPhantomFile PersonFile(SimImagingRequest order) => IsMan(order) ? SimRadVoxelPhantoms.Man : SimRadVoxelPhantoms.Person;
+
+    /// <summary>The anchor water path of <paramref name="order"/>'s whole-body phantom's body series (D261).</summary>
+    public static double PersonAnchorWaterMm(SimImagingRequest order) => IsMan(order) ? ManBodyAnchorWaterMm : PersonBodyAnchorWaterMm;
+
+    /// <summary>"woman" or "man": whose CT the whole-body phantom is, for the findings (D261).</summary>
+    public static string PersonWord(SimImagingRequest order) => IsMan(order) ? "man" : "woman";
+
+    /// <summary>"her" or "him", for the findings (D261).</summary>
+    public static string PersonObject(SimImagingRequest order) => IsMan(order) ? "him" : "her";
+
+    /// <summary>Where the two people of the whole-body phantom meet, for the findings (D261): the man's join is lower, at T5-T6.</summary>
+    public static string PersonJoinWords(SimImagingRequest order) => IsMan(order)
+        ? " The head, neck and upper chest and the body are two different people's, joined in the upper chest (T5-T6)."
+        : " The head and neck and the body are two different people's, joined at the thoracic inlet.";
 
     /// <summary>
     /// The series of <paramref name="order"/> on the whole-body phantom (D231): one series over the region's range from the labels
@@ -76,9 +116,9 @@ public sealed partial class SimRadCt
             [
                 HeadSeries("Head", "1-Head", SimRadVoxelRegions.ZRange(person, labels, SimImagingRegion.Head).ZMinMm, hi),
                 new("Neck, chest, abdomen and pelvis", "2-Body", lo, SimRadVoxelRegions.Span(person, labels, "vertebrae_C1").Max, false, phase,
-                    PersonBodyFovMm, PersonBodyAnchorWaterMm),
+                    PersonFovMm(order), PersonAnchorWaterMm(order)),
             ],
-            _ => [new(name, "1-Series", lo, hi, false, phase, PersonBodyFovMm, PersonBodyAnchorWaterMm)],
+            _ => [new(name, "1-Series", lo, hi, false, phase, PersonFovMm(order), PersonAnchorWaterMm(order))],
         };
     }
 
@@ -256,9 +296,9 @@ public sealed partial class SimRadCt
         ArgumentNullException.ThrowIfNull(order);
         IReadOnlyList<SimRadPersonSeries> plan = PersonPlan(order, person, labels);
         string scan = order.Region == SimImagingRegion.WholeBody
-            ? "whole-body trauma CT of a real adult woman: a non-contrast head, then the neck, chest, abdomen and pelvis in the "
+            ? "whole-body trauma CT of a real adult " + PersonWord(order) + ": a non-contrast head, then the neck, chest, abdomen and pelvis in the "
                 + SimRadContrastPhases.Words(PhaseFor(order))
-            : ScanWords(plan[0].Phase) + " of a real adult woman's " + RegionWords(order.Region);
+            : ScanWords(plan[0].Phase) + " of a real adult " + PersonWord(order) + "'s " + RegionWords(order.Region);
         var text = new System.Text.StringBuilder(PersonNoteStart + scan + " (a normal scan unless shown below).");
         bool headScanned = plan.Any(s => s.HeadTechnique || order.Region == SimImagingRegion.HeadAndNeck);
         if (headScanned && HeadBleedFor(order) is { } bleed) text.Append(" This patient's brain bleed is shown as ").Append(BleedWords(bleed)).Append('.');
@@ -273,8 +313,8 @@ public sealed partial class SimRadCt
         if (plan.Any(s => s.Phase is { } p && p != ContrastPhase.NonContrast && s.ZMaxMm > neck))
             text.Append(" The head and neck come from a non-contrast scan: contrast was added to the neck's labelled arteries (carotid and "
                 + "subclavian) at this phase's published values; the arteries inside the skull and the neck's veins are not labelled and show none.");
-        text.Append(" The head and neck and the body are two different people's, joined at the thoracic inlet. Anatomy: ")
-            .Append(SimRadVoxelPhantoms.Person.Source).Append('.');
+        text.Append(PersonJoinWords(order)).Append(" Anatomy: ")
+            .Append(PersonFile(order).Source).Append('.');
         return text.ToString();
     }
 

@@ -107,7 +107,8 @@ public sealed class SimRadDxTests : IDisposable
 
         Assert.True(SimRadDx.UsesPerson(Woman("cxr-pa-lat"), chest));
         Assert.True(SimRadDx.UsesPerson(Woman("pelvis-xr"), pelvis));
-        Assert.False(SimRadDx.UsesPerson(SimRadImagingTests.Request("cxr-pa-lat"), chest));               // a man: the mesh (no male long body yet)
+        Assert.True(SimRadDx.UsesPerson(SimRadImagingTests.Request("cxr-pa-lat") with { Patient = SimPatient.Default with { Sex = PatientSex.Male } }, chest)); // a man: his (D261)
+        Assert.False(SimRadDx.UsesPerson(SimRadImagingTests.Request("cxr-pa-lat") with { Patient = SimPatient.Default with { Sex = PatientSex.Intersex } }, chest)); // the mesh
         SimImagingRequest ptx = Woman("cxr-pa-lat") with { Complications = [ComplicationKind.TensionPneumothorax] };
         Assert.True(SimRadDx.UsesPerson(ptx, chest));                                                     // her chest lesions are painted into her CT (D246)
         Assert.True(SimRadDx.UsesPerson(ptx with { Study = ImagingStudies.Find("pelvis-xr")! }, pelvis)); // and on a pelvis film
@@ -131,6 +132,12 @@ public sealed class SimRadDxTests : IDisposable
         Assert.Contains("scaled to 0.81 of the source's width and depth", SimRadDx.PersonFindings(order, scaled), StringComparison.Ordinal);
         Assert.Contains("joined at the thoracic inlet", text, StringComparison.Ordinal);
         Assert.DoesNotContain("thoracic inlet", SimRadDx.PersonFindings(order with { Study = ImagingStudies.Find("pelvis-xr")! }, grown), StringComparison.Ordinal); // no head on a pelvis film
+
+        string his = SimRadDx.PersonFindings(order with { Patient = order.Patient with { Sex = PatientSex.Male } }, grown); // D261: his join is lower
+        Assert.StartsWith("Simulated radiograph of a real adult man's CT", his, StringComparison.Ordinal);
+        Assert.Contains("joined in the upper chest (T5-T6)", his, StringComparison.Ordinal);
+        Assert.Contains("round him", his, StringComparison.Ordinal);
+        Assert.Contains(SimRadVoxelPhantoms.Man.Source, his, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -27,7 +27,12 @@ public sealed class SimRadDxTubesEndToEndTests
         using Olympus.Simulation.Gpu.GpuDeviceFactory? gpu = Environment.GetEnvironmentVariable("OLYMPUS_GPU") != "0"
             && Olympus.Simulation.Gpu.DawnGpuDevice.Create() is { } device ? new Olympus.Simulation.Gpu.GpuDeviceFactory(device) : null;
         var compute = new ComputeOptions(gpu is null ? ComputePolicy.CpuOnly : ComputePolicy.Auto, gpu, 0);
-        var modality = new SimRadDx(() => compute, () => person, () => labels);
+        // D261: a man on the male whole-body phantom when it is in the folder, else the mesh
+        string manFile = Path.Combine(Folder, SimRadVoxelPhantoms.Man.FileName);
+        CtVoxelVolume? man = null;
+        if (File.Exists(manFile)) using (FileStream f = File.OpenRead(manFile)) man = OvoxFormat.Read(f).Volume;
+        BodyLabels? manLabels = man is null ? null : BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.ManOrganLabels.FileName));
+        var modality = new SimRadDx(() => compute, () => person, () => labels, () => man, () => manLabels);
         if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
         Directory.CreateDirectory(Dir);
         var lines = new List<string>();

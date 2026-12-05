@@ -474,16 +474,20 @@ public sealed partial class SimRadCt : ISimRadModality
     private readonly Func<BodyLabels?> _bodyLabels;
     private readonly Func<CtVoxelVolume?> _person;
     private readonly Func<BodyLabels?> _personLabels;
+    private readonly Func<CtVoxelVolume?> _man;
+    private readonly Func<BodyLabels?> _manLabels;
 
     /// <summary>
     /// A CT modality using this computer's compute choice (<paramref name="compute"/>), the voxel head (<paramref name="voxelHead"/>),
     /// the voxel body (<paramref name="voxelBody"/>) and its organ labels (<paramref name="bodyLabels"/>, D215), and the female whole-body
-    /// phantom (<paramref name="person"/>) and its labels (<paramref name="personLabels"/>, D231), each null when not here yet; tests pass
+    /// phantom (<paramref name="person"/>) and its labels (<paramref name="personLabels"/>, D231), and the male one (<paramref name="man"/>,
+    /// <paramref name="manLabels"/>, D261), each null when not here yet; tests pass
     /// their own. The app's compute choice keeps the scatter kernel tables in the simulation cache (as Studies' jobs do), so the body's
     /// scatter correction builds them once per computer, not once per session (D221).
     /// </summary>
     public SimRadCt(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? voxelHead = null, Func<CtVoxelVolume?>? voxelBody = null,
-        Func<BodyLabels?>? bodyLabels = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
+        Func<BodyLabels?>? bodyLabels = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null,
+        Func<CtVoxelVolume?>? man = null, Func<BodyLabels?>? manLabels = null)
     {
         _compute = compute ?? (() => ComputeSetup.Options() with
         {
@@ -494,6 +498,8 @@ public sealed partial class SimRadCt : ISimRadModality
         _bodyLabels = bodyLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadBodyLabelsOrStartDownload());
         _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
         _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
+        _man = man ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Man));
+        _manLabels = manLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadManLabelsOrStartDownload());
     }
 
     public string Modality => "CT";
@@ -503,7 +509,9 @@ public sealed partial class SimRadCt : ISimRadModality
         ArgumentNullException.ThrowIfNull(job);
         // D231: a woman's studies all come from the female whole-body phantom once it and its labels are here (both are asked for, so both
         // downloads start); until then, and for every other patient, the male setup below.
-        if (UsesPerson(job.Request) && _person() is { } person && _personLabels() is { } personLabels && SimRadVoxelRegions.HasLandmarks(personLabels))
+        // D261: a man's from the male one the same way.
+        (Func<CtVoxelVolume?> load, Func<BodyLabels?> loadLabels) = IsMan(job.Request) ? (_man, _manLabels) : (_person, _personLabels);
+        if (UsesPerson(job.Request) && load() is { } person && loadLabels() is { } personLabels && SimRadVoxelRegions.HasLandmarks(personLabels))
             return await MakePersonAsync(job, person, personLabels, cancellationToken).ConfigureAwait(false);
         CtVoxelVolume? head = job.Request.Region == SimImagingRegion.Head ? _voxelHead() : null;
         CtVoxelVolume? body = UsesVoxelBody(job.Request) ? _voxelBody() : null;
