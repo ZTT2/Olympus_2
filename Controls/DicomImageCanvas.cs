@@ -236,7 +236,7 @@ public partial class DicomImageCanvas : Control
         }
         else if (pane.Series is null)
         {
-            DrawCenteredMessage(context, pane.EmptyText, OverlayPalette.HintText);
+            DrawCenteredMessage(context, pane.EmptyText, OverlayPalette.HintText, 16);   // the empty pane's hint reads at a glance
         }
 
         DrawImageText(context, pane);
@@ -403,10 +403,10 @@ public partial class DicomImageCanvas : Control
     }
 
     /// <summary>A status or error message: wrapped to the pane width (minus 12 px each side), centered, on the label box.</summary>
-    private void DrawCenteredMessage(DrawingContext context, string text, IBrush brush)
+    private void DrawCenteredMessage(DrawingContext context, string text, IBrush brush, double size = 13)
     {
         var maxWidth = Math.Max(1, Bounds.Width - 24);
-        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 13, brush)
+        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, size, brush)
         {
             MaxTextWidth = maxWidth,
             MaxTextHeight = Math.Max(1, Bounds.Height - 24),
