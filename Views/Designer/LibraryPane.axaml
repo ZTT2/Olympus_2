@@ -64,7 +64,14 @@
                 </Border>
                 <TextBlock Classes="Hint" Text="{Binding Notice}" TextWrapping="Wrap"
                            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <StackPanel x:Name="SelectionEmptyState" Classes="EmptyState" IsVisible="{Binding !HasSelection}">
+                <StackPanel x:Name="SelectionEmptyState" Classes="EmptyState">
+                    <StackPanel.IsVisible>
+                        <!-- Not while the library is empty: its own empty state below already says why nothing is listed -->
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!HasSelection" />
+                            <Binding Path="!IsLibraryEmpty" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
                     <LucideIcon Kind="MousePointerClick" />
                     <TextBlock Text="Select a test in the list to edit it." />
                 </StackPanel>

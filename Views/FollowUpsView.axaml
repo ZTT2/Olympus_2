@@ -284,7 +284,7 @@
                                         </StackPanel>
                                     </Button>
                                     <TextBox Grid.Column="4" x:Name="FollowUpFilter" MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                             PlaceholderText="Filter by site, unit, test or responsible" Text="{Binding FilterText, Mode=TwoWay}">
+                                             PlaceholderText="Filter follow-ups" ToolTip.Tip="Filter by site, unit, test or responsible" Text="{Binding FilterText, Mode=TwoWay}">
                                         <TextBox.InnerRightContent>
                                             <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                         </TextBox.InnerRightContent>
@@ -303,10 +303,10 @@
                                             <Border Grid.Column="0" Classes="NotToldDot" VerticalAlignment="Top" Margin="0,6,0,0"
                                                     Classes.Unread="{Binding IsSiteNotTold}" />
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <Grid ColumnDefinitions="3*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Grid.Column="0" Classes="Body RowTitle" Classes.Unread="{Binding IsSiteNotTold}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
-                                                    <TextBlock Grid.Column="1" Classes="Hint" MaxWidth="{DynamicResource FilterBoxMinWidth}" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" />
+                                                    <TextBlock Grid.Column="1" Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" ToolTip.Tip="{Binding ResponsibleText}" />
                                                     <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding IsOld}" Text="{Binding AgeText}" />
                                                 </Grid>
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

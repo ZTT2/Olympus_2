@@ -51,7 +51,7 @@
                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
                            Classes.ErrorText="{Binding IsAlert}"
-                           Text="{Binding Shown}" TextWrapping="Wrap" />
+                           Text="{Binding Shown}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Shown}" />
             </Grid>
         </DataTemplate>
 
@@ -169,7 +169,7 @@
                     </Border>
                     <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBox x:Name="TreeFilter" VerticalContentAlignment="Center"
-                                 PlaceholderText="Filter by site, unit, room or serial number" Text="{Binding FilterText, Mode=TwoWay}">
+                                 PlaceholderText="Filter sites and units" ToolTip.Tip="Filter by site, unit, room or serial number" Text="{Binding FilterText, Mode=TwoWay}">
                             <TextBox.InnerRightContent>
                                 <LucideIcon Kind="Search" Classes="FilterIcon" />
                             </TextBox.InnerRightContent>
@@ -180,6 +180,10 @@
 
                     <ListBox Grid.Row="2" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
                              AutomationProperties.Name="Sites and units">
+                        <!-- Full-width rows, so a row's columns line up with the header above the list -->
+                        <ListBox.Styles>
+                            <Style Selector="ListBox > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:WorkspaceNode">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="2">
@@ -291,7 +295,7 @@
                     </StackPanel>
                 </Grid>
 
-                <TabControl Grid.Row="2" Classes="SubTabs" Background="Transparent" Margin="{DynamicResource StackGapSm}" VerticalAlignment="Top"
+                <TabControl Grid.Row="2" Classes="SubTabs" Background="Transparent" HorizontalAlignment="Stretch" Margin="{DynamicResource StackGapSm}" VerticalAlignment="Top"
                             ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                             AutomationProperties.Name="Record sections">
                     <TabControl.ItemsPanel>
@@ -353,8 +357,12 @@
                                     </ItemsControl>
                                 </Grid>
                             </Border>
-                            <ListBox Grid.Row="2" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            <ListBox Grid.Row="2" BorderThickness="0" ClipToBounds="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                      AutomationProperties.Name="{Binding ListTitle}">
+                                <!-- Full-width rows, so a row's columns line up with the header above the list -->
+                                <ListBox.Styles>
+                                    <Style Selector="ListBox > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+                                </ListBox.Styles>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WorkspaceRow">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" MinHeight="40">
@@ -376,7 +384,7 @@
                                 <TextBlock Text="{Binding ListEmptyTitle}" />
                                 <TextBlock Classes="Hint" Text="{Binding ListEmptyHint}" />
                             </StackPanel>
-                            <TextBlock Grid.Row="3" Classes="Hint" Margin="{DynamicResource InsetRowPadding}" Text="{Binding ListFoot}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="3" Classes="Secondary" Margin="{DynamicResource InsetRowPadding}" Text="{Binding ListFoot}" TextWrapping="Wrap" />
                         </Grid>
                     </Border>
 

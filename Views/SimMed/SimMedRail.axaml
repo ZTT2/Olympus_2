@@ -23,7 +23,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ScrollViewer IsVisible="{Binding !IsRailCollapsed}" Width="250" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer IsVisible="{Binding !IsRailCollapsed}" Width="250" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
                 <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="ABCDE" />

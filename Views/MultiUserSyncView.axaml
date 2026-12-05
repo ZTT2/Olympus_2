@@ -39,6 +39,8 @@
                                 <TextBlock Text="Connect" />
                             </StackPanel>
                         </Button>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Enter the server address and your password to connect." />
 
                         <!-- Administrators only: a new, empty service -->
                         <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsAdministrator}">

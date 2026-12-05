@@ -18,7 +18,7 @@
 
         <StackPanel Grid.Row="1" Classes="EmptyState">
             <LucideIcon Kind="Wrench" />
-            <TextBlock Text="Sim Physics is on its way." />
+            <TextBlock Text="Sim Physics is on its way" />
             <TextBlock Text="Machine faults, the artifacts they leave in the images, and how to find them will live here." />
         </StackPanel>
     </Grid>

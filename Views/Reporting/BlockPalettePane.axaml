@@ -40,7 +40,7 @@
                                                 <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="{DynamicResource IconSizeMd}" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Classes="RowTitle" Text="{Binding Label}" TextWrapping="Wrap" />
-                                                    <TextBlock Classes="Hint" Text="{Binding Hint}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Hint}" />
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>

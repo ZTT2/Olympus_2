@@ -15,7 +15,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
             <Setter Property="Height" Value="NaN" />
             <Setter Property="MinHeight" Value="0" />
@@ -88,7 +88,7 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
                                                         Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Button>
@@ -103,7 +103,7 @@
                                                             <DataTemplate x:DataType="vm:LibraryLeaf">
                                                                 <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}"
                                                                         Command="{Binding Open}" ToolTip.Tip="{Binding Title}">
-                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" />
+                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                                 </Button>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
@@ -146,8 +146,8 @@
                                             <LucideIcon Kind="FileText" IsVisible="{Binding IsResource}" Size="{DynamicResource IconSizeMd}" />
                                         </Panel>
                                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
-                                            <TextBlock Classes="Hint" Text="{Binding Path}" />
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Hint" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Snippet}" />
                                         </StackPanel>
                                     </Grid>
@@ -199,7 +199,7 @@
                                                 <Button Classes="LibraryRow" Command="{Binding Open}">
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                             <TextBlock Classes="Hint" Text="{Binding Subtitle}" />
                                                         </StackPanel>
                                                         <ProgressBar Grid.Column="1" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center"

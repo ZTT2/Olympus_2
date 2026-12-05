@@ -15,9 +15,12 @@
          The view opens the patient monitor window when the page opens. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Border Grid.Row="0" Classes="ScreenHeader">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <!-- Row 0 wraps: at the smallest window the right-hand buttons drop to a second line instead of being cut off.
+                     The order bar has its own row, so it never shrinks to nothing. -->
+                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="Sim Med" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
                     <Border Classes="Segmented">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                             <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Prepare" IsChecked="{Binding IsPrepare}" />
@@ -36,20 +39,7 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                    <TextBox x:Name="OrderBox" Text="{Binding OrderText}" PlaceholderText="Order: a drug, rhythm or intervention"
-                             AutomationProperties.Name="Order">
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Enter" Command="{Binding RunOrderCommand}" />
-                        </TextBox.KeyBindings>
-                    </TextBox>
-                    <Button Grid.Column="1" Classes="Ghost IconButton" Classes.Active="{Binding IsListening}" IsEnabled="{Binding CanTalk}"
-                            Command="{Binding TalkCommand}" ToolTip.Tip="{Binding VoiceTipText}" ToolTip.ShowOnDisabled="True"
-                            AutomationProperties.Name="Voice order">
-                        <LucideIcon Kind="Mic" />
-                    </Button>
-                </Grid>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
                     <Border Classes="StatusBadge Accent"><TextBlock Text="{Binding RhythmText}" /></Border>
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding RunClock, StringFormat='Run {0}'}" />
                     <Button AutomationProperties.Name="Cycle NIBP" Classes="Outline" Command="{Binding CycleNibpCommand}" ToolTip.Tip="Take a cuff reading now">
@@ -74,7 +64,21 @@
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
                     </Button>
                 </StackPanel>
-                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="0,4,0,0"
+                </WrapPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBox x:Name="OrderBox" Text="{Binding OrderText}" PlaceholderText="Order: a drug, rhythm or intervention"
+                             MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Order">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding RunOrderCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="Ghost IconButton" Classes.Active="{Binding IsListening}" IsEnabled="{Binding CanTalk}"
+                            Command="{Binding TalkCommand}" ToolTip.Tip="{Binding VoiceTipText}" ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.Name="Voice order">
+                        <LucideIcon Kind="Mic" />
+                    </Button>
+                </Grid>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                             IsVisible="{Binding OrderText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Classes="Hint" Text="{Binding OrderPreview}" />
                     <Border Classes="StatusBadge Warning" IsVisible="{Binding OrderWarning, Converter={x:Static ObjectConverters.IsNotNull}}">

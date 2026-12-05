@@ -18,7 +18,7 @@
 
         <StackPanel Grid.Row="1" Classes="EmptyState">
             <LucideIcon Kind="GraduationCap" />
-            <TextBlock Text="CBT is on its way." />
+            <TextBlock Text="CBT is on its way" />
             <TextBlock Text="Training courses and their progress will live here." />
         </StackPanel>
     </Grid>

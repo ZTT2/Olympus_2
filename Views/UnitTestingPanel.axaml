@@ -12,8 +12,8 @@
          Internal Copy tick at the right end (it changes what View report and Export PDF produce, so it stays visible). -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
         <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnit}">
-            <Grid x:Name="TestToolbar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+            <Grid x:Name="TestToolbar" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
 
                     <!-- Start -->
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">
@@ -109,13 +109,13 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <!-- The suite and release the test uses, muted; long text is trimmed and shown in full in a tooltip -->
-                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Text="{Binding AssignmentText}" ToolTip.Tip="{Binding AssignmentText}" />
 
-                <CheckBox Grid.Column="2" Content="Internal Copy" IsChecked="{Binding InternalCopy}" IsVisible="{Binding CanChooseInternalCopy}"
+                <CheckBox Grid.Column="1" Content="Internal Copy" IsChecked="{Binding InternalCopy}" IsVisible="{Binding CanChooseInternalCopy}"
                           VerticalAlignment="Center"
                           ToolTip.Tip="Internal blocks are left out of the report unless this is ticked. Clients always get a client copy." />
             </Grid>

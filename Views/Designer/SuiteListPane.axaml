@@ -7,9 +7,10 @@
          flat suite table. Selecting a row shows the suite in the preview beside it; double-click or Enter opens the suite. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
         <Border Grid.Row="0" Classes="PanelHeader">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <!-- Two rows so the chips get the full width: chips first, then the filter and the two buttons -->
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                 <!-- Modality filter -->
-                <ItemsControl Grid.Column="0" VerticalAlignment="Center" ItemsSource="{Binding ModalityFilters}">
+                <ItemsControl Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" VerticalAlignment="Center" ItemsSource="{Binding ModalityFilters}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
@@ -23,7 +24,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBox Grid.Column="1" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                <TextBox Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" VerticalContentAlignment="Center"
                          MinWidth="{DynamicResource FilterBoxMinWidth}"
                          Text="{Binding FilterText, Mode=TwoWay}"
                          PlaceholderText="Filter by name or modality">
@@ -31,13 +32,13 @@
                         <LucideIcon Kind="Search" Classes="FilterIcon" />
                     </TextBox.InnerRightContent>
                 </TextBox>
-                <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Command="{Binding ImportCommand}">
+                <Button Grid.Row="1" Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding ImportCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Upload" />
                         <TextBlock Text="Import Suite…" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3" x:Name="NewSuiteButton" Classes="Primary" VerticalAlignment="Center" IsEnabled="{Binding CanCreateSuite}">
+                <Button Grid.Row="1" Grid.Column="2" x:Name="NewSuiteButton" Classes="Primary" VerticalAlignment="Center" IsEnabled="{Binding CanCreateSuite}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
                         <TextBlock Text="New Suite" />
@@ -76,12 +77,13 @@
 
         <Grid Grid.Row="2">
             <ListBox x:Name="SuiteRows" Classes="Zebra" ItemsSource="{Binding FilteredSuites}" SelectedItem="{Binding SelectedSuiteRow}"
-                     DoubleTapped="OnRowsDoubleTapped">
+                     DoubleTapped="OnRowsDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:SuiteListRow">
                         <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /></Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Modality}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Modality}" TextTrimming="CharacterEllipsis"
+                                       MaxWidth="{DynamicResource FieldMinWidth}" ToolTip.Tip="{Binding Modality}" />
                             <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" Text="{Binding VersionLabel}" />
                             <Border Grid.Column="3" Classes="StatusBadge Accent" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsDraft}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">

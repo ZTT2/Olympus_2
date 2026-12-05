@@ -243,7 +243,7 @@
                             </Button>
                         </StackPanel>
 
-                        <TabControl Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding UnitSelected}"
+                        <TabControl Grid.Row="1" Classes="Strip" Margin="{DynamicResource CardPadding}" IsVisible="{Binding UnitSelected}"
                                     SelectedIndex="{Binding SelectedUnitTabIndex}">
                             <TabItem Header="Details">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -278,11 +278,11 @@
                                 <Grid RowDefinitions="Auto,*">
                                     <controls:LoadErrorBanner DataContext="{Binding ReportsTab.Loading}" />
                                     <Grid Grid.Row="1" DataContext="{Binding ReportsTab}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
                                               IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                            <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="Reports added here can be viewed by client accounts assigned to this site." />
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <Button Classes="Primary" ToolTip.Tip="Attach a report file to this unit (Ctrl+N)"
                                                         Command="{Binding AddReportCommand}">
                                                     <StackPanel Classes="ButtonContent">
@@ -347,11 +347,11 @@
                                 <Grid RowDefinitions="Auto,*">
                                     <controls:LoadErrorBanner DataContext="{Binding ServiceLogTab.Loading}" />
                                     <Grid Grid.Row="1" DataContext="{Binding ServiceLogTab}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
                                               IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                            <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="While a service call has no closed date, the unit's work state is Awaiting service." />
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
                                                         IsVisible="{Binding CanEdit}">
                                                 <Button Classes="Primary" ToolTip.Tip="Add a service call to this unit (Ctrl+N)"
                                                         Command="{Binding AddCallCommand}">
@@ -411,17 +411,17 @@
                                     <controls:LoadErrorBanner DataContext="{Binding Components.Loading}" />
                                     <Grid Grid.Row="1" DataContext="{Binding Components}" x:DataType="vm:UnitComponentsViewModel"
                                           RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
                                               IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                            <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="{Binding ToolbarHint}" />
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <Button Classes="Primary" ToolTip.Tip="Fit a component from the catalogue to this unit (Ctrl+N)"
                                                         IsEnabled="{Binding CanAddComponent}"
                                                         Command="{Binding AddComponentCommand}">
                                                     <StackPanel Classes="ButtonContent">
                                                         <LucideIcon Kind="Plus" />
-                                                        <TextBlock Text="Add" />
+                                                        <TextBlock Text="Add Component" />
                                                     </StackPanel>
                                                 </Button>
                                                 <Button Classes="Outline" IsEnabled="{Binding CanChangeComponent}"
@@ -463,7 +463,7 @@
                                                     Command="{Binding AddComponentCommand}">
                                                 <StackPanel Classes="ButtonContent">
                                                     <LucideIcon Kind="Plus" />
-                                                    <TextBlock Text="Add" />
+                                                    <TextBlock Text="Add Component" />
                                                 </StackPanel>
                                             </Button>
                                         </StackPanel>
@@ -477,11 +477,11 @@
                                     <controls:LoadErrorBanner DataContext="{Binding TasksTab.Loading}" />
                                     <Grid Grid.Row="1" DataContext="{Binding TasksTab}" x:DataType="boards:UnitTasksViewModel"
                                           RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
                                               IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                            <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="The tasks linked to this unit, by stage. While one is open, the unit's work state is Scheduled." />
-                                            <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding AddTaskCommand}"
+                                            <Button Grid.Row="1" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanEdit}" Command="{Binding AddTaskCommand}"
                                                     ToolTip.Tip="Add a task linked to this unit">
                                                 <StackPanel Classes="ButtonContent">
                                                     <LucideIcon Kind="Plus" />

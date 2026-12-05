@@ -63,7 +63,7 @@
         <Border x:Name="Band" Grid.Row="1" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
             <WrapPanel Orientation="Horizontal" Margin="{DynamicResource SectionPadding}"
                        ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceMd}">
-                <ComboBox x:Name="SitePicker" Width="{DynamicResource FilterBoxWidthWide}" PlaceholderText="Choose a site"
+                <ComboBox x:Name="SitePicker" MinWidth="{DynamicResource FilterBoxWidthWide}" PlaceholderText="Choose a site"
                           shadUi:ControlAssist.Label="Site" ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="m:Sites">
@@ -71,7 +71,7 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <ComboBox x:Name="UnitPicker" Width="{DynamicResource FilterBoxWidthWide}" shadUi:ControlAssist.Label="Unit"
+                <ComboBox x:Name="UnitPicker" MinWidth="{DynamicResource FilterBoxWidthWide}" shadUi:ControlAssist.Label="Unit"
                           ToolTip.Tip="Show every unit of the site, or one unit over four weeks"
                           IsEnabled="{Binding !HasNoSite}" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnitChoice}">
                     <ComboBox.ItemTemplate>

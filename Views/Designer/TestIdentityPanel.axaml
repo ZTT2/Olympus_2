@@ -15,18 +15,17 @@
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
-                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                                <StackPanel Grid.Column="0">
+                            <!-- The id and name columns get more of the width than Group; Rename sits under the id field so the field stays readable -->
+                            <Grid ColumnDefinitions="2*,2*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0" Classes="StackXs">
                                     <TextBlock Classes="FieldLabel Stacked" Text="Test id" />
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                        <TextBox Grid.Column="0" Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
-                                        <Button Grid.Column="1" Classes="Outline" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Pencil" />
-                                                <TextBlock Text="Rename…" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
+                                    <TextBox Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
+                                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Pencil" />
+                                            <TextBlock Text="Rename…" />
+                                        </StackPanel>
+                                    </Button>
                                     <TextBlock x:Name="IdErrorText" Classes="ErrorText" Text="{Binding IdError}" TextWrapping="Wrap"
                                                IsVisible="{Binding IdError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>

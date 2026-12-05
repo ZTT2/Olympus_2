@@ -58,7 +58,7 @@
                 <!-- The one page ribbon: shortcuts are shown in the tooltips. -->
                 <Border x:Name="PageRibbon" Grid.Row="0" Classes="Ribbon">
                     <Grid ColumnDefinitions="*,Auto">
-                    <ScrollViewer Grid.Column="0" Classes="PageRibbonRow">
+                    <ScrollViewer Grid.Column="0" Classes="PageRibbonRow" HorizontalScrollBarVisibility="Auto" AllowAutoHide="False">
                         <StackPanel Classes="RibbonGroups">
                             <controls:RibbonGroup Header="Template">
                                 <StackPanel Classes="RibbonControls">

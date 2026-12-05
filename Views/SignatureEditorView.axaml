@@ -7,8 +7,8 @@
              x:Class="Olympus_2.Views.SignatureEditorView"
              x:DataType="vm:SignatureEditorViewModel">
     <StackPanel Spacing="{DynamicResource SpaceSm}">
-        <!-- On paper white in both themes: the signature is dark ink on transparent, shown as it prints. -->
-        <Border Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" Padding="{DynamicResource InsetRowPadding}" Height="80">
+        <!-- On paper white in both themes, with a visible edge so it reads as a framed preview: the signature is dark ink on transparent, shown as it prints. -->
+        <Border Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetRowPadding}" Height="80">
             <Grid>
                 <Image Source="{Binding Preview}" Stretch="Uniform" HorizontalAlignment="Left"
                        IsVisible="{Binding HasSignature}" />
