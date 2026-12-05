@@ -28,9 +28,9 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                     <!-- Synthetic phantom -->
                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="FormLabel" Text="Synthetic phantom" />
+                        <TextBlock Classes="FormLabel" Text="Synthetic or voxel phantom" />
                         <ListBox x:Name="PhantomList" ItemsSource="{Binding Phantoms}" SelectedItem="{Binding SelectedPhantom, Mode=TwoWay}"
-                                 AutomationProperties.Name="Synthetic phantom">
+                                 AutomationProperties.Name="Synthetic or voxel phantom">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PhantomChoice">
                                     <Border Classes="WorklistRow">

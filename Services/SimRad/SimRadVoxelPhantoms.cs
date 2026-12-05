@@ -17,6 +17,9 @@ namespace Olympus_2.Services.SimRad;
 /// </summary>
 public sealed record SimRadPhantomFile(string Key, int Version, string FileName, string Sha256, long Bytes, Uri Url, string Source);
 
+/// <summary>A real-anatomy phantom as the app lists it (D259): its file, its name and what Sim Rad images on it.</summary>
+public sealed record SimRadRealPhantom(SimRadPhantomFile File, string Name, string UsedFor);
+
 /// <summary>
 /// Sim Rad's voxel phantoms (D178): kept in the data folder's <c>RealAnatomy/phantoms</c> (per installation, not synced, never in
 /// git), downloaded on first use and SHA-256 checked. A study that finds its phantom missing starts the download in the background and
@@ -89,6 +92,16 @@ public sealed class SimRadVoxelPhantoms
         new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-5.labels15.classes.json"),
         PersonOrganLabels.Source);
 
+    /// <summary>
+    /// The real-anatomy phantoms the app uses (D259), as the Simulation page lists them: each file, its name in the list and what images it.
+    /// </summary>
+    public static IReadOnlyList<SimRadRealPhantom> RealPhantoms { get; } =
+    [
+        new(Head, "Real head (CQ500 CT-98)", "Sim Rad's CT head of a man or an intersex patient (with the brain bleeds Sim Med causes)."),
+        new(Body, "Real body (RATIC 12358)", "Sim Rad's CT abdomen and pelvis and the trauma CT's body of a man or an intersex patient (with liver injuries and contrast phases), and their X-ray films."),
+        new(Person, "Real woman, whole body", "Every Sim Rad CT, X-ray film and body MR of a woman: head to mid-thigh from one phantom."),
+    ];
+
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, (DateTime Stamp, long Bytes)> Intact = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<string?>> Downloads = new(StringComparer.OrdinalIgnoreCase); // locked on itself
@@ -109,6 +122,26 @@ public sealed class SimRadVoxelPhantoms
 
     /// <summary>Where <paramref name="file"/> is kept.</summary>
     public string PathOf(SimRadPhantomFile file) => Path.Combine(_folder, file.FileName);
+
+    /// <summary>
+    /// The header of <paramref name="file"/> when it is here (D259; the header only, so a listing never decompresses 100 MB), else null;
+    /// a file that can't be read is logged and gives null too.
+    /// </summary>
+    public OvoxFormat.HeaderInfo? HeaderOf(SimRadPhantomFile file)
+    {
+        var path = PathOf(file);
+        if (!File.Exists(path)) return null;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return OvoxFormat.ReadHeader(stream);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            LogService.Warn($"Could not read the voxel phantom {path}", e);
+            return null;
+        }
+    }
 
     /// <summary>
     /// The phantom if its file is here and intact, else null after starting its download in the background (once at a time), so a later

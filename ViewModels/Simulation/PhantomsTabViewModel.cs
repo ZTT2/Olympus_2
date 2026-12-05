@@ -23,6 +23,12 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
 {
     public const string BuiltInHint = "Built-in phantoms can't be changed. Edit a Copy saves your own phantom.";
 
+    /// <summary>The hint for a real-anatomy phantom (D259): read-only, and what uses it.</summary>
+    public const string RealHint = "Real phantoms are patients' scans and can't be changed. Sim Rad images them for Sim Med's orders.";
+
+    /// <summary>The read-only hint of the selection: the real one or the built-in one.</summary>
+    public string ReadOnlyHint => SelectedPhantom?.IsReal == true ? RealHint : BuiltInHint;
+
     private readonly Action<string, string, bool>? _notify;
     private readonly DialogManager? _dialog;
     private int _previewVersion;
@@ -37,12 +43,12 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         Reload();
     }
 
-    /// <summary>Built-ins first (registry order), then your own (by name).</summary>
+    /// <summary>Built-ins first (registry order), then the real-anatomy phantoms (D259), then your own (by name).</summary>
     public BulkObservableCollection<PhantomRow> Phantoms { get; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrimaryCommand), nameof(DeleteCommand))]
-    [NotifyPropertyChangedFor(nameof(HasSelectedPhantom), nameof(PrimaryLabel), nameof(PrimaryTip), nameof(IsBuiltInSelected))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedPhantom), nameof(PrimaryLabel), nameof(PrimaryTip), nameof(IsBuiltInSelected), nameof(ReadOnlyHint))]
     private PhantomRow? _selectedPhantom;
 
     public bool HasSelectedPhantom => SelectedPhantom is not null;
@@ -82,11 +88,26 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         var registry = BuiltInDefinitions.Phantoms;
         var rows = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal).Select(registry.Latest)
             .Select(p => new PhantomRow(p, PhantomJson.Write(p))).ToList();
+        rows.AddRange(RealRows());
         foreach (var saved in PhantomManager.All())
         {
             if (Readable(saved) is { } definition) rows.Add(new PhantomRow(definition, saved.DefinitionJson, saved));
         }
         return rows;
+    }
+
+    /// <summary>
+    /// The real-anatomy phantoms (D259), each with its .ovox header when the file is in the app's folder (the header only: a listing never
+    /// decompresses 100 MB); a missing file is listed too, as not on this computer yet.
+    /// </summary>
+    private static IEnumerable<PhantomRow> RealRows()
+    {
+        var folder = Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp();
+        foreach (var real in Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms)
+        {
+            var header = folder.HeaderOf(real.File);
+            yield return new PhantomRow(real, header, header is not null && header.Key == real.File.Key && header.Version == real.File.Version);
+        }
     }
 
     private static PhantomDefinition? Readable(Phantom saved) =>
@@ -171,12 +192,20 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         SetPreview(null, null, null);
         if (row is null) return;
         var store = SimulationStore.Default;
-        var axial = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Axial);
-        var coronal = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Coronal);
-        var sagittal = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Sagittal);
+        var axial = await SliceAsync(store, row, PhantomSliceOrientation.Axial);
+        var coronal = await SliceAsync(store, row, PhantomSliceOrientation.Coronal);
+        var sagittal = await SliceAsync(store, row, PhantomSliceOrientation.Sagittal);
         if (_disposed || version != _previewVersion) return;
         SetPreview(Load(axial), Load(coronal), Load(sagittal));
     }
+
+    /// <summary>A row's slice picture: a real phantom's from its volume (D259; none while its file is missing), a synthetic one's from its definition.</summary>
+    private static Task<string?> SliceAsync(SimulationStore store, PhantomRow row, PhantomSliceOrientation orientation) => row.Real is { } real
+        ? row.RealPresent
+            ? SimulationThumbnails.VoxelSliceAsync(store, real.File.Key + "@" + real.File.Version.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                () => Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp().TryLoad(real.File), orientation)
+            : Task.FromResult<string?>(null)
+        : SimulationThumbnails.PhantomSliceAsync(store, row.Json, orientation);
 
     private static Bitmap? Load(string? path) => path is null ? null : StudiesTabViewModel.LoadBitmap(path);
 
@@ -194,7 +223,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         var store = SimulationStore.Default;
         foreach (var row in rows)
         {
-            var path = await SimulationThumbnails.PhantomThumbnailAsync(store, row.Json);
+            var path = row.IsReal ? await SliceAsync(store, row, PhantomSliceOrientation.Axial) : await SimulationThumbnails.PhantomThumbnailAsync(store, row.Json);
             if (_disposed || !Phantoms.Contains(row)) return;
             if (path is not null) row.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
         }

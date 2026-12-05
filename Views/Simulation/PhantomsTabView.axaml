@@ -121,10 +121,10 @@
                                 </UniformGrid>
 
                                 <Border Classes="Callout" IsVisible="{Binding IsBuiltInSelected}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                         <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{x:Static vm:PhantomsTabViewModel.BuiltInHint}" />
-                                    </StackPanel>
+                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReadOnlyHint}" />
+                                    </Grid>
                                 </Border>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
