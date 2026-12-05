@@ -261,7 +261,7 @@ public sealed class SimRadDx : ISimRadModality
 
     /// <summary>
     /// Scatter histories on the CPU: half the pipeline's 600k, so a PA and lateral (46-51 s a PA chest on 16 cores, 28 s of it scatter)
-    /// stays inside the 3 min DX wait on slower computers. The scatter's mottle in the lungs at 1 cm is 0.35 % at 300k against 0.25 %
+    /// stays inside the DX wait (5 min, D243) on slower computers. The scatter's mottle in the lungs at 1 cm is 0.35 % at 300k against 0.25 %
     /// at 600k (explicit DxScatterHistoriesPhysicsTests, noise-free PA chests that differ only in the Monte Carlo seed).
     /// </summary>
     public const long CpuScatterHistories = 300_000;
