@@ -10,7 +10,7 @@ import re
 import os
 import sys
 
-VERSION = 3
+VERSION = 4
 TRACER_VERSION = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESEARCH = os.path.join(HERE, "research")
