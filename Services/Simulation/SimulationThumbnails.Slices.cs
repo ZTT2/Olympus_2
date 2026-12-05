@@ -61,6 +61,63 @@ public static partial class SimulationThumbnails
         return values;
     }
 
+    /// <summary>Soft-tissue window of the real phantoms' pictures (D259), HU.</summary>
+    public const double VoxelWindowCentreHu = 40, VoxelWindowWidthHu = 400;
+
+    /// <summary>
+    /// A real phantom's slice (D259) as CT numbers, <paramref name="size"/>² pixels: axial through the middle of the volume, coronal (x
+    /// across, head up) and sagittal (y across, front on the left, head up) through its centre, over the square that holds its larger side.
+    /// </summary>
+    public static float[] VoxelSlice(Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume volume, PhantomSliceOrientation orientation, int size = MaxPreviewSize)
+    {
+        ArgumentNullException.ThrowIfNull(volume);
+        if (size < 1) throw new ArgumentOutOfRangeException(nameof(size));
+        var b = volume.Bounds;
+        double cx = (b.Min.X + b.Max.X) / 2, cy = (b.Min.Y + b.Max.Y) / 2, cz = (b.Min.Z + b.Max.Z) / 2;
+        double extent = orientation switch
+        {
+            PhantomSliceOrientation.Axial => Math.Max(b.Max.X - b.Min.X, b.Max.Y - b.Min.Y),
+            PhantomSliceOrientation.Coronal => Math.Max(b.Max.X - b.Min.X, b.Max.Z - b.Min.Z),
+            _ => Math.Max(b.Max.Y - b.Min.Y, b.Max.Z - b.Min.Z),
+        };
+        var values = new float[size * size];
+        var step = extent / size;
+        System.Threading.Tasks.Parallel.For(0, size, j =>
+        {
+            for (var i = 0; i < size; i++)
+            {
+                double a = -extent / 2 + (i + 0.5) * step, d = extent / 2 - (j + 0.5) * step;
+                var p = orientation switch
+                {
+                    PhantomSliceOrientation.Axial => new Vec3(cx + a, cy + d, cz),     // anterior (+y) at the top
+                    PhantomSliceOrientation.Coronal => new Vec3(cx + a, cy, cz + d),   // head up
+                    _ => new Vec3(cx, cy - a, cz + d),                                 // front (+y) on the left, head up
+                };
+                values[j * size + i] = (float)volume.Sample(p);
+            }
+        });
+        return values;
+    }
+
+    /// <summary>A real phantom's slice picture file, named by its key, version and plane (the file of one version never changes).</summary>
+    public static string VoxelSlicePath(SimulationStore store, string keyAtVersion, PhantomSliceOrientation orientation) =>
+        Path.Combine(store.ThumbnailsRoot, "voxel-" + string.Concat(keyAtVersion.Select(c => char.IsLetterOrDigit(c) || c is '-' or '.' ? c : '_'))
+            + "-" + orientation.ToString().ToLowerInvariant() + ".png");
+
+    /// <summary>
+    /// A real phantom's slice picture in <paramref name="orientation"/> (D259), drawn on the thread pool from <paramref name="load"/> when missing;
+    /// null when the phantom can't be loaded.
+    /// </summary>
+    public static Task<string?> VoxelSliceAsync(SimulationStore store, string keyAtVersion, Func<Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume?> load,
+        PhantomSliceOrientation orientation, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(load);
+        var path = VoxelSlicePath(store, keyAtVersion, orientation);
+        return Task.Run(() => File.Exists(path) ? path : Make(path, () => load() is { } volume
+            ? RenderPng(VoxelSlice(volume, orientation), MaxPreviewSize, MaxPreviewSize, VoxelWindowCentreHu, VoxelWindowWidthHu)
+            : null), token);
+    }
+
     /// <summary>A phantom slice picture's file, named by the SHA-256 of its definition JSON and the plane.</summary>
     public static string PhantomSlicePath(SimulationStore store, string phantomJson, PhantomSliceOrientation orientation) =>
         orientation == PhantomSliceOrientation.Axial

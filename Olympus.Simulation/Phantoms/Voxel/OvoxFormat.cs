@@ -45,16 +45,32 @@ public static class OvoxFormat
         brotli.Write(raw);
     }
 
-    public static (CtVoxelVolume Volume, Provenance Provenance) Read(Stream stream)
+    /// <summary>What an .ovox header says without reading its values (D259): the key, version, grid and provenance.</summary>
+    public sealed record HeaderInfo(string Key, int Version, int Nx, int Ny, int Nz, double DxMm, double DyMm, double DzMm, double SourceKv, Provenance Provenance);
+
+    /// <summary>The header of the .ovox in <paramref name="stream"/>, the values left unread (cheap: a listing needs no 100 MB decompression).</summary>
+    public static HeaderInfo ReadHeader(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
+        Header h = ReadHeaderJson(stream);
+        return new HeaderInfo(h.Key, h.Version, h.Nx, h.Ny, h.Nz, h.Dx, h.Dy, h.Dz, h.SourceKv, new Provenance(h.Source, h.Licence));
+    }
+
+    private static Header ReadHeaderJson(Stream stream)
+    {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         if (!r.ReadBytes(4).AsSpan().SequenceEqual(Magic)) throw new InvalidDataException("Not an .ovox file.");
         ushort format = r.ReadUInt16();
         if (format != FormatVersion) throw new InvalidDataException($"Unsupported .ovox format version {format}.");
         int length = r.ReadInt32();
         if (length is <= 0 or > 1 << 20) throw new InvalidDataException("Bad .ovox header length.");
-        Header h = JsonSerializer.Deserialize<Header>(r.ReadBytes(length)) ?? throw new InvalidDataException("Empty .ovox header.");
+        return JsonSerializer.Deserialize<Header>(r.ReadBytes(length)) ?? throw new InvalidDataException("Empty .ovox header.");
+    }
+
+    public static (CtVoxelVolume Volume, Provenance Provenance) Read(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        Header h = ReadHeaderJson(stream);
         long count = (long)h.Nx * h.Ny * h.Nz;
         if (count <= 0 || count > int.MaxValue / 2) throw new InvalidDataException("Bad .ovox dimensions.");
         byte[] raw = new byte[count * 2];
