@@ -1,8 +1,8 @@
 # Site Workspace
 
 The Site Workspace shows everything Olympus stores about one site, or one unit of it, in one place: its units and when
-they are due, its completed tests, open follow-ups, dose reports, shielding designs, attached reports and contacts. It
-only reads: to change something, its buttons open the same dialogs as the Equipment Manager, or the page that owns the
+they are due, its completed tests, open follow-ups, dose reports, shielding designs, attached reports, site documents and contacts. Apart
+from site documents (kept on its Documents tab) it only reads: to change something, its buttons open the same dialogs as the Equipment Manager, or the page that owns the
 record. The [Equipment Manager](equipment-manager.md) stays the place to add, edit and delete sites and units.
 
 ## Who can see it
@@ -38,18 +38,19 @@ such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests curren
 
 ## Tabs
 
-A site has **Overview**, **Units**, **Tests**, **Follow-ups**, **Dose Reports**, **Shielding**, **Reports** and
-**Contacts**. A unit has **Overview**, **Tests**, **Follow-ups**, **Reports** and **Reference Model**.
+A site has **Overview**, **Units**, **Tests**, **Follow-ups**, **Dose Reports**, **Shielding**, **Attached Reports**, **Documents** and
+**Contacts**. A unit has **Overview**, **Tests**, **Follow-ups**, **Attached Reports** and **Reference Model**.
 
 - **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
-  the latest activity for a site; the unit details, its reports, its test history, open follow-ups and activity for a
+  the latest activity for a site; the unit details, its attached reports, its test history, open follow-ups and activity for a
   unit. Click a line to open it on its tab; **View All** opens the whole tab.
 - **Units** lists the site's units, the most urgent first.
 - **Tests** lists completed tests with "x of y passed" (results that are only recorded are not counted). A site shows
   the last 2 years; a unit shows all of its tests.
 - **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.
 - **Dose Reports**, **Shielding** and **Contacts** list the site's records.
-- **Reports** lists the reports attached to the units (site documents are not stored yet).
+- **Attached Reports** lists the reports attached to the units (attach them on the unit's Reports tab in the Equipment Manager).
+- **Documents** lists the documents of the whole site: certificates, summaries, shielding reports and letters (see below).
 - **Reference Model** shows the unit's reference model, its core fields and the other units that use it.
 
 Select a row to open its details beside the list. The list gets narrower, so every column stays in view. The details
@@ -60,3 +61,21 @@ end with buttons such as **Open Unit Record**, **Open in Follow-ups**, **Open in
 
 Activity is built from what is already stored: tests completed and signed, follow-ups opened, told to the site and
 resolved, and dose reports by exam date. The newest 10 are shown.
+
+## Site documents
+
+A site's **Documents** tab keeps the documents of the whole site, such as a state registration certificate, an
+accreditation certificate, a physics summary, a shielding report or a letter. A report about one unit stays an attached
+report of that unit.
+
+1. Open the site and choose the **Documents** tab.
+2. Click **Add Document…**. Click **Choose File** and pick the file; Olympus copies it in.
+3. Type a **Title**, choose the **Type** (Registration certificate, Accreditation certificate, Physics summary, Shielding
+   report, Correspondence or Other) and, if you know it, the **Document date**. Add **Notes** if they help.
+4. Click **Add Document**.
+
+Select a document to see its details. **Open Document** shows the file, **Edit…** changes the title, type, date and
+notes (to replace the file, add the new one and delete the old one), and **Delete…** removes the document and its file
+after you confirm. Every change is written to the audit trail. Client accounts do not see site documents.
+
+A site that still has documents cannot be deleted on the Equipment Manager: delete its documents first.

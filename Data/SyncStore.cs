@@ -33,7 +33,7 @@ public static class SyncStore
     private static readonly string[] UserDataTables =
     {
         "Sites", "Units", "TestSessions", "ShieldingVerifications", "ShieldingDesigns", "DoseReports", "UnitReports", "QcChecks",
-        "QcRecords", "CalendarTasks", "SiteContacts", "TestInstruments", "ReferenceUnitModels", "Resources", "ImageSeries"
+        "QcRecords", "CalendarTasks", "SiteContacts", "SiteDocuments", "TestInstruments", "ReferenceUnitModels", "Resources", "ImageSeries"
     };
 
     public static void EnsureSchema()

@@ -181,7 +181,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 14;  // 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 15;  // 15: SiteDocuments (documents of a whole site, the site documents decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -247,7 +247,7 @@ public static class SyncSchema
     {
         ["Site"] = "Sites", ["Unit"] = "Units", ["User"] = "Users", ["ReferenceModel"] = "ReferenceUnitModels", ["ReferenceComponent"] = "ReferenceComponents", ["UnitComponent"] = "UnitComponents",
         ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
-        ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
+        ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts", ["SiteDocument"] = "SiteDocuments",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
         ["CalendarTask"] = "CalendarTasks", ["UnitReport"] = "UnitReports", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
@@ -328,6 +328,9 @@ public static class SyncSchema
                 "ID# FacilityName SiteName AddressLine1 AddressLine2 City State ZIP Photopath@Sites/{SiteName}_{State}[_{hex8}] Shortcode " +
                 "CurrentTestStatus Owner", natural: new[] { "SiteName" }, site: "ID", clientRows: "1 = 1"),
             Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID", clientRows: "1 = 1"),
+            Root("SiteDocuments", B,
+                "ID# SiteID>Sites Title DocumentType DocumentDate FilePath@SiteDocuments/{SiteID} Notes AddedBy AddedDate", site: "SiteID",
+                note: "Documents of a whole site (certificates, summaries, letters); a unit's own reports are UnitReports. Not for client accounts in version 1 (the Client Report Viewer does not show them)."),
             Root("Units", B,
                 "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber}[_{hex8}] " +
                 "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate",

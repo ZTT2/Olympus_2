@@ -65,7 +65,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Contains(cedar.Badges, b => b.Kind == StatusBadgeCell.Warning && b.Text == "1 open");
             Assert.Equal(cedar.Key, page.SelectedNode?.Key);
             Assert.Equal("Cedar Ridge", page.RecordTitle);
-            Assert.Equal(new[] { "Overview", "Units", "Tests", "Follow-ups", "Dose Reports", "Shielding", "Reports", "Contacts" },
+            Assert.Equal(new[] { "Overview", "Units", "Tests", "Follow-ups", "Dose Reports", "Shielding", "Attached Reports", "Documents", "Contacts" },
                 page.Tabs.Select(t => t.Label));
             Assert.Equal("Add Unit…", page.PrimaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
@@ -135,7 +135,7 @@ public class SiteWorkspaceViewModelTests
             page.Show(site, failing.id);
             Assert.True(page.IsUnitRecord);
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
-            Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Reports", "Reference Model" }, page.Tabs.Select(t => t.Label));
+            Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Attached Reports", "Reference Model" }, page.Tabs.Select(t => t.Label));
 
             page.PrimaryAction!.Command.Execute(null);   // Start Test: the unit's Test Results tab on the Equipment Manager
             Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab), asked);

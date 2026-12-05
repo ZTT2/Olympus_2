@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.SiteDocumentEditorView"
+             x:DataType="vm:SiteDocumentEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceXl}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="FILE" />
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeMd}"
+                                        Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
+                            <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding IsNew}"
+                                    Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Choose File" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="ErrorText" Text="{Binding FileError}"
+                               IsVisible="{Binding FileError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="DETAILS" />
+                    <Grid ColumnDefinitions="2*,*,*" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Title *" PlaceholderText="e.g. State registration certificate 2026" Text="{Binding Title}"
+                                     Classes.Error="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding TitleError}"
+                                       IsVisible="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                  shadUi:ControlAssist.Label="Type *"
+                                  ItemsSource="{Binding DocumentTypes}" SelectedItem="{Binding DocumentType}" />
+                        <controls:DateField Grid.Row="0" Grid.Column="2" VerticalAlignment="Top" Label="Document date"
+                                            SelectedDate="{Binding DocumentDate}" />
+                        <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                 PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

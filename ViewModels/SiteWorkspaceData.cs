@@ -38,6 +38,7 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<WorkspaceDesign> Shielding,
     IReadOnlyList<WorkspaceReport> Reports,
     IReadOnlyList<SiteContact> Contacts,
+    IReadOnlyList<SiteDocument> Documents,
     ReferenceModel? ReferenceModel,
     IReadOnlyList<(Units Unit, string SiteName)> SameModelUnits,
     DateTime Today)
@@ -101,6 +102,7 @@ public static class SiteWorkspaceData
                 .ToList()
             : new List<WorkspaceDesign>();
         var contacts = unit is null ? SiteContacts.ForSite(siteId) : new List<SiteContact>();
+        var documents = unit is null ? SiteDocumentManager.ForSite(siteId) : new List<SiteDocument>();
 
         ReferenceModel? model = null;
         var sameModel = new List<(Units, string)>();
@@ -114,6 +116,6 @@ public static class SiteWorkspaceData
         }
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
-            model, sameModel, today.Date);
+            documents, model, sameModel, today.Date);
     }
 }

@@ -53,7 +53,7 @@ public sealed partial class SiteWorkspaceViewModel
                 new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
                 new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
                 new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
-                new WorkspaceTab(WorkspaceTabKind.Reports, "Reports", r.Reports.Count),
+                new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
                 new WorkspaceTab(WorkspaceTabKind.ReferenceModel, "Reference Model")
             };
         return new[]
@@ -64,7 +64,8 @@ public sealed partial class SiteWorkspaceViewModel
             new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
             new WorkspaceTab(WorkspaceTabKind.DoseReports, "Dose Reports", r.DoseReports.Count),
             new WorkspaceTab(WorkspaceTabKind.Shielding, "Shielding", r.Shielding.Count),
-            new WorkspaceTab(WorkspaceTabKind.Reports, "Reports", r.Reports.Count),
+            new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
+            new WorkspaceTab(WorkspaceTabKind.Documents, "Documents", r.Documents.Count),
             new WorkspaceTab(WorkspaceTabKind.Contacts, "Contacts", r.Contacts.Count)
         };
     }
@@ -84,6 +85,9 @@ public sealed partial class SiteWorkspaceViewModel
     public string FirstColumnHeader => Columns.Count > 0 ? Columns[0].Header : string.Empty;
     public IReadOnlyList<WorkspaceColumn> OtherColumns => Columns.Skip(1).ToList();
     [ObservableProperty] private WorkspaceRow? _selectedRow;
+
+    /// <summary>The list's own action in its panel header (Add Document… on the Documents tab); null on the other tabs.</summary>
+    [ObservableProperty] private WorkspaceAction? _listAction;
     [ObservableProperty] private WorkspaceDetail? _detail;
 
     public BulkObservableCollection<WorkspaceRow> Rows { get; } = new();
@@ -124,8 +128,9 @@ public sealed partial class SiteWorkspaceViewModel
     }
 
     private void SetList(string title, string summary, IReadOnlyList<WorkspaceColumn> columns, IEnumerable<WorkspaceRow> rows,
-        Func<string, WorkspaceDetail?> detailFor, string emptyTitle, string emptyHint, string foot)
+        Func<string, WorkspaceDetail?> detailFor, string emptyTitle, string emptyHint, string foot, WorkspaceAction? listAction = null)
     {
+        ListAction = listAction;
         ListTitle = title;
         ListSummary = summary;
         Columns = columns;
@@ -208,7 +213,7 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
 
             case WorkspaceTabKind.Reports:
-                SetList("Reports", r.Reports.Count.Plural("attached report"),
+                SetList("Attached reports", r.Reports.Count.Plural("attached report"),
                     new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 100) },
                     r.Reports.Select(x => new WorkspaceRow(ReportKey(x), x.Report.Title ?? "Report",
                         isUnit ? x.Report.FileType : $"{Units.MakeModelLabel(x.Unit)} · {x.Report.FileType}", new[]
@@ -218,7 +223,20 @@ public sealed partial class SiteWorkspaceViewModel
                         })),
                     key => ReportDetail(r, key), "No attached reports",
                     $"Reports attached to {(isUnit ? "this unit" : "this site's units")} on the Equipment Manager appear here.",
-                    isUnit ? "Attach reports on the unit's Reports tab in the Equipment Manager." : "Site documents are not stored yet: these are the units' attached reports.");
+                    isUnit ? "Attach reports on the unit's Reports tab in the Equipment Manager." : "These are the units' attached reports. Documents of the whole site are on Documents.");
+                break;
+
+            case WorkspaceTabKind.Documents:
+                SetList("Documents", r.Documents.Count.Plural("document"),
+                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 100) },
+                    r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
+                    {
+                        new WorkspaceCell(d.DocumentType),
+                        new WorkspaceCell((d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—")
+                    })),
+                    key => DocumentDetail(r, key), "No documents", "Add the site's certificates, summaries and letters.",
+                    "Documents of the whole site. Reports of one unit are on Attached Reports.",
+                    WorkspaceAction.Of("Add Document…", () => OpenDocumentEditor(r.Site, null), primary: true));
                 break;
 
             case WorkspaceTabKind.Contacts:
@@ -239,6 +257,7 @@ public sealed partial class SiteWorkspaceViewModel
     internal static string DoseKey(DoseReport d) => "d" + d.Id;
     internal static string DesignKey(WorkspaceDesign d) => "sh" + d.Design.DesignID;
     internal static string ReportKey(WorkspaceReport r) => "r" + r.Report.Id;
+    internal static string DocumentKey(SiteDocument d) => "doc" + d.Id;
 
     private static string UnitSubtitle(Units unit) => string.Join(" · ", new[]
     {

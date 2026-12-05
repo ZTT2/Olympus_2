@@ -114,7 +114,7 @@ public static class EquipmentManager
 
     /// <summary>
     /// Deletes a site with its contacts and client access, in one transaction. Refused while the site still has
-    /// units or dose reports: those are deleted on purpose, one by one, so no record is lost with the site.
+    /// units, dose reports or site documents: those are deleted on purpose, one by one, so no record is lost with the site.
     /// </summary>
     public static void DeleteSite(int? siteId)
     {
@@ -127,13 +127,15 @@ public static class EquipmentManager
         // Units.SiteID is a TEXT column: the cast counts a unit whatever text an older build or an import left in it.
         var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
         var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
-        if (units > 0 || reports > 0)
+        var documents = SiteDocumentManager.CountForSite(transaction, id);
+        if (units > 0 || reports > 0 || documents > 0)
         {
             var parts = new List<string>();
             if (units > 0) parts.Add(units.Plural("unit"));
             if (reports > 0) parts.Add(reports.Plural("dose report"));
+            if (documents > 0) parts.Add(documents.Plural("site document"));
             throw new InvalidOperationException(
-                $"The site \"{name}\" still has {string.Join(" and ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
+                $"The site \"{name}\" still has {string.Join(", ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
         }
 
         foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))

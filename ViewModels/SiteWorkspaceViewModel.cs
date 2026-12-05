@@ -30,7 +30,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private bool _rebuildingTree;
 
     /// <summary>A tab and row to show once the record they belong to has loaded (a header chip, an Overview item, a link).</summary>
-    private (WorkspaceTabKind Tab, string? Row)? _pending;
+    private ((int Site, int? Unit) Key, WorkspaceTabKind Tab, string? Row)? _pending;
 
     public SiteWorkspaceViewModel()
     {
@@ -40,6 +40,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
         Toast = new ToastManager();
         Reload();
     }
@@ -85,14 +86,18 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         NeedsAttentionOnly = false;
     }
 
+    /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
     [RelayCommand]
+    private void ReloadAll() => ReloadRecord();
+
+    /// <summary>Reads the tree again (the record on screen stays; <see cref="ReloadRecord"/> reads both).</summary>
     public void Reload()
     {
         _ = Loading.Run("the sites and units", () => SiteWorkspaceData.ReadTree(DateTime.Today), tree =>
         {
             _tree = tree;
             TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
-            var keep = SelectedNode?.Key ?? LastRecord;
+            var keep = SelectedNode?.Key ?? RecordKey ?? LastRecord;
             if (keep is { } k) _expanded.Add(k.Site);
             else if (tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
             RebuildTree(keep);
@@ -111,8 +116,11 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         }
 
         RebuildTree((siteId, unitId));
-        // Before the tree has loaded (or a site it doesn't know yet) the record is remembered and opened when it arrives.
-        if (SelectedNode?.Key != (siteId, unitId)) Remember((siteId, unitId));
+        if (SelectedNode?.Key == (siteId, unitId)) return;
+        // Before the tree has loaded, or for a site or unit added since it was read: remember it and read the tree, which
+        // selects it when it arrives.
+        Remember((siteId, unitId));
+        if (_tree is not null) Reload();
     }
 
     private static (int Site, int? Unit)? LastRecord =>
@@ -127,7 +135,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private void RebuildTree((int Site, int? Unit)? keep = null)
     {
         if (_tree is not { } tree) return;
-        keep ??= SelectedNode?.Key;
+        keep ??= SelectedNode?.Key ?? RecordKey;
         var words = FilterText.Trim();
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
         var nodes = new List<WorkspaceNode>();
@@ -146,7 +154,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             if (overdue > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, $"{overdue} overdue"));
             if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, $"{open} open"));
             nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
-                () => ToggleSite(siteId)));
+                IsFiltering ? null : () => ToggleSite(siteId)));
             if (!expanded) continue;
             foreach (var due in shown.OrderBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase))
             {
@@ -189,9 +197,11 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     partial void OnSelectedNodeChanged(WorkspaceNode? value)
     {
         if (_rebuildingTree || value is null) return;
-        if (value.IsSite) _expanded.Add(value.SiteId);
         LoadRecord(value.Key);
     }
+
+    /// <summary>The key of the record on screen, or null.</summary>
+    private (int Site, int? Unit)? RecordKey => _record is { } r ? (r.Site.SiteID!.Value, r.Unit?.id) : null;
 
     internal static string UnitLine(Units unit) => string.Join(" · ", new[]
     {
@@ -218,6 +228,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             // A newer selection wins over a slow read.
             if (SelectedNode is { } now && now.Key != key) return;
+            // A tab and row asked for another record (one that was replaced by a newer choice) are dropped.
+            if (_pending is { } p && p.Key != key) _pending = null;
             ShowRecord(record);
         });
     }
@@ -238,8 +250,12 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         HasRecord = record is not null;
         if (record is null)
         {
+            // The site or unit no longer exists: nothing of it stays, and the tree comes back.
+            SelectedRow = null;
+            Rows.ReplaceAll(Array.Empty<WorkspaceRow>());
             Tabs.ReplaceAll(Array.Empty<WorkspaceTab>());
             SelectedTab = null;
+            _pending = null;
             return;
         }
 
@@ -354,7 +370,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     internal void OpenUnit(Units unit, WorkspaceTabKind tab = WorkspaceTabKind.Overview, string? row = null)
     {
         if (unit.SiteID is not { } siteId || unit.id is not { } unitId) return;
-        _pending = (tab, row);
+        _pending = ((siteId, unitId), tab, row);
         Show(siteId, unitId);
     }
 
@@ -405,6 +421,52 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         }
 
         UnitReportsViewModel.ShowDocument(Dialog, report.Title ?? "Report", file);
+    }
+
+    // ------------------------------------------------------------------ site documents (the site documents decision)
+
+    private void OpenDocumentEditor(Sites site, SiteDocument? document)
+    {
+        var editor = new SiteDocumentEditorViewModel(Dialog, site, document);
+        Dialog.CreateDialog(editor)
+            .Dismissible()
+            .WithSuccessCallback(vm =>
+            {
+                if (vm.Result is { } saved) _pending = ((site.SiteID!.Value, null), WorkspaceTabKind.Documents, DocumentKey(saved));
+                ReloadRecord();
+                NotifyUser("Documents", document is null ? "Document added" : "Document saved");
+            })
+            .Show();
+    }
+
+    private void OpenSiteDocument(SiteDocument document)
+    {
+        if (document.ResolvedFile is not { } file)
+        {
+            NotifyUser("Open Document", "The document's file is missing.", success: false);
+            return;
+        }
+
+        UnitReportsViewModel.ShowDocument(Dialog, document.Title ?? "Document", file);
+    }
+
+    private void ConfirmDeleteDocument(SiteDocument document)
+    {
+        Dialog.CreateDialog("Delete this document?", $"\"{document.Title}\" and its file are removed from Olympus. This cannot be undone.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    if (Try("Documents", () => SiteDocumentManager.Delete(document), "Document deleted", "Could not delete the document."))
+                    {
+                        SelectedRow = null;
+                        ReloadRecord();
+                    }
+
+                    Dialog.Close(false);
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
     }
 
     internal static string UnitKey(Units unit) => "u" + unit.id;

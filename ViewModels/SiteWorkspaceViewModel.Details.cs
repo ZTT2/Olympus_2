@@ -161,6 +161,27 @@ public sealed partial class SiteWorkspaceViewModel
             report.FileMissing ? "The report's file is missing from the data folder." : null);
     }
 
+    private WorkspaceDetail? DocumentDetail(WorkspaceRecordData r, string key)
+    {
+        if (r.Documents.FirstOrDefault(d => DocumentKey(d) == key) is not { } document) return null;
+        var actions = new List<WorkspaceAction>();
+        if (!document.FileMissing) actions.Add(WorkspaceAction.Of("Open Document", () => OpenSiteDocument(document), primary: true));
+        actions.Add(WorkspaceAction.Of("Edit…", () => OpenDocumentEditor(r.Site, document)));
+        actions.Add(WorkspaceAction.Of("Delete…", () => ConfirmDeleteDocument(document)));
+        return new WorkspaceDetail(document.Title ?? "Document", r.Site.Name ?? "Site",
+            new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.DocumentType), WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.FileType) },
+            new[]
+            {
+                new WorkspaceFact("Document type", document.DocumentType),
+                new WorkspaceFact("Document date", document.DocumentDate?.ToIsoDay()),
+                new WorkspaceFact("Added by", document.AddedBy),
+                new WorkspaceFact("Added", document.AddedDate?.ToLocalTime().ToIsoDay())
+            },
+            new[] { new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(document.Notes) ? "No notes." : document.Notes! }) },
+            actions,
+            document.FileMissing ? "The document's file is missing from the data folder." : null);
+    }
+
     private WorkspaceDetail? ContactDetail(WorkspaceRecordData r, string key)
     {
         if (r.Contacts.FirstOrDefault(c => "c" + c.Id == key) is not { } c) return null;

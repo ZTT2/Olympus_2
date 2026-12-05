@@ -146,12 +146,15 @@
     </UserControl.DataTemplates>
 
     <Grid RowDefinitions="Auto,*">
-        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <StackPanel Grid.Row="0">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+            <controls:LoadErrorBanner DataContext="{Binding RecordLoading}" />
+        </StackPanel>
 
         <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
             <!-- ================= Sites and units ================= -->
             <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !HasDetail}"
-                    controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
+                    controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
                 <Grid RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
@@ -159,7 +162,7 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Sites and units" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TreeSummary}"
                                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
-                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadCommand}">
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadAllCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
@@ -181,7 +184,7 @@
                             <DataTemplate x:DataType="vm:WorkspaceNode">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="2">
                                     <Panel Grid.Column="0" Grid.RowSpan="2" Width="28" VerticalAlignment="Center">
-                                        <Button Classes="Ghost IconButton" IsVisible="{Binding IsSite}" Command="{Binding ToggleCommand}"
+                                        <Button Classes="Ghost IconButton" IsVisible="{Binding CanToggle}" Command="{Binding ToggleCommand}"
                                                 ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
                                             <Panel>
                                                 <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
@@ -237,7 +240,6 @@
             </StackPanel>
 
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasRecord}">
-                <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding RecordLoading}" />
 
                 <!-- Header: crumb (a unit's site), kind, title and facts, state chips; the record's actions on the right -->
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -250,12 +252,16 @@
                                 <TextBlock Text="Sites and Units" />
                             </StackPanel>
                         </Button>
-                        <StackPanel Classes="Breadcrumb" IsVisible="{Binding IsUnitRecord}">
-                            <Button Classes="Crumb" Content="{Binding CrumbSiteName}" Command="{Binding OpenSiteCommand}"
-                                    ToolTip.Tip="Open this unit's site" />
-                            <TextBlock Classes="CrumbSeparator" Text="/" />
-                            <TextBlock Classes="CrumbCurrent" Text="{Binding RecordTitle}" />
-                        </StackPanel>
+                        <!-- A unit's site, then its kind; the site name trims so it never runs under the actions -->
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left"
+                              IsVisible="{Binding IsUnitRecord}">
+                            <Button Grid.Column="0" Classes="Crumb" Command="{Binding OpenSiteCommand}"
+                                    ToolTip.Tip="{Binding CrumbSiteName, StringFormat='Open the site of this unit: {0}'}">
+                                <TextBlock Text="{Binding CrumbSiteName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <TextBlock Grid.Column="1" Classes="CrumbSeparator" Text="/" />
+                            <TextBlock Grid.Column="2" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding RecordKind}" />
+                        </Grid>
                         <TextBlock Classes="GroupLabel" IsVisible="{Binding !IsUnitRecord}" Text="{Binding RecordKind}" />
                         <SelectableTextBlock Classes="PageTitle" Text="{Binding RecordTitle}" TextWrapping="Wrap" />
                         <TextBlock Classes="Secondary" Text="{Binding RecordHint}" TextWrapping="Wrap" />
@@ -327,13 +333,15 @@
 
                 <!-- A list tab: the list, then the pushed details pane of the selected row (the detail-pane rule) -->
                 <Grid Grid.Row="3" Margin="{DynamicResource StackGap}" ColumnDefinitions="*,Auto" IsVisible="{Binding IsList}">
-                    <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+                    <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}">
                         <Grid RowDefinitions="Auto,Auto,*,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
-                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
+                                    <ContentControl Grid.Column="2" IsVisible="{Binding ListAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Content="{Binding ListAction}" />
+                                </Grid>
                             </Border>
                             <Border Grid.Row="1" Classes="ListHeader" IsVisible="{Binding !HasNoRows}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -457,7 +465,7 @@
             </Grid>
         </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

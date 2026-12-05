@@ -20,6 +20,7 @@ public enum WorkspaceTabKind
     DoseReports,
     Shielding,
     Reports,
+    Documents,
     Contacts,
     ReferenceModel
 }
@@ -56,6 +57,9 @@ public sealed partial class WorkspaceNode : ObservableObject
     public string Subtitle { get; }
     public IReadOnlyList<WorkspaceBadge> Badges { get; }
     public IRelayCommand? ToggleCommand { get; }
+
+    /// <summary>A site line shows its expander, except while a filter shows every match open.</summary>
+    public bool CanToggle => ToggleCommand is not null;
 
     [ObservableProperty] private bool _isExpanded;
 

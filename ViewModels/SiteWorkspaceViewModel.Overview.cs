@@ -49,7 +49,7 @@ public sealed partial class SiteWorkspaceViewModel
                     new WorkspaceFact("Next due", due.NextDue?.ToIsoDay(), due.IsOverdue),
                     new WorkspaceFact("Reference model", r.ReferenceModel?.DisplayName)
                 }, Array.Empty<ActivityEvent>(), "");
-            var reports = ListCard("Reports", r.Reports.Count.Plural("attached report"),
+            var reports = ListCard("Attached reports", r.Reports.Count.Plural("attached report"),
                 r.Reports.Take(3).Select(x => new OverviewItem(x.Report.Title ?? "Report",
                     $"{(x.Report.ReportDate ?? x.Report.AddedDate)?.ToIsoDay() ?? "—"} · {x.Report.ReportType}",
                     WorkspaceBadge.Of(StatusBadgeCell.Neutral, x.Report.FileType), Go(WorkspaceTabKind.Reports, ReportKey(x)))).ToList(),
@@ -87,7 +87,11 @@ public sealed partial class SiteWorkspaceViewModel
                 ? Array.Empty<WorkspaceFact>()
                 : new[] { new WorkspaceFact("Name", primary.Name), new WorkspaceFact("Role", primary.Role), new WorkspaceFact("Phone", primary.Phone), new WorkspaceFact("Email", primary.Email) },
             Array.Empty<ActivityEvent>(), "No contacts yet.", Go(WorkspaceTabKind.Contacts));
-        OverviewLeft = new[] { nextDue, followUps, shielding };
+        var documents = ListCard("Documents", r.Documents.Count.Plural("document"),
+            r.Documents.Take(3).Select(d => new OverviewItem(d.Title ?? "Document", $"{d.DocumentType} · {(d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—"}",
+                WorkspaceBadge.Of(StatusBadgeCell.Neutral, d.FileType), Go(WorkspaceTabKind.Documents, DocumentKey(d)))).ToList(),
+            "No documents yet.", Go(WorkspaceTabKind.Documents));
+        OverviewLeft = new[] { nextDue, followUps, shielding, documents };
         OverviewRight = new[] { contact, doses, activity };
     }
 
@@ -120,6 +124,11 @@ public sealed partial class SiteWorkspaceViewModel
         foreach (var d in r.DoseReports)
             events.Add(new ActivityEvent(d.ExamDate, $"Dose report · {d.ExamType} · {d.PatientMrn}", "Site", StatusBadgeCell.Neutral,
                 LucideIconKind.Activity, Go(WorkspaceTabKind.DoseReports, DoseKey(d))));
+
+        foreach (var d in r.Documents)
+            if (d.AddedDate is { } added)
+                events.Add(new ActivityEvent(added.ToLocalTime(), $"Document added · {d.Title}", "Site", StatusBadgeCell.Neutral,
+                    LucideIconKind.FileText, Go(WorkspaceTabKind.Documents, DocumentKey(d))));
 
         return events.Where(e => e.When.Date <= r.Today).OrderByDescending(e => e.When).Take(ActivityLength).ToList();
     }
