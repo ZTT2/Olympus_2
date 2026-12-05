@@ -27,10 +27,10 @@ public class PatientBodyProfileTests
 
     [Theory]
     [InlineData(0.05, BodyRegion.Head)]
-    [InlineData(0.15, BodyRegion.Neck)]
-    [InlineData(0.30, BodyRegion.Chest)]
-    [InlineData(0.48, BodyRegion.Abdomen)]
-    [InlineData(0.60, BodyRegion.Pelvis)]
+    [InlineData(0.145, BodyRegion.Neck)]
+    [InlineData(0.25, BodyRegion.Chest)]
+    [InlineData(0.38, BodyRegion.Abdomen)]
+    [InlineData(0.46, BodyRegion.Pelvis)]
     [InlineData(0.85, BodyRegion.Legs)]
     public void Regions_run_from_the_head_down(double fraction, BodyRegion region) =>
         Assert.Equal(region, Man.RegionAt(fraction * Man.HeightMm));
@@ -48,7 +48,7 @@ public class PatientBodyProfileTests
     public void A_woman_has_relatively_wider_hips()
     {
         var woman = new PatientBodyProfile(178, 78, female: true);
-        double Ratio(PatientBodyProfile p) => p.At(0.58 * p.HeightMm).HalfWidthMm / p.At(0.25 * p.HeightMm).HalfWidthMm;
+        double Ratio(PatientBodyProfile p) => p.At(0.48 * p.HeightMm).HalfWidthMm / p.At(0.20 * p.HeightMm).HalfWidthMm;
         Assert.True(Ratio(woman) > Ratio(Man));
     }
 

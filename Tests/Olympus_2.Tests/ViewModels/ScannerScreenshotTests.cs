@@ -16,7 +16,7 @@ public class ScannerScreenshotTests
     [AvaloniaTheory]
     [InlineData("dark")]
     [InlineData("light")]
-    public void Screenshots_of_the_scanner(string themeName)
+    public async Task Screenshots_of_the_scanner(string themeName)
     {
         var folder = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS");
         if (string.IsNullOrWhiteSpace(folder)) Assert.Skip("Set OLYMPUS_UI_SHOTS to an output folder to take the screenshots.");
@@ -37,7 +37,10 @@ public class ScannerScreenshotTests
         Save(pageWindow, "page");
         pageWindow.Close();
 
-        var c = new ScannerConsoleViewModel(page.Worklist[1]);
+        // The real whole-body phantom from the resources folder (OLYMPUS_PHANTOMS overrides), never a download.
+        var phantoms = new Olympus_2.Services.SimRad.SimRadVoxelPhantoms(Environment.GetEnvironmentVariable("OLYMPUS_PHANTOMS")
+            ?? @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms");
+        var c = new ScannerConsoleViewModel(page.Worklist[1], phantom: _ => phantoms.TryLoad(Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person));
         c.ToggleLasersCommand.Execute(null);
         c.AutoCentreCommand.Execute(null);
         for (var i = 0; i < 400 && c.LaserOnText != "chest"; i++) c.NudgeCommand.Execute("In");
@@ -49,6 +52,7 @@ public class ScannerScreenshotTests
         foreach (var mode in Enum.GetValues<ScannerRoomMode>())
         {
             c.SetRoomModeCommand.Execute(mode);
+            if (mode == ScannerRoomMode.Topogram) await c.TakeTopogramCommand.ExecuteAsync(null);
             Save(console, "console-" + mode.ToString().ToLowerInvariant());
         }
         console.Close();

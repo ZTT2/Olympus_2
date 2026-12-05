@@ -31,6 +31,13 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     [NotifyCanExecuteChangedFor(nameof(StartExamCommand))]
     private ScannerExam? _selectedExam;
 
+    /// <summary>
+    /// Where a console's topogram gets its body (D260): the whole-body phantom, downloaded with Sim Rad's real phantoms (starts the
+    /// download and gives null while it is not here). Tests replace it.
+    /// </summary>
+    public Func<System.Threading.CancellationToken, Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume?> PhantomSource { get; set; } =
+        _ => Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person);
+
     /// <summary>Asks the view to show a console window for the exam (the view owns the windows, D37).</summary>
     public event EventHandler<ScannerConsoleViewModel>? ConsoleRequested;
 
@@ -44,7 +51,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     private void StartExam()
     {
         if (SelectedExam is not { } exam) return;
-        ConsoleRequested?.Invoke(this, new ScannerConsoleViewModel(exam));
+        ConsoleRequested?.Invoke(this, new ScannerConsoleViewModel(exam, phantom: PhantomSource));
     }
 
     public void Dispose() => ConsolesCloseRequested?.Invoke(this, EventArgs.Empty);
