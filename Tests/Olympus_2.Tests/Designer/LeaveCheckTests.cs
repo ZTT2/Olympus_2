@@ -88,7 +88,7 @@ public sealed class LeaveCheckTests : IDisposable
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
         Assert.Equal(0, asked);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         page.Dispose();
     }
 
@@ -108,7 +108,7 @@ public sealed class LeaveCheckTests : IDisposable
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
         Assert.Equal(1, asked);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal("Edited", page.Draft!.Definition.Find("leaveT")!.Name);
         Assert.Equal("Edited", SavedName());
         Assert.False(page.Draft.HasPendingEdits);
@@ -128,7 +128,7 @@ public sealed class LeaveCheckTests : IDisposable
 
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal("Original", page.Draft!.Definition.Find("leaveT")!.Name);
         Assert.Equal("Original", SavedName());
         Assert.False(page.Draft.IsDirty);

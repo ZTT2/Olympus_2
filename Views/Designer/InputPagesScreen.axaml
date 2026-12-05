@@ -11,7 +11,7 @@
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- Header: title, lead, the scope picker, Back To Suite and the one Primary action Add Input Page. -->
+        <!-- Header: title, lead, the scope picker, Back To Tests and Outline and the one Primary action Add Input Page. -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <StackPanel Grid.Column="0" Classes="StackSm">
@@ -33,7 +33,7 @@
                     <Button Classes="Outline" VerticalAlignment="Bottom" Command="{Binding BackToSuiteCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back To Suite" />
+                            <TextBlock Text="Back To Tests and Outline" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="AddInputPageButton" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding AddInputPageCommand}">
