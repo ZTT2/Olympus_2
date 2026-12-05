@@ -50,6 +50,25 @@ public sealed record SimulationDicomRequest(
 
     /// <summary>Series Number (0020,0011): the series' ordinal within the study (1 for the acquisition's).</summary>
     public int SeriesNumber { get; init; } = 1;
+
+    /// <summary>
+    /// A reformatted series' geometry (D256): each slice's first-pixel centre and the row and column directions (scanner frame, LPS).
+    /// Null for an axial series, which takes its geometry from the volume. With it, Image Type value 3 is REFORMATTED and Slice Location
+    /// is each slice's position along the plane's normal (the volume's <see cref="CtImageVolume.SliceCentresZMm"/>).
+    /// </summary>
+    public CtReformatGeometry? Reformat { get; init; }
+}
+
+/// <summary>The geometry of a reformatted series as the writer needs it (D256).</summary>
+public sealed record CtReformatGeometry(IReadOnlyList<Olympus.Simulation.Geometry.Vec3> FirstPixelCentresMm, Olympus.Simulation.Geometry.Vec3 RowDirection,
+    Olympus.Simulation.Geometry.Vec3 ColumnDirection)
+{
+    /// <summary>The geometry of <paramref name="reformat"/>.</summary>
+    public static CtReformatGeometry Of(CtReformat reformat)
+    {
+        ArgumentNullException.ThrowIfNull(reformat);
+        return new(reformat.FirstPixelCentresMm, reformat.Plane.RowDirection, reformat.Plane.ColumnDirection);
+    }
 }
 
 /// <summary>
@@ -151,6 +170,12 @@ public static class DicomSimulationWriter
 
     /// <summary>Value 3 of Image Type: the CT Image IOD (C.8.2.1.1.1) requires AXIAL or LOCALIZER.</summary>
     private const string ImageTypeAxial = "AXIAL";
+
+    /// <summary>
+    /// Value 3 of a reformatted series (D256): REFORMATTED, as scanners write their multiplanar reformats (the CT Image IOD's defined terms
+    /// are AXIAL and LOCALIZER; readers take the plane from Image Orientation (Patient)).
+    /// </summary>
+    private const string ImageTypeReformatted = "REFORMATTED";
     private static readonly string[] PatientPositions = { "HFS", "HFP", "HFDR", "HFDL", "FFS", "FFP", "FFDR", "FFDL" };
 
     /// <summary>5x7 glyphs of SIMULATED, one string of 7 row bit-patterns ('1' = ink) per letter.</summary>
@@ -222,6 +247,8 @@ public static class DicomSimulationWriter
         if (v.Columns < MinimumSize || v.Rows < MinimumSize || v.Columns > ushort.MaxValue || v.Rows > ushort.MaxValue)
             throw new ArgumentException($"Images must be {MinimumSize} to {ushort.MaxValue} pixels in each direction.", nameof(r));
         if ((long)v.Columns * v.Rows * v.SliceCount != v.Hu.LongLength) throw new ArgumentException("The pixel count does not match the volume size.", nameof(r));
+        if (r.Reformat is { } reformat && reformat.FirstPixelCentresMm.Count != v.SliceCount)
+            throw new ArgumentException("A reformat needs one first-pixel position per slice.", nameof(r));
         if (!PatientPositions.Contains(r.PatientPosition)) throw new ArgumentException("Unknown patient position: " + r.PatientPosition, nameof(r));
         if (string.IsNullOrWhiteSpace(r.OutputFolder)) throw new ArgumentException("No output folder.", nameof(r));
         // The writer sets no Specific Character Set, so the kernel name and the comments must be ASCII (the default repertoire).
@@ -301,7 +328,7 @@ public static class DicomSimulationWriter
         var date = whenUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var time = whenUtc.ToString("HHmmss", CultureInfo.InvariantCulture);
 
-        ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", ImageTypeAxial, SimulationMarkers.ImageTypeToken);
+        ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", r.Reformat is null ? ImageTypeAxial : ImageTypeReformatted, SimulationMarkers.ImageTypeToken);
         ds.AddOrUpdate(DicomTag.SOPClassUID, CtImageStorage);
         ds.AddOrUpdate(DicomTag.SOPInstanceUID, Uid());
         ds.AddOrUpdate(DicomTag.StudyDate, date);
@@ -345,9 +372,20 @@ public static class DicomSimulationWriter
         ds.AddOrUpdate(DicomTag.SliceThickness, Ds(v.SliceThicknessMm));
         if (v.SliceCount > 1) ds.AddOrUpdate(DicomTag.SpacingBetweenSlices, Ds(Math.Abs(v.SliceCentresZMm[1] - v.SliceCentresZMm[0])));
         ds.AddOrUpdate(DicomTag.PixelSpacing, Ds(v.PixelSpacingMm), Ds(v.PixelSpacingMm));
-        // Image Position (Patient) is the centre of the first pixel; rows run along +y, columns along +x (no flip needed).
-        ds.AddOrUpdate(DicomTag.ImagePositionPatient, Ds(v.FirstPixelCentreMm.X), Ds(v.FirstPixelCentreMm.Y), Ds(v.SliceCentresZMm[slice]));
-        ds.AddOrUpdate(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
+        if (r.Reformat is { } reformat)
+        {
+            // D256: the plane's own geometry; the row and column directions rounded to 6 decimals (a DS of at most 16 characters)
+            var p = reformat.FirstPixelCentresMm[slice];
+            ds.AddOrUpdate(DicomTag.ImagePositionPatient, Ds(p.X), Ds(p.Y), Ds(p.Z));
+            ds.AddOrUpdate(DicomTag.ImageOrientationPatient, Ds(reformat.RowDirection.X), Ds(reformat.RowDirection.Y), Ds(reformat.RowDirection.Z),
+                Ds(reformat.ColumnDirection.X), Ds(reformat.ColumnDirection.Y), Ds(reformat.ColumnDirection.Z));
+        }
+        else
+        {
+            // Image Position (Patient) is the centre of the first pixel; rows run along +y, columns along +x (no flip needed).
+            ds.AddOrUpdate(DicomTag.ImagePositionPatient, Ds(v.FirstPixelCentreMm.X), Ds(v.FirstPixelCentreMm.Y), Ds(v.SliceCentresZMm[slice]));
+            ds.AddOrUpdate(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
+        }
         ds.AddOrUpdate(DicomTag.SliceLocation, Ds(v.SliceCentresZMm[slice]));
         ds.AddOrUpdate(DicomTag.RescaleIntercept, Ds(RescaleInterceptHu));
         ds.AddOrUpdate(DicomTag.RescaleSlope, "1");
