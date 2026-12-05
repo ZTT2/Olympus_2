@@ -16,98 +16,22 @@ using Olympus_2.Tests.TestSupport;
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>
-///     Phase 4 of the UI redesign on the Test Suites screens: each suite home card names its action and exactly one card
-///     action is Primary; every Back button reads "Back To" and the screen it returns to; the filtered-empty states clear the filter.
+///     Phase 4 of the UI redesign on the Test Suites screens: every Back button reads "Back To" and the screen it returns to; the filtered-empty states clear the filter.
 /// </summary>
 public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
 {
-    [Fact]
-    public void Home_cards_name_their_action()
-    {
-        var home = new SuiteHomeViewModel();
-
-        Assert.Equal(new[] { "Edit Tests", "Edit Pages", "Edit Scope", "Open Preview", "Review" },
-            home.Cards.Select(c => c.ActionText).ToArray());
-    }
-
-    [Fact]
-    public void Suite_home_has_five_cards_and_Edit_Tests_is_the_only_Primary_with_and_without_errors()
-    {
-        var home = new SuiteHomeViewModel();
-        Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview", "Publish" }, home.Cards.Select(c => c.Title).ToArray());
-
-        home.Update(9, 3, 0, 2, 1, 1);
-        Assert.Equal("Tests and Outline", Assert.Single(home.Cards, c => c.IsPrimaryAction).Title);
-        Assert.Equal("Edit Tests", home.Cards[0].ActionText);
-
-        home.Update(9, 3, 0, 0, 1, 1);
-        Assert.Equal("Tests and Outline", Assert.Single(home.Cards, c => c.IsPrimaryAction).Title);
-    }
-
-    [Fact]
-    public void Header_problem_chip_shows_the_count_and_Publish_names_the_errors()
-    {
-        var home = new SuiteHomeViewModel();
-        Assert.False(home.HasProblems);
-
-        home.Update(9, 3, 0, 2, 1, 1);
-        Assert.True(home.HasProblems);
-        Assert.True(home.HasErrors);
-        Assert.Equal(3, home.ProblemCount);
-        Assert.Equal("3 problems", home.ProblemsText);
-        Assert.Equal("2 problems to fix first", home.Cards.Single(c => c.Title == "Publish").Summary);
-
-        home.Update(9, 3, 0, 0, 1, 1);
-        Assert.False(home.HasErrors);
-        Assert.Equal("1 problem", home.ProblemsText);
-
-        home.Update(9, 3, 0, 0, 0, 1);
-        Assert.False(home.HasProblems);
-    }
-
-    [Fact]
-    public async Task Header_problem_chip_command_opens_the_Problems_screen()
-    {
-        var home = new SuiteHomeViewModel();
-        SuiteScreen? opened = null;
-        home.Navigate = s => { opened = s; return Task.CompletedTask; };
-
-        await home.OpenProblemsCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.Problems, opened);
-    }
-
     [AvaloniaFact]
     public void Back_label_names_the_screen_it_returns_to()
     {
         var page = new TestSuitesViewModel();
 
         Assert.Equal("Back To Suites", page.GoBackText);
-        page.PreviousScreen = SuiteScreen.Home;
-        Assert.Equal("Back To Suite Home", page.GoBackText);
         page.PreviousScreen = SuiteScreen.EditTest;
         Assert.Equal("Back To Edit Test", page.GoBackText);
         page.PreviousScreen = SuiteScreen.Outline;
         Assert.Equal("Back To Tests and Outline", page.GoBackText);
         page.EditSource = SuiteEditSource.Library;
         Assert.Equal("Back To Test Library", page.GoBackText);
-    }
-
-    [AvaloniaFact]
-    public void Suite_home_shows_Back_To_Suites_and_the_card_actions()
-    {
-        var home = new SuiteHomeViewModel();
-        var view = new SuiteHomeView { DataContext = home };
-        var window = TestWindows.Show(view, 1456, 819);
-
-        var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-        Assert.Contains("Back To Suites", texts);
-        Assert.DoesNotContain("Back To Suite List", texts);
-        Assert.Contains("Edit Tests", texts);
-        Assert.Contains("Review", texts);
-        Assert.DoesNotContain("View Problems", texts);
-        Assert.DoesNotContain("Open", texts);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -143,7 +67,7 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
-    public void Selecting_a_suite_fills_the_preview_with_the_numbers_the_suite_home_shows()
+    public void Selecting_a_suite_fills_the_preview_with_the_numbers_of_its_draft()
     {
         var ct = PrepareSuite("CT", withDraft: true);
         using var page = new TestSuitesViewModel();
@@ -154,14 +78,11 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         Assert.Equal(ct.Name, page.PreviewTitle);
         Assert.StartsWith("CT · ", page.PreviewSubtitle);
         Assert.NotNull(page.Draft);
-        var home = page.Home!;
-        Assert.Equal(home.Cards.Single(c => c.Title == "Tests and Outline").Count, page.PreviewTestCount.ToString());
-        Assert.Equal(home.Cards.Single(c => c.Title == "Input Pages").Count, page.PreviewPageCount.ToString());
-        Assert.Equal(home.Cards.Single(c => c.Title == "Scope").Count, page.Draft!.Definition.Overrides.Count.ToString());
-        Assert.EndsWith($" in {page.PreviewGroupCount} {(page.PreviewGroupCount == 1 ? "group" : "groups")}", home.Cards.Single(c => c.Title == "Tests and Outline").Summary);
+        Assert.Equal(page.Draft!.Definition.Tests.Count, page.PreviewTestCount);
+        Assert.Equal(page.Draft.Definition.Pages.Count, page.PreviewPageCount);
         Assert.StartsWith($"{page.PreviewTestCount} in ", page.PreviewTestsText);
-        var problems = page.Draft.ErrorCount + page.Draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning);
-        Assert.Equal(home.ProblemCount, problems);
+        var problems = page.Draft.ErrorCount + page.Draft.WarningCount;
+        Assert.Equal(problems == 0 ? "No problems" : problems == 1 ? "1 problem" : $"{problems} problems", page.Draft.ProblemsChipText);
         Assert.Equal(problems > 0, page.PreviewHasProblems);
         Assert.Equal(page.PreviewTestCount + page.PreviewGroupCount, page.PreviewOutline.Count);
         Assert.Equal(page.PreviewGroupCount, page.PreviewOutline.Count(r => r.IsGroup));
@@ -181,26 +102,13 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
-    public async Task Edit_Draft_opens_the_draft_on_the_Tests_and_Outline_screen()
-    {
-        var ct = PrepareSuite("CT", withDraft: true);
-        using var page = new TestSuitesViewModel();
-        Select(page, ct);
-
-        await page.EditDraftCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
-        Assert.Equal(ct.Id, page.List.SelectedSuite!.Id);
-    }
-
-    [AvaloniaFact]
     public async Task Back_To_Suites_returns_to_the_list_with_the_same_suite_previewed()
     {
         var ct = PrepareSuite("CT", withDraft: true);
         using var page = new TestSuitesViewModel();
         Select(page, ct);
         await page.OpenSuiteCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
 
         await page.BackToListCommand.ExecuteAsync(null);
 
@@ -232,7 +140,7 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         rows.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter, Source = rows });
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Same(page.OpenSuiteCommand, page.List.OpenCommand);
         window.Close();
     }
@@ -250,14 +158,16 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         Assert.DoesNotContain("Open", texts);
         Assert.DoesNotContain("Action", texts);
         Assert.False(page.ShowsBreadcrumbBar);
-        Assert.Contains("Edit Draft", texts);
+        Assert.Contains("Versions", texts);
+        Assert.DoesNotContain("Edit Draft", texts);
         Assert.Contains("Open Suite", texts);
         Assert.Contains("Outline", texts);
 
         Button Named(string text) => view.GetVisualDescendants().OfType<Button>()
             .First(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));
         Assert.Same(page.List.ImportCommand, Named("Import Suite…").Command);
-        Assert.Same(page.EditDraftCommand, Named("Edit Draft").Command);
+        Assert.Same(page.ShowScreenCommand, Named("Versions").Command);
+        Assert.Equal(SuiteScreen.Versions, Named("Versions").CommandParameter);
         Assert.Same(page.OpenSuiteCommand, Named("Open Suite").Command);
         Assert.NotNull(Named("New Suite").Flyout);
         var goToProblems = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "GoToProblemsButton");

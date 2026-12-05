@@ -7,7 +7,7 @@ namespace Olympus_2.Tests.SimRad;
 
 /// <summary>
 /// Sim Med radiograph and MR orders made for real through the provider (explicit, a few minutes): every DX study inside Sim Med's DX wait
-/// (3 minutes), the stroke MR on BrainWeb subject 04 (OLYMPUS_BRAINWEB_DIR, default the data folder's RealAnatomy\brain) inside its MR
+/// (5 minutes, D243), the stroke MR on BrainWeb subject 04 (OLYMPUS_BRAINWEB_DIR, default the data folder's RealAnatomy\brain) inside its MR
 /// wait (10 minutes), as full sets of DICOM files. The images and a timing report (olympus-simrad-dx-mr.txt) go to the user's own temp
 /// folder (the test environment redirects TEMP to a folder it deletes), so they can be looked at afterwards.
 /// </summary>

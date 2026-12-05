@@ -61,6 +61,8 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
+            <!-- On the screens of the open draft the suite toolbar takes the breadcrumb's place -->
+            <designer:SuiteToolbar Grid.Row="0" IsVisible="{Binding ShowsSuiteToolbar}" />
             <!-- On the suite list the page tabs sit in the left panel (about 60 %) and the preview of the selected suite fills the right;
                  on every other screen and tab the tabs span the whole width, as before -->
             <!-- A failed load of the suite list, the suite versions or the open draft: what went wrong and Retry (nothing is shown when no load failed) -->
@@ -77,7 +79,6 @@
                             <Grid Classes="SuiteScreens" Classes.Inset="{Binding !IsSuiteListScreen}">
                                 <Panel IsVisible="{Binding IsSuiteListScreen}"><views:SuiteListPane DataContext="{Binding List}" /></Panel>
                                 <Panel IsVisible="{Binding IsVersionsScreen}"><views:VersionListPane DataContext="{Binding List}" /></Panel>
-                                <Panel IsVisible="{Binding IsHomeScreen}"><views:SuiteHomeView DataContext="{Binding Home}" /></Panel>
                                 <Panel IsVisible="{Binding IsOutlineScreen}"><views:SuiteDraftPane DataContext="{Binding Draft}" /></Panel>
                                 <Panel IsVisible="{Binding IsScopeScreen}"><views:ScopePane DataContext="{Binding Scope}" /></Panel>
                                 <Panel IsVisible="{Binding IsPreviewScreen}"><views:PreviewScreen DataContext="{Binding}" /></Panel>

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
@@ -15,9 +17,39 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>A stat tile over the Dosimetry list: a count (or value) for the site; a click filters the list by it.</summary>
+public sealed partial class DoseStatTile : ObservableObject
+{
+    public DoseStatTile(string id, string label)
+    {
+        Id = id;
+        Label = label;
+    }
+
+    public string Id { get; }
+    public string Label { get; }
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    private string _value = "0";
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    private string _hint = string.Empty;
+
+    /// <summary>The value is drawn in the warning colour (reports above a notification level).</summary>
+    [ObservableProperty] private bool _isWarning;
+
+    /// <summary>The tile filters the list.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    private bool _isActive;
+
+    public string AccessibleName => $"{Label}: {Value}. {Hint}. " + (IsActive ? "Showing only these reports; click to show all." : "Click to show only these reports.");
+}
+
 /// <summary>
 /// Dosimetry (physicist applications): patient dose estimates for radiography, fluoroscopy, CT and fetal dose,
-/// filed by site. Each report names the patient (MRN) and the unit(s) used; the site is the main filter.
+/// filed by site. Each report names the patient (MRN) and the unit(s) used; the site is the main filter. Over the list:
+/// four stat tiles that filter it, and a chart (View switch: Levels · Timeline) that draws each report against the
+/// practice's dose notification levels (the notification-levels decision). The detail pane is shown only while a report is selected (the detail-pane rule).
 /// </summary>
 public partial class DosimetryViewModel : PageViewModel
 {
@@ -27,19 +59,38 @@ public partial class DosimetryViewModel : PageViewModel
     protected override ToastManager? Toasts => Toast;
 
     private Dictionary<int, Units> _units = new();
+    private IReadOnlyDictionary<string, IReadOnlyList<double>> _levels = new Dictionary<string, IReadOnlyList<double>>();
+
+    public const string TileThisYear = "year";
+    public const string TileAbove = "above";
+    public const string TileFetal = "fetal";
+    public const string TileCt = "ct";
 
     public DosimetryViewModel()
     {
         Dialog = new DialogManager();
         Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
         Toast = new ToastManager();
+        Tiles = new[]
+        {
+            new DoseStatTile(TileThisYear, "Reports this year"), new DoseStatTile(TileAbove, "Above a level"),
+            new DoseStatTile(TileFetal, "Fetal dose cases"), new DoseStatTile(TileCt, "Highest CT DLP")
+        };
         // Grouped by exam type; the exam date is each row's own text.
         Source = GridColumns.Grouped(Groups, "Exam type / exam date")
+            .WithItemTrimmedText<DoseReportDisplay>("Patient", r => r.Report.PatientName, TrimmedGridColumns.Share(2))
             .WithItemText<DoseReportDisplay, string>("MRN", r => r.Report.PatientMrn)
-            .WithItemTrimmedText<DoseReportDisplay>("Patient", r => r.Report.PatientName, TrimmedGridColumns.Share())
-            .WithItemTrimmedText<DoseReportDisplay>("Result", r => r.ResultSummary, TrimmedGridColumns.Share(2))
-            .WithItemTrimmedText<DoseReportDisplay>("Physicist", r => r.Report.Physicist, TrimmedGridColumns.Share());
-        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
+            .WithItemText<DoseReportDisplay, string>("Result", r => r.LevelValueText)
+            .WithItemTemplate<DoseReportDisplay>("Level", r => StatusBadgeCell.Create(r.Level?.ChipText, LevelBadgeClass(r.Level)), r => r.Level?.ChipText);
+        Source.RowSelection!.SelectionChanged += (_, _) =>
+        {
+            if (Source.RowSelection?.SelectedItem?.Item is { } item)
+            {
+                Selected = item;
+                _pickedOnChart = false;
+            }
+            else if (!_keepOffListSelection) Selected = null;
+        };
         Items.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasNoItems));
@@ -59,10 +110,13 @@ public partial class DosimetryViewModel : PageViewModel
     public BulkObservableCollection<Sites> Sites { get; } = new();
     public BulkObservableCollection<DoseReportDisplay> Items { get; } = new();
 
-    /// <summary>The rows of the grid: the reports that match the filter, grouped by exam type.</summary>
+    /// <summary>The rows of the grid: the reports that match the filters, grouped by exam type.</summary>
     public BulkObservableCollection<GroupRow<DoseReportDisplay>> Groups { get; } = new();
 
     public HierarchicalTreeDataGridSource<GroupRow<DoseReportDisplay>> Source { get; }
+
+    /// <summary>The four stat tiles, in order: reports this year, above a notification level, fetal dose cases, highest CT DLP.</summary>
+    public IReadOnlyList<DoseStatTile> Tiles { get; }
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
@@ -71,34 +125,162 @@ public partial class DosimetryViewModel : PageViewModel
 
     public bool HasSite => SelectedSite is not null;
 
-    /// <summary>A site is chosen but has no dosimetry reports (the empty state over the list).</summary>
+    /// <summary>A site is chosen but has no dose reports (the empty state over the list).</summary>
     public bool HasNoItems => HasSite && Items.Count == 0;
 
-    /// <summary>The site has reports but the filter hides all of them.</summary>
-    public bool NoMatches
-    {
-        get
-        {
-            var f = FilterText?.Trim();
-            return HasSite && Items.Count > 0 && !string.IsNullOrEmpty(f) && !Items.Any(r => Matches(r, f));
-        }
-    }
+    /// <summary>The site has reports but the filters hide all of them.</summary>
+    public bool NoMatches => HasSite && Items.Count > 0 && (IsFiltering || ActiveTile is not null) && _shownCount == 0;
+
+    private int _shownCount;
 
     /// <summary>The filter box holds text.</summary>
     public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
 
-    partial void OnSelectedSiteChanged(Sites? value) => Refresh();
+    partial void OnSelectedSiteChanged(Sites? value)
+    {
+        SetTile(null);
+        Refresh();
+    }
 
     /// <summary>Narrows the site's reports by MRN, patient name or exam type.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsFiltering), nameof(NoMatches))]
     private string? _filterText;
 
+    /// <summary>Clears the filter box and the tile filter.</summary>
     [RelayCommand]
-    private void ClearFilter() => FilterText = string.Empty;
+    private void ClearFilter()
+    {
+        SetTile(null);
+        FilterText = string.Empty;
+        ApplyFilter();
+    }
 
     partial void OnFilterTextChanged(string? value) => ApplyFilter();
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedHeading))]
+    // ------------------------------------------------------------------ tiles
+
+    /// <summary>The tile that filters the list (its <see cref="DoseStatTile.Id"/>), or null.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasActiveTile), nameof(ActiveTileLabel), nameof(NoMatches))]
+    private string? _activeTile;
+
+    public bool HasActiveTile => ActiveTile is not null;
+
+    /// <summary>The active tile's label, shown on the list's "clear" chip.</summary>
+    public string ActiveTileLabel => Tiles.FirstOrDefault(t => t.Id == ActiveTile)?.Label ?? string.Empty;
+
+    /// <summary>A click on a tile: show only its reports; a second click shows everything again.</summary>
+    [RelayCommand]
+    private void ToggleTile(DoseStatTile? tile)
+    {
+        if (tile is null) return;
+        SetTile(ActiveTile == tile.Id ? null : tile.Id);
+        ApplyFilter();
+    }
+
+    [RelayCommand]
+    private void ClearTile()
+    {
+        SetTile(null);
+        ApplyFilter();
+    }
+
+    private void SetTile(string? id)
+    {
+        ActiveTile = id;
+        foreach (var t in Tiles) t.IsActive = t.Id == id;
+    }
+
+    private bool MatchesTile(DoseReportDisplay r) => ActiveTile switch
+    {
+        TileThisYear => r.Report.ExamDate.Year == DateTime.Today.Year,
+        TileAbove => r.Level?.IsAbove == true,
+        TileFetal => r.Report.ExamType == DoseReport.Fetal,
+        TileCt => r.Report.ExamType == DoseReport.Ct,
+        _ => true
+    };
+
+    private void UpdateTiles(string? siteName)
+    {
+        var all = Items.ToList();
+        var thisYear = all.Count(r => r.Report.ExamDate.Year == DateTime.Today.Year);
+        Tiles[0].Value = thisYear.ToString(CultureInfo.CurrentCulture);
+        Tiles[0].Hint = $"{DateTime.Today.Year.ToString(CultureInfo.InvariantCulture)} · {siteName}";
+
+        var above = all.Where(r => r.Level?.IsAbove == true).ToList();
+        Tiles[1].Value = above.Count.ToString(CultureInfo.CurrentCulture);
+        Tiles[1].IsWarning = above.Count > 0;
+        Tiles[1].Hint = above.Count > 0
+            ? string.Join(", ", above.Select(r => r.Report.ExamType).Distinct().OrderBy(t => Array.IndexOf(DoseReport.ExamTypes.ToArray(), t)))
+            : _levels.Values.Any(l => l.Count > 0) ? "None above a level" : "No notification level set";
+
+        var fetal = all.Where(r => r.Report.ExamType == DoseReport.Fetal).ToList();
+        var fetalLevels = _levels.TryGetValue(DoseReport.Fetal, out var fl) ? fl : Array.Empty<double>();
+        Tiles[2].Value = fetal.Count.ToString(CultureInfo.CurrentCulture);
+        Tiles[2].Hint = fetal.Count == 0 ? "None" :
+            fetalLevels.Count == 0 ? "No notification level set" :
+            fetal.Count(r => r.Level?.IsAbove == true) is var n and > 0 ? $"{n} at or above {DoseNotificationLevels.QuantityFor(DoseReport.Fetal).FormatLevel(fetalLevels[0])}" :
+            $"All below {DoseNotificationLevels.QuantityFor(DoseReport.Fetal).FormatLevel(fetalLevels[0])}";
+
+        var ct = all.Where(r => r.Report.ExamType == DoseReport.Ct).ToList();
+        var ctMax = ct.Select(r => r.Level?.Value).Where(v => v is not null).Select(v => v!.Value).DefaultIfEmpty(double.NaN).Max();
+        Tiles[3].Value = double.IsNaN(ctMax) ? "—" : DoseWorksheet.F(ctMax);
+        Tiles[3].Hint = (ct.Count == 1 ? "mGy·cm · 1 CT report" : $"mGy·cm · {ct.Count.ToString(CultureInfo.CurrentCulture)} CT reports");
+    }
+
+    // ------------------------------------------------------------------ view switch and chart
+
+    /// <summary>The View switch: lanes by exam date (Timeline) instead of values against the levels (Levels).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLevelsView), nameof(ChartTitle), nameof(ChartHint))]
+    private bool _isTimeline;
+
+    public bool IsLevelsView
+    {
+        get => !IsTimeline;
+        set => IsTimeline = !value;
+    }
+
+    public string ChartTitle => IsTimeline ? "Dose Reports over Time" : "Dose against Notification Levels";
+
+    public string ChartHint => HasActiveTile ? $"Showing {ActiveTileLabel.ToLower(CultureInfo.CurrentCulture)} · other reports dimmed"
+        : IsTimeline ? $"Each dot is one report on its exam date · {ChartWindow?.RangeText}"
+        : "Each point is one report · dashed lines are the practice's notification levels";
+
+    [ObservableProperty] private IReadOnlyList<DoseChartSeries> _chartSeries = Array.Empty<DoseChartSeries>();
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ChartHint))] private DoseChartWindow? _chartWindow;
+
+    private void BuildChart(IReadOnlyCollection<DoseReportDisplay> shown)
+    {
+        ChartWindow = DoseChartWindow.For(Items.Select(i => i.Report.ExamDate), DateTime.Today);
+        var window = ChartWindow;
+        ChartSeries = DoseNotificationLevels.Quantities.Select(q =>
+        {
+            var levels = _levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>();
+            var reports = Items.Where(i => i.Report.ExamType == q.ExamType).ToList();
+            var points = reports.Select(r => new DoseChartPoint(r, r.Report.ExamDate, r.Level?.Value, r.Level?.IsAbove == true, !shown.Contains(r)))
+                .ToList();
+            var scale = DoseChartScale.For(points.Where(p => window.Contains(p.Date)).Select(p => p.Value ?? 0), levels);
+            return new DoseChartSeries(q, levels, points, scale);
+        }).ToList();
+        OnPropertyChanged(nameof(ChartHint));
+    }
+
+    [RelayCommand]
+    private void SelectReport(DoseReportDisplay? report)
+    {
+        Select(report);
+        _pickedOnChart = report is not null;
+    }
+
+    // The selected report was picked on the chart: it stays selected while the filters leave it out of the list.
+    private bool _pickedOnChart;
+
+    // ------------------------------------------------------------------ selection and detail pane
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedHeading), nameof(SelectedSubheading), nameof(SelectedValueText),
+        nameof(SelectedIsAbove), nameof(SelectedLevelChip), nameof(SelectedLevelBadgeClass), nameof(SelectedHasNoLevel),
+        nameof(SelectedGaugeLevels), nameof(SelectedGaugeScale), nameof(SelectedLevelSentence))]
+    [NotifyCanExecuteChangedFor(nameof(DuplicateCommand))]
     private DoseReportDisplay? _selected;
 
     public bool HasSelected => Selected is not null;
@@ -107,7 +289,44 @@ public partial class DosimetryViewModel : PageViewModel
     public string SelectedHeading => Selected?.Report is not { } r ? "Report"
         : string.IsNullOrWhiteSpace(r.PatientName) ? $"MRN {r.PatientMrn}" : r.PatientName;
 
-    /// <summary>How many reports the list shows after the filter ("4 shown"); empty until a site's reports load.</summary>
+    /// <summary>"Fluoroscopy · 2026-10-17 · Cedar Ridge".</summary>
+    public string SelectedSubheading => Selected is not { } s ? string.Empty
+        : string.Join(" · ", new[] { s.Report.ExamType, s.ExamDateText, s.SiteName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    /// <summary>The level quantity's value, large ("1.8 Gy"), with its name above it.</summary>
+    public string SelectedValueText => Selected?.LevelValueText ?? string.Empty;
+
+    public bool SelectedIsAbove => Selected?.Level?.IsAbove == true;
+    public string SelectedLevelChip => Selected?.Level?.ChipText ?? string.Empty;
+    public string? SelectedLevelBadgeClass => LevelBadgeClass(Selected?.Level);
+    public bool SelectedHasNoLevel => Selected?.Level?.State == DoseLevelState.NoLevelSet;
+    public string SelectedLevelSentence => Selected?.Level?.Sentence ?? string.Empty;
+
+    /// <summary>The gauge's level marks and scale (the selected report's exam type).</summary>
+    public IReadOnlyList<double> SelectedGaugeLevels => Selected is { } s && _levels.TryGetValue(s.Report.ExamType, out var l) ? l : Array.Empty<double>();
+
+    public DoseChartScale? SelectedGaugeScale => Selected is not { } s ? null
+        : ChartSeries.FirstOrDefault(c => c.ExamType == s.Report.ExamType)?.Scale is { } scale && s.Level?.Value is { } v && v <= scale.Max
+            ? scale
+            : DoseChartScale.For(new[] { Selected?.Level?.Value ?? 0 }, SelectedGaugeLevels);
+
+    public static string? LevelBadgeClass(DoseLevelCheck? level) => level?.State switch
+    {
+        DoseLevelState.Above => "Warning",
+        null => null,
+        _ => "Neutral"
+    };
+
+    /// <summary>Closes the detail pane (the selection is cleared).</summary>
+    [RelayCommand]
+    private void CloseDetail()
+    {
+        Source.RowSelection?.Clear();
+        Selected = null;
+        _pickedOnChart = false;
+    }
+
+    /// <summary>How many reports the list shows after the filters ("3 of 6"); empty until a site's reports load.</summary>
     [ObservableProperty] private string _shownText = string.Empty;
 
     [ObservableProperty] private string _summary = string.Empty;
@@ -124,6 +343,9 @@ public partial class DosimetryViewModel : PageViewModel
             _units = new Dictionary<int, Units>();
             Items.Clear();
             Groups.Clear();
+            ChartSeries = Array.Empty<DoseChartSeries>();
+            ChartWindow = null;
+            UpdateTiles(site?.Name);
             Summary = string.Empty;
             ShownText = string.Empty;
             Selected = null;
@@ -140,15 +362,21 @@ public partial class DosimetryViewModel : PageViewModel
         _ = Loading.Run("the dose reports", () =>
         {
             var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
-            return (Units: units, Reports: DoseReports.ForSites(new[] { siteId }));
+            return (Units: units, Reports: DoseReports.ForSites(new[] { siteId }), Levels: DoseNotificationLevels.GetAll());
         }, loaded =>
         {
             var keep = Selected?.Report.Id;   // read here, not captured: Retry runs this again later
             _units = loaded.Units;
+            _levels = loaded.Levels;
             Items.ReplaceAll(loaded.Reports.Select(r =>
-                new DoseReportDisplay(r, siteName, r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())));
+                new DoseReportDisplay(r, siteName, r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())
+                {
+                    Level = DoseNotificationLevels.Check(r, loaded.Levels.TryGetValue(r.ExamType, out var l) ? l : null)
+                }));
             ReportsLoaded = true;
             Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
+            UpdateTiles(siteName);
+            Selected = null;
             ApplyFilter();
             Select(Items.FirstOrDefault(i => i.Report.Id == keep));
         });
@@ -159,6 +387,9 @@ public partial class DosimetryViewModel : PageViewModel
     private int? _reportsSiteId;
     private bool _reportsLoaded;
 
+    // A report picked on the chart that the filters leave out of the list stays selected while the list has no row for it.
+    private bool _keepOffListSelection;
+
     private bool ReportsLoaded
     {
         get => _reportsLoaded;
@@ -166,6 +397,7 @@ public partial class DosimetryViewModel : PageViewModel
         {
             _reportsLoaded = value;
             NewCommand.NotifyCanExecuteChanged();
+            DuplicateCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -175,14 +407,16 @@ public partial class DosimetryViewModel : PageViewModel
     private void ApplyFilter()
     {
         var f = FilterText?.Trim();
-        var keep = Selected?.Report.Id;
-        var shown = string.IsNullOrEmpty(f) ? Items.ToList() : Items.Where(r => Matches(r, f)).ToList();
+        var keep = Selected;
+        var shown = Items.Where(r => MatchesTile(r) && (string.IsNullOrEmpty(f) || Matches(r, f))).ToList();
+        _shownCount = shown.Count;
         Groups.ReplaceAll(GroupedRows.Build(shown, r => r.ExamDateText, r => r.Report.ExamType, order: DoseReport.ExamTypes));
-        ShownText = HasSite && _reportsLoaded ? $"{shown.Count} shown" : string.Empty;
+        ShownText = HasSite && _reportsLoaded ? $"{shown.Count} of {Items.Count}" : string.Empty;
         Source.ExpandAll();
-        Selected = null;
-        if (keep is not null) GroupedRows.Select(Source, Groups, r => r.Report.Id == keep);
+        BuildChart(shown);
+        Select(keep is not null && (shown.Contains(keep) || _pickedOnChart) ? keep : null);
         OnPropertyChanged(nameof(NoMatches));
+        OnPropertyChanged(nameof(ChartHint));
     }
 
     private static bool Matches(DoseReportDisplay r, string f) =>
@@ -192,34 +426,54 @@ public partial class DosimetryViewModel : PageViewModel
 
     private void Select(DoseReportDisplay? item)
     {
+        if (item is null)
+        {
+            CloseDetail();
+            return;
+        }
+
+        _keepOffListSelection = true;
+        try
+        {
+            if (!GroupedRows.Select(Source, Groups, r => ReferenceEquals(r, item))) Source.RowSelection?.Clear();
+        }
+        finally { _keepOffListSelection = false; }
+
         Selected = item;
-        if (item is null) return;
-        GroupedRows.Select(Source, Groups, r => ReferenceEquals(r, item));
-        Selected ??= item;
+        OnPropertyChanged(nameof(SelectedGaugeScale));
     }
 
     [RelayCommand(CanExecute = nameof(CanNew))]
     private void New()
     {
         if (!CanNew) return;
-        Open(null);
+        Open(null, copy: false);
     }
 
     [RelayCommand]
     private void Edit()
     {
-        if (CanEdit && Selected is { } s) Open(s.Report);
+        if (CanEdit && Selected is { } s) Open(s.Report, copy: false);
     }
 
-    private void Open(DoseReport? existing)
+    private bool CanDuplicate => CanNew && Selected is not null;
+
+    /// <summary>A new report with the selected one's values (the exam date is today): for a second exam of the same kind.</summary>
+    [RelayCommand(CanExecute = nameof(CanDuplicate))]
+    private void Duplicate()
     {
-        var editor = new DoseReportEditorViewModel(Dialog, SelectedSite!, _units.Values.ToList(), existing);
+        if (CanDuplicate && Selected is { } s) Open(s.Report, copy: true);
+    }
+
+    private void Open(DoseReport? existing, bool copy)
+    {
+        var editor = new DoseReportEditorViewModel(Dialog, SelectedSite!, _units.Values.ToList(), existing, copy);
         Dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {
                 Refresh();
                 Select(Items.FirstOrDefault(i => i.Report.Id == editor.SavedId));
-                NotifyUser("Dosimetry", existing is null ? "Report added" : "Report saved");
+                NotifyUser("Dosimetry", existing is null || copy ? "Report added" : "Report saved");
             })
             .Show();
     }
@@ -311,17 +565,19 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     private readonly DoseReport? _existing;
     private readonly Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
 
-    public DoseReportEditorViewModel(DialogManager dialog, Sites site, IReadOnlyList<Units> siteUnits, DoseReport? existing)
+    /// <param name="existing">The report to edit, or to copy from when <paramref name="copy"/>; null for a new, empty report.</param>
+    /// <param name="copy">A new report with <paramref name="existing"/>'s values and today's exam date (Duplicate Report).</param>
+    public DoseReportEditorViewModel(DialogManager dialog, Sites site, IReadOnlyList<Units> siteUnits, DoseReport? existing, bool copy = false)
     {
         _dialog = dialog;
-        _existing = existing;
+        _existing = copy ? null : existing;
         Site = site;
         _patientMrn = existing?.PatientMrn;
         _patientName = existing?.PatientName;
         _patientDob = existing?.PatientDob?.Date;
-        _examDate = (existing?.ExamDate ?? DateTime.Today).Date;
-        _physicist = existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
-        _notes = existing?.Notes;
+        _examDate = (copy ? DateTime.Today : existing?.ExamDate ?? DateTime.Today).Date;
+        _physicist = copy ? GlobalConfig.currentUser?.DisplayName ?? existing?.Physicist : existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
+        _notes = copy ? null : existing?.Notes;
         if (existing is not null)
             foreach (var (k, v) in existing.Inputs) _values[k] = v;
         foreach (var u in siteUnits.OrderBy(u => u.Modality).ThenBy(u => u.Room))

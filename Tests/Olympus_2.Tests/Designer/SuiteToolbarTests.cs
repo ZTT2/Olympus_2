@@ -1,0 +1,192 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Tests.TestSupport;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Olympus_2.Views.Designer;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Designer;
+
+/// <summary>
+///     Redesign C1, stage 0: Open Suite always lands in a draft (made from the latest version when the suite has none), there is no
+///     suite home, and the suite toolbar (draft chip, problems chip, Save Draft, Publish, Add Test, More) sits over the draft's screens.
+/// </summary>
+public sealed class SuiteToolbarTests : AdminDatabaseTests
+{
+    private static TestSuite Suite(string modality, bool withDraft)
+    {
+        var suite = SuiteManager.GetSuites().First(s => s.Modality == modality);
+        if (SuiteManager.GetDraft(suite.Id) is { } old) SuiteManager.DeleteDraft(old.Id);
+        if (withDraft) SuiteManager.CreateDraft(suite.Id, SuiteManager.GetLatestPublished(suite.Id)?.Id);
+        return suite;
+    }
+
+    private static TestSuitesViewModel PageOn(TestSuite suite)
+    {
+        var page = new TestSuitesViewModel();
+        page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
+        return page;
+    }
+
+    [AvaloniaFact]
+    public async Task Open_Suite_without_a_draft_makes_one_from_the_latest_published_version()
+    {
+        var ct = Suite("CT", withDraft: false);
+        var latest = SuiteManager.GetLatestPublished(ct.Id)!;
+        using var page = PageOn(ct);
+
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+
+        var draft = SuiteManager.GetDraft(ct.Id);
+        Assert.NotNull(draft);
+        Assert.Equal(latest.Id, draft!.BasedOnVersionId);
+        Assert.Equal(latest.Definition, draft.Definition);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(draft.Id, page.Draft!.VersionId);
+        Assert.True(page.Draft.MadeOnOpen);
+        Assert.Equal(latest.VersionNumber, page.Draft.BasedOnNumber);
+        Assert.Equal(latest.VersionNumber + 1, page.Draft.DraftNumber);
+        Assert.Contains("Opening the suite made this draft", page.Draft.DraftChipTip);
+    }
+
+    [AvaloniaFact]
+    public async Task Open_Suite_with_a_draft_opens_it_and_makes_no_other()
+    {
+        var ct = Suite("CT", withDraft: true);
+        var existing = SuiteManager.GetDraft(ct.Id)!;
+        using var page = PageOn(ct);
+
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+
+        Assert.Equal(existing.Id, SuiteManager.GetDraft(ct.Id)!.Id);
+        Assert.Single(SuiteManager.GetVersions(ct.Id), v => v.State == SuiteStates.Draft);
+        Assert.Equal(existing.Id, page.Draft!.VersionId);
+        Assert.False(page.Draft.MadeOnOpen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+    }
+
+    [AvaloniaFact]
+    public async Task The_draft_chip_names_the_draft_its_source_and_the_save_state()
+    {
+        var ct = Suite("CT", withDraft: false);
+        var latest = SuiteManager.GetLatestPublished(ct.Id)!.VersionNumber!.Value;
+        using var page = PageOn(ct);
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var draft = page.Draft!;
+
+        Assert.Matches($@"^Draft v{latest + 1} · from v{latest} · saved \d\d:\d\d$", draft.DraftChipText);
+
+        draft.Definition.Tests[0].Name += " (edited)";
+        draft.MarkEdited(null);
+        Assert.Equal($"Draft v{latest + 1} · from v{latest} · unsaved changes", draft.DraftChipText);
+
+        draft.SaveCommand.Execute(null);
+        Assert.False(draft.IsDirty);
+        Assert.Matches(@"· saved \d\d:\d\d$", draft.DraftChipText);
+    }
+
+    [AvaloniaFact]
+    public async Task The_toolbar_shows_on_the_draft_screens_and_the_breadcrumb_on_the_others()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        Assert.False(page.ShowsSuiteToolbar);
+
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        Assert.True(page.ShowsSuiteToolbar);
+        Assert.False(page.ShowsBreadcrumbBar);
+
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
+        Assert.True(page.ShowsSuiteToolbar);
+
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Publish);
+        Assert.False(page.ShowsSuiteToolbar);
+        Assert.True(page.ShowsBreadcrumbBar);
+        page.Publishing!.CancelCommand.Execute(null);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Versions);
+        Assert.False(page.ShowsSuiteToolbar);
+        Assert.True(page.ShowsBreadcrumbBar);
+    }
+
+    [AvaloniaFact]
+    public async Task Add_Test_on_Edit_Test_goes_to_Tests_and_Outline_through_the_leave_check()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var first = page.Draft!.Definition.Tests[0];
+        await page.OpenTestCommand.ExecuteAsync(first);
+        page.Draft.Definition.Tests[0].Name += " (edited)";
+        page.Draft.MarkEdited(null);
+        var count = page.Draft.Definition.Tests.Count;
+        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Stay);
+
+        await page.AddBlankTestCommand.ExecuteAsync(null);
+
+        Assert.Equal(SuiteScreen.EditTest, page.Screen);
+        Assert.Equal(count, page.Draft.Definition.Tests.Count);
+        Assert.Same(first, page.Draft.SelectedTest);
+
+        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
+        await page.AddBlankTestCommand.ExecuteAsync(null);
+
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(count + 1, page.Draft!.Definition.Tests.Count);
+        Assert.NotSame(first, page.Draft.SelectedTest);
+    }
+
+    [AvaloniaFact]
+    public async Task Open_Suite_opens_a_draft_made_elsewhere_after_the_list_was_read()
+    {
+        var ct = Suite("CT", withDraft: false);
+        using var page = PageOn(ct);
+        var made = SuiteManager.CreateDraft(ct.Id, SuiteManager.GetLatestPublished(ct.Id)!.Id);
+
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(made.Id, page.Draft!.VersionId);
+        Assert.Single(SuiteManager.GetVersions(ct.Id), v => v.State == SuiteStates.Draft);
+    }
+
+    [AvaloniaFact]
+    public void The_suite_toolbar_binds_its_actions_to_the_page_and_the_draft()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        page.OpenSuiteCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        var window = new Window { Width = 1600, Height = 900, Content = page };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var toolbar = window.GetVisualDescendants().OfType<SuiteToolbar>().Single();
+        Assert.True(toolbar.IsEffectivelyVisible);
+
+        Button Named(string name) => toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+        Assert.Same(page.BackToListCommand, Named("BackToSuitesButton").Command);
+        Assert.Same(page.Draft!.SaveCommand, Named("SaveDraftButton").Command);
+        Assert.Same(page.ShowScreenCommand, Named("PublishButton").Command);
+        Assert.Equal(SuiteScreen.Publish, Named("PublishButton").CommandParameter);
+        Assert.Same(page.ShowScreenCommand, Named("ProblemsChip").Command);
+        Assert.Equal(SuiteScreen.Problems, Named("ProblemsChip").CommandParameter);
+        var addMenu = Assert.IsType<MenuFlyout>(Named("AddTestButton").Flyout);
+        addMenu.ShowAt(Named("AddTestButton"));
+        Dispatcher.UIThread.RunJobs();
+        var items = addMenu.Items.OfType<MenuItem>().ToList();
+        Assert.Same(page.AddBlankTestCommand, items.Single(i => i.Name == "AddBlankTestItem").Command);
+        Assert.Same(page.AddFromPatternCommand, items.Single(i => i.Name == "AddFromPatternItem").Command);
+        Assert.Same(page.DuplicateSelectedTestCommand, items.Single(i => i.Name == "DuplicateTestItem").Command);
+        addMenu.Hide();
+        Assert.NotNull(Named("MoreButton").Flyout);
+        var chip = toolbar.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text?.StartsWith("Draft v") == true);
+        Assert.Equal(page.Draft.DraftChipText, chip.Text);
+        // No suite home and no ribbon on the screen any more.
+        var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+        Assert.DoesNotContain("Back To Suite Home", texts);
+        Assert.DoesNotContain("Suggest From Pattern…", texts);
+        window.Close();
+    }
+}

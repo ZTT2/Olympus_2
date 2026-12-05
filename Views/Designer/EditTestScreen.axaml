@@ -6,7 +6,7 @@
              x:DataType="vm:TestSuitesViewModel">
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Header: the way back first (Back To Suite Home for a suite test, Back To Test Library for a library test), the test
+        <!-- Header: the way back first (Back To Tests and Outline for a suite test, Back To Test Library for a library test), the test
              name and its place in the suite, previous and next, and the one accent button Save Test -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -14,7 +14,7 @@
                     <Button Classes="Outline" Command="{Binding BackToSuiteCommand}" IsVisible="{Binding ShowSuiteLinks}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back To Suite Home" />
+                            <TextBlock Text="Back To Tests and Outline" />
                         </StackPanel>
                     </Button>
                     <Button Classes="Outline" Command="{Binding BackToLibraryCommand}" IsVisible="{Binding IsLibraryEdit}">

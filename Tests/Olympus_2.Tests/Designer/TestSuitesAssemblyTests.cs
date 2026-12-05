@@ -58,6 +58,16 @@ public sealed class TestSuitesAssemblyTests
             View.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == content
                 || b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == content));
 
+        /// <summary>Opens the flyout of the suite toolbar's button <paramref name="button"/> and returns its item <paramref name="item"/>; the flyout stays open, so the item keeps its bindings.</summary>
+        public MenuItem ToolbarItem(string button, string item)
+        {
+            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == button);
+            var flyout = (MenuFlyout)owner.Flyout!;
+            flyout.ShowAt(owner);
+            Dispatcher.UIThread.RunJobs();
+            return flyout.Items.OfType<MenuItem>().Single(i => i.Name == item);
+        }
+
         public void Dispose()
         {
             Page.Dispose();
@@ -83,25 +93,21 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public async Task The_draft_toolbar_shows_the_new_buttons_and_enables_them_by_the_selection()
+    public async Task The_suite_toolbar_menus_hold_the_draft_actions_and_enable_them_by_the_selection()
     {
         using var f = new Fixture(openDraft: true);
         await f.ShowOutlineAsync();
 
-        var suggest = f.ButtonNamed("Suggest From Pattern…");
-        var save = f.ButtonNamed("Save To Library");
-        var tryOn = f.ButtonNamed("Try Draft On Unit…");
-
         f.Draft.SelectedTest = null;
         Dispatcher.UIThread.RunJobs();
-        Assert.True(suggest.IsEffectivelyEnabled);   // a pattern can start an empty suite
-        Assert.False(save.IsEnabled);
-        Assert.True(tryOn.IsEnabled);
+        Assert.True(f.ToolbarItem("AddTestButton", "AddFromPatternItem").IsEffectivelyEnabled);   // a pattern can start an empty suite
+        Assert.False(f.ToolbarItem("MoreButton", "SaveToLibraryItem").IsEnabled);
+        Assert.True(f.ToolbarItem("MoreButton", "TryOnUnitItem").IsEnabled);
 
         f.Draft.SelectedTest = f.Draft.Tests.First();
         Dispatcher.UIThread.RunJobs();
-        Assert.True(suggest.IsEnabled);
-        Assert.True(save.IsEnabled);
+        Assert.True(f.ToolbarItem("AddTestButton", "AddFromPatternItem").IsEnabled);
+        Assert.True(f.ToolbarItem("MoreButton", "SaveToLibraryItem").IsEnabled);
         Assert.NotNull(f.Draft.DialogProvider);
         Assert.Same(f.Page.Dialog, f.Draft.DialogProvider!());
     }
@@ -131,7 +137,7 @@ public sealed class TestSuitesAssemblyTests
         Dispatcher.UIThread.RunJobs();
         var start = draft.Tests.Count;
 
-        f.ButtonNamed("Suggest From Pattern…").Command!.Execute(null);
+        f.ToolbarItem("AddTestButton", "AddFromPatternItem").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         var dialog = f.Page.PatternDialog;
@@ -175,7 +181,7 @@ public sealed class TestSuitesAssemblyTests
         Dispatcher.UIThread.RunJobs();
         var before = TestLibrary.List().Count;
 
-        f.ButtonNamed("Save To Library").Command!.Execute(null);
+        f.ToolbarItem("MoreButton", "SaveToLibraryItem").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         var entries = TestLibrary.List();

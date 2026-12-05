@@ -127,6 +127,7 @@ public static class DatabaseSchema
         SiteDocumentManager.CreateTables();
         QualityControl.CreateTables();
         DoseReports.CreateTables();
+        DoseNotificationLevels.CreateTables();
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
         ReferenceComponents.CreateTables();

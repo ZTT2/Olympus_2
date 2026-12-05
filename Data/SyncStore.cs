@@ -223,6 +223,9 @@ public static class SyncStore
     /// <summary>The Uid of a modality's standard test interval. Modalities compare case-insensitively.</summary>
     public static string IntervalUid(string modality) => Seeded("TestIntervals", modality.Trim().ToLowerInvariant());
 
+    /// <summary>The Uid of an exam type's dose notification levels (the notification-levels decision). Exam types compare case-insensitively.</summary>
+    public static string NotificationLevelsUid(string examType) => Seeded("DoseNotificationLevels", examType.Trim().ToLowerInvariant());
+
     /// <summary>The Uid of an <c>AppSettings</c> row: its key.</summary>
     public static string SettingUid(string key) => Seeded("AppSettings", key);
 
@@ -268,6 +271,10 @@ public static class SyncStore
             case "TestIntervals":
                 foreach (var modality in Db.Query(t, "SELECT Modality FROM TestIntervals WHERE Uid IS NULL", r => r.GetString(0)))
                     Db.Execute(t, "UPDATE TestIntervals SET Uid = $uid WHERE Modality = $m", ("$uid", IntervalUid(modality)), ("$m", modality));
+                break;
+            case "DoseNotificationLevels":
+                foreach (var type in Db.Query(t, "SELECT ExamType FROM DoseNotificationLevels WHERE Uid IS NULL", r => r.GetString(0)))
+                    Db.Execute(t, "UPDATE DoseNotificationLevels SET Uid = $uid WHERE ExamType = $e", ("$uid", NotificationLevelsUid(type)), ("$e", type));
                 break;
             case "PracticeBrand":
                 Db.Execute(t, "UPDATE PracticeBrand SET Uid = $uid WHERE Uid IS NULL AND Id = 1", ("$uid", PracticeBrandUid()));

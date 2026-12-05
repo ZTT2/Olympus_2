@@ -102,7 +102,8 @@ public class FollowUpsListTests
         Assert.Equal(StatusBadgeCell.Neutral, open.StatusBadgeClass);
 
         TestIssues.Resolve(issue.Id, "Fixed by service", DateTime.UtcNow);
-        var page = new FollowUpsViewModel { ShowResolved = true };
+        var page = new FollowUpsViewModel();
+        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Resolved));
         var resolved = page.Items.Single(i => i.Issue.Id == issue.Id);
 
         Assert.Equal("Resolved", resolved.Status);

@@ -5,7 +5,6 @@ public enum SuiteScreen
 {
     SuiteList,
     Versions,
-    Home,
     Outline,
     EditTest,
     Scope,

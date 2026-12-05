@@ -22,7 +22,7 @@ public sealed record SuitePreviewOutlineRow(string Text, bool IsGroup)
 
 /// <summary>
 /// The Test Suites page: the preview beside the suite list (the selected suite's tests, input pages, scope, releases, problems and
-/// outline). It reads what selecting a suite already loads: the open draft when the suite has one (the same numbers the suite home
+/// outline). It reads what selecting a suite already loads: the open draft when the suite has one (the same numbers the suite toolbar
 /// shows), else the suite version's definition.
 /// </summary>
 public partial class TestSuitesViewModel
@@ -34,7 +34,7 @@ public partial class TestSuitesViewModel
     public int TabsColumnSpan => ShowsPreview ? 1 : 2;
 
     /// <summary>True when the breadcrumb bar shows: on the suite screens past the list and on the Edit Test screen (the list itself has none).</summary>
-    public bool ShowsBreadcrumbBar => (IsSuitesTab && !IsSuiteListScreen) || IsEditTestScreen;
+    public bool ShowsBreadcrumbBar => !ShowsSuiteToolbar && ((IsSuitesTab && !IsSuiteListScreen) || IsEditTestScreen);
 
     /// <summary>True when a suite is selected, so the preview has something to show (else it shows its empty state).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasNoPreview))] private bool _hasPreview;
@@ -48,13 +48,18 @@ public partial class TestSuitesViewModel
     /// <summary>"CT · Draft of version 1", "CT · Version 2" or "CT · No version yet".</summary>
     [ObservableProperty] private string _previewSubtitle = string.Empty;
 
-    /// <summary>True when the selected suite has a draft: the preview's Primary is Edit Draft, else Open Suite.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PreviewIsNotDraft))] private bool _previewIsDraft;
+    /// <summary>True when the selected suite has a draft (Open Suite opens it; without one, Open Suite makes it).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PreviewIsNotDraft), nameof(OpenSuiteTip))] private bool _previewIsDraft;
+
+    /// <summary>Open Suite's tooltip: what opening does to this suite.</summary>
+    public string OpenSuiteTip => PreviewIsDraft
+        ? "Open the suite's draft to edit its tests"
+        : "Open the suite: a draft is made from its latest version, so you can edit straight away";
 
     /// <summary>True when the selected suite has no draft.</summary>
     public bool PreviewIsNotDraft => !PreviewIsDraft;
 
-    /// <summary>Suite tests in the previewed definition (the suite home's Tests and Outline count for a draft).</summary>
+    /// <summary>Suite tests in the previewed definition.</summary>
     [ObservableProperty] private int _previewTestCount;
 
     /// <summary>Groups in the previewed definition.</summary>
@@ -66,7 +71,7 @@ public partial class TestSuitesViewModel
     /// <summary>Input pages in the previewed definition.</summary>
     [ObservableProperty] private int _previewPageCount;
 
-    /// <summary>True when input pages are shown (as on the suite home's Input Pages card).</summary>
+    /// <summary>True when input pages are shown.</summary>
 
     /// <summary>"All CT units" or "All CT units · 2 override layers".</summary>
     [ObservableProperty] private string _previewScopeText = string.Empty;
@@ -83,7 +88,7 @@ public partial class TestSuitesViewModel
     /// <summary>"2 problems before publishing".</summary>
     [ObservableProperty] private string _previewProblemsTitle = string.Empty;
 
-    /// <summary>"1 error, 1 warning" (the suite home's Problems card summary).</summary>
+    /// <summary>"1 error, 1 warning".</summary>
     [ObservableProperty] private string _previewProblemsSummary = string.Empty;
 
     /// <summary>The first problem's message (errors first), one line.</summary>
@@ -92,7 +97,7 @@ public partial class TestSuitesViewModel
     /// <summary>The outline: each group with its count, then its tests, groups in order of first appearance.</summary>
     public ObservableCollection<SuitePreviewOutlineRow> PreviewOutline { get; } = new();
 
-    /// <summary>The tests by group, groups in order of first appearance (a blank group is "General"); the suite home and the preview count the same way.</summary>
+    /// <summary>The tests by group, groups in order of first appearance (a blank group is "General"); the preview counts groups this way.</summary>
     internal static List<(string Name, List<SuiteTest> Tests)> OutlineGroups(IEnumerable<SuiteTest> tests)
     {
         var groups = new List<(string Name, List<SuiteTest> Tests)>();
@@ -187,22 +192,6 @@ public partial class TestSuitesViewModel
             LogService.Warn("Could not read the releases of the suite shown in the suite preview.", e);
             return string.Empty;
         }
-    }
-
-    /// <summary>
-    /// Edit Draft on the suite preview: opens the selected suite's draft straight on the Tests and Outline screen (what the suite home's
-    /// Edit Tests card opens), through the leave check.
-    /// </summary>
-    [RelayCommand]
-    private async Task EditDraftAsync()
-    {
-        var draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
-        if (draftRow is null) return;
-        await RequestScreenAsync(SuiteScreen.Outline, () =>
-        {
-            if (!ReferenceEquals(List.SelectedVersion, draftRow)) List.SelectedVersion = draftRow;
-            return Draft?.VersionId == draftRow.Version.Id;
-        });
     }
 
     private static void PreviewUnreadable(Exception e) =>

@@ -5,189 +5,90 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:SuiteDraftViewModel"
              x:Class="Olympus_2.Views.SuiteDraftPane">
-    <Grid RowDefinitions="Auto,*">
-        <!-- Screen header: Back To Suite Home first, title and lead; the problem badges and Open Problems on the right.
-             The screen's one Primary is Add Test in the ribbon. -->
-        <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center"
-                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToSuiteCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Suite Home" />
-                    </StackPanel>
-                </Button>
-                <StackPanel Grid.Column="1" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Tests and Outline" />
-                    <TextBlock Classes="ScreenLead" Text="Arrange the suite's groups and tests, or find a test to edit." />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                    <Border x:Name="ErrorsBadge" Classes="StatusBadge Fail" IsVisible="{Binding HasErrors}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="CircleX" />
-                            <TextBlock Text="{Binding ErrorsText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="WarningsBadge" Classes="StatusBadge Warning" IsVisible="{Binding HasWarnings}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="TriangleAlert" />
-                            <TextBlock Text="{Binding WarningsText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="NoProblemsBadge" Classes="StatusBadge Pass" IsVisible="{Binding !HasErrors}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="CircleCheck" />
-                            <TextBlock Text="No errors" />
-                        </StackPanel>
-                    </Border>
-                    <Button x:Name="OpenProblemsButton" Classes="Outline"
-                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ShowScreenCommand}"
-                            CommandParameter="{x:Static vm:SuiteScreen.Problems}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="TriangleAlert" />
-                            <TextBlock Text="Open Problems" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
+    <!-- Tests and Outline: the suite toolbar above (Views/Designer/SuiteToolbar) holds Save Draft, Publish, Add Test and the other
+         draft actions; the screen keeps the outline with its group actions and the selected test. -->
+    <Grid Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <TextBlock Grid.Row="0" Classes="ErrorText" Text="{Binding SaveError}"
+                   IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
-            <!-- The one page ribbon: shortcuts are shown in the tooltips. -->
-            <Border Grid.Row="0" Classes="Ribbon">
-                <ScrollViewer Classes="PageRibbonRow">
-                    <StackPanel Classes="RibbonGroups">
-                        <controls:RibbonGroup Header="Draft">
-                            <StackPanel Classes="RibbonControls">
-                                <Button x:Name="SaveDraftButton" Classes="Ghost RibbonButton" Command="{Binding SaveCommand}" ToolTip.Tip="Save the draft (Ctrl+S)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Save" /><TextBlock Text="Save Draft" /></StackPanel>
-                                </Button>
-                                <Button Classes="Ghost RibbonButton" Command="{Binding UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Undo" /></StackPanel>
-                                </Button>
-                                <Button Classes="Ghost RibbonButton" Command="{Binding RedoCommand}" ToolTip.Tip="Redo (Ctrl+Y)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Redo2" /><TextBlock Text="Redo" /></StackPanel>
-                                </Button>
+        <TabControl Grid.Row="1" Classes="Strip">
+            <TabItem Header="Arrange Outline">
+                <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
+                    <!-- Outline: the grouped, draggable list. -->
+                    <Border Grid.Column="0" Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto,Auto,*">
+                            <Border Grid.Row="0" Classes="SectionHeader">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
+                                        <TextBlock Classes="PanelTitle" Text="Outline" />
+                                        <TextBlock x:Name="OutlineCount" Classes="Hint" Text="{Binding Outline.CountText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                                        <TextBlock Classes="Hint" Text="Row colour: changed by a Scope layer &#8212;" VerticalAlignment="Center" />
+                                        <Border Classes="OriginKey"><TextBlock Text="Make" /></Border>
+                                        <Border Classes="OriginKey"><TextBlock Text="Model" /></Border>
+                                    </StackPanel>
+                                    <!-- Group actions (they were in the ribbon) -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                                        <Button x:Name="NewGroupButton" Classes="Ghost" Command="{Binding Outline.AddGroupCommand}" ToolTip.Tip="Add a test in a new group">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="FolderPlus" /><TextBlock Text="New Group" /></StackPanel>
+                                        </Button>
+                                        <Button x:Name="RenameGroupButton" Classes="Ghost" Command="{Binding Outline.RenameSelectedGroupCommand}" ToolTip.Tip="Rename the group of the selected test (F2)">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Rename Group" /></StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemove}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                        <Button Classes="Destructive" Content="Remove Anyway" Command="{Binding ConfirmRemoveCommand}" />
+                                        <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding Outline.HasNoTests}">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Classes="PanelTitle" Text="No tests yet" />
+                                <TextBlock Text="Add Test in the toolbar creates the first one, or adds several from a pattern." />
                             </StackPanel>
-                        </controls:RibbonGroup>
-                        <controls:RibbonGroup Header="Tests">
-                            <StackPanel Classes="RibbonControls">
-                                <Button x:Name="AddTestButton" Classes="Primary RibbonButton" Command="{Binding AddTestCommand}" ToolTip.Tip="New test (Ctrl+N)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Add Test" /></StackPanel>
-                                </Button>
-                                <Button x:Name="SuggestFromPatternButton" Classes="Ghost RibbonButton" ToolTip.Tip="Suggest tests from a pattern"
-                                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).SuggestFromPatternCommand}">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Sparkles" /><TextBlock Text="Suggest From Pattern&#8230;" /></StackPanel>
-                                </Button>
-                                <Button Classes="Ghost RibbonButton" Command="{Binding DuplicateTestCommand}" ToolTip.Tip="Duplicate the selected test (Ctrl+D)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="Duplicate" /></StackPanel>
-                                </Button>
-                                <Button Classes="Ghost RibbonButton Danger" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </controls:RibbonGroup>
-                        <controls:RibbonGroup Header="Groups">
-                            <StackPanel Classes="RibbonControls">
-                                <Button Classes="Ghost RibbonButton" Command="{Binding Outline.AddGroupCommand}" ToolTip.Tip="Add a test in a new group">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FolderPlus" /><TextBlock Text="New Group" /></StackPanel>
-                                </Button>
-                                <Button Classes="Ghost RibbonButton" Command="{Binding Outline.RenameSelectedGroupCommand}" ToolTip.Tip="Rename the group of the selected test (F2)">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Rename Group" /></StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </controls:RibbonGroup>
-                        <controls:RibbonGroup Header="Suite">
-                            <StackPanel Classes="RibbonControls">
-                                <Button x:Name="SuiteHeaderButton" Classes="Ghost RibbonButton" Command="{Binding ShowSuiteHeaderCommand}" ToolTip.Tip="Show the suite header editor">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FileText" /><TextBlock Text="Suite Header" /></StackPanel>
-                                </Button>
-                                <Button x:Name="SaveToLibraryButton" Classes="Ghost RibbonButton" ToolTip.Tip="Save the selected test to the test library"
-                                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).SaveSelectedToLibraryCommand}"
-                                        IsEnabled="{Binding SelectedTest, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Library" /><TextBlock Text="Save To Library" /></StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </controls:RibbonGroup>
-                        <controls:RibbonGroup Header="Try">
-                            <StackPanel Classes="RibbonControls">
-                                <Button x:Name="TryOnUnitButton" Classes="Ghost RibbonButton" Command="{Binding TryOnUnitCommand}" ToolTip.Tip="Try this draft on a unit">
-                                    <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Play" /><TextBlock Text="Try Draft On Unit&#8230;" /></StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </controls:RibbonGroup>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
+                            <views:OutlinePane Grid.Row="3" DataContext="{Binding Outline}" />
+                        </Grid>
+                    </Border>
 
-            <TextBlock Grid.Row="1" Classes="ErrorText" Text="{Binding SaveError}"
-                       IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-            <TabControl Grid.Row="2" Classes="Strip">
-                <TabItem Header="Arrange Outline">
-                    <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
-                        <!-- Outline: the grouped, draggable list. -->
-                        <Border Grid.Column="0" Classes="Panel">
-                            <Grid RowDefinitions="Auto,Auto,Auto,*">
-                                <Border Grid.Row="0" Classes="SectionHeader">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
-                                            <TextBlock Classes="PanelTitle" Text="Outline" />
-                                            <TextBlock x:Name="OutlineCount" Classes="Hint" Text="{Binding Outline.CountText}" />
+                    <!-- Selected test: a read-only summary; the suite header editor takes its place while no test is selected. -->
+                    <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <Border Grid.Row="0" Classes="SectionHeader">
+                                <TextBlock Classes="PanelTitle" Text="Selected test" />
+                            </Border>
+                            <ScrollViewer Grid.Row="1">
+                                <Border Classes="SectionBody">
+                                    <StackPanel Classes="StackMd">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="PanelTitle" Text="{Binding SelectedTest.Name}" TextWrapping="Wrap" />
+                                            <Border Classes="CodeChip" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedTest.Id}" /></Border>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                                            <TextBlock Classes="Hint" Text="Row colour: changed by a Scope layer &#8212;" VerticalAlignment="Center" />
-                                            <Border Classes="OriginKey"><TextBlock Text="Make" /></Border>
-                                            <Border Classes="OriginKey"><TextBlock Text="Model" /></Border>
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Group" />
+                                            <TextBlock Classes="Body" Text="{Binding SelectedTest.Section}" />
                                         </StackPanel>
-                                    </Grid>
-                                </Border>
-                                <Border Grid.Row="1" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemove}">
-                                    <StackPanel Classes="StackSm">
-                                        <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
-                                        <StackPanel Orientation="Horizontal" Classes="StackSm">
-                                            <Button Classes="Destructive" Content="Remove Anyway" Command="{Binding ConfirmRemoveCommand}" />
-                                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Kind" />
+                                            <TextBlock Classes="Body" Text="{Binding SelectedTestKindText}" />
                                         </StackPanel>
+                                        <TextBlock Classes="Body" Text="{Binding SelectedTestSummary}" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
-                                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding Outline.HasNoTests}">
-                                    <LucideIcon Kind="ListChecks" />
-                                    <TextBlock Classes="PanelTitle" Text="No tests yet" />
-                                    <TextBlock Text="Add Test in the ribbon creates the first one, or Suggest From Pattern proposes several." />
-                                </StackPanel>
-                                <views:OutlinePane Grid.Row="3" DataContext="{Binding Outline}" />
-                            </Grid>
-                        </Border>
-
-                        <!-- Selected test: a read-only summary; the suite header editor takes its place while no test is selected. -->
-                        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                            <Grid RowDefinitions="Auto,*,Auto">
-                                <Border Grid.Row="0" Classes="SectionHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Selected test" />
-                                </Border>
-                                <ScrollViewer Grid.Row="1">
-                                    <Border Classes="SectionBody">
-                                        <StackPanel Classes="StackMd">
-                                            <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="PanelTitle" Text="{Binding SelectedTest.Name}" TextWrapping="Wrap" />
-                                                <Border Classes="CodeChip" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedTest.Id}" /></Border>
-                                            </StackPanel>
-                                            <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="FieldLabel" Text="Group" />
-                                                <TextBlock Classes="Body" Text="{Binding SelectedTest.Section}" />
-                                            </StackPanel>
-                                            <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="FieldLabel" Text="Kind" />
-                                                <TextBlock Classes="Body" Text="{Binding SelectedTestKindText}" />
-                                            </StackPanel>
-                                            <TextBlock Classes="Body" Text="{Binding SelectedTestSummary}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Border>
-                                </ScrollViewer>
-                                <Border Grid.Row="2" Classes="SectionFooter">
-                                    <!-- Outline: the screen's one Primary is Add Test in the ribbon. -->
-                                    <Button Classes="Outline" HorizontalAlignment="Right"
+                            </ScrollViewer>
+                            <Border Grid.Row="2" Classes="SectionFooter">
+                                <!-- The screen's one Primary is Add Test in the suite toolbar. -->
+                                <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Right">
+                                    <Button x:Name="RemoveTestButton" Classes="Outline" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline"
                                             Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
                                             CommandParameter="{Binding SelectedTest}">
                                         <StackPanel Classes="ButtonContent">
@@ -195,67 +96,67 @@
                                             <TextBlock Text="Edit Test" />
                                         </StackPanel>
                                     </Button>
-                                </Border>
-                            </Grid>
-                        </Border>
-
-                        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
-                            <Grid RowDefinitions="Auto,Auto,*">
-                                <Border Grid.Row="0" Classes="SectionHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Suite header" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Classes="EmptyState">
-                                    <LucideIcon Kind="MousePointerClick" />
-                                    <TextBlock Classes="PanelTitle" Text="No test selected" />
-                                    <TextBlock Text="Select a test in the outline to see it here. Until then, edit the suite header." />
                                 </StackPanel>
-                                <!-- The suite header editor: shown while no test is selected. -->
-                                <ScrollViewer Grid.Row="2" x:Name="SuiteHeaderEditor" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                    <Border Classes="SectionBody">
-                                        <StackPanel Classes="StackMd">
-                                            <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
-                                                <TextBox x:Name="EquipmentBox" Text="{Binding EquipmentText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
-                                            </StackPanel>
-                                            <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
-                                                <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
-                                            </StackPanel>
-                                            <StackPanel Classes="StackXs">
-                                                <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Classes="FieldLabel" Text="Suite constants" VerticalAlignment="Center" />
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                        <Button Classes="Outline" Content="Add Constant" Command="{Binding AddConstantCommand}" />
-                                                        <Button Classes="Destructive" Content="Remove Constant" Command="{Binding RemoveConstantCommand}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                                <ListBox ItemsSource="{Binding Constants}" SelectedItem="{Binding SelectedConstant}" MaxHeight="{DynamicResource ListHeightMd}">
-                                                    <ListBox.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:ConstantRowViewModel">
-                                                            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                                <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
-                                                                <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
-                                                                <TextBox Grid.Column="2" Text="{Binding Unit}" PlaceholderText="Unit" />
-                                                                <TextBox Grid.Column="3" Text="{Binding Label}" PlaceholderText="Label" />
-                                                                <TextBox Grid.Column="4" Text="{Binding Symbol}" PlaceholderText="Symbol" />
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </ListBox.ItemTemplate>
-                                                </ListBox>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-                                </ScrollViewer>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                </TabItem>
-                <TabItem Header="Find Tests">
-                    <Border Margin="{DynamicResource SectionBodyPadding}">
-                        <views:FindTestsPane DataContext="{Binding Outline}" />
+                            </Border>
+                        </Grid>
                     </Border>
-                </TabItem>
-            </TabControl>
-        </Grid>
+
+                    <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <Border Grid.Row="0" Classes="SectionHeader">
+                                <TextBlock Classes="PanelTitle" Text="Suite header" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Classes="EmptyState">
+                                <LucideIcon Kind="MousePointerClick" />
+                                <TextBlock Classes="PanelTitle" Text="No test selected" />
+                                <TextBlock Text="Select a test in the outline to see it here. Until then, edit the suite header." />
+                            </StackPanel>
+                            <!-- The suite header editor: shown while no test is selected. -->
+                            <ScrollViewer Grid.Row="2" x:Name="SuiteHeaderEditor" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Border Classes="SectionBody">
+                                    <StackPanel Classes="StackMd">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
+                                            <TextBox x:Name="EquipmentBox" Text="{Binding EquipmentText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
+                                        </StackPanel>
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
+                                            <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MaxHeight="{DynamicResource ListHeightSm}" />
+                                        </StackPanel>
+                                        <StackPanel Classes="StackXs">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="FieldLabel" Text="Suite constants" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Outline" Content="Add Constant" Command="{Binding AddConstantCommand}" />
+                                                    <Button Classes="Destructive" Content="Remove Constant" Command="{Binding RemoveConstantCommand}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ListBox ItemsSource="{Binding Constants}" SelectedItem="{Binding SelectedConstant}" MaxHeight="{DynamicResource ListHeightMd}">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ConstantRowViewModel">
+                                                        <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                            <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
+                                                            <TextBox Grid.Column="2" Text="{Binding Unit}" PlaceholderText="Unit" />
+                                                            <TextBox Grid.Column="3" Text="{Binding Label}" PlaceholderText="Label" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Symbol}" PlaceholderText="Symbol" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Find Tests">
+                <Border Margin="{DynamicResource SectionBodyPadding}">
+                    <views:FindTestsPane DataContext="{Binding Outline}" />
+                </Border>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

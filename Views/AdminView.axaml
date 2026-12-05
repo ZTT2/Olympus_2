@@ -415,6 +415,42 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+
+                        <!-- Dose notification levels (the notification-levels decision): one list per exam type, empty by default -->
+                        <Border Classes="Panel FormCard">
+                            <Grid RowDefinitions="Auto,Auto">
+                                <Border Grid.Row="0" Classes="PanelHeader">
+                                    <TextBlock Classes="PanelTitle" Text="Dose Notification Levels" />
+                                </Border>
+                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="The practice's own levels that the Dosimetry page draws and flags dose reports against, for every user. Enter up to 5 values per exam type, separated by semicolons (for example 1; 3; 5). Leave a field empty for no level. A report's stored values never change." />
+                                    <ItemsControl ItemsSource="{Binding NotificationLevels}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NotificationLevelsRow">
+                                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                                                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                        <TextBlock Classes="FieldLabel" Margin="0" Text="{Binding ExamType}" />
+                                                        <TextBlock Classes="Hint" Text="{Binding QuantityLabel}" />
+                                                    </StackPanel>
+                                                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                                          Width="{DynamicResource FormFieldWidth}">
+                                                        <TextBox Grid.Column="0" PlaceholderText="No level set"
+                                                                 AutomationProperties.Name="{Binding ExamType, StringFormat='{}{0} notification levels'}"
+                                                                 Text="{Binding Text}" />
+                                                        <Button Grid.Column="1" Classes="Outline" Content="Apply" Command="{Binding ApplyCommand}" />
+                                                    </Grid>
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap"
+                                                               Width="{DynamicResource FormFieldWidth}"
+                                                               IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

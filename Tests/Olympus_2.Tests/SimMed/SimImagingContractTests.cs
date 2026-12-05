@@ -141,7 +141,7 @@ public class SimImagingContractTests
     [Fact]
     public void Sim_Med_waits_longer_for_slower_modalities()
     {
-        Assert.Equal(TimeSpan.FromMinutes(3), SimImagingContract.TimeoutFor("DX"));
+        Assert.Equal(TimeSpan.FromMinutes(5), SimImagingContract.TimeoutFor("DX")); // D243 (was 3)
         Assert.Equal(TimeSpan.FromMinutes(5), SimImagingContract.TimeoutFor("CT"));
         Assert.Equal(TimeSpan.FromMinutes(10), SimImagingContract.TimeoutFor("MR"));
         Assert.Equal(SimImagingContract.DefaultTimeout, SimImagingContract.TimeoutFor("US"));

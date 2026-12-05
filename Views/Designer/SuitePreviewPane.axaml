@@ -4,7 +4,7 @@
              x:Class="Olympus_2.Views.Designer.SuitePreviewPane"
              x:DataType="vm:TestSuitesViewModel">
     <!-- The right panel of the suite list screen: the selected suite's tests, input pages, scope, releases, problems and outline.
-         Edit Draft (draft) or Open Suite (no draft) is the Primary; Open Suite always reaches the suite home and its other actions. -->
+         Open Suite is the Primary: it always lands in the suite's draft on Tests and Outline. Versions opens the version list. -->
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding HasPreview}">
@@ -13,23 +13,17 @@
                         <TextBlock Classes="PanelTitle" Text="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewTitle}" />
                         <TextBlock Classes="Secondary" Text="{Binding PreviewSubtitle}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <!-- The suite home: versions, New Draft, Scope, Preview, Publish and the rest -->
-                    <Button Grid.Column="1" x:Name="OpenSuiteButton" Classes="Outline" VerticalAlignment="Center"
-                            IsVisible="{Binding PreviewIsDraft}" Command="{Binding OpenSuiteCommand}">
+                    <!-- Versions: the version list (New Draft From…, Delete Draft, Retire, Export, compare) -->
+                    <Button Grid.Column="1" x:Name="VersionsButton" Classes="Outline" VerticalAlignment="Center"
+                            Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Versions}">
                         <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="FolderOpen" />
-                            <TextBlock Text="Open Suite" />
+                            <LucideIcon Kind="GitBranch" />
+                            <TextBlock Text="Versions" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" x:Name="EditDraftButton" Classes="Primary" VerticalAlignment="Center"
-                            IsVisible="{Binding PreviewIsDraft}" Command="{Binding EditDraftCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Pencil" />
-                            <TextBlock Text="Edit Draft" />
-                        </StackPanel>
-                    </Button>
+                    <!-- Open Suite always lands in the suite's draft (made from the latest version when there is none) -->
                     <Button Grid.Column="2" x:Name="OpenSuitePrimaryButton" Classes="Primary" VerticalAlignment="Center"
-                            IsVisible="{Binding PreviewIsNotDraft}" Command="{Binding OpenSuiteCommand}">
+                            Command="{Binding OpenSuiteCommand}" ToolTip.Tip="{Binding OpenSuiteTip}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="FolderOpen" />
                             <TextBlock Text="Open Suite" />
