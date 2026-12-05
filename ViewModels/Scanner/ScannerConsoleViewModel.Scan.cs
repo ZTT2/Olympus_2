@@ -8,7 +8,7 @@ using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.ViewModels.Scanner;
 
-// Running the planned scan and opening its images (D261).
+// Running the planned scan and opening its images (D262).
 public sealed partial class ScannerConsoleViewModel
 {
     private CancellationTokenSource? _scanCts;

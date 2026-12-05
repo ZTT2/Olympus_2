@@ -9,7 +9,7 @@ namespace Olympus_2.Tests.SimRad;
 /// <summary>
 /// A woman's MRI abdomen and pelvis on the female whole-body phantom (D253; explicit: needs the phantom and its labels, OLYMPUS_PERSON_DIR or
 /// the data drive). The time and findings go to OLYMPUS_MR_OUT (default <c>D:\Olympus\Olympus2_DataResources\_agent_tmp_ratic\mr-body</c>),
-/// with the DICOM files.
+/// with the DICOM files. OLYMPUS_PERSON_SEX=male: a man's on the male whole-body phantom (D261).
 /// </summary>
 public sealed class SimRadMrBodyEndToEndTests
 {
@@ -21,14 +21,17 @@ public sealed class SimRadMrBodyEndToEndTests
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         CtVoxelVolume person;
-        using (FileStream f = File.OpenRead(Path.Combine(Folder, SimRadVoxelPhantoms.Person.FileName))) person = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, SimRadVoxelPhantoms.PersonOrganLabels.FileName));
-        var modality = new SimRadMr(_ => null, () => person, () => labels);
+        bool man = Environment.GetEnvironmentVariable("OLYMPUS_PERSON_SEX") == "male";
+        using (FileStream f = File.OpenRead(Path.Combine(Folder, (man ? SimRadVoxelPhantoms.Man : SimRadVoxelPhantoms.Person).FileName))) person = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(Folder, (man ? SimRadVoxelPhantoms.ManOrganLabels : SimRadVoxelPhantoms.PersonOrganLabels).FileName));
+        var modality = man
+            ? new SimRadMr(_ => null, () => throw new InvalidOperationException("her body asked for"), () => null, () => person, () => labels)
+            : new SimRadMr(_ => null, () => person, () => labels);
         if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
         Directory.CreateDirectory(Dir);
         SimImagingRequest order = SimRadImagingTests.Request("mri-abdomen", orderId: 5) with
         {
-            Patient = SimPatient.Default with { Sex = PatientSex.Female, WeightKg = 80, HeightCm = 165 },
+            Patient = SimPatient.Default with { Sex = man ? PatientSex.Male : PatientSex.Female, WeightKg = 80, HeightCm = man ? 178 : 165 },
         };
         var sw = Stopwatch.StartNew();
         SimImagingResult? result = await modality.MakeAsync(
@@ -37,6 +40,6 @@ public sealed class SimRadMrBodyEndToEndTests
         Assert.NotNull(result);
         File.WriteAllLines(Path.Combine(Dir, "timings.txt"),
             [string.Create(CultureInfo.InvariantCulture, $"mri-abdomen_80kg: {sw.Elapsed.TotalSeconds:F1} s"), "  " + result.Findings]);
-        Assert.StartsWith("Simulated MR of a real adult woman's CT", result.Findings, StringComparison.Ordinal);
+        Assert.StartsWith(man ? "Simulated MR of a real adult man's CT" : "Simulated MR of a real adult woman's CT", result.Findings, StringComparison.Ordinal);
     }
 }

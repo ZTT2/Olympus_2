@@ -9,12 +9,12 @@ using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.Services.SimRad;
 
-/// <summary>What the scanner console asks Sim Rad to scan (D261): the patient, the study and the planned range in phantom z, mm.</summary>
+/// <summary>What the scanner console asks Sim Rad to scan (D262): the patient, the study and the planned range in phantom z, mm.</summary>
 public sealed record SimRadScannerScanRequest(string PatientName, int AgeYears, double WeightKg, double HeightCm, string StudyKey,
     double ZMinMm, double ZMaxMm);
 
 /// <summary>
-/// Runs a scanner-console scan (D261): a Sim Med-shaped order for the study (so the technique, phase and findings are the same as an order's),
+/// Runs a scanner-console scan (D262): a Sim Med-shaped order for the study (so the technique, phase and findings are the same as an order's),
 /// the planned range on the whole-body phantom through <see cref="SimRadCt.MakeRangeAsync"/>, written under the simulation cache's
 /// <see cref="FolderName"/> folder with its truth file (D252).
 /// </summary>

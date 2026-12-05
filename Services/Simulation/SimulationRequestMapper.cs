@@ -73,6 +73,7 @@ public static class SimulationRequestMapper
         var volume = phantoms.LoadOrStartDownload(real.File) ?? throw new InvalidOperationException(MissingRealPhantomMessage);
         Olympus.Simulation.Phantoms.Voxel.BodyLabels? labels = real.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Body ? phantoms.LoadBodyLabelsOrStartDownload()
             : real.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person ? phantoms.LoadPersonLabelsOrStartDownload()
+            : real.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Man ? phantoms.LoadManLabelsOrStartDownload()
             : null;
         return (volume, labels);
     }

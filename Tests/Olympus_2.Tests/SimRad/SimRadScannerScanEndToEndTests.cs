@@ -8,7 +8,7 @@ using Olympus_2.Services.SimRad;
 namespace Olympus_2.Tests.SimRad;
 
 /// <summary>
-/// Explicit: a scanner-console scan of a short chest range on the real whole-body phantom (D261), planned from its own topogram; writes the
+/// Explicit: a scanner-console scan of a short chest range on the real whole-body phantom (D262), planned from its own topogram; writes the
 /// series under OLYMPUS_SCANNER_OUT (default the agent scratch folder) and reports the files and the time.
 /// </summary>
 public class SimRadScannerScanEndToEndTests

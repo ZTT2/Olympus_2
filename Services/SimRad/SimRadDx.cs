@@ -48,17 +48,22 @@ public sealed class SimRadDx : ISimRadModality
     private readonly Func<ComputeOptions> _compute;
     private readonly Func<CtVoxelVolume?> _person;
     private readonly Func<BodyLabels?> _personLabels;
+    private readonly Func<CtVoxelVolume?> _man;
+    private readonly Func<BodyLabels?> _manLabels;
 
     /// <summary>
     /// A DX modality using this computer's compute choice (<paramref name="compute"/>) and the female whole-body phantom with its labels
     /// (<paramref name="person"/>, <paramref name="personLabels"/>: loaded, or their download started, from the app's phantom folder); tests
     /// pass their own.
     /// </summary>
-    public SimRadDx(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
+    public SimRadDx(Func<ComputeOptions>? compute = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null,
+        Func<CtVoxelVolume?>? man = null, Func<BodyLabels?>? manLabels = null)
     {
         _compute = compute ?? ComputeSetup.Options;
         _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
         _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
+        _man = man ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Man));
+        _manLabels = manLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadManLabelsOrStartDownload());
     }
 
     public string Modality => "DX";
@@ -99,7 +104,8 @@ public sealed class SimRadDx : ISimRadModality
         string studyKey = "simmed-dx-" + Path.GetFileName(job.OutputFolder);
         // D232: a woman's films on the whole-body phantom once it and its labels are here (asking starts their download); one anatomy for
         // every view of the study (they are all of one region).
-        SimRadDxPerson? person = UsesPerson(job.Request, views) && _person() is { } body && _personLabels() is { } labels
+        (Func<CtVoxelVolume?> load, Func<BodyLabels?> loadLabels) = SimRadCt.IsMan(job.Request) ? (_man, _manLabels) : (_person, _personLabels);
+        SimRadDxPerson? person = UsesPerson(job.Request, views) && load() is { } body && loadLabels() is { } labels
             && SimRadVoxelRegions.HasLandmarks(labels)
             ? await Task.Run(() => PersonAnatomy(body, labels, job.Request, views[0]), cancellationToken).ConfigureAwait(false)
             : null;
@@ -278,7 +284,7 @@ public sealed class SimRadDx : ISimRadModality
         (int k0, int count, int c0) = SimRadVoxelRegions.SlabFor(person, labels, lo, hi, PersonSlabMarginMm);
         CtVoxelVolume slab = person.Slab(k0, count);
         BodyLabels slabLabels = labels.Slab(c0, (int)Math.Ceiling((count - 1) * person.DzMm / labels.DzMm) + 2);
-        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonBodyAnchorWaterMm).Volume;
+        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonAnchorWaterMm(order)).Volume;
         BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, pelvis ? BodySizeRegion.AbdomenPelvis : BodySizeRegion.Chest,
             order.Patient.WeightKg, order.Patient.HeightCm);
         CtVoxelVolume shown = pelvis ? size.Body
@@ -306,17 +312,17 @@ public sealed class SimRadDx : ISimRadModality
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(person);
         BodySizeResult s = person.Size;
-        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round her")
+        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round {SimRadCt.PersonObject(order)}")
             : s.Scale < 1 ? string.Create(CultureInfo.InvariantCulture, $"scaled to {s.Scale:0.00} of the source's width and depth")
             : "the source's size";
         var text = new System.Text.StringBuilder(string.Create(CultureInfo.InvariantCulture,
-            $"Simulated radiograph of a real adult woman's CT, without its contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
+            $"Simulated radiograph of a real adult {SimRadCt.PersonWord(order)}'s CT, without its contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
-        if (s.Capped) text.Append(string.Create(CultureInfo.InvariantCulture, $" She could only be sized to {s.ResultWedMm:0} mm."));
+        if (s.Capped) text.Append(string.Create(CultureInfo.InvariantCulture, $" {(SimRadCt.IsMan(order) ? "He" : "She")} could only be sized to {s.ResultWedMm:0} mm."));
         text.Append(LesionWords(order)).Append(DeviceWords(order)).Append(" This patient's other injuries and IV lines are not shown yet.");
         if (!ViewsFor(order.Study).All(v => v == RadiographView.PelvisAp))
-            text.Append(" The head and neck and the body are two different people's, joined at the thoracic inlet.");
-        text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
+            text.Append(SimRadCt.PersonJoinWords(order));
+        text.Append(" Anatomy: ").Append(SimRadCt.PersonFile(order).Source).Append('.');
         return text.ToString();
     }
 

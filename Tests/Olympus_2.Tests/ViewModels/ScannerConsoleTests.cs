@@ -225,7 +225,7 @@ public class ScannerTopogramTests
     }
 }
 
-/// <summary>Running the planned scan from the console (D261).</summary>
+/// <summary>Running the planned scan from the console (D262).</summary>
 public class ScannerScanTests
 {
     private static async Task<ScannerConsoleViewModel> Planned(Func<Olympus_2.Services.SimRad.SimRadScannerScanRequest, CancellationToken, Task<string?>> scan)

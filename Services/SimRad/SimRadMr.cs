@@ -47,16 +47,21 @@ public sealed class SimRadMr : ISimRadModality
     private readonly Func<CancellationToken, MrHeadModel?> _head;
     private readonly Func<CtVoxelVolume?> _person;
     private readonly Func<BodyLabels?> _personLabels;
+    private readonly Func<CtVoxelVolume?> _man;
+    private readonly Func<BodyLabels?> _manLabels;
 
     /// <summary>
     /// An MR modality imaging <paramref name="head"/> (null when not here yet; the app's BrainWeb brain by default) and a body study on
     /// <paramref name="person"/> with <paramref name="personLabels"/> (the app's whole-body phantom by default); tests pass their own.
     /// </summary>
-    public SimRadMr(Func<CancellationToken, MrHeadModel?>? head = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null)
+    public SimRadMr(Func<CancellationToken, MrHeadModel?>? head = null, Func<CtVoxelVolume?>? person = null, Func<BodyLabels?>? personLabels = null,
+        Func<CtVoxelVolume?>? man = null, Func<BodyLabels?>? manLabels = null)
     {
         _head = head ?? (ct => SimRadBrainWeb.ForApp().LoadOrStartDownload(ct));
         _person = person ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Person));
         _personLabels = personLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadPersonLabelsOrStartDownload());
+        _man = man ?? (() => SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(SimRadVoxelPhantoms.Man));
+        _manLabels = manLabels ?? (() => SimRadVoxelPhantoms.ForApp().LoadManLabelsOrStartDownload());
     }
 
     public string Modality => "MR";
@@ -87,11 +92,12 @@ public sealed class SimRadMr : ISimRadModality
         }
         if (!SimRadCt.UsesPerson(job.Request))
         {
-            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; body MR needs the female whole-body phantom (a man's comes later)");
+            LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; body MR needs a whole-body phantom (none for an intersex patient yet)");
             return null;
         }
-        CtVoxelVolume? body = _person();
-        BodyLabels? labels = body is null ? null : _personLabels();
+        bool man = SimRadCt.IsMan(job.Request);
+        CtVoxelVolume? body = man ? _man() : _person();
+        BodyLabels? labels = body is null ? null : man ? _manLabels() : _personLabels();
         if (body is null || labels is null)
         {
             LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId} yet; the whole-body phantom is still downloading");
@@ -124,7 +130,7 @@ public sealed class SimRadMr : ISimRadModality
         (int k0, int count, int c0) = SimRadVoxelRegions.SlabFor(person, labels, lo, hi, SimRadCt.PersonSlabMarginMm);
         CtVoxelVolume slab = person.Slab(k0, count);
         BodyLabels slabLabels = labels.Slab(c0, (int)Math.Ceiling((count - 1) * person.DzMm / labels.DzMm) + 2);
-        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonBodyAnchorWaterMm).Volume;
+        CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonAnchorWaterMm(order)).Volume;
         BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, chest ? BodySizeRegion.Chest : BodySizeRegion.AbdomenPelvis,
             order.Patient.WeightKg, order.Patient.HeightCm);
         MrHeadModel model = MrBodyModel.FromCt(size.Body, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken);
@@ -156,15 +162,15 @@ public sealed class SimRadMr : ISimRadModality
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(body);
         BodySizeResult s = body.Size;
-        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round her")
+        string how = s.ShellMm > 0 ? string.Create(CultureInfo.InvariantCulture, $"{s.ShellMm:0} mm of fat added round {SimRadCt.PersonObject(order)}")
             : s.Scale < 1 ? string.Create(CultureInfo.InvariantCulture, $"scaled to {s.Scale:0.00} of the source's width and depth")
             : "the source's size";
         var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
-            $"Simulated MR of a real adult woman's CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
+            $"Simulated MR of a real adult {SimRadCt.PersonWord(order)}'s CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
         text.Append(" Blood shows its own T1 and T2: flow voids and breathing are not simulated.");
         text.Append(" This patient's injuries, bleeding and lines are not shown yet.");
-        text.Append(" Anatomy: ").Append(SimRadVoxelPhantoms.Person.Source).Append('.');
+        text.Append(" Anatomy: ").Append(SimRadCt.PersonFile(order).Source).Append('.');
         return text.ToString();
     }
 

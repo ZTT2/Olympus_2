@@ -42,10 +42,17 @@ public sealed class SimRadPersonTests
         SimRadImagingTests.Request(study) with { Patient = SimPatient.Default with { Sex = PatientSex.Female } };
 
     [Fact]
-    public void Only_a_woman_is_imaged_on_the_whole_body_phantom()
+    public void A_woman_and_a_man_are_imaged_on_their_whole_body_phantoms_and_an_intersex_patient_on_neither()
     {
         Assert.True(SimRadCt.UsesPerson(Woman("ct-head")));
-        Assert.False(SimRadCt.UsesPerson(SimRadImagingTests.Request("ct-head")));
+        Assert.Same(SimRadVoxelPhantoms.Person, SimRadCt.PersonFile(Woman("ct-head")));
+        SimImagingRequest man = SimRadImagingTests.Request("ct-head") with { Patient = SimPatient.Default with { Sex = PatientSex.Male } };
+        Assert.True(SimRadCt.UsesPerson(man));                                 // D261: the male whole-body phantom
+        Assert.Same(SimRadVoxelPhantoms.Man, SimRadCt.PersonFile(man));
+        Assert.Equal(SimRadCt.ManBodyAnchorWaterMm, SimRadCt.PersonAnchorWaterMm(man));
+        Assert.Equal(SimRadCt.ManBodyFovMm, SimRadCt.PersonFovMm(man));
+        Assert.Equal(("man", "him"), (SimRadCt.PersonWord(man), SimRadCt.PersonObject(man)));
+        Assert.Equal(("woman", "her"), (SimRadCt.PersonWord(Woman("ct-head")), SimRadCt.PersonObject(Woman("ct-head"))));
         Assert.False(SimRadCt.UsesPerson(SimRadImagingTests.Request("ct-head") with { Patient = SimPatient.Default with { Sex = PatientSex.Intersex } }));
     }
 

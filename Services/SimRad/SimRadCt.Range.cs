@@ -11,7 +11,7 @@ namespace Olympus_2.Services.SimRad;
 public sealed partial class SimRadCt
 {
     /// <summary>
-    /// The one series a scanner-console scan makes (D261): the planned range on the whole-body phantom, phantom z <paramref name="zMinMm"/> to
+    /// The one series a scanner-console scan makes (D262): the planned range on the whole-body phantom, phantom z <paramref name="zMinMm"/> to
     /// <paramref name="zMaxMm"/>, with the head technique for a head study, else the body technique in the order's contrast phase.
     /// </summary>
     public static SimRadPersonSeries RangeSeries(SimImagingRequest order, double zMinMm, double zMaxMm)
@@ -24,7 +24,7 @@ public sealed partial class SimRadCt
     }
 
     /// <summary>
-    /// Scans the range planned on the scanner console's topogram (D261): the whole-body phantom's slab over it, painted and phased as a Sim Med
+    /// Scans the range planned on the scanner console's topogram (D262): the whole-body phantom's slab over it, painted and phased as a Sim Med
     /// order's would be, one thin acquisition and every <see cref="CtOutputs"/> series made from it, written under the job's folder. Null when
     /// the phantom or its labels are not here yet.
     /// </summary>

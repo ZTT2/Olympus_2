@@ -93,13 +93,44 @@ public sealed class SimRadVoxelPhantoms
         PersonOrganLabels.Source);
 
     /// <summary>
+    /// The male whole-body phantom (D261), vertex to mid-thigh, built as <see cref="Person"/>@5 was: head, face and neck down to T6 from the
+    /// same CQ500 CT-6 (thin plain, non-contrast), T4 to mid-thigh from RATIC patient 23275 series 36770 (54 M, healthy, 0.7 mm, portal
+    /// venous, arms up; the longest healthy male series 57905 was rejected: arms down, one cut by its field), joined rigidly on T5-T6 (the
+    /// torso starts at T4) with a 44 mm blend (the two outlines morph through it: blended signed distances, no half-faded tissue) ending 10 mm under the torso's top slice; above it the top slice's footprint is carried up
+    /// inside a rounded outline (a superellipse whose half-width falls from his 215 mm to the neck's 60 mm over 70 mm), its bone fading to
+    /// muscle over the same rise; his lungs outside the head scan's field go on above the torso's top as domes that narrow 1 mm per mm of rise (the lateral apices end first); no rib-cage clamp (no arms in the scan to clip), the lung-safe outline with a 3 mm per mm shoulder line;
+    /// the two slice steps the join leaves (mid-blend and the torso's top) softened with a 1.75 mm blur along z, so films show no line there.
+    /// @1 carried the shoulders up flat and clipped them to the rib cage + 30 mm: boxy shoulders and a step on films. A male patient's CT,
+    /// films and body MR all come from it.
+    /// </summary>
+    // TODO(D261): upload male-whole-2.ovox and its two label files to the ZTT2/olympus-data "phantoms" release, as for the female one.
+    public static readonly SimRadPhantomFile Man = new("male-whole-23275-cq6", 2, "male-whole-2.ovox",
+        "a3f190ad9141ec0253a479a2c618b9586f0eb0d7953cfaeeb67aa2bf82e4a115", 131_034_757,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.ovox"),
+        "CQ500 (qure.ai) scan CT-6, CC BY-NC-SA 4.0 (head and neck), and RSNA 2023 Abdominal Trauma Detection (RATIC) patient 23275, "
+        + "RSNA research agreement, non-commercial use (chest, abdomen, pelvis and thighs)");
+
+    /// <summary><see cref="Man"/>'s organ labels (D261): 114 TotalSegmentator v2 "total" classes on the 1.5 mm grid, as <see cref="PersonOrganLabels"/>.</summary>
+    public static readonly SimRadPhantomFile ManOrganLabels = new("male-whole-2-labels", 1, "male-whole-2.labels15.nii.gz",
+        "da8e435857cbcf99ced2649f1e5d578af43bca93dd9f0b1ff62b20e7a701c686", 1_349_393,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.labels15.nii.gz"),
+        "TotalSegmentator v2 organ labels of " + Man.Source);
+
+    /// <summary>The class names of <see cref="ManOrganLabels"/>.</summary>
+    public static readonly SimRadPhantomFile ManOrganClasses = new("male-whole-2-labels-classes", 1, "male-whole-2.labels15.classes.json",
+        "3e8dc3ebbafec52664320c6a00312a7fbb93eb2c6fdf43f1809fca255ddb42ee", 2_900,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.labels15.classes.json"),
+        ManOrganLabels.Source);
+
+    /// <summary>
     /// The real-anatomy phantoms the app uses (D259), as the Simulation page lists them: each file, its name in the list and what images it.
     /// </summary>
     public static IReadOnlyList<SimRadRealPhantom> RealPhantoms { get; } =
     [
-        new(Head, "Real head (CQ500 CT-98)", "Sim Rad's CT head of a man or an intersex patient (with the brain bleeds Sim Med causes)."),
-        new(Body, "Real body (RATIC 12358)", "Sim Rad's CT abdomen and pelvis and the trauma CT's body of a man or an intersex patient (with liver injuries and contrast phases), and their X-ray films."),
+        new(Head, "Real head (CQ500 CT-98)", "Sim Rad's CT head of an intersex patient, and of a man until the real man is here (with the brain bleeds Sim Med causes)."),
+        new(Body, "Real body (RATIC 12358)", "Sim Rad's CT abdomen and pelvis and the trauma CT's body of an intersex patient, and of a man until the real man is here (with liver injuries and contrast phases)."),
         new(Person, "Real woman, whole body", "Every Sim Rad CT, X-ray film and body MR of a woman: head to mid-thigh from one phantom."),
+        new(Man, "Real man, whole body", "Every Sim Rad CT, X-ray film and body MR of a man: head to mid-thigh from one phantom."),
     ];
 
     private static readonly ConcurrentDictionary<string, CtVoxelVolume> Loaded = new(StringComparer.OrdinalIgnoreCase);
@@ -190,6 +221,9 @@ public sealed class SimRadVoxelPhantoms
     /// null after starting the download of whichever is missing or damaged. Loaded once per process (<see cref="Olympus.Simulation.Phantoms.Voxel.BodyLabels.Load"/>).
     /// </summary>
     public Olympus.Simulation.Phantoms.Voxel.BodyLabels? LoadBodyLabelsOrStartDownload() => LoadLabelsOrStartDownload(BodyOrganLabels, BodyOrganClasses);
+
+    /// <summary>The male whole-body phantom's organ labels (<see cref="ManOrganLabels"/> with <see cref="ManOrganClasses"/>, D261).</summary>
+    public Olympus.Simulation.Phantoms.Voxel.BodyLabels? LoadManLabelsOrStartDownload() => LoadLabelsOrStartDownload(ManOrganLabels, ManOrganClasses);
 
     /// <summary>The whole-body phantom's organ labels (<see cref="PersonOrganLabels"/> with <see cref="PersonOrganClasses"/>, D231), as <see cref="LoadBodyLabelsOrStartDownload"/>.</summary>
     public Olympus.Simulation.Phantoms.Voxel.BodyLabels? LoadPersonLabelsOrStartDownload() => LoadLabelsOrStartDownload(PersonOrganLabels, PersonOrganClasses);
