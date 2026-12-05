@@ -84,7 +84,7 @@ public partial class FollowUpsViewModel
         if (!CanEdit || Selected is not { } row || SelectedArtifactCandidate is not { } series) return;
         if (!Try("Follow-ups", () => ImageSeriesManager.LinkIssue(series.Id, row.Issue.Id), "Artifact record linked to the follow-up.",
                 "Could not link the artifact record.")) return;
-        Refresh();
+        Reload(keepEdits: true);
     }
 
     [RelayCommand]
@@ -93,7 +93,7 @@ public partial class FollowUpsViewModel
         if (!CanEdit || series is null) return;
         if (!Try("Follow-ups", () => ImageSeriesManager.LinkIssue(series.Id, null), "Artifact record unlinked.",
                 "Could not unlink the artifact record.")) return;
-        Refresh();
+        Reload(keepEdits: true);
     }
 
     [RelayCommand]

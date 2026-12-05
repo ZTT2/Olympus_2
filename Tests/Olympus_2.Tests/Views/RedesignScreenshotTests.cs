@@ -112,7 +112,7 @@ public class RedesignScreenshotTests
         yield return ("06 Follow-ups", () =>
         {
             var followUps = new FollowUpsViewModel();
-            followUps.Source.RowSelection!.SelectedIndex = 0;
+            followUps.Selected = followUps.Items.FirstOrDefault();
             return new FollowUpsView { DataContext = followUps };
         });
         yield return ("07 Test Equipment", () => new TestEquipmentView { DataContext = new TestEquipmentViewModel() });
