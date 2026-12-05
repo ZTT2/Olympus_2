@@ -72,6 +72,15 @@ public sealed class DoseReportDisplay
     public string PhysicistText => Report.Physicist ?? "—";
     public bool HasNotes => !string.IsNullOrWhiteSpace(Report.Notes);
     public string ResultSummary => Results.FirstOrDefault() ?? "No result";
+
+    /// <summary>
+    /// How the report stands against its exam type's notification levels in force when the Dosimetry page read it (the notification-levels decision);
+    /// null until a page sets it. Never printed: the report's own values don't change with the levels.
+    /// </summary>
+    public DoseLevelCheck? Level { get; set; }
+
+    /// <summary>The level quantity's value as the list shows it ("1.8 Gy"), or "No result".</summary>
+    public string LevelValueText => Level?.Value is { } v ? Level.Quantity.Format(v) : "No result";
 }
 
 /// <summary>Builds the dosimetry report PDF (same look as the test reports).</summary>
