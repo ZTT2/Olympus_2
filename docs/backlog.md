@@ -585,6 +585,21 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends: none
 - Notes: fixed on claude/sim-rad-gpu-perf (D177, 2.21.6). Cause: one workgroup takes ~40 ms on the chest, so the proportional submit sizing shrank every submit to one batch and left the GPU nearly idle (not the material lookups or memory). Now 1.1–1.5 M histories/s against 0.57–0.60 M/s on the CPU, parity kept; the device requests the adapter's buffer sizes (2048 MiB binding), so the whole 2 mm chest runs on the GPU; grids up to 64 materials go to the GPU.
 
+### ADD-018 · DICOM Viewer: multiplanar reformat (MPR), including oblique planes
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: DICOM and images
+- Where: DICOM Viewer › an open CT series
+- Observed: The viewer shows only the slices stored in a series, in their own orientation; it cannot show a series in another plane. Oblique slices that a file already holds are read and labelled.
+- Expected: The viewer needs MPR (user 2026-12-05: "Make a note that the viewer needs mpr"): from a stack of axial slices, show coronal, sagittal and oblique planes, scroll through them and tilt the plane live, as reading stations do.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends:
+- Notes: Sim Rad will also write its own coronal, sagittal and oblique reformat series from thin axial CT (full-phantom handoff plan 8c), so its studies have reformats before the viewer can make them. ASK: acceptance (planes, thickness/slab modes, crosshair linking) not stated yet.
+
 ## Parked / won't do
 
 One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.
