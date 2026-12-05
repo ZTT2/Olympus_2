@@ -55,7 +55,14 @@ public sealed class FormulaGraphCanvas : Control
     public string? SelectedId { get => GetValue(SelectedIdProperty); set => SetValue(SelectedIdProperty, value); }
 
     /// <summary>Where each node was drawn (for tests and for scrolling a node into view).</summary>
-    public IReadOnlyDictionary<string, Rect> Boxes => _boxes;
+    public IReadOnlyDictionary<string, Rect> Boxes
+    {
+        get
+        {
+            LayOut();
+            return _boxes;
+        }
+    }
 
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
@@ -74,8 +81,11 @@ public sealed class FormulaGraphCanvas : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || e.KeyModifiers != KeyModifiers.None || _boxes.Count == 0) return;
+        if (e.Handled || e.KeyModifiers != KeyModifiers.None) return;
         if (e.Key is not (Key.Up or Key.Down or Key.Left or Key.Right)) return;
+        // The boxes come from the graph and the size, not from the last frame: a key that arrives before a frame is drawn still works.
+        LayOut();
+        if (_boxes.Count == 0) return;
         var current = SelectedId is { } id && _boxes.TryGetValue(id, out var box) ? box : (Rect?)null;
         string? next;
         if (current is not { } c) next = _boxes.OrderBy(b => b.Value.X).ThenBy(b => b.Value.Y).First().Key;
@@ -123,6 +133,7 @@ public sealed class FormulaGraphCanvas : Control
     {
         base.OnPointerPressed(e);
         Focus();
+        LayOut();
         var at = e.GetPosition(this);
         foreach (var (id, box) in _boxes)
             if (box.Contains(at))
@@ -132,6 +143,31 @@ public sealed class FormulaGraphCanvas : Control
                 return;
             }
     }
+
+    /// <summary>
+    /// Works out where each node goes from the graph and the canvas width: lanes left to right, nodes top to bottom. Drawing, the
+    /// keyboard and the mouse all use it, so none of them depends on a frame having been drawn.
+    /// </summary>
+    private void LayOut()
+    {
+        _boxes.Clear();
+        if (Graph is not { } graph) return;
+        var lanes = Lanes();
+        if (lanes.Count == 0) return;
+        var laneWidth = LaneWidth(lanes.Count);
+        for (var column = 0; column < lanes.Count; column++)
+        {
+            var x = column * (laneWidth + LaneGap);
+            var y = HeaderHeight;
+            foreach (var node in graph.Nodes.Where(n => n.Lane == lanes[column]))
+            {
+                _boxes[node.Id] = new Rect(x, y, laneWidth, NodeHeight);
+                y += NodeHeight + NodeGap;
+            }
+        }
+    }
+
+    private double LaneWidth(int lanes) => Math.Max(MinLaneWidth, (Bounds.Width - (lanes - 1) * LaneGap) / lanes);
 
     /// <summary>The lanes that hold nodes, left to right (an empty lane takes no room).</summary>
     private List<int> Lanes() => Graph?.Nodes.Select(n => n.Lane).Distinct().OrderBy(l => l).ToList() ?? new List<int>();
@@ -146,7 +182,7 @@ public sealed class FormulaGraphCanvas : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        _boxes.Clear();
+        LayOut();
         if (Graph is not { } graph) return;
         var ink = Brush("ForegroundColor", Brushes.Black);
         var muted = Brush("MutedForegroundColor", Brushes.Gray);
@@ -158,19 +194,11 @@ public sealed class FormulaGraphCanvas : Control
 
         var lanes = Lanes();
         if (lanes.Count == 0) return;
-        var laneWidth = Math.Max(MinLaneWidth, (Bounds.Width - (lanes.Count - 1) * LaneGap) / lanes.Count);
+        var laneWidth = LaneWidth(lanes.Count);
         for (var column = 0; column < lanes.Count; column++)
         {
-            var lane = lanes[column];
-            var x = column * (laneWidth + LaneGap);
-            var title = new FormattedText(LaneTitles[lane], CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, fontSize, muted);
-            context.DrawText(title, new Point(x, 4));
-            var y = HeaderHeight;
-            foreach (var node in graph.Nodes.Where(n => n.Lane == lane))
-            {
-                _boxes[node.Id] = new Rect(x, y, laneWidth, NodeHeight);
-                y += NodeHeight + NodeGap;
-            }
+            var title = new FormattedText(LaneTitles[lanes[column]], CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, fontSize, muted);
+            context.DrawText(title, new Point(column * (laneWidth + LaneGap), 4));
         }
 
         var selected = SelectedId;

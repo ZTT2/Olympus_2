@@ -67,14 +67,19 @@ public sealed class DesignerPolishTests : AdminDatabaseTests
         page.IsGraphView = true;
         for (var i = 0; i < 4; i++) Dispatcher.UIThread.RunJobs();
         var canvas = window.GetVisualDescendants().OfType<FormulaGraphCanvas>().Single();
-        canvas.Focus();
-        var before = page.GraphSelectedId;
+        // Deterministic: start on the top test of the tests lane and expect the one drawn under it. The keys work from the graph's
+        // own layout, so neither a drawn frame nor the keyboard focus (both late under load) is needed.
+        var tests = canvas.Boxes.Where(b => page.Draft!.Definition.Find(b.Key) is not null)
+            .GroupBy(b => b.Value.X).OrderBy(g => g.Key).First().OrderBy(b => b.Value.Y).Select(b => b.Key).ToList();
+        Assert.True(tests.Count >= 2, $"tests in the first tests lane: {tests.Count}");
+        page.GraphSelectedId = tests[0];
+        Assert.Equal(tests[0], canvas.SelectedId);
 
-        canvas.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Down });
-        Dispatcher.UIThread.RunJobs();
+        var key = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Down };
+        canvas.RaiseEvent(key);
 
-        Assert.True(canvas.IsFocused);
-        Assert.NotEqual(before, page.GraphSelectedId);
+        Assert.True(key.Handled);
+        Assert.Equal(tests[1], page.GraphSelectedId);
         page.Dispose();
         window.Close();
     }
