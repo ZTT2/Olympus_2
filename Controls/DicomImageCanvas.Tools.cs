@@ -40,7 +40,7 @@ public partial class DicomImageCanvas
             case ViewerTool.Pointer:
                 var hit = pane.HitTest(image, 6 / Scale);
                 pane.Selected = hit;
-                if (hit is null) return false;
+                if (hit is null) return OnMprPressed(e, at, pane);
                 _moving = hit;
                 _movedFrom = hit.Points.ToList();
                 _lastImagePoint = image;
@@ -62,6 +62,7 @@ public partial class DicomImageCanvas
     {
         var pane = Pane;
         if (pane is null) return;
+        if (OnMprMoved(at, pane)) return;
         if (_moving is { } a)
         {
             var image = ScreenToImage(at);
@@ -82,6 +83,7 @@ public partial class DicomImageCanvas
     private partial void OnToolReleased(PointerReleasedEventArgs e, Point at)
     {
         var pane = Pane;
+        OnMprReleased();
         if (_drawingShape && pane is not null) pane.EndShape(ScreenToImage(at));
         if (_moving is { } moved && pane is not null) pane.FinishMove(moved);
         _drawingShape = false;
@@ -99,6 +101,7 @@ public partial class DicomImageCanvas
     private partial void CancelTool()
     {
         var pane = Pane;
+        OnMprReleased();
         if (_drawingShape) pane?.CancelShape();
         if (_moving is { } moved && _movedFrom is { } from) pane?.CancelMove(moved, from);
         _drawingShape = false;

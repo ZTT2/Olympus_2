@@ -135,7 +135,8 @@ public sealed partial class DicomViewerViewModel
         var index = 0;
         if (pane.Series is { } s && pane.SliceCount > 0)
         {
-            index = Math.Clamp(pane.SliceIndex, 0, pane.SliceCount - 1);
+            // An MPR pane counts planes, not stored slices: its header is the series' slice nearest in number.
+            index = Math.Clamp(pane.SliceIndex, 0, Math.Min(pane.SliceCount, s.FrameCount) - 1);
             header = s.FrameAt(index).Header;
         }
 

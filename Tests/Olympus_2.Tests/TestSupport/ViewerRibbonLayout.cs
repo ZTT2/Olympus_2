@@ -17,7 +17,7 @@ public sealed record RibbonTabInfo(string Name, IReadOnlyList<RibbonGroupInfo> G
 /// viewer context menu's "Choose tool" submenu is built from too.
 /// <list type="bullet">
 /// <item>Home: Tools; Window (preset, colour, window and level); View (reset, cine); Series (the series picker).</item>
-/// <item>Layout: panes, linking (scrolling, window/level, zoom), the side panel.</item>
+/// <item>Layout: panes, MPR, linking (scrolling, window/level, zoom), the side panel.</item>
 /// <item>Image: display (invert, image text), this image (key image, baseline, save series, compare), export.</item>
 /// </list>
 /// Import is not on the ribbon: it is in the side panel's Series tab (<see cref="SeriesTabCommandNames"/>).
@@ -70,6 +70,12 @@ public static class ViewerRibbonLayout
             new(LayoutTab, new[]
             {
                 new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand) }),
+                new RibbonGroupInfo("MPR", new[]
+                {
+                    nameof(DicomViewerViewModel.OpenMprCommand), nameof(DicomViewerViewModel.CloseMprCommand),
+                    nameof(DicomViewerViewModel.SelectedMprSlab), nameof(DicomViewerViewModel.SelectedMprSlabMode),
+                    nameof(DicomViewerViewModel.ResetMprCommand),
+                }),
                 new RibbonGroupInfo("Link", new[]
                 {
                     nameof(DicomViewerViewModel.SyncSlices), nameof(DicomViewerViewModel.SyncWindow),

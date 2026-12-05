@@ -587,7 +587,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-018 · DICOM Viewer: multiplanar reformat (MPR), including oblique planes
 - Kind: ADD
-- Status: open
+- Status: fixed (2.33.0, D251: Layout › MPR — axial, coronal, sagittal with a linked crosshair, oblique and double-oblique handles, slab average/MIP/MinIP, and a coronal MIP)
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › an open CT series

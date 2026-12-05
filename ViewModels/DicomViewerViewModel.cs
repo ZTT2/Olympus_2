@@ -336,6 +336,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         pane ??= ActivePane;
         FlushAnnotations();
         pane.Load(item.Series);
+        ForgetMprIfUnused();
         ActivePane = pane;
     }
 
