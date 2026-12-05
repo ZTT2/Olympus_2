@@ -301,14 +301,6 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.SimMed, "Sim Med");
     }
 
-    /// <summary>Scanner: the scanner console with its worklist (administrators, physicists and trainees; D258).</summary>
-    [RelayCommand]
-    private void GoToScanner()
-    {
-        if (!CanOpenEducationApplications) return;
-        Open(ApplicationPageNames.Scanner, "Scanner");
-    }
-
     /// <summary>Sim Physics: simulated machine faults and their image artifacts (administrators, physicists and trainees; a placeholder page for now).</summary>
     [RelayCommand]
     private void GoToSimPhysics()

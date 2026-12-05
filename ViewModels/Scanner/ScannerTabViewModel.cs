@@ -3,24 +3,19 @@ using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Geometry.Scanner;
-using Olympus_2.Data;
 
 namespace Olympus_2.ViewModels.Scanner;
 
 /// <summary>
-/// The Scanner page (sidebar Education and training › Scanner, D258): a modality worklist like a department's, and Start exam, which
-/// opens the scanner console for the chosen exam in its own window (full screen with F11). Practice patients today; Sim Med orders
-/// join the worklist in a later stage.
+/// The Sim Rad page's Scanner tab (D258): a modality worklist like a department's, and Start exam, which opens the scanner console for
+/// the chosen exam in its own window (full screen with F11). Practice patients today; Sim Med orders join the worklist in a later stage.
+/// Child view model of the Simulation page (D52): no reference to it.
 /// </summary>
-public sealed partial class ScannerViewModel : PageViewModel, IDisposable
+public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
 {
     public const string Lead = "Position the patient, take the topogram and plan the scan, like at a real scanner.";
 
-    public ScannerViewModel()
-    {
-        PageName = ApplicationPageNames.Scanner;
-        SelectedExam = Worklist[0];
-    }
+    public ScannerTabViewModel() => SelectedExam = Worklist[0];
 
     /// <summary>The worklist: practice patients of different sizes, each with a study.</summary>
     public IReadOnlyList<ScannerExam> Worklist { get; } = new[]

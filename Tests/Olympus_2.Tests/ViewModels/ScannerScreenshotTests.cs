@@ -31,8 +31,8 @@ public class ScannerScreenshotTests
             frame!.Save(Path.Combine(folder, $"scanner-{name}-{themeName}.png"), new PngBitmapEncoderOptions());
         }
 
-        using var page = new ScannerViewModel();
-        var pageWindow = new Window { Width = 1536, Height = 864, RequestedThemeVariant = theme, Content = new ScannerView { DataContext = page } };
+        using var page = new ScannerTabViewModel();
+        var pageWindow = new Window { Width = 1536, Height = 864, RequestedThemeVariant = theme, Content = new ScannerTabView { DataContext = page } };
         pageWindow.Show();
         Save(pageWindow, "page");
         pageWindow.Close();

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
              xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
+             xmlns:scanner="clr-namespace:Olympus_2.Views.Scanner"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimulationViewModel"
@@ -18,6 +19,8 @@
         <KeyBinding Gesture="Meta+D1" Command="{Binding ShowTabCommand}" CommandParameter="0" />
         <KeyBinding Gesture="Meta+D2" Command="{Binding ShowTabCommand}" CommandParameter="1" />
         <KeyBinding Gesture="Meta+D3" Command="{Binding ShowTabCommand}" CommandParameter="2" />
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding ShowTabCommand}" CommandParameter="3" />
+        <KeyBinding Gesture="Meta+D4" Command="{Binding ShowTabCommand}" CommandParameter="3" />
     </UserControl.KeyBindings>
 
     <Grid>
@@ -44,6 +47,11 @@
                 <!-- Simulated Units: built-in and your own simulated units (SimulatedUnitsTabView) -->
                 <TabItem Header="Simulated Units">
                     <simulation:SimulatedUnitsTabView x:Name="UnitsTab" DataContext="{Binding Units}" />
+                </TabItem>
+
+                <!-- Scanner: the worklist and the scanner console (ScannerTabView, D258) -->
+                <TabItem Header="Scanner">
+                    <scanner:ScannerTabView x:Name="ScannerTab" DataContext="{Binding Scanner}" />
                 </TabItem>
             </TabControl>
         </Grid>

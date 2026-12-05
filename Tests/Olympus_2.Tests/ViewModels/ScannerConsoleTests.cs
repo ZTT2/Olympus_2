@@ -13,7 +13,7 @@ namespace Olympus_2.Tests.ViewModels;
 /// <summary>The scanner console (D258): the positioning routine, its limits and the readouts.</summary>
 public class ScannerConsoleTests
 {
-    private static ScannerConsoleViewModel Console(ScannerExam? exam = null) => new(exam ?? new ScannerViewModel().Worklist[0]);
+    private static ScannerConsoleViewModel Console(ScannerExam? exam = null) => new(exam ?? new ScannerTabViewModel().Worklist[0]);
 
     private static void Hold(ScannerConsoleViewModel c, string direction, int repeats)
     {
@@ -97,7 +97,7 @@ public class ScannerConsoleTests
     [Fact]
     public void An_overweight_patient_does_not_move()
     {
-        var exam = new ScannerViewModel().Worklist[0] with { WeightKg = 260 };
+        var exam = new ScannerTabViewModel().Worklist[0] with { WeightKg = 260 };
         var c = Console(exam);
         Hold(c, "Up", 5);
         Assert.Contains("limit", c.Message);
@@ -129,7 +129,7 @@ public class ScannerConsoleTests
     [AvaloniaFact]
     public void Start_exam_asks_for_a_console_and_leaving_closes_them()
     {
-        var page = new ScannerViewModel();
+        var page = new ScannerTabViewModel();
         ScannerConsoleViewModel? asked = null;
         var closed = false;
         page.ConsoleRequested += (_, c) => asked = c;

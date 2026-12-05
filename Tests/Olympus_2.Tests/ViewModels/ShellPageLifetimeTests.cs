@@ -170,7 +170,6 @@ public class ShellPageLifetimeTests
         [
             ApplicationPageNames.Admin, ApplicationPageNames.TestSuites, ApplicationPageNames.ReportTemplates,
             ApplicationPageNames.Settings, ApplicationPageNames.DicomViewer, ApplicationPageNames.Simulation, ApplicationPageNames.SimMed,
-            ApplicationPageNames.Scanner,
         ];
         var left = disposable.Select(name => (name, page: VisitAndLeave(factory, name))).ToList();
         // A page can be held for a moment by its own drawing on the thread pool (the Simulation page's phantom thumbnails); never
@@ -201,7 +200,7 @@ public class ShellPageLifetimeTests
         ];
         // Home and these: a page that becomes IDisposable must be created outside the container (App.BuildServices) and join the list above.
         Assert.DoesNotContain(plain, name => factory.GetPageViewModel(name) is IDisposable);
-        Assert.Equal(Enum.GetValues<ApplicationPageNames>().Length, plain.Length + 8 + 1);
+        Assert.Equal(Enum.GetValues<ApplicationPageNames>().Length, plain.Length + 7 + 1);
         Dispatcher.UIThread.RunJobs();
     }
 

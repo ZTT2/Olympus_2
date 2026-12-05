@@ -19,6 +19,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     public const int StudiesTab = 0;
     public const int PhantomsTab = 1;
     public const int UnitsTab = 2;
+    public const int ScannerTab = 3;
 
     /// <summary>The page header's lead (plan §3.1).</summary>
     public const string Lead = "Synthetic phantoms and simulated imaging. Not clinical data.";
@@ -34,6 +35,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog, OpenAndRun);
         Phantoms = new PhantomsTabViewModel(NotifyUser, Dialog);
         Units = new SimulatedUnitsTabViewModel(NewStudy, NotifyUser, Dialog);
+        Scanner = new Olympus_2.ViewModels.Scanner.ScannerTabViewModel();
     }
 
     [ObservableProperty] private ToastManager _toast = new();
@@ -54,6 +56,9 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
 
     /// <summary>The Simulated Units tab: built-in and your own simulated units and the Edit Simulated Unit dialog.</summary>
     public SimulatedUnitsTabViewModel Units { get; }
+
+    /// <summary>The Scanner tab: the worklist and Start exam, which opens the scanner console (D258).</summary>
+    public Olympus_2.ViewModels.Scanner.ScannerTabViewModel Scanner { get; }
 
     /// <summary>The study on screen, or null while the tabs are shown.</summary>
     [ObservableProperty]
@@ -110,11 +115,11 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
             .Show();
     }
 
-    /// <summary>Ctrl+1, Ctrl+2, Ctrl+3: a tab (from a study, back to the tabs first).</summary>
+    /// <summary>Ctrl+1 to Ctrl+4: a tab (from a study, back to the tabs first).</summary>
     [RelayCommand]
     private void ShowTab(string? index)
     {
-        if (!int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tab) || tab < StudiesTab || tab > UnitsTab) return;
+        if (!int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tab) || tab < StudiesTab || tab > ScannerTab) return;
         if (IsStudyOpen) BackToStudies();
         SelectedTab = tab;
     }
@@ -179,6 +184,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         CloseStudy();
+        Scanner.Dispose();
         Studies.Dispose();
         Phantoms.Dispose();
     }
