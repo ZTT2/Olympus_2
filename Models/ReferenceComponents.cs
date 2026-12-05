@@ -248,6 +248,11 @@ public static class ReferenceComponents
         return (int)Db.ScalarLong(connection, "SELECT COUNT(*) FROM UnitComponents WHERE ComponentID = $c", ("$c", componentId));
     }
 
+    /// <summary>How many units have each catalogue entry fitted, by catalogue entry ID (entries fitted to no unit are left out).</summary>
+    public static Dictionary<int, int> CountFittedByComponent() =>
+        Db.Query("SELECT ComponentID, COUNT(*) FROM UnitComponents GROUP BY ComponentID", r => (Id: r.Int(0) ?? 0, Count: r.Int(1) ?? 0))
+            .ToDictionary(r => r.Id, r => r.Count);
+
     /// <summary>Deletes a catalogue entry; refused while a unit has it fitted (D42).</summary>
     public static void DeleteComponent(int? id)
     {

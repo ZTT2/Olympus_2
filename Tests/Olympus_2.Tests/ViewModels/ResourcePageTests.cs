@@ -53,7 +53,7 @@ public class ResourcePageTests
     }
 
     [AvaloniaFact]
-    public void The_drop_down_switches_between_reference_models_and_resources()
+    public void The_category_segments_switch_between_reference_models_and_documents()
     {
         using var db = TestDatabase.Create();
         Seed();
@@ -62,17 +62,22 @@ public class ResourcePageTests
         Assert.Equal(new[] { ResourceViewModel.ModelsView, ResourceViewModel.ResourcesView }, ct.ViewOptions);
         Assert.True(ct.IsModelsView);
         Assert.False(ct.ShowEmptyList);
-        Assert.True(ct.ShowNoSelection);
+        Assert.False(ct.HasSelection);   // no detail pane without a selection (the detail-pane rule)
         Assert.Contains("reference model", ct.CreateTip);
+        Assert.False(ct.HasComponents);
 
         ct.SelectedView = ResourceViewModel.ResourcesView;
         Assert.True(ct.IsResourcesView);
         Assert.False(ct.IsModelsView);
         Assert.True(ct.ShowEmptyList);   // no CT resources
-        Assert.Equal("No CT resources yet", ct.EmptyListText);
-        Assert.True(ct.ShowNoSelection);   // the details panel explains itself rather than staying blank
-        Assert.Contains("once you add one", ct.NoSelectionText);
-        Assert.Equal("Add Resource", ct.CreateText);
+        Assert.True(ct.IsResourcesChecked);
+        Assert.False(ct.IsModelsChecked);
+        Assert.Equal("No CT documents yet", ct.EmptyListText);
+        Assert.False(ct.HasSelection);
+        Assert.Equal("Add Document", ct.CreateText);
+
+        ct.IsModelsChecked = true;   // the segment switches the list back
+        Assert.True(ct.IsModelsView);
         Assert.False(ct.CanEdit);
     }
 
@@ -112,12 +117,14 @@ public class ResourcePageTests
 
         Assert.Equal("Siemens", xray.SelectedModel?.Make);
         Assert.True(xray.CanEdit);
-        Assert.False(xray.ShowNoSelection);
+        Assert.True(xray.HasSelection);
+        Assert.NotNull(xray.Article);
+        Assert.Equal("Siemens Ysio Max", xray.Article!.Title);
         var sections = xray.ModelSections;
         Assert.Equal("Unit", sections[0].Name);
         Assert.Contains(sections, s => s.Name == "Generator" &&
                                        s.Rows.Any(r => r.Label == "Max tube potential (kV)" && r.Value == "150"));
-        Assert.Contains(sections, s => s.Rows.Any(r => r.IsEmpty && r.Value == "—"));
+        Assert.Contains(sections, s => s.Rows.Any(r => r.IsEmpty && r.Value == ResourceArticleViewModel.NotFilled));
         Assert.Equal("Other", sections[^1].Name);   // keys no longer in the schema are kept
         Assert.Equal("old value", sections[^1].Rows.Single().Value);
         Assert.Equal("GENERATOR", sections.Single(s => s.Name == "Generator").Header);
@@ -126,7 +133,7 @@ public class ResourcePageTests
     [Fact]
     public void Delete_confirmation_describes_what_happens_to_the_file()
     {
-        Assert.Equal("The resource will be permanently removed.",
+        Assert.Equal("The document will be permanently removed.",
             ModalityResourcesViewModel.DeleteMessage(new ResourceItem { Url = "https://acr.org" }));
         Assert.Contains("resources folder",
             ModalityResourcesViewModel.DeleteMessage(new ResourceItem { FilePath = "Resources/CT/a.pdf" }));
@@ -153,7 +160,7 @@ public class ResourcePageTests
     {
         using var db = TestDatabase.Create();
         Seed();
-        var vm = new ResourceViewModel();
+        var vm = new ResourceViewModel { IsSimpleView = true };
         var view = new ResourceView { DataContext = vm };
         var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();

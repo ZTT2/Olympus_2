@@ -15,14 +15,11 @@ public partial class ModalityResourcesViewModel
     /// <summary>The catalogue this tab has (X-ray detectors, transducers or collimators), or null when its group has none.</summary>
     public ReferenceComponentKind? ComponentKind { get; private init; }
 
-    /// <summary>The view option that shows the catalogue, e.g. "Transducers" (empty when the tab has no catalogue).</summary>
-    public string ComponentsViewLabel => ComponentKind switch
-    {
-        ReferenceComponentKind.XrayDetector => "X-ray Detectors",
-        ReferenceComponentKind.Transducer => "Transducers",
-        ReferenceComponentKind.Collimator => "Collimators",
-        _ => string.Empty
-    };
+    /// <summary>The view option that shows the catalogue, "Components" (empty when the tab has no catalogue).</summary>
+    public string ComponentsViewLabel => ComponentKind is null ? string.Empty : ResourceViewModel.ComponentsView;
+
+    /// <summary>The catalogue's name, plural: "X-ray detectors" (the Simple table's heading, the Library's tree).</summary>
+    public string ComponentsHeading => ComponentKind is { } k ? ReferenceComponents.Label(k) + "s" : string.Empty;
 
     /// <summary>Singular, Title Case, for buttons: "X-ray Detector".</summary>
     private string ComponentTitle => ComponentKind switch
@@ -42,22 +39,22 @@ public partial class ModalityResourcesViewModel
     public FlatTreeDataGridSource<ReferenceComponent> ComponentSource { get; private set; } = null!;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(NoMatches), nameof(Summary), nameof(CountsLine))]
     private int _componentCount;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedComponent), nameof(CanEdit), nameof(ShowNoSelection), nameof(DetailTitle))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedComponent), nameof(CanEdit), nameof(HasSelection), nameof(DetailTitle))]
     private ReferenceComponent? _selectedComponent;
 
     [ObservableProperty] private IReadOnlyList<DetailSection> _componentSections = Array.Empty<DetailSection>();
 
     public bool HasSelectedComponent => SelectedComponent is not null;
-    public string ComponentHeader => $"{Name.ToUpperInvariant()} {ComponentLower.ToUpperInvariant()}";
 
     private FlatTreeDataGridSource<ReferenceComponent> BuildComponentSource() =>
         new FlatTreeDataGridSource<ReferenceComponent>(Components)
-            .WithReadOnlyText("Make", c => c.Make)
-            .WithReadOnlyText("Model", c => c.Model)
+            .WithTrimmedText("Make and model", c => c.DisplayName, TrimmedGridColumns.Share(2))
+            .WithTrimmedText("Component", c => c.KindLabel, TrimmedGridColumns.Share())
+            .WithReadOnlyText("Used in", c => _page.Usage.FittedCount(c))
             .WithReadOnlyText("Filled", c => c.Completeness);
 
     private static bool ComponentMatches(ReferenceComponent c, string text) =>
@@ -67,6 +64,7 @@ public partial class ModalityResourcesViewModel
     {
         SelectedComponent = ComponentSource.RowSelection?.SelectedItem;
         ComponentSections = SelectedComponent is null ? Array.Empty<DetailSection>() : BuildComponentSections(SelectedComponent);
+        RefreshArticle();
     }
 
     /// <summary>Details of a catalogue entry grouped by field section; stored keys no longer in the field list go under "Other".</summary>
@@ -102,7 +100,7 @@ public partial class ModalityResourcesViewModel
                 if (editor.Result is not { } saved) return;
                 ReplaceOrAdd(Components, existing, saved);
                 ComponentCount = Components.Count;
-                Select(ComponentSource, saved);
+                SelectItem(saved);
                 UpdateSelectedComponent();
                 NotifyUser("Resources", existing is null ? "Catalogue entry created" : "Catalogue entry saved");
             })

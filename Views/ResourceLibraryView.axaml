@@ -1,0 +1,345 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:ResourceViewModel"
+             x:Class="Olympus_2.Views.ResourceLibraryView">
+
+    <UserControl.Styles>
+        <!-- Tree rows and overview links: flat, full-width buttons; the current one takes the selected-row look -->
+        <Style Selector="Button.LibraryRow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.LibraryRow:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        </Style>
+        <Style Selector="Button.LibraryRow.Current">
+            <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
+        </Style>
+        <Style Selector="Button.LibraryRow TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Button.LibraryRow.Current TextBlock.Leaf">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="TextBlock.Leaf">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        </Style>
+        <Style Selector="LucideIcon.Chevron">
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+        </Style>
+        <Style Selector="LucideIcon.Chevron.Open">
+            <Setter Property="RenderTransform" Value="rotate(90deg)" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Library (the detail-pane rule): a rail with the search box, scope chips and the category tree; on the right the search results,
+         the selected tab's overview or the selected entry's reading view -->
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}"
+          controls:ListShortcuts.FilterBox="{Binding #LibrarySearch}">
+
+        <!-- ================= Rail ================= -->
+        <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}">
+            <Grid RowDefinitions="Auto,*">
+                <StackPanel Grid.Row="0" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                    <TextBox x:Name="LibrarySearch" VerticalContentAlignment="Center"
+                             PlaceholderText="Search the library"
+                             ToolTip.Tip="Search every modality (Ctrl+F)"
+                             Text="{Binding Library.SearchText, Mode=TwoWay}">
+                        <TextBox.InnerRightContent>
+                            <LucideIcon Classes="FilterIcon" Kind="Search" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <ItemsControl ItemsSource="{Binding Library.Scopes}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LibraryScopeOption">
+                                <ToggleButton Classes="ChoiceChip" Content="{Binding Label}" IsChecked="{Binding IsChecked}"
+                                              ToolTip.Tip="{Binding Label, StringFormat='Show {0} in the tree and the search'}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Categories}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LibraryCategory">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}" Command="{Binding Pick}"
+                                            ToolTip.Tip="{Binding Name, StringFormat='Show {0}'}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
+                                                        Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                    <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding IsExpanded}"
+                                                  Margin="{DynamicResource IndentMd}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LibraryGroup">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
+                                                    <TextBlock Classes="SectionLabel" Text="{Binding Label}" />
+                                                    <ItemsControl ItemsSource="{Binding Leaves}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:LibraryLeaf">
+                                                                <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}"
+                                                                        Command="{Binding Open}" ToolTip.Tip="{Binding Title}">
+                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" />
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- ================= Search results ================= -->
+        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Library.ShowResults}">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding Library.ResultCountText}" />
+                        <Button Grid.Column="1" Classes="Outline" Command="{Binding Library.ClearSearchCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Clear Search" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Library.NoResults}">
+                    <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LibrarySearchResult">
+                                <Button Classes="LibraryRow" Command="{Binding Open}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Panel Grid.Column="0" VerticalAlignment="Top">
+                                            <LucideIcon Kind="Monitor" IsVisible="{Binding IsModel}" Size="{DynamicResource IconSizeMd}" />
+                                            <LucideIcon Kind="Component" IsVisible="{Binding IsComponent}" Size="{DynamicResource IconSizeMd}" />
+                                            <LucideIcon Kind="FileText" IsVisible="{Binding IsResource}" Size="{DynamicResource IconSizeMd}" />
+                                        </Panel>
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                            <TextBlock Classes="Hint" Text="{Binding Path}" />
+                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Snippet}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding Library.NoResults}">
+                    <LucideIcon Kind="Search" />
+                    <TextBlock Text="{Binding Library.SearchText, StringFormat='Nothing matches “{0}”'}" />
+                    <TextBlock Classes="Hint" Text="Try a make, a model number or a report number." />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= Tab overview ================= -->
+        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Library.ShowOverview}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}" MaxWidth="{DynamicResource DocumentPageWidth}"
+                            HorizontalAlignment="Left">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Classes="Breadcrumb">
+                            <TextBlock Classes="CrumbSeparator" Text="Library" />
+                            <TextBlock Classes="CrumbSeparator" Text="›" />
+                            <TextBlock Classes="CrumbCurrent" Text="{Binding Library.OverviewTitle}" />
+                        </StackPanel>
+                        <TextBlock Classes="PageTitle" Text="{Binding Library.OverviewTitle}" />
+                        <TextBlock Classes="ScreenLead" Text="{Binding Library.OverviewLede}" />
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding Library.Overview}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LibraryOverviewGroup">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Count}" />
+                                    </StackPanel>
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl ItemsSource="{Binding Entries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LibraryOverviewEntry">
+                                                <Button Classes="LibraryRow" Command="{Binding Open}">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                                            <TextBlock Classes="Hint" Text="{Binding Subtitle}" />
+                                                        </StackPanel>
+                                                        <ProgressBar Grid.Column="1" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center"
+                                                                     Minimum="0" Maximum="100" Value="{Binding Percent}" IsVisible="{Binding HasMeter}"
+                                                                     ToolTip.Tip="{Binding Percent, StringFormat='{}{0} % of the core fields are filled'}" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding Library.OverviewIsEmpty}">
+                        <LucideIcon Kind="BookOpen" />
+                        <TextBlock Text="{Binding Library.OverviewTitle, StringFormat='No {0} reference data yet'}" />
+                        <Button Classes="Primary" HorizontalAlignment="Center" Command="{Binding Library.CreateFirstCommand}"
+                                IsVisible="{Binding SelectedTab.CanChange, FallbackValue=False}" IsEnabled="{Binding Library.CanCreateFirst}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="{Binding Library.OverviewCreateText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ================= Reading view ================= -->
+        <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Library.ShowArticle}">
+            <ScrollViewer x:Name="ArticleScroller" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="{DynamicResource PanelPadding}" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXl}" MaxWidth="{DynamicResource DocumentPageWidth}"
+                                HorizontalAlignment="Left" DataContext="{Binding Article}" x:DataType="vm:ResourceArticleViewModel">
+                        <!-- Trail, kind, title, lede, chips, actions -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Classes="Breadcrumb">
+                                <Button Classes="Crumb" Content="Library" ToolTip.Tip="Back to the overview"
+                                        Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library.ShowTabOverviewCommand}" />
+                                <TextBlock Classes="CrumbSeparator" Text="›" />
+                                <Button Classes="Crumb" Content="{Binding Modality}" ToolTip.Tip="Back to the overview"
+                                        Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library.ShowTabOverviewCommand}" />
+                                <TextBlock Classes="CrumbSeparator" Text="›" />
+                                <TextBlock Classes="CrumbCurrent"
+                                           Text="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library.CrumbCategory}" />
+                            </StackPanel>
+                            <TextBlock Classes="SectionLabel" Text="{Binding KindLabel}" />
+                            <TextBlock Classes="PageTitle" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Title}" />
+                            <TextBlock Classes="ScreenLead" Text="{Binding Lede}" />
+                            <ItemsControl ItemsSource="{Binding Chips}" Classes="ChipRow" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
+                                <views:ResourceEntryActions DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Completeness (models and catalogue entries) -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasCompleteness}">
+                            <TextBlock Classes="GroupLabel" Text="COMPLETENESS" />
+                            <Rectangle Classes="HDivider" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <ProgressBar VerticalAlignment="Center" Minimum="0" Maximum="100" Value="{Binding CompletenessPercent}" />
+                                <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding CompletenessText}" />
+                            </Grid>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CompletenessNote}" />
+                        </StackPanel>
+
+                        <!-- Specifications / details -->
+                        <ItemsControl ItemsSource="{Binding Sections}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+
+                        <!-- Linked units (reference models) -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsModel}">
+                            <TextBlock Classes="GroupLabel" Text="LINKED UNITS" />
+                            <Rectangle Classes="HDivider" />
+                            <ItemsControl ItemsSource="{Binding LinkedUnits}" IsVisible="{Binding HasLinkedUnits}" />
+                            <TextBlock Classes="Hint" Text="{Binding NoLinkedUnitsText}" IsVisible="{Binding !HasLinkedUnits}" />
+                        </StackPanel>
+
+                        <!-- Performance averages and, for CT, the default protocols (reference models; worked out when opened) -->
+                        <Expander Header="Performance averages" IsVisible="{Binding IsModel}" HorizontalAlignment="Stretch"
+                                  IsExpanded="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.IsPerformanceShown, FallbackValue=False}">
+                            <StackPanel>
+                                <controls:LoadErrorBanner
+                                    DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelPerformance.Loading, FallbackValue={x:Null}}" />
+                                <views:PerformanceAveragesView
+                                    DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelPerformance, FallbackValue={x:Null}}" />
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Default manufacturer protocols" HorizontalAlignment="Stretch"
+                                  IsVisible="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelProtocols, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                            <views:CtProtocolsView
+                                DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelProtocols, FallbackValue={x:Null}}" />
+                        </Expander>
+
+                        <!-- Notes (a document's description is its opening paragraph) -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowNotesSection}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding NotesHeader}" />
+                            <Rectangle Classes="HDivider" />
+                            <Border Classes="Callout">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotesOrPlaceholder}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Right rail: on this page, record -->
+                    <StackPanel Grid.Column="1" Width="{DynamicResource SideColumnMinWidth}" Spacing="{DynamicResource SpaceXl}"
+                                DataContext="{Binding Article}" x:DataType="vm:ResourceArticleViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="ON THIS PAGE" />
+                            <ItemsControl ItemsSource="{Binding Outline}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Button Classes="Crumb" HorizontalAlignment="Left" Content="{Binding}" Click="OnOutlineClick" ToolTip.Tip="{Binding StringFormat='Go to {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="RECORD" />
+                            <ItemsControl ItemsSource="{Binding Record}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DetailRow">
+                                        <StackPanel Classes="DetailField" Margin="{DynamicResource StackGapSm}">
+                                            <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Value}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>
