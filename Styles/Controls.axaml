@@ -600,11 +600,12 @@
     </Style>
 
     <!-- ===== DICOM Viewer ribbon ===== -->
-    <!-- The row of ribbon groups under the ribbon's tabs: fixed height, scrolls sideways (no visible bar), never wraps -->
+    <!-- The row of ribbon groups under the ribbon's tabs: fixed height, never wraps; when the window is too narrow it scrolls sideways
+         with a thin overlay bar and the mouse wheel (ViewerRibbonTabs), so no group is cut off out of reach -->
     <Style Selector="ScrollViewer.RibbonRow">
         <Setter Property="Height" Value="{DynamicResource RibbonRowHeight}" />
         <Setter Property="Padding" Value="{DynamicResource RibbonRowPadding}" />
-        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
         <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
     </Style>
     <Style Selector="StackPanel.RibbonGroups">

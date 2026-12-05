@@ -19,6 +19,21 @@ public partial class ViewerRibbonTabs : UserControl
     public ViewerRibbonTabs()
     {
         InitializeComponent();
+        // A narrow window: the wheel scrolls a ribbon row sideways, so groups past the edge can be reached without the bar.
+        AddHandler(PointerWheelChangedEvent, OnRibbonWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private static void OnRibbonWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.Source is not Avalonia.Visual v) return;
+        // Number boxes and dropdowns keep the wheel for their own values.
+        if (Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<NumericUpDown>(v, includeSelf: true) is not null
+            || Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ComboBox>(v, includeSelf: true) is not null) return;
+        var row = Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(v, includeSelf: true);
+        if (row is null || !row.Classes.Contains("RibbonRow") || row.Extent.Width <= row.Viewport.Width) return;
+        var dx = (Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y) * 60;
+        row.Offset = row.Offset.WithX(Math.Clamp(row.Offset.X - dx, 0, row.Extent.Width - row.Viewport.Width));
+        e.Handled = true;
     }
 
     /// <summary>

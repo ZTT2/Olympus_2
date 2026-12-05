@@ -24,24 +24,26 @@
                     controls:ListShortcuts.FilterBox="{Binding #StudyFilter}">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <!-- The summary takes what is left and trims, so New Study, the filter and Delete always fit (narrow windows too);
+                             New Study hides while the list is empty, where the first-run state offers it. -->
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Studies" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding StudySummary}" />
-                            <Button x:Name="NewStudyButton" Grid.Column="3" Classes="Primary" Command="{Binding NewStudyCommand}"
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding StudySummary}" />
+                            <Button x:Name="NewStudyButton" Grid.Column="2" Classes="Primary" Command="{Binding NewStudyCommand}" IsVisible="{Binding !HasNoStudies}"
                                     ToolTip.Tip="Make a new simulated study (Ctrl+N)">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Plus" />
                                     <TextBlock Text="New Study" />
                                 </StackPanel>
                             </Button>
-                            <TextBox x:Name="StudyFilter" Grid.Column="4" MinWidth="{DynamicResource FilterBoxMinWidth}"
+                            <TextBox x:Name="StudyFilter" Grid.Column="3" MinWidth="{DynamicResource FilterBoxMinWidth}"
                                      MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                     PlaceholderText="Filter by name, phantom, simulated unit or state" Text="{Binding FilterText, Mode=TwoWay}">
+                                     PlaceholderText="Filter studies" ToolTip.Tip="Filter by name, phantom, simulated unit or state" Text="{Binding FilterText, Mode=TwoWay}">
                                 <TextBox.InnerRightContent>
                                     <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
-                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <Rectangle Classes="VDivider Toolbar" />
                                 <!-- The toolbar's Delete (plan §3.3: create · search · divider · Delete), labelled so it is not mistaken for clearing the filter -->
                                 <Button x:Name="DeleteStudyButton" Classes="Outline" Command="{Binding DeleteCommand}"
