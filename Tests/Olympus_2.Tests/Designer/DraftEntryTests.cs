@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.Designer;
 
-/// <summary>A23-01: Open Suite, Edit Draft and every other command that passes an enter step reach the draft when a published row is selected.</summary>
+/// <summary>A23-01: Open Suite and every other command that passes an enter step reach the draft when a published row is selected.</summary>
 public sealed class DraftEntryTests : IDisposable
 {
     private readonly TestDatabase _db;
@@ -40,23 +40,11 @@ public sealed class DraftEntryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Open_Suite_with_a_published_row_selected_lands_on_the_draft_home()
+    public async Task Open_Suite_with_a_published_row_selected_lands_on_the_draft_outline()
     {
         var page = PageWithPublishedRowSelected();
 
         await page.OpenSuiteCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.Home, page.Screen);
-        Assert.NotNull(page.Draft);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task Edit_Draft_with_a_published_row_selected_lands_on_the_draft_outline()
-    {
-        var page = PageWithPublishedRowSelected();
-
-        await page.EditDraftCommand.ExecuteAsync(null);
 
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.NotNull(page.Draft);

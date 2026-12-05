@@ -283,6 +283,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         {
             case nameof(DraftEditorViewModel<SuiteDefinition>.IsDirty):
                 OnPropertyChanged(nameof(IsDirty));
+                OnDirtyChanged();
                 SaveCommand.NotifyCanExecuteChanged();
                 break;
             case nameof(DraftEditorViewModel<SuiteDefinition>.SaveError):
@@ -555,6 +556,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         OnPropertyChanged(nameof(ErrorsText));
         OnPropertyChanged(nameof(WarningsText));
         OnPropertyChanged(nameof(HasNoProblems));
+        OnProblemsCounted();
         Outline.SetProblems(found);
         Editor?.RefreshProblems();   // the form filters these problems; it never validates the suite itself
     }

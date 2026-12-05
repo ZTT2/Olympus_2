@@ -65,6 +65,16 @@ public sealed class DesignerShortcutTests
             return e;
         }
 
+        /// <summary>Opens the flyout of the suite toolbar's button <paramref name="button"/> and returns its item <paramref name="item"/>; the flyout stays open, so the item keeps its bindings.</summary>
+        public MenuItem ToolbarItem(string button, string item)
+        {
+            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == button);
+            var flyout = (MenuFlyout)owner.Flyout!;
+            flyout.ShowAt(owner);
+            Dispatcher.UIThread.RunJobs();
+            return flyout.Items.OfType<MenuItem>().Single(i => i.Name == item);
+        }
+
         public void Dispose()
         {
             Window.Close();
@@ -203,9 +213,9 @@ public sealed class DesignerShortcutTests
         var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         Assert.NotNull(f.Draft.SelectedTest);
         Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
-        var button = pane.GetVisualDescendants().OfType<Button>().First(b => b.Name == "SuiteHeaderButton");
+        var item = f.ToolbarItem("MoreButton", "SuiteHeaderItem");
 
-        button.Command!.Execute(null);
+        item.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.Null(f.Draft.SelectedTest);

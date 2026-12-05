@@ -19,7 +19,7 @@ public partial class TestSuitesViewModel
     private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.InputPages;
 
     private static bool NeedsDraft(SuiteScreen screen) =>
-        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Problems or SuiteScreen.Publish;
+        screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Problems or SuiteScreen.Publish;
 
     private static string ScreenTitle(SuiteScreen screen) => screen switch
     {
@@ -30,7 +30,6 @@ public partial class TestSuitesViewModel
         SuiteScreen.InputPages => "Input Pages",
         SuiteScreen.Problems => "Problems",
         SuiteScreen.Publish => "Publish",
-        SuiteScreen.Home => "Home",
         SuiteScreen.Versions => "Versions",
         _ => "Test Suites"
     };
@@ -49,27 +48,9 @@ public partial class TestSuitesViewModel
 
     private void RefreshPending() => PendingEdits = ComputePending();
 
-    /// <summary>Refreshes the suite home's card summaries from the open draft.</summary>
-    private void RefreshHome()
-    {
-        if (Home is not { } home) return;
-        if (Draft is not { } draft)
-        {
-            home.Update(0, 0, 0, 0, 0);
-            home.SetDraftInfo(null, null);
-            return;
-        }
-        var tests = draft.Definition.Tests;
-        var groups = OutlineGroups(tests).Count;
-        home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning), draft.Definition.Pages.Count);
-        var version = SuiteManager.GetVersion(draft.VersionId);
-        var basedOn = version?.BasedOnVersionId is { } baseId ? SuiteManager.GetVersion(baseId)?.VersionNumber : null;
-        home.SetDraftInfo(basedOn, version?.ModifiedDate?.ToLocalTime());
-    }
-
     /// <summary>
     /// Recomputes <see cref="Breadcrumbs"/>. Every crumb but the last opens a screen (<c>Target</c>) or a page tab (<c>PageTab</c>); the last one,
-    /// the current screen, has both null.
+    /// the current screen, has both null. The draft's crumb opens the Tests and Outline screen, where Open Suite lands.
     /// </summary>
     private void RefreshBreadcrumbs()
     {
@@ -93,7 +74,7 @@ public partial class TestSuitesViewModel
             trail.Add(root);
             last = suite;
         }
-        else if (Screen == SuiteScreen.Home)
+        else if (Screen == SuiteScreen.Outline)
         {
             trail.Add(root);
             last = draftName;
@@ -101,7 +82,7 @@ public partial class TestSuitesViewModel
         else
         {
             trail.Add(root);
-            trail.Add(new BreadcrumbItem(draftName, SuiteScreen.Home, null));
+            trail.Add(new BreadcrumbItem(draftName, SuiteScreen.Outline, null));
             if (Screen == SuiteScreen.EditTest && EditSource == SuiteEditSource.Layer)
             {
                 trail.Add(new BreadcrumbItem("Scope", SuiteScreen.Scope, null));
@@ -109,7 +90,6 @@ public partial class TestSuitesViewModel
             }
             else if (Screen == SuiteScreen.EditTest)
             {
-                trail.Add(new BreadcrumbItem("Tests and Outline", SuiteScreen.Outline, null));
                 last = "Edit Test";
             }
             else
@@ -209,7 +189,6 @@ public partial class TestSuitesViewModel
             EditingLayerName = null;
         }
         Screen = target;
-        if (target == SuiteScreen.Home) RefreshHome();
         if (target == SuiteScreen.Problems) RefreshProblems();
         if (IsEditingScreen(target))
         {
@@ -255,23 +234,82 @@ public partial class TestSuitesViewModel
         }
     }
 
-    /// <summary>Open on the suite list: the selected suite's home when it has a draft, else its Versions screen.</summary>
+    /// <summary>
+    /// Open Suite (suite list row, suite preview): always lands in the suite's draft on the Tests and Outline screen. A suite with no draft
+    /// gets one first, copied from its latest published version (else its latest retired one, else empty); the draft chip says so.
+    /// </summary>
     [RelayCommand]
     private async Task OpenSuiteAsync()
     {
-        if (List.SelectedSuite is null) return;
-        var draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
-        await RequestScreenAsync(draftRow is null ? SuiteScreen.Versions : SuiteScreen.Home, () =>
+        if (List.SelectedSuite is not { } suite) return;
+        if (List.Loading.HasError)
         {
-            if (draftRow is null) return true;
+            // What the list shows may be out of date (its versions did not load): a draft made now could copy the wrong version.
+            List.Message = "The suite list could not be read, so the suite was not opened. Use Retry on the banner, then open it again.";
+            return;
+        }
+        var draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
+        if (draftRow is null)
+        {
+            if (!await StartDraftAsync(suite)) return;
+            draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
+            if (draftRow is null)
+            {
+                List.Message = "The draft was made, but the suite list could not be read again. Open the suite again in a moment.";
+                return;
+            }
+        }
+        await RequestScreenAsync(SuiteScreen.Outline, () =>
+        {
             if (!ReferenceEquals(List.SelectedVersion, draftRow)) List.SelectedVersion = draftRow;
             return Draft?.VersionId == draftRow.Version.Id;
         });
     }
 
-    /// <summary>Back To Suite: returns to the suite home through the leave check.</summary>
+    /// <summary>
+    /// Makes the draft that Open Suite lands in: a copy of the newest published version (else the newest retired one, else an empty
+    /// definition), then reloads the list. False, with the reason in the list's message, when the draft could not be made.
+    /// </summary>
+    private async Task<bool> StartDraftAsync(TestSuite suite)
+    {
+        static int Number(SuiteVersionRow row) => row.Version.VersionNumber ?? 0;
+        var source = List.Versions.Where(v => v.State == SuiteStates.Published).MaxBy(Number)
+                     ?? List.Versions.Where(v => v.State == SuiteStates.Retired).MaxBy(Number);
+        SuiteVersion made;
+        try
+        {
+            made = SuiteManager.CreateDraft(suite.Id, source?.Version.Id);
+        }
+        catch (SuiteLifecycleException e)
+        {
+            // Most often the list is out of date (a draft was made elsewhere since it was read): read it again, and open that draft if it is there.
+            await List.ReloadAsync();
+            if (List.Versions.Any(v => v.State == SuiteStates.Draft)) return true;
+            List.Message = e.Message;
+            return false;
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            List.Message = e.Message;
+            return false;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Warn("Could not start a draft of the suite being opened.", e);
+            List.Message = "The suite could not be opened: its draft could not be started. Nothing was changed. Try again in a moment.";
+            return false;
+        }
+        _draftMadeOnOpen = made.Id;
+        await List.ReloadAsync();
+        return true;
+    }
+
+    /// <summary>The draft that Open Suite made in this session (its chip says it was made on opening), or null.</summary>
+    private int? _draftMadeOnOpen;
+
+    /// <summary>Back To Tests and Outline: returns to the draft's Tests and Outline screen through the leave check.</summary>
     [RelayCommand]
-    private Task BackToSuiteAsync() => RequestScreenAsync(SuiteScreen.Home);
+    private Task BackToSuiteAsync() => RequestScreenAsync(SuiteScreen.Outline);
 
     /// <summary>Back To Suite List: returns to the suite list through the leave check.</summary>
     [RelayCommand]
@@ -279,17 +317,16 @@ public partial class TestSuitesViewModel
 
     /// <summary>
     ///     The label of the Back button that runs <see cref="GoBackCommand"/>: "Back To " and the screen it returns to
-    ///     ("Back To Suite Home", "Back To Suites", "Back To Edit Test", "Back To Test Library"), the one Back rule of the Test Suites page.
+    ///     ("Back To Tests and Outline", "Back To Suites", "Back To Edit Test", "Back To Test Library"), the one Back rule of the Test Suites page.
     /// </summary>
-    public string GoBackText => "Back To " + BackTargetName(IsLibraryEdit ? null : PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home), IsLibraryEdit);
+    public string GoBackText => "Back To " + BackTargetName(IsLibraryEdit ? null : PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Outline), IsLibraryEdit);
 
-    /// <summary>The name a Back button gives a screen: the suite list is "Suites", the suite home "Suite Home", the Test Library tab "Test Library", else the screen title.</summary>
+    /// <summary>The name a Back button gives a screen: the suite list is "Suites", the Test Library tab "Test Library", else the screen title.</summary>
     internal static string BackTargetName(SuiteScreen? screen, bool library = false) => library
         ? "Test Library"
         : screen switch
         {
             SuiteScreen.SuiteList or null => "Suites",
-            SuiteScreen.Home => "Suite Home",
             { } other => ScreenTitle(other)
         };
 
@@ -298,7 +335,7 @@ public partial class TestSuitesViewModel
     private Task GoBackAsync()
     {
         if (IsLibraryEdit) return BackToLibraryAsync();
-        return RequestScreenAsync(PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home));
+        return RequestScreenAsync(PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Outline));
     }
 
     /// <summary>Opens the screen or page tab of a breadcrumb through the leave check.</summary>
@@ -420,14 +457,14 @@ public partial class TestSuitesViewModel
         });
     }
 
-    /// <summary>Cancel or Close on the Publish screen: after a publish both tabs reload, else the screen goes back to the suite home.</summary>
+    /// <summary>Cancel or Close on the Publish screen: after a publish both tabs reload, else the screen goes back to Tests and Outline.</summary>
     private void OnPublishClosed(bool published)
     {
         if (published) FinishPublish();
         else
         {
             Publishing = null;
-            ApplyScreen(Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home);
+            ApplyScreen(Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Outline);
         }
     }
 
