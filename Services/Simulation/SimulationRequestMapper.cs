@@ -37,6 +37,46 @@ public static class SimulationRequestMapper
                ?? throw new InvalidOperationException(UnreadableUnitMessage);
     }
 
+    /// <summary>The prefix of a study's phantom key that names a real-anatomy phantom (D259): "voxel:" + its key@version.</summary>
+    public const string RealPhantomKeyPrefix = "voxel:";
+
+    /// <summary>The study key of <paramref name="real"/> (D259).</summary>
+    public static string RealPhantomKey(Olympus_2.Services.SimRad.SimRadRealPhantom real)
+    {
+        ArgumentNullException.ThrowIfNull(real);
+        return RealPhantomKeyPrefix + real.File.Key + "@" + real.File.Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The real phantom a study names (D259), or null for a synthetic one.</summary>
+    public static Olympus_2.Services.SimRad.SimRadRealPhantom? RealPhantomOf(SimulatedStudy study)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        return study.BuiltInPhantomKey is { } key && key.StartsWith(RealPhantomKeyPrefix, StringComparison.Ordinal)
+            ? Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms.FirstOrDefault(r => RealPhantomKey(r) == key)
+            : null;
+    }
+
+    public const string MissingRealPhantomMessage = "The study's real phantom is not on this computer yet, so it can't be acquired. It downloads on first use; try again later.";
+
+    /// <summary>
+    /// The study's real phantom's volume and, when they are here, its organ labels (they make its scatter tissue map exact; D218), or nulls
+    /// for a synthetic phantom (D259). Throws <see cref="InvalidOperationException"/> with <see cref="MissingRealPhantomMessage"/> when its
+    /// file is not here (its download is started).
+    /// </summary>
+    public static (Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume? Volume, Olympus.Simulation.Phantoms.Voxel.BodyLabels? Labels) RealPhantom(SimulatedStudy study)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        if (study.BuiltInPhantomKey is { } key && key.StartsWith(RealPhantomKeyPrefix, StringComparison.Ordinal) && RealPhantomOf(study) is null)
+            throw new InvalidOperationException(MissingRealPhantomMessage);
+        if (RealPhantomOf(study) is not { } real) return (null, null);
+        var phantoms = Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp();
+        var volume = phantoms.LoadOrStartDownload(real.File) ?? throw new InvalidOperationException(MissingRealPhantomMessage);
+        Olympus.Simulation.Phantoms.Voxel.BodyLabels? labels = real.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Body ? phantoms.LoadBodyLabelsOrStartDownload()
+            : real.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person ? phantoms.LoadPersonLabelsOrStartDownload()
+            : null;
+        return (volume, labels);
+    }
+
     /// <summary>The study's synthetic phantom: its snapshot, or the built-in phantom it names (as <see cref="Unit"/>).</summary>
     public static PhantomDefinition Phantom(SimulatedStudy study)
     {
@@ -92,8 +132,10 @@ public static class SimulationRequestMapper
         var physics = settings.Physics;
         var quality = preview ? SimulationQuality.Preview : settings.Quality;
         var recipe = RecipeFor(quality, physics, preview) with { Method = settings.Method, IrStrength = settings.IrStrength };
+        (Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume? voxel, Olympus.Simulation.Phantoms.Voxel.BodyLabels? labels) = RealPhantom(study);
         return new CtAcquisitionRequest
         {
+            VoxelBase = voxel, VoxelLabels = labels,
             Phantom = Phantom(study), Placement = settings.Placement, Unit = unit, Kv = settings.Kv, MAs = settings.MAs, Bowtie = settings.Bowtie,
             SliceZMm = settings.SliceCentresMm(), Recipe = recipe, Kernel = KernelOf(settings.Kernel, unit), FieldOfViewMm = settings.FieldOfViewMm,
             Seed = (ulong)Math.Max(1, study.Seed), SliceThicknessMm = settings.SliceThicknessMm,

@@ -13,7 +13,10 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels.Simulation;
 
-/// <summary>A synthetic phantom the New Study dialog offers: built-in (by <c>key@version</c>) or saved (by id), with its definition JSON.</summary>
+/// <summary>
+/// A phantom the New Study dialog offers: a built-in synthetic one (by <c>key@version</c>), a voxel phantom (D259, by
+/// <c>voxel:key@version</c>, a stub definition) or a saved one (by id), with its definition JSON.
+/// </summary>
 public sealed partial class PhantomChoice : ObservableObject
 {
     public PhantomChoice(string name, string json, string? builtInKey, int? savedId)
@@ -33,7 +36,8 @@ public sealed partial class PhantomChoice : ObservableObject
 
     public int? SavedId { get; }
 
-    public string Source => BuiltInKey is null ? PhantomRow.MineSource : PhantomRow.BuiltInSource;
+    public string Source => BuiltInKey is null ? PhantomRow.MineSource
+        : BuiltInKey.StartsWith(SimulationRequestMapper.RealPhantomKeyPrefix, StringComparison.Ordinal) ? PhantomRow.RealSource : PhantomRow.BuiltInSource;
 
     /// <summary>The thumbnail's accessible name.</summary>
     public string ThumbnailName => $"Axial slice of {Name}";
@@ -98,7 +102,7 @@ public sealed partial class NewStudyViewModel : ViewModelBase, IDisposable
 
     public string DialogTitle => "New Study";
 
-    public string Subtitle => "Pick a synthetic phantom and a simulated unit. The study starts as a Draft; Acquire makes its images.";
+    public string Subtitle => "Pick a synthetic or voxel phantom and a simulated unit. The study starts as a Draft; Acquire makes its images.";
 
     /// <summary>Built-in phantoms first (by key), then your own (by name).</summary>
     public IReadOnlyList<PhantomChoice> Phantoms { get; }
@@ -213,6 +217,13 @@ public sealed partial class NewStudyViewModel : ViewModelBase, IDisposable
         var choices = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal)
             .Select(registry.Latest)
             .Select(p => new PhantomChoice(p.Name, PhantomJson.Write(p), p.KeyAtVersion, null)).ToList();
+        // D259: the real-anatomy phantoms on this computer, by their voxel key
+        var folder = Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp();
+        foreach (var real in Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms.Where(r => System.IO.File.Exists(folder.PathOf(r.File))))
+        {
+            var stub = new PhantomDefinition(1, real.File.Key, real.File.Version, real.Name, real.UsedFor, [new PhantomModule("patient", [])]);
+            choices.Add(new PhantomChoice(real.Name, PhantomJson.Write(stub), SimulationRequestMapper.RealPhantomKey(real), null));
+        }
         newer = 0;
         foreach (var saved in PhantomManager.All())
         {
@@ -254,7 +265,10 @@ public sealed partial class NewStudyViewModel : ViewModelBase, IDisposable
         foreach (var phantom in Phantoms)
         {
             if (_disposed) return;
-            var path = await SimulationThumbnails.PhantomThumbnailAsync(store, phantom.Json);
+            var real = phantom.BuiltInKey is { } key ? Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms.FirstOrDefault(r => SimulationRequestMapper.RealPhantomKey(r) == key) : null;
+            var path = real is null ? await SimulationThumbnails.PhantomThumbnailAsync(store, phantom.Json)
+                : await SimulationThumbnails.VoxelSliceAsync(store, real.File.Key + "@" + real.File.Version.ToString(CultureInfo.InvariantCulture),
+                    () => Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp().TryLoad(real.File), PhantomSliceOrientation.Axial);
             if (path is not null && !_disposed) phantom.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
         }
     }

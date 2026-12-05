@@ -34,14 +34,33 @@ public class PhantomsTabTests
         using var tab = new PhantomsTabViewModel();
 
         var keys = BuiltInDefinitions.Phantoms.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct().Count();
-        Assert.Equal(keys, tab.Phantoms.Count);
-        Assert.All(tab.Phantoms, r => Assert.Equal(PhantomRow.BuiltInSource, r.Source));
+        // D259: the built-ins, then the real-anatomy phantoms
+        Assert.Equal(keys + Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms.Count, tab.Phantoms.Count);
+        Assert.All(tab.Phantoms.Take(keys), r => Assert.Equal(PhantomRow.BuiltInSource, r.Source));
         tab.SelectedPhantom = tab.Phantoms.First(r => r.Definition.Key == "acr-ct-464");
         Assert.Equal("Edit a Copy", tab.PrimaryLabel);
         Assert.True(tab.IsBuiltInSelected);
         Assert.True(tab.PrimaryCommand.CanExecute(null));
         Assert.False(tab.DeleteCommand.CanExecute(null));
         Assert.True(tab.SelectedPhantom.RegionCount > 50);
+    }
+
+    [AvaloniaFact]
+    public void The_real_phantoms_are_listed_read_only_with_their_facts()
+    {
+        using var db = TestDatabase.Create();
+        using var tab = new PhantomsTabViewModel();
+        var real = tab.Phantoms.Where(r => r.IsReal).ToList();
+        Assert.Equal(Olympus_2.Services.SimRad.SimRadVoxelPhantoms.RealPhantoms.Count, real.Count);
+        Assert.All(real, r => Assert.Equal(PhantomRow.RealSource, r.Source));
+        tab.SelectedPhantom = real.Single(r => r.Real!.File == Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person);
+        Assert.False(tab.PrimaryCommand.CanExecute(null));   // no generator to edit
+        Assert.False(tab.DeleteCommand.CanExecute(null));
+        Assert.Equal(PhantomsTabViewModel.RealHint, tab.ReadOnlyHint);
+        Assert.Contains(tab.SelectedPhantom.Facts, f => f.Label == "Scan" && f.Value.Contains("CQ500", StringComparison.Ordinal));
+        // the test data folder has no phantom files: listed as not on this computer
+        Assert.False(tab.SelectedPhantom.RealPresent);
+        Assert.EndsWith("not on this computer", tab.SelectedPhantom.Detail, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]
