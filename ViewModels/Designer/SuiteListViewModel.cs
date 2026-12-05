@@ -284,7 +284,10 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// Reloads the lists, keeping the selected suite and suite version where they still exist. The selection is restored once, at the end,
     /// and <see cref="Reloaded"/> tells the page; a failed read keeps what is shown and sets <see cref="ViewModelBase.Loading"/>.
     /// </summary>
-    public override void Reload() => _ = Loading.Run("the test suites", ReadList, ApplyList);
+    public override void Reload() => _ = ReloadAsync();
+
+    /// <summary><see cref="Reload"/> that can be awaited: done when the rows and the selection are in place (or the read failed).</summary>
+    public Task ReloadAsync() => Loading.Run("the test suites", ReadList, ApplyList);
 
     private ListRead ReadList()
     {

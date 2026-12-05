@@ -81,7 +81,6 @@ public sealed class InputPagesNavigationTests : IDisposable
         Assert.True(page.IsInputPagesScreen);
         Assert.Equal("Input Pages", page.Breadcrumbs[^1].Text);
         Assert.Null(page.Breadcrumbs[^1].Target);
-        Assert.Equal("2 input pages", page.Home!.Cards[1].Summary);
         page.Dispose();
     }
 
@@ -132,7 +131,7 @@ public sealed class InputPagesNavigationTests : IDisposable
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
         Assert.Equal(1, asked);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal(2, page.Draft!.Definition.Pages.Count);
         page.Dispose();
     }
@@ -152,7 +151,7 @@ public sealed class InputPagesNavigationTests : IDisposable
         Assert.Equal(3, SuiteDefinition.FromJson(SuiteManager.GetVersion(_version!.Id)!.Definition).Pages.Count);
         await page.BackToSuiteCommand.ExecuteAsync(null);
         Assert.Equal(0, asked);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         page.Dispose();
     }
 }

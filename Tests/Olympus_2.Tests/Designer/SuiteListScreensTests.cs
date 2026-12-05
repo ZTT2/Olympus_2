@@ -59,49 +59,4 @@ public sealed class SuiteListScreensTests : AdminDatabaseTests
         foreach (var row in vm.FilteredSuites)
             Assert.Equal(row.IsDraft ? LucideIconKind.Pencil : LucideIconKind.CircleCheck, row.StatusIcon);
     }
-
-    [Fact]
-    public void Home_card_icon_names_map_to_Lucide_kinds()
-    {
-        var home = new SuiteHomeViewModel();
-
-        Assert.Equal(LucideIconKind.List, home.Cards.Single(c => c.Title == "Tests and Outline").IconKind);
-        Assert.Equal(LucideIconKind.FileInput, home.Cards.Single(c => c.Title == "Input Pages").IconKind);
-        Assert.Equal(LucideIconKind.Layers, home.Cards.Single(c => c.Title == "Scope").IconKind);
-        Assert.Equal(LucideIconKind.Play, home.Cards.Single(c => c.Title == "Preview").IconKind);
-        Assert.Equal(LucideIconKind.Send, home.Cards.Single(c => c.Title == "Publish").IconKind);
-    }
-
-    [Fact]
-    public void Home_header_text_shows_the_base_version_and_the_save_time()
-    {
-        var home = new SuiteHomeViewModel();
-
-        home.SetDraftInfo(1, new DateTime(2026, 3, 4, 14, 5, 0));
-        Assert.Equal("Draft of version 1 · saved 14:05", home.DraftText);
-
-        home.SetDraftInfo(2, null);
-        Assert.Equal("Draft of version 2", home.DraftText);
-
-        home.SetDraftInfo(null, null);
-        Assert.Equal("Draft", home.DraftText);
-    }
-
-    [Fact]
-    public void Home_cards_show_counts_and_only_Tests_and_Outline_has_a_primary_action()
-    {
-        var home = new SuiteHomeViewModel();
-
-        home.Update(9, 3, 0, 2, 1, 1);
-
-        Assert.Equal("9", home.Cards.Single(c => c.Title == "Tests and Outline").Count);
-        Assert.Equal(3, home.ProblemCount);
-        Assert.True(home.Cards.Single(c => c.Title == "Tests and Outline").IsPrimaryAction);
-        Assert.False(home.Cards.Single(c => c.Title == "Publish").IsPrimaryAction);
-        Assert.False(home.Cards.Single(c => c.Title == "Preview").HasCount);
-
-        home.Update(9, 3, 0, 0, 0, 1);
-
-        Assert.True(home.Cards.Single(c => c.Title == "Tests and Outline").IsPrimaryAction);
-    }
 }

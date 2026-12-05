@@ -72,14 +72,16 @@ public sealed class SuiteNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Open_on_a_suite_with_a_draft_goes_to_the_suite_home()
+    public async Task Open_on_a_suite_with_a_draft_goes_to_Tests_and_Outline()
     {
         var page = OpenDraftPage();
 
         await page.OpenSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.Home, page.Screen);
-        Assert.True(page.IsHomeScreen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.True(page.IsOutlineScreen);
+        Assert.True(page.ShowsSuiteToolbar);
+        Assert.False(page.ShowsBreadcrumbBar);
         Assert.False(page.IsSuiteListScreen);
         Assert.Equal(2, page.Breadcrumbs.Count);
         Assert.EndsWith("Draft", page.Breadcrumbs[1].Text);
@@ -88,18 +90,21 @@ public sealed class SuiteNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Open_on_a_suite_with_only_released_versions_goes_to_Versions()
+    public async Task Open_on_a_suite_with_only_released_versions_makes_a_draft_and_opens_it()
     {
         var suite = SuiteManager.GetSuiteByModality("CT")!;
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         Assert.DoesNotContain(page.List.Versions, v => v.State == SuiteStates.Draft);
+        var latest = page.List.Versions.Where(v => v.State == SuiteStates.Published).Max(v => v.Version.VersionNumber);
 
         await page.OpenSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.Versions, page.Screen);
-        Assert.True(page.IsVersionsScreen);
-        Assert.Null(page.Draft);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.NotNull(page.Draft);
+        Assert.Equal(latest, page.Draft!.BasedOnNumber);
+        Assert.True(page.Draft.MadeOnOpen);
+        Assert.Single(page.List.Versions, v => v.State == SuiteStates.Draft);
         AssertCrumbsAreWellFormed(page);
         page.Dispose();
     }
@@ -114,7 +119,7 @@ public sealed class SuiteNavigationTests : IDisposable
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.True(page.IsOutlineScreen);
-        Assert.Equal("Tests and Outline", page.Breadcrumbs[^1].Text);
+        Assert.EndsWith("Draft", page.Breadcrumbs[^1].Text);
         AssertCrumbsAreWellFormed(page);
 
         await page.OpenTestCommand.ExecuteAsync(page.Draft!.Definition.Find("navA"));
@@ -146,7 +151,7 @@ public sealed class SuiteNavigationTests : IDisposable
         AssertCrumbsAreWellFormed(page);
 
         page.Publishing!.CancelCommand.Execute(null);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Null(page.Publishing);
 
         await page.BackToListCommand.ExecuteAsync(null);
@@ -155,18 +160,18 @@ public sealed class SuiteNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_crumb_with_a_target_opens_that_screen_and_Back_To_Suite_opens_the_home()
+    public async Task A_crumb_with_a_target_opens_that_screen_and_Back_To_Suite_opens_Tests_and_Outline()
     {
         var page = OpenDraftPage();
         await page.OpenSuiteCommand.ExecuteAsync(null);
-        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Problems);
 
         await page.NavigateToCrumbCommand.ExecuteAsync(page.Breadcrumbs[1]);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
 
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
         await page.BackToSuiteCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteScreen.Home, page.Screen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         page.Dispose();
     }
 
@@ -294,49 +299,6 @@ public sealed class SuiteNavigationTests : IDisposable
 
         Assert.Equal(SuiteScreen.SuiteList, page.Screen);
         Assert.Equal(2, page.PageTab);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task The_Input_Pages_card_is_enabled_by_default()
-    {
-        var page = OpenDraftPage();
-        await page.OpenSuiteCommand.ExecuteAsync(null);
-        var cards = page.Home!.Cards;
-
-        Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview", "Publish" }, cards.Select(c => c.Title).ToArray());
-        var inputPages = cards[1];
-        Assert.True(inputPages.OpenCommand.CanExecute(null));
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task The_Input_Pages_card_summary_shows_the_page_count()
-    {
-        var page = OpenDraftPage();
-        await page.OpenSuiteCommand.ExecuteAsync(null);
-        var inputPages = page.Home!.Cards[1];
-
-        page.Home.Update(0, 0, 0, 0, 0, 3);
-        Assert.Equal("3 input pages", inputPages.Summary);
-
-        page.Home.Update(0, 0, 0, 0, 0, 1);
-        Assert.Equal("1 input page", inputPages.Summary);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task Home_cards_show_counts_and_open_their_screens()
-    {
-        var page = OpenDraftPage();
-        page.AddSuggestedTest(page.Draft!, Test("navC", "Nav C", "Group C"));
-        await page.OpenSuiteCommand.ExecuteAsync(null);
-        var cards = page.Home!.Cards;
-        Assert.Contains("test", cards[0].Summary);
-        Assert.Contains("group", cards[0].Summary);
-
-        await cards[2].OpenCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteScreen.Scope, page.Screen);
         page.Dispose();
     }
 }

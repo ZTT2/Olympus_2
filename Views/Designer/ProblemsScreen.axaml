@@ -10,7 +10,7 @@
                 <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center" Command="{Binding BackToSuiteCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Suite Home" />
+                        <TextBlock Text="Back To Tests and Outline" />
                     </StackPanel>
                 </Button>
                 <StackPanel Grid.Column="1" Classes="StackSm">
