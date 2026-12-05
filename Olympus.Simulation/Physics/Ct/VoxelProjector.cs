@@ -20,6 +20,9 @@ namespace Olympus.Simulation.Physics.Ct;
 /// projected beside the other two; a ray that crosses iodine (C = ∫c dl &gt; 0) gets the exact −ln Σ_E w_E exp(−A μ_w − B μ_b − C μ_I) with
 /// μ_I from NIST XCOM (<see cref="VoxelIodine"/>), so iodine hardens and changes with kV as iodine does, not as water and bone.</para>
 /// </summary>
+/// <summary>Projects image slices along a fan geometry's rays as <see cref="ImageForwardProjector.Project"/> does (a GPU twin may stand in, D249).</summary>
+public delegate Sinogram ImageProjection(float[] image, ReconstructionGrid grid, FanBeamGeometry geometry, IReadOnlyList<double> rowZMm, CancellationToken cancellationToken);
+
 public sealed class VoxelProjector
 {
     private const double MmPerCm = 10.0;
@@ -43,16 +46,19 @@ public sealed class VoxelProjector
     private readonly int _na, _nb;
     private readonly IodineMap? _iodine;
     private readonly double[][]? _muIodine;     // per channel, per energy: 1/mm per mg/mL
+    private readonly ImageProjection _imageProjection;
 
     /// <summary>
     /// A projector for <paramref name="volume"/> placed in the scanner by <paramref name="phantomToScanner"/>, through
     /// <paramref name="geometry"/> with the detected <paramref name="spectrum"/>; <paramref name="materials"/> resolves the anchors.
-    /// <paramref name="iodine"/> (D217), when given, is the volume's iodine, projected as its own material.
+    /// <paramref name="iodine"/> (D217), when given, is the volume's iodine, projected as its own material. <paramref name="imageProjection"/>
+    /// (D249) projects the basis images (the CPU's <see cref="ImageForwardProjector"/> by default; the GPU twin when the GPU runs it).
     /// </summary>
     public VoxelProjector(CtVoxelVolume volume, Transform3 phantomToScanner, FanBeamGeometry geometry, ProjectorSpectrum spectrum,
         PhantomMaterialLibrary materials, int maxThreads = 0, double anchorHardeningWaterMm = CtNumberReference.HardeningWaterMm,
-        IodineMap? iodine = null)
+        IodineMap? iodine = null, ImageProjection? imageProjection = null)
     {
+        _imageProjection = imageProjection ?? ((image, grid, geometry, rows, ct) => ImageForwardProjector.Project(image, grid, geometry, rows, maxThreads, ct));
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(spectrum);
@@ -147,9 +153,9 @@ public sealed class VoxelProjector
                 if (iod is not null) iod[o + col] = (float)wi;
             }
         });
-        Sinogram sa = ImageForwardProjector.Project(a, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
-        Sinogram sb = ImageForwardProjector.Project(b, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
-        Sinogram? si = iod is null ? null : ImageForwardProjector.Project(iod, grid, _geometry, rowZMm, _maxThreads, cancellationToken);
+        Sinogram sa = _imageProjection(a, grid, _geometry, rowZMm, cancellationToken);
+        Sinogram sb = _imageProjection(b, grid, _geometry, rowZMm, cancellationToken);
+        Sinogram? si = iod is null ? null : _imageProjection(iod, grid, _geometry, rowZMm, cancellationToken);
         var result = new Sinogram(rowZMm, _geometry.ViewsPerRotation, _geometry.Channels);
         int channels = _geometry.Channels;
         Parallel.For(0, rowZMm.Count * _geometry.ViewsPerRotation, po, rv =>
