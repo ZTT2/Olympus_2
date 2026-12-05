@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             x:DataType="vm:PagePickerViewModel"
+             x:Class="Olympus_2.Views.InputPageDock">
+    <!-- The input page docked under the formula (redesign C1, stage 2): one page of the suite, read-only with sample values.
+         With Pick From Page on, a click on a column heading, a cell or a page cell puts its reference in at the formula's caret. -->
+    <Border Classes="Callout">
+        <StackPanel Classes="StackSm">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Input page" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" x:Name="PageBox" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}"
+                          IsVisible="{Binding HasPages}" MinWidth="{DynamicResource FieldMinWidth}" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Input page">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="suites:SuitePage">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ToggleButton Grid.Column="2" x:Name="PickToggle" Focusable="False" Classes="ChoiceChip" IsChecked="{Binding IsPicking}" IsVisible="{Binding HasPages}"
+                              ToolTip.Tip="Click cells of the page to put their references in the formula">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="MousePointerClick" />
+                        <TextBlock Text="Pick From Page" />
+                    </StackPanel>
+                </ToggleButton>
+            </Grid>
+            <TextBlock Classes="Hint" Text="This suite has no input pages yet. Add one in Input pages (More menu) to read its tables here."
+                       IsVisible="{Binding !HasPages}" TextWrapping="Wrap" />
+            <TextBlock x:Name="PickStatus" Classes="Hint" Text="{Binding StatusText}" IsVisible="{Binding HasPages}" TextWrapping="Wrap" />
+
+            <!-- Tables: a heading row (a click takes the whole column), then one row per sample row -->
+            <ItemsControl ItemsSource="{Binding Tables}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PickTable">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="SectionLabel" Text="{Binding Title}" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel Classes="StackXxs">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <Border Width="{DynamicResource FieldMinWidth}" />
+                                    <ItemsControl ItemsSource="{Binding Headings}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PickItem">
+                                                <Button Classes="Ghost" Width="{DynamicResource FieldMinWidth}" Command="{Binding PickCommand}" ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True" Focusable="False"
+                                                        IsEnabled="{Binding IsUsable}">
+                                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PickRow">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="{Binding Label}" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <ItemsControl ItemsSource="{Binding Cells}">
+                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:PickItem">
+                                                            <Button Classes="Outline" Width="{DynamicResource FieldMinWidth}" Command="{Binding PickCommand}" ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True" Focusable="False"
+                                                                    IsEnabled="{Binding IsUsable}" HorizontalContentAlignment="Right">
+                                                                <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" />
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Page cells: label and sample value -->
+            <StackPanel Classes="StackXs" IsVisible="{Binding HasCells}">
+                <TextBlock Classes="SectionLabel" Text="Page cells" />
+                <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PickItem">
+                            <Button Classes="Outline" Command="{Binding PickCommand}" ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True" Focusable="False" IsEnabled="{Binding IsUsable}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                    <TextBlock Text="{Binding Value}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

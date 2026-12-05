@@ -4,7 +4,7 @@
              x:Class="Olympus_2.Views.Designer.SuiteToolbar"
              x:DataType="vm:TestSuitesViewModel">
     <!-- The suite toolbar (redesign C1, stage 0): one band over every screen of the open draft, in the breadcrumb's place.
-         Left: the way back to the suite list, the suite and the draft chip. Right: Undo, Redo, the problems chip, Save Draft,
+         Left: the way back to the suite list, the suite and the draft chip. Right: the Preview switch, the problems chip, Save Draft,
          Publish…, the one Primary (Add Test, a menu) and the other draft actions under More. -->
     <Border Classes="ScreenHeader">
         <Grid Classes="ToolbarBand" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -34,14 +34,6 @@
                     <ToggleSwitch x:Name="PreviewSwitch" IsChecked="{Binding IsPreviewPaneOpen}" OnContent="" OffContent=""
                                   VerticalAlignment="Center" AutomationProperties.Name="Preview" />
                 </StackPanel>
-                <Button Classes="Ghost IconButton" Command="{Binding Draft.UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)"
-                        AutomationProperties.Name="Undo">
-                    <LucideIcon Kind="Undo2" />
-                </Button>
-                <Button Classes="Ghost IconButton" Command="{Binding Draft.RedoCommand}" ToolTip.Tip="Redo (Ctrl+Y)"
-                        AutomationProperties.Name="Redo">
-                    <LucideIcon Kind="Redo2" />
-                </Button>
                 <!-- Problems chip: opens the Problems screen (errors block Publish, warnings are acknowledged there) -->
                 <Button x:Name="ProblemsChip" Classes="Ghost" ToolTip.Tip="Open the problems of this draft"
                         Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Problems}">
@@ -101,6 +93,13 @@
                     <LucideIcon Kind="Ellipsis" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem x:Name="UndoItem" Header="Undo" InputGesture="Ctrl+Z" Command="{Binding Draft.UndoCommand}">
+                                <MenuItem.Icon><LucideIcon Kind="Undo2" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="RedoItem" Header="Redo" InputGesture="Ctrl+Y" Command="{Binding Draft.RedoCommand}">
+                                <MenuItem.Icon><LucideIcon Kind="Redo2" /></MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
                             <MenuItem Header="Tests and outline" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Outline}">
                                 <MenuItem.Icon><LucideIcon Kind="ListChecks" /></MenuItem.Icon>
                             </MenuItem>

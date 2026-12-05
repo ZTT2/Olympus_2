@@ -69,6 +69,7 @@ public sealed class FormulaEditor : TemplatedControl
     private const double BraceOpacity = 0.6;
 
     private TextBox? _input;
+    private bool _caretChosen;   // the box had the focus once, so its caret is where the person put it
     private TextBlock? _highlight;
     private Popup? _completionPopup;
     private ListBox? _completionList;
@@ -122,13 +123,49 @@ public sealed class FormulaEditor : TemplatedControl
     /// <summary>Raised on Ctrl+Enter (callers use it to reformat or apply the formula).</summary>
     public event EventHandler? FormulaChanged;
 
+    /// <summary>
+    /// Pick From Page (redesign C1, stage 2): puts <paramref name="reference"/> in at the caret (the box keeps its caret when the focus
+    /// left it for the page), replacing a selection. After a value (a number, a name, a closing brace or bracket) it adds ", " first,
+    /// so a click after <c>max(a</c> gives <c>max(a, b</c>. The caret ends after the reference and the box takes the focus back.
+    /// </summary>
+    public void InsertReference(string reference)
+    {
+        var text = Text ?? string.Empty;
+        var start = text.Length;
+        var end = start;
+        // A box that never had the focus has no caret the person chose (it sits at 0): the reference goes at the end.
+        if (_input is not null && _caretChosen)
+        {
+            var a = Math.Clamp(Math.Min(_input.SelectionStart, _input.SelectionEnd), 0, text.Length);
+            var b = Math.Clamp(Math.Max(_input.SelectionStart, _input.SelectionEnd), 0, text.Length);
+            if (b > a) { start = a; end = b; }
+            else start = end = Math.Clamp(_input.CaretIndex, 0, text.Length);
+        }
+        var before = text[..start].TrimEnd();
+        var last = before.Length > 0 ? before[^1] : '\0';
+        // Inside a bracket a value before or after is joined with ", " (a function's next argument); outside one a space only.
+        var inBracket = before.Count(c => c == '(') > before.Count(c => c == ')');
+        var afterValue = char.IsLetterOrDigit(last) || last is '}' or ')' or ']' or '"';
+        var joiner = afterValue ? inBracket ? ", " : " " : before.Length < start || last is '\0' or '(' or '{' or '[' ? string.Empty : " ";
+        var after = text[end..].TrimStart();
+        var next = after.Length > 0 ? after[0] : '\0';
+        var trailer = char.IsLetterOrDigit(next) || next is '{' or '(' or '"' ? inBracket ? ", " : " " : string.Empty;
+        var inserted = joiner + reference + trailer;
+        SetCurrentValue(TextProperty, text[..start] + inserted + text[end..]);
+        SyncInputText();
+        if (_input is null) return;
+        _input.CaretIndex = start + joiner.Length + reference.Length;
+        _input.SelectionStart = _input.SelectionEnd = _input.CaretIndex;
+        _input.Focus();
+    }
+
     // ------------------------------------------------------------------ template
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
 
-        if (_input is not null) _input.PropertyChanged -= OnInputPropertyChanged;
+        if (_input is not null) { _input.PropertyChanged -= OnInputPropertyChanged; _input.GotFocus -= OnInputGotFocus; }
         if (_completionList is not null) _completionList.Tapped -= OnCompletionTapped;
         if (_errorTip is not null)
         {
@@ -152,6 +189,7 @@ public sealed class FormulaEditor : TemplatedControl
             // is never replaced by a value written back from the template.
             SyncInputText();
             _input.PropertyChanged += OnInputPropertyChanged;
+            _input.GotFocus += OnInputGotFocus;
         }
         if (_completionList is not null) _completionList.Tapped += OnCompletionTapped;
         if (_errorTip is not null)
@@ -192,6 +230,8 @@ public sealed class FormulaEditor : TemplatedControl
         if (change.Property == TextProperty) OnTextChanged();
         else if (change.Property == ContextProperty) ScheduleValidation();
     }
+
+    private void OnInputGotFocus(object? sender, FocusChangedEventArgs e) => _caretChosen = true;
 
     private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {

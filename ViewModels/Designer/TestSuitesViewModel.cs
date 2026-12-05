@@ -192,6 +192,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         // The outline's chips are worked out only while the outline shows (each pass builds a trial testing dialog).
         if (Draft is { } draft) draft.ShowsSamples = value == SuiteScreen.Outline;
+        // Back on the outline: the docked input page reads the pages again (Input Pages may have changed them).
+        if (value == SuiteScreen.Outline) Draft?.Editor?.PagePicker?.Refresh();
         RefreshBreadcrumbs();
         // Back on the list: the preview picks up what changed on the suite screens (edits, problems, a new draft).
         if (value == SuiteScreen.SuiteList) RefreshPreview(usedBy: true);

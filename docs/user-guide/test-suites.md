@@ -39,7 +39,7 @@ are, and each crumb returns to that screen.
   (v3 is the number the draft gets when you publish it; "unsaved changes" shows until it is saved).
   On the right: **Undo**, **Redo**, the problems chip (click it to open the **Problems** screen),
   **Save Draft**, **Publish…**, **Add Test** (Blank test, From a pattern…, Duplicate selected test)
-  and **More** (⋯): Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header,
+  and **More** (⋯): Undo, Redo, Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header,
   Save selected test to library and Try draft on unit…. See [Input Pages](#input-pages).
 
 1. **New draft.** **Open Suite** makes one from the latest version when the suite has none. To start
@@ -79,6 +79,10 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
 - **Editor:** click a test to edit it on the right, in one scroll: identity, input, calculation and limits.
   Its walkthrough is on the **Walkthrough** tab. **Full Screen** opens it on the Edit Test screen, with
   **Previous Test** and **Next Test**.
+- **Input page:** under the formula, the editor shows one input page of the suite with sample values.
+  Choose the page in **Input page**. Turn on **Pick From Page**, put the caret where you want a value in
+  the formula, and click a column heading (the whole column), a cell (one row) or a page cell: its
+  reference goes in at the caret.
 - **Preview:** turn on **Preview** in the suite toolbar to see the selected test as the physicist sees it
   in the testing dialog, beside the editor.
 
