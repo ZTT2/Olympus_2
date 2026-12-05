@@ -30,9 +30,9 @@ public sealed record CtTableSpec(
     double BoreClearanceMm = 40,
     double ScanPlaneLaserErrorMm = 0)
 {
-    /// <summary>A generic 70 cm bore scanner: isocentre 1000 mm up, external laser 350 mm out, 227 kg table.</summary>
+    /// <summary>A generic 70 cm bore scanner: isocentre 1000 mm up, external laser 500 mm from the scan plane (150 mm in front of the gantry), 227 kg table.</summary>
     public static CtTableSpec Generic { get; } = new(
-        IsocentreHeightMm: 1000, BoreRadiusMm: 350, GantryFrontMm: 350, ExternalLaserOffsetMm: 350,
+        IsocentreHeightMm: 1000, BoreRadiusMm: 350, GantryFrontMm: 350, ExternalLaserOffsetMm: 500,
         MinHeightMm: 520, MaxHeightMm: 1080, MinEntryHeightMm: 760, HomeMm: -1800, MaxTravelMm: 1500, MaxLoadKg: 227);
 }
 

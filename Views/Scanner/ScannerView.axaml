@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:ScannerViewModel"
+             x:Class="Olympus_2.Views.Scanner.ScannerView">
+
+    <!-- The Scanner page (D258): the modality worklist, and Start exam to open the scanner console in its own window. -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Scanner" />
+                    <TextBlock Classes="ScreenLead" Text="{x:Static vm:ScannerViewModel.Lead}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Center" Command="{Binding StartExamCommand}"
+                        ToolTip.Tip="Open the scanner console for the selected exam (F11 there for full screen)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ScanLine" />
+                        <TextBlock Text="Start exam" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Worklist · CT 1" />
+                <Grid Grid.Row="1" ColumnDefinitions="300,110,60,60,170,300,100,100" Margin="{DynamicResource InsetRowPadding}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Patient" />
+                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="ID" />
+                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Sex" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Age" />
+                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Size" />
+                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Study" />
+                    <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Priority" />
+                    <TextBlock Grid.Column="7" Classes="FieldLabel" Text="From" />
+                </Grid>
+                <ListBox Grid.Row="2" x:Name="WorklistList" ItemsSource="{Binding Worklist}" SelectedItem="{Binding SelectedExam}"
+                         AutomationProperties.Name="Worklist" DoubleTapped="OnWorklistDoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScannerExam">
+                            <Grid ColumnDefinitions="300,110,60,60,170,300,100,100">
+                                <TextBlock Grid.Column="0" Classes="Body" Text="{Binding PatientName}" />
+                                <TextBlock Grid.Column="1" Classes="Body" Text="{Binding PatientId}" />
+                                <TextBlock Grid.Column="2" Classes="Body" Text="{Binding SexText}" />
+                                <TextBlock Grid.Column="3" Classes="Body" Text="{Binding AgeYears}" />
+                                <TextBlock Grid.Column="4" Classes="Body" Text="{Binding SizeText}" />
+                                <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StudyName}" />
+                                <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Priority}" />
+                                <TextBlock Grid.Column="7" Classes="Secondary" Text="{Binding Source}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,143 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+               xmlns:controls="clr-namespace:Olympus_2.Controls"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="900"
+               x:Class="Olympus_2.Views.Scanner.ScannerConsoleWindow"
+               x:DataType="vm:ScannerConsoleViewModel"
+               Title="{Binding Title}"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource WindowBackdropBrush}"
+               WindowStartupLocation="CenterOwner">
+    <!-- The scanner console (D258): the room on the left (isometric, down the bore, side, top), the gantry panel and readouts on the
+         right. F11 fills the screen (scanner mode); Esc leaves it. Never disposes its view model. -->
+    <LayoutTransformControl x:Name="ScaleHost">
+        <Grid ColumnDefinitions="*,360" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource PagePadding}">
+
+            <!-- The room -->
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="PanelTitle" Text="{Binding Exam.PatientName}" />
+                            <TextBlock Classes="Hint">
+                                <Run Text="{Binding Exam.PatientId}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding Exam.SexText}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding Exam.SizeText}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding Exam.StudyName}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsRoomMode}" Content="Room" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Room}" ToolTip.Tip="The room, from above at an angle" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsBoreMode}" Content="Bore" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Bore}" ToolTip.Tip="Down the bore, at the scan plane" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsSideMode}" Content="Side" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Side}" ToolTip.Tip="Side view: table height and the lasers" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: left–right centring and the lasers" />
+                        </StackPanel>
+                    </Grid>
+                    <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" />
+                </Grid>
+            </Border>
+
+            <!-- Gantry panel and readouts -->
+            <ScrollViewer Grid.Column="1">
+                <StackPanel Classes="StackMd">
+                    <Border Classes="Panel">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="PanelTitle" Text="Patient position (gantry)" />
+                            <ItemsControl ItemsSource="{Binding Positions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ScannerPositionOption">
+                                        <Button Classes="Outline" Margin="2" HorizontalAlignment="Stretch" Content="{Binding Code}"
+                                                Command="{Binding $parent[Window].((vm:ScannerConsoleViewModel)DataContext).SetGantryPositionCommand}"
+                                                CommandParameter="{Binding Position}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap">
+                                <Run Text="On the patient: " />
+                                <Run Text="{Binding GantryPositionCode}" FontWeight="SemiBold" />
+                                <Run Text=" · On the console: " />
+                                <Run Text="{Binding ConsolePositionCode}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <Border Classes="Callout Warning" IsVisible="{Binding PositionWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock TextWrapping="Wrap" Text="{Binding PositionWarning}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="PanelTitle" Text="Table" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <!-- Hold to move: each repeat is one step, and the steps grow while held -->
+                                <Grid ColumnDefinitions="48,48,48" RowDefinitions="40,40,40">
+                                    <RepeatButton Grid.Column="1" Grid.Row="0" Classes="Outline" Delay="300" Interval="60"
+                                                  Command="{Binding NudgeCommand}" CommandParameter="Up" ToolTip.Tip="Table up (hold)"
+                                                  AutomationProperties.Name="Table up">
+                                        <LucideIcon Kind="ArrowUp" />
+                                    </RepeatButton>
+                                    <RepeatButton Grid.Column="0" Grid.Row="1" Classes="Outline" Delay="300" Interval="60"
+                                                  Command="{Binding NudgeCommand}" CommandParameter="Out" ToolTip.Tip="Table out of the gantry (hold)"
+                                                  AutomationProperties.Name="Table out">
+                                        <LucideIcon Kind="ArrowLeft" />
+                                    </RepeatButton>
+                                    <RepeatButton Grid.Column="2" Grid.Row="1" Classes="Outline" Delay="300" Interval="60"
+                                                  Command="{Binding NudgeCommand}" CommandParameter="In" ToolTip.Tip="Table into the gantry (hold)"
+                                                  AutomationProperties.Name="Table in">
+                                        <LucideIcon Kind="ArrowRight" />
+                                    </RepeatButton>
+                                    <RepeatButton Grid.Column="1" Grid.Row="2" Classes="Outline" Delay="300" Interval="60"
+                                                  Command="{Binding NudgeCommand}" CommandParameter="Down" ToolTip.Tip="Table down (hold)"
+                                                  AutomationProperties.Name="Table down">
+                                        <LucideIcon Kind="ArrowDown" />
+                                    </RepeatButton>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Classes="StackXs">
+                                    <Button Classes="Destructive" Command="{Binding ToggleLasersCommand}" Content="Laser" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="Turn the positioning lasers on or off" />
+                                    <Button Classes="Outline" Command="{Binding ZeroCommand}" Content="Zero" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="Keep the anatomy under the external laser as the landmark" />
+                                    <Button Classes="Outline" Command="{Binding MoveToScanPlaneCommand}" Content="Move to scan plane" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="Drive the table until the landmark is in the scan plane" />
+                                    <Button Classes="Outline" Command="{Binding AutoCentreCommand}" Content="Auto-centre" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="Set the table height so the patient's centre is at the isocentre" />
+                                    <Button Classes="Outline" Command="{Binding HomeCommand}" Content="Home" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="Table out and down for transfer" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Table height" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding HeightText}" />
+                            <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Landmark to scan plane" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding LandmarkText}" />
+                            <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Centre to isocentre" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" Text="{Binding CentringText}" />
+                            <TextBlock Grid.Row="3" Classes="FieldLabel" Text="External laser on" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding LaserOnText}" />
+                            <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Scan plane on" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding ScanPlaneOnText}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="Callout" Classes.Warning="{Binding IsMessageWarning}">
+                        <TextBlock TextWrapping="Wrap" Text="{Binding Message}" />
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="F11 fills the screen (scanner mode); Esc leaves it." />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </LayoutTransformControl>
+</shadUi:Window>
