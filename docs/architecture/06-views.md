@@ -139,7 +139,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestEquipmentView.axaml.cs](#testequipmentviewaxamlcs) | 11 |
 | [TestSessionEditorView.axaml](#testsessioneditorviewaxaml) | 679 |
 | [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 279 |
-| [TestSuitesView.axaml](#testsuitesviewaxaml) | 97 |
+| [TestSuitesView.axaml](#testsuitesviewaxaml) | 104 |
 | [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 97 |
 | [UnlockDatabaseView.axaml](#unlockdatabaseviewaxaml) | 66 |
 | [UnlockDatabaseView.axaml.cs](#unlockdatabaseviewaxamlcs) | 11 |
@@ -1898,15 +1898,16 @@ Code-behind of the testing dialog and the internal static class `ImageSeriesMenu
 
 ### TestSuitesView.axaml
 
-`Views/TestSuitesView.axaml` · 97 lines
+`Views/TestSuitesView.axaml` · 104 lines
 
-The Test Suites page (DataContext `TestSuitesViewModel`) with a Suites tab, a Releases tab and a Test Library tab. Optional breadcrumb bar (hidden on the suite list; each crumb with a `Target` or `PageTab` is a button running `NavigateToCrumbCommand`, the last is plain text). The body is a 3*:2* grid: the page tab strip (`PageTabs`, `PageTab` two-way) in the left panel and, on the suite list, `SuitePreviewPane` on the right; on other screens the tabs span the full width (`TabsColumnSpan`, `ShowsPreview` toggles the `ScreenBody`/`Sections`/`Panel` classes). The Suites tab shows exactly one of nine screen panes by view-model flags: `SuiteListPane` and `VersionListPane` (both on `List`), `SuiteHomeView` (`Home`), `SuiteDraftPane` (`Draft`), `ScopePane` (`Scope`), `PreviewScreen`, `ProblemsScreen`, `PublishSuiteView` (`Publishing`) and `InputPagesScreen` (`InputPages`). The Releases tab hosts `ReleasesPane` and the Test Library tab `LibraryPane`. A full-width `EditTestScreen` replaces the tabs while a test is edited. A ShadUI DialogHost (`DialogLayer`) overlays the page. Style `Grid.SuiteScreens.Inset` adds padding on non-list screens.
+The Test Suites page (DataContext `TestSuitesViewModel`) with a Suites tab, a Releases tab and a Test Library tab. Optional breadcrumb bar (hidden on the suite list; each crumb with a `Target` or `PageTab` is a button running `NavigateToCrumbCommand`, the last is plain text); on the screens of the open draft the `SuiteToolbar` (`ShowsSuiteToolbar`) takes its place in the same row. The body is a 3*:2* grid: the page tab strip (`PageTabs`, `PageTab` two-way) in the left panel and, on the suite list, `SuitePreviewPane` on the right; on other screens the tabs span the full width (`TabsColumnSpan`, `ShowsPreview` toggles the `ScreenBody`/`Sections`/`Panel` classes). The Suites tab shows exactly one of eight screen panes by view-model flags: `SuiteListPane` and `VersionListPane` (both on `List`), `SuiteDraftPane` (`Draft`, the Tests and Outline screen), `ScopePane` (`Scope`), `PreviewScreen`, `ProblemsScreen`, `PublishSuiteView` (`Publishing`) and `InputPagesScreen` (`InputPages`). The Releases tab hosts `ReleasesPane` and the Test Library tab `LibraryPane`. A full-width `EditTestScreen` replaces the tabs while a test is edited. A ShadUI DialogHost (`DialogLayer`) overlays the page. Style `Grid.SuiteScreens.Inset` adds padding on non-list screens.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | Breadcrumb bar | `ShowsBreadcrumbBar`, `Breadcrumbs` (`BreadcrumbItem`: `Text`, `Target`, `PageTab`), `NavigateToCrumbCommand` | Navigation trail |
+| `SuiteToolbar` | `ShowsSuiteToolbar` | The toolbar over the screens of the open draft |
 | `PageTabs` | `PageTab`, `IsEditTestScreen`, `TabsColumnSpan`, `ShowsPreview` | Suites / Releases / Test Library |
-| Suites screens | `IsSuiteListScreen`, `IsVersionsScreen`, `IsHomeScreen`, `IsOutlineScreen`, `IsScopeScreen`, `IsPreviewScreen`, `IsProblemsScreen`, `IsPublishScreen`, `IsInputPagesScreen`; DataContexts `List`, `Home`, `Draft`, `Scope`, `Publishing`, `InputPages` | One screen at a time |
+| Suites screens | `IsSuiteListScreen`, `IsVersionsScreen`, `IsOutlineScreen`, `IsScopeScreen`, `IsPreviewScreen`, `IsProblemsScreen`, `IsPublishScreen`, `IsInputPagesScreen`; DataContexts `List`, `Draft`, `Scope`, `Publishing`, `InputPages` | One screen at a time |
 | `ReleasesPane` / `LibraryPane` | `Releases` / `Library` | Other tabs |
 | `SuitePreviewPane` | `ShowsPreview` | Preview of the selected suite |
 | `EditTestScreen` | `IsEditTestScreen` | Full-width test editor |
@@ -2425,6 +2426,9 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [FindTestsPane.axaml.cs](#findtestspaneaxamlcs) | 13 |
 | [FormulaDialogView.axaml](#formuladialogviewaxaml) | 67 |
 | [FormulaDialogView.axaml.cs](#formuladialogviewaxamlcs) | 36 |
+| [FormulaGraphCanvas.cs](#formulagraphcanvascs) | 229 |
+| [InputPageDock.axaml](#inputpagedockaxaml) | 102 |
+| [InputPageDock.axaml.cs](#inputpagedockaxamlcs) | 13 |
 | [InputPagePanel.axaml](#inputpagepanelaxaml) | 57 |
 | [InputPagePanel.axaml.cs](#inputpagepanelaxamlcs) | 6 |
 | [InputPagesScreen.axaml](#inputpagesscreenaxaml) | 230 |
@@ -2434,11 +2438,11 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [LibraryPane.axaml](#librarypaneaxaml) | 105 |
 | [LibraryPane.axaml.cs](#librarypaneaxamlcs) | 13 |
 | [LivePreviewPane.axaml](#livepreviewpaneaxaml) | 160 |
-| [LivePreviewPane.axaml.cs](#livepreviewpaneaxamlcs) | 28 |
+| [LivePreviewPane.axaml.cs](#livepreviewpaneaxamlcs) | 54 |
 | [NewTestPatternView.axaml](#newtestpatternviewaxaml) | 108 |
 | [NewTestPatternView.axaml.cs](#newtestpatternviewaxamlcs) | 13 |
-| [OutlinePane.axaml](#outlinepaneaxaml) | 84 |
-| [OutlinePane.axaml.cs](#outlinepaneaxamlcs) | 498 |
+| [OutlinePane.axaml](#outlinepaneaxaml) | 82 |
+| [OutlinePane.axaml.cs](#outlinepaneaxamlcs) | 523 |
 | [PageEditorView.axaml](#pageeditorviewaxaml) | 425 |
 | [PageEditorView.axaml.cs](#pageeditorviewaxamlcs) | 220 |
 | [PreviewScreen.axaml](#previewscreenaxaml) | 72 |
@@ -2449,26 +2453,28 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [PublishSuiteView.axaml.cs](#publishsuiteviewaxamlcs) | 13 |
 | [ReleasesPane.axaml](#releasespaneaxaml) | 216 |
 | [ReleasesPane.axaml.cs](#releasespaneaxamlcs) | 13 |
-| [ScopePane.axaml](#scopepaneaxaml) | 210 |
+| [ScopePane.axaml](#scopepaneaxaml) | 212 |
 | [ScopePane.axaml.cs](#scopepaneaxamlcs) | 31 |
 | [SuiteDiffView.axaml](#suitediffviewaxaml) | 49 |
 | [SuiteDiffView.axaml.cs](#suitediffviewaxamlcs) | 13 |
-| [SuiteDraftPane.axaml](#suitedraftpaneaxaml) | 261 |
-| [SuiteDraftPane.axaml.cs](#suitedraftpaneaxamlcs) | 13 |
-| [SuiteHomeView.axaml](#suitehomeviewaxaml) | 93 |
-| [SuiteHomeView.axaml.cs](#suitehomeviewaxamlcs) | 13 |
+| [SuiteDraftPane.axaml](#suitedraftpaneaxaml) | 249 |
+| [SuiteDraftPane.axaml.cs](#suitedraftpaneaxamlcs) | 57 |
 | [SuiteListPane.axaml](#suitelistpaneaxaml) | 132 |
 | [SuiteListPane.axaml.cs](#suitelistpaneaxamlcs) | 46 |
-| [SuitePreviewPane.axaml](#suitepreviewpaneaxaml) | 102 |
+| [SuitePreviewPane.axaml](#suitepreviewpaneaxaml) | 96 |
 | [SuitePreviewPane.axaml.cs](#suitepreviewpaneaxamlcs) | 13 |
 | [SuiteSeedBanner.axaml](#suiteseedbanneraxaml) | 18 |
 | [SuiteSeedBanner.axaml.cs](#suiteseedbanneraxamlcs) | 12 |
-| [TestCalculationPanel.axaml](#testcalculationpanelaxaml) | 156 |
-| [TestCalculationPanel.axaml.cs](#testcalculationpanelaxamlcs) | 13 |
+| [SuiteToolbar.axaml](#suitetoolbaraxaml) | 143 |
+| [SuiteToolbar.axaml.cs](#suitetoolbaraxamlcs) | 13 |
+| [TestCalculationPanel.axaml](#testcalculationpanelaxaml) | 162 |
+| [TestCalculationPanel.axaml.cs](#testcalculationpanelaxamlcs) | 47 |
 | [TestComparisonPane.axaml](#testcomparisonpaneaxaml) | 51 |
 | [TestComparisonPane.axaml.cs](#testcomparisonpaneaxamlcs) | 13 |
 | [TestEditorPane.axaml](#testeditorpaneaxaml) | 19 |
 | [TestEditorPane.axaml.cs](#testeditorpaneaxamlcs) | 13 |
+| [TestEditorScroll.axaml](#testeditorscrollaxaml) | 30 |
+| [TestEditorScroll.axaml.cs](#testeditorscrollaxamlcs) | 32 |
 | [TestIdentityPanel.axaml](#testidentitypanelaxaml) | 142 |
 | [TestIdentityPanel.axaml.cs](#testidentitypanelaxamlcs) | 13 |
 | [TestInputPanel.axaml](#testinputpanelaxaml) | 78 |
@@ -2490,11 +2496,11 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 
 `Views/Designer/EditTestScreen.axaml` · 71 lines
 
-The Edit Test screen, bound to `TestSuitesViewModel`. Two rows. Row 0 is a large `ScreenHeader`: on the left the way back (Back To Suite Home when `ShowSuiteLinks`, Back To Test Library when `IsLibraryEdit`), in the middle the test name (`ActiveEditor.Name`, trimmed with a tooltip) plus neutral badges for the editing layer (`EditingLayerName`) and the test's position in the suite (`Draft.SelectedTestPosition`), on the right Previous Test / Next Test icon buttons (suite tests only) and the one primary button Save Test. Row 1 is a `TabControl` (strip style) with three tabs, each a pane that takes its own DataContext: Definition (`TestEditorPane`, `ActiveEditor`), Walkthrough (`WalkthroughEditorPane`, `ActiveEditor.Walkthrough`) and Preview (`WalkthroughPreviewPanel`, `ActiveEditor`).
+The Edit Test screen, bound to `TestSuitesViewModel`. Two rows. Row 0 is a large `ScreenHeader`: on the left the way back (Back To Tests and Outline when `ShowSuiteLinks`, Back To Test Library when `IsLibraryEdit`), in the middle the test name (`ActiveEditor.Name`, trimmed with a tooltip) plus neutral badges for the editing layer (`EditingLayerName`) and the test's position in the suite (`Draft.SelectedTestPosition`), on the right Previous Test / Next Test icon buttons (suite tests only) and the one primary button Save Test. Row 1 is a `TabControl` (strip style) with three tabs, each a pane that takes its own DataContext: Definition (`TestEditorPane`, `ActiveEditor`), Walkthrough (`WalkthroughEditorPane`, `ActiveEditor.Walkthrough`) and Preview (`WalkthroughPreviewPanel`, `ActiveEditor`).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| Back To Suite Home button | `BackToSuiteCommand`, `ShowSuiteLinks` | return to the suite home when the open test belongs to a suite draft |
+| Back To Tests and Outline button | `BackToSuiteCommand`, `ShowSuiteLinks` | return to Tests and Outline when the open test belongs to a suite draft |
 | Back To Test Library button | `BackToLibraryCommand`, `IsLibraryEdit` | return to the library when a library test is being edited |
 | Title and badges | `ActiveEditor.Name`, `EditingLayerName`, `Draft.SelectedTestPosition` | which test, which override layer, which position |
 | Previous / Next buttons | `PreviousTestCommand`, `NextTestCommand` | walk the suite's tests |
@@ -2566,6 +2572,50 @@ Code-behind of the formula dialog: focuses the editor and handles Esc.
 | `OnAttachedToVisualTree` | `e` (`VisualTreeAttachmentEventArgs`) | void | after the base call, posts `FormulaBox.Focus()` to the UI thread so the editor has the keyboard once the dialog is shown |
 | `OnKeyDown` | `e` (`KeyEventArgs`) | void | after the base call, when the key is unhandled Esc with no modifiers and the DataContext is a `FormulaDialogViewModel` whose `CancelCommand` can execute, runs Cancel and marks the event handled; an Esc already handled by the editor (completion list, error tip) is left alone |
 
+### FormulaGraphCanvas.cs
+
+`Views/Designer/FormulaGraphCanvas.cs` · 229 lines
+
+The control that draws the formula graph of a suite (redesign C1, stage 3), in the Graph view of Tests and Outline (namespace `Olympus_2.Views`, code only, no XAML). Four lanes (typed page values, calculated page values, tests, tests that read tests), a node per item and a curve per "is read by" edge. The selected node and its edges are drawn in the primary colour, its neighbours with a primary border. Brushes come from the theme resources.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FormulaGraphCanvas` (class) | - | - | the control; focusable, hand cursor |
+| `Graph` (`GraphProperty`) | get/set SuiteFormulaGraph? | SuiteFormulaGraph? | the graph to draw; affects measure and render |
+| `SelectedId` (`SelectedIdProperty`) | get/set string? | string? | id of the selected node; two-way |
+| `Boxes` | - | IReadOnlyDictionary<string, Rect> | where each node was drawn (for tests and for scrolling a node into view) |
+| `MeasureOverride` | `availableSize` | Size | wide enough for every lane in use (a narrow panel scrolls sideways) and tall enough for the fullest lane |
+| `OnKeyDown` | `e` | void | arrow keys: Up and Down to the node above or below in the same lane, Left and Right to the nearest node in the next lane; with nothing selected, the first node; raises bring-into-view |
+| `OnGotFocus`, `OnLostFocus`, `OnPropertyChanged` | `e` / `change` | void | draw again (focus ring, theme switch) |
+| `OnPointerPressed` | `e` | void | takes the focus and selects the node under the pointer |
+| `Lanes` (private) | - | List<int> | the lanes that hold nodes (an empty lane takes no room) |
+| `Render` | `context` | void | draws the lane titles, the edges (a same-lane edge is a loop to the left; a hot edge is thicker and primary), the node boxes with ellipsis text, and a dashed focus ring |
+
+### InputPageDock.axaml
+
+`Views/Designer/InputPageDock.axaml` · 102 lines
+
+The input page docked under a test's formula (redesign C1, stage 2), bound to `PagePickerViewModel`. A callout card: an "Input page" row (a combo box `PageBox` over `Pages` and the `PickToggle` chip Pick From Page on `IsPicking`), a hint (`PickStatus`, `StatusText`; or "This suite has no input pages yet" when `!HasPages`), the tables (each a title, a row of column heading buttons and one row of cell buttons per sample row) and the page cells (label and sample value buttons). A button is enabled by `IsUsable` and runs `PickCommand` with the reference in its tooltip.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `PageBox` | `Pages`, `SelectedPage`, `HasPages` | choose the input page shown |
+| `PickToggle` | `IsPicking`, `HasPages` | turn Pick From Page on or off |
+| `PickStatus` | `StatusText`, `HasPages` | what a click does now |
+| tables | `Tables` (`PickTable`: `Title`, `Headings`, `Rows`), `PickItem.PickCommand`, `Tip`, `IsUsable`, `Label`, `Value` | read-only sample values; a click picks a column or a cell |
+| page cells | `HasCells`, `Cells` | read-only sample values; a click picks a page cell |
+
+### InputPageDock.axaml.cs
+
+`Views/Designer/InputPageDock.axaml.cs` · 13 lines
+
+Code-behind (namespace `Olympus_2.Views`); only initialises the component.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `InputPageDock` (class) | - | - | the dock's `UserControl` |
+| `InputPageDock()` | - | - | constructor; calls `InitializeComponent()` |
+
 ### InputPagePanel.axaml
 
 `Views/Designer/InputPagePanel.axaml` · 57 lines
@@ -2593,7 +2643,7 @@ Code-behind; only initialises the component.
 
 `Views/Designer/InputPagesScreen.axaml` · 230 lines
 
-The Input Pages screen, bound to `InputPagesCardViewModel`. Three rows. The header holds the title and lead, a "Showing" scope picker (`ScopePicker`, `ScopeChoices`/`SelectedScopeChoice`: base suite or an override layer), Back To Suite and the primary Add Input Page. Below it a ribbon with groups Page (Edit Page, Duplicate, Remove), Sharing (Make Shared, an owner `ComboBox` `OwnerChoice` and Make Owned By, which passes the picked test as the command parameter) and Layer (Revert To Base). The body is two columns: a fixed-width Pages panel (`PageList`, a zebra `ListBox` of `PageCardRow` showing name, owner badge, count text and origin tag, or an empty state with an Add button) and a right column with a warning callout for `Notice`, a Remove confirmation callout (`IsConfirmingRemove`), and then one of three states: the `PageEditorView` of an opened shared page (`Editor`), a "Pick a page" empty state (`ShowNoSelection`) or the selected page's detail (`ShowDetail`: title, owner badge, Edit Page, counts of tables, cells and reader tests, a page-problems callout with Open Problems, and a no-cells empty state).
+The Input Pages screen, bound to `InputPagesCardViewModel`. Three rows. The header holds the title and lead, a "Showing" scope picker (`ScopePicker`, `ScopeChoices`/`SelectedScopeChoice`: base suite or an override layer), Back To Tests and Outline and the primary Add Input Page. Below it a ribbon with groups Page (Edit Page, Duplicate, Remove), Sharing (Make Shared, an owner `ComboBox` `OwnerChoice` and Make Owned By, which passes the picked test as the command parameter) and Layer (Revert To Base). The body is two columns: a fixed-width Pages panel (`PageList`, a zebra `ListBox` of `PageCardRow` showing name, owner badge, count text and origin tag, or an empty state with an Add button) and a right column with a warning callout for `Notice`, a Remove confirmation callout (`IsConfirmingRemove`), and then one of three states: the `PageEditorView` of an opened shared page (`Editor`), a "Pick a page" empty state (`ShowNoSelection`) or the selected page's detail (`ShowDetail`: title, owner badge, Edit Page, counts of tables, cells and reader tests, a page-problems callout with Open Problems, and a no-cells empty state).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -2679,7 +2729,7 @@ Code-behind; only initialises the component.
 
 `Views/Designer/LivePreviewPane.axaml` · 160 lines
 
-The live preview of the test designer, bound to `LivePreviewViewModel`. A two-column grid (3*:2*). Left: a "Test result" panel with `SummaryText` and, when `HasCard`, the testing dialog's own `TestEntryCard` on `Card`; and, when `HasOtherResults`, an "Other results" panel of editable sample results (`OtherResultRow`: `Name`, `Value`). Right: "Unit attributes" (when `HasUnitSamples`: a "Fill from a unit" picker `UnitChoices`/`SelectedUnit` and a two-column grid of `UnitSampleRow` editors that are a text box or a combo box by `IsText`/`IsChoice`, with a "Used by this test" hint), "Sample component" (when `HasComponentSamples`) and "Sample hybrid model" (when `HasHybridSamples`), each a two-column grid of text boxes.
+The live preview of the test designer, bound to `LivePreviewViewModel`. A two-column grid (3*:2*). Left: a "Test result" panel with `SummaryText` and, when `HasCard`, the testing dialog's own `TestEntryCard` on `Card`; and, when `HasOtherResults`, an "Other results" panel of editable sample results (`OtherResultRow`: `Name`, `Value`). Right: "Unit attributes" (when `HasUnitSamples`: a "Fill from a unit" picker `UnitChoices`/`SelectedUnit` and a two-column grid of `UnitSampleRow` editors that are a text box or a combo box by `IsText`/`IsChoice`, with a "Used by this test" hint), "Sample component" (when `HasComponentSamples`) and "Sample hybrid model" (when `HasHybridSamples`), each a two-column grid of text boxes. The grid is named `Sections` and the right column `UnitSection`: with `IsStacked` (the Preview pane of Tests and Outline) the right column goes under the left one.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -2691,13 +2741,16 @@ The live preview of the test designer, bound to `LivePreviewViewModel`. A two-co
 
 ### LivePreviewPane.axaml.cs
 
-`Views/Designer/LivePreviewPane.axaml.cs` · 28 lines
+`Views/Designer/LivePreviewPane.axaml.cs` · 54 lines
 
-Code-behind that hides the whole pane while there is no view model.
+Code-behind that hides the whole pane while there is no view model, and can stack the two sections for the narrow Preview pane of Tests and Outline.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `LivePreviewPane` (class) | - | - | the pane's `UserControl` |
+| `IsStacked` (`IsStackedProperty`) | get/set bool | bool | True puts the unit attributes under the test result instead of beside it |
+| `OnPropertyChanged` (override) | `change` | void | a change of `IsStacked` calls `PlaceSections` |
+| `PlaceSections` (private) | - | void | stacked: one column and two rows (result, then unit section); else the 3*:2* columns |
 | `LivePreviewPane()` | - | - | initialises the component and applies `ShowWhenThereIsAPreview` once |
 | `OnDataContextChanged` | `e` (`EventArgs`) | void | after the base call re-applies `ShowWhenThereIsAPreview` |
 | `ShowWhenThereIsAPreview` | - | void | sets `IsVisible` of the root content control to `DataContext is not null`, so a pane without a view model draws no headings |
@@ -2731,9 +2784,9 @@ Code-behind; only initialises the component.
 
 ### OutlinePane.axaml
 
-`Views/Designer/OutlinePane.axaml` · 84 lines
+`Views/Designer/OutlinePane.axaml` · 82 lines
 
-The grouped, draggable list of a suite's tests, bound to `OutlineViewModel`. A top error line shows `RenameMessage`. Below is a `Host` grid holding one flat `ListBox` (`RowList`, a plain `StackPanel` items panel) of `OutlineRow` items and an invisible `DropLine` rectangle that marks the drop position. A group header row shows a chevron (`ToggleGroupCommand`), a grip, the group name (or, in a `RenameHost` content control, a rename box added by code), a test-count badge and a Rename group button (`BeginRenameCommand`). A test row shows a grip, the title and id, and an Edit Test button (`OpenTestCommand` of the `TestSuitesView` ancestor); the row is tinted by `IsMake`/`IsModel` (layer origin). Header items are not focusable.
+The grouped, draggable list of a suite's tests, bound to `OutlineViewModel`. A top error line shows `RenameMessage`. Below is a `Host` grid holding one flat `ListBox` (`RowList`, a plain `StackPanel` items panel) of `OutlineRow` items and an invisible `DropLine` rectangle that marks the drop position. A group header row shows a chevron (`ToggleGroupCommand`), a grip, the group name (or, in a `RenameHost` content control, a rename box added by code), a test-count badge and a Rename group button (`BeginRenameCommand`). A test row shows a grip, the title and id, and the sample result chip (a status badge, green for a pass, red for a fail, grey otherwise); selecting the row opens the test in the editor beside the outline; the row is tinted by `IsMake`/`IsModel` (layer origin). Header items are not focusable.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -2742,12 +2795,12 @@ The grouped, draggable list of a suite's tests, bound to `OutlineViewModel`. A t
 | header chevron | `ToggleGroupCommand`, `Group.IsExpanded` | collapse or expand a group |
 | `RenameHost` | filled by code | in-place rename box |
 | header Rename button | `BeginRenameCommand` | start renaming a group |
-| test row Edit Test | `OpenTestCommand`, `Test` | open the test |
+| test row chip | `HasSample`, `SampleText`, `IsSamplePass`, `IsSampleFail`, `IsSampleNeutral`, `SampleTip` | the test worked out on sample readings |
 | `DropLine` | set from code | shows where a drag would land |
 
 ### OutlinePane.axaml.cs
 
-`Views/Designer/OutlinePane.axaml.cs` · 498 lines
+`Views/Designer/OutlinePane.axaml.cs` · 523 lines
 
 The outline pane's behaviour: flattening sections into rows, selection sync, keyboard shortcuts, in-place group rename and drag-to-reorder of tests and groups. It also declares the row type and three drop-target records. Fields: `_vm`, `_rows`, `_watched` (sections whose `PropertyChanged` it listens to), `_syncing` (guards selection echo), `_restoreFocus`/`_focusPosted`, `_press`/`_pressAt`/`_pressTest`/`_pressGroup` (a pending drag), `_keyHeader` (last pressed group header, for Enter/F2). Drag formats are in-process `olympus.outline-test` (test id) and `olympus.outline-group` (group name).
 
@@ -2755,8 +2808,8 @@ The outline pane's behaviour: flattening sections into rows, selection sync, key
 |---|---|---|---|
 | `OutlineRow` (internal class) | - | - | one list line: a section header or a suite test |
 | `OutlineRow(string, OutlineSectionViewModel?)` | `section` (string) - section name; `group` (OutlineSectionViewModel) - its view model | - | header row constructor |
-| `OutlineRow(string, SuiteTest, string)` | `section`; `test` (SuiteTest); `origin` (string, default base) - a `ResolvedOrigin` value | - | test row constructor |
-| `OutlineRow` properties | - | - | `Group`, `Origin`, `IsMake` (test row and origin make), `IsModel`, `Section`, `Test`, `IsHeader` (no test), `HeaderText` (section name on a header, empty otherwise), `Title` (test name), `Hint` (test id) |
+| `OutlineRow(string, SuiteTest, string, SampleResult?)` | `section`; `test` (SuiteTest); `origin` (string, default base) - a `ResolvedOrigin` value; `sample` (SampleResult?, default null) | - | test row constructor |
+| `OutlineRow` properties | - | - | `Group`, `Origin`, `IsMake` (test row and origin make), `IsModel`, `Section`, `Test`, `IsHeader` (no test), `HeaderText` (section name on a header, empty otherwise), `Title` (test name), `Hint` (test id), `Sample`, `HasSample`, `SampleText` (the result, else its status), `IsSamplePass`, `IsSampleFail`, `IsSampleNeutral`, `SampleTip` |
 | `OutlineRowSlot` (record struct) | `Section`, `IsHeader`, `IndexInSection`, `Top`, `Height` | - | where a row sits in the host's coordinates |
 | `OutlineDropTarget` (record struct) | `Section`, `Index`, `LineY` | - | where a dragged test would land and where to draw the line |
 | `OutlineGroupDropTarget` (record struct) | `Index`, `LineY` | - | where a dragged group would land |
@@ -2768,11 +2821,11 @@ The outline pane's behaviour: flattening sections into rows, selection sync, key
 | `GroupMoveIndex` | `sourceIndex` (int), `target` | int | target index minus one when moving a group down |
 | `Attach` | `vm` (OutlineViewModel?) | void | no-op for the same instance; unsubscribes `Sections.CollectionChanged` and `PropertyChanged` from the old one, subscribes to the new one, then `RebuildRows` |
 | `OnSectionsChanged` | sender, `e` | void | rebuilds the rows on any change of `Sections` |
-| `OnVmPropertyChanged` | sender, `e` | void | on `SelectedTest` changes re-selects the row |
+| `OnVmPropertyChanged` | sender, `e` | void | on `SelectedTest` changes re-selects the row; on `Samples` rebuilds the rows |
 | `OnGroupChanged` | sender (a section), `e` | void | `IsExpanded` change: rebuild rows; `IsRenaming` turning true: posts (Loaded priority) a sync of the rename boxes and focus on the group's box; `IsRenaming` turning false: syncs the boxes |
 | `SyncRenameBoxes` | - | void | for each header row finds its `RenameHost` in the container's visual tree; empties it when the group is not renaming, otherwise (if no `TextBox` yet) creates a `TextBox` with `Text = group.EditName`, `DataContext = row`, and a `TextChanged` handler that copies the text to `group.EditName` |
 | `FocusRenameBox` | `group` (OutlineSectionViewModel) | void | focuses and selects all in the first `TextBox` of the group's header container |
-| `RebuildRows` | - | void | remembers whether the list had focus; rebuilds `_rows` (a header per section, plus the tests of expanded sections with their origin from `OriginOf`), re-subscribes `OnGroupChanged` on every section, assigns `RowList.ItemsSource` under `_syncing`, re-selects, posts a rename-box sync, and posts a focus restore to the selected row once |
+| `RebuildRows` | - | void | remembers whether the list had focus; rebuilds `_rows` (a header per section, plus the tests of expanded sections with their origin from `OriginOf` and their sample result from `SampleOf`), re-subscribes `OnGroupChanged` on every section, assigns `RowList.ItemsSource` under `_syncing`, re-selects, posts a rename-box sync, and posts a focus restore to the selected row once |
 | `SelectCurrentRow` | - | void | selects the row of `_vm.SelectedTest` (null when absent or its group is collapsed) under `_syncing` and posts a scroll into view |
 | `OnRowSelectionChanged` | sender, `e` | void | ignores echoes; a selected header is undone (back to the current test row, or cleared); otherwise clears `_keyHeader` for a test and writes the test to `_vm.SelectedTest` |
 | `OnPaneKeyDown` | sender, `e` (`KeyEventArgs`) | void | tunnelling key handler: in a group's rename box Enter commits (`CommitRename`), Esc cancels (`CancelRename`); keys typed in any other text box are ignored; Enter or F2 on a focused header (or the last pressed header) begins its rename; Left/Right collapse/expand the selected group and F2 renames it (handled only when the view model reports it did something); Alt+Up/Alt+Down move the selected test by one (`MoveSelected(-1/1)`) |
@@ -2875,11 +2928,11 @@ Code-behind; only initialises the component.
 
 `Views/Designer/ProblemsScreen.axaml` · 134 lines
 
-The Problems screen, bound to `TestSuitesViewModel`. Header: Back To Suite Home, title and lead ("Errors block publishing..."), and Continue To Publish (`ContinueToPublishButton`; enabled only when `!HasProblemErrors`; runs `ShowScreenCommand` with `SuiteScreen.Publish`). Body (scrolling): a "No problems" panel (`HasNoProblems`), an Errors panel (`HasProblemErrors`, list `ErrorRows` of `ProblemRow`) and a Warnings panel (`HasProblemWarnings`, list `WarningRows`). Each row shows a code chip, the message with an optional `LayerText`, a where-icon and text (`WhereIcon`, `Where`) and a Go To Fix button (`GoToProblemCommand` of the screen's view model, parameter = the row); primary in the error list, outline in the warning list.
+The Problems screen, bound to `TestSuitesViewModel`. Header: Back To Tests and Outline, title and lead ("Errors block publishing..."), and Continue To Publish (`ContinueToPublishButton`; enabled only when `!HasProblemErrors`; runs `ShowScreenCommand` with `SuiteScreen.Publish`). Body (scrolling): a "No problems" panel (`HasNoProblems`), an Errors panel (`HasProblemErrors`, list `ErrorRows` of `ProblemRow`) and a Warnings panel (`HasProblemWarnings`, list `WarningRows`). Each row shows a code chip, the message with an optional `LayerText`, a where-icon and text (`WhereIcon`, `Where`) and a Go To Fix button (`GoToProblemCommand` of the screen's view model, parameter = the row); primary in the error list, outline in the warning list.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| Back To Suite Home | `BackToSuiteCommand` | return to the suite home |
+| Back To Tests and Outline | `BackToSuiteCommand` | return to Tests and Outline |
 | `ContinueToPublishButton` | `HasProblemErrors`, `ShowScreenCommand` | go to Publish when there are no errors |
 | No problems panel | `HasNoProblems` | all-clear message |
 | `ErrorRows` | `ProblemErrors` | errors that block publishing |
@@ -2901,11 +2954,11 @@ Code-behind; only initialises the component.
 
 `Views/Designer/PublishSuiteView.axaml` · 200 lines
 
-The Publish screen for a draft suite version, bound to `PublishSuiteViewModel`. Three rows: a header (Back To Suite Home through the `TestSuitesView` ancestor's `BackToSuiteCommand`, title `Title`, lead), a two-column scrolling body and a footer bar. Left column: "Before you publish" (error callout with `ErrorCountText`, `ErrorRows` of code and text, and Open Problems; or a "No errors" line), "Warnings to acknowledge" (`Warnings` with an acknowledge check box and a state badge per row; disabled once `HasPublished`) and "Change note" (multi-line `ChangeNote`, disabled once published). Right column: "What changes" (a `SuiteDiffView` on `Diff`) and, after publishing (`HasPublished`), "Add to a release" (`AvailableDraftReleases` combo, `ReleaseNotice`, Add To Release). Footer: refusal text `ErrorMessage`, `BlockedHint`, Cancel (before publishing) or Close (after), and the primary Publish button (enabled by `CanPublish`).
+The Publish screen for a draft suite version, bound to `PublishSuiteViewModel`. Three rows: a header (Back To Tests and Outline through the `TestSuitesView` ancestor's `BackToSuiteCommand`, title `Title`, lead), a two-column scrolling body and a footer bar. Left column: "Before you publish" (error callout with `ErrorCountText`, `ErrorRows` of code and text, and Open Problems; or a "No errors" line), "Warnings to acknowledge" (`Warnings` with an acknowledge check box and a state badge per row; disabled once `HasPublished`) and "Change note" (multi-line `ChangeNote`, disabled once published). Right column: "What changes" (a `SuiteDiffView` on `Diff`) and, after publishing (`HasPublished`), "Add to a release" (`AvailableDraftReleases` combo, `ReleaseNotice`, Add To Release). Footer: refusal text `ErrorMessage`, `BlockedHint`, Cancel (before publishing) or Close (after), and the primary Publish button (enabled by `CanPublish`).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| Back To Suite Home | ancestor `BackToSuiteCommand` | leave Publish |
+| Back To Tests and Outline | ancestor `BackToSuiteCommand` | leave Publish |
 | Error callout and Open Problems | `HasErrors`, `ErrorCountText`, `ErrorRows`, ancestor `ShowScreenCommand` | show blocking errors |
 | Warning list | `HasWarnings`, `Warnings`, `HasPublished` | acknowledge each warning |
 | Change note box | `ChangeNote` | note stored with the version |
@@ -2955,7 +3008,7 @@ Code-behind; only initialises the component.
 
 `Views/Designer/ScopePane.axaml` · 210 lines
 
-The Scope screen (override layers), bound to `ScopeViewModel`. Header: Back To Suite Home (through the `TestSuitesView` ancestor), title "Scope" with `LeadText`, and the primary Add Layer (`HeaderAddLayerButton`, visible when `CanEdit` and not `ShowForm`). Body: two columns (2*:3*). Left: "Override layers" list (`LayerList`, `Layers` of `OverrideLayer`: make, model text, kind badge; `SelectedLayer`) or an empty state with Add Layer. Right, one of: the "Add an override layer" form (`ShowForm`: Applies to, Make and Model combos, Add To Resources..., an info callout, Cancel and Add Layer), or (`ShowDetail`) two panels: "Tests in this scope" (buttons Add Test Here, Override This Test, Remove In This Scope, Revert To Base when `CanEdit`; `OverrideHint`, `ProblemText`; list `ScopeTests` of `ResolvedTest`, rows tinted by origin, each with an Edit In Layer button visible for the selected row) and "Compared with the base" (a `TestComparisonPane` on `Comparison`, or an empty state).
+The Scope screen (override layers), bound to `ScopeViewModel`. Header: Back To Tests and Outline (through the `TestSuitesView` ancestor), title "Scope" with `LeadText`, and the primary Add Layer (`HeaderAddLayerButton`, visible when `CanEdit` and not `ShowForm`). Body: two columns (2*:3*). Left: "Override layers" list (`LayerList`, `Layers` of `OverrideLayer`: make, model text, kind badge; `SelectedLayer`) or an empty state with Add Layer. Right, one of: the "Add an override layer" form (`ShowForm`: Applies to, Make and Model combos, Add To Resources..., an info callout, Cancel and Add Layer), or (`ShowDetail`) two panels: "Tests in this scope" (buttons Add Test Here, Override This Test, Remove In This Scope, Revert To Base when `CanEdit`; `OverrideHint`, `ProblemText`; list `ScopeTests` of `ResolvedTest`, rows tinted by origin, each with an Edit In Layer button visible for the selected row) and "Compared with the base" (a `TestComparisonPane` on `Comparison`, or an empty state).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -3009,54 +3062,38 @@ Code-behind; only initialises the component.
 
 ### SuiteDraftPane.axaml
 
-`Views/Designer/SuiteDraftPane.axaml` · 261 lines
+`Views/Designer/SuiteDraftPane.axaml` · 249 lines
 
-The Tests and Outline screen, bound to `SuiteDraftViewModel`. Header: Back To Suite Home (ancestor `BackToSuiteCommand`), title and lead, and on the right the error, warning and "No errors" badges (`ErrorsBadge`, `WarningsBadge`, `NoProblemsBadge`) and Open Problems (`ShowScreenCommand`). Below, a ribbon (groups Draft: Save Draft, Undo, Redo; Tests: Add Test primary, Suggest From Pattern (page command), Duplicate, Remove; Groups: New Group, Rename Group; Suite: Suite Header, Save To Library; Try: Try Draft On Unit), a `SaveError` line, then a two-tab strip. Tab "Arrange Outline": a 2*:* grid with an Outline panel (count text, row-colour key, a Remove confirmation callout `IsConfirmingRemove`, an empty state, and an `OutlinePane` on `Outline`) and, in the second column, either a read-only "Selected test" summary (when `Editor` is not null: name, id chip, group, kind, summary and an Edit Test button) or the "Suite header" editor (equipment text, general notes text, suite constants list with Add Constant and Remove Constant). Tab "Find Tests": a `FindTestsPane` on `Outline`.
+The Tests and Outline screen, bound to `SuiteDraftViewModel`. It has no header and no ribbon: the suite toolbar (`SuiteToolbar`, in the page's top row) holds Save Draft, Publish, Add Test and the other draft actions. A `SaveError` line, then a two-tab strip. Tab "Arrange Outline": a grid (`ArrangeGrid`, 2*:3*). Left, an Outline panel: title and count text, New Group and Rename Group icon buttons, a Remove confirmation callout (`IsConfirmingRemove`), an empty state and an `OutlinePane` on `Outline` whose rows carry the sample-result chips. Right, one of three views, chosen by the View switch of the page (`IsEditorView`, `IsGraphView`, `IsCodeView`). Editor view (`EditorView`): the editor panel (`EditorPanel`: a `TestEditorScroll` on `Editor` and a footer with Remove and Full Screen, which opens Edit Test), or, while no test is selected, the "Suite header" editor (equipment text, general notes text, suite constants list with Add Constant and Remove Constant); and the Preview detail pane (`PreviewPane`: a stacked `LivePreviewPane` on `Editor.Preview`), shown while `IsPreviewPaneOpen` and a test is selected. Graph view (`GraphView`): a `FormulaGraphCanvas` (`FormulaGraph`, `GraphSelectedId` two-way) and a side panel with the selected node's name, Reads from, Used by and Open In Editor. Code view (`CodeView`): the result and limit boxes of the selected test (`FormulaEditor`s `CodeFormula`, `CodeLimitMin`, `CodeLimitMax`, shown when `Editor.CodeEditable`) above the `CodeBlocks` list of monospace blocks (a header button runs `SelectTestCommand`). Tab "Find Tests": a `FindTestsPane` on `Outline`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| status badges | `HasErrors`, `ErrorsText`, `HasWarnings`, `WarningsText` | problem counts |
-| ribbon | `SaveCommand`, `UndoCommand`, `RedoCommand`, `AddTestCommand`, ancestor `SuggestFromPatternCommand`, `DuplicateTestCommand`, `RemoveTestCommand`, `Outline.AddGroupCommand`, `Outline.RenameSelectedGroupCommand`, `ShowSuiteHeaderCommand`, ancestor `SaveSelectedToLibraryCommand`, `TryOnUnitCommand` | draft, test, group, suite and try actions |
-| `OutlinePane` | `Outline` | arrange tests and groups |
+| save error | `SaveError` | why the last save failed |
+| New Group, Rename Group (`NewGroupButton`, `RenameGroupButton`) | `Outline.AddGroupCommand`, `Outline.RenameSelectedGroupCommand` | group actions |
+| `OutlinePane` | `Outline` | arrange tests and groups; sample-result chips |
 | remove confirmation | `IsConfirmingRemove`, `RemoveConfirmText`, `ConfirmRemoveCommand`, `CancelRemoveCommand` | Remove Anyway / Cancel |
-| Selected test panel | `Editor`, `SelectedTest`, `SelectedTestKindText`, `SelectedTestSummary` | summary and Edit Test (ancestor `OpenTestCommand`) |
-| Suite header editor (`SuiteHeaderEditor`, `EquipmentBox`) | `EquipmentText`, `GeneralNotesText`, `Constants`, `SelectedConstant`, `AddConstantCommand`, `RemoveConstantCommand` | edit suite-level header |
+| `EditorView`, `EditorPanel` | ancestor `IsEditorView`, `Editor` | the selected test in a `TestEditorScroll` |
+| Remove, Full Screen (`RemoveTestButton`, `FullScreenButton`) | `RemoveTestCommand`, ancestor `OpenTestCommand` | remove the test; edit it on the Edit Test screen |
+| Suite header editor (`SuiteHeaderEditor`, `EquipmentBox`) | `EquipmentText`, `GeneralNotesText`, `Constants`, `SelectedConstant`, `AddConstantCommand`, `RemoveConstantCommand` | edit the suite-level header while no test is selected |
+| `PreviewPane` (detail pane) | ancestor `IsPreviewPaneOpen`, `Editor.Preview` | the physicist's view of the selected test |
+| `GraphView`, `GraphCanvas`, `OpenInEditorButton` | ancestor `IsGraphView`, `FormulaGraph`, `GraphSelectedId`, `GraphSelectedLabel`, `GraphReadsFrom`, `GraphUsedBy`, `GraphSelectionIsTest`, `OpenInEditorCommand` | the formula graph and its side panel |
+| `CodeView`, `CodeFormula`, `CodeLimitMin`, `CodeLimitMax` | ancestor `IsCodeView`, `CodeBlocks`, `SelectTestCommand`, `Editor.Formula`, `Editor.LimitMin`, `Editor.LimitMax`, `Editor.CodeEditable`, `Editor.CodeMinText`, `Editor.CodeMaxText` | the suite as text; the selected test's formula and limits |
 | Find Tests tab | `Outline` | `FindTestsPane` |
 
 ### SuiteDraftPane.axaml.cs
 
-`Views/Designer/SuiteDraftPane.axaml.cs` · 13 lines
+`Views/Designer/SuiteDraftPane.axaml.cs` · 57 lines
 
-Code-behind; only initialises the component.
+Code-behind of the Tests and Outline screen (namespace `Olympus_2.Views`). While the Preview pane is open in the Editor view, the outline gives up width (one share instead of two) so the editor between them stays wide enough to edit in.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteDraftPane` (class) | - | - | the screen's `UserControl` |
+| `SuiteDraftPane` (class) | - | - | the screen's `UserControl`; field `_page` is the page view model it watches |
 | `SuiteDraftPane()` | - | - | constructor; calls `InitializeComponent()` |
-
-### SuiteHomeView.axaml
-
-`Views/Designer/SuiteHomeView.axaml` · 93 lines
-
-The suite home screen, bound to `SuiteHomeViewModel`. Header: Back To Suites (ancestor `BackToListCommand`), the suite name (read from the ancestor page's `List.SelectedSuite.Name`), a "Draft" badge, a problems chip (`ProblemsChip`, visible when `HasProblems`, warning or fail by `HasErrors`, text `ProblemsText`, runs `OpenProblemsCommand`), the draft line `DraftText`, and a Versions button (ancestor `ShowScreenCommand` with `SuiteScreen.Versions`). Body: a three-column `UniformGrid` of `Cards` (`SuiteHomeCardViewModel`): icon tile, title, summary and an unavailable hint, tooltip = `Description`, classes by `Tone` (Attention, Blocked) and `!IsAvailable`, and one action button (`ActionText`, `ActionIcon`, `OpenCommand`; primary when `IsPrimaryAction`, enabled by `IsAvailable`).
-
-| Region / control | Bound to | Purpose |
-|---|---|---|
-| `BackButton` | ancestor `BackToListCommand` | return to the suite list |
-| title and chips | ancestor `List.SelectedSuite.Name`, `HasProblems`, `ProblemsText`, `DraftText` | suite name and draft status |
-| Versions button | ancestor `ShowScreenCommand` | open the Versions screen |
-| card grid | `Cards` | one card per designer area (Tests and Outline, Input Pages, Scope, Preview, Publish) |
-
-### SuiteHomeView.axaml.cs
-
-`Views/Designer/SuiteHomeView.axaml.cs` · 13 lines
-
-Code-behind; only initialises the component.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `SuiteHomeView` (class) | - | - | the screen's `UserControl` |
-| `SuiteHomeView()` | - | - | constructor; calls `InitializeComponent()` |
+| `OnAttachedToVisualTree`, `OnDetachedFromVisualTree` | `e` | void | start and stop watching the `TestSuitesView` ancestor's view model (`Watch`) |
+| `Watch` (private) | `page` (TestSuitesViewModel?) | void | moves the `PropertyChanged` subscription, then `FitOutline` |
+| `OnPageChanged` (private) | sender, `e` | void | on `IsPreviewPaneOpen` or `DesignerView` calls `FitOutline` |
+| `FitOutline` (private) | - | void | sets the first column of `ArrangeGrid` to 1* when the Preview pane is open in the Editor view, else 2* |
 
 ### SuiteListPane.axaml
 
@@ -3091,13 +3128,14 @@ Code-behind of the suite list: opens a suite on double-click or Enter. It owns n
 
 ### SuitePreviewPane.axaml
 
-`Views/Designer/SuitePreviewPane.axaml` · 102 lines
+`Views/Designer/SuitePreviewPane.axaml` · 96 lines
 
-The preview of the selected suite beside the suite list (namespace `Olympus_2.Views.Designer`), bound to `TestSuitesViewModel`. When `HasPreview`: a header with `PreviewTitle` and `PreviewSubtitle`, Open Suite (outline) plus Edit Draft (primary) for a draft (`PreviewIsDraft`), or Open Suite (primary) otherwise (`PreviewIsNotDraft`); then a scroll area with a label/value grid (tests, input pages, scope, used by), a problems callout (`PreviewHasProblems`, title, summary, first problem, Go To Problems) and the outline (`PreviewOutline` rows `SuitePreviewOutlineRow`, group label or test text). An empty state "Select a suite" shows when `HasNoPreview`.
+The preview of the selected suite beside the suite list (namespace `Olympus_2.Views.Designer`), bound to `TestSuitesViewModel`. When `HasPreview`: a header with `PreviewTitle` and `PreviewSubtitle`, a Versions button (`VersionsButton`, opens the version list) and the primary Open Suite (`OpenSuitePrimaryButton`, tooltip `OpenSuiteTip`), which always lands in the suite's draft on Tests and Outline and makes a draft first when there is none; then a scroll area with a label/value grid (tests, input pages, scope, used by), a problems callout (`PreviewHasProblems`, title, summary, first problem, Go To Problems) and the outline (`PreviewOutline` rows `SuitePreviewOutlineRow`, group label or test text). An empty state "Select a suite" shows when `HasNoPreview`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| `OpenSuiteButton`, `EditDraftButton`, `OpenSuitePrimaryButton` | `OpenSuiteCommand`, `EditDraftCommand`, `PreviewIsDraft`, `PreviewIsNotDraft` | open the suite home or edit the draft |
+| `VersionsButton` | `ShowScreenCommand` with `SuiteScreen.Versions` | open the version list |
+| `OpenSuitePrimaryButton` | `OpenSuiteCommand`, `OpenSuiteTip` | open the suite's draft on Tests and Outline |
 | facts grid | `PreviewTestsText`, `PreviewPageCount`, `PreviewScopeText`, `PreviewHasUsedBy`, `PreviewUsedByText` | suite summary |
 | problems callout, `GoToProblemsButton` | `PreviewHasProblems`, `PreviewProblemsTitle`, `PreviewProblemsSummary`, `PreviewFirstProblem`, `ShowScreenCommand` | draft problems |
 | outline list | `PreviewOutline` | groups and tests |
@@ -3137,11 +3175,40 @@ Code-behind; only initialises the component.
 | `SuiteSeedBanner` (class) | - | - | the banner `UserControl` |
 | `SuiteSeedBanner()` | - | - | constructor; calls `InitializeComponent()` |
 
+### SuiteToolbar.axaml
+
+`Views/Designer/SuiteToolbar.axaml` · 143 lines
+
+The suite toolbar (redesign C1, stage 0), bound to `TestSuitesViewModel`: one band (`ScreenHeader`, `ToolbarBand`) over every screen of the open draft, in the breadcrumb's place. Left: Back to the suite list (`BackToSuitesButton`), the suite name and the draft chip (`DraftChip`). Right: the Preview switch (visible on Tests and Outline in the Editor view), the problems chip, Save Draft, Publish, the one Primary Add Test (a menu), More (a menu of the other draft actions) and, at the right end, the View switch Editor / Graph / Code (visible on Tests and Outline).
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `BackToSuitesButton` | `BackToListCommand` | back to the suite list |
+| `SuiteName`, `DraftChip` | `List.SelectedSuite.Name`, `Draft.DraftChipText`, `Draft.DraftChipTip` | which suite and draft |
+| `PreviewSwitch` | `ShowsPreviewSwitch`, `IsPreviewPaneOpen` | push the preview in beside the editor |
+| `ProblemsChip` | `Draft.HasProblemsToShow`, `Draft.ProblemsChipText`, `Draft.HasErrors`, `ShowScreenCommand` with `SuiteScreen.Problems` | open the Problems screen |
+| `SaveDraftButton` | `Draft.SaveCommand` | Save Draft (Ctrl+S) |
+| `PublishButton` | `ShowScreenCommand` with `SuiteScreen.Publish` | Publish... |
+| `AddTestButton` menu (`AddBlankTestItem`, `AddFromPatternItem`, `DuplicateTestItem`) | `AddBlankTestCommand`, `AddFromPatternCommand`, `DuplicateSelectedTestCommand` | add a test; each runs on Tests and Outline through the leave check |
+| `MoreButton` menu (`UndoItem`, `RedoItem`, `SuiteHeaderItem`, `SaveToLibraryItem`, `TryOnUnitItem`) | `Draft.UndoCommand`, `Draft.RedoCommand`, `ShowScreenCommand` (Tests and outline, Input pages, Scope, Preview and try, Versions), `ShowSuiteHeaderCommand`, `SaveSelectedToLibraryCommand` (enabled by `CanSaveSelectedToLibrary`), `Draft.TryOnUnitCommand` | the other draft actions |
+| `DesignerViewSwitch` | `ShowsViewSwitch`, `IsEditorView`, `IsGraphView`, `IsCodeView` | the View switch |
+
+### SuiteToolbar.axaml.cs
+
+`Views/Designer/SuiteToolbar.axaml.cs` · 13 lines
+
+Code-behind; only initialises the component.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SuiteToolbar` (class) | - | - | the toolbar's `UserControl` |
+| `SuiteToolbar()` | - | - | constructor; calls `InitializeComponent()` |
+
 ### TestCalculationPanel.axaml
 
-`Views/Designer/TestCalculationPanel.axaml` · 156 lines
+`Views/Designer/TestCalculationPanel.axaml` · 162 lines
 
-The Calculation And Limits sub-tab of the Definition tab, bound to `TestEditorViewModel`; a scroller of three cards. When `!IsNumeric`: an empty card ("This test has no calculation"; a checklist test). When `IsNumeric`: "Calculation" (`CalculationGroup`): a Formula Reference flyout button (`FormulaReferenceText` in a selectable block), the `FormulaTextEditor` (`Formula`, `FormulaContext`) with an "Edit in a Larger Window" button (`ExpandFormulaCommand`, parameter "Formula"), the base formula hint (`BaseFormula`, `IsFormulaChanged`), a typeset preview (`FormulaPreview`, `MathBlock` on `Formula`, `FormulaSymbols`), Result unit (`ResultUnit`) and Decimals (`Decimals`, 0 to 6) each with a "Base:" hint. When `HasLimits`: "Limits" (`LimitsGroup`): a quick-set callout (`QuickFillPercentBox`, `QuickFillInputBox` over `Inputs`, Apply = `QuickFillCommand`) and three formula editors `LimitMinEditor`, `LimitMaxEditor`, `LimitPassEditor` (`LimitMin`, `LimitMax`, `LimitPass`, contexts `LimitContext`, `LimitPassContext`) each with an expand button (parameters "LimitMin", "LimitMax", "LimitPass") and base hints (`IsLimitsChanged`).
+The Calculation And Limits panel, bound to `TestEditorViewModel`: the sub-tab of the Definition tab of the Edit Test screen, and a part of the editor beside the outline (`TestEditorScroll`). A scroller of three cards. When `!IsNumeric`: an empty card ("This test has no calculation"; a checklist test). When `IsNumeric`: "Calculation" (`CalculationGroup`): a Formula Reference flyout button (`FormulaReferenceText` in a selectable block), the `FormulaTextEditor` (`Formula`, `FormulaContext`) with an "Edit in a Larger Window" button (`ExpandFormulaCommand`, parameter "Formula"), the base formula hint (`BaseFormula`, `IsFormulaChanged`), a typeset preview (`FormulaPreview`, `MathBlock` on `Formula`, `FormulaSymbols`), the input page docked under the formula (`PageDock`: an `InputPageDock` on `PagePicker`, shown when there is a picker), Result unit (`ResultUnit`) and Decimals (`Decimals`, 0 to 6) each with a "Base:" hint. When `HasLimits`: "Limits" (`LimitsGroup`): a quick-set callout (`QuickFillPercentBox`, `QuickFillInputBox` over `Inputs`, Apply = `QuickFillCommand`) and three formula editors `LimitMinEditor`, `LimitMaxEditor`, `LimitPassEditor` (`LimitMin`, `LimitMax`, `LimitPass`, contexts `LimitContext`, `LimitPassContext`) each with an expand button (parameters "LimitMin", "LimitMax", "LimitPass") and base hints (`IsLimitsChanged`).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -3154,14 +3221,17 @@ The Calculation And Limits sub-tab of the Definition tab, bound to `TestEditorVi
 
 ### TestCalculationPanel.axaml.cs
 
-`Views/Designer/TestCalculationPanel.axaml.cs` · 13 lines
+`Views/Designer/TestCalculationPanel.axaml.cs` · 47 lines
 
-Code-behind; only initialises the component.
+Code-behind (namespace `Olympus_2.Views`). A reference picked on the docked input page goes in at the formula box's caret.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestCalculationPanel` (class) | - | - | the panel's `UserControl` |
 | `TestCalculationPanel()` | - | - | constructor; calls `InitializeComponent()` |
+| `OnDataContextChanged` (override) | `e` | void | moves the `ReferencePicked` subscription to the new form's `PagePicker` and the form's `PropertyChanged` subscription; refreshes the picker (the suite's pages may have changed) |
+| `OnFormChanged` (private) | sender, `e` | void | a change of `OwnedPage` or `SharedPagesRead` refreshes the picker |
+| `OnReferencePicked` (private) | `reference` (string) | void | only the panel on screen inserts: `FormulaTextEditor.InsertReference(reference)` |
 
 ### TestComparisonPane.axaml
 
@@ -3206,6 +3276,31 @@ Code-behind; only initialises the component.
 |---|---|---|---|
 | `TestEditorPane` (class) | - | - | the pane's `UserControl` |
 | `TestEditorPane()` | - | - | constructor; calls `InitializeComponent()` |
+
+### TestEditorScroll.axaml
+
+`Views/Designer/TestEditorScroll.axaml` · 30 lines
+
+The test editor beside the outline on Tests and Outline (redesign C1, stage 1), bound to `TestEditorViewModel` (namespace `Olympus_2.Views`). A strip `TabControl` (`EditorTabs`) with two tabs. Tab "Test": one scroll (`EditorScroll`) holding a title block (`Section`, `Name`, an `Id` chip), then `TestIdentityPanel`, `TestInputPanel` and `TestCalculationPanel` one under the other. Tab "Walkthrough": a `WalkthroughEditorPane` on `Walkthrough`. The Edit Test screen keeps the sub-tabbed form (`TestEditorPane`) for layer and library tests.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `EditorTabs` | - | Test / Walkthrough |
+| title block | `Section`, `Name`, `Id` | which test |
+| `EditorScroll` | - | the identity, input and calculation panels in one scroll |
+| Walkthrough tab | `Walkthrough` | the walkthrough editor |
+
+### TestEditorScroll.axaml.cs
+
+`Views/Designer/TestEditorScroll.axaml.cs` · 32 lines
+
+Code-behind of the editor beside the outline.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TestEditorScroll` (class) | - | - | the editor's `UserControl` |
+| `TestEditorScroll()` | - | - | constructor; calls `InitializeComponent()` and adds a bubbling `GotFocus` handler (also for handled events) on `EditorScroll` |
+| `OnFieldFocused` (private) | sender, `e` (FocusChangedEventArgs) | void | the panels keep their own scrollers, which stop the request to bring a focused field into view; so the outer scroll follows the focus: a field below or above the visible part is scrolled into view |
 
 ### TestIdentityPanel.axaml
 

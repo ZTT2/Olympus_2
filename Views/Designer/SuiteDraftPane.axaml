@@ -20,7 +20,7 @@
 
         <TabControl Grid.Row="1" Classes="Strip">
             <TabItem Header="Arrange Outline">
-                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
+                <Grid x:Name="ArrangeGrid" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
                     <!-- Outline: the grouped, draggable list. -->
                     <Border Grid.Column="0" Classes="Panel">
                         <Grid RowDefinitions="Auto,Auto,Auto,*">

@@ -27,7 +27,7 @@ public class DesignerStyleTests
     [
         "Border.ScreenHeader", "ListBoxItem:selected", "StackPanel.Breadcrumb",
         "Button.Crumb", "TextBlock.CrumbSeparator", "TextBlock.CrumbCurrent", ":is(TextBlock).RowTitle",
-        "Border.HomeCard", "Border.OriginRow.Make", "Border.OriginRow.Model",
+        "Border.OriginRow.Make", "Border.OriginRow.Model",
         "Border.OriginKey", "Border.GroupRow", "Button.Chevron", "Rectangle.DropLine", "Border.StepCard",
         "Border.StepDropZone", "GridSplitter.Side", "StackPanel.StackXs", "StackPanel.StackSm", "StackPanel.StackMd",
         "Grid.GridSm", ":is(Control).GapBottomXs", ":is(Control).GapBottomSm",

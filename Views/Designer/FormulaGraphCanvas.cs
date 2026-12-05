@@ -97,6 +97,20 @@ public sealed class FormulaGraphCanvas : Control
     }
 
     /// <inheritdoc />
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        InvalidateVisual();
+    }
+
+    /// <inheritdoc />
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        InvalidateVisual();
+    }
+
+    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -203,6 +217,13 @@ public sealed class FormulaGraphCanvas : Control
                 MaxTextWidth = Math.Max(10, box.Width - 16), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis
             };
             context.DrawText(text, new Point(box.X + 8, box.Y + (box.Height - text.Height) / 2));
+        }
+
+        // The focus ring: with the keyboard on the graph, a dashed ring round the selected node (or round the graph when none is).
+        if (IsFocused)
+        {
+            var ring = selected is not null && _boxes.TryGetValue(selected, out var focused) ? focused.Inflate(4) : new Rect(Bounds.Size).Deflate(1);
+            context.DrawRectangle(null, new Pen(primary, 1.5, DashStyle.Dash), ring, 8, 8);
         }
     }
 }

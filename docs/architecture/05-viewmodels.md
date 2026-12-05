@@ -3732,34 +3732,41 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [MakeModelChoices.cs](#makemodelchoicescs) | 60 |
 | [ManufacturerNoteRowViewModel.cs](#manufacturernoterowviewmodelcs) | 124 |
 | [NewTestPatternViewModel.cs](#newtestpatternviewmodelcs) | 343 |
-| [OutlineViewModel.cs](#outlineviewmodelcs) | 607 |
+| [OutlineViewModel.cs](#outlineviewmodelcs) | 629 |
 | [PageCellEditorViewModel.cs](#pagecelleditorviewmodelcs) | 174 |
 | [PageColumnEditorViewModel.cs](#pagecolumneditorviewmodelcs) | 334 |
 | [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 504 |
 | [PageEditorViewModel.FormulaScope.cs](#pageeditorviewmodelformulascopecs) | 98 |
 | [PageOrigin.cs](#pageorigincs) | 2 |
+| [PagePickerViewModel.cs](#pagepickerviewmodelcs) | 222 |
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 334 |
 | [ReleasesViewModel.cs](#releasesviewmodelcs) | 701 |
 | [ScopeViewModel.cs](#scopeviewmodelcs) | 653 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
-| [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
+| [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 764 |
+| [SuiteDraftViewModel.Samples.cs](#suitedraftviewmodelsamplescs) | 53 |
+| [SuiteDraftViewModel.Toolbar.cs](#suitedraftviewmodeltoolbarcs) | 64 |
 | [SuiteEditSource.cs](#suiteeditsourcecs) | 9 |
-| [SuiteHomeCardViewModel.cs](#suitehomecardviewmodelcs) | 76 |
-| [SuiteHomeViewModel.cs](#suitehomeviewmodelcs) | 125 |
+| [SuiteFormulaGraph.cs](#suiteformulagraphcs) | 144 |
 | [SuiteListViewModel.cs](#suitelistviewmodelcs) | 451 |
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
-| [SuiteScreen.cs](#suitescreencs) | 16 |
+| [SuiteSampleResults.cs](#suitesampleresultscs) | 64 |
+| [SuiteScreen.cs](#suitescreencs) | 15 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 66 |
 | [TestEditorViewModel.cs](#testeditorviewmodelcs) | 660 |
+| [TestEditorViewModel.Code.cs](#testeditorviewmodelcodecs) | 14 |
 | [TestEditorViewModel.Contexts.cs](#testeditorviewmodelcontextscs) | 82 |
 | [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 65 |
 | [TestEditorViewModel.Id.cs](#testeditorviewmodelidcs) | 151 |
+| [TestEditorViewModel.PagePicker.cs](#testeditorviewmodelpagepickercs) | 13 |
 | [TestEditorViewModel.Pages.cs](#testeditorviewmodelpagescs) | 100 |
-| [TestSuitesViewModel.cs](#testsuitesviewmodelcs) | 550 |
-| [TestSuitesViewModel.Navigation.cs](#testsuitesviewmodelnavigationcs) | 444 |
-| [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 213 |
+| [TestSuitesViewModel.cs](#testsuitesviewmodelcs) | 627 |
+| [TestSuitesViewModel.Navigation.cs](#testsuitesviewmodelnavigationcs) | 481 |
+| [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 199 |
 | [TestSuitesViewModel.Problems.cs](#testsuitesviewmodelproblemscs) | 88 |
+| [TestSuitesViewModel.Toolbar.cs](#testsuitesviewmodeltoolbarcs) | 68 |
+| [TestSuitesViewModel.Views.cs](#testsuitesviewmodelviewscs) | 181 |
 | [TryDraftViewModel.cs](#trydraftviewmodelcs) | 145 |
 | [VersionListViewModel.cs](#versionlistviewmodelcs) | 282 |
 | [WalkthroughEditorViewModel.cs](#walkthrougheditorviewmodelcs) | 523 |
@@ -4238,6 +4245,7 @@ Partial of the page editor: the one factory for page column and page cell formul
 | `RefreshFormulaContexts` (private) | - | void | Raises the context and error text of every column and cell editor; called first in `Edited`. |
 | `BuildScope` (private) | `definition`, `signature` | FormulaScope | The base suite's own pages, tests and constants (read, not cloned); adds this page when missing. |
 | `Signature` (internal static) | `definition` | string | Constant ids, test ids and checklist flags, page/table/column/cell ids, labels, kinds, row counts, stat columns, choice items and calculated formulas (not units). The test form keys its contexts by it too. |
+| `Samples`, `SampleOf`, `SetSamples` | - / `testId` / `samples` | IReadOnlyDictionary<string, SampleResult>? / SampleResult? / void | The sample result of each test (the chips of the rows); `SetSamples` ignores an equal set, else stores it and raises `Samples` so the view redraws the chips without rebuilding the sections |
 
 ### PageOrigin.cs
 
@@ -4248,6 +4256,30 @@ Enum describing where a page in a scope comes from.
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `PageOrigin` (enum) | - | - | Members: Base, MakeLayer, ModelLayer, AddedInLayer, RemovedInLayer. |
+
+### PagePickerViewModel.cs
+
+`ViewModels/Designer/PagePickerViewModel.cs` · 222 lines
+
+The input page docked under a test's formula (redesign C1, stage 2): one input page of the suite, read-only, with its sample values. With Pick From Page on, a click on a column heading, a table cell or a page cell raises `ReferencePicked` with its reference. Also declares `PickItem`, `PickTable`, `PickRow` and the internal `PickRules`. Holds no Avalonia type.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PagePickerViewModel` ctor | `definition` (SuiteDefinition), `test` (SuiteTest) | - | Keeps both and calls `Refresh`; the dock opens on the page the test owns, else the first page it reads, else the first page |
+| State | - | - | `Pages` (the suite's pages owned by this test or by none, by name), `SelectedPage`, `Tables`, `Cells`, `IsPicking` (notifies `StatusText`), `HasPages`, `HasCells` |
+| `StatusText` | - | string | What a click does now: "Click a column heading, a cell or a page cell..." while picking, else "Read-only, with sample values..." |
+| `ReferencePicked` | event Action<string> | - | Raised with the reference of a clicked item while `IsPicking` is on |
+| `Refresh` | - | void | Reads the pages again (after a page edit); keeps the page shown when it still exists, else picks as the ctor does; refills the tables and cells |
+| `OnSelectedPageChanged` | `value` | void | Refills the tables and cells |
+| `ReadPageIds` (private) | - | HashSet<string> | Ids of the pages whose `{data.<id>.` appears in the formula or the limit texts |
+| `Fill` (private) | - | void | Builds the `PickTable`s and page-cell `PickItem`s from the sample values of `PageDemoData.Fill` |
+| `Pick` (private) | `item` (PickItem) | void | Raises `ReferencePicked` when picking and the item is usable |
+| `PickItem` (class) | `reference`, `label`, `value` (string), `usable`, `calculated` (bool), `pick` (Action<PickItem>) | - | One clickable item: `Reference` (with braces), `Label`, `Value` ("calculated" for a calculated page cell, "calc" for a calculated table cell), `IsUsable`, `IsCalculated`, `Tip` (the reference, or why it cannot be picked) |
+| `PickItem.Pick` | - | void ([RelayCommand]) | Calls the dock's pick callback |
+| `PickTable` (class) | - | - | One table: `Title`, `Headings` (a `PickItem` per column; a click picks the whole column), `Rows` |
+| `PickTable.From` | `page`, `table`, `samples`, `pick` | PickTable (static) | Builds headings (with units) and rows: fixed tables show their labels, open tables their starting rows up to the row limit; a cell reference is `{data.page.table.col.n}` |
+| `PickRules.Readable` | `kind`, `formula`, `whole` | bool (internal static) | False for text and choice items and for calculated yes/no or text items: the items a formula cannot read as a number |
+| `PickRow` (record) | `Label` (string), `Cells` (IReadOnlyList<PickItem>) | - | One row of a docked table |
 
 ### PageTableEditorViewModel.cs
 
@@ -4426,9 +4458,9 @@ View model for the suite version diff (spec section 7). It runs `SuiteDiff.Compa
 
 ### SuiteDraftViewModel.cs
 
-`ViewModels/Designer/SuiteDraftViewModel.cs` · 754 lines
+`ViewModels/Designer/SuiteDraftViewModel.cs` · 764 lines
 
-The draft suite version editor view model, plus `ConstantRowViewModel` (editable row of the suite constants grid). `SuiteDraftViewModel` wraps a `DraftEditorViewModel<SuiteDefinition>` (`Core`: working copy, dirty flag, Undo/Redo, 2-minute autosave through `SuiteManager.SaveDraft`, which requires an administrator), an `OutlineViewModel`, the flat `Tests` list, `Problems` from `SuiteValidator`, the suite header (equipment, general notes, constants) and the test form (`TestEditorViewModel`) for the selected test. It keeps the list, outline and selection in sync, reads published ids/modality/last published definition from `SuiteManager` for validation and id locking, and can open the Try This Draft On Unit flow (a Trial-mode `TestSessionEditorViewModel` built from an in-memory copy; nothing is stored). Static `TimerFactory` supplies dispatcher timers (null in tests); static `ValidationTimerFactory` supplies the validation-pause timer: an edit re-validates `ValidationDelay` (300 ms) after the last one, and `EnsureValidated` validates at once for whatever reads `Problems` right after an edit (D129).
+The draft suite version editor view model, plus `ConstantRowViewModel` (editable row of the suite constants grid). `SuiteDraftViewModel` wraps a `DraftEditorViewModel<SuiteDefinition>` (`Core`: working copy, dirty flag, Undo/Redo, 2-minute autosave through `SuiteManager.SaveDraft`, which requires an administrator), an `OutlineViewModel`, the flat `Tests` list, `Problems` from `SuiteValidator`, the suite header (equipment, general notes, constants) and the test form (`TestEditorViewModel`) for the selected test. It keeps the list, outline and selection in sync, reads published ids/modality/last published definition from `SuiteManager` for validation and id locking, and can open the Try This Draft On Unit flow (a Trial-mode `TestSessionEditorViewModel` built from an in-memory copy; nothing is stored). Static `TimerFactory` supplies dispatcher timers (null in tests); static `ValidationTimerFactory` supplies the validation-pause timer: an edit re-validates `ValidationDelay` (300 ms) after the last one, and `EnsureValidated` validates at once for whatever reads `Problems` right after an edit (D129). The draft chip, the problems chip and the sample results are in the partials `SuiteDraftViewModel.Toolbar.cs` and `SuiteDraftViewModel.Samples.cs`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -4479,6 +4511,38 @@ The draft suite version editor view model, plus `ConstantRowViewModel` (editable
 | `RegisterDialogs` (private static) | `dialog` (DialogManager) | void | Registers the picker and testing dialog views, ignoring "already registered". |
 | `CanSave` / `Save` ([RelayCommand]) | - | bool / void | Enabled while dirty; `Core.Flush()` (a refusal shows in `SaveError`). |
 
+### SuiteDraftViewModel.Samples.cs
+
+`ViewModels/Designer/SuiteDraftViewModel.Samples.cs` · 53 lines
+
+Partial of the suite draft holding its sample results: the chip beside each test of the outline (redesign C1, stage 1). Each pass builds a whole trial testing dialog, so the draft works them out only while the outline is on screen.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SampleResultsEnabled` | - | bool (static) | True when drafts work out sample results: the app turns it on with the designer timers; tests leave it off, or turn it on for the chip tests |
+| `SampleResults` | - | IReadOnlyDictionary<string, SampleResult> | The sample result of each test by id as of the last pass; empty before the first |
+| `ShowsSamples` | get/set bool | bool | Set by the page from the screen shown. While false a pass is only marked due; setting true runs a due pass |
+| `OnRevalidated` (private) | - | void | Called after every validation: marks the chips due and runs the pass when `ShowsSamples` |
+| `RefreshSampleResults` | - | void | Does nothing when disabled or stopped. Else calls `SuiteSampleResults.Compute` through `Attempt` (a failure is logged and the last chips stay), stores the result and hands it to `Outline.SetSamples` |
+
+### SuiteDraftViewModel.Toolbar.cs
+
+`ViewModels/Designer/SuiteDraftViewModel.Toolbar.cs` · 64 lines
+
+Partial of the suite draft holding its part of the suite toolbar: the draft chip ("Draft v3 · from v2 · saved 10:42") and the problems chip.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DraftNumber` | init int | int | The number the draft gets when published: one more than the suite's newest version; set by the page |
+| `BasedOnNumber` | init int? | int? | The version number the draft was copied from; null for an empty draft |
+| `MadeOnOpen` | init bool | bool | True when Open Suite made this draft; the chip tooltip says so |
+| `SavedAt` | - | DateTime? | When the draft was last written (local time); set from the stored row, then after every save; notifies `DraftChipText` |
+| `DraftChipText` | - | string | "Draft v3 · from v2 · saved 10:42"; "unsaved changes" while edits wait; "not saved yet" without a time |
+| `DraftChipTip` | - | string | Where the draft came from, what Publish makes of it, and the save rules |
+| `ProblemsChipText`, `HasProblemsToShow` | - | string / bool | "No problems", "1 problem", "n problems"; true when there is an error or a warning (the chip is tinted) |
+| `OnDirtyChanged` (private) | - | void | A draft that became clean was just saved: sets `SavedAt`; raises `DraftChipText` |
+| `OnProblemsCounted` (private) | - | void | Raises the two problems-chip properties |
+
 ### SuiteEditSource.cs
 
 `ViewModels/Designer/SuiteEditSource.cs` · 9 lines
@@ -4489,37 +4553,20 @@ Enum telling the Edit Test screen where the edited test lives.
 |---|---|---|---|
 | `SuiteEditSource` (enum) | - | - | Members: Suite (draft), Layer (override layer), Library (test library). |
 
-### SuiteHomeCardViewModel.cs
+### SuiteFormulaGraph.cs
 
-`ViewModels/Designer/SuiteHomeCardViewModel.cs` · 76 lines
+`ViewModels/Designer/SuiteFormulaGraph.cs` · 144 lines
 
-View model of one card on the suite home screen, plus the `SuiteHomeTone` enum (None, Attention, Blocked). Holds text, icon, count, action button text/icon and availability; `Open` navigates through a function supplied by the page (so the leave check applies).
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `SuiteHomeTone` (enum) | - | - | None, Attention, Blocked. |
-| `Navigate` | - | Func<SuiteScreen, Task>? | Set by the page; opens a screen through the leave check. |
-| State properties | - | - | `Title`, `Summary`, `Screen`, `IconName` (notifies IconKind), `Description`, `Count` (notifies HasCount), `ActionText` ("Open"), `ActionIcon`, `IsPrimaryAction`, `Tone`. |
-| `IconKind` | - | LucideIconKind | Maps names "list", "file-input", "layers", "play", "triangle-alert", "upload" (Send icon) to icons; unknown gives List. |
-| `HasCount` | - | bool | Count text non-empty. |
-| `Open` ([RelayCommand]) | - | Task | Calls `Navigate(Screen)` or completes immediately without a navigator. |
-
-### SuiteHomeViewModel.cs
-
-`ViewModels/Designer/SuiteHomeViewModel.cs` · 125 lines
-
-The suite home: five fixed cards (Tests and Outline, Input Pages, Scope, Preview, Publish) refreshed from the open draft's numbers by `Update`, a problem-count chip, and the draft line ("Draft of version N · saved HH:mm"). Navigation is delegated to the page through `Navigate`.
+The formula dependency graph of a suite (redesign C1, stage 3), for the Graph view: which page values and tests each test reads. Declares `GraphNodeKind`, `GraphNode` and `SuiteFormulaGraph`. Holds no Avalonia type.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteHomeViewModel()` | - | - | Creates the five cards with titles, descriptions, icons and action labels (Input Pages gets the "Coming with input pages" text; Preview has a fixed summary) and calls `Update(0,0,0,0,0)`. |
-| `Cards` | - | ObservableCollection<SuiteHomeCardViewModel> | The cards in order. |
-| `Card` (private) | `title`, `screen`, `icon`, `action`, `actionIcon` | SuiteHomeCardViewModel | Creates and adds a card. |
-| `Navigate` (set-only) | `value` (Func<SuiteScreen,Task>?) | - | Stores it and hands it to every card. |
-| State properties | - | - | `ProblemCount` (notifies HasProblems, ProblemsText), `HasErrors`, `DraftText`; `HasProblems`, `ProblemsText` ("1 problem"/"n problems"). |
-| `OpenProblems` ([RelayCommand]) | - | Task | Navigates to the Problems screen via the page. |
-| `SetDraftInfo` | `basedOnVersion` (int?), `savedLocal` (DateTime?) | void | Builds `DraftText` ("Draft of version n", "Draft", with " · saved HH:mm"). |
-| `Update` | `testCount`, `groupCount`, `layerCount`, `errorCount`, `warningCount`, `pageCount` (int, 0) | void | Sets card summaries/counts, `ProblemCount` (errors + warnings), `HasErrors`, Edit Tests as the primary action, and the Publish card summary and tone (Blocked with errors, Attention with warnings). |
+| `GraphNodeKind` (enum) | - | - | Reading (typed value), Calculated (calculated page column or cell), Test |
+| `GraphNode` (record) | `Id`, `Label` (string), `Kind` (GraphNodeKind), `Lane` (int) | - | One node; the lane is its column: 0 typed values, 1 calculated values, 2 tests, 3 tests that read other tests |
+| `Nodes`, `Edges` | - | IReadOnlyList<GraphNode> / IReadOnlyList<(From, To)> | The nodes lane by lane; an edge runs from the node that is read to the node that reads it |
+| `ReadsFrom`, `UsedBy` | `id` (string) | IEnumerable<GraphNode> | The nodes a node reads directly / the nodes that read it directly |
+| `Node` | `id` | GraphNode? | Finds a node by id |
+| `Build` | `definition` (SuiteDefinition) | SuiteFormulaGraph (static) | Parses each test's formula, limits and Applies when; follows data references into calculated page columns and cells (a cycle ends instead of recursing), row references and test ids; each test input is a typed node read by its test |
 
 ### SuiteListViewModel.cs
 
@@ -4588,15 +4635,26 @@ The base (non-layer) implementation of `IPageScope` for the input pages: reads a
 | `TestIds` | - | IReadOnlyList<string> | Ids of the definition's tests (new list per read) |
 | `Write` | `pageId` (string), `edited` (SuitePage?) | void | `ClientAccess.EnsureAdministrator` (throws UnauthorizedAccessException for non-admins); replaces the page with the id, appends when new, removes when `edited` is null; then invokes `changed` |
 
+### SuiteSampleResults.cs
+
+`ViewModels/Designer/SuiteSampleResults.cs` · 64 lines
+
+Works out a sample result for every test of a suite draft (redesign C1: the chips of the outline). Declares the record `SampleResult` and the static `SuiteSampleResults`. Nothing is saved: it fills one throwaway trial testing dialog.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SampleResult` (record) | `Text`, `Status` (string) | - | The result text the testing dialog shows and its status (Pass, Fail, Recorded...) |
+| `Compute` | `definition` (SuiteDefinition), `modality` (string?) | IReadOnlyDictionary<string, SampleResult> (static) | Resolves the base suite, fills the page demonstration values (`PageDemoData`) and each test's inputs (nominal value else 1; a checklist item passes; open readings use 3), builds a trial `TestSessionEditorViewModel` (unregistered from the crash handler) and reads each test card's `ResultText` and `Status`. May throw on a suite the engine cannot work out; the caller uses `Attempt` |
+
 ### SuiteScreen.cs
 
-`ViewModels/Designer/SuiteScreen.cs` · 16 lines
+`ViewModels/Designer/SuiteScreen.cs` · 15 lines
 
 Enum of the full-page steps of the Test Suites page.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteScreen` (enum) | - | - | Members: SuiteList, Versions, Home, Outline, EditTest, Scope, Preview, InputPages, Problems, Publish |
+| `SuiteScreen` (enum) | - | - | Members: SuiteList, Versions, Outline, EditTest, Scope, Preview, InputPages, Problems, Publish |
 
 ### SuiteSeedBannerViewModel.cs
 
@@ -4670,6 +4728,17 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `RemoveInputBlocker` | `row` | string? | Message naming the first formula field that reads the input, else null |
 | `RemoveInput` | `row` (InputRowViewModel?) | void ([RelayCommand]) | Removes the row (or the selected input) unless blocked; updates selection and quick-fill input; `InputEdited()` |
 
+### TestEditorViewModel.Code.cs
+
+`ViewModels/Designer/TestEditorViewModel.Code.cs` · 14 lines
+
+Partial of the test form holding its part of the Code view of Tests and Outline (redesign C1, stage 3).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CodeEditable` | - | bool | False for a checklist or informational test: the Code view offers no result and limit boxes for it |
+| `CodeMinText`, `CodeMaxText` | - | string | "pass when result >=" or ">" (exclusive); "pass when result <=" or "<" (exclusive) |
+
 ### TestEditorViewModel.Contexts.cs
 
 `ViewModels/Designer/TestEditorViewModel.Contexts.cs` · 82 lines
@@ -4718,6 +4787,16 @@ Partial of the test form holding the test id: the id box of a never-published te
 | `PagesOwnedBy` (private) | `id` (string) | List<SuitePage> | Base pages and override AddPage pages whose `Test` is `id` (case-insensitive); empty without a definition |
 | `DuplicateIdProblem` (private) | `id` (string) | string | "already used by another test" or "a previous id of 'x'" for an id another test has now or had (case-insensitive); empty for a free or empty id |
 
+### TestEditorViewModel.PagePicker.cs
+
+`ViewModels/Designer/TestEditorViewModel.PagePicker.cs` · 13 lines
+
+Partial of the test form holding the input page docked under the formula (redesign C1, stage 2).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PagePicker` | - | PagePickerViewModel? | Built on first use over the context's definition and this test; null for a form without the suite (a library test) |
+
 ### TestEditorViewModel.Pages.cs
 
 `ViewModels/Designer/TestEditorViewModel.Pages.cs` · 100 lines
@@ -4741,29 +4820,29 @@ Partial of the test form holding the Applies when formula and the input-page pan
 
 ### TestSuitesViewModel.cs
 
-`ViewModels/Designer/TestSuitesViewModel.cs` · 550 lines
+`ViewModels/Designer/TestSuitesViewModel.cs` · 627 lines
 
-The Test Suites page view model (administrators only): hosts the suite list, releases tab, test library, the open draft editor (`SuiteDraftViewModel`), the override-layer editor (`ScopeViewModel`), the input pages card, suite home and the publish screen. It owns the draft's lifetime: saves it when leaving the page, on selecting another version and on exit (`FlushOpenDraft`, which uses a static weak reference to the open page), and keeps a recovery copy in the app folder's Recovery directory when a save is refused. Reacts to list, draft, scope and library property changes to keep the active editor, home, preview and breadcrumbs current.
+The Test Suites page view model (administrators only): hosts the suite list, releases tab, test library, the open draft editor (`SuiteDraftViewModel`), the override-layer editor (`ScopeViewModel`), the input pages card and the publish screen. It owns the draft's lifetime: saves it when leaving the page, on selecting another version and on exit (`FlushOpenDraft`, which uses a static weak reference to the open page), and keeps a recovery copy in the app folder's Recovery directory when a save is refused. Reacts to list, draft, scope and library property changes to keep the active editor, home, preview and breadcrumbs current.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestSuitesViewModel` (class) | - | - | The page (see overview) |
-| `TestSuitesViewModel.ctor` | - | - | Creates the dialog manager and registers dialog views, builds `List`, `Releases`, `Library`, `Home`, hooks events, registers the static open-page reference, loads the draft and the preview |
-| State properties | - | - | Observable `Dialog`, `List`, `Releases`, `Draft`, `Scope`, `Screen`, `PreviousScreen`, `PageTab`, `EditSource`, `Home`, `Breadcrumbs`, `EditingLayerName`, `Publishing`, `PendingEdits`; read-only `IsSuitesTab`, `IsLibraryEdit`, `ShowSuiteLinks`, `Is<Screen>Screen` flags, `HasDraft`, `ActiveEditor`, `Library`, `PatternDialog`, `LeaveDialog`, `LeaveNotice`, settable `LeaveChooser` |
+| `TestSuitesViewModel.ctor` | - | - | Creates the dialog manager and registers dialog views, builds `List`, `Releases`, `Library`, hooks events, registers the static open-page reference, loads the draft and the preview |
+| State properties | - | - | Observable `Dialog`, `List`, `Releases`, `Draft`, `Scope`, `Screen`, `PreviousScreen`, `PageTab`, `EditSource`, `Breadcrumbs`, `EditingLayerName`, `Publishing`, `PendingEdits`; read-only `IsSuitesTab`, `IsLibraryEdit`, `ShowSuiteLinks`, `Is<Screen>Screen` flags, `HasDraft`, `ActiveEditor`, `Library`, `PatternDialog`, `LeaveDialog`, `LeaveNotice`, settable `LeaveChooser` |
 | `InputPages` (get/set) | `value` (InputPagesCardViewModel?) | InputPagesCardViewModel? | Private setter swaps the `OpenTestRequested` subscription |
 | `FocusInputPagePanelRequested` | event Action | - | Asks the view to focus the input page panel |
-| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Stops the old card; builds the card (with `ValidationTimerFactory` timers and the draft's `CurrentProblems`) over a `SuitePageScope` whose writes mark the draft edited (with the draft's modality from `ModalityOf`), wires Back and Problems commands, refreshes home; null clears it |
+| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Stops the old card; builds the card (with `ValidationTimerFactory` timers and the draft's `CurrentProblems`) over a `SuitePageScope` whose writes mark the draft edited (with the draft's modality from `ModalityOf`), wires Back and Problems commands; null clears it |
 | `RehookEditors` / `Swap` | - / `hooked`, `next` | void | Moves the `EditSharedPageRequested` subscription to the current draft and scope editors |
 | `OnEditSharedPageRequested` | `pageId` (string) | async void | Opens Input Pages through the leave check and selects the page |
 | `OnOwnedPageOpened` | `testId` (string) | async void | Opens the owning test and asks the view to focus the page panel |
-| `OnEditingLayerNameChanged`, `OnEditSourceChanged`, `OnScreenChanged` | `value` | void | Refresh breadcrumbs (and `ActiveEditor`, or the preview when back on the list) |
+| `OnEditingLayerNameChanged`, `OnEditSourceChanged`, `OnScreenChanged` | `value` | void | Refresh breadcrumbs (and `ActiveEditor`, or the preview when back on the list); a screen change also sets the draft's `ShowsSamples` (true on Tests and Outline) |
 | `OnScopeChanging`, `OnScopeChanged`, `OnDraftChanging` | old/new | void | Move PropertyChanged subscriptions (the replaced scope is disposed); raise `ActiveEditor` |
 | `OnEditorSourceChanged`, `OnDraftPropertyChanged`, `OnLibraryPropertyChanged` | `sender`, `e` | void | On "Editor" change raise `ActiveEditor` and rehook; on CanUndo/HasUnsavedChanges refresh pending (cheap: `HasEditsSinceBaseline`) |
 | `Dispose` | - | void | Unhooks, flushes the draft (a refused save keeps a recovery copy and notifies), disposes the library and the scope, stops the draft and the Input Pages card, clears the static reference |
 | `FlushOpenDraft` | - | bool (public static) | Flushes the open page's draft and library; never throws; true when nothing was left unsaved |
 | `ReportUnsavedEdits` | `draft`, `notify` (bool) | void | Writes the recovery copy, builds `LeaveNotice`, logs it and optionally raises a user notice |
 | `WriteRecoveryCopy` | `draft` | string | Writes `Recovery/suite-draft-<id>-<timestamp>.json` with the draft's JSON under `GlobalConfig.appFolder`; returns the path |
-| `OnDraftChanged` | `value` | void | Refreshes library draft state, `ActiveEditor`, home, preview; if the draft vanished on a draft screen goes to Versions; refreshes pending |
+| `OnDraftChanged` | `value` | void | Refreshes library draft state, `ActiveEditor`, preview, the toolbar selection and the Graph and Code views; if the draft vanished on a draft screen goes to Versions; refreshes pending |
 | `OnListChanged` | `sender`, `e` | void | Selected version change calls `LoadDraft`; selected suite updates the subject name; refreshes breadcrumbs and preview |
 | `LoadDraft` | - | void | Closes a draft that was deleted; flushes the open draft before switching (a refused save restores the selection); for a draft row builds `SuiteDraftViewModel` from the version, its based-on version and the history, wires `DefinitionReplaced` to rebuild scope and input pages |
 | `IsOpenDraft` | `versionId` | bool | Version still exists and is a draft; a SqliteException counts as open |
@@ -4778,7 +4857,7 @@ The Test Suites page view model (administrators only): hosts the suite list, rel
 
 ### TestSuitesViewModel.Navigation.cs
 
-`ViewModels/Designer/TestSuitesViewModel.Navigation.cs` · 444 lines
+`ViewModels/Designer/TestSuitesViewModel.Navigation.cs` · 481 lines
 
 Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / Discard / Stay), publishing, and all navigation commands.
 
@@ -4789,20 +4868,20 @@ Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / D
 | `ScreenTitle` | `screen` | string | Screen's display title ("Test Suites" for the list) |
 | `ComputePending` | `exact` (bool, false) | bool | True on an editing screen with unsaved explicit edits: library `HasPendingEdits`; draft `HasPendingEdits` (JSON compare) when `exact` (the leave check), else `HasEditsSinceBaseline` |
 | `RefreshPending` | - | void | Sets `PendingEdits` |
-| `RefreshHome` | - | void | Updates the home cards (test, group, layer, error, warning, page counts) and draft info (based-on version number, modified date) from the open draft and `SuiteManager.GetVersion` |
 | `RefreshBreadcrumbs` | - | void | Rebuilds the trail by screen, edit source and layer name; the last crumb has no target |
 | `AskLeaveAsync` | - | Task<LeaveChoice> | Uses `LeaveChooser` if set, else shows a `LeaveScreenViewModel` dialog; dismiss gives Stay |
 | `SaveActive` | - | bool | Library save, or draft flush plus new edit baseline |
 | `DiscardActive` | - | bool | Library discard or `Draft.DiscardToBaseline()` |
 | `RequestScreenAsync` | `target`, `enter` (Func<bool>?), `pageTab` (int?), `library` (bool) | Task<bool> | `Draft.EnsureValidated()`; leave check when pending (exact compare); finishes a published Publish screen; refuses screens that need a draft when none is open (unless library, or an `enter` step is given: it runs first, may open the draft, and the draft is checked again after it, with a `List.Message` when none is open); runs `enter`; applies the screen and optional tab |
-| `ApplyScreen` | `target` | void | `Draft.EnsureValidated()` (the next screen reads fresh problems); resets edit source and layer name unless EditTest/Preview; sets `Screen`; refreshes home/problems; takes the edit baseline on editing screens; refreshes breadcrumbs and pending |
+| `ApplyScreen` | `target` | void | `Draft.EnsureValidated()` (the next screen reads fresh problems); resets edit source and layer name unless EditTest/Preview; sets `Screen`; refreshes problems; takes the edit baseline on editing screens; refreshes breadcrumbs and pending |
 | `ActiveSave` | - | void ([RelayCommand]) | `SaveActive()` |
 | `ShowScreenAsync` | `screen` | Task ([RelayCommand]) | Publish goes to `PublishAsync`; Versions needs a selected suite; Preview records the previous screen; EditTest opens the selected test; others go through the leave check |
-| `OpenSuiteAsync` | - | Task ([RelayCommand]) | Goes to Home (selecting the draft version) when the suite has a draft, else Versions |
-| `BackToSuiteAsync`, `BackToListAsync`, `BackToLibraryAsync` | - | Task ([RelayCommand]) | Home, SuiteList, SuiteList on tab 2 through the leave check |
+| `OpenSuiteAsync` | - | Task ([RelayCommand]) | Open Suite: always lands in the suite's draft on Tests and Outline, selecting the draft version; a suite without a draft gets one first through `StartDraftAsync`; refuses when the suite list did not load |
+| `StartDraftAsync` | `suite` (TestSuite) | Task<bool> (private) | Makes the draft by `SuiteManager.CreateDraft` from the newest published version, else the newest retired one, else empty; remembers it was made on opening (the draft chip says so); on failure sets `List.Message` and returns false |
+| `BackToSuiteAsync`, `BackToListAsync`, `BackToLibraryAsync` | - | Task ([RelayCommand]) | Tests and Outline, SuiteList, SuiteList on tab 2 through the leave check |
 | `GoBackText` | - | string | "Back To " plus `BackTargetName` |
-| `BackTargetName` | `screen` (SuiteScreen?), `library` (bool) | string (internal static) | "Test Library", "Suites", "Suite Home" or the screen title |
-| `GoBackAsync` | - | Task ([RelayCommand]) | Library edit goes back to the library tab, else to `PreviousScreen` (or Home/SuiteList) |
+| `BackTargetName` | `screen` (SuiteScreen?), `library` (bool) | string (internal static) | "Test Library", "Suites" or the screen title (so "Tests and Outline") |
+| `GoBackAsync` | - | Task ([RelayCommand]) | Library edit goes back to the library tab, else to `PreviousScreen` (or Outline/SuiteList) |
 | `NavigateToCrumbAsync` | `crumb` (BreadcrumbItem) | Task ([RelayCommand]) | PageTab crumb goes to the library tab, else `ShowScreenAsync(target)` |
 | `OpenTestAsync` | `test` (SuiteTest) | Task ([RelayCommand]) | Opens the test on Edit Test (found again by id after a Discard), sets edit source and previous screen |
 | `MoveTestAsync` | `delta` (int) | Task | Opens the neighbouring test in outline order |
@@ -4811,25 +4890,24 @@ Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / D
 | `EditLayerTestAsync` | - | Task ([RelayCommand]) | Selects the layer and test in the scope editor, sets edit source Layer, layer name and previous screen Scope, and opens Edit Test |
 | `EditLibraryTestAsync` | `entry` (LibraryEntry) | Task ([RelayCommand]) | Selects the library entry and opens Edit Test on tab 2 with edit source Library |
 | `PublishAsync` | - | Task ([RelayCommand]) | Through the leave check: flushes the draft, `EnsureValidated` (never publishes on stale problems) and creates a `PublishSuiteViewModel` (a `SuiteLifecycleException` message goes to `List.Message`) |
-| `OnPublishClosed` | `published` (bool) | void | Published: `FinishPublish`; else clears `Publishing` and returns to Home or the list |
+| `OnPublishClosed` | `published` (bool) | void | Published: `FinishPublish`; else clears `Publishing` and returns to Tests and Outline or the list |
 | `FinishPublish` | - | void | Sets the "Published as version n" message, closes the draft, reloads the list and releases, shows the list |
 
 ### TestSuitesViewModel.Preview.cs
 
-`ViewModels/Designer/TestSuitesViewModel.Preview.cs` · 213 lines
+`ViewModels/Designer/TestSuitesViewModel.Preview.cs` · 199 lines
 
-Partial of the Test Suites page: the preview pane beside the suite list (title, subtitle, test and group counts, pages, scope, releases using it, problems and outline) and the Edit Draft command.
+Partial of the Test Suites page: the preview pane beside the suite list (title, subtitle, test and group counts, pages, scope, releases using it, problems and outline) and the tooltip of Open Suite.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuitePreviewOutlineRow` (record) | `Text` (string), `IsGroup` (bool) | - | One outline line; `IsTest` is the negation |
 | `ShowsPreview`, `TabsColumnSpan`, `ShowsBreadcrumbBar` | - | bool / int | Layout flags from tab and screen |
-| Preview state | - | - | Observable `HasPreview` (notifies `HasNoPreview`), `PreviewTitle`, `PreviewSubtitle`, `PreviewIsDraft` (notifies `PreviewIsNotDraft`), `PreviewTestCount`, `PreviewGroupCount`, `PreviewTestsText`, `PreviewPageCount`, `PreviewScopeText`, `PreviewUsedByText` (notifies `PreviewHasUsedBy`), `PreviewHasProblems`, `PreviewProblemsTitle`, `PreviewProblemsSummary`, `PreviewFirstProblem`; collection `PreviewOutline` |
+| Preview state | - | - | Observable `HasPreview` (notifies `HasNoPreview`), `PreviewTitle`, `PreviewSubtitle`, `PreviewIsDraft` (notifies `PreviewIsNotDraft` and `OpenSuiteTip`), `OpenSuiteTip` (what Open Suite does to this suite: open its draft, or make one from the latest version), `PreviewTestCount`, `PreviewGroupCount`, `PreviewTestsText`, `PreviewPageCount`, `PreviewScopeText`, `PreviewUsedByText` (notifies `PreviewHasUsedBy`), `PreviewHasProblems`, `PreviewProblemsTitle`, `PreviewProblemsSummary`, `PreviewFirstProblem`; collection `PreviewOutline` |
 | `OutlineGroups` | `tests` (IEnumerable<SuiteTest>) | List<(Name, Tests)> (internal static) | Groups tests by section in order of first appearance; blank section is "General" |
 | `Plural` | `n`, `one`, `many` | string | "n noun" |
 | `RefreshPreview` | `usedBy` (bool) | void | `EnsureValidated` on the live draft, then rebuilds the pane for the selected suite: live draft definition when open, else the stored draft or latest published (JSON parse errors logged); fills text, counts, outline and problems (from the live draft); re-reads the releases count when `usedBy` |
 | `ReadUsedBy` | - | string | Counts non-retired releases whose items include any version of the suite (`ReleaseManager.GetReleases`, `GetItems` per release); empty on SqliteException (logged) |
-| `EditDraftAsync` | - | Task ([RelayCommand]) | Selects the suite's draft version and opens the Outline screen through the leave check; no-op without a draft row |
 | `PreviewUnreadable` | `e` (Exception) | void (static) | Logs a warning |
 
 ### TestSuitesViewModel.Problems.cs
@@ -4846,6 +4924,49 @@ Partial of the Test Suites page for the Problems screen: errors and warnings of 
 | `RefreshProblems` | - | void | No draft: empty lists. Else `draft.Revalidate()` then splits rows into errors and warnings |
 | `ToRow` | `problem`, `definition` | ProblemRow (static) | Place is the test name, "Input pages" or "The suite" with its icon |
 | `GoToProblemAsync` | `row` (ProblemRow) | Task ([RelayCommand]) | Opens the test, the Input Pages screen or the Outline screen according to the problem |
+
+### TestSuitesViewModel.Toolbar.cs
+
+`ViewModels/Designer/TestSuitesViewModel.Toolbar.cs` · 68 lines
+
+Partial of the Test Suites page for the suite toolbar: when it shows, the Preview switch, and the actions that change the selected test.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ShowsSuiteToolbar` | - | bool | A draft screen other than Publish is shown, not a library test, on the Suites tab or Edit Test: the toolbar takes the breadcrumb's place |
+| `IsPreviewPaneOpen` | - | bool (observable) | The Preview switch: the physicist's preview of the selected test pushes in beside the editor; view state only |
+| `ShowsPreviewSwitch` | - | bool | Tests and Outline in the Editor view |
+| `CanSaveSelectedToLibrary` | - | bool | A test is selected and no layer test is on screen |
+| `OnOutlineAsync` (private) | `action` (Action<SuiteDraftViewModel>) | Task | Goes to Tests and Outline through the leave check first (Stay cancels the action), then runs it |
+| `AddBlankTestAsync` | - | Task ([RelayCommand]) | Add Test > Blank test: `AddTestCommand` on Tests and Outline |
+| `AddFromPatternAsync` | - | Task ([RelayCommand]) | Add Test > From a pattern: `SuggestFromPattern` |
+| `DuplicateSelectedTestAsync` | - | Task ([RelayCommand], CanExecute `HasSelectedDraftTest`) | Add Test > Duplicate selected test |
+| `ShowSuiteHeaderAsync` | - | Task ([RelayCommand]) | More > Suite header: the suite header editor |
+| `RefreshToolbarSelection` (private) | - | void | Raises the CanExecute of Duplicate and `CanSaveSelectedToLibrary` |
+
+### TestSuitesViewModel.Views.cs
+
+`ViewModels/Designer/TestSuitesViewModel.Views.cs` · 181 lines
+
+Partial of the Test Suites page for the View switch of Tests and Outline (redesign C1, stage 3): Editor, Graph (the formula graph) and Code (the suite as text). The selection is the draft's selected test in every view. Declares the enum `DesignerView` and the class `CodeBlock`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DesignerView` (enum) | - | - | Editor, Graph, Code |
+| `DesignerView` (property) | - | DesignerView (observable) | The view shown; notifies the three flags and `ShowsPreviewSwitch`; a change calls `RefreshDesignerView` |
+| `IsEditorView`, `IsGraphView`, `IsCodeView` | get/set bool | bool | One per view; setting true switches to it |
+| `ShowsViewSwitch` | - | bool | On Tests and Outline |
+| `FormulaGraph` | - | SuiteFormulaGraph? (observable) | The graph of the open draft, built when the Graph view shows and after each validation there |
+| `CodeBlocks` | - | ObservableCollection<CodeBlock> | One block per test in outline order, built when the Code view shows |
+| `GraphSelectedId` | get/set string? | string? | The draft's selected test, or a page value picked in the graph; setting a test id selects that test |
+| `GraphSelectedLabel`, `GraphReadsFrom`, `GraphUsedBy`, `GraphSelectionIsTest` | - | string / IReadOnlyList<GraphNode> / bool | The side panel of the graph: the node's name, what it reads, what reads it; true when the node is a test |
+| `SelectTest` | `test` (SuiteTest?) | void ([RelayCommand]) | Selects a test from the Graph or Code view |
+| `OpenInEditor` | - | void ([RelayCommand]) | Graph view: switches to the Editor view with the same test |
+| `RefreshDesignerView` (private) | - | void | Only on Tests and Outline of the Suites tab: builds the graph or the code blocks from the draft |
+| `RefreshGraphSelection` (private) | - | void | Raises the graph selection properties and marks the selected code block |
+| `ResetDesignerViewForDraft` (private) | - | void | A new draft: forgets a picked page value and refreshes the view |
+| `OnDraftChangedForViews` (private) | `e` (PropertyChangedEventArgs) | void | A new selection refreshes the graph selection; a new problems count refreshes the Graph or Code view |
+| `CodeBlock` (class) | `test` (SuiteTest), `selected` (bool) | - | One test of the Code view: `Test`, `IsEditable` (false for checklist and informational tests), `Header` (test id and name, with the group), `Body` (when, result and pass lines; "report only" or "# no formula yet" when empty), `IsSelected` (notifies `IsNotSelected`) |
 
 ### TryDraftViewModel.cs
 

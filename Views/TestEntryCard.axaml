@@ -38,7 +38,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Number and name, the criteria as a muted line under the name -->
-                    <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                    <Grid Grid.Column="0" Name="RowName" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
                         <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number, StringFormat='{}{0}.'}" />
                         <StackPanel Grid.Column="1" Classes="StackXs">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

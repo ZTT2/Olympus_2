@@ -291,7 +291,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends: CHG-006
-- Notes: Gap left by the CHG-006 rebuild. `SuiteHomeViewModel` exposes no version, save time or counts yet.
+- Notes: Gap left by the CHG-006 rebuild. `SuiteHomeViewModel` exposes no version, save time or counts yet. Superseded (2026-12-05): the suite home was removed in the Test Suites redesign (D241, 2.25.0); the suite toolbar's draft chip shows the draft number, its source and the save time.
 
 ### ADD-007 · Test Suites page: New Suite button on the suite list
 - Kind: ADD

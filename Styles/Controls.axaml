@@ -1124,28 +1124,6 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
 
-    <!-- Home card: a tile on the suite home. Attention and Blocked tint it -->
-    <Style Selector="Border.HomeCard">
-        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
-    </Style>
-    <Style Selector="Border.HomeCard:pointerover">
-        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor50}" />
-    </Style>
-    <Style Selector="Border.HomeCard.Attention">
-        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
-    </Style>
-    <Style Selector="Border.HomeCard.Blocked">
-        <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
-    </Style>
-
     <!-- Group header row of a grouped list: collapsible (a Button.Chevron opens and closes it) -->
     <Style Selector="Border.GroupRow">
         <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />

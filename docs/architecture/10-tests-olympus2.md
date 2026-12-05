@@ -370,8 +370,9 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | File | Lines |
 |---|---|
 | [DesignerShortcutTests.cs](#designershortcuttestscs) | 291 |
+| [DesignerViewsTests.cs](#designerviewstestscs) | 127 |
 | [DraftEditorTests.cs](#drafteditortestscs) | 238 |
-| [DraftEntryTests.cs](#draftentrytestscs) | 78 |
+| [DraftEntryTests.cs](#draftentrytestscs) | 66 |
 | [DuplicateTestPagesTests.cs](#duplicatetestpagestestscs) | 43 |
 | [EditorRemoveQuestionTests.cs](#editorremovequestiontestscs) | 166 |
 | [ForEachDesignerTests.cs](#foreachdesignertestscs) | 99 |
@@ -399,6 +400,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [PageFormulaContextTests.cs](#pageformulacontexttestscs) | 151 |
 | [PageRemoveGuardTests.cs](#pageremoveguardtestscs) | 36 |
 | [PageTabBreadcrumbTests.cs](#pagetabbreadcrumbtestscs) | 43 |
+| [PickFromPageTests.cs](#pickfrompagetestscs) | 115 |
 | [ProblemsScreenTests.cs](#problemsscreentestscs) | 100 |
 | [PublishDismissTests.cs](#publishdismisstestscs) | 85 |
 | [PublishSuiteTests.cs](#publishsuitetestscs) | 91 |
@@ -414,20 +416,22 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [SuiteDraftSaveTests.cs](#suitedraftsavetestscs) | 359 |
 | [SuiteDraftTests.cs](#suitedrafttestscs) | 136 |
 | [SuiteDraftValidationTests.cs](#suitedraftvalidationtestscs) | 178 |
-| [SuiteListScreensTests.cs](#suitelistscreenstestscs) | 121 |
+| [SuiteListScreensTests.cs](#suitelistscreenstestscs) | 62 |
 | [SuiteListTests.cs](#suitelisttestscs) | 186 |
-| [SuiteNavigationTests.cs](#suitenavigationtestscs) | 361 |
+| [SuiteNavigationTests.cs](#suitenavigationtestscs) | 304 |
 | [SuiteNotesBoxTests.cs](#suitenotesboxtestscs) | 115 |
 | [SweepA27Tests.cs](#sweepa27testscs) | 117 |
-| [SuiteScreensRedesignTests.cs](#suitescreensredesigntestscs) | 300 |
+| [SuiteScreensRedesignTests.cs](#suitescreensredesigntestscs) | 194 |
 | [SuiteSeedBannerTests.cs](#suiteseedbannertestscs) | 69 |
+| [SuiteSplitEditorTests.cs](#suitespliteditortestscs) | 116 |
+| [SuiteToolbarTests.cs](#suitetoolbartestscs) | 192 |
 | [TestEditorCalculationTests.cs](#testeditorcalculationtestscs) | 261 |
 | [TestEditorContextCacheTests.cs](#testeditorcontextcachetestscs) | 116 |
 | [TestEditorInputTests.cs](#testeditorinputtestscs) | 117 |
 | [TestEditorPageContextTests.cs](#testeditorpagecontexttestscs) | 14 |
 | [TestEditorPageTests.cs](#testeditorpagetestscs) | 74 |
 | [TestEditorSchemaTwoTests.cs](#testeditorschematwotestscs) | 275 |
-| [TestSuitesAssemblyTests.cs](#testsuitesassemblytestscs) | 238 |
+| [TestSuitesAssemblyTests.cs](#testsuitesassemblytestscs) | 245 |
 | [TestSuitesValidationPauseTests.cs](#testsuitesvalidationpausetestscs) | 161 |
 | [TestSuitesViewRenderTests.cs](#testsuitesviewrendertestscs) | 92 |
 | [TestSuitesWalkthroughTests.cs](#testsuiteswalkthroughtestscs) | 131 |
@@ -459,6 +463,20 @@ Headless-Avalonia tests (`[AvaloniaFact]`) of the test designer's keyboard short
 | `The_Suite_Header_button_shows_the_suite_header_editor_again` | selected test then Suite Header button | header editor visible, SelectedTest null |
 | `The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor` | outline screen | outline visible with non-zero bounds; header editor hidden while a test selected; editor bounds > 0 |
 
+### DesignerViewsTests.cs
+
+`Tests/Olympus_2.Tests/Designer/DesignerViewsTests.cs` · 127 lines
+
+Redesign C1, stage 3: the View switch of Tests and Outline (Editor, Graph, Code) with one shared selection, and the formula graph. A pure `SuiteFormulaGraph` part on an in-memory `Definition()` (pages, tests that read page values and other tests), and a headless part on a seeded CT draft (`OpenAsync` helper).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Definition()`, `OpenAsync` | in-memory suite; seeded CT draft opened with Open Suite | fixtures |
+| `The_graph_links_typed_values_to_calculated_ones_to_tests_to_tests` | `SuiteFormulaGraph.Build` | calculated column has kind Calculated; typed column is lane 0; edges typed to calculated to test to test; a test that reads a test is lane 3, a lone test lane 2; `UsedBy` and `ReadsFrom` |
+| `A_cycle_of_calculated_items_ends_and_a_test_input_is_a_typed_node` | a column that reads itself, two cells that read each other, a test input | the cycle gives its edges and ends; no self-edge; the input is a Reading node read by its test |
+| `The_views_share_the_draft_selection` | Graph, Code and Editor views; select by graph id and by `SelectTestCommand` | `FormulaGraph` built; graph and draft selection agree; one selected code block; Editor view shows the same test |
+| `The_graph_view_draws_a_box_per_node_and_a_click_selects` | headless window, Graph view | `FormulaGraphCanvas` visible with a box per node; the test editor hidden |
+
 ### DraftEditorTests.cs
 
 `Tests/Olympus_2.Tests/Designer/DraftEditorTests.cs` · 238 lines
@@ -482,15 +500,14 @@ Unit tests of generic `DraftEditorViewModel<Doc>` (dirty tracking, Undo/Redo, ed
 
 ### DraftEntryTests.cs
 
-`Tests/Olympus_2.Tests/Designer/DraftEntryTests.cs` · 78 lines
+`Tests/Olympus_2.Tests/Designer/DraftEntryTests.cs` · 66 lines
 
 A23-01: the draft is reached when a published row is selected. Per-test seeded `TestDatabase`; `PageWithPublishedRowSelected()` helper (CT suite with a draft, a published row selected, `Draft` null).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | ctor/`Dispose`, `PageWithPublishedRowSelected()` | helpers | n/a |
-| `Open_Suite_with_a_published_row_selected_lands_on_the_draft_home` | `OpenSuiteCommand` | Screen Home; Draft open |
-| `Edit_Draft_with_a_published_row_selected_lands_on_the_draft_outline` | `EditDraftCommand` | Screen Outline; Draft open |
+| `Open_Suite_with_a_published_row_selected_lands_on_the_draft_outline` | `OpenSuiteCommand` | Screen Outline; Draft open |
 | `A_screen_that_needs_a_draft_refuses_with_a_message_when_no_draft_is_open` | `ShowScreenCommand(Preview)` with no draft | Screen stays SuiteList; `List.Message` is set |
 
 ### DuplicateTestPagesTests.cs
@@ -967,16 +984,30 @@ Dense tests that duplicating or removing a test also handles pages it owns (`Out
 | ctor/`Dispose` | seeded DB | fixture |
 | `Only_the_Suites_tab_counts_as_the_suites_tab` | select Suites tab then other tabs | IsSuitesTab true only for Suites |
 
+### PickFromPageTests.cs
+
+`Tests/Olympus_2.Tests/Designer/PickFromPageTests.cs` · 115 lines
+
+Redesign C1, stage 2: the input page docked under the formula (`PagePickerViewModel`) and Pick From Page putting references in at the caret (`FormulaEditor.InsertReference`). `Definition()` builds pages (a table with number, text, choice and calculated columns, a page cell, a page owned by another test) and a test that reads one.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Definition()` | in-memory suite | fixture |
+| `The_dock_opens_on_the_page_the_test_reads_and_names_every_reference` | `PagePickerViewModel` | page "technique" selected; heading and cell references (`{data.technique.shots.kvp}`, `...kvp.2`); text and choice items not usable; another test's page not offered; page cell reference and sample value |
+| `A_click_inserts_only_while_Pick_From_Page_is_on_and_never_for_text` | click a cell, turn `IsPicking` on, click a cell and a text cell | nothing raised first; then only the number cell's reference |
+| `InsertReference_joins_at_the_caret` (theory, 9 cases) | `FormulaEditor` with text and caret | the reference joins at the caret with a comma or space as needed (empty, inside a call, after an operator, into empty or filled parentheses) |
+| `A_box_that_never_had_the_focus_gets_the_reference_at_the_end` | box never focused | the reference is appended after a space |
+
 ### ProblemsScreenTests.cs
 
 `Tests/Olympus_2.Tests/Designer/ProblemsScreenTests.cs` · 100 lines
 
-Suite Problems screen in `TestSuitesViewModel` (header chip, row navigation, page codes). Per-test seeded `TestDatabase`; `OpenDraftWithBrokenTest` helper opens a CT draft with a broken test.
+Suite Problems screen in `TestSuitesViewModel` (toolbar chip, row navigation, page codes). Per-test seeded `TestDatabase`; `OpenDraftWithBrokenTest` helper opens a CT draft with a broken test.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | ctor/`Dispose`, `OpenDraftWithBrokenTest()` | seeded DB; draft with a broken test | fixtures |
-| `The_header_problem_chip_opens_the_Problems_screen_not_Publish` | click problem chip | no "Problems" card on Home; HasProblems; Problems screen shown |
+| `The_toolbar_problem_chip_opens_the_Problems_screen_not_Publish` | draft with a broken test; Problems screen from the chip | `HasProblemsToShow`; chip text not "No problems"; Problems screen shown, not Publish; last crumb "Problems" |
 | `An_error_row_names_its_test_and_Go_To_Fix_opens_that_test` | error row | row.Where "Broken test"; HasProblemErrors; Go To Fix opens that test |
 | `A_problem_whose_test_was_removed_opens_Tests_and_Outline` | problem for a removed test | IsOutlineScreen true |
 | `Page_codes_are_recognised` (Theory) | W509, S414, F227 (true); F101, S411 (false) | `SuiteProblem.IsPageCode` equals flag |
@@ -1210,9 +1241,9 @@ WP-22a (D129): the draft validates after the validation pause, `EnsureValidated`
 
 ### SuiteListScreensTests.cs
 
-`Tests/Olympus_2.Tests/Designer/SuiteListScreensTests.cs` · 121 lines
+`Tests/Olympus_2.Tests/Designer/SuiteListScreensTests.cs` · 62 lines
 
-Suite list and Home screen view-model details (modality filters, summary text, icons, header text, cards). Per-test seeded `TestDatabase`.
+Suite list view-model details (modality filters, summary text, status icons). Per-test seeded `TestDatabase`.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -1221,9 +1252,6 @@ Suite list and Home screen view-model details (modality filters, summary text, i
 | `Choosing_a_modality_group_filters_the_rows_and_back_to_All_shows_every_suite` | choose CT then All | rows all CT, count equals filter; All restores |
 | `The_summary_text_counts_suites_and_drafts` | seeded suites | text equals "N suite(s) · M draft(s)" computed in the test |
 | `Status_icon_follows_the_status` | loops rows | each row's StatusIcon equals Pencil if IsDraft else CircleCheck |
-| `Home_card_icon_names_map_to_Lucide_kinds` | `SuiteHomeViewModel` | "Tests and Outline" -> List, "Input Pages" -> FileInput, etc. |
-| `Home_header_text_shows_the_base_version_and_the_save_time` | draft with saved time | "Draft of version 1 · saved 14:05"; "Draft of version 2" without time |
-| `Home_cards_show_counts_and_only_Tests_and_Outline_has_a_primary_action` | draft | Tests and Outline count "9"; ProblemCount 3; single primary card |
 
 ### SuiteListTests.cs
 
@@ -1243,26 +1271,23 @@ Suite list and Home screen view-model details (modality filters, summary text, i
 
 ### SuiteNavigationTests.cs
 
-`Tests/Olympus_2.Tests/Designer/SuiteNavigationTests.cs` · 361 lines
+`Tests/Olympus_2.Tests/Designer/SuiteNavigationTests.cs` · 304 lines
 
-Screen navigation, breadcrumbs, and Home cards of `TestSuitesViewModel`. Per-test seeded `TestDatabase`; `OpenDraftPage()` and `AssertCrumbsAreWellFormed(page)` helpers.
+Screen navigation and breadcrumbs of `TestSuitesViewModel` (Open Suite always lands on Tests and Outline). Per-test seeded `TestDatabase`; `OpenDraftPage()` and `AssertCrumbsAreWellFormed(page)` helpers.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | ctor/`Dispose`, `Test(id,name,section)`, `OpenDraftPage()`, `AssertCrumbsAreWellFormed`, `Texts(page)` | helpers (crumbs non-empty, last crumb has no target) | n/a |
 | `The_page_starts_on_the_suite_list_with_one_current_crumb` | new page | Screen SuiteList; IsSuiteListScreen; one crumb |
-| `Open_on_a_suite_with_a_draft_goes_to_the_suite_home` | suite with draft | Screen Home |
-| `Open_on_a_suite_with_only_released_versions_goes_to_Versions` | no draft | no draft in versions; Screen Versions |
+| `Open_on_a_suite_with_a_draft_goes_to_Tests_and_Outline` | suite with draft | Screen Outline; toolbar shown and breadcrumb bar hidden; two crumbs, the last ending "Draft" |
+| `Open_on_a_suite_with_only_released_versions_makes_a_draft_and_opens_it` | suite with no draft | Screen Outline; Draft `BasedOnNumber` is the latest published number; `MadeOnOpen`; exactly one draft row |
 | `Each_screen_command_shows_its_screen_and_a_well_formed_trail` | each ShowScreen command | Screen and IsXScreen flags; crumbs well formed |
-| `A_crumb_with_a_target_opens_that_screen_and_Back_To_Suite_opens_the_home` | crumb click, Back To Suite | Screen Home both times |
+| `A_crumb_with_a_target_opens_that_screen_and_Back_To_Suite_opens_Tests_and_Outline` | crumb click, Back To Suite | Screen Outline both times |
 | `Preview_This_Test_then_Back_returns_to_the_Edit_Test_screen` | preview a test | Screen Preview; PreviousScreen EditTest; back returns |
 | `Previous_and_next_walk_the_tests_in_outline_order_group_by_group` | tests t1,t3,t2 by sections | OutlineOrder {"t1","t3","t2"}; "Test 1 of 3"; prev/next move |
 | `A_layer_test_opens_with_the_layer_crumb_and_its_own_editor` | layer test | EditTest; EditSource Layer; layer crumb |
 | `A_library_test_opens_with_library_crumbs_no_suite_links_and_Back_To_Test_Library` | library test | EditSource Library; no suite links; back label |
 | `The_Test_Library_crumb_returns_to_the_Test_Library_tab` | crumb click | Screen SuiteList; PageTab 2 |
-| `The_Input_Pages_card_is_enabled_by_default` | home | cards {"Tests and Outline","Input Pages","Scope","Preview","Publish"}; the Input Pages card can open |
-| `The_Input_Pages_card_summary_shows_the_page_count` | 3 pages, then 1 | "3 input pages", "1 input page" |
-| `Home_cards_show_counts_and_open_their_screens` | cards | summaries contain "test","group"; each card opens its screen |
 
 ### SuiteNotesBoxTests.cs
 
@@ -1291,26 +1316,20 @@ WP-50 sweep of review slice A27 (designer views): code-behind faults reproduced 
 
 ### SuiteScreensRedesignTests.cs
 
-`Tests/Olympus_2.Tests/Designer/SuiteScreensRedesignTests.cs` · 300 lines
+`Tests/Olympus_2.Tests/Designer/SuiteScreensRedesignTests.cs` · 194 lines
 
-Redesigned suite list/home screens: card actions, back labels, filter clearing, preview panel, headless view checks. Per-test seeded `TestDatabase`; `PrepareSuite(modality, withDraft)`, `Select(page, suite)`, `Show(page)` helpers.
+Redesigned suite list screens: back labels, filter clearing, preview panel, headless view checks. Per-test seeded `TestDatabase`; `PrepareSuite(modality, withDraft)`, `Select(page, suite)`, `Show(page)` helpers.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | ctor/`Dispose`, `PrepareSuite`, `Select`, `Show` | helpers | fixtures |
-| `Home_cards_name_their_action` | home | action names {"Edit Tests","Edit Pages","Edit Scope","Open Preview","Review"} |
-| `Suite_home_has_five_cards_and_Edit_Tests_is_the_only_Primary_with_and_without_errors` | home with/without errors | five card titles; only "Tests and Outline" primary |
-| `Header_problem_chip_shows_the_count_and_Publish_names_the_errors` | no problems then problems | HasProblems false then true; Publish card names errors |
-| `Header_problem_chip_command_opens_the_Problems_screen` | chip command | requested screen Problems |
-| `Back_label_names_the_screen_it_returns_to` | list and home screens | "Back To Suites", "Back To Suite Home" |
-| `Suite_home_shows_Back_To_Suites_and_the_card_actions` | headless view | texts contain "Back To Suites", not "Back To Suite List" |
+| `Back_label_names_the_screen_it_returns_to` | page, `PreviousScreen`, `EditSource` | "Back To Suites", "Back To Edit Test", "Back To Tests and Outline", "Back To Test Library" |
 | `Clear_Filter_empties_the_filter_on_the_suite_list_and_the_test_library` | filters set, clear | FilterText empty; SelectedGroup null (list and library) |
-| `Selecting_a_suite_fills_the_preview_with_the_numbers_the_suite_home_shows` | suite with draft | HasPreview; PreviewIsDraft; numbers match Home |
+| `Selecting_a_suite_fills_the_preview_with_the_numbers_of_its_draft` | suite with draft | HasPreview; PreviewIsDraft; title, subtitle, test, page and group counts, outline rows and problems flag match the draft |
 | `A_suite_without_a_draft_previews_its_published_version_and_offers_Open_Suite` | no draft | HasPreview; not draft; Open Suite offered |
-| `Edit_Draft_opens_the_draft_on_the_Tests_and_Outline_screen` | Edit Draft | Screen Outline; SelectedSuite = CT |
-| `Back_To_Suites_returns_to_the_list_with_the_same_suite_previewed` | open then back | Home then SuiteList; same suite previewed |
-| `Enter_on_a_row_opens_the_suite_as_Open_did` | headless Enter key | Screen Home; `OpenSuiteCommand` same as List.OpenCommand |
-| `The_list_has_no_title_block_or_row_Open_button_and_every_action_is_bound` | headless list | texts lack "Open" and "Action"; commands bound |
+| `Back_To_Suites_returns_to_the_list_with_the_same_suite_previewed` | open then back | Outline then SuiteList; same suite previewed |
+| `Enter_on_a_row_opens_the_suite_as_Open_did` | headless Enter key | Screen Outline; `OpenSuiteCommand` same as List.OpenCommand |
+| `The_list_has_no_title_block_or_row_Open_button_and_every_action_is_bound` | headless list | texts lack "Open", "Action" and "Edit Draft", contain "Versions" and "Open Suite"; Import, Versions, Open Suite, New Suite flyout and Go To Problems bound |
 | `With_no_suite_selected_the_preview_says_Select_a_suite` | none selected | HasPreview false; text "Select a suite" |
 
 ### SuiteSeedBannerTests.cs
@@ -1325,6 +1344,38 @@ Suite seed-status banner view-model. Per-test seeded DB; `SetSetting(key, value)
 | `Banner_IsHidden_WhenNothingToSay` | no seed problems | IsVisible false |
 | `Banner_ShowsFailure_AndTryAgainRefreshes` | seed failure "disk full" | visible; message contains "disk full"; TryAgain refreshes |
 | `Banner_ListsFallbacks_WithoutTryAgain` | fallback modalities set | visible; message contains "CT, MRI"; no try-again |
+
+### SuiteSplitEditorTests.cs
+
+`Tests/Olympus_2.Tests/Designer/SuiteSplitEditorTests.cs` · 116 lines
+
+Redesign C1, stage 1: on Tests and Outline the selected test opens in the editor beside the outline, each outline test shows its sample result chip, and the toolbar's Preview switch pushes the physicist's preview in beside the editor. Seeded CT suite; `Dispose` turns `SampleResultsEnabled` off again.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Ct()`, `OpenAsync`, `Dispose` | CT suite without a draft; page opened with Open Suite | fixtures |
+| `Every_test_of_a_suite_gets_a_sample_result` | `SuiteSampleResults.Compute` on the latest published CT suite | every test id has a result; some result is Pass, Fail or Recorded |
+| `A_suite_that_cannot_be_worked_out_gives_no_chips_and_does_not_throw` | a test with a broken formula | a result set is returned, no exception |
+| `Opening_a_draft_fills_the_outline_chips_when_sample_results_are_on` | `SampleResultsEnabled` true | draft `SampleResults` not empty; `Outline.SampleOf` gives the same result |
+| `Sample_results_stay_off_by_default` | default flag | `SampleResults` empty; no chip on the outline |
+| `The_selected_test_opens_in_the_editor_beside_the_outline_and_Preview_pushes_in` | headless 1600x900 window | `TestEditorScroll` visible on the draft's editor; Preview pane hidden, shown by `IsPreviewPaneOpen` with the editor's preview; hidden again with no test selected; switch hidden on the Scope screen |
+
+### SuiteToolbarTests.cs
+
+`Tests/Olympus_2.Tests/Designer/SuiteToolbarTests.cs` · 192 lines
+
+Redesign C1, stage 0: Open Suite always lands in a draft (made from the latest version when the suite has none), there is no suite home, and the suite toolbar (draft chip, problems chip, Save Draft, Publish, Add Test, More) sits over the draft's screens. Seeded DB; `Suite(modality, withDraft)` and `PageOn(suite)` helpers.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Suite`, `PageOn` | suite with or without a draft; page with it selected | fixtures |
+| `Open_Suite_without_a_draft_makes_one_from_the_latest_published_version` | `OpenSuiteCommand` | a draft exists, based on the latest published version, with its definition; Screen Outline; `MadeOnOpen` |
+| `Open_Suite_with_a_draft_opens_it_and_makes_no_other` | suite with a draft | same draft opened; one draft row; not `MadeOnOpen`; Screen Outline |
+| `The_draft_chip_names_the_draft_its_source_and_the_save_state` | open, edit, save | "Draft vN · from vM · saved HH:mm"; "unsaved changes" after an edit; saved again after Save |
+| `The_toolbar_shows_on_the_draft_screens_and_the_breadcrumb_on_the_others` | list, Tests and Outline, Scope, Publish | toolbar only on the draft screens (not Publish); breadcrumb bar on the others |
+| `Add_Test_on_Edit_Test_goes_to_Tests_and_Outline_through_the_leave_check` | edit on Edit Test, leave chooser answers Stay, Add Test | Screen stays EditTest; test count unchanged |
+| `Open_Suite_opens_a_draft_made_elsewhere_after_the_list_was_read` | draft created after the list was read | Screen Outline; the other draft opened; one draft row |
+| `The_suite_toolbar_binds_its_actions_to_the_page_and_the_draft` | headless 1600x900 window | buttons and menu items bound to the page and draft commands (back, Save Draft, Publish, problems chip, Add Test menu, More); the chip text equals `DraftChipText`; no "Back To Suite Home" and no "Suggest From Pattern..." text |
 
 ### TestEditorCalculationTests.cs
 
@@ -1423,21 +1474,21 @@ Schema-2 test fields in `TestEditorViewModel` (kind, condition, readings, symbol
 
 ### TestSuitesAssemblyTests.cs
 
-`Tests/Olympus_2.Tests/Designer/TestSuitesAssemblyTests.cs` · 238 lines
+`Tests/Olympus_2.Tests/Designer/TestSuitesAssemblyTests.cs` · 245 lines
 
-Headless assembly of the Test Suites page (tabs, draft toolbar, Library, Suggest From Pattern, Save To Library, scope tint, layout height). A private `Fixture(openDraft)` builds a seeded DB, page, window and view (like `DesignerShortcutTests`).
+Headless assembly of the Test Suites page (tabs, suite toolbar menus, Library, Suggest From Pattern, Save To Library, scope tint, layout height). A private `Fixture(openDraft)` builds a seeded DB, page, window and view (like `DesignerShortcutTests`).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | `Fixture(openDraft)`, `ShowOutlineAsync`, `ButtonNamed(content)`, `Dispose` | seeded DB; window with `TestSuitesView` | fixtures |
 | `The_page_has_the_Suites_Releases_and_Test_Library_tabs_and_the_library_tab_draws` | page shown | tab headers {"Suites","Releases","Test Library"}; library pane DataContext is `Page.Library` |
-| `The_draft_toolbar_shows_the_new_buttons_and_enables_them_by_the_selection` | draft outline | Suggest button enabled with empty selection; Save disabled until dirty; selection-dependent buttons enabled |
+| `The_suite_toolbar_menus_hold_the_draft_actions_and_enable_them_by_the_selection` | draft outline, selection cleared then set | Add Test > From a pattern enabled with no selection; Save To Library disabled until a test is selected; Try On Unit enabled; `DialogProvider` is the page dialog |
 | `Library_sees_the_open_draft` | draft open | `Library.CurrentDraft()` same as draft; HasDraft |
 | `Suggest_From_Pattern_opens_the_dialog_and_adds_the_created_test_after_the_selected_one` | select test, Suggest | dialog non-null, CanCreate; created test inserted after the selected one |
 | `AddSuggestedTest_puts_a_test_of_a_new_section_at_the_end` | add suggested test | last test is it and selected |
 | `Save_To_Library_puts_the_selected_test_in_the_library_and_tells_the_suite_list` | save selected | library entries +1; modality "CT"; suite list informed |
 | `A_scope_layer_tints_its_own_list_and_leaves_the_draft_outline_alone` | scope view | CanEdit; SelectedLayer null; tint only in scope list |
-| `The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons` | window layout | draft pane height >= 400; editor >= 300 |
+| `The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons` | window layout; the test opened on Edit Test | draft pane height >= 400; editor >= 300 |
 | `Flushing_the_open_page_saves_a_pending_library_edit_too` | pending library edit, `FlushOpenDraft` | returns true; library edit stored |
 
 ### TestSuitesValidationPauseTests.cs
@@ -1448,10 +1499,10 @@ WP-22a on the Test Suites page with `ValidationTimerFactory` set to fake timers:
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `OpenAsync`, `BreakAsync`, `FireRunningTimers` | draft on the suite home; break `v1` on Edit Test | fixtures |
+| `OpenAsync`, `BreakAsync`, `FireRunningTimers` | draft opened with Open Suite; break `v1` on Edit Test | fixtures |
 | `Edit_then_open_Problems_shows_the_fresh_problems` | break; Problems screen | stale before; error row for `v1` |
 | `Edit_then_Publish_at_once_is_blocked_by_the_fresh_problems` | break; Publish | draft HasErrors; `Publishing.Errors` names `v1` |
-| `Edit_then_back_to_the_suite_home_counts_the_fresh_errors` | break; Back To Suite | home HasProblems |
+| `Edit_then_back_to_Tests_and_Outline_counts_the_fresh_errors` | break; Back To Suite | Screen Outline; draft `HasProblemsToShow` |
 | `A_page_editor_edit_waits_for_the_pause_and_the_pause_runs_one_validation` | open `p`; remove column `x` that `v1` reads | written and dirty at once, no validation and no `v1` error in the editor or card; after the timers exactly one `SuiteValidator.Validate` and the error in editor, card and draft |
 | `Edit_a_base_page_through_the_base_scope_and_the_layer_pages_show_it` | layer selected; base scope write | layer `Pages` cached between reads; shows the base edit after it |
 
@@ -11106,7 +11157,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [MeterImportPreviewViewTests.cs](#meterimportpreviewviewtestscs) | 37 |
 | [MiddleDragPanTests.cs](#middledragpantestscs) | 32 |
 | [OutlineGroupTests.cs](#outlinegrouptestscs-1) | 131 |
-| [OutlinePaneTests.cs](#outlinepanetestscs) | 208 |
+| [OutlinePaneTests.cs](#outlinepanetestscs) | 207 |
 | [PageConflictViewTests.cs](#pageconflictviewtestscs) | 47 |
 | [PageCsvExportViewTests.cs](#pagecsvexportviewtestscs) | 118 |
 | [PageLayoutGuardTests.cs](#pagelayoutguardtestscs) | 68 |
@@ -11581,7 +11632,7 @@ Covers `OutlinePane` (the suite designer outline: rows, filter, keyboard moves, 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | `Definition()`, `Order`, `Show(vm)`, `HasText`, `Alt(pane, key)` helpers | Build suite; show pane (VM may be null); visible text lookup; raise Alt+key | Fixtures |
-| `The_pane_draws_a_row_for_every_test_the_filter_box_and_the_three_buttons` | Show | Non-zero bounds; names, sections and id "t3" visible; no TextBox; Duplicate, Remove, RenameSelectedGroup not executable; four visible "Edit Test" labels |
+| `The_pane_draws_a_row_for_every_test_the_filter_box_and_the_no_row_buttons` | Show | Non-zero bounds; names, sections and id "t3" visible; no TextBox; Duplicate, Remove, RenameSelectedGroup not executable; no visible "Edit Test" label on the rows |
 | `The_selection_follows_the_view_model_and_the_filter_hides_rows_that_do_not_match` | Select t3, then `Filter = "Bravo"` | ListBox selection t3, Remove and Rename executable; filter shows only Bravo and hides Alpha, Charlie and "Second" |
 | `Alt_Down_moves_the_selected_test_and_Alt_Up_moves_it_back` | Select t1; Alt+Down twice, Alt+Up twice | Order t2,t1,t3,t4 and selection stays; second Down moves t1 into "Second"; Up returns it to "First"; final order t1,t2,t3,t4 |
 | `A_rebuild_redraws_the_rows_once` | Count ItemsSource assignments across `vm.Rebuild()` | Assigned once; six items (2 headers + 4 tests) |
