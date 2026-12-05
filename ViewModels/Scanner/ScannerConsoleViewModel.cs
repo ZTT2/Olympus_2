@@ -30,6 +30,8 @@ public enum ScannerRoomMode
     Side,
     /// <summary>The top (coronal) alignment view.</summary>
     Top,
+    /// <summary>The topogram, with the scan range to plan on it (D260).</summary>
+    Topogram,
 }
 
 /// <summary>How well the patient's centre sits on the isocentre.</summary>
@@ -51,9 +53,11 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
     private int _held;
     private DateTime _lastMove = DateTime.MinValue;
 
-    public ScannerConsoleViewModel(ScannerExam exam, CtTableSpec? spec = null)
+    public ScannerConsoleViewModel(ScannerExam exam, CtTableSpec? spec = null,
+        Func<System.Threading.CancellationToken, Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume?>? phantom = null)
     {
         Exam = exam;
+        _phantom = phantom;
         Spec = spec ?? CtTableSpec.Generic;
         Profile = new PatientBodyProfile(exam.HeightCm, exam.WeightKg, exam.Female);
         _state = CtTableState.Home(Spec);
@@ -101,11 +105,14 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
     public bool IsBoreMode => RoomMode == ScannerRoomMode.Bore;
     public bool IsSideMode => RoomMode == ScannerRoomMode.Side;
     public bool IsTopMode => RoomMode == ScannerRoomMode.Top;
+    public bool IsTopogramMode => RoomMode == ScannerRoomMode.Topogram;
+    public bool IsRoomPicture => RoomMode != ScannerRoomMode.Topogram;
 
     partial void OnRoomModeChanged(ScannerRoomMode value)
     {
         OnPropertyChanged(nameof(IsRoomMode)); OnPropertyChanged(nameof(IsBoreMode));
         OnPropertyChanged(nameof(IsSideMode)); OnPropertyChanged(nameof(IsTopMode));
+        OnPropertyChanged(nameof(IsTopogramMode)); OnPropertyChanged(nameof(IsRoomPicture));
     }
 
     public IReadOnlyList<ScannerRoomMode> RoomModes { get; } = Enum.GetValues<ScannerRoomMode>();
@@ -241,6 +248,7 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
         LaserOnText = RegionText(FromVertexAt(-Spec.ExternalLaserOffsetMm));
         ScanPlaneOnText = RegionText(FromVertexAt(0));
         PositionWarning = ScannerPatientPositions.MismatchWarning(ConsolePosition, GantryPosition);
+        RefreshPlan();
     }
 
     private string RegionText(double fromVertexMm) => Profile.RegionAt(fromVertexMm) is { } r ? RegionName(r) : "off the patient";

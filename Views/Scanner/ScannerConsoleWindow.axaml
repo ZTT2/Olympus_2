@@ -38,9 +38,11 @@
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsBoreMode}" Content="Bore" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Bore}" ToolTip.Tip="Down the bore, at the scan plane" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsSideMode}" Content="Side" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Side}" ToolTip.Tip="Side view: table height and the lasers" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: left–right centring and the lasers" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopogramMode}" Content="Topogram" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Topogram}" ToolTip.Tip="The topogram and the scan range on it" />
                         </StackPanel>
                     </Grid>
-                    <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" />
+                    <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" IsVisible="{Binding IsRoomPicture}" />
+                    <controls:TopogramPlanView Grid.Row="1" x:Name="Plan" Console="{Binding}" ClipToBounds="True" IsVisible="{Binding IsTopogramMode}" />
                 </Grid>
             </Border>
 
@@ -130,6 +132,40 @@
                             <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Scan plane on" />
                             <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding ScanPlaneOnText}" />
                         </Grid>
+                    </Border>
+
+                    <Border Classes="Panel">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="PanelTitle" Text="Topogram and scan range" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Primary" Command="{Binding TakeTopogramCommand}" ToolTip.Tip="Take the AP topogram (scout) from the landmark">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ScanLine" />
+                                        <TextBlock Text="Take topogram" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Command="{Binding SnapToStudyCommand}" IsEnabled="{Binding HasTopogram}" Content="Snap to study"
+                                        ToolTip.Tip="Put the range over the study's region" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Slices" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SliceOptions}" SelectedItem="{Binding SelectedSlice}" AutomationProperties.Name="Slice thickness" />
+                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Range" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding RangeText}" />
+                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Covers" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding RangeCoversText}" />
+                                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Length" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" Text="{Binding LengthText}" />
+                                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Images" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" Text="{Binding ImagesText}" />
+                                <TextBlock Grid.Row="5" Classes="FieldLabel" Text="Scan time" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Classes="FieldValue" Text="{Binding ScanTimeText}" />
+                                <TextBlock Grid.Row="6" Classes="FieldLabel" Text="CTDIvol" />
+                                <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" Text="{Binding CtdiText}" />
+                                <TextBlock Grid.Row="7" Classes="FieldLabel" Text="DLP (with overscan)" />
+                                <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" Text="{Binding DlpText}" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
                     <Border Classes="Callout" Classes.Warning="{Binding IsMessageWarning}">

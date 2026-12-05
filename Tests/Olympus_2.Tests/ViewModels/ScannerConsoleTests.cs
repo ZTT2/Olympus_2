@@ -141,3 +141,86 @@ public class ScannerConsoleTests
         Assert.True(closed);
     }
 }
+
+/// <summary>The topogram and scan range in the scanner console (D260).</summary>
+public class ScannerTopogramTests
+{
+    /// <summary>A 1 m long water block standing in for a body: 300 mm wide, 200 mm deep, on a 5 mm grid.</summary>
+    private static Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume Block()
+    {
+        const int nx = 80, ny = 50, nz = 220;
+        var hu = new short[nx * ny * nz];
+        for (var k = 0; k < nz; k++)
+        for (var j = 0; j < ny; j++)
+        for (var i = 0; i < nx; i++)
+            hu[(k * ny + j) * nx + i] = Math.Abs(i - 40) < 30 && Math.Abs(j - 25) < 20 && k < 200 ? (short)0 : (short)-1000;
+        return new Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume("block", 1, nx, ny, nz, 5, 5, 5, new Olympus.Simulation.Geometry.Vec3(-200, -125, 0), 120, hu);
+    }
+
+    private static ScannerConsoleViewModel Zeroed()
+    {
+        var exam = new ScannerTabViewModel().Worklist[1];
+        var c = new ScannerConsoleViewModel(exam, phantom: _ => Block());
+        c.AutoCentreCommand.Execute(null);
+        for (var i = 0; i < 400 && c.LaserOnText != "chest"; i++) c.NudgeCommand.Execute("In");
+        c.ZeroCommand.Execute(null);
+        return c;
+    }
+
+    [Fact]
+    public async Task The_topogram_needs_zero_first()
+    {
+        var c = new ScannerConsoleViewModel(new ScannerTabViewModel().Worklist[1], phantom: _ => Block());
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        Assert.False(c.HasTopogram);
+        Assert.Contains("Zero", c.Message);
+    }
+
+    [Fact]
+    public async Task A_topogram_shows_with_a_range_over_the_study()
+    {
+        var c = Zeroed();
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        Assert.True(c.HasTopogram);
+        Assert.Equal(ScannerRoomMode.Topogram, c.RoomMode);
+        Assert.Equal(Olympus.Simulation.Geometry.Scanner.BodyRegion.Chest, c.Profile.RegionAt((c.RangeHeadMm + c.RangeFootMm) / 2));
+        Assert.False(string.IsNullOrEmpty(c.RangeCoversText));
+        Assert.True(c.Plan.Images > 100);
+        Assert.Contains("mGy·cm", c.DlpText);
+    }
+
+    [Fact]
+    public async Task Dragging_an_end_changes_the_plan_and_keeps_the_range_open()
+    {
+        var c = Zeroed();
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        var before = c.Plan.LengthMm;
+        c.SetRangeEnd(head: false, c.RangeFootMm + 100);
+        Assert.Equal(before + 100, c.Plan.LengthMm, 6);
+        c.SetRangeEnd(head: true, c.RangeFootMm + 50);
+        Assert.Equal(10, c.RangeFootMm - c.RangeHeadMm, 6);
+        c.MoveRange(-10000);
+        Assert.Equal(0, c.RangeHeadMm, 6);
+    }
+
+    [Fact]
+    public async Task Thicker_slices_make_fewer_images()
+    {
+        var c = Zeroed();
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        var thin = c.Plan.Images;
+        c.SelectedSlice = c.SliceOptions.Single(o => o.Mm == 5);
+        Assert.InRange(c.Plan.Images, thin / 5 - 1, thin / 5 + 1);
+    }
+
+    [Fact]
+    public async Task A_missing_phantom_says_so()
+    {
+        var c = new ScannerConsoleViewModel(new ScannerTabViewModel().Worklist[1], phantom: _ => null);
+        c.AutoCentreCommand.Execute(null);
+        c.ZeroCommand.Execute(null);
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        Assert.False(c.HasTopogram);
+        Assert.Contains("not on this computer", c.Message);
+    }
+}

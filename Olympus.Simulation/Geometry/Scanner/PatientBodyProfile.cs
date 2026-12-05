@@ -22,16 +22,20 @@ public sealed class PatientBodyProfile
     private static readonly (double D, double W, double T, bool Trunk)[] Template =
     {
         (0.000, 0.020, 0.025, false), (0.030, 0.040, 0.050, false), (0.070, 0.044, 0.056, false), (0.120, 0.036, 0.048, false),
-        (0.140, 0.030, 0.034, false), (0.170, 0.034, 0.036, false), (0.190, 0.100, 0.055, true), (0.300, 0.095, 0.068, true),
-        (0.420, 0.088, 0.064, true), (0.520, 0.092, 0.066, true), (0.580, 0.096, 0.060, true), (0.640, 0.085, 0.050, true),
-        (0.800, 0.065, 0.040, false), (0.960, 0.050, 0.035, false), (1.000, 0.050, 0.030, false),
+        (0.130, 0.030, 0.034, false), (0.155, 0.034, 0.036, false), (0.170, 0.100, 0.055, true), (0.240, 0.095, 0.068, true),
+        (0.330, 0.088, 0.064, true), (0.420, 0.092, 0.066, true), (0.480, 0.096, 0.060, true), (0.550, 0.085, 0.050, true),
+        (0.720, 0.065, 0.040, false), (0.950, 0.050, 0.035, false), (1.000, 0.050, 0.030, false),
     };
 
-    /// <summary>Where each region ends, as a fraction of height from the vertex.</summary>
+    /// <summary>
+    /// Where each region ends, as a fraction of height from the vertex: chin 0.13, C7 and the lung apices about 0.16, the xiphoid and
+    /// lung bases about 0.30, the iliac crest about 0.42, the symphysis about 0.50 (segment proportions of stature after Drillis and
+    /// Contini 1966, as tabulated in Winter, Biomechanics and Motor Control of Human Movement, 4th ed., fig. 4.1).
+    /// </summary>
     private static readonly (double End, BodyRegion Region)[] Regions =
     {
-        (0.13, BodyRegion.Head), (0.18, BodyRegion.Neck), (0.40, BodyRegion.Chest), (0.55, BodyRegion.Abdomen),
-        (0.64, BodyRegion.Pelvis), (1.01, BodyRegion.Legs),
+        (0.13, BodyRegion.Head), (0.16, BodyRegion.Neck), (0.31, BodyRegion.Chest), (0.42, BodyRegion.Abdomen),
+        (0.50, BodyRegion.Pelvis), (1.01, BodyRegion.Legs),
     };
 
     private readonly double _trunkScale;
@@ -68,8 +72,8 @@ public sealed class PatientBodyProfile
     {
         var s = p.Trunk ? _trunkScale : 1;
         if (!_female) return s;
-        if (p.D is >= 0.19 and < 0.31) return s * 0.92;   // narrower shoulders
-        if (p.D is >= 0.52 and <= 0.64) return s * 1.06;  // wider hips
+        if (p.D is >= 0.17 and < 0.25) return s * 0.92;   // narrower shoulders
+        if (p.D is >= 0.42 and <= 0.55) return s * 1.06;  // wider hips
         return s;
     }
 
