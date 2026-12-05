@@ -183,7 +183,8 @@ public class EditGuardViewModelTests
             page.Severity = TestIssues.Critical;
             page.Responsible = "Someone";
             page.SaveDetailsCommand.Execute(null);
-            page.NotifiedTodayCommand.Execute(null);
+            page.MarkSiteToldCommand.Execute(null);
+            page.AssignCommand.Execute("Someone else");
             page.Resolution = "Fixed by the guard test";
             page.ResolveCommand.Execute(null);
 
@@ -215,7 +216,7 @@ public class EditGuardViewModelTests
             page.ResolveCommand.Execute(null);
             Assert.False(TestIssues.Get(includeResolved: true).Single(i => i.Id == issue.Id).IsOpen);
 
-            page.ShowResolved = true;
+            page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Resolved));
             page.Selected = page.Items.Single(i => i.Issue.Id == issue.Id);
             Assert.False(page.CanChange);   // still a physicist, but the follow-up is closed
         }

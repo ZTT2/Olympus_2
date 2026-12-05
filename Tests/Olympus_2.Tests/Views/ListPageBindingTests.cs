@@ -117,10 +117,11 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertListPagePattern(view, "Follow-ups");
+                AssertListPagePattern(view, "Open");   // the inbox list is titled by its folder
                 AssertBound(BoundCommands(view),
                     ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand),
-                    ("Today", page.NotifiedTodayCommand), ("Save Details", page.SaveDetailsCommand),
+                    ("Mark Site Told", page.MarkSiteToldCommand), ("Save Details", page.SaveDetailsCommand),
+                    ("Hide Insights", page.ToggleInsightsCommand), ("Close details", page.CloseDetailsCommand),
                     ("Resolve", page.ResolveCommand), ("Link artifact record", page.LinkArtifactCommand));
             }
             finally { window.Close(); }
@@ -129,19 +130,32 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Follow_ups_detail_pane_takes_34_to_45_percent_of_the_page_width()
+    public void Follow_ups_detail_pane_is_pushed_in_beside_the_list_only_while_a_follow_up_is_selected()
     {
         using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = Olympus_2.Tests.Integration.TestingTestData.CompleteSession(unit, new System.DateTime(2026, 11, 2));
+        session.Results[0].Status = TestStatus.Fail;
+        TestIssues.OpenForFailures(session, System.DateTime.UtcNow);
         SignInPhysicist();
         try
         {
-            var view = new FollowUpsView { DataContext = new FollowUpsViewModel() };
+            var page = new FollowUpsViewModel();
+            var view = new FollowUpsView { DataContext = page };
             var window = Host(view);
             try
             {
-                var panels = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("Panel")).Take(2).ToList();
-                var share = panels[1].Bounds.Width / (panels[0].Bounds.Width + panels[1].Bounds.Width);
-                Assert.InRange(share, 0.34, 0.45);
+                Border Pane() => view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("DetailPane"));
+                Assert.False(Pane().IsEffectivelyVisible);   // never an empty "Select a follow-up" panel
+
+                page.Selected = page.Items.Single();
+                Dispatcher.UIThread.RunJobs();
+
+                var pane = Pane();
+                Assert.True(pane.IsEffectivelyVisible);
+                var list = view.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("Panel") && b.IsEffectivelyVisible
+                    && !b.Classes.Contains("DetailPane") && b.Bounds.Height > pane.Bounds.Height / 2);
+                Assert.True(list.Bounds.Right <= pane.Bounds.Left, "the pane pushes the list narrower, never over it");
             }
             finally { window.Close(); }
         }

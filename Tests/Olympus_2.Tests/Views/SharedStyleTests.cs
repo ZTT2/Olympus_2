@@ -258,7 +258,7 @@ public class SharedStyleTests
                 Save(new ResourceView { DataContext = new ResourceViewModel() }, 2200, 900, $"{theme} Resources");
 
                 var followUps = new FollowUpsViewModel();
-                followUps.Source.RowSelection!.SelectedIndex = 0;
+                followUps.Selected = followUps.Items.FirstOrDefault();
                 Save(new FollowUpsView { DataContext = followUps }, 2200, 900, $"{theme} Follow-ups");
 
                 var source = new FlatTreeDataGridSource<Row>(new ObservableCollection<Row>(Rows))
