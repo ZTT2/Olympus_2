@@ -23,7 +23,8 @@ namespace Olympus_2.Tests.Views;
 public class AccessibleNameTests
 {
     // inputs with no visible label; phases 3–4 give each one a label — this number may only go down.
-    private const int UnlabelledInputsBaseline = 30;
+    // 33 since redesign C1 stage 1: TestEditorScroll hosts the identity, input and calculation panels again (the same inputs, counted twice).
+    private const int UnlabelledInputsBaseline = 33;
 
     private static Button IconButton(string? tip = null)
     {

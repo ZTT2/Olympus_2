@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -14,7 +13,6 @@ public partial class SuiteDraftViewModel
 
     private bool _samplesStale = true;
     private bool _showsSamples = true;
-    private string? _lastSampleError;
 
     /// <summary>The sample result of each test by id, as of the last pass; empty before the first.</summary>
     public IReadOnlyDictionary<string, SampleResult> SampleResults { get; private set; } = new Dictionary<string, SampleResult>();
@@ -45,15 +43,9 @@ public partial class SuiteDraftViewModel
     {
         if (!SampleResultsEnabled || _stopped) return;
         _samplesStale = false;
-        var results = SuiteSampleResults.Compute(Definition, _modality, out var error);
-        if (error is not null)
-        {
-            // Logged once per distinct failure, not after every pause; the chips of the last good pass stay.
-            if (error != _lastSampleError) LogService.Warn("The sample results of the suite draft could not be worked out: " + error);
-            _lastSampleError = error;
-            return;
-        }
-        _lastSampleError = null;
+        IReadOnlyDictionary<string, SampleResult>? results = null;
+        // A suite the engine cannot work out is logged and keeps the chips of the last good pass.
+        if (Attempt(() => results = SuiteSampleResults.Compute(Definition, _modality), "The sample results of the suite draft could not be worked out.") is not null || results is null) return;
         SampleResults = results;
         Outline.SetSamples(results);
         OnPropertyChanged(nameof(SampleResults));

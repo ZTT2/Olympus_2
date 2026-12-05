@@ -44,7 +44,7 @@ public class OutlinePaneTests
     }
 
     [AvaloniaFact]
-    public void The_pane_draws_a_row_for_every_test_the_filter_box_and_the_three_buttons()
+    public void The_pane_draws_a_row_for_every_test_the_filter_box_and_the_no_row_buttons()
     {
         var vm = new OutlineViewModel(Definition(), () => { });
         var (window, pane) = Show(vm);
@@ -58,8 +58,8 @@ public class OutlinePaneTests
         Assert.False(vm.DuplicateCommand.CanExecute(null));
         Assert.False(vm.RemoveCommand.CanExecute(null));
         Assert.False(vm.RenameSelectedGroupCommand.CanExecute(null));
-        // One Edit Test button in its own column on every test row.
-        Assert.Equal(4, pane.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "Edit Test" && t.IsEffectivelyVisible));
+        // No Edit Test button on the rows (redesign C1): selecting a row opens the test in the editor beside the outline.
+        Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Edit Test" && t.IsEffectivelyVisible);
         window.Close();
     }
 
